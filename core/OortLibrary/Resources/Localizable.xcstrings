@@ -9941,6 +9941,15 @@
       "pt-BR": {"stringUnit": {"state": "translated", "value": "Arquivos de jogo ilegíveis na nuvem: %@."}},
       "zh-Hans": {"stringUnit": {"state": "translated", "value": "以下云端游戏文件无法读取：%@。"}}
     }},
+    "NUP files need a program selection (add locally or use an Oort cloud record): %@.": {"localizations": {
+      "en": {"stringUnit": {"state": "translated", "value": "NUP files need a program selection (add locally or use an Oort cloud record): %@."}},
+      "it": {"stringUnit": {"state": "translated", "value": "Per questi file NUP occorre selezionare un programma: aggiungili in locale o usa una scheda cloud di Oort. File: %@."}},
+      "fr": {"stringUnit": {"state": "translated", "value": "Ces fichiers NUP nécessitent un choix de programme : ajoute-les depuis ce Mac ou utilise une fiche cloud Oort. Fichiers : %@."}},
+      "de": {"stringUnit": {"state": "translated", "value": "Diese NUP-Dateien brauchen eine Programmauswahl. Füge sie lokal hinzu oder verwende einen Oort-Cloud-Eintrag: %@."}},
+      "es": {"stringUnit": {"state": "translated", "value": "Estos archivos NUP requieren elegir un programa. Añádelos en local o usa una ficha de Oort en la nube: %@."}},
+      "pt-BR": {"stringUnit": {"state": "translated", "value": "Estes arquivos NUP exigem a seleção de um programa. Adicione-os localmente ou use um registro da nuvem do Oort: %@."}},
+      "zh-Hans": {"stringUnit": {"state": "translated", "value": "以下 NUP 文件需要选择程序。请从本机添加，或使用 Oort 云端记录：%@。"}}
+    }},
     "Could not list cloud game files.": {"localizations": {
       "en": {"stringUnit": {"state": "translated", "value": "Could not list cloud game files."}},
       "it": {"stringUnit": {"state": "translated", "value": "Impossibile elencare i file di gioco nel cloud."}},

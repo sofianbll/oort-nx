@@ -104,6 +104,32 @@ final class CloudGameSourcesTests: XCTestCase {
         XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: parent.path).isEmpty)
     }
 
+    func testDiscoveryKeepsSwitchPackagesWhenNUPsNeedTheirOwnSelection() async throws {
+        let title = "0100000000004000", mixed = "Orbit [\(title)]"
+        let containerOnly = "Lunar [0400000000006000]", loose = "Loose [0400000000007000].nup"
+        let listings = [
+            "fixture:Games": Self.entries(directories: ["GameFiles"]),
+            "fixture:Games/GameFiles": Self.entries(directories: [mixed, containerOnly], files: [loose]),
+            "fixture:Games/GameFiles/\(mixed)": Self.entries(files: [
+                "Orbit [\(title)].nsp", "Orbit [0100000000004800].nsz",
+                "Orbit DLC [0100000000005001].nsp", "Orbit Switch 2 [\(title)].nup",
+            ]),
+            "fixture:Games/GameFiles/\(containerOnly)": Self.entries(files: ["Lunar [0400000000006000].NUP"]),
+        ]
+        let backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, args, _ in
+            XCTAssertEqual(args.first, "lsjson", "Discovery never opens or transfers a package")
+            return .init(status: 0, stdout: try XCTUnwrap(listings[args[1]]), stderr: "")
+        }
+        let discovery = try await CloudGameSources(backend: backend, root: "Games/GameFiles").discover()
+        XCTAssertEqual(discovery.games.map(\.titleID), [title])
+        XCTAssertEqual(Set(discovery.games.flatMap(\.files).map(\.kind)), [.base, .update, .dlc])
+        XCTAssertTrue(discovery.unreadable.isEmpty)
+        XCTAssertTrue(discovery.ambiguous.isEmpty)
+        XCTAssertEqual(discovery.unselectedContainers, [
+            "Lunar [0400000000006000].NUP", loose, "Orbit Switch 2 [\(title)].nup",
+        ].sorted())
+    }
+
     func testDiscoveryReadsBareTitleIDsBeforeTheFileExtension() async throws {
         let title = "0100000000004000", conflict = "0100000000005000", standalone = "0100000000006000"
         let folder = "Orbit [\(title)]"

@@ -946,6 +946,7 @@ extension AppViewModel {
                 warning("These games were not added from these cloud copies because their information could not be read: %@.", invalidTitles),
                 warning("Ambiguous cloud game files: %@.", discovery?.ambiguous ?? []),
                 warning("Unreadable cloud game files: %@.", discovery?.unreadable ?? []),
+                warning("NUP files need a program selection (add locally or use an Oort cloud record): %@.", discovery?.unselectedContainers ?? []),
                 unlistedSources ? L10n.text("Could not list cloud game files.") : nil,
             ].compactMap { $0 }
         }
