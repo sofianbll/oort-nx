@@ -70,6 +70,10 @@ class ReleaseMetadataTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "only release.yml"):
                     metadata.check_release(self.root)
         check.unlink()
+        action = self.write(".github/actions/fixture/action.yml", "run: gh release upload v1 example\n")
+        with self.assertRaisesRegex(ValueError, "only release.yml"):
+            metadata.check_release(self.root)
+        action.unlink()
         for line in ("git push origin HEAD", "gh release create"):
             self.write("scripts/release", line + "\n")
             with self.assertRaisesRegex(ValueError, "must not publish"):

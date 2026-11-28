@@ -158,7 +158,7 @@ The [Checks workflow](../../.github/workflows/ci.yml) runs on `main` pushes and 
 
 Checkout is pinned and does not retain credentials. Checks use read-only permissions and no secrets. Manual dispatch with `mac_packages` calls the Mac packaging job with the same read-only permissions. CI does not run real games or certify the engine. See the [runner measurements](../history/reviews/2026-11-26-mac-ci.md).
 
-Standalone probes use a SHA-256-verified rclone release for the synthetic local transport. SwiftUI-only text checks read a companion PDF from the same offscreen renderer and prove each expected text visible from its pixels (`assertVisible`); the AppKit settings probe still reads its screenshots and uses CPU-only Tesseract in CI for the hidden windows. The OCR package lock and language files are test dependencies, not application dependencies (Tesseract and its language data: Apache-2.0; see the [npm wrapper](https://github.com/naptha/tesseract.js)). `workflow_dispatch` can exercise all jobs on an authorized fix branch without changing `main`.
+The Checks and Release workflows use the same fixture setup: SHA-256-verified rclone for the synthetic local transport and CPU-only Tesseract for hidden AppKit windows. SwiftUI-only text checks read a companion PDF from the offscreen renderer and prove each expected text visible from its pixels (`assertVisible`). The OCR package lock and language files are test dependencies, not application dependencies (Tesseract and its language data: Apache-2.0; see the [npm wrapper](https://github.com/naptha/tesseract.js)). `workflow_dispatch` can exercise all jobs on an authorized fix branch without changing `main`.
 
 ### Manual checks
 

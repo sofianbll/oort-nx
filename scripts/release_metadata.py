@@ -67,8 +67,8 @@ def check_release(root):
     text = local.read_text()
     if WRITE_RELEASE.search(text) or re.search(r"\bgit\s+(?:push|tag)\b", text):
         raise ValueError("scripts/release must not publish or write tags")
-    for workflow in (root / ".github/workflows").iterdir():
-        if workflow.suffix not in {".yml", ".yaml"} or workflow.name == "release.yml":
+    for workflow in sorted((root / ".github").rglob("*.y*ml")):
+        if workflow.relative_to(root).as_posix() == ".github/workflows/release.yml":
             continue
         # Actions artifacts are not release assets. A read-only proof may download a public release.
         for line in workflow.read_text().splitlines():
