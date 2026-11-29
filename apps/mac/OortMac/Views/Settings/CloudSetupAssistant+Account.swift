@@ -140,6 +140,9 @@ extension CloudSetupAssistant {
 
     func openGoogle(_ index: Int) {
         guard Self.googleSteps.indices.contains(index), let url = URL(string: Self.googleSteps[index].url) else { return }
+        #if DEBUG
+        if let open = Self.oortProbeOpenGoogle { open(url); return }
+        #endif
         NSWorkspace.shared.open(url)
     }
 

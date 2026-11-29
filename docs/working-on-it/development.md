@@ -159,7 +159,11 @@ For manual setup checks on an existing account, use **Settings → Start-up → 
 
 ### Continuous integration
 
-The [Checks workflow](../../.github/workflows/ci.yml) runs on both `main` pushes and pull requests, including forks. Its **Rules** job runs `scripts/check` on Linux in seconds; every build job waits for it. The Mac jobs use GitHub-hosted `xcode-27`, at most five at a time per account. The single **Checks** verdict requires the rules and, for Swift changes, the full Linux core suite, the Mac Swift unit suite with shared application probes, every standalone probe batch, and the Mac Release build. `swift test` already builds the Debug app, so the shared probes run in the same job on that build; that job first runs the Python tests again on the Mac (`release.sh` and the small SwiftUI Release test need macOS). CI runs at most two standalone package builds per runner. The common build helper uses the runner home for Xcode mounts, then the probe binary runs with its isolated fixture home. Every `run_*.py` still runs and reports its timing.
+The [Checks workflow](../../.github/workflows/ci.yml) runs on both `main` pushes and pull requests, including forks. Its **Rules** job runs `scripts/check` on Linux; every build job waits for it. The single **Checks** verdict requires the rules and, for Swift changes, the full Linux core suite, the Mac Swift tests and shared probes, every standalone probe batch, and the Mac Release build.
+
+The Mac jobs use GitHub-hosted `xcode-27`, at most five at a time per account. `swift test` already builds the Debug app, so the shared probes run on that build after the Mac Python tests. The `oortProbe…` hooks are inside `#if DEBUG` and inert until a probe calls them. `scripts/check release-build` verifies that the binary contains no probe hook and checks the compiled core symbol graph.
+
+Standalone probes still copy and patch the app where needed, at most two package builds per runner. The build helper uses the runner home for Xcode mounts; probes run with their isolated fixture home. Every `run_*.py` still reports its timing.
 
 Checkout is pinned and does not retain credentials. Permissions are read-only; the workflow needs no secrets, self-hosted runners, packaging or publishing. It does not run the UI or games or certify the engine. See the [runner measurements](../history/reviews/2026-11-26-mac-ci.md).
 

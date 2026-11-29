@@ -1,29 +1,35 @@
 #!/usr/bin/env python3
-"""Render the real Inbox content and Selene confirmation offscreen, using fake packages."""
-import json
-import os
+"""Render and audit the real Inbox on shared Debug, using fake packages."""
 from pathlib import Path
-import shutil
-import subprocess
-import sys
-import tempfile
-from run_cloud_screens import build_probe, install_settings_reset_fixture, isolate_startup
-
-ROOT = Path(__file__).resolve().parents[4]
-sys.path.insert(0, str(ROOT / "scripts"))
-import names  # noqa: E402  architecture/names.json
+from audit_probe_host import run_host
+from run_cloud_screens import capture_destination
 
 HOST = r'''
 import AppKit
-import NxnativeAdapter
+@testable import NxnativeAdapter
+@testable import OortMac
 import CoreText
-import OortLibrary
+@testable import OortLibrary
 import SwiftUI
 
 @main struct InboxProbe {
     @MainActor static func main() async throws {
-        let output = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
-        precondition(CTFontManagerRegisterFontsForURL(URL(fileURLWithPath: CommandLine.arguments[2]) as CFURL, .process, nil))
+        // The harness passes a canonical HOME; Foundation's resolver shortens /private/var back to /var.
+        let fixturePath = ProcessInfo.processInfo.environment["HOME"]!
+        AppData.oortProbeHome.withLock { $0 = URL(fileURLWithPath: fixturePath, isDirectory: true) }
+        assertFixtureHome()
+        suppressProbeNotifications()
+        let home = AppData.profile.home
+        precondition(home.path == fixturePath, "Inbox needs the harness's literal canonical home")
+        let output = home.appendingPathComponent("captures", isDirectory: true)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        precondition(CTFontManagerRegisterFontsForURL(home.appendingPathComponent("Selene/Fonts/MaterialIcons-Regular.ttf") as CFURL, .process, nil))
+        MoonlightBackdrop.oortProbeStill = true
+        GameInbox.oortProbeRead.withLock { $0 = { folder in
+            if folder.lastPathComponent == "Inbox" {
+                try Data().write(to: folder.appendingPathComponent(".probe-read"))
+            }
+        } }
         let locale = AppLocale(language: .french, region: "FR")
         L10n.setContext(locale)
         let support = AppData.supportRoot
@@ -37,7 +43,7 @@ import SwiftUI
         router.openGameInbox()
         router.pressMenuIcon(.library)
         precondition(router.route == .gameInbox && router.menuSelection.entries.contains(.gameInbox))
-        let view = GameInboxView(model: model, router: router)
+        let view = GameInboxView(model: model, router: router, oortProbeStill: true)
         let root = GameInboxModel.gamesRoot
         app.showSetupCheck = true
         try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
@@ -45,12 +51,12 @@ import SwiftUI
         try "# Empty key file".write(to: rejected, atomically: true, encoding: .utf8)
         app.setup.importKeys(from: rejected)
         let setup = app.setupCheck
-        setup.apply(SetupFacts(xcodeStatus: nil, metalVersion: nil, certifiedMetal: "1", allowUntested: false,
+        setup.oortProbeApply(SetupFacts(xcodeStatus: nil, metalVersion: nil, certifiedMetal: "1", allowUntested: false,
                                engine: .missing, engineFolder: support, pinnedCommit: app.setup.versions.reference,
                                runtimeProblem: nil, keys: .required, keysError: nil, libraryReadable: nil))
         precondition(setup.items.first { $0.id == .keys }?.inlineError == "Le fichier de clés ne contient pas de header_key. Choisis un autre fichier prod.keys.")
         precondition(app.settingsNotice == nil && !FileManager.default.fileExists(atPath: app.setup.managedKeysURL.path))
-        try render("06-rejected-keys", page: SetupCheckView(viewModel: app, isFirstRun: true), to: output, locale: locale,
+        try render("06-rejected-keys", page: SetupCheckView(viewModel: app, isFirstRun: true).oortProbeSnapshot(), to: output, locale: locale,
                    showsHints: false)
         app.showSetupCheck = false
         try render("01-empty", page: view.page, to: output, locale: locale)
@@ -80,10 +86,10 @@ import SwiftUI
                 $0 == title ? "Lunar Observatory" : "Far Side Expansion"
             }
         }
-        model.entries = plan(metadata)
+        model.oortProbeEntries(plan(metadata))
         precondition(model.entries.allSatisfy { $0.destination != nil })
         try render("02-three-files", page: view.page, to: output, locale: locale)
-        model.entries = plan(metadata.filter { $0.key != files[2] })
+        model.oortProbeEntries(plan(metadata.filter { $0.key != files[2] }))
         precondition(model.entries.filter { $0.issue != nil }.count == 1)
         model.confirm(model.entries.filter { $0.destination != nil })
         let notice = app.settingsNotice!
@@ -115,7 +121,7 @@ import SwiftUI
         precondition(coldRouter.route == .library)
         await model.updateAvailability()
         model.refresh()
-        precondition(!model.busy && !FileManager.default.fileExists(atPath: readMarker.path))
+        precondition(!model.busy && !FileManager.default.fileExists(atPath: readMarker.path), "Disabled Inbox read its directory")
         precondition(!router.menuSelection.entries.contains(.gameInbox))
         router.openGameInbox()
         precondition(router.route == .settings(.library))
@@ -123,8 +129,7 @@ import SwiftUI
         precondition(router.route == .library, "Back must not reopen the disabled Inbox")
         try render("06-settings-inbox-off", page: folders(app, settings), to: output, locale: locale)
         router.openSettings(.library)
-        SettingsView(initialSection: .library, viewModel: app, settings: settings, router: router, artwork: artwork)
-            .pressScreenFixtureReset()
+        resetLibrary(app, settings, router, artwork)
         precondition(settings.settings.gameInboxEnabled)
         precondition(app.porting.gameFilesFolder?.path == root.path)
         await model.updateAvailability()
@@ -152,10 +157,43 @@ import SwiftUI
         if !router.menuSelection.isEntryOpen { router.openEntryMenu() }
         try render("09-library-menu-inbox-off", page:
             MenuOverlayView(router: router, cloudLibrary: app.cloudLibrary, hasBuildActivity: false,
-                onSelect: { _ in }, onSelectPower: { _ in }, onTab: { _ in }), to: output, locale: locale)
+                onSelect: { _ in }, onSelectPower: { _ in }, onTab: { _ in }).oortProbeSnapshot(), to: output, locale: locale)
         settings.settings.gameInboxEnabled = true
         try await checkSorting(app: app, files: files, view: view, output: output, locale: locale)
         print("Inbox: route, menu, Spotlight, disabled reads and settings verified offscreen.")
+    }
+
+    @MainActor static func resetLibrary(_ app: AppViewModel, _ settings: AppSettingsStore, _ router: AppRouter,
+                                        _ artwork: ArtworkStore) {
+        let view = SettingsView(initialSection: .library, viewModel: app, settings: settings, router: router, artwork: artwork)
+        precondition(settings.draft == nil)
+        settings.beginDraft(fields: SettingsDraftFields.fields(profiles: nil, languages: app.availableLanguages))
+        let originalInbox = settings.settings.gameInboxEnabled
+        let pending = router.hasPendingSettings
+        defer { settings.endDraft(); router.hasPendingSettings = pending }
+        router.hasPendingSettings = { [weak settings] in settings?.draft?.hasChanges == true }
+        app.settingsNotice = nil
+        let before = settings.editingSettings
+        view.oortProbeInput(.secondaryAction)
+        let notice = app.settingsNotice!
+        precondition(notice.choices.count == 2 && notice.initialFocus == notice.cancelIndex)
+        precondition(settings.editingSettings == before, "Nothing changes before the answer")
+        app.settingsNotice = nil
+        notice.runAnswer(notice.answers.first { $0.role == .destructive }!.id)
+        precondition(settings.settings.gameInboxEnabled == originalInbox)
+        view.oortProbeInput(.contextAction)
+        precondition(router.settingsDecision == .save)
+        view.oortProbeDecision(.save)
+        precondition(router.settingsDecision == nil, "Reset must save the draft")
+    }
+
+    struct PackageFixture: CommandRunning {
+        func run(_ executable: URL, _ arguments: [String], environment: [String: String]?,
+                 currentDirectory: URL?) throws -> CommandResult {
+            let packages = try JSONSerialization.jsonObject(with: Data(arguments.last!.utf8)) as! [[Any]]
+            let result = packages.indices.map { "package \($0)\ncontent Application 0100000000004000 0" }.joined(separator: "\n")
+            return .init(status: 0, stdout: result, stderr: "")
+        }
     }
 
     @MainActor static func checkSorting(app: AppViewModel, files: [URL], view: GameInboxView,
@@ -173,7 +211,27 @@ import SwiftUI
         let game = PortedGame(name: "Lunar Observatory", url: home.appendingPathComponent("Fixture.app"),
                               platform: .macApp, sizeBytes: 0, modificationDate: .now, titleId: title)
         app.applyCatalog(try app.catalogRepository.mergeNXNative(scanned: [game], enableSource: true))
-        try Data().write(to: home.appendingPathComponent("audit-reader"))
+        model.oortProbeReader = EnginePackageReader(repo: home, toolchain: .resolve(runtime: nil, repo: home),
+                                                    keys: home.appendingPathComponent("unused.keys"), developerDir: home,
+                                                    runner: PackageFixture())
+        let hashes = home.appendingPathComponent("audit-hashes")
+        CloudArchiveInventory.oortProbeHash.withLock { $0 = { url in
+            if url.lastPathComponent == "audit.nsp" {
+                var reads = (try? Data(contentsOf: hashes)) ?? Data()
+                reads.append(1)
+                try reads.write(to: hashes)
+            }
+        } }
+        let discovery = home.appendingPathComponent("audit-discovery")
+        let proceed = home.appendingPathComponent("audit-continue")
+        model.oortProbeBeforeDiscovery = {
+            try Data().write(to: discovery)
+            let deadline = ContinuousClock.now + .seconds(10)
+            while !FileManager.default.fileExists(atPath: proceed.path) {
+                guard ContinuousClock.now < deadline else { throw CocoaError(.fileReadUnknown) }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+        }
         func until(_ predicate: () -> Bool) async throws {
             let deadline = ContinuousClock.now + .seconds(10)
             while !predicate(), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
@@ -184,10 +242,12 @@ import SwiftUI
             try await until { !model.busy }
         }
         try await refresh()
-        let destination = model.entries.first(where: { $0.source == source })!.destination!
+        let audited = model.entries.first { $0.source == source }
+        guard let destination = audited?.destination else {
+            preconditionFailure("No destination for synthetic package: \(audited?.issue ?? model.message ?? "no entry")")
+        }
         try fm.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
         try fm.copyItem(at: source, to: destination)
-        let hashes = home.appendingPathComponent("audit-hashes")
         try await refresh()
         precondition(model.entries.first(where: { $0.source == source })?.duplicate == true)
         let firstCount = try Data(contentsOf: hashes).count
@@ -214,13 +274,12 @@ import SwiftUI
         precondition(app.settingsNotice?.choices.count == 2, "Inbox did not confirm sorting")
         app.settingsNotice!.runAnswer(.retry)
         precondition(model.busy, model.message ?? "Inbox did not start sorting")
-        let discovery = home.appendingPathComponent("audit-discovery")
         try await until { fm.fileExists(atPath: discovery.path) || !model.busy }
         precondition(fm.fileExists(atPath: discovery.path), model.message ?? "Inbox worker did not reach the barrier")
         app.applyCatalog(try app.catalogRepository.updateNXNative(id: game.id) {
             $0.sources = [.init(url: source, kind: .base, titleId: title, versionString: "0", sizeBytes: 32 * 1024 * 1024)]
         })
-        try Data().write(to: home.appendingPathComponent("audit-continue"))
+        try Data().write(to: proceed)
         try await until { !model.busy }
         precondition(fm.fileExists(atPath: destination.path), "Sorting must finish and publish the copy")
         if !fm.fileExists(atPath: source.path) {
@@ -271,106 +330,8 @@ import SwiftUI
 '''
 
 
-def change(path, previous, replacement):
-    text = path.read_text()
-    assert text.count(previous) == 1, (path, previous)
-    path.write_text(text.replace(previous, replacement))
-
-
 def main():
-    with tempfile.TemporaryDirectory(prefix="inbox-probe-") as temp:
-        package = Path(temp).resolve()
-        home = package / "Player"
-        home.mkdir()
-        output = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "work/screens-inbox"
-        output.mkdir(parents=True, exist_ok=True)
-        names.stage(package)
-        app = package / "apps/mac/OortMac"
-        change(app / "NXLibraryApp.swift", "@main\nstruct", "struct")
-        model = app / "ViewModels/AppViewModel.swift"
-        change(model, "SteamGridDBKey().load() != nil", "false")
-        # Omit startup scans, key access and the bundle-only notification service.
-        isolate_startup(app)
-        change(app / "ViewModels/GameInboxModel.swift", "private(set) var entries:", "var entries:")
-        change(app / "ViewModels/SetupCheckModel.swift", "private func apply(", "func apply(")
-        setup = app / "Views/Setup/SetupCheckView.swift"
-        # The fixture already applied deterministic facts; do not probe real tools or animate in.
-        change(setup, """        .onAppear {
-            model.startRechecking()
-            withAnimation(nil) { risen = false }
-            DispatchQueue.main.async { risen = true }
-        }
-        .onDisappear {
-            model.stopRechecking()
-            model.rememberStates()
-        }
-""", "")
-        change(setup, "@State private var risen = false", "@State private var risen = true")
-        change(setup, "@State var focus: SetupFocus = .carryOn", "@State var focus: SetupFocus = .card(4)")
-        # ImageRenderer needs a still SwiftUI image rather than the hosted Metal view.
-        change(app / "Views/Theme/SeleneBackdrop.swift", "tint: modsTint ? 1 : 0, moving: moving,\n",
-               "tint: modsTint ? 1 : 0, moving: false, asImage: true,\n")
-        change(app / "Views/Theme/MoonlightRenderer.swift", "                if let image {\n",
-               "                if let image = engine.snapshot(width: max(w, 1), height: max(h, 1), colors: colors) {\n")
-        change(app / "Views/Shell/MenuOverlayView.swift", "var presented = false", "var presented = true")
-        install_settings_reset_fixture(app)
-        # Observe the actual directory reader in the copied target, not just the resulting availability.
-        change(package / "engines/nxnative/NxnativeAdapter/Library/GameInbox.swift",
-               "    public static func files(in folder: URL) throws -> [URL] {\n",
-               "    public static func files(in folder: URL) throws -> [URL] {\n"
-               '        if folder.lastPathComponent == "Inbox" {\n'
-               '            try Data().write(to: folder.appendingPathComponent(".probe-read"))\n'
-               "        }\n")
-        reader = package / "engines/nxnative/NxnativeAdapter/Setup/EnginePackageReader.swift"
-        declaration = "    public func contents(of packages: [(url: URL, alreadyIdentified: Bool)]) throws -> [URL: PackageReading] {\n"
-        change(reader, declaration, declaration + r'''
-        let home = AppData.profile.home
-        if FileManager.default.fileExists(atPath: home.appendingPathComponent("audit-reader").path) {
-            return Dictionary(uniqueKeysWithValues: packages.map {
-                ($0.url, .contents([.init(kind: .base, titleId: 0x0100000000004000, version: 0)]))
-            })
-        }
-''')
-        inbox_model = app / "ViewModels/GameInboxModel.swift"
-        change(inbox_model, "        guard app.setup.isProdKeysValid else { return nil }",
-               '        guard FileManager.default.fileExists(atPath: AppData.profile.home.appendingPathComponent("audit-reader").path)\n'
-               '        else { return nil }')
-        # The Inbox reaches the Trash only through OortSystem.trash, which gives this probe process a folder of its own.
-        worker = "                for entry in requested {\n                    do {\n"
-        change(inbox_model, worker, worker + r'''
-                        let home = AppData.profile.home
-                        try Data().write(to: home.appendingPathComponent("audit-discovery"))
-                        let deadline = Date().addingTimeInterval(10)
-                        while !FileManager.default.fileExists(atPath: home.appendingPathComponent("audit-continue").path) {
-                            guard Date() < deadline else { throw CocoaError(.fileReadUnknown) }
-                            try await Task.sleep(for: .milliseconds(10))
-                        }
-''')
-        inventory = package / "engines/nxnative/NxnativeAdapter/Library/CloudArchiveInventory.swift"
-        text = inventory.read_text()
-        start = text.index("    static func hashes(at url: URL")
-        body = text.index("{", start) + 1
-        inventory.write_text(text[:body] + r'''
-        if url.lastPathComponent == "audit.nsp" {
-            let count = AppData.profile.home.appendingPathComponent("audit-hashes")
-            var reads = (try? Data(contentsOf: count)) ?? Data()
-            reads.append(1)
-            try reads.write(to: count)
-        }
-''' + text[body:])
-        # SwiftUI's AppKit-backed drop wrapper produces a placeholder in ImageRenderer.
-        change(app / "Views/Porting/GameInboxView.swift",
-               "            .dropDestination(for: URL.self) { urls, _ in model.accept(urls) } isTargeted: { dropTarget = $0 }\n",
-               "")
-        profile = package / "core/OortLibrary/App/AppDataProfile.swift"
-        change(profile, 'AppDataProfile(isDevelopment: Bundle.main.object(forInfoDictionaryKey: "NXLibraryDevelopmentProfile") as? Bool == true)',
-               f'AppDataProfile(home: URL(fileURLWithPath: {json.dumps(str(home))}), isDevelopment: true)')
-        change(profile, "public static var preferences: UserDefaults { configuredPreferences() }",
-               'nonisolated(unsafe) public static let preferences = UserDefaults(suiteName: profile.home.appendingPathComponent("test-preferences").path)!')
-        (app / "InboxProbe.swift").write_text(HOST)
-        font = ROOT / "design/Selene/Fonts/MaterialIcons-Regular.ttf"
-        subprocess.run([str(build_probe(package, jobs=None)), str(output), str(font)],
-                       env=dict(os.environ, HOME=str(home), CFFIXED_USER_HOME=str(home)), check=True)
+    run_host(HOST, save_model=True, capture=Path(capture_destination("inbox-probe-")).resolve())
 
 
 if __name__ == "__main__":

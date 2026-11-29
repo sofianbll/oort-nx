@@ -79,7 +79,10 @@ struct OortActionBar: View {
     }
 
     private func key(_ action: Action, fills: Bool = false) -> some View {
-        VStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
+        #if DEBUG
+        OortProbeObserver.actionKey?(action.title, focused == action.id, action.enabled)
+        #endif
+        return VStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
             OortButton(title: action.title, arguments: action.arguments, focused: focused == action.id,
                        state: action.enabled ? .ready : .blocked, preset: preset, fillsWidth: fills,
                        tone: action.role == .destructive ? .destructive : .normal,
@@ -87,6 +90,9 @@ struct OortActionBar: View {
                 .disabled(!action.enabled)
                 .accessibilityHint(action.detail ?? "")
                 .seleneHover { if action.enabled { onFocus(action.id) } }
+                #if DEBUG
+                .oortProbeFrame(action.id)
+                #endif
             if let detail = action.detail {
                 Text(verbatim: detail).seleneFont(.text).foregroundStyle(SeleneTheme.ink60)
                     .multilineTextAlignment(.center)

@@ -2,13 +2,17 @@ import AppKit
 import CoreText
 import SwiftUI
 import OortLibrary
-import NxnativeAdapter
+@testable import NxnativeAdapter
+@testable import OortMac
 
 @main struct CloudAssistantProbe {
     /// The live assistant, captured as its body is drawn: the probe presses the same view a player would.
     @MainActor static var mounted: CloudSetupAssistant?
     @MainActor static var frames: [AnyHashable: CGRect] = [:]
-    @MainActor static var tool: URL?
+    @MainActor static var tool: URL? {
+        get { CloudLibraryModel.oortProbeAssistantTool.withLock { $0.url } }
+        set { CloudLibraryModel.oortProbeAssistantTool.withLock { $0 = (true, newValue) } }
+    }
     @MainActor static var opened: [URL] = []
 
     static let names = ["Aurora Village", "Comet Racers", "Dust Pilgrim", "Eclipse Tactics", "Halo Garden", "Ion Riders", "Lunar Observatory",
@@ -17,11 +21,19 @@ import NxnativeAdapter
     static let small = CGSize(width: 1024, height: 640)
 
     @MainActor static func main() async throws {
+        assertFixtureHome()
+        suppressProbeNotifications()
         let home = URL(fileURLWithPath: ProcessInfo.processInfo.environment["HOME"]!).resolvingSymlinksInPath().path
         precondition(URL(fileURLWithPath: NSHomeDirectory()).resolvingSymlinksInPath().path == home)
-        let output = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
-        precondition(CTFontManagerRegisterFontsForURL(URL(fileURLWithPath: CommandLine.arguments[2]) as CFURL, .process, nil))
+        let root = URL(fileURLWithPath: home, isDirectory: true)
+        setenv("RCLONE_CONFIG", root.appendingPathComponent("rclone.conf").path, 1)
+        let output = root.appendingPathComponent("captures", isDirectory: true)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        precondition(CTFontManagerRegisterFontsForURL(root.appendingPathComponent("Selene/Fonts/MaterialIcons-Regular.ttf") as CFURL, .process, nil))
         NSApplication.shared.setActivationPolicy(.prohibited)
+        CloudSetupAssistant.oortProbeMounted = { mounted = $0 }
+        CloudSetupAssistant.oortProbeOpenGoogle = { opened.append($0) }
+        OortProbeObserver.frame = { frames[$0] = $1 }
         // SwiftUI builds the tree VoiceOver reads only when an assistive client asks: the probe is that client.
         (NSApp as NSObject).perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true, with: "AXEnhancedUserInterface")
         if CommandLine.arguments.contains("--focus-proof") {
@@ -75,13 +87,13 @@ import NxnativeAdapter
         for connected in [false, true] {
             let (vm, settings) = try fixture(connected)
             let model = vm.cloudLibrary
-            if connected { model.connectionCheck = .init(date: Date(timeIntervalSince1970: 1_795_000_000), failure: nil); model.screenKnown() }
+            if connected { model.connectionCheck = .init(date: Date(timeIntervalSince1970: 1_795_000_000), failure: nil); model.oortProbeKnown() }
             for advanced in drawsSettings ? [false, true] : [] {
                 let picture = CGSize(width: 1200, height: advanced ? 1460 : 1080)
                 try save("reglages-\(connected ? "connecte" : "non-connecte")\(advanced ? "-avance" : "")\(suffix)", output,
                     Host(SettingsCloudLibrarySection(viewModel: vm, model: model, settings: SettingsEditor(settings),
                         advanced: .constant(advanced), onEdit: {}, onEditLibrary: {}, onEditSources: {}, onActions: { _ in })
-                        .screenReady(connected)
+                        .oortProbeReady(connected)
                         .padding(SeleneTokens.Space.section)
                         .frame(width: SeleneTokens.Space.settingsMeasure).frame(maxHeight: .infinity, alignment: .top),
                         size: picture, canvas: .init(size: .init(width: 1920, height: 1080)), locale: locale))
@@ -435,7 +447,7 @@ import NxnativeAdapter
         let config = root.appendingPathComponent("rclone.conf")
         try Data("# Encrypted rclone configuration File\n".utf8).write(to: config)
         let script = root.appendingPathComponent("rclone")
-        let fake = ProcessInfo.processInfo.environment["OORT_FAKE_RCLONE"]!
+        let fake = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("fake_rclone.py").path
         try Data("#!/bin/sh\nFAKE_REMOTE=gdrive FAKE_CONFIG='\(config.path)' \(empty ? "FAKE_EMPTY=1" : "") FAKE_DRIVE='\(files.path)' FAKE_LOG='\(log.path)' FAKE_DELAY=0.01 exec /usr/bin/python3 '\(fake)' \"$@\"\n".utf8).write(to: script)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
         tool = script
@@ -661,9 +673,37 @@ import NxnativeAdapter
     }
 }
 
-struct ProbeFrame: ViewModifier {
-    let id: AnyHashable
-    func body(content: Content) -> some View {
-        content.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { CloudAssistantProbe.frames[id] = $0 }
+extension CloudSetupAssistant {
+    func screenStill() -> Self {
+        var view = self
+        view.oortProbeStillPicture = true
+        return view
+    }
+    func screenAccount(_ page: AccountPage, existing: Bool, client: String = "", secret: String = "") throws -> Self {
+        try oortProbeAccount(page, existing: existing, client: client, secret: secret)
+    }
+    func screenWaiting(folders: Bool = false) throws -> Self {
+        try oortProbeAccount(.have, existing: false, waiting: true, folders: folders)
+    }
+    func screenFolders(_ found: CloudFolderDiscovery, onboarding: Bool, swapped: Bool = false, creates: Bool = false,
+                       confirming: Bool = false) -> Self {
+        oortProbeFolders(found, onboarding: onboarding, swapped: swapped, creates: creates, confirming: confirming)
+    }
+    func screenBrowser(_ found: CloudFolderDiscovery, _ folder: Folder, _ path: String, _ names: [String]) -> Self {
+        oortProbeBrowser(found, folder, path, listing: .init(ticket: UUID(), names: names))
+    }
+    func screenDoubt(_ found: CloudFolderDiscovery, _ folder: Folder, _ path: String) -> Self {
+        oortProbeBrowser(found, folder, path, listing: .init(ticket: UUID(), names: []), doubt: true)
+    }
+    func screenReady(_ found: CloudFolderDiscovery, verified: Bool, working: Bool = false) -> Self {
+        oortProbeFolders(found, onboarding: true, ready: true, verified: verified, working: working)
+    }
+    func screenMove(_ plan: CloudDriveFolders.MovePlan) -> Self { oortProbeMove(plan) }
+}
+
+extension CloudFolderDiscovery {
+    static func screenFixture(_ paths: [String], kept: CloudKeptFolders?) throws -> Self {
+        try .init(entries: paths.map { .init(path: $0.hasSuffix("/") ? String($0.dropLast()) : $0, isDirectory: $0.hasSuffix("/")) },
+                  kept: kept)
     }
 }
