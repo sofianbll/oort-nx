@@ -67,6 +67,10 @@ jobs:
           bash "$GITHUB_WORKSPACE/candidate/scripts/ci/pc-parity/run.sh" \
             "$GITHUB_WORKSPACE/reference" "$GITHUB_WORKSPACE/candidate" \
             "$RUNNER_TEMP/proof" "$GITHUB_WORKSPACE/candidate/scripts/ci/pc-parity"
+      - name: Shared integration contracts
+        if: ${{ !cancelled() }}
+        working-directory: candidate
+        run: python3 scripts/trash_guard.py -- swift test --build-system native --filter IntegrationsTests
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:

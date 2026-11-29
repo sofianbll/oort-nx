@@ -27,6 +27,7 @@ public enum IntegrationRequest: Equatable, Sendable {
 /// the routes in `apps/pc/ui/app.js`).
 public enum IntegrationRoute: String, CaseIterable, Equatable, Sendable {
     case programs, integrations
+    case folder, match, onlineQuestion
 }
 
 /// How much an integration needs the player, beside its status in the overview of integrations.

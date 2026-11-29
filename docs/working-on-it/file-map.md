@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 29 novembre 2026. Il repository versiona **1859 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 29 novembre 2026. Il repository versiona **1862 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -105,6 +105,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/cli/OortCore.swift` | Read and answer one JSON line at a time. |
 | `apps/pc/companion/Companion.swift` | Route requests and own the active PC library and settings. |
 | `apps/pc/companion/Companion+Own.swift` | Profiles, Steam, program and online-information requests. |
+| `apps/pc/companion/Companion+Integrations.swift` | Share PC row state and requests across settings, onboarding, Add game, Activity and game details. |
 | `apps/pc/companion/GameFile.swift` | Game inputs and file checks. |
 | `apps/pc/companion/JSON.swift` | Protocol JSON helpers. |
 | `apps/pc/companion/Launch.swift` | Launch and preparation plans; never starts the game. |
@@ -146,6 +147,8 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `scripts/ci/pc-parity/test_compare.py` | Reject empty runs and runs with a missing screenshot. |
 | `apps/pc/tests/windows/prove.ps1` | Check the installed package with WebView2 and synthetic games, including first launch after a version change or same-version reinstall. |
 | `apps/pc/tests/linux/prove.sh` | Check the installed Linux packages with WebKitGTK and synthetic games. |
+| `apps/pc/tests/companion/IntegrationsTests.swift` | Check integration row facts, consent, destinations and stale requests. |
+| `apps/pc/tests/integrations.js` | Exercise loaded, waiting and unavailable entries, focus and repeat requests in the PC page. |
 
 ## Ingresso e shell dell’app
 

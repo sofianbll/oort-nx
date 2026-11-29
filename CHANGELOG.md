@@ -5,6 +5,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ## Unreleased
 
 - **Windows and Linux** now share the root Swift package and source tree with Mac. The source move keeps the PC library, settings and profiles in their existing locations.
+- **Windows and Linux:** Steam and online-information rows use the same decisions in first steps, Add game, Activity and Settings. A second press on the same outdated row does not repeat its action.
 
 - **My profile** keeps each total on one line at larger interface sizes and in every language, and shows achievement texts in full. An empty card says what to do and offers no **See all**. The buttons at the top are selected like **See all**, and the week writes the time above each day played. With a controller, ZL/ZR go to the first and last item, Right reaches Friends, and the hints show that holding Menu opens **Profile page**.
 - **Settings → Switch → Keys** no longer shows the private file’s location. Checking the keys does not change file permissions.

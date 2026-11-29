@@ -57,6 +57,9 @@ PY
     else
       tree="$candidate/apps/pc"
       core="$candidate/.build/debug/oort-core"
+      if [[ $variant == steam && -f "$tree/tests/integrations.js" ]]; then
+        cp -a "$fixture" "$root/integrations"
+      fi
     fi
     args=()
     if [[ $variant == steam ]]; then args+=("steam=$fixture/Steam"); fi
@@ -69,4 +72,14 @@ PY
   done
 done
 find "$proof/reference" "$proof/candidate" -name '*.png' -type f -print0 | sort -z | xargs -0 sha256sum >"$proof/png.sha256"
-python3 "$tools/compare.py" "$proof/reference" "$proof/candidate" | tee "$proof/comparison.txt"
+status=0
+python3 "$tools/compare.py" "$proof/reference" "$proof/candidate" | tee "$proof/comparison.txt" || status=$?
+if [[ -d "$root/integrations" ]]; then
+  tree="$candidate/apps/pc"
+  fixture="$root/integrations"
+  (cd "$tree" && node tests/headless.mjs "$candidate/.build/debug/oort-core" "$(command -v chromium)" \
+    "$tree/tests/integrations.js" "$proof/integrations" "run=$fixture" "data=$fixture/data" \
+    "steam=$fixture/Steam" language=en system=linux size=1440x900 zoom=1 limit=240) \
+    2>&1 | tee "$proof/integrations.log" || status=$?
+fi
+exit "$status"

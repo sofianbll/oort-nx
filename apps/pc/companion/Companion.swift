@@ -39,6 +39,9 @@ public final class Companion {
     var steamKnown = SteamShelf.Known()
     var lookup: (id: UUID, lookup: OnlineLookup)?
     var pickedNow = false
+    /// The rows about integrations (Companion+Integrations): requests done since the start, wherever the page shows them;
+    /// a row shown before the last one done is not done again.
+    var integrationTurn = 0
     var wikipediaRest = Date.distantPast
     var triedAt: [UUID: Date] = [:]
     /// Changes with any picture, so the page never shows an old one.
@@ -92,6 +95,7 @@ public final class Companion {
 
     private func run(_ method: String, _ p: CatalogJSON) throws -> CatalogJSON {
         if let answer = try runOwn(method, p) { return answer }
+        if let answer = try runIntegrations(method, p) { return answer }
         switch method {
         case "hello":
             if setup.languages.isEmpty { setup.languages = p["languages"].strings }
@@ -170,6 +174,7 @@ public final class Companion {
     private func hello() -> CatalogJSON {
         ["version": .string(Companion.version), "system": .string(setup.system), "view": view(), "games": .number(games.count),
          "tabs": .list(SettingRow.tabs.map(\.rawValue)), "lastGame": .text(settings.lastSelectedGameID?.uuidString), "guide": guide(),
+         "onlineQuestion": onlineQuestion(), "gameSources": gameSourcesJSON(),
          "lastHome": .string(settings.startOn == .last ? settings.lastHome.rawValue : settings.startOn.rawValue)]
     }
 

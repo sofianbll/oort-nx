@@ -77,6 +77,8 @@ Test, sonde e modalità fixture usano un Cestino privato anche dentro un bundle 
 
 The Windows adapter refuses system Trash requests; it does not fall back to permanent deletion. The PC companion and fixture processes keep using their isolated folder.
 
+The PC companion decides integration rows with the shared `IntegrationEntry`. The web page draws them and sends their request token back; a token becomes stale when the request changes or is done. Activity counts only visible games still waiting for online information.
+
 ```mermaid
 flowchart TD
     Entry["NXLibraryApp → MainView"] --> Shell["AppShellView"]
