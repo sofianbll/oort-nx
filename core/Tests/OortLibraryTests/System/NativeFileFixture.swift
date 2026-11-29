@@ -5,6 +5,25 @@ import WinSDK
 #endif
 
 enum NativeFileFixture {
+    static func setDirectoryListingDenied(_ denied: Bool, at url: URL) throws {
+        #if os(Windows)
+        guard let systemRoot = ProcessInfo.processInfo.environment.first(where: {
+            $0.key.lowercased() == "systemroot"
+        })?.value else { throw POSIXError(.ENOENT) }
+        let command = Process()
+        command.executableURL = URL(fileURLWithPath: systemRoot).appendingPathComponent("System32/icacls.exe")
+        // Deny Everyone the right to list this directory, without changing attributes or child permissions.
+        let everyone = "*S-1-1-0"
+        command.arguments = [OortSystem.windowsPath(url), denied ? "/deny" : "/remove:d",
+                             denied ? "\(everyone):(RD)" : everyone]
+        try command.run()
+        command.waitUntilExit()
+        guard command.terminationStatus == 0 else { throw POSIXError(.EIO) }
+        #else
+        try FileManager.default.setAttributes([.posixPermissions: denied ? 0 : 0o700], ofItemAtPath: url.path)
+        #endif
+    }
+
     static func makeNonregularFile(at url: URL) throws {
         #if os(Windows)
         // A Windows named pipe cannot occupy an ordinary filesystem path.
@@ -21,12 +40,8 @@ enum NativeFileFixture {
         #endif
     }
 
-    static func testUnsupportedCopy(at url: URL, _ assertRejected: () throws -> Void) throws {
+    static func withDirectoryLink(at url: URL, to target: URL, _ body: () throws -> Void) throws {
         #if os(Windows)
-        let files = FileManager.default
-        let target = files.temporaryDirectory.appendingPathComponent("junction-target-\(UUID())", isDirectory: true)
-        try files.createDirectory(at: target, withIntermediateDirectories: false)
-        defer { try? files.removeItem(at: target) }
         let shell = ProcessInfo.processInfo.environment.first { $0.key.lowercased() == "comspec" }?.value ?? "C:\\Windows\\System32\\cmd.exe"
         let command = Process()
         command.executableURL = URL(fileURLWithPath: shell)
@@ -37,9 +52,23 @@ enum NativeFileFixture {
         guard command.terminationStatus == 0 else { throw POSIXError(.EIO) }
         defer { _ = link.withCString(encodedAs: UTF16.self) { RemoveDirectoryW($0) } }
         #else
+        try FileManager.default.createSymbolicLink(at: url, withDestinationURL: target)
+        defer { try? FileManager.default.removeItem(at: url) }
+        #endif
+        try body()
+    }
+
+    static func testUnsupportedCopy(at url: URL, _ assertRejected: () throws -> Void) throws {
+        #if os(Windows)
+        let files = FileManager.default
+        let target = files.temporaryDirectory.appendingPathComponent("junction-target-\(UUID())", isDirectory: true)
+        try files.createDirectory(at: target, withIntermediateDirectories: false)
+        defer { try? files.removeItem(at: target) }
+        try withDirectoryLink(at: url, to: target, assertRejected)
+        #else
         try makeNonregularFile(at: url)
         defer { _ = unlink(url.path) }
-        #endif
         try assertRejected()
+        #endif
     }
 }

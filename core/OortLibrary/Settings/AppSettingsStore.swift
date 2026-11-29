@@ -203,7 +203,7 @@ public final class AppSettingsStore: @unchecked Sendable {
         if expected == nil {
             try fileManager.moveItem(at: temp, to: fileURL)
         } else {
-            guard rename(temp.path, fileURL.path) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+            try OortSystem.renameEntry(temp, fileURL, mode: .replace)
         }
         guard try readDisk() == data else { throw AppSettingsDraft.Failure.verification }
         lastDiskBytes = data

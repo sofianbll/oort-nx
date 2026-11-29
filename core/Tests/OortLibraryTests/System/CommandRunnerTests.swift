@@ -1,6 +1,7 @@
 import XCTest
 @testable import OortLibrary
 #if os(Windows)
+import Synchronization
 import WinSDK
 #endif
 
@@ -24,32 +25,74 @@ final class CommandRunnerTests: XCTestCase {
 
     private var startTimeout: Double {
         #if os(Windows)
-        8
+        12
         #else
         3
         #endif
     }
 
     #if os(Windows)
-    private func encoded(_ script: String) -> String {
-        Data(script.utf16.flatMap { [UInt8(truncatingIfNeeded: $0), UInt8($0 >> 8)] }).base64EncodedString()
+    private func windowsArguments(_ script: String) -> [String] {
+        let script = "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue';\n" + script
+        let encoded = Data(script.utf16.flatMap { [UInt8(truncatingIfNeeded: $0), UInt8($0 >> 8)] }).base64EncodedString()
+        return ["-NoProfile", "-NonInteractive", "-OutputFormat", "Text", "-EncodedCommand", encoded]
     }
 
     private func startDescendant(_ script: String) -> String {
-        """
+        let childArguments = windowsArguments("""
+        $leader = [Diagnostics.Process]::GetProcessById([int]$env:OORT_TEST_LEADER)
+        [void]$leader.Handle
+        $started = [Threading.EventWaitHandle]::OpenExisting("oort-command-$env:OORT_TEST_LEADER")
+        [void]$started.Set()
+        \(script)
+        """).joined(separator: " ")
+        // Start the drain clock only after PowerShell has loaded and the descendant holds the leader's handle.
+        // Sharing the leader's console (which is hidden) preserves its stdout and stderr in the descendant.
+        return """
+        $env:OORT_TEST_LEADER = "$PID"
+        $started = [Threading.EventWaitHandle]::new($false, 'ManualReset', "oort-command-$PID")
         $child = [Diagnostics.ProcessStartInfo]::new()
-        $child.FileName = (Join-Path $PSHOME 'powershell.exe')
-        $child.Arguments = '-NoProfile -EncodedCommand \(encoded(script))'
+        $child.FileName = "$PSHOME\\powershell.exe"
+        $child.Arguments = '\(childArguments)'
         $child.UseShellExecute = $false
-        $child.CreateNoWindow = $true
         [void][Diagnostics.Process]::Start($child)
+        if (!$started.WaitOne(11000)) { throw 'Descendant did not start' }
         """
+    }
+
+    private func assertCancelsWindowsProcess(_ script: String, within limit: Duration) async throws {
+        let started = expectation(description: "child wrote its PID to inherited stderr")
+        let pid = Mutex<Int32?>(nil)
+        let executable = shell
+        let args = windowsArguments(script)
+        let task = Task {
+            try await SystemCommandRunner().runCancellable(executable, args, environment: nil, seconds: 13, onStderr: { line in
+                if line.hasPrefix("ready:"), let child = Int32(line.dropFirst(6)), child > 0 {
+                    pid.withLock { $0 = child }
+                    started.fulfill()
+                }
+            })
+        }
+        defer { task.cancel() }
+        await fulfillment(of: [started], timeout: startTimeout)
+        guard let child = pid.withLock({ $0 }) else {
+            _ = try await task.value
+            return XCTFail("The child did not report its PID")
+        }
+        let process = try XCTUnwrap(OpenProcess(DWORD(SYNCHRONIZE), false, DWORD(bitPattern: child)))
+        defer { CloseHandle(process) }
+        XCTAssertEqual(WaitForSingleObject(process, 0), DWORD(WAIT_TIMEOUT))
+        let start = ContinuousClock().now
+        task.cancel()
+        do { _ = try await task.value; XCTFail("Expected cancellation") }
+        catch is CancellationError { XCTAssertLessThan(start.duration(to: .now), limit) }
+        XCTAssertEqual(WaitForSingleObject(process, 1000), DWORD(WAIT_OBJECT_0))
     }
     #endif
 
     private func command(_ unix: String, windows: String) -> [String] {
         #if os(Windows)
-        ["-NoProfile", "-EncodedCommand", encoded(windows)]
+        windowsArguments(windows)
         #else
         ["-c", unix]
         #endif
@@ -78,12 +121,13 @@ final class CommandRunnerTests: XCTestCase {
         let runner = BoundedCommandRunner(seconds: seconds, cancellation: .init())
         // Stdin configures the parent's broken-pipe policy before the child is spawned.
         let result = try runner.run(shell, command("pwd -P; /bin/cat >/dev/null; kill -PIPE $$; exit 0",
-                                    windows: "[Console]::WriteLine([Environment]::CurrentDirectory); [void][Console]::In.Read(); exit 7"),
+                                    windows: "[Console]::WriteLine([Environment]::CurrentDirectory); exit ([Console]::OpenStandardInput().ReadByte())"),
                                     environment: environment, currentDirectory: directory, input: Data([1]))
         let workingPath = result.stdout.trimmingCharacters(in: .newlines)
         #if os(Windows)
         XCTAssertEqual(workingPath.lowercased(), OortSystem.windowsPath(directory).trimmingCharacters(in: CharacterSet(charactersIn: "\\")).lowercased())
-        XCTAssertEqual(result.status, 7)
+        XCTAssertEqual(result.status, 1)
+        XCTAssertEqual(result.stderr, "")
         XCTAssertEqual(BoundedChild.quote(""), "\"\"")
         XCTAssertEqual(BoundedChild.quote("a b\\"), "\"a b\\\\\"")
         XCTAssertEqual(BoundedChild.quote("a\"b"), "\"a\\\"b\"")
@@ -94,14 +138,17 @@ final class CommandRunnerTests: XCTestCase {
     }
 
     func testCancellableCommandTerminatesRunningProcess() async throws {
+        #if os(Windows)
+        try await assertCancelsWindowsProcess("[Console]::Error.Write(\"ready:$PID`n\"); [Threading.Thread]::Sleep(30000)",
+                                              within: .seconds(3))
+        #else
         let started = expectation(description: "process is running")
         let executable = shell
-        let args = command("printf 'ready\\n' >&2; exec /bin/sleep 10",
-                           windows: "[Console]::Error.Write(\"ready`n\"); Start-Sleep -Seconds 10")
+        let args = command("printf 'ready\\n' >&2; exec /bin/sleep 10", windows: "")
         let task = Task {
-            try await SystemCommandRunner().runCancellable(executable, args, environment: nil) { line in
+            try await SystemCommandRunner().runCancellable(executable, args, environment: nil, onStderr: { line in
                 if line == "ready" { started.fulfill() }
-            }
+            })
         }
         await fulfillment(of: [started], timeout: startTimeout)
         let clock = ContinuousClock()
@@ -113,22 +160,22 @@ final class CommandRunnerTests: XCTestCase {
         } catch is CancellationError {
             XCTAssertLessThan(start.duration(to: clock.now), .seconds(3))
         }
+        #endif
     }
 
     func testCancellationDoesNotWaitForAnInheritedPipeOrIgnoredTerm() async throws {
+        #if os(Windows)
+        let windows = startDescendant("[Console]::Error.Write(\"ready:$PID`n\"); [Threading.Thread]::Sleep(30000)")
+        try await assertCancelsWindowsProcess(windows + "\n[Threading.Thread]::Sleep(30000)", within: .seconds(1))
+        #else
         let started = expectation(description: "child inherited the output pipe")
         let executable = shell
-        #if os(Windows)
-        let windows = startDescendant("Start-Sleep -Seconds 10") + "\n[Console]::Error.Write(\"ready`n\"); Start-Sleep -Seconds 10"
-        #else
-        let windows = ""
-        #endif
-        let args = command("trap '' TERM; /bin/sleep 2 & printf 'ready\\n' >&2; wait", windows: windows)
+        let args = command("trap '' TERM; /bin/sleep 2 & printf 'ready\\n' >&2; wait", windows: "")
         let environment = environment
         let task = Task {
-            try await SystemCommandRunner().runCancellable(executable, args, environment: environment) { line in
+            try await SystemCommandRunner().runCancellable(executable, args, environment: environment, onStderr: { line in
                 if line == "ready" { started.fulfill() }
-            }
+            })
         }
         await fulfillment(of: [started], timeout: startTimeout)
         let clock = ContinuousClock()
@@ -136,6 +183,7 @@ final class CommandRunnerTests: XCTestCase {
         task.cancel()
         do { _ = try await task.value; XCTFail("Expected cancellation") }
         catch is CancellationError { XCTAssertLessThan(start.duration(to: clock.now), .seconds(1)) }
+        #endif
     }
 
     func testDeadlineBoundsSilentChildAndBlockedStdin() async throws {
@@ -143,7 +191,7 @@ final class CommandRunnerTests: XCTestCase {
         let start = clock.now
         #if os(Windows)
         let executable = shell
-        let args = command("", windows: "Start-Sleep -Seconds 10")
+        let args = command("", windows: "[Threading.Thread]::Sleep(10000)")
         #else
         let executable = URL(fileURLWithPath: "/bin/sleep")
         let args = ["4"]
@@ -160,52 +208,76 @@ final class CommandRunnerTests: XCTestCase {
     func testDrainsBothStreamsAfterLeaderExit() async throws {
         #if os(Windows)
         let windows = "[Console]::Write('leader:')\n" + startDescendant(
-            "Start-Sleep -Milliseconds 1100; [Console]::Write('tail'); [Console]::Error.Write(\"late`n\")") + "\nexit 0"
+            "$leader.WaitForExit(); [Console]::Write('tail'); [Console]::Error.Write(\"late`n\")") + "\nexit 0"
+        let seconds = 15.0
         #else
         let windows = ""
+        let seconds = 8.0
         #endif
         let result = try await SystemCommandRunner().runCancellable(shell, command(
             "printf 'leader:'; (/bin/sleep 1.2; printf 'tail'; printf 'late\\n' >&2) & exit 0", windows: windows),
-            environment: environment, seconds: 8)
+            environment: environment, seconds: seconds)
         XCTAssertEqual(result, CommandResult(status: 0, stdout: "leader:tail", stderr: "late\n"))
     }
 
     func testPostExitDrainStillHasDeadline() async throws {
-        let start = ContinuousClock().now
         #if os(Windows)
-        let windows = startDescendant("Start-Sleep -Seconds 12") + "\nexit 0"
-        #else
-        let windows = ""
-        #endif
+        let windows = startDescendant("$leader.WaitForExit(); [Console]::Error.Write(\"held`n\"); [Threading.Thread]::Sleep(30000)") + "\nexit 0"
+        let held = Mutex<ContinuousClock.Instant?>(nil)
         do {
-            _ = try await SystemCommandRunner().runCancellable(shell, command("/bin/sleep 12 & exit 0", windows: windows),
+            _ = try await SystemCommandRunner().runCancellable(shell, windowsArguments(windows),
+                environment: environment, seconds: 25, onStderr: { line in
+                    if line == "held" { held.withLock { $0 = .now } }
+                })
+            XCTFail("The command returned while a descendant still held the streams open")
+        } catch is CommandDeadline {
+            let afterExit = try XCTUnwrap(held.withLock { $0 })
+            XCTAssertLessThan(afterExit.duration(to: .now), .seconds(7))
+        }
+        #else
+        let start = ContinuousClock().now
+        do {
+            _ = try await SystemCommandRunner().runCancellable(shell, command("/bin/sleep 12 & exit 0", windows: ""),
                 environment: environment, seconds: 10)
             XCTFail("The command returned while a descendant still held the streams open")
         } catch is CommandDeadline {
             XCTAssertLessThan(start.duration(to: .now), .seconds(7))
         }
+        #endif
     }
 
     func testProgressExtendsAnInactivityDeadlineButRepeatedStatsDoNot() async throws {
         let runner = SystemCommandRunner()
         let progress: @Sendable (String) -> [Int64]? = { Int64($0).map { [$0] } }
         #if os(Windows)
-        let seconds = 1.4
+        let seconds = 6.0
         #else
         let seconds = 0.7
         #endif
         let result = try await runner.runCancellable(shell,
             command("for i in 1 2 3 4 5; do printf '%s\\n' \"$i\" >&2; /bin/sleep 0.2; done",
-                    windows: "1..8 | ForEach-Object { [Console]::Error.Write(\"$_`n\"); Start-Sleep -Milliseconds 200 }"),
+                    windows: "for ($i=1; $i -le 8; $i++) { [Console]::Error.Write(\"$i`n\"); [Threading.Thread]::Sleep(900) }"),
             environment: environment, seconds: seconds, activity: progress)
         XCTAssertEqual(result.status, 0)
+        #if os(Windows)
+        XCTAssertEqual(result.stderr, "1\n2\n3\n4\n5\n6\n7\n8\n")
+        let repeated = Mutex(0)
+        do {
+            _ = try await runner.runCancellable(shell, windowsArguments(
+                "for ($i=1; $i -le 8; $i++) { [Console]::Error.Write(\"1`n\"); [Threading.Thread]::Sleep(900) }"),
+                environment: environment, seconds: seconds, activity: progress, onStderr: { line in
+                    if line == "1" { repeated.withLock { $0 += 1 } }
+                })
+            XCTFail("Repeated statistics kept an inactive process alive")
+        } catch is CommandDeadline { XCTAssertGreaterThanOrEqual(repeated.withLock { $0 }, 2) }
+        #else
         do {
             _ = try await runner.runCancellable(shell,
-                command("for i in 1 2 3 4 5; do printf '1\\n' >&2; /bin/sleep 0.2; done",
-                        windows: "1..8 | ForEach-Object { [Console]::Error.Write(\"1`n\"); Start-Sleep -Milliseconds 200 }"),
+                command("for i in 1 2 3 4 5; do printf '1\\n' >&2; /bin/sleep 0.2; done", windows: ""),
                 environment: environment, seconds: 0.5, activity: progress)
             XCTFail("Repeated statistics kept an inactive process alive")
         } catch is CommandDeadline {}
+        #endif
     }
 
     @MainActor
@@ -216,9 +288,9 @@ final class CommandRunnerTests: XCTestCase {
     @MainActor
     private func checkWaitingForExit() throws {
         let runner = SystemCommandRunner()
-        // Close both pipes before exiting so even the synchronous path has to wait.
+        // On Unix close both pipes before exiting so even the synchronous path has to wait.
         let arguments = command("printf out; printf err >&2; exec 1>&- 2>&-; /bin/sleep 0.5; exit 7",
-                                windows: "[Console]::Write('out'); [Console]::Error.Write('err'); Start-Sleep -Milliseconds 500; exit 7")
+                                windows: "[Console]::Write('out'); [Console]::Error.Write('err'); [Threading.Thread]::Sleep(500); exit 7")
         for streaming in [false, true] {
             let tick = expectation(description: "main run loop timer")
             let timer = Timer(timeInterval: 0, repeats: false) { _ in tick.fulfill() }

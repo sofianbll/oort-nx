@@ -21,18 +21,20 @@ public struct LibraryPaths {
     /// Whether the path at this place under the old folder (empty for the folder itself) moves.
     let accepts: (_ relative: String) -> Bool
 
-    /// A plain path or a `file:` URL under the old folder, moved; anything else as it is. Names are compared as macOS
-    /// does, composed or decomposed, and what follows the folder keeps its own spelling.
+    /// A plain path or a `file:` URL under the old folder, moved; anything else as it is. Compare Unicode spellings
+    /// canonically and account for Windows' drive prefix and separators. Keep the suffix's name spelling.
     func rebased(_ text: String) -> String {
         let isURL = text.hasPrefix("file:///")
-        let parts = text.dropFirst(isURL ? 7 : 0).split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        let parts = OortSystem.portablePath(String(text.dropFirst(isURL ? 7 : 0)))
+            .split(separator: "/", omittingEmptySubsequences: false).map(String.init)
         func plain(_ part: String) -> String { isURL ? part.removingPercentEncoding ?? part : part }
-        let root = old.path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        let root = OortSystem.portablePath(old.path).split(separator: "/", omittingEmptySubsequences: false).map(String.init)
         guard parts.count >= root.count, zip(root, parts).allSatisfy({ $0 == plain($1) }) else { return text }
         let tail = parts.dropFirst(root.count)
         let names = tail.map(plain).filter { !$0.isEmpty }
         // Logs are not copied, and a missing log still names the profile that produced the build.
-        guard names.first != "Logs", !names.contains(".."), accepts(names.joined(separator: "/")) else { return text }
+        guard names.first != "Logs", !names.contains(where: { $0 == ".." || OortSystem.portablePath($0).contains("/") }),
+              accepts(names.joined(separator: "/")) else { return text }
         let head = isURL ? URL(fileURLWithPath: new.path, isDirectory: false).absoluteString : new.path
         return ([head] + tail).joined(separator: "/")
     }
@@ -67,7 +69,8 @@ public struct LibraryPaths {
             while end < bytes.count, bytes[end] != quote { end += bytes[end] == escape ? 2 : 1 }
             guard end < bytes.count else { return nil }
             let literal = bytes[index...end]
-            if literal.contains(slash), let text = try? JSONDecoder().decode(String.self, from: Data(literal)) {
+            if literal.contains(slash) || literal.contains(escape),
+               let text = try? JSONDecoder().decode(String.self, from: Data(literal)) {
                 let moved = rebased(text)
                 if moved != text {
                     let encoder = JSONEncoder()

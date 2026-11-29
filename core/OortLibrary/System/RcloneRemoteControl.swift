@@ -14,12 +14,13 @@ final class RcloneRemoteControl: @unchecked Sendable {
         return FileManager.default.temporaryDirectory
     }()
     private static var curl: URL {
-        #if os(Windows)
-        let root = ProcessInfo.processInfo.environment.first { $0.key.lowercased() == "systemroot" }?.value ?? "C:\\Windows"
-        return URL(fileURLWithPath: root, isDirectory: true).appendingPathComponent("System32/curl.exe")
-        #else
-        return URL(fileURLWithPath: "/usr/bin/curl")
-        #endif
+        get throws {
+            #if os(Windows)
+            return try OortSystem.windowsSystemTool("curl.exe")
+            #else
+            return URL(fileURLWithPath: "/usr/bin/curl")
+            #endif
+        }
     }
     private static let sweep = Task.detached(priority: .utility) { reapOrphans(in: temporary) }
     private let lock = NSLock()

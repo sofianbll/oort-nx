@@ -7,6 +7,7 @@ import CSystem
 #elseif canImport(Musl)
 import Musl
 #elseif os(Windows)
+import WinSDK
 import ucrt
 #endif
 import Foundation
@@ -31,6 +32,62 @@ public enum OortSystem {
         return values.isPackage == true
         #else
         return values.isDirectory == true && url.pathExtension.lowercased() == "app"
+        #endif
+    }
+
+    /// Compare paths without treating a Unix filename's backslash as a separator.
+    static func portablePath(_ path: String) -> String {
+        #if os(Windows)
+        let path = path.replacingOccurrences(of: "\\", with: "/")
+        if path.hasPrefix("/"), path.dropFirst().first?.isASCII == true, path.dropFirst().first?.isLetter == true,
+           path.dropFirst(2).hasPrefix(":/") { return String(path.dropFirst()) }
+        return path
+        #else
+        return path
+        #endif
+    }
+
+    static func canonicalAppFile(_ url: URL, directory: Bool) -> URL? {
+        #if os(Windows)
+        // Resolve an explicitly selected alias first; the normal observation still checks the resolved path.
+        guard url.isFileURL, (url.host(percentEncoded: false) ?? "").isEmpty else { return nil }
+        return canonicalLocalFile(url.resolvingSymlinksInPath(), directory: directory)
+        #else
+        return canonicalLocalFile(url, directory: directory)
+        #endif
+    }
+
+    static func copyLibraryLink(from source: URL, to destination: URL, target: String, files: FileManager) throws {
+        #if os(Windows)
+        let attributes = try withWindowsParents(of: source) { path in
+            try path.withCString(encodedAs: UTF16.self) {
+                let attributes = GetFileAttributesW($0)
+                guard attributes != DWORD(INVALID_FILE_ATTRIBUTES) else { throw windowsError() }
+                return attributes
+            }
+        }
+        // Foundation infers the link type from the target, which may not exist until the staged copy is published.
+        var flags = DWORD(SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE)
+        if attributes & DWORD(FILE_ATTRIBUTE_DIRECTORY) != 0 { flags |= DWORD(SYMBOLIC_LINK_FLAG_DIRECTORY) }
+        let nativeTarget = portablePath(target).replacingOccurrences(of: "/", with: "\\")
+        try withWindowsParents(of: destination) { path in
+            try path.withCString(encodedAs: UTF16.self) { link in
+                try nativeTarget.withCString(encodedAs: UTF16.self) { targetName in
+                    guard CreateSymbolicLinkW(link, targetName, flags) != 0 else { throw windowsError() }
+                }
+            }
+        }
+        #else
+        try files.createSymbolicLink(atPath: destination.path, withDestinationPath: target)
+        #endif
+    }
+
+    /// Windows' executable check recognizes Windows binaries, not Unix execute permissions.
+    static var checksMacExecutablePermission: Bool {
+        #if os(Windows)
+        false
+        #else
+        true
         #endif
     }
 

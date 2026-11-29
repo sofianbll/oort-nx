@@ -5,6 +5,7 @@ final class LibraryMoveTests: XCTestCase {
     private var home: URL!
     private var old: URL { home.appendingPathComponent("Library/Application Support/NXLibrary", isDirectory: true) }
     private var new: URL { home.appendingPathComponent("Library/Application Support/Oort NX", isDirectory: true) }
+    private var outside: URL { home.appendingPathComponent("Outside", isDirectory: true) }
     private var saved: [String: Any] = [:]
     private var preferences: [String: Any] = [:]
 
@@ -19,8 +20,9 @@ final class LibraryMoveTests: XCTestCase {
         try put("log", "Logs/today.log")
         try put("scratch", "Temp/x")
         try put("kept", "Folder named Temp/Logs/kept.txt")
-        try FileManager.default.createSymbolicLink(atPath: old.appendingPathComponent("outside").path, withDestinationPath: "/usr/share")
-        try FileManager.default.createSymbolicLink(atPath: old.appendingPathComponent("inside").path, withDestinationPath: old.appendingPathComponent("artwork").path)
+        try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: false)
+        try FileManager.default.createSymbolicLink(at: old.appendingPathComponent("outside"), withDestinationURL: outside)
+        try FileManager.default.createSymbolicLink(at: old.appendingPathComponent("inside"), withDestinationURL: old.appendingPathComponent("artwork"))
         preferences = ["NXNative_SavedProdKeysPath": old.appendingPathComponent("keys/prod.keys").path, "NXLibrary_SetupCompleted": true,
                        "NXLibrary_UpdateRepository": "someone/else", "com.apple.trackpad": 1, "cloudSaves.folder": "/elsewhere"]
         saved = [:]
@@ -36,16 +38,24 @@ final class LibraryMoveTests: XCTestCase {
 
     private func tree(_ root: URL) throws -> [String: String] {
         var result: [String: String] = [:]
-        for case let name as String in try XCTUnwrap(FileManager.default.enumerator(atPath: root.path)) {
-            let url = root.appendingPathComponent(name)
-            let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
-            let mode = String((attributes[.posixPermissions] as? Int ?? 0), radix: 8)
-            switch attributes[.type] as? FileAttributeType {
-            case .typeSymbolicLink?: result[name] = "-> " + (try FileManager.default.destinationOfSymbolicLink(atPath: url.path))
-            case .typeDirectory?: result[name] = "d" + mode
-            default: result[name] = mode + ":" + (try Data(contentsOf: url)).base64EncodedString()
+        let files = FileManager.default
+        func visit(_ folder: URL, prefix: String) throws {
+            for name in try files.contentsOfDirectory(atPath: folder.path) {
+                let relative = prefix + name
+                let url = folder.appendingPathComponent(name)
+                let attributes = try files.attributesOfItem(atPath: url.path)
+                let mode = String((attributes[.posixPermissions] as? Int ?? 0), radix: 8)
+                switch attributes[.type] as? FileAttributeType {
+                case .typeSymbolicLink?:
+                    result[relative] = "-> " + OortSystem.portablePath(try files.destinationOfSymbolicLink(atPath: url.path))
+                case .typeDirectory?:
+                    result[relative] = "d" + mode
+                    try visit(url, prefix: relative + "/")
+                default: result[relative] = mode + ":" + (try Data(contentsOf: url)).base64EncodedString()
+                }
             }
         }
+        try visit(root, prefix: "")
         return result
     }
 
@@ -57,11 +67,13 @@ final class LibraryMoveTests: XCTestCase {
         let before = try tree(old)
         XCTAssertTrue(try move())
         XCTAssertEqual(try tree(old), before)
-        var expected = before.filter { name, _ in !["Temp", "Logs"].contains { name == $0 || name.hasPrefix($0 + "/") } }
-        expected["inside"] = "-> " + new.appendingPathComponent("artwork").path
+        XCTAssertEqual(before["outside"], "-> " + OortSystem.portablePath(outside.path))
+        var expected = before.filter { name, _ in !["Temp", "Logs", ".catalog.lock"].contains { name == $0 || name.hasPrefix($0 + "/") } }
+        expected["inside"] = "-> " + OortSystem.portablePath(new.appendingPathComponent("artwork").path)
         var copied = try tree(new)
         XCTAssertNotNil(copied.removeValue(forKey: LibraryMove.marker))
         XCTAssertEqual(copied, expected)
+        XCTAssertEqual(try String(contentsOf: new.appendingPathComponent("inside/one/cover.png"), encoding: .utf8), "picture")
         XCTAssertTrue(LibraryMove.moved(new))
         XCTAssertEqual(saved["NXNative_SavedProdKeysPath"] as? String, new.appendingPathComponent("keys/prod.keys").path)
         XCTAssertEqual(saved["NXLibrary_SetupCompleted"] as? Bool, true)

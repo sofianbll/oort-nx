@@ -131,16 +131,30 @@ final class OortSystemTests: XCTestCase {
 
     func testATestProcessNeverUsesTheUsersTrash() throws {
         let own = try XCTUnwrap(OortSystem.currentTrash.root, "a test process gets a Trash of its own")
-        let temporary = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().standardizedFileURL.path
-        guard own.resolvingSymlinksInPath().standardizedFileURL.path.hasPrefix(temporary + "/") else {
+        let temporary = FileManager.default.temporaryDirectory
+        func components(_ url: URL) -> [String] {
+            let resolved = url.resolvingSymlinksInPath().standardizedFileURL
+            #if os(Windows)
+            return OortSystem.windowsPath(resolved).split(separator: "\\").map(String.init)
+            #else
+            return resolved.pathComponents
+            #endif
+        }
+        let parent = components(temporary), destination = components(own)
+        guard destination.count > parent.count, destination.starts(with: parent),
+              !destination.contains(where: { [".trash", ".trashes", "$recycle.bin"].contains($0.lowercased()) }) else {
             XCTFail("Refusing to write outside the temporary directory")
+            return
+        }
+        if let entry = try OortSystem.observeFile(at: own), entry.kind != .directory {
+            XCTFail("Refusing to use a non-directory as the temporary Trash")
             return
         }
         let file = try write("x", "thrown-\(UUID().uuidString)")
         try OortSystem.trash(file)
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: own.appendingPathComponent(file.lastPathComponent).path))
-        XCTAssertEqual(try OortSystem.trashFolder(for: root).standardizedFileURL.path, own.standardizedFileURL.path)
+        XCTAssertEqual(try String(contentsOf: own.appendingPathComponent(file.lastPathComponent), encoding: .utf8), "x")
+        XCTAssertEqual(components(try OortSystem.trashFolder(for: root)), destination)
     }
 
     func testAFolderTrashKeepsBothItemsOfTheSameName() throws {
@@ -183,6 +197,8 @@ final class OortSystemTests: XCTestCase {
             throw XCTSkip("Set OORT_TEST_RCLONE to run the local socket fixture")
         }
         let executable = URL(fileURLWithPath: path)
+        try OortSystem.makeCredentialDirectory(root.appendingPathComponent("credential"))
+        try OortSystem.DirectoryLease.verifyOwner(root.appendingPathComponent("credential"))
         let control = RcloneRemoteControl()
         defer { control.stop() }
         let flags = ["--config", "NUL"]

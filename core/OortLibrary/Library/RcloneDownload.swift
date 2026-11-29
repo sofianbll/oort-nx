@@ -42,7 +42,7 @@ public struct RcloneDownload: Sendable {
 
     let directory: URL
     private let expectedSHA256: String
-    private var executable: URL { directory.appendingPathComponent("rclone") }
+    private var executable: URL { directory.appendingPathComponent(OortSystem.managedRcloneName) }
     private static let receipt = "oort-install"
     private static let verification = Verification()
 
@@ -68,7 +68,7 @@ public struct RcloneDownload: Sendable {
         guard Self.isDirectory(supportRoot), Self.isDirectory(parent), Self.isDirectory(directory),
               !Self.isLink(executable), RcloneStorageBackend.isExecutable(executable),
               Self.hasReceipt(in: directory),
-              (try? FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()) == [Self.receipt, "rclone"],
+              (try? FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()) == [Self.receipt, executable.lastPathComponent],
               (try? withApprovedFile { _, _ in true }) == true
         else { return nil }
         return executable
@@ -149,9 +149,11 @@ public struct RcloneDownload: Sendable {
         guard installedExecutable != nil else { throw Failure.integrity }
         return try withApprovedFile { file, approved in
             // Spawn the checked inode's private snapshot, never the replaceable installation pathname.
-            guard let scratch = try? OortSystem.temporaryPrivateDirectory(in: FileManager.default.temporaryDirectory,
-                                                                         prefix: "oort-drive-") else { throw Failure.installation }
-            let launch = Launchable(scratch.appendingPathComponent("rclone"), scratch: scratch)
+            let scratch = FileManager.default.temporaryDirectory
+                .appendingPathComponent("oort-drive-\(UUID())", isDirectory: true)
+            do { try OortSystem.makeCredentialDirectory(scratch) }
+            catch { throw Failure.installation }
+            let launch = Launchable(scratch.appendingPathComponent(executable.lastPathComponent), scratch: scratch)
             if !OortSystem.clone(file, to: launch.url.path) {
                 try Data().write(to: launch.url, options: .withoutOverwriting)
                 let output = try FileHandle(forWritingTo: launch.url)
@@ -160,7 +162,8 @@ public struct RcloneDownload: Sendable {
                 while let bytes = try file.read(upToCount: 256 * 1024), !bytes.isEmpty { try output.write(contentsOf: bytes) }
             }
             guard try Self.stamp(file) == approved else { throw Failure.integrity }
-            guard chmod(launch.url.path, 0o500) == 0 else { throw Failure.installation }
+            do { try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: launch.url.path) }
+            catch { throw Failure.installation }
             return launch
         }
     }
@@ -227,10 +230,14 @@ public struct RcloneDownload: Sendable {
             try await Self.fetch(release, to: archive, configuration: transport, progress: progress)
             let payload = stage.appendingPathComponent("payload", isDirectory: true)
             try files.createDirectory(at: payload, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-            let candidate = payload.appendingPathComponent("rclone")
+            let candidate = payload.appendingPathComponent(executable.lastPathComponent)
             try await Self.extract(release, archive: archive, to: candidate)
-            guard verifier?.hasValidSignature(candidate) == true,
-                  try Self.checksum(FileHandle(forReadingFrom: candidate)) == expectedSHA256 else { throw Failure.integrity }
+            guard verifier?.hasValidSignature(candidate) == true else { throw Failure.integrity }
+            do {
+                let file = try FileHandle(forReadingFrom: candidate)
+                defer { try? file.close() }
+                guard try Self.checksum(file) == expectedSHA256 else { throw Failure.integrity }
+            }
             try Data().write(to: payload.appendingPathComponent(Self.receipt), options: .withoutOverwriting)
             try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: candidate.path)
             try Task.checkCancellation()
@@ -277,7 +284,7 @@ public struct RcloneDownload: Sendable {
         try Task.checkCancellation()
         let name = prefix + UUID().uuidString
         let stage = parent.appendingPathComponent(name, isDirectory: true)
-        try files.createDirectory(at: stage, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        try OortSystem.makeCredentialDirectory(stage)
         do { return (stage, try parentLease.claimPrivateChild(name, in: parent)) }
         catch { try? files.removeItem(at: stage); throw Failure.installation }
     }
@@ -322,10 +329,7 @@ public struct RcloneDownload: Sendable {
         let output = try FileHandle(forWritingTo: candidate)
         defer { try? output.close() }
         // Only the pinned member of an already verified archive is ever extracted; no archive path becomes a local path.
-        let unzip = try await SystemCommandRunner().runCancellable(URL(fileURLWithPath: "/usr/bin/unzip"),
-            ["-p", archive.path, release.member], environment: [:], output: output)
-        guard unzip.status == 0 else {
-            if unzip.status == 50 { throw Failure.space } // Info-ZIP: disk full.
+        guard try await OortSystem.readRcloneArchiveMember(release.member, from: archive, into: output) else {
             throw Failure.integrity
         }
         guard try candidate.resourceValues(forKeys: [.fileSizeKey]).fileSize == release.executableBytes else {

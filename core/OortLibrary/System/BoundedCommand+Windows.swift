@@ -3,6 +3,12 @@ import Foundation
 import WinSDK
 import ucrt
 
+private func commandWindowsError(_ operation: String, _ code: DWORD = GetLastError()) -> Error {
+    let error = OortSystem.windowsError(code)
+    return NSError(domain: NSPOSIXErrorDomain, code: Int(error.code.rawValue),
+                   userInfo: [NSLocalizedDescriptionKey: "\(operation) failed (Win32 error \(code))"])
+}
+
 /// The process stays in a job until the caller has drained its pipes or timed out.
 final class BoundedChild: @unchecked Sendable {
     private final class Live: @unchecked Sendable {
@@ -23,13 +29,13 @@ final class BoundedChild: @unchecked Sendable {
         live.lock.lock()
         defer { live.lock.unlock() }
         guard !live.quitting else { throw CancellationError() }
-        guard let job = CreateJobObjectW(nil, nil) else { throw OortSystem.windowsError() }
+        guard let job = CreateJobObjectW(nil, nil) else { throw commandWindowsError("CreateJobObjectW") }
         do {
             var limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION()
             limits.BasicLimitInformation.LimitFlags = DWORD(JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE)
             guard SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits,
                                           DWORD(MemoryLayout.size(ofValue: limits))) else {
-                throw OortSystem.windowsError()
+                throw commandWindowsError("SetInformationJobObject")
             }
             let child = try Self.spawn(executable, arguments, environment: environment, directory: directory,
                                        standard: [input, output, error])
@@ -39,8 +45,11 @@ final class BoundedChild: @unchecked Sendable {
                 throw POSIXError(.EIO)
             }
             defer { CloseHandle(thread) }
-            guard AssignProcessToJobObject(job, process), ResumeThread(thread) != DWORD.max else {
-                let failure = OortSystem.windowsError()
+            let failure: Error?
+            if !AssignProcessToJobObject(job, process) { failure = commandWindowsError("AssignProcessToJobObject") }
+            else if ResumeThread(thread) == DWORD.max { failure = commandWindowsError("ResumeThread") }
+            else { failure = nil }
+            if let failure {
                 TerminateProcess(process, 1)
                 CloseHandle(process)
                 throw failure
@@ -109,20 +118,19 @@ final class BoundedChild: @unchecked Sendable {
         }
         var winsize: SIZE_T = 0
         _ = InitializeProcThreadAttributeList(nil, 1, 0, &winsize)
-        guard winsize > 0, let memory = HeapAlloc(GetProcessHeap(), 0, winsize) else {
-            throw OortSystem.windowsError()
-        }
+        guard winsize > 0 else { throw commandWindowsError("InitializeProcThreadAttributeList") }
+        guard let memory = HeapAlloc(GetProcessHeap(), 0, winsize) else { throw POSIXError(.ENOMEM) }
         defer { HeapFree(GetProcessHeap(), 0, memory) }
         let attributes = OpaquePointer(memory)
         guard InitializeProcThreadAttributeList(attributes, 1, 0, &winsize) else {
-            throw OortSystem.windowsError()
+            throw commandWindowsError("InitializeProcThreadAttributeList")
         }
         return try pipes.withUnsafeMutableBufferPointer { handles in
             defer { DeleteProcThreadAttributeList(attributes) }
             // ProcThreadAttributeValue(2, false, true, false): inherit only these standard handles.
             guard UpdateProcThreadAttribute(attributes, 0, 0x0002_0002, handles.baseAddress,
                                             SIZE_T(handles.count * MemoryLayout<HANDLE?>.stride), nil, nil) else {
-                throw OortSystem.windowsError()
+                throw commandWindowsError("UpdateProcThreadAttribute")
             }
             var startup = STARTUPINFOEXW()
             startup.StartupInfo.cb = DWORD(MemoryLayout<STARTUPINFOEXW>.size)
@@ -133,23 +141,23 @@ final class BoundedChild: @unchecked Sendable {
             startup.lpAttributeList = attributes
             let flags = DWORD(CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT | CREATE_NO_WINDOW)
             var child = PROCESS_INFORMATION()
-            let launched = path.withCString(encodedAs: UTF16.self) { executable in
-                command.withUnsafeMutableBufferPointer { line in
-                    env.withUnsafeMutableBytes { variables in
-                        func create(_ cwd: UnsafePointer<WCHAR>?) -> Bool {
-                            withUnsafeMutablePointer(to: &startup) { extended in
-                                extended.withMemoryRebound(to: STARTUPINFOW.self, capacity: 1) { base in
-                                    CreateProcessW(executable, line.baseAddress, nil, nil, true, flags,
-                                                   variables.baseAddress, cwd, base, &child)
+            try path.withCString(encodedAs: UTF16.self) { executable in
+                try command.withUnsafeMutableBufferPointer { line in
+                    try env.withUnsafeMutableBytes { variables in
+                        func create(_ cwd: UnsafePointer<WCHAR>?) throws {
+                            try withUnsafeMutablePointer(to: &startup) { extended in
+                                // Project the first field without rebinding the larger startup record.
+                                guard CreateProcessW(executable, line.baseAddress, nil, nil, true, flags,
+                                                     variables.baseAddress, cwd, extended.pointer(to: \.StartupInfo)!, &child) else {
+                                    throw commandWindowsError("CreateProcessW")
                                 }
                             }
                         }
-                        if let working { return working.withCString(encodedAs: UTF16.self) { create($0) } }
-                        return create(nil)
+                        if let working { try working.withCString(encodedAs: UTF16.self) { try create($0) } }
+                        else { try create(nil) }
                     }
                 }
             }
-            guard launched else { throw OortSystem.windowsError() }
             return child
         }
     }
@@ -159,18 +167,20 @@ final class BoundedChild: @unchecked Sendable {
             let current = GetCurrentProcess()
             var handle: HANDLE?
             guard DuplicateHandle(current, file._handle, current, &handle, 0, true, DWORD(DUPLICATE_SAME_ACCESS)),
-                  let handle else { throw OortSystem.windowsError() }
+                  let handle else { throw commandWindowsError("DuplicateHandle") }
             return handle
         }
         var security = SECURITY_ATTRIBUTES()
         security.nLength = DWORD(MemoryLayout<SECURITY_ATTRIBUTES>.size)
         security.bInheritHandle = true
-        let handle = "NUL".withCString(encodedAs: UTF16.self) {
-            CreateFileW($0, reading ? GENERIC_READ : DWORD(bitPattern: GENERIC_WRITE), DWORD(FILE_SHARE_READ | FILE_SHARE_WRITE),
-                        &security, DWORD(OPEN_EXISTING), DWORD(FILE_ATTRIBUTE_NORMAL), nil)
+        return try "NUL".withCString(encodedAs: UTF16.self) {
+            guard let handle = CreateFileW($0, reading ? GENERIC_READ : DWORD(bitPattern: GENERIC_WRITE),
+                                           DWORD(FILE_SHARE_READ | FILE_SHARE_WRITE), &security, DWORD(OPEN_EXISTING),
+                                           DWORD(FILE_ATTRIBUTE_NORMAL), nil), handle != INVALID_HANDLE_VALUE else {
+                throw commandWindowsError("CreateFileW(NUL)")
+            }
+            return handle
         }
-        guard let handle, handle != INVALID_HANDLE_VALUE else { throw OortSystem.windowsError() }
-        return handle
     }
 
     /// The Windows C runtime treats a backslash before a quote differently from an ordinary backslash.
@@ -192,11 +202,23 @@ struct WindowsCommandPipe {
 
     init() throws {
         var read: HANDLE?, write: HANDLE?
-        guard CreatePipe(&read, &write, nil, 0), let read, let write else { throw OortSystem.windowsError() }
-        do { fileHandleForReading = try OortSystem.ownFileHandle(read, flags: _O_RDONLY) }
+        guard CreatePipe(&read, &write, nil, 0), let read, let write else { throw commandWindowsError("CreatePipe") }
+        do { fileHandleForReading = try Self.adopt(read, flags: _O_RDONLY) }
         catch { CloseHandle(read); CloseHandle(write); throw error }
-        do { fileHandleForWriting = try OortSystem.ownFileHandle(write, flags: _O_WRONLY) }
+        do { fileHandleForWriting = try Self.adopt(write, flags: _O_WRONLY) }
         catch { CloseHandle(write); throw error }
+    }
+
+    // Keep the CRT error before the shared file helper could collapse it to EIO.
+    private static func adopt(_ handle: HANDLE, flags: Int32) throws -> FileHandle {
+        let fd = _open_osfhandle(Int(bitPattern: handle), flags | _O_BINARY | _O_NOINHERIT)
+        guard fd >= 0 else {
+            var code: Int32 = 0
+            _get_errno(&code)
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(code),
+                          userInfo: [NSLocalizedDescriptionKey: "_open_osfhandle failed (errno \(code))"])
+        }
+        return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
     }
 }
 
@@ -245,7 +267,7 @@ extension BoundedCommandRunner {
                 guard PeekNamedPipe(handle, nil, 0, nil, &waiting, nil) else {
                     let code = GetLastError()
                     guard code == DWORD(ERROR_BROKEN_PIPE) || code == DWORD(ERROR_PIPE_NOT_CONNECTED) else {
-                        throw OortSystem.windowsError(code)
+                        throw commandWindowsError("PeekNamedPipe", code)
                     }
                     readers[index] = nil
                     continue
@@ -253,8 +275,9 @@ extension BoundedCommandRunner {
                 guard waiting > 0 else { continue }
                 var count: DWORD = 0
                 let length = min(DWORD(buffer.count), waiting)
-                let ok = buffer.withUnsafeMutableBytes { ReadFile(handle, $0.baseAddress, length, &count, nil) }
-                guard ok else { throw OortSystem.windowsError() }
+                try buffer.withUnsafeMutableBytes {
+                    guard ReadFile(handle, $0.baseAddress, length, &count, nil) else { throw commandWindowsError("ReadFile") }
+                }
                 guard count > 0 else { readers[index] = nil; continue }
                 received = true
                 try transcript.append(Data(buffer.prefix(Int(count))), to: index, onStderr: onStderr, activity: activity) {
@@ -288,7 +311,7 @@ extension BoundedCommandRunner {
         }
 
         func check() throws {
-            if let code = lock.withLock({ failure }) { throw OortSystem.windowsError(code) }
+            if let code = lock.withLock({ failure }) { throw commandWindowsError("WriteFile", code) }
         }
     }
 }

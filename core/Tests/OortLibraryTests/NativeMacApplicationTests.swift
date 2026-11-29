@@ -6,7 +6,7 @@ final class NativeMacApplicationTests: XCTestCase {
         let fixture = try SteamTestFixture.temporary(in: self)
         let app = try fixture.app()
         let result = try NativeMacApplication.inspect(at: app, within: fixture.root)
-        XCTAssertEqual(result.url.path, app.path)
+        XCTAssertEqual(result.url.path, app.resolvingSymlinksInPath().standardizedFileURL.path)
         XCTAssertEqual(result.bundleIdentifier, "test.game")
         XCTAssertEqual(result.name, "Fixture game")
         XCTAssertEqual(result.architectures, [.arm64])

@@ -36,7 +36,14 @@ public struct LibraryMove {
         var ready: Bool
         var files: Int
     }
-    private enum Entry: Equatable { case folder, file(Int64, String), link(String) }
+    private enum Entry: Equatable {
+        case folder, file(Int64, String), link(String)
+
+        func comparingLinkTarget(_ transform: (String) -> String = { $0 }) -> Self {
+            if case .link(let target) = self { return .link(OortSystem.portablePath(transform(target))) }
+            return self
+        }
+    }
 
     private let fm: FileManager
     private let source: URL
@@ -96,11 +103,12 @@ public struct LibraryMove {
                 let mode = try fm.attributesOfItem(atPath: from.path)[.posixPermissions] as? NSNumber
                 try fm.createDirectory(at: to, withIntermediateDirectories: false, attributes: [.posixPermissions: mode ?? 0o755])
             case .file: try fm.copyItem(at: from, to: to)
-            case .link(let target): try fm.createSymbolicLink(atPath: to.path, withDestinationPath: rebased(target))
+            case .link(let target): try OortSystem.copyLibraryLink(from: from, to: to, target: rebased(target), files: fm)
             }
         }
-        guard try snapshot(source) == before,
-              try snapshot(stage) == before.mapValues({ if case .link(let target) = $0 { return .link(rebased(target)) } else { return $0 } }),
+        let copied = try snapshot(stage)
+        guard try snapshot(source) == before, copied.count == before.count,
+              before.allSatisfy({ name, entry in copied[name]?.comparingLinkTarget() == entry.comparingLinkTarget(rebased) }),
               NSDictionary(dictionary: carried(try preferences())).isEqual(to: values)
         else { throw Failure.sourceChanged }
         // A path follows the copy. What was not copied (logs, scratch) keeps naming the only file there is.

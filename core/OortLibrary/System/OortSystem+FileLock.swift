@@ -61,18 +61,9 @@ extension OortSystem {
                                              nil, nil, nil, &security)
                 defer { if let security { LocalFree(security) } }
                 guard result == DWORD(ERROR_SUCCESS), let owner else { throw windowsError(result) }
-                var token: HANDLE?
-                guard OpenProcessToken(GetCurrentProcess(), DWORD(TOKEN_QUERY), &token), let token else {
-                    throw windowsError()
+                try withWindowsUserSID { user in
+                    guard EqualSid(owner, user) else { throw POSIXError(.EACCES) }
                 }
-                defer { CloseHandle(token) }
-                var length: DWORD = 0
-                _ = GetTokenInformation(token, TokenUser, nil, 0, &length)
-                guard length > 0 else { throw windowsError() }
-                let buffer = UnsafeMutableRawPointer.allocate(byteCount: Int(length), alignment: MemoryLayout<TOKEN_USER>.alignment)
-                defer { buffer.deallocate() }
-                guard GetTokenInformation(token, TokenUser, buffer, length, &length) else { throw windowsError() }
-                guard EqualSid(owner, buffer.load(as: TOKEN_USER.self).User.Sid) else { throw POSIXError(.EACCES) }
             }
         }
 
@@ -114,6 +105,23 @@ extension OortSystem {
         deinit { close(fd) }
         #endif
     }
+
+    #if os(Windows)
+    static func withWindowsUserSID<T>(_ body: (PSID) throws -> T) throws -> T {
+        var token: HANDLE?
+        guard OpenProcessToken(GetCurrentProcess(), DWORD(TOKEN_QUERY), &token), let token else { throw windowsError() }
+        defer { CloseHandle(token) }
+        var length: DWORD = 0
+        _ = GetTokenInformation(token, TokenUser, nil, 0, &length)
+        guard length > 0 else { throw windowsError() }
+        let buffer = UnsafeMutableRawPointer.allocate(byteCount: Int(length), alignment: MemoryLayout<TOKEN_USER>.alignment)
+        defer { buffer.deallocate() }
+        guard GetTokenInformation(token, TokenUser, buffer, length, &length) else { throw windowsError() }
+        let sid: PSID? = buffer.load(as: TOKEN_USER.self).User.Sid
+        guard let sid else { throw POSIXError(.EINVAL) }
+        return try body(sid)
+    }
+    #endif
 
     /// Exclusive until `body` returns or the process dies. The lock is an empty same-folder file, never a symlink.
     package static func withFileLock<T>(at url: URL, wait: Bool = true, _ body: () throws -> T) throws -> T {

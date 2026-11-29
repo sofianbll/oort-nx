@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 29 novembre 2026. Il repository versiona **1862 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 29 novembre 2026. Il repository versiona **1863 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -305,6 +305,7 @@ Cartella `core/OortLibrary/System/`: l'unico posto del Core con la libreria C di
 | [OortSystem.swift](../../core/OortLibrary/System/OortSystem.swift) | Le chiamate che cambiano da un sistema all'altro: `open`/`close`/`read`, date e nomi dei file, rinomina che non sostituisce mai, clone, Cestino (quello di sistema solo per l'app nel suo bundle, una cartella temporanea propria per ogni altro processo), pool, spazio libero, peso di una cartella, preferenze, log; la variante Mac è il codice di sempre, altrove la stessa risposta o `Unsupported`. |
 | [OortSystem+FileObservation.swift](../../core/OortLibrary/System/OortSystem+FileObservation.swift) | File and journal identities, safe reads, bounded directory listings and staged publication. Windows rejects junctions in checked paths. |
 | [OortSystem+FileLock.swift](../../core/OortLibrary/System/OortSystem+FileLock.swift) | Exclusive file and directory leases for settings, the catalog, library copying and download staging, without following links. |
+| [OortSystem+RcloneDownload.swift](../../core/OortLibrary/System/OortSystem+RcloneDownload.swift) | Stream a selected member from a verified ZIP and locate Windows tools in the system directory. |
 | [OortSystem+Process.swift](../../core/OortLibrary/System/OortSystem+Process.swift) | Avvia un gruppo di processi separato, chiude i descrittori estranei e legge l'esito senza raccogliere il capogruppo. |
 | [BoundedCommand.swift](../../core/OortLibrary/System/BoundedCommand.swift) | Unix process groups and nonblocking pipes; shared output bounds and inactivity rules. |
 | [BoundedCommand+Windows.swift](../../core/OortLibrary/System/BoundedCommand+Windows.swift) | Suspended Win32 launch, job lifetime, limited handle inheritance and bounded pipe I/O. |

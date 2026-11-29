@@ -243,6 +243,12 @@ final class LibraryPathsTests: XCTestCase {
         XCTAssertEqual(try text("catalog.json", in: new), before)
     }
 
+    func testEncodedSeparatorsCannotEscapeTheCopiedFolder() {
+        let paths = LibraryPaths(old: old, new: new) { _ in true }
+        let input = old.absoluteString + "workspaces%2F..%2F..%2Foutside"
+        XCTAssertEqual(paths.rebased(input), input)
+    }
+
     func testEncodedAndDecomposedSpellingsAreTheSameFolder() throws {
         let name = "Pokémon Légendes"
         let composed = name.precomposedStringWithCanonicalMapping, decomposed = name.decomposedStringWithCanonicalMapping
@@ -251,7 +257,7 @@ final class LibraryPathsTests: XCTestCase {
         var catalog: [String: String] = [:]
         for (index, root) in spelledOld.enumerated() {
             catalog["path\(index)"] = root + "/workspaces/" + (index == 0 ? decomposed : composed)
-            catalog["url\(index)"] = "file://" + catalog["path\(index)"]!.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)! + "/"
+            catalog["url\(index)"] = URL(fileURLWithPath: catalog["path\(index)"]!, isDirectory: true).absoluteString
         }
         try copiedByAnEarlierVersion(catalog)
         try put("synthetic", "workspaces/" + composed + "/game.txt", in: new)

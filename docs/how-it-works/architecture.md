@@ -65,6 +65,8 @@ Sound pack import reads folder members through the system boundary, without foll
 
 The rclone daemon listens on a private local socket, not a TCP port. Windows runs it in a job and requests the same socket transport from the system curl; a missing transport does not open a network listener. Sensitive configuration parameters are sent only through stdin.
 
+Windows scratch directories that hold rclone state name the active user's SID as owner, with a protected ACL for that user and SYSTEM. Archive extraction streams one selected member to the already opened staging file; it does not create paths from ZIP entries.
+
 Ciò che il modulo usa della base e l'app no è `package` (per esempio `CatalogStore(directory:publication:kinds:legacy:)`, `LibraryPresentation.duration`); un'estensione del modulo che crea un valore della base chiama un init `package` con tutti i valori, perché da un altro modulo non può assegnare proprietà `let` (`GameDetailPresentation(title:…savePath:)`). Dove la base ha bisogno del modulo (righe e reset di Settings, impostazioni del modulo, conteggi del primo avvio, controlli della copia di sviluppo, tipi e import del catalogo) riceve valori o chiusure da un'entrata generica; l'entrata con lo stesso nome di sempre sta in un'estensione dentro `NxnativeAdapter/` e passa quelli del modulo.
 
 `OortMac` dipende da `OortLibrary`. Gli store che una schermata osserva sono `@Observable` (Observation, in ogni toolchain Swift). I servizi Apple sono definiti da un protocollo nel Core e implementati nell'app, che li fornisce all'avvio (`PlatformServices`, `MacPlatformServices`) o a chi li usa (`SecretStore`, `ExecutableVerifier`); le sonde che eseguono il Core partono da `ProbeStart.swift`, che fornisce gli stessi servizi. L'unica dipendenza SwiftPM esterna è swift-crypto, a versione esatta.
@@ -78,6 +80,8 @@ Test, sonde e modalità fixture usano un Cestino privato anche dentro un bundle 
 The Windows adapter refuses system Trash requests; it does not fall back to permanent deletion. The PC companion and fixture processes keep using their isolated folder.
 
 The PC companion decides integration rows with the shared `IntegrationEntry`. The web page draws them and sends their request token back; a token becomes stale when the request changes or is done. Activity counts only visible games still waiting for online information.
+
+On Windows, file replacement goes through the system adapter rather than the C runtime's non-replacing rename. Library path repair recognizes drive-letter paths and keeps the spelling of each rebased suffix. When the core inspects a Mac application from Windows, it reads the Mach-O header rather than applying Windows executable permissions to it.
 
 ```mermaid
 flowchart TD

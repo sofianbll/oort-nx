@@ -28,7 +28,7 @@ final class RcloneConfigurationTests: XCTestCase {
             XCTAssertTrue($0 is OortSystem.FileLockBusy)
         }
         let abandoned = root.appendingPathComponent(RcloneConfigSnapshot.prefix + UUID().uuidString)
-        try fm.createDirectory(at: abandoned, withIntermediateDirectories: false)
+        try OortSystem.makeCredentialDirectory(abandoned)
         try Data("token".utf8).write(to: abandoned.appendingPathComponent("rclone.conf"))
         let other = root.appendingPathComponent(RcloneConfigSnapshot.prefix + "notes")
         try fm.createDirectory(at: other, withIntermediateDirectories: false)
@@ -82,7 +82,8 @@ final class RcloneConfigurationTests: XCTestCase {
     }
 
     func testRCConfigMutationTransfersParametersOverStdinToLocalFixture() async throws {
-        guard let executable = RcloneStorageBackend.findExecutable() else { throw XCTSkip("rclone is not installed") }
+        guard let executable = ProcessInfo.processInfo.environment["OORT_TEST_RCLONE"].map({ URL(fileURLWithPath: $0) })
+            ?? RcloneStorageBackend.findExecutable() else { throw XCTSkip("rclone is not installed") }
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: directory) }

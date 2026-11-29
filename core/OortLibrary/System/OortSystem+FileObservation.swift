@@ -56,8 +56,15 @@ extension OortSystem {
     static func makeCredentialDirectory(_ url: URL) throws {
         #if os(Windows)
         try withWindowsParents(of: url) { path in
+            let owner = try withWindowsUserSID { user -> String in
+                var text: PWSTR?
+                guard ConvertSidToStringSidW(user, &text), let text else { throw windowsError() }
+                defer { LocalFree(text) }
+                return String(decodingCString: text, as: UTF16.self)
+            }
             var descriptor: PSECURITY_DESCRIPTOR?
-            let valid = "D:P(A;OICI;FA;;;OW)(A;OICI;FA;;;SY)".withCString(encodedAs: UTF16.self) {
+            // The default owner of an elevated process can be the Administrators group.
+            let valid = "O:\(owner)D:P(A;OICI;FA;;;\(owner))(A;OICI;FA;;;SY)".withCString(encodedAs: UTF16.self) {
                 ConvertStringSecurityDescriptorToSecurityDescriptorW($0, DWORD(SDDL_REVISION_1), &descriptor, nil)
             }
             guard valid, let descriptor else { throw windowsError() }

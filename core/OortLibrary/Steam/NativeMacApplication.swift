@@ -17,7 +17,6 @@ public struct NativeMacApplication: Equatable, Sendable {
     let fileObservations: [InstallationFileObservation]
 
     public static func inspect(at app: URL, within root: URL) throws -> Self {
-        let fm = FileManager.default
         let root = root.resolvingSymlinksInPath().standardizedFileURL
         let app = app.resolvingSymlinksInPath().standardizedFileURL
         guard app.pathExtension.lowercased() == "app", isWithin(app, root: root) else {
@@ -40,7 +39,8 @@ public struct NativeMacApplication: Equatable, Sendable {
         let executableURL = app.appendingPathComponent("Contents/MacOS").appendingPathComponent(executable)
             .resolvingSymlinksInPath().standardizedFileURL
         guard isWithin(executableURL, root: app) else { throw NativeMacApplicationError.unsafePath }
-        guard fm.isExecutableFile(atPath: executableURL.path) else { throw NativeMacApplicationError.invalidExecutable }
+        guard !OortSystem.checksMacExecutablePermission || FileManager.default.isExecutableFile(atPath: executableURL.path)
+        else { throw NativeMacApplicationError.invalidExecutable }
         let executableEvidence = try MacExecutableHeader.inspect(at: executableURL)
         let bundleID = (info["CFBundleIdentifier"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         let name = [info["CFBundleDisplayName"] as? String, info["CFBundleName"] as? String]
@@ -66,7 +66,7 @@ public struct NativeMacApplication: Equatable, Sendable {
 }
 
 /// Reads only bounded Mach-O headers and fat architecture tables, never executable contents.
-private enum MacExecutableHeader {
+enum MacExecutableHeader {
     static func inspect(at url: URL) throws -> (architectures: Set<MacExecutableArchitecture>, observation: InstallationFileObservation) {
         let file = try InstallationFileSnapshot.openReadOnly(url)
         defer { try? file.close() }
