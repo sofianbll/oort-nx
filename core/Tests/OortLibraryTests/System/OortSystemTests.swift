@@ -203,23 +203,6 @@ final class OortSystemTests: XCTestCase {
     }
 
     #if os(Windows)
-    func testWindowsReplacementKeepsTheOriginalFileACL() throws {
-        let existing = try write("old", "restricted")
-        let staged = try write("new", "staged")
-        let icacls = try OortSystem.windowsSystemTool("icacls.exe")
-        let runner = SystemCommandRunner()
-        func run(_ flags: [String]) throws -> CommandResult {
-            try runner.run(icacls, [OortSystem.windowsPath(existing)] + flags, environment: nil, currentDirectory: nil)
-        }
-        XCTAssertEqual(try run(["/deny", "*S-1-5-32-546:(RD)"]).status, 0)
-        let before = try run([])
-        XCTAssertEqual(before.status, 0)
-        XCTAssertFalse(before.stdout.isEmpty)
-        try OortSystem.renameEntry(staged, existing, mode: .replace)
-        XCTAssertEqual(try run([]), before)
-        XCTAssertEqual(try String(contentsOf: existing, encoding: .utf8), "new")
-    }
-
     func testWindowsRemoteControlDoesNotStartAnUnverifiedTransport() async throws {
         let environment = ProcessInfo.processInfo.environment
         guard let path = environment["OORT_TEST_RCLONE"] else {

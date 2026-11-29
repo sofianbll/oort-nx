@@ -81,7 +81,7 @@ The Windows adapter refuses system Trash requests; it does not fall back to perm
 
 The PC companion decides integration rows with the shared `IntegrationEntry`. The web page draws them and sends their request token back; a token becomes stale when the request changes or is done. Activity counts only visible games still waiting for online information.
 
-On Windows, the system adapter preserves the original file's DACL before replacing it, or refuses the replacement if it cannot do so. Library path repair recognizes drive-letter paths and keeps the spelling of each rebased suffix. Game manifest paths must match the approved directory spelling on Windows; NTFS can distinguish siblings with different case or Unicode spelling. When the core inspects a Mac application from Windows, it reads the Mach-O header rather than applying Windows executable permissions to it.
+On Windows, the system adapter replaces a file with a write-through rename. This does not preserve the existing file's explicit DACL. Library path repair recognizes drive-letter paths and keeps the spelling of each rebased suffix. Game manifest paths must match the approved directory spelling on Windows; NTFS can distinguish siblings with different case or Unicode spelling. When the core inspects a Mac application from Windows, it reads the Mach-O header rather than applying Windows executable permissions to it.
 
 ```mermaid
 flowchart TD
