@@ -79,10 +79,10 @@ public struct RcloneDownload: Sendable {
         var last: (stamp: String, checksum: String)?
     }
 
-    private static func stamp(_ fd: Int32) throws -> String {
-        var info = stat()
-        guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { throw Failure.integrity }
-        return "\(info.st_dev):\(info.st_ino):\(info.st_size):\(OortSystem.modified(info).seconds):\(OortSystem.modified(info).nanoseconds):\(OortSystem.changed(info).seconds):\(OortSystem.changed(info).nanoseconds)"
+    private static func stamp(_ file: FileHandle) throws -> String {
+        let info = try OortSystem.observeFile(file)
+        guard info.kind == .regular else { throw Failure.integrity }
+        return "\(Int64(bitPattern: info.volume)):\(info.fileID):\(info.size):\(info.modified.seconds):\(info.modified.nanoseconds):\(info.changed.seconds):\(info.changed.nanoseconds)"
     }
 
     private static func checksum(_ file: FileHandle) throws -> String {
@@ -92,22 +92,21 @@ public struct RcloneDownload: Sendable {
     }
 
     private func withApprovedFile<T>(_ use: (FileHandle, String) throws -> T) throws -> T {
-        let fd = open(executable.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
-        guard fd >= 0 else { throw Failure.integrity }
-        let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-        if expectedSHA256 == Self.executableSHA256, lseek(fd, 0, SEEK_END) != Self.release.executableBytes {
+        guard let file = try? OortSystem.openReadOnlyNoFollow(executable) else { throw Failure.integrity }
+        defer { try? file.close() }
+        if expectedSHA256 == Self.executableSHA256, try file.seekToEnd() != UInt64(Self.release.executableBytes) {
             throw Failure.integrity
         }
         try file.seek(toOffset: 0)
-        let stamp = try Self.stamp(fd)
+        let stamp = try Self.stamp(file)
         let checksum = try Self.verification.lock.withLock {
             if let last = Self.verification.last, last.stamp == stamp { return last.checksum }
             let checksum = try Self.checksum(file)
-            guard try Self.stamp(fd) == stamp else { throw Failure.integrity }
+            guard try Self.stamp(file) == stamp else { throw Failure.integrity }
             Self.verification.last = (stamp, checksum)
             return checksum
         }
-        guard checksum == expectedSHA256, try Self.stamp(fd) == stamp else { throw Failure.integrity }
+        guard checksum == expectedSHA256, try Self.stamp(file) == stamp else { throw Failure.integrity }
         return try use(file, stamp)
     }
 
@@ -126,10 +125,9 @@ public struct RcloneDownload: Sendable {
     package static func identity(of tool: URL) -> String? {
         let path = tool.resolvingSymlinksInPath().path
         guard RcloneStorageBackend.isExecutable(tool), (try? requireApproved(tool)) != nil else { return nil }
-        let fd = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
-        guard fd >= 0 else { return nil }
-        defer { close(fd) }
-        guard let stamp = try? stamp(fd) else { return nil }
+        guard let file = try? OortSystem.openReadOnlyNoFollow(URL(fileURLWithPath: path)) else { return nil }
+        defer { try? file.close() }
+        guard let stamp = try? stamp(file) else { return nil }
         return SHA256.hash(data: Data("\(tool.standardizedFileURL.path)\n\(path)\n\(stamp)".utf8))
             .map { String(format: "%02x", $0) }.joined()
     }
@@ -151,19 +149,17 @@ public struct RcloneDownload: Sendable {
         guard installedExecutable != nil else { throw Failure.integrity }
         return try withApprovedFile { file, approved in
             // Spawn the checked inode's private snapshot, never the replaceable installation pathname.
-            var template = FileManager.default.temporaryDirectory.appendingPathComponent("oort-drive-XXXXXX").path.utf8CString
-            guard let scratch = template.withUnsafeMutableBufferPointer({ buffer in
-                mkdtemp(buffer.baseAddress!).map { URL(fileURLWithPath: String(cString: $0), isDirectory: true) }
-            }) else { throw Failure.installation }
+            guard let scratch = try? OortSystem.temporaryPrivateDirectory(in: FileManager.default.temporaryDirectory,
+                                                                         prefix: "oort-drive-") else { throw Failure.installation }
             let launch = Launchable(scratch.appendingPathComponent("rclone"), scratch: scratch)
-            if !OortSystem.clone(file.fileDescriptor, to: launch.url.path) {
+            if !OortSystem.clone(file, to: launch.url.path) {
                 try Data().write(to: launch.url, options: .withoutOverwriting)
                 let output = try FileHandle(forWritingTo: launch.url)
                 defer { try? output.close() }
                 try file.seek(toOffset: 0)
                 while let bytes = try file.read(upToCount: 256 * 1024), !bytes.isEmpty { try output.write(contentsOf: bytes) }
             }
-            guard try Self.stamp(file.fileDescriptor) == approved else { throw Failure.integrity }
+            guard try Self.stamp(file) == approved else { throw Failure.integrity }
             guard chmod(launch.url.path, 0o500) == 0 else { throw Failure.installation }
             return launch
         }

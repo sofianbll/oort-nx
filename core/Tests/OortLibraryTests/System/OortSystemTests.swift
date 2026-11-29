@@ -191,7 +191,7 @@ final class OortSystemTests: XCTestCase {
         let handle = try FileHandle(forReadingFrom: source)
         defer { try? handle.close() }
         let copy = root.appendingPathComponent("clone")
-        if OortSystem.clone(handle.fileDescriptor, to: copy.path) {
+        if OortSystem.clone(handle, to: copy.path) {
             XCTAssertEqual(try String(contentsOf: copy, encoding: .utf8), "same bytes")
         } else {
             XCTAssertFalse(FileManager.default.fileExists(atPath: copy.path))

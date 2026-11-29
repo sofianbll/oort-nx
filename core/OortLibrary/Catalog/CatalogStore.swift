@@ -263,11 +263,7 @@ extension CatalogStore {
             func validateAll() throws { for state in states { try state.verify() } }
             try validateAll()
 
-            var template = Array(file("catalog-conflict-XXXXXX").path.utf8CString)
-            let archive = try template.withUnsafeMutableBufferPointer { buffer -> URL in
-                guard let path = mkdtemp(buffer.baseAddress!) else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-                return URL(fileURLWithPath: String(cString: path), isDirectory: true)
-            }
+            let archive = try OortSystem.temporaryPrivateDirectory(in: directory, prefix: "catalog-conflict-")
             // Archives, even partial ones after an error, are deliberately kept.
             for (name, state) in zip(names, states) {
                 guard let bytes = state.data else { continue }

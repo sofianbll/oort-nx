@@ -355,6 +355,7 @@ jobs:
           persist-credentials: false
       - name: Libraries, Rust, Node
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           apt-get update
           apt-get install -y --no-install-recommends build-essential curl file patchelf pkg-config python3 xdg-utils nodejs npm \
             libwebkit2gtk-4.1-dev libudev-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev libdbus-1-dev \

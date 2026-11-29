@@ -184,7 +184,7 @@ public final class AppSettingsStore: @unchecked Sendable {
 
     private func withWriteLock<T>(_ operation: () throws -> T) throws -> T {
         let folder = fileURL.deletingLastPathComponent()
-        try OortSystem.ensureDirectory(folder)
+        try OortSystem.ensureDirectory(folder, files: fileManager)
         let lock = folder.appendingPathComponent(".\(fileURL.lastPathComponent).lock")
         return try OortSystem.withFileLock(at: lock, operation)
     }

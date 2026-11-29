@@ -6,6 +6,8 @@ import Glibc
 import CSystem
 #elseif canImport(Musl)
 import Musl
+#elseif os(Windows)
+import ucrt
 #endif
 import Foundation
 import Synchronization
@@ -44,6 +46,11 @@ public enum OortSystem {
         Darwin.open(path, flags)
         #elseif canImport(Glibc)
         Glibc.open(path, flags)
+        #elseif os(Windows)
+        var fd: Int32 = -1
+        let error = path.withCString(encodedAs: UTF16.self) { ucrt._wsopen_s(&fd, $0, flags, _SH_DENYNO, 0) }
+        if error != 0 { errno = error }
+        return fd
         #else
         Musl.open(path, flags)
         #endif
@@ -55,6 +62,8 @@ public enum OortSystem {
         Darwin.close(descriptor)
         #elseif canImport(Glibc)
         Glibc.close(descriptor)
+        #elseif os(Windows)
+        ucrt._close(descriptor)
         #else
         Musl.close(descriptor)
         #endif
@@ -65,6 +74,8 @@ public enum OortSystem {
         Darwin.read(descriptor, buffer, count)
         #elseif canImport(Glibc)
         Glibc.read(descriptor, buffer, count)
+        #elseif os(Windows)
+        Int(ucrt._read(descriptor, buffer, UInt32(clamping: count)))
         #else
         Musl.read(descriptor, buffer, count)
         #endif
@@ -78,6 +89,7 @@ public enum OortSystem {
         public let nanoseconds: Int
     }
 
+    #if !os(Windows)
     public static func modified(_ status: stat) -> FileTime {
         #if canImport(Darwin)
         FileTime(seconds: Int(status.st_mtimespec.tv_sec), nanoseconds: Int(status.st_mtimespec.tv_nsec))
@@ -115,6 +127,7 @@ public enum OortSystem {
         withUnsafeBytes(of: &entry.pointee.d_name) { $0.firstIndex(of: 0) ?? $0.count }
         #endif
     }
+    #endif
 
     // MARK: - Files
 
@@ -155,6 +168,14 @@ public enum OortSystem {
     public static func clone(_ descriptor: Int32, to path: String) -> Bool {
         #if canImport(Darwin)
         fclonefileat(descriptor, AT_FDCWD, path, 0) == 0
+        #else
+        false
+        #endif
+    }
+
+    static func clone(_ file: FileHandle, to path: String) -> Bool {
+        #if canImport(Darwin)
+        clone(file.fileDescriptor, to: path)
         #else
         false
         #endif
@@ -319,6 +340,16 @@ public enum OortSystem {
             }
         }
         return total
+        #elseif os(Windows)
+        let url = URL(fileURLWithPath: path)
+        guard let status = try? observeFile(at: url) else { return 0 }
+        if status.kind == .regular { return status.size }
+        guard status.kind == .directory,
+              let entries = try? listDirectory(url, atMost: Int.max, cancelled: { false }) else { return 0 }
+        return entries.names.reduce(0) { sum, name in
+            if !includingHidden && name.hasPrefix(".") { return sum }
+            return sum + regularFileBytes(at: url.appendingPathComponent(name).path, includingHidden: includingHidden)
+        }
         #else
         var status = stat()
         guard lstat(path, &status) == 0 else { return 0 }

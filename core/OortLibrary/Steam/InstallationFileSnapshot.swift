@@ -8,13 +8,6 @@ struct InstallationFileObservation: Equatable, Sendable {
     let identity: OortSystem.FileObservation?
     var byteCount: Int64 { identity?.size ?? 0 }
 
-    static func capture(fileDescriptor: Int32, url: URL) throws -> Self {
-        guard let identity = try? OortSystem.observeDescriptor(fileDescriptor), identity.kind == .regular else {
-            throw InstallationFileReadError.unsafeFile
-        }
-        return Self(url: url, identity: identity)
-    }
-
     static func capture(_ file: FileHandle, url: URL) throws -> Self {
         guard let identity = try? OortSystem.observeFile(file), identity.kind == .regular else {
             throw InstallationFileReadError.unsafeFile

@@ -36,7 +36,166 @@ extension OortSystem {
         #endif
     }
 
-    package static func ensureDirectory(_ url: URL) throws {
+    static func makePrivateDirectory(_ url: URL, allowingExisting: Bool = false) throws {
+        do {
+            #if os(Windows)
+            try withWindowsParents(of: url) { path in
+                guard path.withCString(encodedAs: UTF16.self, { CreateDirectoryW($0, nil) }) else { throw windowsError() }
+            }
+            #else
+            guard mkdir(url.path, 0o700) == 0 else {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+            #endif
+        } catch let error as POSIXError where allowingExisting && error.code == .EEXIST {
+            guard try observeFile(at: url)?.kind == .directory else { throw POSIXError(.ENOTDIR) }
+        }
+    }
+
+    static func temporaryPrivateDirectory(in parent: URL, prefix: String) throws -> URL {
+        #if os(Windows)
+        let url = parent.appendingPathComponent(prefix + UUID().uuidString, isDirectory: true)
+        try makePrivateDirectory(url)
+        return url
+        #else
+        var template = parent.appendingPathComponent(prefix + "XXXXXX").path.utf8CString
+        return try template.withUnsafeMutableBufferPointer { buffer in
+            guard let path = mkdtemp(buffer.baseAddress!) else {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+            return URL(fileURLWithPath: String(cString: path), isDirectory: true)
+        }
+        #endif
+    }
+
+    static func synchronizeDirectory(_ url: URL) throws {
+        #if os(Windows)
+        // Publication flushes the staged file and uses a write-through rename. Win32 has no directory fsync.
+        guard try observeFile(at: url)?.kind == .directory else { throw POSIXError(.ENOTDIR) }
+        #else
+        let fd = open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        defer { close(fd) }
+        guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        #endif
+    }
+
+    static func publishFile(_ staged: URL, at destination: URL, replacing: Bool) throws {
+        #if os(Windows)
+        try renameEntry(staged, destination, mode: replacing ? .replace : .noReplace)
+        #else
+        if replacing { try renameEntry(staged, destination, mode: .replace) }
+        else { try linkFile(staged, to: destination) }
+        #endif
+    }
+
+    static func linkFile(_ url: URL, to destination: URL) throws {
+        #if os(Windows)
+        try withWindowsParents(of: url) { source in
+            try withWindowsParents(of: destination) { target in
+                let linked = source.withCString(encodedAs: UTF16.self) { existing in
+                    target.withCString(encodedAs: UTF16.self) { CreateHardLinkW($0, existing, nil) }
+                }
+                guard linked else { throw windowsError() }
+            }
+        }
+        #else
+        guard link(url.path, destination.path) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        #endif
+    }
+
+    static func canonicalLocalFile(_ url: URL, directory: Bool) -> URL? {
+        guard url.isFileURL, (url.host(percentEncoded: false) ?? "").isEmpty else { return nil }
+        #if os(Windows)
+        guard let entry = try? observeFile(at: url), entry.kind != .link else { return nil }
+        return url.standardizedFileURL
+        #else
+        guard let path = realpath(url.path, nil) else { return nil }
+        defer { free(path) }
+        return URL(fileURLWithPath: String(cString: path), isDirectory: directory)
+        #endif
+    }
+
+    /// The removal journal uses these field names and numeric file types even off Unix.
+    struct PersistentEntryIdentity: Codable, Hashable {
+        let device: Int64
+        let inode: UInt64
+        let type: UInt32
+        let birthSeconds: Int
+        let birthNanoseconds: Int
+        var isDirectory: Bool { type == 0o040000 }
+    }
+
+    static func persistentEntryIdentity(at url: URL) throws -> PersistentEntryIdentity? {
+        #if os(Windows)
+        do {
+            let handle = try openObservation(url, access: DWORD(FILE_READ_ATTRIBUTES))
+            defer { CloseHandle(handle) }
+            var info = BY_HANDLE_FILE_INFORMATION()
+            guard GetFileInformationByHandle(handle, &info) else { throw windowsError() }
+            let attributes = info.dwFileAttributes
+            let type: UInt32
+            if attributes & DWORD(FILE_ATTRIBUTE_REPARSE_POINT) != 0 { type = 0o120000 }
+            else if attributes & DWORD(FILE_ATTRIBUTE_DIRECTORY) != 0 { type = 0o040000 }
+            else if GetFileType(handle) == FILE_TYPE_DISK { type = 0o100000 }
+            else { throw POSIXError(.EINVAL) }
+            let birth = windowsFileTime(Int64(info.ftCreationTime.dwHighDateTime) << 32 | Int64(info.ftCreationTime.dwLowDateTime))
+            return .init(device: Int64(info.dwVolumeSerialNumber),
+                         inode: UInt64(info.nFileIndexHigh) << 32 | UInt64(info.nFileIndexLow), type: type,
+                         birthSeconds: birth.seconds, birthNanoseconds: birth.nanoseconds)
+        } catch let error as POSIXError where error.code == .ENOENT { return nil }
+        #else
+        var info = stat()
+        if lstat(url.path, &info) != 0 {
+            if errno == ENOENT { return nil }
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        let birth = born(info, at: url.path)
+        return .init(device: Int64(truncatingIfNeeded: info.st_dev), inode: UInt64(truncatingIfNeeded: info.st_ino),
+                     type: UInt32(info.st_mode & mode_t(S_IFMT)),
+                     birthSeconds: birth?.seconds ?? 0, birthNanoseconds: birth?.nanoseconds ?? 0)
+        #endif
+    }
+
+    static func removeEmptyDirectory(_ url: URL) -> Bool {
+        #if os(Windows)
+        return (try? withWindowsParents(of: url) { path in
+            if try observeFile(at: url)?.kind != .directory { return false }
+            return path.withCString(encodedAs: UTF16.self) { RemoveDirectoryW($0) }
+        }) ?? false
+        #else
+        return rmdir(url.path) == 0
+        #endif
+    }
+
+    static func restrictDirectoryToOwner(_ url: URL) throws {
+        #if os(Windows)
+        // The application data folder supplies the ACL; don't set a POSIX mode through Foundation.
+        guard try observeFile(at: url)?.kind == .directory else { throw InstallationFileReadError.unsafeFile }
+        #else
+        let fd = open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        defer { close(fd) }
+        var status = stat()
+        guard fstat(fd, &status) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        guard status.st_uid == geteuid() else { throw InstallationFileReadError.unsafeFile }
+        if status.st_mode & 0o7777 != 0o700, fchmod(fd, 0o700) != 0 {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        #endif
+    }
+
+    static func removeFile(_ url: URL) throws {
+        #if os(Windows)
+        try withWindowsParents(of: url) { path in
+            guard path.withCString(encodedAs: UTF16.self, { DeleteFileW($0) }) else { throw windowsError() }
+        }
+        #else
+        guard unlink(url.path) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        #endif
+    }
+
+    package static func ensureDirectory(_ url: URL, files: FileManager = .default) throws {
         #if os(Windows)
         if let found = try observeFile(at: url) {
             guard found.kind == .directory else { throw POSIXError(.ENOTDIR) }
@@ -44,7 +203,7 @@ extension OortSystem {
         }
         let parent = url.deletingLastPathComponent()
         guard parent != url else { throw POSIXError(.ENOENT) }
-        try ensureDirectory(parent)
+        try ensureDirectory(parent, files: files)
         try withWindowsParents(of: url) { path in
             if !path.withCString(encodedAs: UTF16.self, { CreateDirectoryW($0, nil) }) {
                 let error = windowsError()
@@ -53,7 +212,7 @@ extension OortSystem {
             guard try observeFile(at: url)?.kind == .directory else { throw POSIXError(.ENOTDIR) }
         }
         #else
-        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        try files.createDirectory(at: url, withIntermediateDirectories: true)
         #endif
     }
 
@@ -127,14 +286,18 @@ extension OortSystem {
         if info.dwFileAttributes & DWORD(FILE_ATTRIBUTE_REPARSE_POINT) != 0 { kind = .link }
         else if info.dwFileAttributes & DWORD(FILE_ATTRIBUTE_DIRECTORY) != 0 { kind = .directory }
         else { kind = GetFileType(handle) == FILE_TYPE_DISK ? .regular : .other }
-        func time(_ ticks: Int64) -> FileTime {
-            let sinceEpoch = ticks - 116_444_736_000_000_000
-            return .init(seconds: Int(sinceEpoch / 10_000_000), nanoseconds: Int((sinceEpoch % 10_000_000) * 100))
-        }
         return .init(kind: kind, volume: UInt64(info.dwVolumeSerialNumber),
                      fileID: UInt64(info.nFileIndexHigh) << 32 | UInt64(info.nFileIndexLow),
                      size: Int64(bitPattern: UInt64(info.nFileSizeHigh) << 32 | UInt64(info.nFileSizeLow)),
-                     modified: time(times.LastWriteTime.QuadPart), changed: time(times.ChangeTime.QuadPart))
+                     modified: windowsFileTime(times.LastWriteTime.QuadPart),
+                     changed: windowsFileTime(times.ChangeTime.QuadPart))
+    }
+
+    private static func windowsFileTime(_ ticks: Int64) -> FileTime {
+        let sinceEpoch = ticks - 116_444_736_000_000_000
+        let remainder = sinceEpoch % 10_000_000
+        return .init(seconds: Int(sinceEpoch / 10_000_000) - (remainder < 0 ? 1 : 0),
+                     nanoseconds: Int((remainder < 0 ? remainder + 10_000_000 : remainder) * 100))
     }
 
     private static func openObservation(_ url: URL, access: DWORD, followingLinks: Bool = false,
@@ -163,13 +326,6 @@ extension OortSystem {
         try observation(file._handle)
     }
 
-    static func observeDescriptor(_ fd: Int32) throws -> FileObservation {
-        guard let handle = HANDLE(bitPattern: _get_osfhandle(fd)), handle != INVALID_HANDLE_VALUE else {
-            throw POSIXError(.EBADF)
-        }
-        return try observation(handle)
-    }
-
     static func openReadOnlyNoFollow(_ url: URL) throws -> FileHandle {
         let handle = try openObservation(url, access: GENERIC_READ)
         do {
@@ -190,7 +346,7 @@ extension OortSystem {
     static func createPrivateFile(_ url: URL) throws -> FileHandle {
         try withWindowsParents(of: url) { path in
             let raw = path.withCString(encodedAs: UTF16.self) {
-                CreateFileW($0, GENERIC_WRITE, 0, nil, DWORD(CREATE_NEW), DWORD(FILE_ATTRIBUTE_NORMAL), nil)
+                CreateFileW($0, DWORD(bitPattern: GENERIC_WRITE), 0, nil, DWORD(CREATE_NEW), DWORD(FILE_ATTRIBUTE_NORMAL), nil)
             }
             guard let raw, raw != INVALID_HANDLE_VALUE else { throw windowsError() }
             do { return try ownFileHandle(raw, flags: _O_WRONLY) }

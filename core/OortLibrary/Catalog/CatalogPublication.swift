@@ -14,16 +14,12 @@ package struct CatalogPublication: Sendable {
     }
 
     static func synchronize(_ directory: URL) throws {
-        let fd = open(directory.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-        defer { close(fd) }
-        guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        try OortSystem.synchronizeDirectory(directory)
     }
 
     static let atomic = Self { staged, destination, replacing, validate in
         try validate()
-        let result = replacing ? rename(staged.path, destination.path) : link(staged.path, destination.path)
-        guard result == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        try OortSystem.publishFile(staged, at: destination, replacing: replacing)
     }
 
     /// Write only a regular file, or a new entry. Keep its old bytes if staging or verification fails.

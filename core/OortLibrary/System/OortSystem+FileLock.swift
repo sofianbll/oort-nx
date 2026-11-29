@@ -12,12 +12,63 @@ import Musl
 extension OortSystem {
     struct FileLockBusy: Error {}
 
+    /// Keeps another launcher from preparing the same profile at the same time.
+    final class DirectoryLease: @unchecked Sendable {
+        #if os(Windows)
+        private let handle: HANDLE
+
+        init(_ url: URL) throws {
+            guard let entry = try persistentEntryIdentity(at: url), entry.isDirectory else { throw POSIXError(.ENOTDIR) }
+            // Do not create anything in the original profile being copied.
+            let home = FileManager.default.temporaryDirectory.appendingPathComponent("oort-profile-leases", isDirectory: true)
+            try ensureDirectory(home)
+            let file = home.appendingPathComponent("\(entry.device)-\(entry.inode).lock")
+            handle = try withWindowsParents(of: file) { path in
+                let raw = path.withCString(encodedAs: UTF16.self) {
+                    CreateFileW($0, GENERIC_READ | DWORD(bitPattern: GENERIC_WRITE), 0, nil, DWORD(OPEN_ALWAYS),
+                                DWORD(FILE_FLAG_OPEN_REPARSE_POINT), nil)
+                }
+                guard let raw, raw != INVALID_HANDLE_VALUE else {
+                    let error = windowsError()
+                    if error.code == .EAGAIN { throw FileLockBusy() }
+                    throw error
+                }
+                var info = BY_HANDLE_FILE_INFORMATION()
+                guard GetFileInformationByHandle(raw, &info), GetFileType(raw) == FILE_TYPE_DISK,
+                      info.dwFileAttributes & DWORD(FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT) == 0 else {
+                    CloseHandle(raw)
+                    throw POSIXError(.EINVAL)
+                }
+                return raw
+            }
+        }
+
+        deinit { CloseHandle(handle) }
+        #else
+        private let fd: Int32
+
+        init(_ url: URL) throws {
+            let opened = open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+            guard opened >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+            if flock(opened, LOCK_EX | LOCK_NB) != 0 {
+                let failure = errno
+                close(opened)
+                if failure == EWOULDBLOCK { throw FileLockBusy() }
+                throw POSIXError(POSIXErrorCode(rawValue: failure) ?? .EIO)
+            }
+            fd = opened
+        }
+
+        deinit { close(fd) }
+        #endif
+    }
+
     /// Exclusive until `body` returns or the process dies. The lock is an empty same-folder file, never a symlink.
     package static func withFileLock<T>(at url: URL, wait: Bool = true, _ body: () throws -> T) throws -> T {
         #if os(Windows)
         return try withWindowsParents(of: url) { path in
             let lock = path.withCString(encodedAs: UTF16.self) {
-                CreateFileW($0, GENERIC_READ | GENERIC_WRITE, DWORD(FILE_SHARE_READ | FILE_SHARE_WRITE), nil,
+                CreateFileW($0, GENERIC_READ | DWORD(bitPattern: GENERIC_WRITE), DWORD(FILE_SHARE_READ | FILE_SHARE_WRITE), nil,
                             DWORD(OPEN_ALWAYS), DWORD(FILE_FLAG_OPEN_REPARSE_POINT), nil)
             }
             guard let lock, lock != INVALID_HANDLE_VALUE else { throw windowsError() }

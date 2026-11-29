@@ -162,7 +162,7 @@ final class BoundedChild: @unchecked Sendable {
         security.nLength = DWORD(MemoryLayout<SECURITY_ATTRIBUTES>.size)
         security.bInheritHandle = true
         let handle = "NUL".withCString(encodedAs: UTF16.self) {
-            CreateFileW($0, reading ? GENERIC_READ : GENERIC_WRITE, DWORD(FILE_SHARE_READ | FILE_SHARE_WRITE),
+            CreateFileW($0, reading ? GENERIC_READ : DWORD(bitPattern: GENERIC_WRITE), DWORD(FILE_SHARE_READ | FILE_SHARE_WRITE),
                         &security, DWORD(OPEN_EXISTING), DWORD(FILE_ATTRIBUTE_NORMAL), nil)
         }
         guard let handle, handle != INVALID_HANDLE_VALUE else { throw OortSystem.windowsError() }

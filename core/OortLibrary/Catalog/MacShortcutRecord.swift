@@ -61,9 +61,7 @@ public struct MacShortcutRecord: CatalogSourceRecord, Sendable {
     }
 
     private static func canonical(_ url: URL, directory: Bool = false) -> URL? {
-        guard url.isFileURL, (url.host(percentEncoded: false) ?? "").isEmpty, let path = realpath(url.path, nil) else { return nil }
-        defer { free(path) }
-        return URL(fileURLWithPath: String(cString: path), isDirectory: directory)
+        OortSystem.canonicalLocalFile(url, directory: directory)
     }
 
     private static func readApplication(at chosenURL: URL) throws -> (url: URL, bundleID: String, name: String) {
