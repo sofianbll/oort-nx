@@ -1,6 +1,7 @@
 import Foundation
 #if os(Windows)
 import WinSDK
+@testable import OortLibrary
 #endif
 
 enum NativeFileFixture {
