@@ -31,7 +31,9 @@ final class RcloneDownloadTests: XCTestCase {
                 client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
                 return
             }
-            let headers = reply.declaredLength.map { ["Content-Length": String($0)] } ?? [:]
+            // CFNetwork must deliver the headers without waiting to sniff archive bytes.
+            var headers = ["Content-Type": "application/zip", "X-Content-Type-Options": "nosniff"]
+            if let length = reply.declaredLength { headers["Content-Length"] = String(length) }
             client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: reply.status,
                 httpVersion: "HTTP/1.1", headerFields: headers)!, cacheStoragePolicy: .notAllowed)
             if let split = reply.splitAt {
