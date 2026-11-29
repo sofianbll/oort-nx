@@ -10,7 +10,7 @@ Ordine di lettura per chi lavora sul codice:
 5. Il documento dell'area, se c'è (per esempio [steam.md](steam.md)).
 6. [file-map.md](../working-on-it/file-map.md): un file per riga.
 
-Il [README](../../README.md) è la guida d'uso; la [guida di sviluppo](../working-on-it/development.md) raccoglie build, runtime, CI e release.
+Il [README](../../README.md) è la guida d'uso; la [guida di sviluppo](../working-on-it/development.md) raccoglie build, runtime e release. La [CI](../working-on-it/development.md#continuous-integration) separa i risultati per piattaforma e usa gli stessi job per convalidare il commit candidato.
 
 **Engine predefinito:** pin `99224562186a8fdb7e97afb872319a21941ec317` di `seedds/nxnative`, definito in `AppViewModel.defaultPinnedEngineCommit`. Il suo lock certifica Metal `32023.922`, asset Apple `27B47`, con Xcode minimo `27.2`. Le revisioni di ogni pin sono in [upstream-upgrades](../history/engine-upgrades/README.md).
 

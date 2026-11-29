@@ -6,7 +6,7 @@ for GITHUB_OUTPUT. An area is switched off when its folder is absent from the
 checkout (for example `desktop/` on main before the alpha branch is merged).
 
 Usage:
-  git diff --name-only BASE HEAD | python3 scripts/ci_changed_areas.py --root .
+  git diff --name-only --no-renames -z BASE HEAD | python3 scripts/ci_changed_areas.py --root . --null
   python3 scripts/ci_changed_areas.py --root . --all
 """
 
@@ -15,20 +15,33 @@ from pathlib import Path
 import sys
 
 # Prefixes end with "/"; "folder/*" is only the files directly in folder; other entries are exact file names.
+SWIFT = ("core/", "scripts/", "Package.swift", "Package.resolved", "VERSION")
+DESKTOP = ("desktop/", "apps/pc/", "core/", "scripts/", "Package.swift", "Package.resolved", "VERSION",
+           "design/*", "design/Selene/palettes.json")
 AREAS = {
-    "swift": ("core/", "engines/", "apps/", "design/Brands/", "design/Selene/", "design/SoundPacks/", "design/ThirdPartyLicenses/", "design/Icons/", "scripts/", "Package.swift", "Package.resolved", "engines/nxnative/runtime.lock", "VERSION"),
-    "desktop": ("desktop/", "core/OortCore/", "core/OortLibrary/", "scripts/check_portable_core.py", "Package.swift",
-                # desktop/scripts/generate.py reads these.
-                "design/*", "design/Selene/palettes.json", "scripts/generate_oort_tokens.py"),
+    "mac": SWIFT + ("engines/", "apps/mac/", "apps/pc/companion/", "design/Brands/", "design/Selene/",
+                    "design/SoundPacks/", "design/ThirdPartyLicenses/", "design/Icons/"),
+    "linux": SWIFT + ("apps/pc/cli/", "apps/pc/companion/"),
+    "linux_desktop": DESKTOP,
+    "windows": DESKTOP,
     "mobile": ("mobile/", "core/OortCore/", "Package.swift"),
     "android": ("android/", "scripts/tests/AndroidChecks/", "scripts/generate_oort_android_tokens.py",
                 # The tokens and the app mark Android is drawn from.
                 "design/*", "design/Icons/AppIcon.icon/"),
 }
 # An area needs its folder in the checkout; without it the area stays off.
-FOLDER = {"desktop": "desktop", "mobile": "mobile", "android": "android"}
+FOLDERS = {
+    "linux_desktop": ("desktop", "apps/pc"), "windows": ("desktop", "apps/pc"),
+    "mobile": ("mobile",), "android": ("android",),
+}
 # A change to the workflows themselves exercises every area.
 EVERYTHING = (".github/",)
+WINDOWS_ONLY = tuple(f"{root}/{path}" for root in ("desktop", "apps/pc") for path in (
+    "src-tauri/windows/", "src-tauri/src/session_windows.rs", "scripts/runtime_windows.py", "tests/windows/",
+))
+LINUX_ONLY = tuple(f"{root}/{path}" for root in ("desktop", "apps/pc") for path in (
+    "scripts/licenses_linux.py", "tests/linux/",
+))
 
 
 def matches(path, rules):
@@ -40,11 +53,12 @@ def matches(path, rules):
 
 
 def decide(paths, root, everything=False):
-    paths = [path.strip() for path in paths if path.strip()]
+    paths = [path for path in paths if path]
     result = {}
     for area, rules in AREAS.items():
-        on = everything or any(matches(path, rules + EVERYTHING) for path in paths)
-        if area in FOLDER and not (Path(root) / FOLDER[area]).is_dir():
+        exclude = WINDOWS_ONLY if area == "linux_desktop" else LINUX_ONLY if area == "windows" else ()
+        on = everything or any(matches(path, rules + EVERYTHING) and not matches(path, exclude) for path in paths)
+        if area in FOLDERS and not any((Path(root) / folder).is_dir() for folder in FOLDERS[area]):
             on = False
         result[area] = on
     return result
@@ -54,8 +68,10 @@ def main(argv=None, stdin=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", default=".", help="checkout to look for area folders")
     parser.add_argument("--all", action="store_true", help="turn every area on (pushes without a base, manual runs)")
+    parser.add_argument("--null", action="store_true", help="read NUL-separated paths from git diff -z")
     args = parser.parse_args(argv)
-    paths = (stdin if stdin is not None else sys.stdin).read().splitlines()
+    data = (stdin if stdin is not None else sys.stdin).read()
+    paths = data.split("\0") if args.null else data.splitlines()
     for area, on in decide(paths, args.root, args.all).items():
         print(f"{area}={'true' if on else 'false'}")
     return 0

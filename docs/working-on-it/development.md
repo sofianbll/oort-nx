@@ -159,15 +159,19 @@ For manual setup checks on an existing account, use **Settings → Start-up → 
 
 ### Continuous integration
 
-The [Checks workflow](../../.github/workflows/ci.yml) runs on both `main` pushes and pull requests, including forks. Its **Rules** job runs `scripts/check` on Linux; every build job waits for it. The single **Checks** verdict requires the rules and, for Swift changes, the full Linux core suite, the Mac Swift tests and shared probes, every standalone probe batch, and the Mac Release build.
+The [targeted workflow](../../.github/workflows/ci.yml) runs on pull requests (including forks) and confirms changes after a push to `main`. Its common [plan and rules](../../.github/workflows/ci-plan.yml) runs `scripts/check`, then selects the reusable platform workflows from the changed paths. An unreadable diff runs all present areas. Each selected platform reports its own verdict; a newer run for the same event and ref cancels the old one.
+
+After the targeted checks are green, [complete CI](../../.github/workflows/ci-complete.yml) runs on a push of `ci/candidate/<full SHA>` naming the exact candidate commit. It calls the same reusable workflows without a path filter, runs all the proofs for ports present in that checkout and reports why absent ports are skipped. `Oort CI / Complete` fails on a mismatched SHA, an incomplete inventory or any result other than the expected success or justified skip. On this source layout there is Mac and Linux core; the legacy PC and mobile jobs activate only with their port folders. A new `apps/pc/` layout without its native jobs fails closed.
+
+Before changing CI, compare its executable jobs with `ruby scripts/ci_inventory.rb <old-ref> [new-ref]` and check both routing and actual run evidence separately. The job diff covers commands, runner images, matrix variants, the allowed-failure policy and ordering inside a platform. It does not measure runtime results, test skips or runner minutes.
 
 The Mac jobs use GitHub-hosted `xcode-27`, at most five at a time per account. `swift test` already builds the Debug app, so the shared probes run on that build after the Mac Python tests. The `oortProbe…` hooks are inside `#if DEBUG` and inert until a probe calls them. `scripts/check release-build` verifies that the binary contains no probe hook and checks the compiled core symbol graph.
 
 Standalone probes still copy and patch the app where needed, at most two package builds per runner. The build helper uses the runner home for Xcode mounts; probes run with their isolated fixture home. Every `run_*.py` still reports its timing.
 
-Checkout is pinned and does not retain credentials. Permissions are read-only; the workflow needs no secrets, self-hosted runners, packaging or publishing. It does not run the UI or games or certify the engine. See the [runner measurements](../history/reviews/2026-11-26-mac-ci.md).
+Checkout is pinned and does not retain credentials. Permissions are read-only; the workflows need no secrets or self-hosted runners and do not publish. They do not run games or certify the engine. See the [runner measurements](../history/reviews/2026-11-26-mac-ci.md).
 
-Standalone probes use a SHA-256-verified rclone release for the synthetic local transport. SwiftUI-only text checks read a companion PDF from the same offscreen renderer and prove each expected text visible from its pixels (`assertVisible`); the AppKit settings probe still reads its screenshots and uses CPU-only Tesseract in CI for the hidden windows. The OCR package lock and language files are test dependencies, not application dependencies (Tesseract and its language data: Apache-2.0; see the [npm wrapper](https://github.com/naptha/tesseract.js)). `workflow_dispatch` can exercise all jobs on an authorized fix branch without changing `main`.
+Standalone probes use a SHA-256-verified rclone release for the synthetic local transport. SwiftUI-only text checks read a companion PDF from the same offscreen renderer and prove each expected text visible from its pixels (`assertVisible`); the AppKit settings probe still reads its screenshots and uses CPU-only Tesseract in CI for the hidden windows. The OCR package lock and language files are test dependencies, not application dependencies (Tesseract and its language data: Apache-2.0; see the [npm wrapper](https://github.com/naptha/tesseract.js)). A diagnostic `workflow_dispatch` can run all present jobs on an authorized branch, but does not issue the candidate verdict.
 
 ### Manual checks
 

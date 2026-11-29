@@ -11,9 +11,11 @@ REF = f"refs/heads/ci/candidate/{COMMIT}"
 
 
 class CompleteCITests(unittest.TestCase):
-    def gate(self, ref=REF, **override):
-        results = dict.fromkeys(("rules", "mac", "linux", "windows"), "success") | override
-        flags = [value for name, result in results.items() for value in (f"--{name}", result)]
+    def gate(self, ref=REF, presence=None, **override):
+        presence = dict.fromkeys(("windows", "linux-desktop", "ios", "android"), "true") if presence is None else presence
+        results = dict.fromkeys(("rules", "mac", "linux", "windows", "mobile"), "success") | override
+        flags = [value for name, result in (results | {f"{name}-present": flag for name, flag in presence.items()}).items()
+                 for value in (f"--{name}", result)]
         return subprocess.run([sys.executable, SCRIPT, COMMIT, ref, *flags], capture_output=True, text=True)
 
     def test_exact_and_complete(self):
@@ -27,9 +29,16 @@ class CompleteCITests(unittest.TestCase):
                 self.assertIn("exact commit", result.stderr)
 
     def test_missing_or_non_green_platform_is_a_failure(self):
-        for name in ("rules", "mac", "linux", "windows"):
+        for name in ("rules", "mac", "linux", "windows", "mobile"):
             for status in ("", "skipped", "failure", "cancelled", "neutral"):
                 with self.subTest(name=name, status=status):
                     result = self.gate(**{name: status})
                     self.assertEqual(result.returncode, 1)
-                    self.assertIn(f"success from: {name}", result.stderr)
+                    self.assertIn(f"{name} (expected success)", result.stderr)
+
+    def test_absent_ports_are_reported_but_unknown_presence_fails(self):
+        presence = dict.fromkeys(("windows", "linux-desktop", "ios", "android"), "false")
+        result = self.gate(presence=presence, windows="skipped", mobile="skipped")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("windows: not applicable", result.stdout)
+        self.assertEqual(self.gate(presence=presence | {"linux-desktop": ""}, windows="skipped", mobile="skipped").returncode, 1)

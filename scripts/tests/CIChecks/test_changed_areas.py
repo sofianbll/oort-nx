@@ -18,7 +18,7 @@ def checkout(*folders):
     """A temporary checkout that contains the given area folders."""
     directory = tempfile.TemporaryDirectory()
     for folder in folders:
-        (Path(directory.name) / folder).mkdir()
+        (Path(directory.name) / folder).mkdir(parents=True)
     return directory
 
 
@@ -31,26 +31,43 @@ class ChangedAreasTests(unittest.TestCase):
     def test_core_change_turns_on_swift_and_both_ports_but_not_android(self):
         with checkout(*ALL_FOLDERS) as root:
             result = areas.decide(["core/OortCore/Catalog.swift"], root)
-        self.assertEqual(result, {"swift": True, "desktop": True, "mobile": True, "android": False})
+        self.assertEqual({area for area, on in result.items() if on}, {"mac", "linux", "linux_desktop", "windows", "mobile"})
+
+    def test_mac_and_native_pc_changes_route_to_only_the_affected_system(self):
+        cases = {
+            "apps/mac/OortMac/Main.swift": {"mac"},
+            "desktop/src-tauri/windows/hooks.nsh": {"windows"},
+            "desktop/tests/linux/prove.sh": {"linux_desktop"},
+            "desktop/src-tauri/src/session.rs": {"linux_desktop", "windows"},
+        }
+        with checkout(*ALL_FOLDERS) as root:
+            for path, expected in cases.items():
+                with self.subTest(path=path):
+                    self.assertEqual({area for area, on in areas.decide([path], root).items() if on}, expected)
 
     def test_workflow_change_turns_every_area_on(self):
         with checkout(*ALL_FOLDERS) as root:
             result = areas.decide([".github/workflows/ci.yml"], root)
         self.assertEqual(set(result.values()), {True})
 
+    def test_native_lot_4_windows_path_does_not_select_other_platforms(self):
+        with checkout("apps/pc") as root:
+            result = areas.decide(["apps/pc/src-tauri/windows/hooks.nsh"], root)
+        self.assertEqual({area for area, on in result.items() if on}, {"windows"})
+
     def test_swift_dependency_lock_runs_swift_checks(self):
         with checkout() as root:
-            self.assertTrue(areas.decide(["Package.resolved"], root)["swift"])
+            self.assertEqual({area for area, on in areas.decide(["Package.resolved"], root).items() if on}, {"mac", "linux"})
 
     def test_shared_design_sources_reach_the_ports_that_read_them(self):
         cases = {
-            "design/oort.tokens.json": {"desktop", "android"},
-            "design/Selene/palettes.json": {"swift", "desktop"},
-            "scripts/generate_oort_tokens.py": {"swift", "desktop"},
-            "design/Icons/AppIcon.icon/Assets/glyph.svg": {"swift", "android"},
+            "design/oort.tokens.json": {"linux_desktop", "windows", "android"},
+            "design/Selene/palettes.json": {"mac", "linux_desktop", "windows"},
+            "scripts/generate_oort_tokens.py": {"mac", "linux", "linux_desktop", "windows"},
+            "design/Icons/AppIcon.icon/Assets/glyph.svg": {"mac", "android"},
             # Folders that came from Resources/ reach the Mac only, as they did there.
-            "design/SoundPacks/oort.oortsound/back.wav": {"swift"},
-            "design/Brands/Credits/arcane.png": {"swift"},
+            "design/SoundPacks/oort.oortsound/back.wav": {"mac"},
+            "design/Brands/Credits/arcane.png": {"mac"},
         }
         with checkout(*ALL_FOLDERS) as root:
             for path, expected in cases.items():
@@ -62,7 +79,8 @@ class ChangedAreasTests(unittest.TestCase):
         # On main, desktop/ does not exist yet: a core change must not start the Windows jobs.
         with checkout("mobile") as root:
             result = areas.decide(["core/OortCore/Catalog.swift"], root)
-        self.assertFalse(result["desktop"])
+        self.assertFalse(result["windows"])
+        self.assertFalse(result["linux_desktop"])
         self.assertTrue(result["mobile"])
 
     def test_all_flag_and_empty_input(self):
@@ -70,7 +88,7 @@ class ChangedAreasTests(unittest.TestCase):
             # --all forces the areas whose folder exists; mobile and android have no folder here.
             self.assertEqual(
                 areas.decide([], root, everything=True),
-                {"swift": True, "desktop": True, "mobile": False, "android": False},
+                {"mac": True, "linux": True, "linux_desktop": True, "windows": True, "mobile": False, "android": False},
             )
             self.assertFalse(any(areas.decide([], root).values()))
 
@@ -85,8 +103,19 @@ class ChangedAreasTests(unittest.TestCase):
                 sys.stdout = original
         self.assertEqual(
             output.getvalue().splitlines(),
-            ["swift=false", "desktop=false", "mobile=false", "android=true"],
+            ["mac=false", "linux=false", "linux_desktop=false", "windows=false", "mobile=false", "android=true"],
         )
+
+    def test_null_input_preserves_paths_with_newlines(self):
+        output = io.StringIO()
+        with checkout("desktop") as root:
+            original = sys.stdout
+            sys.stdout = output
+            try:
+                areas.main(["--root", root, "--null"], stdin=io.StringIO("desktop/tests/windows/a\nscripts/b\0"))
+            finally:
+                sys.stdout = original
+        self.assertEqual({line for line in output.getvalue().splitlines() if line.endswith("=true")}, {"windows=true"})
 
 
 if __name__ == "__main__":

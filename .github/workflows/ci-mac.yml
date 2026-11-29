@@ -1,0 +1,122 @@
+name: Mac
+
+'on':
+  workflow_call:
+    inputs:
+      catalog_batches:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  # The Swift tests build the Debug app; the shared probes use that same build.
+  swift-debug:
+    name: Mac / Swift tests and shared probes
+    runs-on: xcode-27
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned local-transport fixture (shared cloud probes)
+        run: |
+          dir="$RUNNER_TEMP/oort-rclone"
+          mkdir "$dir"
+          cd "$dir"
+          archive=rclone-v1.76.0-osx-arm64.zip
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://github.com/rclone/rclone/releases/download/v1.76.0/$archive"
+          echo "e72dc90b70f4947a7b72b61bde4a4fbba5777b2874fb448951ffdde67ebd0ab7  $archive" | shasum -a 256 -c
+          unzip -q "$archive"
+          echo "OORT_PROBE_RCLONE=$dir/${archive%.zip}/rclone" >> "$GITHUB_ENV"
+      - name: Python tests on the Mac (release.sh needs macOS)
+        run: python3 scripts/check python
+      - name: Swift tests
+        run: python3 scripts/check swift
+      - name: The shared Debug app
+        run: python3 scripts/check app-build
+      - name: Application regressions without UI
+        run: python3 scripts/check app-probes debug
+
+  # Queue Debug and Release first on the five-runner Mac quota.
+  probe-order:
+    name: Standalone probes, after Debug and Release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "The Debug and Release jobs are queued first."
+
+  swift-app:
+    name: Mac / standalone app probes (${{ matrix.batch }})
+    needs: probe-order
+    runs-on: xcode-27
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: ${{ fromJSON(inputs.catalog_batches) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned local-transport fixture
+        run: |
+          dir="$RUNNER_TEMP/oort-rclone"
+          mkdir "$dir"
+          cd "$dir"
+          archive=rclone-v1.76.0-osx-arm64.zip
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://github.com/rclone/rclone/releases/download/v1.76.0/$archive"
+          echo "e72dc90b70f4947a7b72b61bde4a4fbba5777b2874fb448951ffdde67ebd0ab7  $archive" | shasum -a 256 -c
+          unzip -q "$archive"
+          echo "OORT_PROBE_RCLONE=$dir/${archive%.zip}/rclone" >> "$GITHUB_ENV"
+      - name: Install CPU OCR for AppKit captures
+        working-directory: apps/mac/Tests/CatalogAppChecks/ocr
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          echo "OORT_PROBE_OCR=$PWD/read.cjs" >> "$GITHUB_ENV"
+      - name: Application regressions without UI
+        run: python3 scripts/check app-probes "${{ matrix.batch }}"
+
+  swift-release:
+    name: Mac / Release compilation
+    runs-on: xcode-27
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Release compilation
+        run: python3 scripts/check release-build
+
+  verdict:
+    name: Verdict
+    needs: [swift-debug, probe-order, swift-app, swift-release]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      SWIFT_DEBUG: ${{ needs.swift-debug.result }}
+      PROBE_ORDER: ${{ needs.probe-order.result }}
+      SWIFT_APP: ${{ needs.swift-app.result }}
+      SWIFT_RELEASE: ${{ needs.swift-release.result }}
+    steps:
+      - name: Require explicit results
+        shell: bash
+        run: |
+          echo "swift-debug: $SWIFT_DEBUG"
+          test "$SWIFT_DEBUG" = success
+          echo "probe-order: $PROBE_ORDER"
+          test "$PROBE_ORDER" = success
+          echo "swift-app: $SWIFT_APP"
+          test "$SWIFT_APP" = success
+          echo "swift-release: $SWIFT_RELEASE"
+          test "$SWIFT_RELEASE" = success
