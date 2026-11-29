@@ -10,7 +10,7 @@ name: Crossplatform import parity
       - 'apps/pc/**'
       - 'apps/mac/**'
       - 'core/OortLibrary/**'
-      - 'core/Tests/OortLibraryTests/Screens/**'
+      - 'core/Tests/OortLibraryTests/**'
       - 'design/**'
 
 permissions:
