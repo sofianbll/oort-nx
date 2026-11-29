@@ -139,7 +139,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `screens/web/words.js` | Match a game-setting name to the vocabulary. |
 | `scripts/generate_pc.py` | Project catalogues, stage shared style, reusable browser pieces and font. |
 | `scripts/ci/install_swift.ps1` | Install the pinned, verified Swift toolchain in Windows CI. |
-| `apps/pc/tests/windows/prove.ps1` | Check the installed Windows package with WebView2 and synthetic games. |
+| `apps/pc/tests/windows/prove.ps1` | Check the installed package with WebView2 and synthetic games, including first launch after a version change or same-version reinstall. |
 | `apps/pc/tests/linux/prove.sh` | Check the installed Linux packages with WebKitGTK and synthetic games. |
 
 ## Ingresso e shell dell’app

@@ -34,6 +34,8 @@ The desktop jobs of [CI](../../.github/workflows/ci.yml) build the packages, the
 | `scripts/runtime_windows.py` | The libraries that travel with the core, and a check that none is missing |
 | `scripts/licenses.py --texts`, `scripts/licenses_linux.py` | Licence texts of the Rust libraries of each package, and of the Debian libraries an AppImage carries |
 
+The Windows proof checks the first launch before reloading the page: the news dialog opens for a changed version and stays closed for a reinstall of the same version. Both cases check that the library is kept.
+
 `apps/pc/tests/*.js` also walk the real window on a Mac (debug build) with invented games made by `apps/pc/scripts/fixtures.py`: `OORT_RUN=<folder> OORT_APP=<binary> apps/pc/tests/run.sh walk.js <pictures> 1440x900`.
 
 `tests/headless.mjs` runs the same scripts, and `input.js` (mouse, keyboard, controller, finger, the menu, the controls), without any window: Chromium's headless shell, the real `oort-core`, and a stand-in for the host. What the host itself does (games, the window, the network) stays with the proofs above.
