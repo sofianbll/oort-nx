@@ -58,7 +58,7 @@ RULES = [
      lambda base: [script("check_docs.py", *(["--base", base] if base else [])), script("check_guides.py")],
      "scripts/tests/RepoChecks/test_docs.py, scripts/tests/PublicationChecks/test_check_guides.py, scripts/tests/SkillChecks"),
     ("version", "R9", "One VERSION, a matching release tag, and one source of the engine pin",
-     lambda base: [script("release_metadata.py", "check-version")],
+     lambda base: [script("release_metadata.py", "check-version"), script("generate_pc_version.py", "--check")],
      "scripts/tests/RepoChecks/test_release_metadata.py"),
     ("publication", "R10", "No private or game file, no secret; LICENSE keeps its reviewed digest",
      lambda base: [script("check_publication.py")],

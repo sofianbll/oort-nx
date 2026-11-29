@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 metadata() { python3 scripts/release_metadata.py "$@"; }
 fail() { echo "error: $*" >&2; exit 1; }
-usage() { fail "usage: scripts/release [--plain-dmg | --check-tag vX.Y.Z]"; }
+usage() { fail "usage: scripts/release [--plain-dmg | --check-tag vVERSION]"; }
 STYLE=()
 TAG=""
 case "${1:-}" in

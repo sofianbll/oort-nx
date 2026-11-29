@@ -174,7 +174,7 @@ An upgrade requires reviewing the upstream delta and CLI, deciding which capabil
 
 ## Release packaging
 
-`scripts/release` builds the same Mac packages as CI. It requires a clean tree and `work/Runtime` from `scripts/bundle_runtime.sh`. It verifies that the exact engine SHA is reachable from a public branch of the selected fork, then tests the launcher against that SHA. `scripts/check version` validates `VERSION` and the current CI tag; `scripts/check release` guards the publication boundary. The local command cannot tag, push or publish.
+`VERSION` is the shared desktop version. On a PC checkout, `scripts/generate` copies it into the Tauri configuration and the Cargo package and lock; `scripts/check version` rejects stale copies or a mismatched CI tag. `scripts/release` builds the same Mac packages as CI, requires a clean tree and `work/Runtime` from `scripts/bundle_runtime.sh`, and tests the launcher against the exact reachable engine SHA. `scripts/check release` guards the publication boundary. The local command cannot tag, push or publish.
 
 The release DMG uses the Oort artwork by default. Set up its build-only Python
 tools once in a virtual environment outside the repository:
@@ -199,7 +199,7 @@ The script verifies the signed bundle and re-reads its metadata in the updater Z
 Platform SVGs, generic Lucide fallbacks and notices live in `design/Brands/Platforms`.
 Publication checks verify reviewed hashes and reject extra brand files. Only the two Switch platform symbols are an exception to the Nintendo artwork rule.
 
-[Release packages](../../.github/workflows/release.yml) builds on a matching `vX.Y.Z` tag or manual dispatch, and currently only uploads Mac artifacts. Before the release workflow joins the default branch, use the already-registered Checks workflow with `mac_packages` on the authorized branch. A rehearsal has read-only repository permissions.
+[Release packages](../../.github/workflows/release.yml) builds on a tag matching `VERSION` (including a shared pre-release such as `v0.6.0-alpha.1`) or on manual dispatch. Before the release workflow joins the default branch, use the already-registered Checks workflow with `mac_packages` on the authorized branch. A rehearsal has read-only repository permissions.
 
 ### Publication perso (Sofian)
 

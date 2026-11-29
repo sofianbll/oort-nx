@@ -13,6 +13,7 @@ from support import ROOT
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import release_metadata as metadata
+import generate_pc_version as pc_version
 
 
 class ReleaseMetadataTests(unittest.TestCase):
@@ -50,6 +51,14 @@ class ReleaseMetadataTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "one Oort SemVer"):
                     metadata.read_version(self.root)
 
+    def test_shared_alpha_and_beta_tags_match_version_and_dated_notes(self):
+        for suffix in ("alpha.1", "beta.2", "rc.3"):
+            version = f"0.6.0-{suffix}"
+            with self.subTest(version=version):
+                self.write("VERSION", f"{version}\n")
+                self.write("CHANGELOG.md", f"## {version} — 2026-11-29\n\n- A change.\n")
+                metadata.check_version(self.root, f"refs/tags/v{version}")
+
     def test_stable_tag_requires_one_valid_dated_changelog_section_with_notes(self):
         self.write("CHANGELOG.md", "## Unreleased\n\n- A change.\n")
         metadata.check_version(self.root, "refs/heads/main")
@@ -72,6 +81,25 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.write("notes.md", f"Pin `{self.pin[:8]}`.")
         with self.assertRaisesRegex(ValueError, "notes.md"):
             metadata.check_version(self.root, "")
+
+    def test_pc_manifests_follow_version_without_touching_dependency_versions(self):
+        pc_version.generate(self.root, check=True)  # no PC app on a Mac-only checkout
+        self.write("VERSION", "0.6.0-alpha.1\n")
+        config = self.write(f"{pc_version.PC}/tauri.conf.json", '{\n  "version": "0.1.0-alpha.3"\n}\n')
+        cargo = self.write(f"{pc_version.PC}/Cargo.toml",
+                           '[package]\nname = "oort-desktop"\nversion = "0.1.0-alpha.3"\n'
+                           '[dependencies]\nother = "0.1.0-alpha.3"\n')
+        lock = self.write(f"{pc_version.PC}/Cargo.lock",
+                          '[[package]]\nname = "oort-desktop"\nversion = "0.1.0-alpha.3"\n\n'
+                          '[[package]]\nname = "other"\nversion = "0.1.0-alpha.3"\n')
+        with self.assertRaisesRegex(ValueError, "VERSION does not match"):
+            pc_version.generate(self.root, check=True)
+        pc_version.generate(self.root, check=False)
+        pc_version.generate(self.root, check=True)
+        self.assertIn('"version": "0.6.0-alpha.1"', config.read_text())
+        self.assertIn('name = "oort-desktop"\nversion = "0.6.0-alpha.1"', cargo.read_text())
+        self.assertIn('other = "0.1.0-alpha.3"', cargo.read_text())
+        self.assertIn('name = "other"\nversion = "0.1.0-alpha.3"', lock.read_text())
 
     def test_only_release_workflow_can_write_a_release(self):
         self.write("scripts/release", 'codesign --verify "$APP"\n')
