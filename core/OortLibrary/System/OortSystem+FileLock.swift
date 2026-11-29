@@ -17,7 +17,7 @@ extension OortSystem {
         #if os(Windows)
         private let handle: HANDLE
 
-        init(_ url: URL, ownerOnly: Bool = false) throws {
+        init(_ url: URL, ownerOnly: Bool = false, privateMode: Bool = true) throws {
             guard let entry = try persistentEntryIdentity(at: url), entry.isDirectory else { throw POSIXError(.ENOTDIR) }
             if ownerOnly { try Self.verifyOwner(url) }
             // Do not create anything in the original profile being copied.
@@ -44,7 +44,7 @@ extension OortSystem {
             }
         }
 
-        private static func verifyOwner(_ url: URL) throws {
+        static func verifyOwner(_ url: URL) throws {
             try withWindowsParents(of: url) { path in
                 let raw = path.withCString(encodedAs: UTF16.self) {
                     CreateFileW($0, DWORD(READ_CONTROL), DWORD(FILE_SHARE_READ), nil, DWORD(OPEN_EXISTING),
@@ -84,15 +84,16 @@ extension OortSystem {
         #else
         private let fd: Int32
 
-        convenience init(_ url: URL, ownerOnly: Bool = false) throws {
-            try self.init(open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC), ownerOnly: ownerOnly)
+        convenience init(_ url: URL, ownerOnly: Bool = false, privateMode: Bool = true) throws {
+            try self.init(open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC),
+                          ownerOnly: ownerOnly, privateMode: privateMode)
         }
 
-        private init(_ opened: Int32, ownerOnly: Bool) throws {
+        private init(_ opened: Int32, ownerOnly: Bool, privateMode: Bool = true) throws {
             guard opened >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
             if ownerOnly {
                 var info = stat()
-                guard fstat(opened, &info) == 0, info.st_uid == geteuid(), info.st_mode & 0o777 == 0o700 else {
+                guard fstat(opened, &info) == 0, info.st_uid == geteuid(), !privateMode || info.st_mode & 0o777 == 0o700 else {
                     close(opened)
                     throw POSIXError(.EACCES)
                 }

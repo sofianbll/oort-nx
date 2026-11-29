@@ -24,9 +24,9 @@ final class RcloneConfigurationTests: XCTestCase {
             throw StorageBackendError.invalidConfiguration
         }
         let living = snapshot.config.deletingLastPathComponent()
-        let fd = open(living.path, O_RDONLY | O_DIRECTORY)
-        XCTAssertNotEqual(flock(fd, LOCK_EX | LOCK_NB), 0, "a copy in use keeps its lease")
-        close(fd)
+        XCTAssertThrowsError(try OortSystem.DirectoryLease(living), "a copy in use keeps its lease") {
+            XCTAssertTrue($0 is OortSystem.FileLockBusy)
+        }
         let abandoned = root.appendingPathComponent(RcloneConfigSnapshot.prefix + UUID().uuidString)
         try fm.createDirectory(at: abandoned, withIntermediateDirectories: false)
         try Data("token".utf8).write(to: abandoned.appendingPathComponent("rclone.conf"))

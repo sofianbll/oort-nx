@@ -52,6 +52,26 @@ extension OortSystem {
         }
     }
 
+    /// Create a new scratch directory whose descendants inherit access for its owner and the system only.
+    static func makeCredentialDirectory(_ url: URL) throws {
+        #if os(Windows)
+        try withWindowsParents(of: url) { path in
+            var descriptor: PSECURITY_DESCRIPTOR?
+            let valid = "D:P(A;OICI;FA;;;OW)(A;OICI;FA;;;SY)".withCString(encodedAs: UTF16.self) {
+                ConvertStringSecurityDescriptorToSecurityDescriptorW($0, DWORD(SDDL_REVISION_1), &descriptor, nil)
+            }
+            guard valid, let descriptor else { throw windowsError() }
+            defer { LocalFree(descriptor) }
+            var security = SECURITY_ATTRIBUTES()
+            security.nLength = DWORD(MemoryLayout<SECURITY_ATTRIBUTES>.size)
+            security.lpSecurityDescriptor = descriptor
+            guard path.withCString(encodedAs: UTF16.self, { CreateDirectoryW($0, &security) }) else { throw windowsError() }
+        }
+        #else
+        try makePrivateDirectory(url)
+        #endif
+    }
+
     static func temporaryPrivateDirectory(in parent: URL, prefix: String) throws -> URL {
         #if os(Windows)
         let url = parent.appendingPathComponent(prefix + UUID().uuidString, isDirectory: true)
@@ -114,6 +134,17 @@ extension OortSystem {
         defer { free(path) }
         return URL(fileURLWithPath: String(cString: path), isDirectory: directory)
         #endif
+    }
+
+    static func absoluteFilePath(_ path: String) -> URL? {
+        #if os(Windows)
+        let name = path.replacingOccurrences(of: "\\", with: "/")
+        let drive = Array(name.utf8.prefix(3))
+        guard name.hasPrefix("//") || (drive.count == 3 && drive[1] == 58 && drive[2] == 47) else { return nil }
+        #else
+        guard path.hasPrefix("/") else { return nil }
+        #endif
+        return URL(fileURLWithPath: path)
     }
 
     /// The removal journal uses these field names and numeric file types even off Unix.

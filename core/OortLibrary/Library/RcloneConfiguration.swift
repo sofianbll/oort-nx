@@ -81,26 +81,18 @@ package struct CloudDriveScope: Codable, Equatable, Sendable {
 /// Keep one private config for an effect and its checks; never write refreshed credentials back over the user's file.
 package final class RcloneConfigSnapshot: Sendable {
     package let config: URL
-    private let lease: Int32
+    private let lease: OortSystem.DirectoryLease
     static let prefix = "arcane-rclone-config-"
     private static let sweep = Task.detached(priority: .utility) { removeAbandoned(in: FileManager.default.temporaryDirectory) }
 
-    private init(config: URL) {
+    private init(config: URL) throws {
         self.config = config
-        lease = Self.claim(config.deletingLastPathComponent())
+        lease = try OortSystem.DirectoryLease(config.deletingLastPathComponent())
     }
 
     deinit {
         try? FileManager.default.removeItem(at: config.deletingLastPathComponent())
-        if lease >= 0 { close(lease) }
-    }
-
-    private static func claim(_ directory: URL) -> Int32 {
-        let fd = open(directory.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-        guard fd >= 0 else { return -1 }
-        if flock(fd, LOCK_EX | LOCK_NB) == 0 { return fd }
-        close(fd)
-        return -1
+        withExtendedLifetime(lease) {}
     }
 
     /// A copy whose owner is gone (a crash, a power cut) must not keep an account on disk. A living copy holds its lease;
@@ -109,13 +101,12 @@ package final class RcloneConfigSnapshot: Sendable {
         let fm = FileManager.default
         for url in (try? fm.contentsOfDirectory(at: temporary, includingPropertiesForKeys: nil)) ?? []
             where url.lastPathComponent.hasPrefix(prefix) && UUID(uuidString: String(url.lastPathComponent.dropFirst(prefix.count))) != nil {
-            var info = stat()
-            guard lstat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFDIR, info.st_uid == geteuid(),
-                  Date.now.timeIntervalSince1970 - Double(OortSystem.modified(info).seconds) >= age else { continue }
-            let fd = claim(url)
-            guard fd >= 0 else { continue }
+            guard let info = try? OortSystem.observeFile(at: url), info.kind == .directory,
+                  Date.now.timeIntervalSince1970 - Double(info.modified.seconds) >= age,
+                  let lease = try? OortSystem.DirectoryLease(url, ownerOnly: true, privateMode: false),
+                  (try? OortSystem.observeFile(at: url)) == info else { continue }
             try? fm.removeItem(at: url)
-            close(fd)
+            withExtendedLifetime(lease) {}
         }
     }
 
@@ -129,8 +120,8 @@ package final class RcloneConfigSnapshot: Sendable {
             let result = try await run(executable, ["config", "file"]
                 + RcloneConfiguration.flags(config: nil, environment: environment), environment)
             guard result.status == 0, let path = result.stdout.split(whereSeparator: \.isNewline).last,
-                  path.hasPrefix("/") else { throw RcloneConfiguration.Failure.configuration }
-            original = URL(fileURLWithPath: String(path))
+                  let file = OortSystem.absoluteFilePath(String(path)) else { throw RcloneConfiguration.Failure.configuration }
+            original = file
         }
         return try await Task.detached(priority: .utility) {
             try Task.checkCancellation()
@@ -141,11 +132,18 @@ package final class RcloneConfigSnapshot: Sendable {
             let contents = try Data(contentsOf: regularFile)
             let fm = FileManager.default
             let directory = fm.temporaryDirectory.appendingPathComponent("\(prefix)\(UUID())")
-            try fm.createDirectory(at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-            let snapshot = RcloneConfigSnapshot(config: directory.appendingPathComponent("rclone.conf"))
-            guard fm.createFile(atPath: snapshot.config.path, contents: contents, attributes: [.posixPermissions: 0o600])
-            else { throw RcloneConfiguration.Failure.configuration }
-            return snapshot
+            try OortSystem.makeCredentialDirectory(directory)
+            do {
+                let snapshot = try RcloneConfigSnapshot(config: directory.appendingPathComponent("rclone.conf"))
+                let output = try OortSystem.createPrivateFile(snapshot.config)
+                defer { try? output.close() }
+                try output.write(contentsOf: contents)
+                try output.close()
+                return snapshot
+            } catch {
+                try? fm.removeItem(at: directory)
+                throw RcloneConfiguration.Failure.configuration
+            }
         }.value
     }
 }
