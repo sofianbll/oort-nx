@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 metadata() { python3 scripts/release_metadata.py "$@"; }
 fail() { echo "error: $*" >&2; exit 1; }
-usage() { fail "usage: scripts/release [--plain-dmg | --check-tag vVERSION | --ci-artifact]"; }
+usage() { fail "usage: scripts/release [--plain-dmg | --check-tag vVERSION | --ci-artifact | --check-promotion vVERSION SHA RUN]"; }
 STYLE=()
 TAG=""
 CI_ARTIFACT=0
@@ -14,6 +14,11 @@ case "${1:-}" in
   '') [ "$#" -eq 0 ] || usage ;;
   --plain-dmg) [ "$#" -eq 1 ] || usage; STYLE=(--plain) ;;
   --check-tag) [ "$#" -eq 2 ] && [ -n "$2" ] || usage; TAG="$2" ;;
+  --check-promotion)
+    [ "$#" -eq 4 ] || usage
+    shift
+    exec python3 scripts/check_release_promotion.py "$@"
+    ;;
   --ci-artifact) [ "$#" -eq 1 ] && [ "${GITHUB_ACTIONS:-}" = true ] || usage; CI_ARTIFACT=1 ;;
   *) usage ;;
 esac
@@ -34,8 +39,10 @@ NOTES="$(metadata notes)"
 
 OUT="$ROOT/work/release"
 VERIFY=(--public)
+if [[ "${GITHUB_ACTIONS:-}" = true && -n "${ARCANE_GOOGLE_CLIENT_ID+x}${ARCANE_GOOGLE_CLIENT_SECRET+x}" ]]; then
+  fail "CI must not receive private Google OAuth variables"
+fi
 if [[ "${ARCANE_GOOGLE_CLIENT_ID:-}" =~ [^[:space:]] && "${ARCANE_GOOGLE_CLIENT_SECRET:-}" =~ [^[:space:]] ]]; then
-  [ -z "${GITHUB_ACTIONS:-}" ] || fail "CI must not package a private Google OAuth client"
   OUT="$ROOT/work/release-private"
   VERIFY=()
 fi

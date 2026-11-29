@@ -212,7 +212,7 @@ Publication checks verify reviewed hashes and reject extra brand files. Only the
 
 [Checks](../../.github/workflows/ci.yml) has a read-only `packages_only` dispatch. It checks the rules and builds six packages, including the Mac output from [Release packages](../../.github/workflows/release.yml), without cancelling the full Checks run. `gh workflow run ci.yml --ref <candidate-branch> -f packages_only=true` starts the build. The job verifies the six names and reports their SHA-256 values and the build commit. This does not replace the full suite or migration checks.
 
-After both sets of checks pass, tag the tested commit; the tag does not rebuild. Verify that the successful `packages_only` run's `headSha` is exactly the tag's commit before downloading its four platform artifacts. Publish only those six verified files, without the test receipts. Set GitHub's pre-release flag for a version with a suffix; a missing public Nextendo ID in the Mac build blocks promotion.
+After both sets of checks pass and the candidate is on public `main` (or is an ancestor with an identical tree), fetch `main` and run `scripts/release --check-promotion vVERSION SHA RUN` on the candidate checkout before tagging and again before creating the draft. The read-only preflight verifies the canonical repository, remote `main`, tag and release state, and that the successful run verified six packages on this exact SHA. Download only that run's four platform artifacts and verify their SHA-256 values before uploading the six packages. The tag does not rebuild. Set GitHub's pre-release flag for a version with a suffix; a missing public Nextendo ID in the Mac build blocks promotion.
 
 ### Publication perso (Sofian)
 
