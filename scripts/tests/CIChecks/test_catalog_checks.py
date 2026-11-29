@@ -1,6 +1,9 @@
 """The original probe glob is partitioned exactly once, and failures reach CI."""
 
+from contextlib import redirect_stderr
+from io import StringIO
 from pathlib import Path
+import plistlib
 import sys
 import tempfile
 import unittest
@@ -22,9 +25,12 @@ class CatalogChecksTests(unittest.TestCase):
         self.assertTrue(all(1 <= len(group) <= 2 for group in standalone))
         self.assertIn(ROOT / "apps/mac/Tests/CatalogAppChecks/run_catalog_removal.py", standalone[0])
         self.assertIn(ROOT / "apps/mac/Tests/CatalogAppChecks/run_achievement_scroll.py", debug)
-        for name in ("cloud_assistant", "cloud_personal_update", "cloud_reference", "cloud_screens"):
+        self.assertIn(ROOT / "apps/mac/Tests/CatalogAppChecks/run_cloud_screens.py", sum(standalone, []))
+        # Moved to the shared Debug build (D1): they run there, never in a standalone batch.
+        for name in ("store_next_step", "cloud_queue_pause", "cloud_free_space", "cloud_pause", "cloud_personal_update",
+                     "cloud_reference", "cloud_shelf", "cloud_assistant", "inbox_screens"):
             with self.subTest(probe=name):
-                self.assertIn(ROOT / f"apps/mac/Tests/CatalogAppChecks/run_{name}.py", sum(standalone, []))
+                self.assertIn(ROOT / f"apps/mac/Tests/CatalogAppChecks/run_{name}.py", debug)
 
     def test_probe_build_does_not_mount_tools_in_its_fixture_home(self):
         fixture = {"HOME": "/fixture", "CFFIXED_USER_HOME": "/fixture", "OORT_PROBE_BUILD_HOME": "/runner"}
@@ -46,5 +52,83 @@ class CatalogChecksTests(unittest.TestCase):
             passed = root / "run_pass.py"
             passed.write_text(f"from pathlib import Path\nPath({str(executed)!r}).touch()\n")
             # Exercise the same sequence runner without building the application.
-            self.assertEqual(checks.run([failed, passed], root), 1)
+            self.assertEqual(checks.run([failed, passed], root, root / "Preferences"), 1)
             self.assertTrue(executed.exists())
+
+    def test_account_preferences_changes_are_logged_without_failing_the_probe(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            preferences = root / "Library/Preferences"
+            preferences.mkdir(parents=True)
+            probe = root / "probe.py"
+            for name, starting, change, expected in (
+                ("com.apple.fixture.plist", None, "write({'new': 'private'})", 'created "com.apple.fixture.plist"'),
+                ("com.apple.fixture.plist", {"old": "private"}, "p.unlink()", 'deleted "com.apple.fixture.plist"'),
+                ("io.github.oort.test.plist", {"old": "private", "changed": "before"},
+                 "write({'new': 'private', 'changed': 'after'})", 'modified "io.github.oort.test.plist"'),
+                ("test.plist", None, "write({'temporary': True}); p.unlink()", "possible transient entry"),
+            ):
+                with self.subTest(name=name, change=change):
+                    plist = preferences / name
+                    plist.unlink(missing_ok=True)
+                    if starting is not None:
+                        plist.write_bytes(plistlib.dumps(starting))
+                    probe.write_text(f"import plistlib\nfrom pathlib import Path\np = Path({str(plist)!r})\n"
+                                     f"def write(values): p.write_bytes(plistlib.dumps(values))\n{change}\n")
+                    error = StringIO()
+                    with redirect_stderr(error):
+                        self.assertEqual(checks.run([probe], root, preferences), 0)
+                    self.assertIn("account Preferences (observation)", error.getvalue())
+                    self.assertIn(expected, error.getvalue())
+                    self.assertNotIn("private", error.getvalue())
+                    if starting and "changed" in starting:
+                        self.assertIn('"added": ["new"], "removed": ["old"], "changed": ["changed"]', error.getvalue())
+
+    def test_atomic_plist_replacement_is_reported_as_a_modification(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            preferences = root / "Library/Preferences"
+            (preferences / "ByHost").mkdir(parents=True)
+            names = ("com.apple.fixture.plist", ".GlobalPreferences.plist", "ByHost/system.plist")
+            for name in names:
+                (preferences / name).write_bytes(plistlib.dumps({"counter": 1}))
+            probe = root / "probe.py"
+            probe.write_text(f"import plistlib\nfrom pathlib import Path\nroot = Path({str(preferences)!r})\n"
+                             f"for name in {names!r}:\n"
+                             "    target = root / name\n"
+                             "    staged = target.with_suffix('.tmp')\n"
+                             "    staged.write_bytes(plistlib.dumps({'counter': 2}))\n"
+                             "    staged.replace(target)\n")
+            report = StringIO()
+            with redirect_stderr(report):
+                self.assertEqual(checks.run([probe], root, preferences), 0)
+            for name in names:
+                self.assertIn(f'modified "{name}"', report.getvalue())
+            self.assertEqual(report.getvalue().count('"changed": ["counter"]'), len(names))
+            self.assertNotIn("possible transient entry", report.getvalue())
+
+    def test_unavailable_preferences_journal_does_not_mask_a_probe_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            probe = root / "probe.py"
+            report = StringIO()
+            for snapshots, exit_code in (
+                ([PermissionError()], 0),
+                ([{}, PermissionError()], 0),
+                ([{}, PermissionError()], 7),
+            ):
+                with self.subTest(snapshots=snapshots, exit_code=exit_code):
+                    probe.write_text(f"raise SystemExit({exit_code})\n")
+                    with patch.object(checks, "preferences_snapshot", side_effect=snapshots), redirect_stderr(report):
+                        self.assertEqual(checks.run([probe], root, root / "Preferences"), int(exit_code != 0))
+            self.assertEqual(report.getvalue().count("cannot observe"), 3)
+
+    def test_preferences_in_probe_home_are_allowed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            preferences = root / "Library/Preferences"
+            preferences.mkdir(parents=True)
+            probe = root / "probe.py"
+            probe.write_text("from pathlib import Path\n(Path.home() / 'preferences.plist').write_text('fixture')\n")
+            self.assertEqual(checks.run([probe], root, preferences), 0)
+            self.assertEqual(list(preferences.iterdir()), [])

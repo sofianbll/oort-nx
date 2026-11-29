@@ -347,6 +347,11 @@ struct SettingsView: View {
         }
     }
 
+    #if DEBUG
+    func oortProbeDecision(_ answer: DraftAnswer) { decide(answer) }
+    func oortProbeInput(_ action: GamepadAction) { handleGamepad(action) }
+    #endif
+
     private func decide(_ answer: DraftAnswer) {
         guard router.settingsDecision != nil, !savingPlayers else { return }
         switch answer {

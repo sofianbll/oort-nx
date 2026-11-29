@@ -32,6 +32,14 @@ struct MenuOverlayView: View {
     @State private var presented = false
     @State private var hover = SeleneHoverFocus()
 
+    #if DEBUG
+    func oortProbeSnapshot() -> Self {
+        var view = self
+        view._presented = State(initialValue: true)
+        return view
+    }
+    #endif
+
     /// Gates scale and movement only; opacity always animates.
     private var reduceMotion: Bool {
         settingsReduceMotion || accessibilityReduceMotion

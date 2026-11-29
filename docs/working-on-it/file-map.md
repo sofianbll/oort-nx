@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 28 novembre 2026. Il repository versiona **1699 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 28 novembre 2026. Il repository versiona **1705 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -1062,6 +1062,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/check_structure.py](../../scripts/check_structure.py) | R1: rifiuta un file della radice o una cartella di primo o secondo livello non dichiarati, e una dichiarazione senza file. |
 | [scripts/check_docs.py](../../scripts/check_docs.py) | R8: `.md` solo nelle cartelle di documentazione, link relativi risolti, nessun marcatore privato nuovo. |
 | [scripts/private-markers.json](../../scripts/private-markers.json) | Marcatori privati vietati nei `.md` e file che li contengono già; l'elenco può solo ridursi. |
+| [scripts/check_probe_hooks.py](../../scripts/check_probe_hooks.py) | Rifiuta un binario Release che contiene ancora un aggancio di sonda `oortProbe…` (solo `#if DEBUG`); eseguito da `scripts/check release-build`. |
 | [scripts/trash_guard.py](../../scripts/trash_guard.py) | Lancia test e sonde con un Cestino proprio (`OORT_TRASH`) e fallisce se il vero `~/.Trash` riceve un elemento o non è leggibile; non tocca mai ciò che c'è già. |
 | [scripts/check_probes.py](../../scripts/check_probes.py) | R13: una sonda che legge il testo reso deve provarne la visibilità con `assertVisible`. |
 | [scripts/ci_changed_areas.py](../../scripts/ci_changed_areas.py) | Decide quali aree della CI girano secondo i percorsi modificati; una cartella assente lascia l’area spenta. |
@@ -1379,6 +1380,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [run_onscreen_keyboard.py](../../apps/mac/Tests/CatalogAppChecks/run_onscreen_keyboard.py) | Avvia la prova della tastiera a schermo su una home isolata. |
 | [run_update_wait.py](../../apps/mac/Tests/CatalogAppChecks/run_update_wait.py) | Bundle di prova: conserva l'aggiornamento verificato mentre un gioco o un lease blocca; riprende dallo ZIP senza rete e rifiuta modifiche. |
 | [run_review.py](../../apps/mac/Tests/CatalogAppChecks/run_review.py) | Verifica senza finestre achievement, loghi, focus, input del centro e di Integrations, badge mod in Online, priorità dei dialoghi e Steam durante Play. |
+| [screen_host.py](../../apps/mac/Tests/CatalogAppChecks/screen_host.py) | L'host delle schermate cloud (`run_cloud_screens.HOST`) per una sonda sulla build Debug condivisa: import `@testable`, catture, font e icona nella home della fixture. |
 | [audit_probe_host.py](../../apps/mac/Tests/CatalogAppChecks/audit_probe_host.py) | Collega sonde headless al binario di debug; home temporanea, dominio delle preferenze proprio a ogni sonda e rimosso dopo, sandbox salvo la fixture locale di LaunchServices. |
 | [run_native_play.py](../../apps/mac/Tests/CatalogAppChecks/run_native_play.py) | Costruisce un'app accessoria muta e prova il riaggancio in concorrenza nel percorso Play reale. |
 | [NativePlayFixture.swift](../../apps/mac/Tests/CatalogAppChecks/NativePlayFixture.swift) | Témoin AppKit senza finestre o dati di gioco. |
@@ -1390,9 +1392,9 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [run_steam_disabled_tracking.py](../../apps/mac/Tests/CatalogAppChecks/run_steam_disabled_tracking.py) | Disattiva una fonte Steam sintetica, chiude una sessione già aperta e rifiuta una nuova osservazione. |
 | [run_steam_scoped_playtime.py](../../apps/mac/Tests/CatalogAppChecks/run_steam_scoped_playtime.py) | Aggiorna le ore Steam dopo sessioni Switch secondarie, anche archiviate, e congela dopo una sessione Steam secondaria. |
 | [run_keymap_screens.py](../../apps/mac/Tests/CatalogAppChecks/run_keymap_screens.py) | Verifica tabelle Oort e Arcane, suggerimenti e glifi; rende le barre Selene senza aprire finestre. |
-| [run_inbox_screens.py](../../apps/mac/Tests/CatalogAppChecks/run_inbox_screens.py) | Verifica e rende Inbox, menu e card; controlla Inbox disattivata, riletture, duplicati e sorgenti collegate durante il triage con preferenze e Cestino simulati. |
+| [run_inbox_screens.py](../../apps/mac/Tests/CatalogAppChecks/run_inbox_screens.py) | Usa la build Debug condivisa per rendere Inbox, menu e card e verificare Inbox disattivata, riletture, duplicati e sorgenti collegate durante il triage con preferenze e Cestino simulati. |
 | [run_cloud_screens.py](../../apps/mac/Tests/CatalogAppChecks/run_cloud_screens.py) | Verifica Cloud, coda, accesso Google, scoperta delle sorgenti, spostamento, glifi, Play together e schermo su fixture locali. Separa schermate, trasferimenti, giochi solo cloud e risultati incompleti in processi con directory e preferenze proprie. Condivide l’isolamento dell’avvio nelle copie di test. Verifica anche il fornitore e la selezione di Rebuild. `--compare-with-5047557` confronta la scheda con Riduci movimento. |
-| [run_cloud_assistant.py](../../apps/mac/Tests/CatalogAppChecks/run_cloud_assistant.py) | Disegna impostazioni e assistente in finestre nascoste, poi va dall’account ai giochi con la sola tastiera, il solo puntatore e il solo controller. |
+| [run_cloud_assistant.py](../../apps/mac/Tests/CatalogAppChecks/run_cloud_assistant.py) | Usa la build Debug condivisa e un Drive finto; disegna impostazioni e assistente in finestre nascoste e verifica il percorso con tastiera, puntatore e controller. |
 | [CloudAssistantProbe.swift](../../apps/mac/Tests/CatalogAppChecks/CloudAssistantProbe.swift) | La sonda: schermate, percorsi completi, riconnessione, nomi per VoiceOver. |
 | [fake_rclone.py](../../apps/mac/Tests/CatalogAppChecks/fake_rclone.py) | rclone sintetico: una cartella risponde come Drive, con attesa e conteggio. |
 | [run_library_refresh.py](../../apps/mac/Tests/CatalogAppChecks/run_library_refresh.py) | Aggiornamento sul modello reale: cloud spento, fuori rete, ripetuto, annullato (catalogo intatto, scansione indipendente riuscita), interrotto, cartella sostituita; catture facoltative in francese e inglese. |
@@ -1402,6 +1404,8 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [run_cloud_pause.py](../../apps/mac/Tests/CatalogAppChecks/run_cloud_pause.py) | Verifica la pausa e la ripresa esplicita dopo riavvio, ordine e controlli in Cloud e Attività con un backend sintetico. |
 | [run_cloud_shelf.py](../../apps/mac/Tests/CatalogAppChecks/run_cloud_shelf.py) | Rende lo scaffale Cloud in francese e verifica gli stati vuoti, i titoli importati e il recupero nell’assistente con fixture. |
 | [run_cloud_reference.py](../../apps/mac/Tests/CatalogAppChecks/run_cloud_reference.py) | Rende il dialogo del riferimento e la riga con accesso, senza accesso e in controllo, usando dati sintetici. |
+| [cloud_reference_baseline.py](../../apps/mac/Tests/CatalogAppChecks/cloud_reference_baseline.py), [cloud_shelf_baseline.py](../../apps/mac/Tests/CatalogAppChecks/cloud_shelf_baseline.py) | Compilano una revisione precedente per il confronto; non fanno parte delle sonde CI. |
+| [OortProbeObserver.swift](../../apps/mac/OortMac/Views/OortUI/OortProbeObserver.swift) | Solo Debug: la sonda osserva il focus e la disponibilità di un’azione e il testo di stato disegnato. |
 | [run_cloud_free_space.py](../../apps/mac/Tests/CatalogAppChecks/run_cloud_free_space.py) | Rende la conferma di liberazione con selezioni e lo stato di verifica, senza toccare il Cestino. Identifica il PNG se Vision non riesce a leggerlo. |
 | [run_store_next_step.py](../../apps/mac/Tests/CatalogAppChecks/run_store_next_step.py) | Rende le prossime azioni e gli stati passivi di Details in francese su dati sintetici. |
 | [StoreNextStepText.swift](../../apps/mac/Tests/CatalogAppChecks/StoreNextStepText.swift) | Legge il testo del PDF della sonda Details, verifica testi, origine e assenze, e prova con `assertVisible` che i testi attesi si vedono. |

@@ -20,6 +20,17 @@ struct SetupCheckView: View {
     @State var toolFocus: SeleneConfirmButton = .cancel
     @State private var risen = false
     @State private var popping: Set<SetupItemID> = []
+    #if DEBUG
+    private var oortProbeStill = false
+
+    func oortProbeSnapshot() -> Self {
+        var view = self
+        view.oortProbeStill = true
+        view._risen = State(initialValue: true)
+        view._focus = State(initialValue: .card(4))
+        return view
+    }
+    #endif
 
     static let cardSize = CGSize(width: 240, height: 140)
     static let gap: CGFloat = 18
@@ -68,11 +79,17 @@ struct SetupCheckView: View {
         }
         .frame(width: canvas.size.width, height: canvas.size.height)
         .onAppear {
+            #if DEBUG
+            if oortProbeStill { return }
+            #endif
             model.startRechecking()
             withAnimation(nil) { risen = false }
             DispatchQueue.main.async { risen = true }
         }
         .onDisappear {
+            #if DEBUG
+            if oortProbeStill { return }
+            #endif
             model.stopRechecking()
             model.rememberStates()
         }

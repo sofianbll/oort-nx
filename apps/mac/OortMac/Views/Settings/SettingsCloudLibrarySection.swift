@@ -5,6 +5,14 @@ import SwiftUI
 
 /// Porting → Cloud library: a locally recognised connection is not a network check.
 struct SettingsCloudLibrarySection: View {
+    /// The status text as drawn; a probe may see it (OortProbeObserver, Debug only).
+    private static func drawn(_ status: String) -> String {
+        #if DEBUG
+        OortProbeObserver.statusText?(status)
+        #endif
+        return status
+    }
+
     @ObservedObject var viewModel: AppViewModel
     @ObservedObject var model: CloudLibraryModel
     @ObservedObject var settings: SettingsEditor
@@ -27,6 +35,18 @@ struct SettingsCloudLibrarySection: View {
     @State private var account: RcloneAccount?
     @State private var issue: RcloneConfiguration.Failure?
     @State private var inspecting = true
+    #if DEBUG
+    var oortProbeSnapshot = false
+
+    func oortProbeReady(_ connected: Bool) throws -> Self {
+        var view = self
+        view.oortProbeSnapshot = true
+        view._inspecting = State(initialValue: false)
+        view._remotes = State(initialValue: try JSONDecoder().decode([RcloneRemote].self, from: Data(connected
+            ? #"[{"name":"gdrive","type":"drive","source":"file"}]"#.utf8 : "[]".utf8)))
+        return view
+    }
+    #endif
     @State private var inspection = 0
     @State private var testTask: Task<Void, Never>?
 
@@ -270,7 +290,7 @@ struct SettingsCloudLibrarySection: View {
                 let failed = model.referenceCheck?.failure != nil
                 SeleneRow(model.referenceCheck?.name ?? "\(text("Folder")) · …\(folder.suffix(6))", id: "cloudReferenceStatus",
                           subtitle: referenceStatus, verbatimTitle: true, verbatimSubtitle: true) {
-                    SeleneStatusDot(text: text(failed ? "No access" : "Read only"), color: failed
+                    SeleneStatusDot(text: Self.drawn(text(failed ? "No access" : "Read only")), color: failed
                         ? CloudLibraryStatus.failed.color : model.referenceCheck == nil
                          ? CloudLibraryStatus.pending.color : model.referenceCheck?.count == 0 || model.referenceCheck?.incomplete == true
                          ? CloudLibraryStatus.unknown.color : CloudLibraryStatus.synchronized.color)
@@ -483,6 +503,9 @@ struct SettingsCloudLibrarySection: View {
     }
 
     private func inspect() async {
+        #if DEBUG
+        if oortProbeSnapshot { return }
+        #endif
         inspecting = true
         version = nil; remotes = nil; account = nil; issue = nil
         defer { if !Task.isCancelled { inspecting = false } }
