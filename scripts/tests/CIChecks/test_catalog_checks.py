@@ -3,6 +3,7 @@
 from contextlib import redirect_stderr
 from io import StringIO
 from pathlib import Path
+import plistlib
 import sys
 import tempfile
 import unittest
@@ -54,24 +55,73 @@ class CatalogChecksTests(unittest.TestCase):
             self.assertEqual(checks.run([failed, passed], root, root / "Preferences"), 1)
             self.assertTrue(executed.exists())
 
-    def test_probe_must_not_change_account_preferences(self):
+    def test_account_preferences_changes_are_logged_without_failing_the_probe(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             preferences = root / "Library/Preferences"
             preferences.mkdir(parents=True)
-            plist = preferences / "test.plist"
             probe = root / "probe.py"
-            for change in ("p.write_text('new')", "p.write_text('modified')", "p.unlink()",
-                           "p.write_text('temporary'); p.unlink()"):
-                with self.subTest(change=change):
+            for name, starting, change, expected in (
+                ("com.apple.fixture.plist", None, "write({'new': 'private'})", 'created "com.apple.fixture.plist"'),
+                ("com.apple.fixture.plist", {"old": "private"}, "p.unlink()", 'deleted "com.apple.fixture.plist"'),
+                ("io.github.oort.test.plist", {"old": "private", "changed": "before"},
+                 "write({'new': 'private', 'changed': 'after'})", 'modified "io.github.oort.test.plist"'),
+                ("test.plist", None, "write({'temporary': True}); p.unlink()", "possible transient entry"),
+            ):
+                with self.subTest(name=name, change=change):
+                    plist = preferences / name
                     plist.unlink(missing_ok=True)
-                    if "modified" in change or change == "p.unlink()":
-                        plist.write_text("old")
-                    probe.write_text(f"from pathlib import Path\np = Path({str(plist)!r})\n{change}\n")
+                    if starting is not None:
+                        plist.write_bytes(plistlib.dumps(starting))
+                    probe.write_text(f"import plistlib\nfrom pathlib import Path\np = Path({str(plist)!r})\n"
+                                     f"def write(values): p.write_bytes(plistlib.dumps(values))\n{change}\n")
                     error = StringIO()
                     with redirect_stderr(error):
-                        self.assertEqual(checks.run([probe], root, preferences), 1)
-                    self.assertIn("Preferences directory changed", error.getvalue())
+                        self.assertEqual(checks.run([probe], root, preferences), 0)
+                    self.assertIn("account Preferences (observation)", error.getvalue())
+                    self.assertIn(expected, error.getvalue())
+                    self.assertNotIn("private", error.getvalue())
+                    if starting and "changed" in starting:
+                        self.assertIn('"added": ["new"], "removed": ["old"], "changed": ["changed"]', error.getvalue())
+
+    def test_atomic_plist_replacement_is_reported_as_a_modification(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            preferences = root / "Library/Preferences"
+            (preferences / "ByHost").mkdir(parents=True)
+            names = ("com.apple.fixture.plist", ".GlobalPreferences.plist", "ByHost/system.plist")
+            for name in names:
+                (preferences / name).write_bytes(plistlib.dumps({"counter": 1}))
+            probe = root / "probe.py"
+            probe.write_text(f"import plistlib\nfrom pathlib import Path\nroot = Path({str(preferences)!r})\n"
+                             f"for name in {names!r}:\n"
+                             "    target = root / name\n"
+                             "    staged = target.with_suffix('.tmp')\n"
+                             "    staged.write_bytes(plistlib.dumps({'counter': 2}))\n"
+                             "    staged.replace(target)\n")
+            report = StringIO()
+            with redirect_stderr(report):
+                self.assertEqual(checks.run([probe], root, preferences), 0)
+            for name in names:
+                self.assertIn(f'modified "{name}"', report.getvalue())
+            self.assertEqual(report.getvalue().count('"changed": ["counter"]'), len(names))
+            self.assertNotIn("possible transient entry", report.getvalue())
+
+    def test_unavailable_preferences_journal_does_not_mask_a_probe_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            probe = root / "probe.py"
+            report = StringIO()
+            for snapshots, exit_code in (
+                ([PermissionError()], 0),
+                ([{}, PermissionError()], 0),
+                ([{}, PermissionError()], 7),
+            ):
+                with self.subTest(snapshots=snapshots, exit_code=exit_code):
+                    probe.write_text(f"raise SystemExit({exit_code})\n")
+                    with patch.object(checks, "preferences_snapshot", side_effect=snapshots), redirect_stderr(report):
+                        self.assertEqual(checks.run([probe], root, root / "Preferences"), int(exit_code != 0))
+            self.assertEqual(report.getvalue().count("cannot observe"), 3)
 
     def test_preferences_in_probe_home_are_allowed(self):
         with tempfile.TemporaryDirectory() as tmp:
