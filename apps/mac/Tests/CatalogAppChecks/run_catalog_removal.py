@@ -358,19 +358,19 @@ with tempfile.TemporaryDirectory(prefix="catalog-removal-") as temp:
     models.write_text(text)
     for file, anchor, event in [
         (removal, r"try CatalogPublication.atomic.publish\(stage, removalJournal, false\) \{\}", "intent-link"),
-        (removal, r"guard mkdir\(item.bucket.path, 0o700\) == 0 else \{ throw CatalogRemovalFailure.trashUnavailable \}", "trash-mkdir"),
+        (removal, r"catch \{ throw CatalogRemovalFailure\.trashUnavailable \}(?=\n +try CatalogPublication\.synchronize\(item\.trashRoot\))", "trash-mkdir"),
         (removal, r"try FileManager.default.removeItem\(at: removalJournal\)", "journal-unlink"),
-        (removal, r"throw CatalogRemovalFailure.trashUnavailable\n            \}\n            (?=try CatalogPublication.synchronize\(bucket\))", "file-renamed"),
+        (removal, r"catch \{ throw CatalogRemovalFailure\.trashUnavailable \}(?=\n +try CatalogPublication\.synchronize\(bucket\))", "file-renamed"),
         (core / "Catalog/CatalogPublication.swift", r"try handle.write\(contentsOf: data\)", "stage-write"),
         (core / "Catalog/CatalogPublication.swift", r"try handle.close\(\)\n            (?=return url)", "stage-sync"),
-        (core / "Catalog/CatalogPublication.swift", r"guard fsync\(fd\) == 0 else \{ throw POSIXError\(POSIXErrorCode\(rawValue: errno\) \?\? \.EIO\) \}", "directory-sync"),
-        (core / "Catalog/CatalogPublication.swift", r"guard result == 0 else \{ throw POSIXError\(POSIXErrorCode\(rawValue: errno\) \?\? \.EIO\) \}", "publish"),
+        (core / "Catalog/CatalogPublication.swift", r"try OortSystem\.synchronizeDirectory\(directory\)", "directory-sync"),
+        (core / "Catalog/CatalogPublication.swift", r"try OortSystem\.publishFile\(staged, at: destination, replacing: replacing\)", "publish"),
     ]:
         matched = re.search(anchor, file.read_text(), re.S)
         assert matched, (file, anchor)
         replace(file, anchor, matched.group() + f'\n            RemovalFixture.checkpoint("{event}")\n            ')
-    replace(removal, r"if rmdir\(item.bucket.path\) == 0 \{",
-            'if rmdir(item.bucket.path) == 0 { RemovalFixture.checkpoint("trash-rmdir");')
+    replace(removal, r"if OortSystem\.removeEmptyDirectory\(item\.bucket\) \{",
+            'if OortSystem.removeEmptyDirectory(item.bucket) { RemovalFixture.checkpoint("trash-rmdir");')
     (core / "RemovalFixture.swift").write_text(DOUBLE)
     (app / "RemovalProbe.swift").write_text(HOST)
     args = sys.argv[1:2]
