@@ -1,4 +1,4 @@
-/* What a player of 0.1.0-alpha.2 has: a folder of games, a program, a favorite, time played. Run in that version. */
+/* What a player of a published alpha has: a folder of games, a program, a favorite, time played. Run in that version. */
 probe(async P => {
   await oort.ask('folders.add', { path: RUN + '/games' }); await oort.ask('programs.add', { program: P.program(RUN + '/programs/lb_x64') });
   dispatchEvent(new Event('focus')); await P.until(() => oort.library.games.length > 20); const g = oort.library.games.find(g => g.name === 'Lamp Keeper' || g.name === 'lb_x64'); P.ok(g, 'the program is still offered');

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Proves the Linux packages on a machine without Swift: the .deb installed and the AppImage as it is, each opened on a
-# virtual screen, driven by real keys, with invented games. usage: prove.sh <deb> <AppImage> <out> [alpha.2.deb]
+# virtual screen, driven by real keys, with invented games. usage: prove.sh <deb> <AppImage> <out> [previous.deb ...]
 set -uo pipefail
 deb=$(realpath "$1"); image=$(realpath "$2"); mkdir -p "$3"; out=$(realpath "$3")
 here=$(cd "$(dirname "$0")" && pwd); run=$(mktemp -d); failures=0
@@ -8,19 +8,23 @@ check() { if [ "$1" = 0 ]; then echo "ok $2"; else echo "FAIL $2"; failures=$((f
 
 command -v swift cargo rustc | grep -v "$HOME/.cargo" || true
 python3 "$here/../../scripts/fixtures.py" "$run" --steam || exit 1
-if [ -n "${4:-}" ]; then
-  sudo apt-get install -y "$(realpath "$4")" || exit 1
-  python3 "$here/../upgrade.py" before /usr/bin/oort-core "$run" || exit 1
-fi
+for previous in "${@:4}"; do
+  upgrade=$(mktemp -d "$run/upgrade-XXXXXX") || exit 1
+  python3 "$here/../../scripts/fixtures.py" "$upgrade" --steam || exit 1
+  sudo apt-get install --allow-downgrades -y "$(realpath "$previous")" || exit 1
+  version=$(dpkg-query -W -f='${Version}' oort-nx) || exit 1
+  python3 "$here/../upgrade.py" before /usr/bin/oort-core "$upgrade" || exit 1
+  sudo apt-get install --reinstall -y "$deb" || exit 1
+  python3 "$here/../upgrade.py" after /usr/bin/oort-core "$upgrade"
+  check $? "$version folders, game IDs, favorite, play time and theme kept"
+done
 sudo apt-get install -y "$deb"; check $? "the .deb installs with its dependencies"
-if [ -n "${4:-}" ]; then
-  python3 "$here/../upgrade.py" after /usr/bin/oort-core "$run"; check $? 'alpha.2 folders, game IDs, favorite, play time and theme kept'
-fi
 dpkg -L oort-nx | grep -v '/hicolor/'
 core=/usr/bin/oort-core; app=/usr/bin/oort-desktop
 ldd $core; ! ldd $core | grep -qi 'swift\|not found'; check $? "the core needs no Swift library"
 ! ldd $app | grep -q 'not found'; check $? "the window finds its libraries"
 for file in NOTICE LICENSE.txt licenses/Swift-LICENSE.txt licenses/ICU-LICENSE.txt licenses/THIRD-PARTY-RUST.txt; do test -f "/usr/lib/Oort NX/$file"; check $? "$file is there"; done
+test -s /usr/bin/OortNX_OortLibrary.resources/Localizable.xcstrings; check $? 'the sidecar has the SwiftPM catalogue'
 env -i PATH=/usr/bin:/bin HOME="$run" $core --data "$run/core" --system linux <<< '{"id":1,"method":"hello"}' | grep -q '"system":"linux"'; check $? "the installed core answers"
 
 # A library, as the app itself writes it.

@@ -300,6 +300,7 @@ jobs:
           $bin = swift build --build-system native -c release --product oort-core --show-bin-path
           New-Item -ItemType Directory -Force apps/pc/src-tauri/binaries, apps/pc/src-tauri/runtime | Out-Null
           Copy-Item "$bin/oort-core.exe" "apps/pc/src-tauri/binaries/oort-core-${{ matrix.triple }}.exe"
+          Copy-Item "$bin/OortNX_OortLibrary.resources" apps/pc/src-tauri/runtime -Recurse
           # What the core needs and Windows does not have travels with the app: Swift's runtime, Visual C++'s.
           $swift = Split-Path (where.exe swiftCore.dll | Select-Object -First 1)
           $visual = (Get-ChildItem "$env:VCToolsRedistDir/${{ matrix.arch }}" -Directory -Filter 'Microsoft.VC*.CRT' | Select-Object -First 1).FullName
@@ -327,7 +328,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python scripts/licenses.py --texts src-tauri/runtime/THIRD-PARTY-RUST.txt ${{ matrix.triple }}
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          '{"bundle":{"resources":{"runtime/THIRD-PARTY-RUST.txt":"licenses/THIRD-PARTY-RUST.txt","runtime/*.dll":"./"}}}' | Set-Content ci.json
+          '{"bundle":{"resources":{"runtime/THIRD-PARTY-RUST.txt":"licenses/THIRD-PARTY-RUST.txt","runtime/*.dll":"./","runtime/OortNX_OortLibrary.resources":"OortNX_OortLibrary.resources"}}}' | Set-Content ci.json
           npx tauri build --target ${{ matrix.triple }} --bundles nsis --config ci.json -- --locked
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $version = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
@@ -364,9 +365,10 @@ jobs:
       - name: Companion, in Swift
         run: |
           swift build -c release --product oort-core --static-swift-stdlib
-          mkdir -p apps/pc/src-tauri/binaries
-          cp "$(swift build -c release --product oort-core --static-swift-stdlib --show-bin-path)/oort-core" \
-            apps/pc/src-tauri/binaries/oort-core-x86_64-unknown-linux-gnu
+          bin=$(swift build -c release --product oort-core --static-swift-stdlib --show-bin-path)
+          mkdir -p apps/pc/src-tauri/binaries apps/pc/src-tauri/runtime
+          cp "$bin/oort-core" apps/pc/src-tauri/binaries/oort-core-x86_64-unknown-linux-gnu
+          cp -R "$bin/OortNX_OortLibrary.resources" apps/pc/src-tauri/runtime/
           echo '{"id":1,"method":"hello"}' | apps/pc/src-tauri/binaries/oort-core-x86_64-unknown-linux-gnu \
             --data /tmp/core --system linux | grep '"system":"linux"'
       - name: Page, host
@@ -385,18 +387,22 @@ jobs:
           npm ci
           mkdir -p src-tauri/runtime dist
           python3 scripts/licenses.py --texts src-tauri/runtime/THIRD-PARTY-RUST.txt x86_64-unknown-linux-gnu
-          echo '{"bundle":{"resources":{"runtime/THIRD-PARTY-RUST.txt":"licenses/THIRD-PARTY-RUST.txt"}}}' > ci.json
+          echo '{"bundle":{"resources":{"runtime/THIRD-PARTY-RUST.txt":"licenses/THIRD-PARTY-RUST.txt"},"linux":{"deb":{"files":{"/usr/bin/OortNX_OortLibrary.resources":"runtime/OortNX_OortLibrary.resources"}},"appimage":{"files":{"/usr/bin/OortNX_OortLibrary.resources":"runtime/OortNX_OortLibrary.resources"}}}}}' > ci.json
           npx tauri build --bundles deb,appimage --config ci.json -- --locked
           # What the AppImage took from this system decides which licences go with it: made, read, made again.
           (cd /tmp && chmod +x "$OLDPWD"/src-tauri/target/release/bundle/appimage/*.AppImage && env -u APPIMAGE_EXTRACT_AND_RUN "$OLDPWD"/src-tauri/target/release/bundle/appimage/*.AppImage --appimage-extract > /dev/null)
           python3 scripts/licenses_linux.py /tmp/squashfs-root src-tauri/runtime/THIRD-PARTY-LINUX.txt
           rm -rf /tmp/squashfs-root
-          echo '{"bundle":{"resources":{"runtime/THIRD-PARTY-RUST.txt":"licenses/THIRD-PARTY-RUST.txt","runtime/THIRD-PARTY-LINUX.txt":"licenses/THIRD-PARTY-LINUX.txt"}}}' > ci.json
+          python3 -c 'import json; p="ci.json"; c=json.load(open(p)); c["bundle"]["resources"]["runtime/THIRD-PARTY-LINUX.txt"]="licenses/THIRD-PARTY-LINUX.txt"; open(p,"w").write(json.dumps(c))'
           npx tauri build --bundles appimage --config ci.json -- --locked
           version=$(python3 -c "import json; print(json.load(open('src-tauri/tauri.conf.json'))['version'])")
           cp src-tauri/target/release/bundle/deb/*.deb "dist/Oort-NX-Linux-$version-x64.deb"
           cp src-tauri/target/release/bundle/appimage/*.AppImage "dist/Oort-NX-Linux-$version-x64.AppImage"
           sha256sum dist/*
+          (cd /tmp && env -u APPIMAGE_EXTRACT_AND_RUN "$OLDPWD"/dist/*.AppImage --appimage-extract > /dev/null)
+          test -s /tmp/squashfs-root/usr/bin/OortNX_OortLibrary.resources/Localizable.xcstrings
+          python3 scripts/licenses_linux.py /tmp/squashfs-root /tmp/oort-licenses-again.txt
+          cmp /tmp/oort-licenses-again.txt '/tmp/squashfs-root/usr/lib/Oort NX/licenses/THIRD-PARTY-LINUX.txt'
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: oort-nx-linux-x64
@@ -438,11 +444,18 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $digest = @{ x64 = 'e1efe9722ec185c7b3671727c457ab3f2fd1e7cc8ee2e3f15bf27242ea933e9a'; arm64 = '67b8d897afb5fd6e866dfc1b5323d01dd45211397746584d0507ca7034f71193' }
           if ((Get-FileHash before-setup.exe).Hash -ne $digest['${{ matrix.arch }}']) { throw 'not the published file' }
+      - name: The published alpha.2
+        if: matrix.arch == 'x64'
+        run: |
+          curl.exe -fsSL --retry 3 -o before-alpha2.exe https://github.com/sofianbll/oort-nx/releases/download/windows-v0.1.0-alpha.2/Oort-NX-Windows-0.1.0-alpha.2-x64-setup.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash before-alpha2.exe).Hash -ne '46a239bfab1cd877e1971a40d6ae3ab06bc0e28f7683b04a55d8676531ea5db7') { throw 'not the published file' }
       - name: Install, play, uninstall
         run: |
           $before = if (Test-Path before-setup.exe) { (Get-Item before-setup.exe).FullName } else { '' }
+          $beforeAlpha2 = if (Test-Path before-alpha2.exe) { (Get-Item before-alpha2.exe).FullName } else { '' }
           $version = (Get-Content apps/pc/src-tauri/tauri.conf.json | ConvertFrom-Json).version
-          ./apps/pc/tests/windows/prove.ps1 -Installer (Get-ChildItem package/*-setup.exe).FullName -Out proof -Version $version -Before $before
+          ./apps/pc/tests/windows/prove.ps1 -Installer (Get-ChildItem package/*-setup.exe).FullName -Out proof -Version $version -Before $before -BeforeAlpha2 $beforeAlpha2
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
@@ -468,9 +481,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb xdotool imagemagick openbox dbus-x11 x11-utils
+          curl -fsSL --retry 3 -o /tmp/oort-before-alpha2.deb https://github.com/sofianbll/oort-nx/releases/download/windows-v0.1.0-alpha.2/Oort-NX-Linux-0.1.0-alpha.2-x64.deb
+          echo '802a139ecedc3b44c18c0f4e4d6d2d9004b2812af813742433e2c9383e24fe3a  /tmp/oort-before-alpha2.deb' | sha256sum -c -
           curl -fsSL --retry 3 -o /tmp/oort-before.deb https://github.com/sofianbll/oort-nx/releases/download/windows-v0.1.0-alpha.3/Oort-NX-Linux-0.1.0-alpha.3-x64.deb
           echo 'b13b07e40d7a38143cdd0fa2affd58cd01607d3ffa15544c95f3f2bfca975d8d  /tmp/oort-before.deb' | sha256sum -c -
-          apps/pc/tests/linux/prove.sh package/*.deb package/*.AppImage proof /tmp/oort-before.deb
+          apps/pc/tests/linux/prove.sh package/*.deb package/*.AppImage proof /tmp/oort-before-alpha2.deb /tmp/oort-before.deb
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:

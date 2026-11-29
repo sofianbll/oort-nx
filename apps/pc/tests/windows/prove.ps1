@@ -1,7 +1,7 @@
 # Proves a Windows installer on a machine that has neither Swift nor Rust in its PATH: silent install, the installed app
 # driven through its scenarios with invented games, a second install over it, then an uninstall that leaves the player's
-# files. usage: prove.ps1 -Installer <setup.exe> -Out <folder> -Version <x.y.z> [-Before <the published alpha.2's setup.exe>]
-param([string]$Before, [Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Out, [Parameter(Mandatory)][string]$Version)
+# files. Optional previous installers prove both published upgrade paths.
+param([string]$Before, [string]$BeforeAlpha2, [Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Out, [Parameter(Mandatory)][string]$Version)
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $desktop = (Resolve-Path "$here/../..").Path
@@ -97,16 +97,20 @@ function Drive([string]$script, [string[]]$pairs) {
   Debugging $false
 }
 
-# --- From the published alpha.2, as a player updates
-if ($Before) {
-  Write-Host "`n--- alpha.2: sha256 $((Get-FileHash $Before).Hash.ToLower())"
-  Install $Before
+# --- From the published alphas, as a player updates
+foreach ($baseline in @( @{ Setup = $BeforeAlpha2; Alpha = 'alpha.2' }, @{ Setup = $Before; Alpha = 'alpha.3' } )) {
+  if (-not $baseline.Setup) { continue }
+  Write-Host "`n--- $($baseline.Alpha): sha256 $((Get-FileHash $baseline.Setup).Hash.ToLower())"
+  Install $baseline.Setup
   $old = & $entry
-  Check ($old.DisplayVersion -eq '0.1.0-alpha.2') "the published version: $($old.DisplayVersion)"
+  Check ($old.DisplayVersion -eq "0.1.0-$($baseline.Alpha)") "the published version: $($old.DisplayVersion)"
   $oldFolder = $old.InstallLocation.Trim('"')
-  Check (Test-Path (Join-Path $oldFolder 'catalog.json')) 'the old app did install the bundled catalog'
+  if ($baseline.Alpha -eq 'alpha.2') {
+    Check (Test-Path (Join-Path $oldFolder 'catalog.json')) 'alpha.2 installed the bundled catalog'
+  }
   $app = (Get-ChildItem $oldFolder -Filter *.exe | Where-Object { $_.Name -notin 'oort-core.exe', 'uninstall.exe' }).FullName
-  Drive "$desktop\tests\alpha2.js" @('tag=update-', 'language=fr', 'size=1440x900')
+  $tag = "tag=update-$($baseline.Alpha)-"
+  Drive "$desktop\tests\alpha2.js" @($tag, 'language=fr', 'size=1440x900')
   Quiet
   $kept = @('library.json', 'sessions.json', 'profiles.json', 'settings.json') | ForEach-Object { "$own\$_" }
   $digests = $kept | ForEach-Object { (Get-FileHash $_).Hash }
@@ -117,7 +121,7 @@ if ($Before) {
   Check (-not (Test-Path (Join-Path $oldFolder 'catalog.json'))) 'the obsolete bundled catalog is gone after update'
   Check (($kept | ForEach-Object { (Get-FileHash $_).Hash }) -join ',' -eq ($digests -join ',')) 'the installer does not touch the library'
   $app = (Get-ChildItem (& $entry).InstallLocation.Trim('"') -Filter *.exe | Where-Object { $_.Name -notin 'oort-core.exe', 'uninstall.exe' }).FullName
-  Drive "$desktop\tests\update.js" @('tag=update-', 'language=fr', 'size=1440x900', 'expect=.dialog')
+  Drive "$desktop\tests\update.js" @($tag, 'language=fr', 'size=1440x900', 'expect=.dialog')
   Steam $false
   Quiet
   Uninstall (& $entry).InstallLocation.Trim('"')
@@ -135,6 +139,7 @@ Check ($folder.StartsWith($env:LOCALAPPDATA, 'OrdinalIgnoreCase')) 'for this use
 Get-ChildItem $folder -Recurse -File | ForEach-Object { '{0,10} {1}' -f $_.Length, $_.FullName.Substring($folder.Length + 1) }
 & $python "$desktop\scripts\runtime_windows.py" check $folder --imports; Check ($LASTEXITCODE -eq 0) 'every library is in the folder or in Windows'
 foreach ($file in 'NOTICE', 'LICENSE.txt', 'licenses\Swift-LICENSE.txt', 'licenses\ICU-LICENSE.txt', 'licenses\WebView2-SDK-LICENSE.txt', 'licenses\THIRD-PARTY-RUST.txt') { Check (Test-Path "$folder\$file") "$file is there" }
+Check (Test-Path "$folder\OortNX_OortLibrary.resources\Localizable.xcstrings" -PathType Leaf) 'the sidecar has the SwiftPM catalogue'
 $app = Get-ChildItem $folder -Filter *.exe | Where-Object { $_.Name -notin 'oort-core.exe', 'uninstall.exe' }
 Check (@($app).Count -eq 1) "the program: $($app.Name)"
 $app = $app.FullName
