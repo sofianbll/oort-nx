@@ -138,7 +138,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `screens/web/nav.js` | Browser focus and controller navigation. |
 | `screens/web/input.js` | Pointer, keyboard and controller input. |
 | `screens/web/words.js` | Match a game-setting name to the vocabulary. |
-| `scripts/generate_pc.py` | Project catalogues, stage shared style, reusable browser pieces and font. |
+| `scripts/generate_pc.py` | Project catalogues, including integration row keys from the companion, and stage shared style, browser pieces and font. |
 | `scripts/ci/install_swift.ps1` | Install the pinned, verified Swift toolchain in Windows CI. |
 | `.github/workflows/parite-pc.yml` | Run the alpha.3 source parity check on the PC import branch, without rebuilding the app or running macOS jobs. |
 | `scripts/ci/pc-parity/run.sh` | Run the same headless harness with synthetic Steam data against both cores and pages. |

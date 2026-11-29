@@ -18,6 +18,11 @@ def literals(path):
     return re.findall(r'"((?:[^"\\\n]|\\.)*)"', path.read_text(encoding="utf-8"))
 
 
+def integration_keys():
+    source = (HERE / "companion/Companion+Integrations.swift").read_text(encoding="utf-8")
+    return re.findall(r'\.init\("((?:[^"\\\n]|\\.)*)"', source)
+
+
 def used():
     """Every text the page or the core can show, by key."""
     keys = []
@@ -45,6 +50,8 @@ def strings():
     explicit = set()
     for file in sorted((HERE / "ui").glob("*.js")):
         explicit |= {t.replace("\\'", "'") for _, t in re.findall(r"\bt\(\s*(['\"])((?:(?!\1)[^\\]|\\.)+)\1", file.read_text(encoding="utf-8"))}
+    integrations = integration_keys()
+    explicit.update(integrations)
     out, missing = {lang: {} for lang in LANGUAGES}, []
 
     def leaf(entry, lang):
@@ -54,7 +61,7 @@ def strings():
         plural = local.get("variations", {}).get("plural", {})
         return {k: v["stringUnit"]["value"] for k, v in plural.items()} or None
 
-    for key in list(dict.fromkeys(used() + list(extra))):
+    for key in list(dict.fromkeys(used() + integrations + list(extra))):
         key = key.replace("\\'", "'")
         for lang in LANGUAGES:
             entry = extra.get(key, catalog.get(key))
