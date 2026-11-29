@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write a synthetic library with alpha.2; read the very same data after the update. No game runs."""
+"""Write a synthetic library with a published alpha and read it after the update. No game runs."""
 from contextlib import contextmanager
 import json
 import os
@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 
-phase, core, folder = sys.argv[1:]
+phase, core, folder, expected = sys.argv[1:]
 root = Path(folder).resolve()
 home = root / 'upgrade-home'
 home.mkdir(exist_ok=True)
@@ -31,10 +31,11 @@ def connect():
         assert child.wait() == 0
 
 
-expected = {'before': '0.1.0-alpha.2', 'after': '0.1.0-alpha.3'}[phase]
+assert phase in ('before', 'after'), phase
 if phase == 'before':
     with connect() as ask:
-        assert ask('hello')['version'] == expected
+        actual = ask('hello')['version']
+        assert actual == expected, (expected, actual)
         ask('folders.add', path=str(root / 'games'))
         ask('programs.add', program=str(root / 'emulator'), name='Old program')
         game = next(g for g in ask('library')['games'] if g['name'] == 'Lunar Observatory')

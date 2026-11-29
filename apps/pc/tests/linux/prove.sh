@@ -3,6 +3,7 @@
 # virtual screen, driven by real keys, with invented games. usage: prove.sh <deb> <AppImage> <out> [previous.deb ...]
 set -uo pipefail
 deb=$(realpath "$1"); image=$(realpath "$2"); mkdir -p "$3"; out=$(realpath "$3")
+candidate=$(dpkg-deb -f "$deb" Version) || exit 1
 here=$(cd "$(dirname "$0")" && pwd); run=$(mktemp -d); failures=0
 check() { if [ "$1" = 0 ]; then echo "ok $2"; else echo "FAIL $2"; failures=$((failures + 1)); fi; }
 
@@ -13,9 +14,9 @@ for previous in "${@:4}"; do
   python3 "$here/../../scripts/fixtures.py" "$upgrade" --steam || exit 1
   sudo apt-get install --allow-downgrades -y "$(realpath "$previous")" || exit 1
   version=$(dpkg-query -W -f='${Version}' oort-nx) || exit 1
-  python3 "$here/../upgrade.py" before /usr/bin/oort-core "$upgrade" || exit 1
+  python3 "$here/../upgrade.py" before /usr/bin/oort-core "$upgrade" "$version" || exit 1
   sudo apt-get install --reinstall -y "$deb" || exit 1
-  python3 "$here/../upgrade.py" after /usr/bin/oort-core "$upgrade"
+  python3 "$here/../upgrade.py" after /usr/bin/oort-core "$upgrade" "$candidate"
   check $? "$version folders, game IDs, favorite, play time and theme kept"
 done
 sudo apt-get install -y "$deb"; check $? "the .deb installs with its dependencies"
