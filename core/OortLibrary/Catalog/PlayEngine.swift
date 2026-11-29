@@ -251,7 +251,7 @@ fileprivate struct PlayJournal: Sendable {
     func release(_ scope: String, for request: RequestID) throws {
         let url = try lock(scope)
         guard try InstallationFileSnapshot.read(at: url, maximumBytes: 64).data == Data(request.id.uuidString.utf8)
-        else { throw POSIXError(.ESTALE) }
+        else { throw InstallationFileReadError.sourceChanged }
         try FileManager.default.removeItem(at: url)
         try CatalogPublication.synchronize(directory)
     }

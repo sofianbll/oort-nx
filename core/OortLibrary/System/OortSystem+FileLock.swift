@@ -17,21 +17,21 @@ extension OortSystem {
         #if os(Windows)
         return try withWindowsParents(of: url) { path in
             let lock = path.withCString(encodedAs: UTF16.self) {
-                CreateFileW($0, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nil, OPEN_ALWAYS,
-                            FILE_FLAG_OPEN_REPARSE_POINT, nil)
+                CreateFileW($0, GENERIC_READ | GENERIC_WRITE, DWORD(FILE_SHARE_READ | FILE_SHARE_WRITE), nil,
+                            DWORD(OPEN_ALWAYS), DWORD(FILE_FLAG_OPEN_REPARSE_POINT), nil)
             }
             guard let lock, lock != INVALID_HANDLE_VALUE else { throw windowsError() }
             defer { CloseHandle(lock) }
             var info = BY_HANDLE_FILE_INFORMATION()
             guard GetFileInformationByHandle(lock, &info), GetFileType(lock) == FILE_TYPE_DISK,
-                  info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT) == 0 else {
+                  info.dwFileAttributes & DWORD(FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT) == 0 else {
                 throw POSIXError(.EINVAL)
             }
             var range = OVERLAPPED()
             let flags = LOCKFILE_EXCLUSIVE_LOCK | (wait ? 0 : LOCKFILE_FAIL_IMMEDIATELY)
-            guard LockFileEx(lock, flags, 0, 1, 0, &range) else {
+            guard LockFileEx(lock, DWORD(flags), 0, 1, 0, &range) else {
                 let error = windowsError()
-                if !wait && error.code == .EWOULDBLOCK { throw FileLockBusy() }
+                if !wait && error.code == .EAGAIN { throw FileLockBusy() }
                 throw error
             }
             defer { UnlockFileEx(lock, 0, 1, 0, &range) }

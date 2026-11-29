@@ -63,7 +63,7 @@ extension OortSystem {
         case DWORD(ERROR_FILE_NOT_FOUND), DWORD(ERROR_PATH_NOT_FOUND): POSIXError(.ENOENT)
         case DWORD(ERROR_ACCESS_DENIED): POSIXError(.EACCES)
         case DWORD(ERROR_ALREADY_EXISTS), DWORD(ERROR_FILE_EXISTS): POSIXError(.EEXIST)
-        case DWORD(ERROR_LOCK_VIOLATION), DWORD(ERROR_SHARING_VIOLATION): POSIXError(.EWOULDBLOCK)
+        case DWORD(ERROR_LOCK_VIOLATION), DWORD(ERROR_SHARING_VIOLATION): POSIXError(.EAGAIN)
         case DWORD(ERROR_DISK_FULL), DWORD(ERROR_HANDLE_DISK_FULL): POSIXError(.ENOSPC)
         default: POSIXError(.EIO)
         }
@@ -97,8 +97,8 @@ extension OortSystem {
         for name in names.dropLast() {
             prefix += name
             let handle = prefix.withCString(encodedAs: UTF16.self) {
-                CreateFileW($0, FILE_READ_ATTRIBUTES, FILE_SHARE_READ, nil, OPEN_EXISTING,
-                            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nil)
+                CreateFileW($0, DWORD(FILE_READ_ATTRIBUTES), DWORD(FILE_SHARE_READ), nil, DWORD(OPEN_EXISTING),
+                            DWORD(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT), nil)
             }
             guard let handle, handle != INVALID_HANDLE_VALUE else { throw windowsError() }
             held.append(handle)
@@ -116,8 +116,8 @@ extension OortSystem {
             throw windowsError()
         }
         let kind: FileKind
-        if info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0 { kind = .link }
-        else if info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY != 0 { kind = .directory }
+        if info.dwFileAttributes & DWORD(FILE_ATTRIBUTE_REPARSE_POINT) != 0 { kind = .link }
+        else if info.dwFileAttributes & DWORD(FILE_ATTRIBUTE_DIRECTORY) != 0 { kind = .directory }
         else { kind = GetFileType(handle) == FILE_TYPE_DISK ? .regular : .other }
         func time(_ ticks: Int64) -> FileTime {
             let sinceEpoch = ticks - 116_444_736_000_000_000
@@ -130,11 +130,11 @@ extension OortSystem {
     }
 
     private static func openObservation(_ url: URL, access: DWORD, followingLinks: Bool = false,
-                                        share: DWORD = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE) throws -> HANDLE {
+                                        share: DWORD = DWORD(FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE)) throws -> HANDLE {
         let flags = FILE_FLAG_BACKUP_SEMANTICS | (followingLinks ? 0 : FILE_FLAG_OPEN_REPARSE_POINT)
         func openPath(_ path: String) throws -> HANDLE {
             let handle = path.withCString(encodedAs: UTF16.self) {
-                CreateFileW($0, access, share, nil, OPEN_EXISTING, flags, nil)
+                CreateFileW($0, access, share, nil, DWORD(OPEN_EXISTING), DWORD(flags), nil)
             }
             guard let handle, handle != INVALID_HANDLE_VALUE else { throw windowsError() }
             return handle
@@ -145,7 +145,7 @@ extension OortSystem {
 
     package static func observeFile(at url: URL, followingLinks: Bool = false) throws -> FileObservation? {
         do {
-            let handle = try openObservation(url, access: FILE_READ_ATTRIBUTES, followingLinks: followingLinks)
+            let handle = try openObservation(url, access: DWORD(FILE_READ_ATTRIBUTES), followingLinks: followingLinks)
             defer { CloseHandle(handle) }
             return try observation(handle)
         } catch let error as POSIXError where error.code == .ENOENT { return nil }
@@ -182,7 +182,7 @@ extension OortSystem {
     static func createPrivateFile(_ url: URL) throws -> FileHandle {
         try withWindowsParents(of: url) { path in
             let raw = path.withCString(encodedAs: UTF16.self) {
-                CreateFileW($0, GENERIC_WRITE, 0, nil, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nil)
+                CreateFileW($0, GENERIC_WRITE, 0, nil, DWORD(CREATE_NEW), DWORD(FILE_ATTRIBUTE_NORMAL), nil)
             }
             guard let raw, raw != INVALID_HANDLE_VALUE else { throw windowsError() }
             do { return try ownFileHandle(raw, flags: _O_WRONLY) }
@@ -201,7 +201,7 @@ extension OortSystem {
     private static func listWindowsDirectory(_ url: URL, atMost limit: Int,
                                              cancelled: () -> Bool) throws -> DirectoryListing {
         // FindFirstFile takes a path instead of a handle. Keep the directory open without delete sharing while it runs.
-        let folder = try openObservation(url, access: FILE_READ_ATTRIBUTES, share: FILE_SHARE_READ)
+        let folder = try openObservation(url, access: DWORD(FILE_READ_ATTRIBUTES), share: DWORD(FILE_SHARE_READ))
         defer { CloseHandle(folder) }
         let before = try observation(folder)
         guard before.kind == .directory else { throw POSIXError(.ENOTDIR) }
@@ -319,7 +319,7 @@ extension OortSystem {
         try withWindowsParents(of: from) { origin in
             try withWindowsParents(of: to) { target in
                 let moved = origin.withCString(encodedAs: UTF16.self) { source in
-                    target.withCString(encodedAs: UTF16.self) { MoveFileExW(source, $0, flags) }
+                    target.withCString(encodedAs: UTF16.self) { MoveFileExW(source, $0, DWORD(flags)) }
                 }
                 guard moved else { throw windowsError() }
             }
