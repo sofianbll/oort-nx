@@ -220,7 +220,7 @@ public struct RcloneDownload: Sendable {
             let (stage, stageLease) = try await makeDownloadStage()
             defer {
                 try? files.removeItem(at: stage)
-                close(stageLease)
+                withExtendedLifetime(stageLease) {}
             }
             if let free = try available(parent), free < release.bytes + release.executableBytes { throw Failure.space }
             let archive = stage.appendingPathComponent("download.zip")
@@ -234,10 +234,10 @@ public struct RcloneDownload: Sendable {
             try Data().write(to: payload.appendingPathComponent(Self.receipt), options: .withoutOverwriting)
             try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: candidate.path)
             try Task.checkCancellation()
-            guard OortSystem.rename(payload.path, directory.path, .noReplace) == 0 else {
-                let error = errno
-                if error == EEXIST, let installedExecutable { return installedExecutable }
-                if error == ENOSPC { throw Failure.space }
+            do { try OortSystem.renameEntry(payload, directory, mode: .noReplace) }
+            catch let error as POSIXError {
+                if error.code == .EEXIST, let installedExecutable { return installedExecutable }
+                if error.code == .ENOSPC { throw Failure.space }
                 throw Failure.installation
             }
             return executable
@@ -250,24 +250,24 @@ public struct RcloneDownload: Sendable {
         }
     }
 
-    private func makeDownloadStage() async throws -> (URL, Int32) {
-        let parentFD = open(parent.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-        guard parentFD >= 0 else { throw Failure.installation }
-        defer { close(parentFD) }
+    private func makeDownloadStage() async throws -> (URL, OortSystem.DirectoryLease) {
         let clock = ContinuousClock()
         let deadline = clock.now + .seconds(2)
-        while flock(parentFD, LOCK_EX | LOCK_NB) != 0 {
-            guard errno == EWOULDBLOCK, clock.now < deadline else { throw Failure.installation }
-            try await Task.sleep(for: .milliseconds(20))
+        let parentLease: OortSystem.DirectoryLease
+        while true {
+            do { parentLease = try OortSystem.DirectoryLease(parent); break }
+            catch is OortSystem.FileLockBusy {
+                guard clock.now < deadline else { throw Failure.installation }
+                try await Task.sleep(for: .milliseconds(20))
+            }
         }
         let files = FileManager.default
         let prefix = ".download-"
         // The parent lock covers the gap between creating a staging directory and locking that directory.
         for orphan in (try? files.contentsOfDirectory(atPath: parent.path)) ?? []
             where orphan.hasPrefix(prefix) && UUID(uuidString: String(orphan.dropFirst(prefix.count))) != nil {
-            let fd = Self.lockStage(parentFD, orphan)
-            guard fd >= 0 else { continue }
-            defer { close(fd) }
+            guard let lease = try? parentLease.claimPrivateChild(orphan, in: parent) else { continue }
+            defer { withExtendedLifetime(lease) {} }
             let url = parent.appendingPathComponent(orphan, isDirectory: true)
             if let entries = try? files.contentsOfDirectory(atPath: url.path),
                Set(entries).isSubset(of: [Self.partialArchive, "download.zip", "payload"]) {
@@ -278,19 +278,8 @@ public struct RcloneDownload: Sendable {
         let name = prefix + UUID().uuidString
         let stage = parent.appendingPathComponent(name, isDirectory: true)
         try files.createDirectory(at: stage, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-        let fd = Self.lockStage(parentFD, name)
-        guard fd >= 0 else { try? files.removeItem(at: stage); throw Failure.installation }
-        return (stage, fd)
-    }
-
-    private static func lockStage(_ parent: Int32, _ name: String) -> Int32 {
-        let fd = openat(parent, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-        guard fd >= 0 else { return -1 }
-        var info = stat()
-        if fstat(fd, &info) == 0, info.st_uid == geteuid(), info.st_mode & 0o777 == 0o700,
-           flock(fd, LOCK_EX | LOCK_NB) == 0 { return fd }
-        close(fd)
-        return -1
+        do { return (stage, try parentLease.claimPrivateChild(name, in: parent)) }
+        catch { try? files.removeItem(at: stage); throw Failure.installation }
     }
 
     private static func fetch(_ release: Release, to archive: URL, configuration: URLSessionConfiguration,
@@ -322,10 +311,9 @@ public struct RcloneDownload: Sendable {
         await progress(1)
         try Task.checkCancellation()
         // Only the length- and digest-checked archive is visible to the extractor.
-        guard OortSystem.rename(partial.path, archive.path, .noReplace) == 0 else {
-            if errno == ENOSPC { throw Failure.space }
-            throw Failure.installation
-        }
+        do { try OortSystem.renameEntry(partial, archive, mode: .noReplace) }
+        catch let error as POSIXError where error.code == .ENOSPC { throw Failure.space }
+        catch { throw Failure.installation }
     }
 
     private static func extract(_ release: Release, archive: URL, to candidate: URL) async throws {

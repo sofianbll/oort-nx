@@ -17,8 +17,9 @@ extension OortSystem {
         #if os(Windows)
         private let handle: HANDLE
 
-        init(_ url: URL) throws {
+        init(_ url: URL, ownerOnly: Bool = false) throws {
             guard let entry = try persistentEntryIdentity(at: url), entry.isDirectory else { throw POSIXError(.ENOTDIR) }
+            if ownerOnly { try Self.verifyOwner(url) }
             // Do not create anything in the original profile being copied.
             let home = FileManager.default.temporaryDirectory.appendingPathComponent("oort-profile-leases", isDirectory: true)
             try ensureDirectory(home)
@@ -43,13 +44,59 @@ extension OortSystem {
             }
         }
 
+        private static func verifyOwner(_ url: URL) throws {
+            try withWindowsParents(of: url) { path in
+                let raw = path.withCString(encodedAs: UTF16.self) {
+                    CreateFileW($0, DWORD(READ_CONTROL), DWORD(FILE_SHARE_READ), nil, DWORD(OPEN_EXISTING),
+                                DWORD(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT), nil)
+                }
+                guard let raw, raw != INVALID_HANDLE_VALUE else { throw windowsError() }
+                defer { CloseHandle(raw) }
+                var file = BY_HANDLE_FILE_INFORMATION()
+                guard GetFileInformationByHandle(raw, &file),
+                      file.dwFileAttributes & DWORD(FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)
+                        == DWORD(FILE_ATTRIBUTE_DIRECTORY) else { throw POSIXError(.ENOTDIR) }
+                var owner: PSID?, security: PSECURITY_DESCRIPTOR?
+                let result = GetSecurityInfo(raw, SE_FILE_OBJECT, DWORD(OWNER_SECURITY_INFORMATION), &owner,
+                                             nil, nil, nil, &security)
+                defer { if let security { LocalFree(security) } }
+                guard result == DWORD(ERROR_SUCCESS), let owner else { throw windowsError(result) }
+                var token: HANDLE?
+                guard OpenProcessToken(GetCurrentProcess(), DWORD(TOKEN_QUERY), &token), let token else {
+                    throw windowsError()
+                }
+                defer { CloseHandle(token) }
+                var length: DWORD = 0
+                _ = GetTokenInformation(token, TokenUser, nil, 0, &length)
+                guard length > 0 else { throw windowsError() }
+                let buffer = UnsafeMutableRawPointer.allocate(byteCount: Int(length), alignment: MemoryLayout<TOKEN_USER>.alignment)
+                defer { buffer.deallocate() }
+                guard GetTokenInformation(token, TokenUser, buffer, length, &length) else { throw windowsError() }
+                guard EqualSid(owner, buffer.load(as: TOKEN_USER.self).User.Sid) else { throw POSIXError(.EACCES) }
+            }
+        }
+
+        func claimPrivateChild(_ name: String, in root: URL) throws -> DirectoryLease {
+            try DirectoryLease(root.appendingPathComponent(name, isDirectory: true), ownerOnly: true)
+        }
+
         deinit { CloseHandle(handle) }
         #else
         private let fd: Int32
 
-        init(_ url: URL) throws {
-            let opened = open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        convenience init(_ url: URL, ownerOnly: Bool = false) throws {
+            try self.init(open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC), ownerOnly: ownerOnly)
+        }
+
+        private init(_ opened: Int32, ownerOnly: Bool) throws {
             guard opened >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+            if ownerOnly {
+                var info = stat()
+                guard fstat(opened, &info) == 0, info.st_uid == geteuid(), info.st_mode & 0o777 == 0o700 else {
+                    close(opened)
+                    throw POSIXError(.EACCES)
+                }
+            }
             if flock(opened, LOCK_EX | LOCK_NB) != 0 {
                 let failure = errno
                 close(opened)
@@ -57,6 +104,10 @@ extension OortSystem {
                 throw POSIXError(POSIXErrorCode(rawValue: failure) ?? .EIO)
             }
             fd = opened
+        }
+
+        func claimPrivateChild(_ name: String, in root: URL) throws -> DirectoryLease {
+            try DirectoryLease(openat(fd, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC), ownerOnly: true)
         }
 
         deinit { close(fd) }
