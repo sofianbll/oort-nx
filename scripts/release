@@ -6,16 +6,24 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 metadata() { python3 scripts/release_metadata.py "$@"; }
 fail() { echo "error: $*" >&2; exit 1; }
+usage() { fail "usage: scripts/release [--plain-dmg | --check-tag vX.Y.Z]"; }
 STYLE=()
+TAG=""
 case "${1:-}" in
-  '') [ "$#" -eq 0 ] || fail "usage: scripts/release [--plain-dmg]" ;;
-  --plain-dmg) [ "$#" -eq 1 ] || fail "usage: scripts/release [--plain-dmg]"; STYLE=(--plain) ;;
-  *) fail "usage: scripts/release [--plain-dmg]" ;;
+  '') [ "$#" -eq 0 ] || usage ;;
+  --plain-dmg) [ "$#" -eq 1 ] || usage; STYLE=(--plain) ;;
+  --check-tag) [ "$#" -eq 2 ] && [ -n "$2" ] || usage; TAG="$2" ;;
+  *) usage ;;
 esac
 
-[ "$(uname -s)" = Darwin ] || fail "Mac packaging requires macOS"
 changes="$(git status --porcelain --untracked-files=all)"
 [ -z "$changes" ] || fail "the working tree has changes; commit or stash them first"
+if [ -n "$TAG" ]; then
+  metadata check-version --tag "$TAG"
+  echo "$TAG: VERSION and dated CHANGELOG.md verified"
+  exit 0
+fi
+[ "$(uname -s)" = Darwin ] || fail "Mac packaging requires macOS"
 metadata check-version
 VERSION="$(metadata version)"
 ENGINE="$(metadata engine-commit)"

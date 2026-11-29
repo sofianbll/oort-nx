@@ -1482,7 +1482,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/make_dmg_background.swift](../../scripts/make_dmg_background.swift) | Disegna il fondo Oort del DMG a 1× e 2×. |
 | [scripts/dmg-requirements.txt](../../scripts/dmg-requirements.txt) | Versioni e SHA-256 dei tool Python usati solo per confezionare il DMG. |
 | [scripts/bundle_runtime.sh](../../scripts/bundle_runtime.sh) | Prepara e firma il runtime dalle versioni bloccate, verifica hash e avvio, scarta il percorso home del costruttore Python. |
-| [scripts/release](../../scripts/release) | Verifica il pin in un checkout temporaneo e genera ZIP di aggiornamento e DMG firmati; non pubblica. |
+| [scripts/release](../../scripts/release) | Verifica versione e changelog prima del tag, oppure genera ZIP di aggiornamento e DMG firmati con il pin verificato; non pubblica. |
 | [scripts/release_metadata.py](../../scripts/release_metadata.py) | Legge VERSION e il pin, verifica il plist e applica R9 e R12. |
 | [scripts/validate_update.py](../../scripts/validate_update.py) | Verifica struttura, percorsi e limiti degli archivi prima dell'estrazione, sia nel bundle sia durante il packaging delle release. |
 | [scripts/relink_macho.py](../../scripts/relink_macho.py) | Riscrive riferimenti Mach-O dei binari e delle librerie affinché il runtime incluso sia rilocabile. |

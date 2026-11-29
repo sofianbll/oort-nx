@@ -7,6 +7,8 @@ name: Release packages
     tags: ['v*.*.*']
 
 # This first slice only builds Mac artifacts. A tag does not create a partial release.
+# When the full workflow creates a draft, a maintainer account or authorized App publishes it
+# so site.yml sees release: published. OORT_SITE_PUBLISH_TOKEN is for site.yml, not packaging.
 permissions:
   contents: read
 
@@ -29,11 +31,15 @@ jobs:
           persist-credentials: false
       - name: Check version and release boundaries
         run: |
-          scripts/check version
           scripts/check release
-          if [[ "$GITHUB_REF" == refs/tags/* && -z "$DM_NEXTENDO_CLIENT_ID" ]]; then
-            echo "::error::Set the public DM_NEXTENDO_CLIENT_ID repository variable to preserve the shipped Nextendo default."
-            exit 1
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            scripts/release --check-tag "$GITHUB_REF_NAME"
+            if [[ -z "$DM_NEXTENDO_CLIENT_ID" ]]; then
+              echo "::error::Set the public DM_NEXTENDO_CLIENT_ID repository variable to preserve the shipped Nextendo default."
+              exit 1
+            fi
+          else
+            scripts/check version
           fi
       - name: Prepare locked Mac tools
         run: |

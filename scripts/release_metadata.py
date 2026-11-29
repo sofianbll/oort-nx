@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read release inputs, verify a Mac bundle, and enforce R9 and R12."""
 import argparse
+from datetime import date
 import os
 import plistlib
 import re
@@ -45,12 +46,30 @@ def engine_repository(root):
                        "defaultPinnedEngineRepository")
 
 
+def check_changelog(root, version):
+    text = (root / "CHANGELOG.md").read_text()
+    literal = re.escape(version)
+    heading = rf"(?m)^## (?:{literal}|\[{literal}\]) +[—–-] +([0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}})[ \t]*$"
+    matches = list(re.finditer(heading, text))
+    if len(matches) != 1:
+        raise ValueError(f"CHANGELOG.md needs one dated section for {version}")
+    try:
+        date.fromisoformat(matches[0][1])
+    except ValueError:
+        raise ValueError(f"CHANGELOG.md: invalid date for {version}") from None
+    body = re.split(r"(?m)^## ", text[matches[0].end():], maxsplit=1)[0]
+    body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+    if not any(line.strip() and not line.lstrip().startswith("#") for line in body.splitlines()):
+        raise ValueError(f"CHANGELOG.md: the dated section for {version} has no notes")
+
+
 def check_version(root, ref):
     version, commit = read_version(root), engine_commit(root)
     engine_repository(root)
-    if ref.startswith("refs/tags/v") and (not re.fullmatch(rf"refs/tags/v{STABLE}", ref)
-                                          or ref != f"refs/tags/v{version}"):
-        raise ValueError(f"{ref}: expected stable tag v{version} matching VERSION")
+    if ref.startswith("refs/tags/v"):
+        if not re.fullmatch(rf"refs/tags/v{STABLE}", ref) or ref != f"refs/tags/v{version}":
+            raise ValueError(f"{ref}: expected stable tag v{version} matching VERSION")
+        check_changelog(root, version)
     result = subprocess.run(
         ["git", "grep", "--untracked", "-inIE", rf"(^|[^0-9a-f]){commit[:7]}[0-9a-f]{{0,33}}([^0-9a-f]|$)",
          "--", ".", f":(exclude){VIEW_MODEL}", ":(exclude)docs/history/**"],
@@ -98,11 +117,15 @@ def main():
     parser.add_argument("command", choices=("version", "engine-commit", "engine-repository", "notes",
                                             "check-version", "check-release", "verify-app"))
     parser.add_argument("--app", type=Path)
+    parser.add_argument("--tag", help="check a proposed stable release tag before creating it")
     parser.add_argument("--public", action="store_true")
     args = parser.parse_args()
     try:
         if args.command == "check-version":
-            check_version(ROOT, os.getenv("GITHUB_REF", ""))
+            if args.tag is not None and not re.fullmatch(rf"v{STABLE}", args.tag):
+                parser.error("--tag requires vX.Y.Z")
+            ref = f"refs/tags/{args.tag}" if args.tag else os.getenv("GITHUB_REF", "")
+            check_version(ROOT, ref)
         elif args.command == "check-release":
             check_release(ROOT)
         elif args.command == "verify-app":

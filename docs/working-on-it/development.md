@@ -205,10 +205,11 @@ Publication checks verify reviewed hashes and reject extra brand files. Only the
 
 Oort NX utilise son propre `MAJOR.MINOR.PATCH` : **PATCH** pour les correctifs seuls, **MINOR** pour les nouveautés compatibles et **MAJOR** pour les changements incompatibles. La base amont (« basé sur Arcane 0.2.1 ») figure dans les notes et dans À propos, jamais dans le numéro. Les anciennes releases `0.2.1.2026112x` conservent leurs versions et leurs tags ; l’updater les reconnaît toujours.
 
-1. Valider le commit moteur exact du fork. Avec accord, poser `oort-vX.Y.Z` côté moteur et `vX.Y.Z` sur le commit approuvé de `main` côté lanceur. Les deux tags restent immuables.
+1. Valider le commit moteur exact du fork. Pour une répétition, laisser les notes sous **Unreleased**. Avant le tag de sortie, mettre dans le même commit `VERSION` et la section anglaise non vide `## X.Y.Z — AAAA-MM-JJ` de `CHANGELOG.md`. `scripts/release --check-tag vX.Y.Z` vérifie ces entrées sur un arbre propre sans construire ni écrire de tag. Avec accord, poser `oort-vX.Y.Z` côté moteur et `vX.Y.Z` sur le commit approuvé de `main` côté lanceur. Le site lit le changelog au tag ; les deux tags restent immuables.
 2. Donner à la CI l'identifiant **public** Nextendo via la variable de dépôt `DM_NEXTENDO_CLIENT_ID`, après accord séparé sur le réglage GitHub. Une répétition manuelle peut construire sans cet identifiant ; un tag le demande pour préserver le défaut du paquet distribué. Ne jamais fournir de secret Nextendo.
-3. Préparer les [notes FR](perso-release-notes.md) à partir de `CHANGELOG.md`, avec le marqueur de compatibilité généré. Ne dater les notes dans le changelog qu'à la publication effective.
-4. Dans une release du fork, **Settings → About → Check now** propose les nouvelles versions compatibles. Après redémarrage, **Setup** propose le moteur épinglé. Les jeux existants gardent le moteur avec lequel ils ont été compilés ; **Upstream** compare toujours à `seedds/nxnative` `main`.
+3. Préparer les [notes FR](perso-release-notes.md) du brouillon, non vides, avec le marqueur de compatibilité généré. Avant de publier, confirmer que le workflow du site est sur `main` et que son secret de dépôt `OORT_SITE_PUBLISH_TOKEN` est configuré avec accord : seul le workflow du site l'utilise pour écrire sur `gh-pages`. Ne pas le passer à `release.yml` ni à `scripts/release`.
+4. Après accord, le mainteneur publie le brouillon avec son compte GitHub ou une GitHub App autorisée. `GITHUB_TOKEN` ne déclenche pas le workflow du site sur `release: published`. Vérifier le résultat du workflow du site pour ce tag, séparément des paquets.
+5. Dans une release du fork, **Settings → About → Check now** propose les nouvelles versions compatibles. Après redémarrage, **Setup** propose le moteur épinglé. Les jeux existants gardent le moteur avec lequel ils ont été compilés ; **Upstream** compare toujours à `seedds/nxnative` `main`.
 
 ### Distribution work still open
 

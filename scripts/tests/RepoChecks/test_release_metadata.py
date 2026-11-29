@@ -38,6 +38,7 @@ class ReleaseMetadataTests(unittest.TestCase):
         return path
 
     def test_version_rejects_mismatched_tag_and_ignores_platform_history(self):
+        self.write("CHANGELOG.md", "## 1.2.3 — 2026-11-29\n\n- A change.\n")
         for ref in ("refs/heads/main", "refs/tags/v1.2.3", "refs/tags/windows-v0.1.0-alpha.1"):
             metadata.check_version(self.root, ref)
         for ref in ("refs/tags/v1.2.4", "refs/tags/v1.2.3-beta.1"):
@@ -48,6 +49,22 @@ class ReleaseMetadataTests(unittest.TestCase):
                 self.write("VERSION", version)
                 with self.assertRaisesRegex(ValueError, "one Oort SemVer"):
                     metadata.read_version(self.root)
+
+    def test_stable_tag_requires_one_valid_dated_changelog_section_with_notes(self):
+        self.write("CHANGELOG.md", "## Unreleased\n\n- A change.\n")
+        metadata.check_version(self.root, "refs/heads/main")
+        expected = "refs/tags/v1.2.3"
+        invalid = ("## Unreleased\n\n- A change.\n",
+                   "## 1.2.3 — 2026-02-30\n\n- A change.\n",
+                   "## 1.2.3 — 2026-11-29\n\n### Added\n<!-- not release notes -->\n## 1.2.2\n- Old.\n",
+                   "## 1.2.3 — 2026-11-29\n- First.\n## 1.2.3 — 2026-11-30\n- Second.\n")
+        for text in invalid:
+            with self.subTest(text=text):
+                self.write("CHANGELOG.md", text)
+                with self.assertRaisesRegex(ValueError, "CHANGELOG.md"):
+                    metadata.check_version(self.root, expected)
+        self.write("CHANGELOG.md", "## Unreleased\n\n## [1.2.3] — 2026-11-29\n\n### Added\n- A change.\n")
+        metadata.check_version(self.root, expected)
 
     def test_pin_hash_not_duplicated_outside_source_or_history(self):
         self.write("docs/history/note.md", self.pin)
@@ -106,6 +123,24 @@ class ReleaseMetadataTests(unittest.TestCase):
         fake_uname.chmod(0o755)
         env = os.environ | {"PATH": f"{fake_uname.parent}:{os.environ['PATH']}"}
         result = subprocess.run(["bash", str(script)], capture_output=True, text=True, env=env)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("working tree has changes", result.stderr)
+
+    def test_tag_preflight_checks_committed_notes_without_packaging_or_writing_tag(self):
+        for name in ("release", "release_metadata.py"):
+            self.write(f"scripts/{name}", (ROOT / "scripts" / name).read_text())
+        self.write("CHANGELOG.md", "## 1.2.3 — 2026-11-29\n- A change.\n")
+        self.git("add", ".")
+        self.git("-c", "commit.gpgsign=false", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                 "commit", "-qm", "Fixture")
+        command = ["bash", "scripts/release", "--check-tag", "v1.2.3"]
+        result = subprocess.run(command, cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("dated CHANGELOG.md verified", result.stdout)
+        self.assertEqual(self.git("tag", "--list").stdout, "")
+        self.assertFalse((self.root / "work").exists())
+        self.write("CHANGELOG.md", "## Unreleased\n- A change.\n")
+        result = subprocess.run(command, cwd=self.root, capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("working tree has changes", result.stderr)
 
