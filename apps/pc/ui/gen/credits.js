@@ -489,7 +489,7 @@ export const CREDITS = {
 "windows",
 "linux"
 ],
-"url": "https://github.com/sofianbll/oort-nx/blob/alpha/windows/desktop/licenses-rust.txt"
+"url": "https://github.com/sofianbll/oort-nx/blob/main/apps/pc/licenses-rust.txt"
 },
 {
 "art": null,

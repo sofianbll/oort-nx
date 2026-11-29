@@ -29,8 +29,8 @@ The desktop jobs of [CI](../../.github/workflows/ci.yml) build the packages, the
 
 | Where | What |
 |---|---|
-| `tests/windows/prove.ps1` | Silent install, the installed app driven through WebView2 (`drive.mjs` and `windows.js`), the real window and keys (`Desk.cs`), games made of `FakeGame.cs`, an update from a published alpha, invented Steam and network services, a second install and uninstall |
-| `tests/linux/prove.sh` | The .deb and the AppImage on a virtual screen, real keys, the first steps, a followed game, a game an invented Steam starts, the library kept across the update from alpha.2 |
+| `tests/windows/prove.ps1` | Silent install, the installed app driven through WebView2 (`drive.mjs` and `windows.js`), the real window and keys (`Desk.cs`), games made of `FakeGame.cs`, updates from the published alphas (alpha.2 on x64, alpha.3 on x64 and ARM64), invented Steam and network services, a second install and uninstall |
+| `tests/linux/prove.sh` | The .deb and the AppImage on a virtual screen, real keys, the first steps, a followed game, a game an invented Steam starts, the library kept across the updates from alpha.2 and alpha.3 |
 | `scripts/runtime_windows.py` | The libraries that travel with the core, and a check that none is missing |
 | `scripts/licenses.py --texts`, `scripts/licenses_linux.py` | Licence texts of the Rust libraries of each package, and of the Debian libraries an AppImage carries |
 
