@@ -104,7 +104,7 @@ final class BoundedChild: @unchecked Sendable {
             throw POSIXError(.EINVAL)
         }
         var command = Array(([path] + args).map(quote).joined(separator: " ").utf16) + [0]
-        let variables = environment ?? [:]
+        let variables = try OortSystem.commandEnvironment(environment) ?? [:]
         guard variables.allSatisfy({ key, value in
             !key.isEmpty && !key.contains("=") && !key.utf16.contains(0) && !value.utf16.contains(0)
         }) else { throw POSIXError(.EINVAL) }

@@ -59,11 +59,11 @@ Il Core ha una cartella per area: `App`, `Catalog`, `Library`, `Selene`, `Detail
 
 File observations and locks keep OS-specific calls out of the catalog, settings and Steam inventory. File scans check the recorded identity again before publishing. On Windows, checked native reads and edits reject junctions rather than accepting their redirected paths. The PC companion uses this lock for its JSON files; it keeps invalid JSON aside and refuses to replace a path it cannot read safely. A staged publication flushes file contents before the final rename. Windows uses a write-through rename rather than Unix directory `fsync`; its profile lease is in the current user's temporary folder, outside the source being copied.
 
-Bounded commands run as a Unix process group or a Windows job. The Windows process starts suspended and joins the job before running; it inherits only validated, unique standard I/O handles. An explicit environment uses a double-terminated UTF-16 block; omitted environments are inherited by Windows. System tests keep the same cases and adapt their native fixtures under `core/Tests/OortLibraryTests/System`.
+Bounded commands run as a Unix process group or a Windows job. The Windows process starts suspended and joins the job before running; it inherits only validated, unique standard I/O handles. An explicit Windows environment retains the system `SystemRoot`, and the bounded runner uses a double-terminated UTF-16 block. Omitted environments are inherited. System tests keep the same cases and adapt their native fixtures under `core/Tests/OortLibraryTests/System`.
 
 Sound pack import reads folder members through the system boundary, without following links or accepting multiply-linked members. ZIP and audio format checks stay in `SoundPack`.
 
-On Unix, the rclone daemon listens on a private local socket, not a TCP port. Windows does not start the daemon or open a fallback listener. Sensitive configuration parameters are sent only through stdin.
+The rclone daemon listens on a private local socket, not a TCP port. Windows checks the AF_UNIX reparse tag without opening the endpoint. Sensitive configuration parameters are sent only through stdin.
 
 Windows scratch directories that hold rclone state name the active user's SID as owner, with a protected ACL for that user and SYSTEM. Archive extraction streams one selected member to the already opened staging file; it does not create paths from ZIP entries.
 

@@ -183,14 +183,14 @@ final class RcloneRemoteControl: @unchecked Sendable {
         // took 3.5 to 9.5 s to bind (0.06 s idle), so the start shares the request's budget instead of a timer of its own.
         let socket = current.socket
         let end = ProcessInfo.processInfo.systemUptime + (sensitive ? 300 : 60)
-        while !FileManager.default.fileExists(atPath: socket.path),
+        while !Self.socketReady(socket),
               ProcessInfo.processInfo.systemUptime < end, lock.withLock({ session?.process === current.process && current.process.status == nil }) {
             do { try await Task.sleep(nanoseconds: 20_000_000) }
             catch { if sensitive { discard(current) }; throw error }
         }
         // curl reads 0 as no limit; its runner still ends the call within the request's budget.
         let remaining = max(end - ProcessInfo.processInfo.systemUptime, 1)
-        let ready = FileManager.default.fileExists(atPath: socket.path)
+        let ready = Self.socketReady(socket)
         if ready {
             lock.withLock {
                 if session?.process === current.process { launching = nil }
@@ -233,16 +233,16 @@ final class RcloneRemoteControl: @unchecked Sendable {
 
     private static func launch(executable: URL, environment: [String: String], flags: [String])
         -> (Session, RcloneDownload.Launchable)? {
-        #if os(Windows)
-        // shortcut: Windows alpha.3 has no rclone service; enable only after the private socket works in native tests.
-        return nil
-        #else
         guard let launch = try? RcloneDownload.launchable(executable),
               let (directory, lease) = sessionDirectory(in: temporary) else { return nil }
 
         let socket = directory.appendingPathComponent("s")
         let path = socketPath(socket)
+        #if os(Windows)
+        let maximum = 108
+        #else
         let maximum = MemoryLayout.size(ofValue: sockaddr_un().sun_path)
+        #endif
         do {
             guard path.utf8.count < maximum else { throw POSIXError(.ENAMETOOLONG) }
             let log = try SearchLog()
@@ -250,12 +250,17 @@ final class RcloneRemoteControl: @unchecked Sendable {
             // Socket activation or rclone's environment can otherwise override the transport.
             let environment = environment.filter { !["LISTEN_PID", "LISTEN_FDS", "LISTEN_FDNAMES", "RCLONE_RC_ADDR"].contains($0.key.uppercased()) }
             let arguments = ["rcd", "--rc-addr", "unix://\(path)", "--rc-no-auth"] + flags
+            #if os(Windows)
+            let owner: FileHandle? = nil
+            let process = try BoundedChild(launch.url, arguments, environment: environment, error: log.pipe.fileHandleForWriting)
+            #else
             let lifetime = try BoundedCommandRunner.commandPipe()
             let owner = lifetime.fileHandleForWriting
             defer { try? lifetime.fileHandleForReading.close() }
             let process = try BoundedChild(URL(fileURLWithPath: "/bin/sh"),
                 ["-c", watchedLaunch, "oort-rcd", launch.url.path] + arguments, environment: environment,
                 input: lifetime.fileHandleForReading, error: log.pipe.fileHandleForWriting)
+            #endif
             return (Session(process: process, executable: executable, flags: flags, directory: directory, lease: lease,
                             owner: owner, log: log), launch)
         } catch {
@@ -263,6 +268,18 @@ final class RcloneRemoteControl: @unchecked Sendable {
             withExtendedLifetime(lease) {}
             return nil
         }
+    }
+
+    private static func socketReady(_ socket: URL) -> Bool {
+        #if os(Windows)
+        // CreateFileW cannot open an AF_UNIX socket entry; query its reparse tag without opening it.
+        var data = WIN32_FIND_DATAW()
+        let handle = socketPath(socket).withCString(encodedAs: UTF16.self) { FindFirstFileW($0, &data) }
+        guard let handle, handle != INVALID_HANDLE_VALUE else { return false }
+        defer { FindClose(handle) }
+        return data.dwFileAttributes & DWORD(FILE_ATTRIBUTE_REPARSE_POINT) != 0 && data.dwReserved0 == 0x8000_0023 // IO_REPARSE_TAG_AF_UNIX
+        #else
+        return FileManager.default.fileExists(atPath: socket.path)
         #endif
     }
 

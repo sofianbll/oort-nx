@@ -17,6 +17,21 @@ import Synchronization
 /// library and a branch on the system only in this folder). The Mac's variant is the code the app has always run;
 /// the others give the same answer, or throw `Unsupported` where the system has no equivalent yet.
 public enum OortSystem {
+    static func commandEnvironment(_ environment: [String: String]?) throws -> [String: String]? {
+        #if os(Windows)
+        guard let environment else { return nil }
+        // Winsock needs the Windows directory even when the caller requests an otherwise empty environment.
+        var path = [WCHAR](repeating: 0, count: Int(MAX_PATH))
+        let count = path.withUnsafeMutableBufferPointer { GetWindowsDirectoryW($0.baseAddress, UINT($0.count)) }
+        guard count > 0, Int(count) < path.count else { throw POSIXError(.EIO) }
+        var explicit = environment.filter { $0.key.uppercased() != "SYSTEMROOT" }
+        explicit["SystemRoot"] = String(decoding: path.prefix(Int(count)), as: UTF16.self)
+        return explicit
+        #else
+        return environment
+        #endif
+    }
+
     /// Resolve only the Mac's system aliases, not symlinks supplied by the user.
     static func physicalSystemPath(_ path: String) -> String {
         #if canImport(Darwin)

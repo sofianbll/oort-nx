@@ -5,6 +5,25 @@ import XCTest
 /// `waitUntilExit` runs the current run loop while it waits: a SwiftUI update that started a command (Game options
 /// reading the engine's ancestry for its Cheats row) re-entered itself and aborted.
 final class SystemCommandRunnerTests: XCTestCase {
+    #if os(Windows)
+    func testWindowsExplicitEnvironmentsKeepSystemRootInBothRunners() async throws {
+        let shell = try OortSystem.windowsSystemTool("WindowsPowerShell/v1.0/powershell.exe")
+        let arguments = ["-NoProfile", "-NonInteractive", "-Command",
+                         "[Console]::Write($env:SystemRoot + '|' + $env:OORT_TEST_MARKER)"]
+        let expected = try XCTUnwrap(ProcessInfo.processInfo.environment.first {
+            $0.key.uppercased() == "SYSTEMROOT"
+        }?.value)
+        let runner = SystemCommandRunner()
+        let ordinary = try runner.run(shell, arguments, environment: [:], currentDirectory: nil)
+        XCTAssertEqual(ordinary.status, 0)
+        XCTAssertEqual(ordinary.stdout.caseInsensitiveCompare(expected + "|"), .orderedSame)
+        let bounded = try await runner.runCancellable(shell, arguments,
+            environment: ["systemroot": "ignored", "OORT_TEST_MARKER": "fixture"])
+        XCTAssertEqual(bounded.status, 0)
+        XCTAssertEqual(bounded.stdout.caseInsensitiveCompare(expected + "|fixture"), .orderedSame)
+    }
+    #endif
+
     private func sleepCommand() throws -> (URL, [String]) {
         #if os(Windows)
         (try OortSystem.windowsSystemTool("WindowsPowerShell/v1.0/powershell.exe"),
