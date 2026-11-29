@@ -342,6 +342,8 @@ final class CloudLibraryModel: ObservableObject {
     }
     var resolvedDriveTool: URL? {
         #if DEBUG
+        let fixture = Self.oortProbeAssistantTool.withLock { $0 }
+        if fixture.enabled { return fixture.url }
         if Self.oortProbeNoDriveTool.withLock({ $0 }) { return nil }
         #endif
         if let chosenExecutable, RcloneStorageBackend.isExecutable(chosenExecutable),
@@ -351,7 +353,12 @@ final class CloudLibraryModel: ObservableObject {
               canChooseDriveTool(detected) else { return nil }
         return detected
     }
-    var needsDriveTool: Bool { needsDriveToolChoice || resolvedDriveTool == nil }
+    var needsDriveTool: Bool {
+        #if DEBUG
+        if Self.oortProbeAssistantTool.withLock({ $0.enabled }) { return false }
+        #endif
+        return needsDriveToolChoice || resolvedDriveTool == nil
+    }
     func canChooseDriveTool(_ tool: URL) -> Bool {
         !needsDriveToolChoice || RcloneConfiguration.sharesDefaultConfiguration(tool)
     }
@@ -3019,6 +3026,13 @@ extension AppViewModel {
 extension CloudLibraryModel {
     /// Probes only (run_cloud_shelf.py): no Drive tool, whatever this Mac has installed.
     static let oortProbeNoDriveTool = OSAllocatedUnfairLock(initialState: false)
+    // A synthetic assistant session chooses its own executable, or has none while drawing.
+    static let oortProbeAssistantTool = OSAllocatedUnfairLock(initialState: (enabled: false, url: URL?.none))
+
+    @MainActor func oortProbeKnown() {
+        lastKnown = .init(scope: [], personalApps: [UUID()], personalFiles: Set((0..<15).map { _ in UUID() }),
+                          verifiedAt: Date(timeIntervalSince1970: 1_795_000_000))
+    }
 
     /// Probes only (run_cloud_reference.py): a followed reference folder over the probe's fake Drive.
     @MainActor func oortProbeInstallReference(_ backend: RcloneStorageBackend, folder: String) {

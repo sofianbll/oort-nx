@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import names  # noqa: E402  architecture/names.json
 
 def run_host(host, source_fixture=None, *, save_model=False, capture=None, unix_sockets=False, environment=None, resources=(),
-             package_name=None, launch_services_environment=False):
+             package_name=None, launch_services_environment=False, arguments=()):
     build = ROOT / ".build"
     products = build / "out/Products/Debug"
     objects = list((build / f"out/Intermediates.noindex/{names.PACKAGE}.build/Debug/{names.APP}-p.build/Objects-normal")
@@ -98,7 +98,7 @@ func suppressProbeNotifications() {
                 env.update(PATH="/usr/bin:/bin:/usr/sbin:/sbin", OORT_HEADLESS_INPUT="1")
             else:
                 command = ["sandbox-exec", "-D", f"REAL_HOME={real_home}", "-p", sandbox, str(binary)]
-            subprocess.run(command, cwd=ROOT, env=dict(env, **(environment or {})), check=True)
+            subprocess.run([*command, *arguments], cwd=ROOT, env=dict(env, **(environment or {})), check=True)
         finally:
             subprocess.run(["/usr/bin/defaults", "delete", binary.name], capture_output=True)
             (real_home / "Library/Preferences" / f"{binary.name}.plist").unlink(missing_ok=True)

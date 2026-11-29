@@ -35,6 +35,18 @@ struct SettingsCloudLibrarySection: View {
     @State private var account: RcloneAccount?
     @State private var issue: RcloneConfiguration.Failure?
     @State private var inspecting = true
+    #if DEBUG
+    var oortProbeSnapshot = false
+
+    func oortProbeReady(_ connected: Bool) throws -> Self {
+        var view = self
+        view.oortProbeSnapshot = true
+        view._inspecting = State(initialValue: false)
+        view._remotes = State(initialValue: try JSONDecoder().decode([RcloneRemote].self, from: Data(connected
+            ? #"[{"name":"gdrive","type":"drive","source":"file"}]"#.utf8 : "[]".utf8)))
+        return view
+    }
+    #endif
     @State private var inspection = 0
     @State private var testTask: Task<Void, Never>?
 
@@ -491,6 +503,9 @@ struct SettingsCloudLibrarySection: View {
     }
 
     private func inspect() async {
+        #if DEBUG
+        if oortProbeSnapshot { return }
+        #endif
         inspecting = true
         version = nil; remotes = nil; account = nil; issue = nil
         defer { if !Task.isCancelled { inspecting = false } }

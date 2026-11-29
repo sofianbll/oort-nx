@@ -24,6 +24,11 @@ struct CloudSetupAssistant: View {
     @ObservedObject var model: CloudLibraryModel
     let entry: Entry
     let onClose: () -> Void
+    #if DEBUG
+    var oortProbeStillPicture = false
+    @MainActor static var oortProbeMounted: ((CloudSetupAssistant) -> Void)?
+    @MainActor static var oortProbeOpenGoogle: ((URL) -> Void)?
+    #endif
 
     init(viewModel: AppViewModel, model: CloudLibraryModel, entry: Entry = .account, onClose: @escaping () -> Void) {
         self.viewModel = viewModel
@@ -193,6 +198,9 @@ struct CloudSetupAssistant: View {
     }
 
     var body: some View {
+        #if DEBUG
+        let _ = Self.oortProbeMounted?(self)
+        #endif
         ZStack {
             SeleneTheme.scrim45.ignoresSafeArea().contentShape(Rectangle()).onTapGesture(perform: cancel)
             if let question { asked(question) } else { panel }
@@ -200,6 +208,10 @@ struct CloudSetupAssistant: View {
         .onAppear {
             #if DEBUG
             if Self.oortProbeStill { return }
+            if Self.oortProbeMounted != nil {
+                if !oortProbeStillPicture { inspect() }
+                return
+            }
             #endif
             inspect(); installAssistantKeys()
         }
@@ -370,6 +382,9 @@ struct CloudSetupAssistant: View {
 
     func input<V: View>(_ target: Target, @ViewBuilder content: () -> V) -> some View {
         content().modifier(SeleneFieldSurface(focused: focusedTarget == target, font: .row))
+            #if DEBUG
+            .oortProbeFrame(target)
+            #endif
     }
 
     func option<Trailing: View>(_ target: Target, _ title: String, about: String? = nil, icon: MaterialIcon? = nil,
@@ -381,11 +396,17 @@ struct CloudSetupAssistant: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(OortPressStyle()).disabled(!enabled).seleneHover { if enabled { focus.select(target) } }
+        #if DEBUG
+        .oortProbeFrame(target)
+        #endif
     }
 
     func pill(_ target: Target, _ key: String, enabled: Bool = true, action: @escaping () -> Void) -> some View {
         OortButton(title: key, focused: focusedTarget == target, state: enabled ? .ready : .blocked, action: action)
             .disabled(!enabled).seleneHover { if enabled { focus.select(target) } }
+            #if DEBUG
+            .oortProbeFrame(target)
+            #endif
     }
 
     /// A key on a card: as large as the bar's, as narrow as its words.
@@ -394,12 +415,18 @@ struct CloudSetupAssistant: View {
         OortButton(title: key, arguments: arguments, focused: focusedTarget == target, state: enabled ? .ready : .blocked,
                    preset: .card, action: action)
             .disabled(!enabled).seleneHover { if enabled { focus.select(target) } }
+            #if DEBUG
+            .oortProbeFrame(target)
+            #endif
     }
 
     func compact(_ target: Target, _ key: String, arguments: [String] = [], enabled: Bool = true,
                  action: @escaping () -> Void) -> some View {
         OortButton(title: key, arguments: arguments, focused: focusedTarget == target, state: enabled ? .ready : .blocked, preset: .compact, action: action)
             .disabled(!enabled).seleneHover { if enabled { focus.select(target) } }
+            #if DEBUG
+            .oortProbeFrame(target)
+            #endif
     }
 
     func folderLabel(_ path: String) -> String { path.split(separator: "/").last.map(String.init) ?? text("My Drive") }
@@ -412,6 +439,86 @@ struct CloudSetupAssistant: View {
 /// state. Release builds do not contain them.
 extension CloudSetupAssistant {
     @MainActor static var oortProbeStill = false
+    // State must be seeded before mount; assigning to its wrapped values on a detached view has no effect.
+    func oortProbeAccount(_ page: AccountPage, existing: Bool, client: String = "", secret: String = "",
+                          waiting: Bool = false, folders: Bool = false) throws -> Self {
+        var view = self
+        view._tool = State(initialValue: URL(fileURLWithPath: "/fixture/tool"))
+        view._remotes = State(initialValue: try JSONDecoder().decode([RcloneRemote].self, from: Data(existing
+            ? #"[{"name":"gdrive","type":"drive","source":"file"}]"#.utf8 : "[]".utf8)))
+        view._accountPage = State(initialValue: page)
+        view._client = State(initialValue: client)
+        view._secret = State(initialValue: secret)
+        var focus = CloudSetupAssistantFocus()
+        if !waiting && page != .choose { focus.select(page == .have ? .client : .link(0)) }
+        view._focus = State(initialValue: focus)
+        if folders {
+            var draft = CloudSetupAssistantDraft()
+            draft.chooseAccount("gdrive")
+            view._draft = State(initialValue: draft)
+        }
+        if waiting { view._work = State(initialValue: (UUID(), folders ? .discover : .connect, Task {})) }
+        return view
+    }
+
+    func oortProbeFolders(_ found: CloudFolderDiscovery, onboarding: Bool, swapped: Bool = false, creates: Bool = false,
+                          confirming: Bool = false, ready: Bool = false, verified: Bool = false,
+                          working: Bool = false) -> Self {
+        var view = self
+        func choice(_ folder: CloudFolderDiscovery.Folder?) -> Choice? {
+            folder.map { .init(path: $0.path, games: $0.games, names: $0.names, origin: onboarding ? .found : .current) }
+        }
+        var draft = CloudSetupAssistantDraft()
+        draft.chooseAccount("gdrive")
+        let own = swapped ? choice(found.sources) : choice(found.library), rom = swapped ? choice(found.library) : choice(found.sources)
+        draft.browse(own?.path ?? "")
+        if ready {
+            precondition(draft.useFolder())
+            if verified { draft.acceptAccessCheck(draft.ticket) }
+            if working { view._work = State(initialValue: (UUID(), .verify, Task {})) }
+        }
+        view._draft = State(initialValue: draft)
+        view._browsing = State(initialValue: nil)
+        view._onboarding = State(initialValue: onboarding)
+        view._library = State(initialValue: own)
+        view._sources = State(initialValue: rom)
+        view._sourcesOverride = State(initialValue: rom?.path)
+        view._index = State(initialValue: found.index)
+        if creates {
+            func new(_ path: String?) -> NewFolder? { path.map { .init(path: $0, below: "", parent: .init(account: "account", id: "account")) } }
+            if own == nil { view._newLibrary = State(initialValue: new(found.newLibrary)) }
+            if rom == nil { view._newSources = State(initialValue: new(found.newSources)) }
+        }
+        view._confirmingNew = State(initialValue: confirming)
+        return view
+    }
+
+    func oortProbeBrowser(_ found: CloudFolderDiscovery, _ folder: Folder, _ path: String,
+                          listing: CloudDriveFolders.Listing, doubt asks: Bool = false) -> Self {
+        var view = oortProbeFolders(found, onboarding: false)
+        view._browsing = State(initialValue: folder)
+        view._browserPath = State(initialValue: path)
+        view._listing = State(initialValue: listing)
+        view._recents = State(initialValue: ["Games/Switch/Jeux", "Games/Switch/Archives"])
+        if asks {
+            view._doubt = State(initialValue: view.advice(folder, path).map { (folder, path, $0) })
+            precondition(view.doubt != nil)
+        }
+        return view
+    }
+
+    func oortProbeMove(_ plan: CloudDriveFolders.MovePlan) -> Self {
+        var view = self
+        var draft = CloudSetupAssistantDraft()
+        draft.chooseAccount("gdrive")
+        draft.browse("New Library")
+        view._browsing = State(initialValue: nil)
+        view._draft = State(initialValue: draft)
+        view._movePlan = State(initialValue: plan)
+        view._confirmingMove = State(initialValue: true)
+        return view
+    }
+
     func oortProbeAssistant(plan: CloudDriveFolders.MovePlan? = nil, failure: String? = nil,
                             paused: Bool = false, verified: Bool = false) -> Self {
         var view = self

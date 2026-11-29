@@ -90,6 +90,9 @@ struct OortActionBar: View {
                 .disabled(!action.enabled)
                 .accessibilityHint(action.detail ?? "")
                 .seleneHover { if action.enabled { onFocus(action.id) } }
+                #if DEBUG
+                .oortProbeFrame(action.id)
+                #endif
             if let detail = action.detail {
                 Text(verbatim: detail).seleneFont(.text).foregroundStyle(SeleneTheme.ink60)
                     .multilineTextAlignment(.center)
