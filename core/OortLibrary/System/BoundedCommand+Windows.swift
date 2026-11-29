@@ -137,8 +137,12 @@ final class BoundedChild: @unchecked Sendable {
                 command.withUnsafeMutableBufferPointer { line in
                     env.withUnsafeMutableBytes { variables in
                         func create(_ cwd: UnsafePointer<WCHAR>?) -> Bool {
-                            CreateProcessW(executable, line.baseAddress, nil, nil, true, flags,
-                                           variables.baseAddress, cwd, &startup.StartupInfo, &child)
+                            withUnsafeMutablePointer(to: &startup) { extended in
+                                extended.withMemoryRebound(to: STARTUPINFOW.self, capacity: 1) { base in
+                                    CreateProcessW(executable, line.baseAddress, nil, nil, true, flags,
+                                                   variables.baseAddress, cwd, base, &child)
+                                }
+                            }
                         }
                         if let working { return working.withCString(encodedAs: UTF16.self) { create($0) } }
                         return create(nil)
