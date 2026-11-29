@@ -105,8 +105,22 @@ def scan(root):
 
 
 def check_manifest(root):
+    text = (Path(root) / "Package.swift").read_text(encoding="utf-8")
     manifest = json.loads(subprocess.check_output(["swift", "package", "--disable-sandbox", "dump-package"], cwd=root))
-    return check_targets(manifest["targets"])
+    tests = {target["name"]: target for target in manifest["targets"] if target["type"] == "test"}
+    return manifest_conditions(text) + check_targets(manifest["targets"]) + [
+        f"Package.swift: core tests must be a test target at {description['path']} on every platform"
+        for role in ("core", "library")
+        for description in (names.TESTS[role],)
+        if tests.get(description["name"], {}).get("path") != description["path"]
+    ]
+
+
+def manifest_conditions(text):
+    code = re.sub(r"//[^\n]*|/\*.*?\*/", "", text, flags=re.S)
+    return ["Package.swift: do not select targets or tests by Windows toolchain (R3)"
+            for condition in CONDITION.findall(code)
+            if re.search(r"\b(?:os\s*\(\s*Windows|canImport\s*\(\s*(?:WinSDK|ucrt))\s*\)", condition)]
 
 
 def check_targets(manifest_targets):

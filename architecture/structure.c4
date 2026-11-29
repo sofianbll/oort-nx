@@ -35,9 +35,14 @@ model {
       summary "The apps: the shell of each system"
       metadata { path "apps" }
       appMac = folder "mac/" { metadata { path "apps/mac" } }
+      appPc = folder "pc/" { metadata { path "apps/pc" } }
     }
 
-
+    screens = folder "screens/" {
+      summary "Shared renderers by toolkit"
+      metadata { path "screens" }
+      webRenderer = folder "web/" { metadata { path "screens/web" } }
+    }
 
     design = folder "design/" {
       summary "Shared design sources: tokens, vocabulary, credits, brands, Selene media, sounds, icons, licences"
@@ -76,6 +81,7 @@ model {
     scripts = folder "scripts/" {
       summary "check, generate and the scripts they run"
       metadata { path "scripts" }
+      scriptCI = folder "ci/" { metadata { path "scripts/ci" } }
       scriptTests = folder "tests/" { metadata { path "scripts/tests" } }
     }
 

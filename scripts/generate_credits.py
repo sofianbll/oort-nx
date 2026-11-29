@@ -155,22 +155,22 @@ def dependencies():
                 add("swiftpm:" + url.removesuffix(".git").rsplit("/", 1)[-1].lower(), manifest)
     if "xcodegen" in read(ROOT / "mobile/scripts/get_xcodegen.sh"):
         add("script:xcodegen", "mobile/scripts/get_xcodegen.sh")
-    if text := read(ROOT / "desktop/src-tauri/Cargo.toml"):
+    if text := read(ROOT / "apps/pc/src-tauri/Cargo.toml"):
         add("cargo:transitive", "Cargo.lock"), add("rust:std", "Cargo.toml")
         for body in re.findall(r"^\[(?:target\.[^\n]*\.)?(?:build-|dev-)?dependencies\]\n(.*?)(?=^\[|\Z)", text, re.M | re.S):
             for name in re.findall(r"^([A-Za-z0-9_-]+)\s*=", body, re.M):
                 add("cargo:" + name, "Cargo.toml")
-    if text := read(ROOT / "desktop/package.json"):
+    if text := read(ROOT / "apps/pc/package.json"):
         for group in ("dependencies", "devDependencies"):
             for name in json.loads(text).get(group, {}):
-                add("npm:" + name, "desktop/package.json")
+                add("npm:" + name, "apps/pc/package.json")
     for name in names:
-        if name.startswith("desktop/licenses/") and name.endswith(".txt") and "Swift" not in name:
+        if name.startswith("apps/pc/licenses/") and name.endswith(".txt") and "Swift" not in name:
             add("text:" + Path(name).name, name)
-    notice = read(ROOT / "desktop/NOTICE")
+    notice = read(ROOT / "apps/pc/NOTICE")
     for word, key in (("Visual C++", "windows:vcruntime"), ("NSIS", "windows:nsis"), ("WebKitGTK", "linux:webkitgtk")):
         if word in notice:
-            add(key, "desktop/NOTICE")
+            add(key, "apps/pc/NOTICE")
     for path in sorted((ROOT / "android").rglob("*.gradle.kts")) if (ROOT / "android").is_dir() else []:
         text = path.read_text(encoding="utf-8")
         for group in re.findall(r"(?:mplementation|classpath)\((?:platform\()?\"([\w.-]+):", text):
@@ -207,7 +207,7 @@ def dependencies():
         add("file:LICENSE", "LICENSE")
     modules = tuple(module["path"] + "/" for module in package_names.MODULES.values())
     code = [n for n in names if (n.startswith(modules)
-                                 or re.match(r"(mobile/Sources|mobile/App|android/app/src/main|desktop/src-tauri/src|desktop/ui)/", n))
+                                 or re.match(r"(mobile/Sources|mobile/App|android/app/src/main|apps/pc/src-tauri/src|apps/pc/ui)/", n))
             and n.endswith((".swift", ".kt", ".rs", ".js", ".m", ".h")) and "/gen/" not in n]
     for name in code:
         text = read(ROOT / name)
@@ -330,17 +330,17 @@ def copies(data):
     if (ROOT / "android/NOTICE.md").is_file():
         out["android/NOTICE.md"] = with_block(read(ROOT / "android/NOTICE.md"), block, markdown=True).encode()
         out["android/app/src/main/assets/licences/notices.txt"] = out["android/NOTICE.md"]
-    if (ROOT / "desktop/ui/gen").is_dir():
-        out["desktop/ui/gen/credits.js"] = desktop_script(data).encode()
-        out["desktop/ui/gen/credits.css"] = sheet(data)
+    if (ROOT / "apps/pc/ui/gen").is_dir():
+        out["apps/pc/ui/gen/credits.js"] = desktop_script(data).encode()
+        out["apps/pc/ui/gen/credits.css"] = sheet(data)
     for name in sorted(arts(data)):
         art = (ROOT / ART / f"{name}.png").read_bytes()
         if (ROOT / "mobile/Sources/OortMobile/Resources").is_dir():
             out[f"mobile/Sources/OortMobile/Resources/credit-{name}.png"] = art
         if (ROOT / "android/app/src/main/res").is_dir():
             out[f"android/app/src/main/res/drawable-nodpi/credit_{name}.png"] = art
-        if (ROOT / "desktop/ui").is_dir():
-            out[f"desktop/ui/gen/credit-{name}.png"] = art
+        if (ROOT / "apps/pc/ui").is_dir():
+            out[f"apps/pc/ui/gen/credit-{name}.png"] = art
     return out
 
 
@@ -469,20 +469,20 @@ def main(argv=None):
     issues += [f"no credit for {key} (found in {where}): add it to design/credits.json" for key, where in sorted(found.items()) if key not in covered]
     if args.engine:
         issues += [f"no credit for {key} ({where} of the engine)" for key, where in sorted(engine_parts(args.engine).items()) if key not in covered]
-    notice = "".join(read(ROOT / n) for n in ("NOTICE", "android/NOTICE.md", "desktop/NOTICE"))
+    notice = "".join(read(ROOT / n) for n in ("NOTICE", "android/NOTICE.md", "apps/pc/NOTICE"))
     prose = re.sub(rf"-*\s*{re.escape(BEGIN)}.*?{re.escape(END)}", "", notice, flags=re.S)
     # A notice is asked only where the code is: the Android and Windows ones live in their own branches.
     here = {"mac"} | ({"android"} if (ROOT / "android").is_dir() else set()) | ({"windows", "linux"} if (ROOT / "desktop").is_dir() else set())
     issues += [f"NOTICE does not speak of {c['id']} (“{c['notice']}”)" for c in data["credits"]
                if c.get("notice") and here & set(c["systems"]) and " ".join(c["notice"].split()) not in " ".join(prose.split())]
-    if (lock := read(ROOT / "desktop/src-tauri/Cargo.lock")):
-        listed = read(ROOT / "desktop/licenses-rust.txt")
-        issues += [f"licenses-rust.txt does not list {n} {v}: run desktop/scripts/licenses.py"
+    if (lock := read(ROOT / "apps/pc/src-tauri/Cargo.lock")):
+        listed = read(ROOT / "apps/pc/licenses-rust.txt")
+        issues += [f"licenses-rust.txt does not list {n} {v}: run apps/pc/scripts/licenses.py"
                    for n, v in re.findall(r'name = "([^"]+)"\nversion = "([^"]+)"\nsource', lock) if f"{n} {v}: " not in listed]
     for readme in ("README.md", "README.fr.md"):
         text = read(ROOT / readme)
         issues += [f"{readme} does not thank {c['id']} ({c['url']})" for c in data["credits"] if c["id"] in data["base"] and c["url"] not in text]
-    sheets = [("design/credits.css", read(CARDS))] + site_style(ROOT, ("desktop/ui/app.css",)) + (site_style(args.site) if args.site else [])
+    sheets = [("design/credits.css", read(CARDS))] + site_style(ROOT, ("apps/pc/ui/app.css",)) + (site_style(args.site) if args.site else [])
     issues += [f"{where}: {value} is written by hand, take a token" for where, value in
                style(sheets, *sources())]
     if args.site:
@@ -494,8 +494,8 @@ def main(argv=None):
             issues.append(f"{ref} does not have the same design/credits.json")
         # What that branch's own apps were given: Mac, iOS, Android, Windows and Linux.
         for name, text in (("core/OortLibrary/Resources/credits.json", compact(data)), ("mobile/Sources/OortMobile/Resources/credits.json", compact(data)),
-                           ("android/app/src/main/assets/credits.json", compact(data)), ("desktop/ui/gen/credits.js", desktop_script(data)),
-                           ("desktop/ui/gen/credits.css", sheet(data).decode())):
+                           ("android/app/src/main/assets/credits.json", compact(data)), ("apps/pc/ui/gen/credits.js", desktop_script(data)),
+                           ("apps/pc/ui/gen/credits.css", sheet(data).decode())):
             if name.endswith(".css") and not CARDS.is_file():
                 continue  # Mobile has no CSS source; Mac and desktop check the shared sheet.
             copy = subprocess.run(["git", "show", f"{ref}:{name}"], cwd=ROOT, capture_output=True)

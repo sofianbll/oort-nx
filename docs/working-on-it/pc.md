@@ -1,0 +1,47 @@
+# Oort NX for Windows and Linux
+
+The same library as on the Mac, for games that already run on these systems: recompilations with a `recomplauncher.json`, any program with its arguments, and the games Steam installed. It downloads and installs no game and has no account. It sends nothing unless the player turns on game information online.
+
+An empty library starts on **Add game**. Choose **A folder of games** for a folder that contains recompiled games, each with its own `recomplauncher.json`. You do not need to add those folders again when updating from alpha.2.
+
+The Windows installer removes the obsolete bundled project list on update. It does not touch the player's library.
+
+| Part | Where | What |
+|---|---|---|
+| Logic | `apps/pc/companion`, `apps/pc/cli` (Swift 6) | PC facts, launch plans and manifests, using the Swift package's common library and settings. See [the JSON protocol](../how-it-works/pc-protocol.md). |
+| Host | `apps/pc/src-tauri` (Rust, Tauri 2) | The window, the controller, starting and following processes (`steam.rs` for what Steam starts), reading public addresses when asked (`online.rs`), packaging |
+| Interface | `apps/pc/ui`, `screens/web` (no framework) | The shell and reusable browser pieces |
+| Generated | `apps/pc/ui/gen` | Shared tokens, fonts, palette, texts and game-setting vocabulary, staged by `scripts/generate` |
+
+```
+python3 scripts/generate
+apps/pc/scripts/core.sh
+node --test apps/pc/tests/nav.test.mjs
+swift test --filter OortCompanionTests
+(cd apps/pc/src-tauri && cargo run)
+```
+
+The desktop jobs of [CI](../../.github/workflows/ci.yml) build the packages, then prove them on machines without Swift or Rust:
+
+| Where | What |
+|---|---|
+| `tests/windows/prove.ps1` | Silent install, the installed app driven through WebView2 (`drive.mjs` and `windows.js`), the real window and keys (`Desk.cs`), games made of `FakeGame.cs`, an update from a published alpha, invented Steam and network services, a second install and uninstall |
+| `tests/linux/prove.sh` | The .deb and the AppImage on a virtual screen, real keys, the first steps, a followed game, a game an invented Steam starts, the library kept across the update from alpha.2 |
+| `scripts/runtime_windows.py` | The libraries that travel with the core, and a check that none is missing |
+| `scripts/licenses.py --texts`, `scripts/licenses_linux.py` | Licence texts of the Rust libraries of each package, and of the Debian libraries an AppImage carries |
+
+`apps/pc/tests/*.js` also walk the real window on a Mac (debug build) with invented games made by `apps/pc/scripts/fixtures.py`: `OORT_RUN=<folder> OORT_APP=<binary> apps/pc/tests/run.sh walk.js <pictures> 1440x900`.
+
+`tests/headless.mjs` runs the same scripts, and `input.js` (mouse, keyboard, controller, finger, the menu, the controls), without any window: Chromium's headless shell, the real `oort-core`, and a stand-in for the host. What the host itself does (games, the window, the network) stays with the proofs above.
+
+`OORT_DATA=<folder>` keeps everything the app writes in one folder. `OORT_ONLINE=http://127.0.0.1:<port>` answers online questions from this computer, and only from it; the proofs never use a network.
+
+Credits: [NOTICE](../../NOTICE) and the [PC packaging notices](../../apps/pc/NOTICE). Padwake by ddoinn (MIT) for following a game's processes on Windows; RecompLauncher SDK by Ripalda (MIT) for the format.
+
+## What is read, written and sent
+
+| | |
+|---|---|
+| Read | The folders and programs the player added: manifests, a program's own icon and name (`ProgramFile.swift`, the file is never run for it). Steam's folder when it is on: `libraryfolders.vdf`, `appmanifest_*.acf`, `appinfo.vdf`, its picture cache |
+| Written | The app's own folder; the settings files games declare. Never in Steam's folders |
+| Sent | Nothing, until the player turns on game information online. Then the game's name or its Steam number, and the language, to the Steam store, Wikidata and Wikipedia (https, no key, no cookie). Wikipedia and Wikidata are also told the project's public page, as the Mac app tells them (`identity` in `online.rs`): `Online.swift` names the addresses, `online.rs` checks them again, one at a time, with limits of time and size |

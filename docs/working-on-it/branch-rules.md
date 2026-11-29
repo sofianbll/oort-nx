@@ -7,7 +7,7 @@ Status: **proposal**. Nothing on GitHub has been changed. The maintainer applies
 | Branch | Use | Rule |
 |---|---|---|
 | `main` | The product, as released or about to be | Protected: see below |
-| `alpha/windows`, `alpha/android`, `alpha/ios` | Alpha work for one system | Not merged through a pull request until it lands on `main`. No force-push, no deletion |
+| `alpha/android`, `alpha/ios` | Alpha work for one system | Not merged through a pull request until it lands on `main`. No force-push, no deletion |
 | `feat/*`, `fix/*`, `chore/*`, `docs/*` | Short work branches | Named by topic, never after an agent or a tool. Deleted after merge |
 | `release/*` | A release line when two versions must be kept | No force-push |
 

@@ -1,5 +1,7 @@
 # Development and releases
 
+For the Windows and Linux shell, companion and proof packages, see [PC development](pc.md).
+
 This guide covers building Oort NX itself. For app setup, game preparation and daily use, start with the [user guide](../../README.md). Read [AGENTS.md](../../AGENTS.md) before changing engine integration or installation behaviour.
 
 ## Development prerequisites

@@ -129,6 +129,12 @@ public let scale: CGFloat = 1
         self.assertIn(f"imports {core.SYSTEM_SHIM}", self.problems(f"{LIBRARY}/Art.swift", import_shim))
         self.assertEqual(self.problems(f"{LIBRARY}/System/Rename.swift", import_shim), [])
 
+    def test_windows_may_not_hide_a_target_or_its_tests(self):
+        for expression in ("os(Windows)", "!os(Windows)", "canImport(WinSDK)", "canImport(ucrt)"):
+            with self.subTest(expression=expression):
+                self.assertTrue(core.manifest_conditions(f"#if {expression}\n#endif"))
+        self.assertEqual(core.manifest_conditions("#if os(macOS)\n#endif\n// #if os(Windows)\n"), [])
+
     def test_foundation_networking_is_the_only_conditional_import(self):
         text = "import Foundation\n#if canImport(FoundationNetworking)\nimport FoundationNetworking\n#endif\n"
         self.assertEqual(self.problems(f"{LIBRARY}/Net.swift", text), [])

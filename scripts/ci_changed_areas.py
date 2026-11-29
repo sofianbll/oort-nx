@@ -3,7 +3,7 @@
 
 Reads changed paths on stdin, one per line, and prints `name=true|false` lines
 for GITHUB_OUTPUT. An area is switched off when its folder is absent from the
-checkout (for example `desktop/` on main before the alpha branch is merged).
+checkout (for example `mobile/` before the iPhone app is merged).
 
 Usage:
   git diff --name-only BASE HEAD | python3 scripts/ci_changed_areas.py --root .
@@ -16,17 +16,20 @@ import sys
 
 # Prefixes end with "/"; "folder/*" is only the files directly in folder; other entries are exact file names.
 AREAS = {
-    "swift": ("core/", "engines/", "apps/", "design/Brands/", "design/Selene/", "design/SoundPacks/", "design/ThirdPartyLicenses/", "design/Icons/", "scripts/", "Package.swift", "Package.resolved", "engines/nxnative/runtime.lock", "VERSION"),
-    "desktop": ("desktop/", "core/OortCore/", "core/OortLibrary/", "scripts/check_portable_core.py", "Package.swift",
-                # desktop/scripts/generate.py reads these.
-                "design/*", "design/Selene/palettes.json", "scripts/generate_oort_tokens.py"),
+    "swift": ("core/", "engines/", "apps/mac/", "apps/pc/companion/", "apps/pc/cli/", "apps/pc/tests/companion/",
+              "design/Brands/", "design/Selene/", "design/SoundPacks/", "design/ThirdPartyLicenses/", "design/Icons/",
+              "scripts/", "Package.swift", "Package.resolved", "VERSION"),
+    "desktop": ("apps/pc/", "screens/web/", "core/", "Package.swift", "Package.resolved", "architecture/names.json",
+                "design/*", "design/Selene/palettes.json", "design/Selene/Fonts/", "design/Brands/Credits/", "scripts/generate",
+                "scripts/generate_pc.py", "scripts/generate_oort_tokens.py", "scripts/generate_credits.py",
+                "scripts/ci/install_swift.ps1"),
     "mobile": ("mobile/", "core/OortCore/", "Package.swift"),
     "android": ("android/", "scripts/tests/AndroidChecks/", "scripts/generate_oort_android_tokens.py",
                 # The tokens and the app mark Android is drawn from.
                 "design/*", "design/Icons/AppIcon.icon/"),
 }
 # An area needs its folder in the checkout; without it the area stays off.
-FOLDER = {"desktop": "desktop", "mobile": "mobile", "android": "android"}
+FOLDER = {"desktop": "apps/pc", "mobile": "mobile", "android": "android"}
 # A change to the workflows themselves exercises every area.
 EVERYTHING = (".github/",)
 

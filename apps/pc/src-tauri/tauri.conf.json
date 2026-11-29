@@ -1,0 +1,54 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Oort NX",
+  "version": "0.1.0-alpha.3",
+  "identifier": "io.github.sofianbll.oort-nx.desktop",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "Oort NX",
+        "width": 1280,
+        "height": 720,
+        "minWidth": 640,
+        "minHeight": 400,
+        "backgroundColor": "#05070B"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' oort-art: http://oort-art.localhost data:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-src 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "appimage", "deb"],
+    "icon": ["icons/icon.png", "icons/icon.ico"],
+    "externalBin": ["binaries/oort-core"],
+    "resources": {
+      "../NOTICE": "NOTICE",
+      "../../../LICENSE": "LICENSE.txt",
+      "../../../NOTICE": "licenses/Oort-NX-NOTICE.txt",
+      "../licenses-rust.txt": "licenses/licenses-rust.txt",
+      "../licenses/Swift-LICENSE.txt": "licenses/Swift-LICENSE.txt",
+      "../licenses/ICU-LICENSE.txt": "licenses/ICU-LICENSE.txt",
+      "../licenses/WebView2-SDK-LICENSE.txt": "licenses/WebView2-SDK-LICENSE.txt",
+      "../ui/Inter-OFL.txt": "licenses/Inter-OFL.txt",
+      "../../../design/Selene/Fonts/MaterialIcons-LICENSE.txt": "licenses/MaterialIcons-LICENSE.txt"
+    },
+    "shortDescription": "A library for the games you already have",
+    "longDescription": "Oort NX keeps the games rebuilt for this computer in one library, made for a controller. It brings no game, and sends nothing unless you ask for information about your games.",
+    "category": "Game",
+    "license": "MIT",
+    "homepage": "https://github.com/sofianbll/oort-nx",
+    "publisher": "Oort NX",
+    "windows": { "nsis": { "installerHooks": "windows/hooks.nsh" } },
+    "linux": {
+      "deb": { "depends": ["libssl3", "gstreamer1.0-plugins-base", "gstreamer1.0-plugins-good"] },
+      "appimage": { "bundleMediaFramework": true }
+    },
+    "copyright": "MIT. See NOTICE."
+  }
+}

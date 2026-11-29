@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 29 novembre 2026. Il repository versiona **1749 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 29 novembre 2026. Il repository versiona **1848 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -9,6 +9,7 @@ Le cartelle generate `.build/`, `work/` e `dist/` e i dati personali in Applicat
 ## Indice
 
 - [Progetto e configurazione](#progetto-e-configurazione)
+- [Windows and Linux](#windows-and-linux)
 - [Ingresso e shell dell’app](#ingresso-e-shell-dellapp)
 - [Coordinamento applicativo](#coordinamento-applicativo)
 - [Modelli dello stato applicativo](#modelli-dello-stato-applicativo)
@@ -96,6 +97,50 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [README.md](../../README.md) | Presenta Arcane come libreria e launcher Mac, con guide d'uso (anche per la prima connessione cloud), requisiti e crediti. |
 | [engines/nxnative/runtime.lock](../../engines/nxnative/runtime.lock) | Fissa versioni, download e hash del runtime Python e degli strumenti inclusi nel bundle. |
 | [VERSION](../../VERSION) | Versione in sviluppo usata dal packaging e verificata dalla procedura di release. |
+
+## Windows and Linux
+
+| File | Responsibility |
+|---|---|
+| `apps/pc/cli/OortCore.swift` | Read and answer one JSON line at a time. |
+| `apps/pc/companion/Companion.swift` | Route requests and own the active PC library and settings. |
+| `apps/pc/companion/Companion+Own.swift` | Profiles, Steam, program and online-information requests. |
+| `apps/pc/companion/GameFile.swift` | Game inputs and file checks. |
+| `apps/pc/companion/JSON.swift` | Protocol JSON helpers. |
+| `apps/pc/companion/Launch.swift` | Launch and preparation plans; never starts the game. |
+| `apps/pc/companion/Library.swift` | Discover manifests and programs and project them into the library. |
+| `apps/pc/companion/Manifest.swift` | Decode and validate `recomplauncher.json`. |
+| `apps/pc/companion/Online.swift` | Describe bounded lookups after consent. |
+| `apps/pc/companion/Places.swift` | Resolve manifest placeholders and paths. |
+| `apps/pc/companion/ProgramFile.swift` | Read a program's name and icon without running it. |
+| `apps/pc/companion/SettingRows.swift` | PC setting rows and value decoding. |
+| `apps/pc/companion/SteamShelf.swift` | Read Steam libraries and installed-game facts. |
+| `apps/pc/companion/Store.swift` | The PC library's on-disk JSON. |
+| `apps/pc/src-tauri/src/companion.rs` | Sidecar lifecycle and JSON transport. |
+| `apps/pc/src-tauri/src/lib.rs` | Window, commands and native permissions. |
+| `apps/pc/src-tauri/src/main.rs` | Start the host. |
+| `apps/pc/src-tauri/src/online.rs` | Execute allow-listed lookups for the companion. |
+| `apps/pc/src-tauri/src/pad.rs` | Read controllers. |
+| `apps/pc/src-tauri/src/probe.rs` | Drive an isolated debug window in a fixture. |
+| `apps/pc/src-tauri/src/session_unix.rs` | Observe native game processes on Unix. |
+| `apps/pc/src-tauri/src/session_windows.rs` | Observe native game processes on Windows. |
+| `apps/pc/src-tauri/src/steam.rs` | Launch Steam games and observe their processes. |
+| `apps/pc/src-tauri/tauri.conf.json` | Bundle identity, sidecar, assets and installer layouts. |
+| `apps/pc/ui/index.html` | Browser entry point. |
+| `apps/pc/ui/app.js` | Render the shell and route UI actions. |
+| `apps/pc/ui/app.css` | Shared-token style for the PC shell. |
+| `apps/pc/ui/cloud.js` | Draw the animated field. |
+| `apps/pc/ui/menu.js` | Control center structure. |
+| `apps/pc/ui/pads.js` | Controller names, shapes and state. |
+| `apps/pc/ui/padview.js` | Controller help drawing. |
+| `apps/pc/ui/sound.js` | Play optional output from the companion. |
+| `screens/web/nav.js` | Browser focus and controller navigation. |
+| `screens/web/input.js` | Pointer, keyboard and controller input. |
+| `screens/web/words.js` | Match a game-setting name to the vocabulary. |
+| `scripts/generate_pc.py` | Project catalogues, stage shared style, reusable browser pieces and font. |
+| `scripts/ci/install_swift.ps1` | Install the pinned, verified Swift toolchain in Windows CI. |
+| `apps/pc/tests/windows/prove.ps1` | Check the installed Windows package with WebView2 and synthetic games. |
+| `apps/pc/tests/linux/prove.sh` | Check the installed Linux packages with WebKitGTK and synthetic games. |
 
 ## Ingresso e shell dell’app
 

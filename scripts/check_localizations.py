@@ -11,6 +11,8 @@ from xml.parsers.expat import ExpatError
 import names  # architecture/names.json
 
 LANGUAGES = ('en', 'it', 'fr', 'de', 'es', 'pt-BR', 'zh-Hans')
+PC_ONLY = "PC: "
+PC_LANGUAGES = ("en", "fr")  # The published PC shell has these two languages; the shared/Mac catalogue still has seven.
 BUNDLE = names.RESOURCE_BUNDLE
 PLACEHOLDER = re.compile(r'%(?:(\d+)\$)?(lld|ld|d|@|(?:\.\d+)?f)')
 # SF Symbol names are identifiers: translated, they name no symbol and the icon disappears.
@@ -39,7 +41,7 @@ def check_catalog(path):
     if catalog.get('sourceLanguage') != 'en':
         errors.append('Catalog source language must be en')
     for key, item in catalog.get('strings', {}).items():
-        for language in LANGUAGES:
+        for language in (PC_LANGUAGES if key.startswith(PC_ONLY) else LANGUAGES):
             entry = item.get('localizations', {}).get(language)
             if entry is None:
                 errors.append(f'{language}: missing translation for {key!r}')

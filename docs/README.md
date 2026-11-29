@@ -20,6 +20,7 @@ The guides in `how-it-works/` and `working-on-it/` are in Italian, except `devel
 | [keymap.md](how-it-works/keymap.md) | Launcher bindings, screen priority and controller button names. |
 | [flows.md](how-it-works/flows.md) | The main paths end to end: launch, library, Play, Add Game, saves, mods, settings, updates. |
 | [steam.md](how-it-works/steam.md) | The Steam integration in full. |
+| [pc-protocol.md](how-it-works/pc-protocol.md) | The Windows and Linux shell's contract with the Swift companion. |
 | [achievements.md](how-it-works/achievements.md) | Local Switch achievements and how to add a title. |
 
 ## working-on-it/
@@ -27,6 +28,7 @@ The guides in `how-it-works/` and `working-on-it/` are in Italian, except `devel
 | File | Contents |
 |---|---|
 | [development.md](working-on-it/development.md) | Prerequisites, builds, tests, CI and releases. |
+| [pc.md](working-on-it/pc.md) | Windows and Linux source builds, packages and probes. |
 | [perso-release-notes.md](working-on-it/perso-release-notes.md) | French release-notes template for the fork. |
 | [conventions.md](working-on-it/conventions.md) | Where new code goes and the recipe for each kind of change. |
 | [change-criteria.md](working-on-it/change-criteria.md) | The criteria of a visual or a core change, with check, source and reason. |
