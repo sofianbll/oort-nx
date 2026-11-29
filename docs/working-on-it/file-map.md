@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 29 novembre 2026. Il repository versiona **1869 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 29 novembre 2026. Il repository versiona **1871 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -1216,6 +1216,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [core/Tests/OortLibraryTests/SteamGridDBArtTests.swift](../../core/Tests/OortLibraryTests/SteamGridDBArtTests.swift) | Chiave privata, richieste con la chiave solo a SteamGridDB, crediti, anteprime e ricerca da Browse online. |
 | [scripts/tests/PublicationChecks/test_publication.py](../../scripts/tests/PublicationChecks/test_publication.py) | Esegue il controllo in repository temporanee: file vietati, chiavi sintetiche redatte, runtime non conforme e testi o sorgenti mancanti o alterati. |
 | [scripts/tests/RepoChecks/test_release_metadata.py](../../scripts/tests/RepoChecks/test_release_metadata.py) | Verifica con fixture il tag, la fonte del pin, il plist, il limite di pubblicazione e il rifiuto di un pin fuori dai branch pubblici. |
+| [scripts/tests/PublicationChecks/test_release_target.py](../../scripts/tests/PublicationChecks/test_release_target.py) | Verifica il preflight di pubblicazione senza rete e il packaging con un engine locale e strumenti sostitutivi. |
 | [scripts/tests/PublicationChecks/test_update_archive.py](../../scripts/tests/PublicationChecks/test_update_archive.py) | Verifica il controllo ZIP reale con bundle sintetici, symlink, percorsi non sicuri, collisioni Unicode, header incoerenti e dimensioni eccessive. |
 
 | File | Responsabilità |
@@ -1601,6 +1602,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/bundle_runtime.sh](../../scripts/bundle_runtime.sh) | Prepara e firma il runtime dalle versioni bloccate, verifica hash e avvio, scarta il percorso home del costruttore Python. |
 | [scripts/release](../../scripts/release) | Verifica versione e changelog prima del tag, oppure genera ZIP di aggiornamento e DMG firmati con il pin verificato; non pubblica. |
 | [scripts/release_metadata.py](../../scripts/release_metadata.py) | Legge VERSION e il pin, verifica il plist e applica R9 e R12. |
+| [scripts/check_release_promotion.py](../../scripts/check_release_promotion.py) | Verifica in sola lettura destinazione, commit, tag e run CI dei sei pacchetti. |
 | [scripts/generate_pc_version.py](../../scripts/generate_pc_version.py) | Allinea le versioni della sidecar Swift, di Tauri, del pacchetto Cargo e del suo lock a `VERSION`. |
 | [scripts/validate_update.py](../../scripts/validate_update.py) | Verifica struttura, percorsi e limiti degli archivi prima dell'estrazione, sia nel bundle sia durante il packaging delle release. |
 | [scripts/relink_macho.py](../../scripts/relink_macho.py) | Riscrive riferimenti Mach-O dei binari e delle librerie affinché il runtime incluso sia rilocabile. |
