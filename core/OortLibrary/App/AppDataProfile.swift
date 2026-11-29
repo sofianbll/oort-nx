@@ -63,7 +63,10 @@ public enum AppData {
         return .standard
     }
     #if DEBUG
+    static let oortProbeHome = OSAllocatedUnfairLock<URL?>(initialState: nil)
+
     public static let integrationFixtureHome: URL? = {
+        if let home = oortProbeHome.withLock({ $0 }) { return home }
         let arguments = ProcessInfo.processInfo.arguments
         guard arguments.contains("--integration-fixture") || arguments.contains("--render-integration-fixture") ||
                 arguments.contains("--render-sound-fixture") || arguments.contains("--render-onboarding-fixture") ||
