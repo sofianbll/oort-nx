@@ -140,11 +140,12 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `screens/web/words.js` | Match a game-setting name to the vocabulary. |
 | `scripts/generate_pc.py` | Project catalogues, including integration row keys from the companion, and stage shared style, browser pieces and font. |
 | `scripts/ci/install_swift.ps1` | Install the pinned, verified Swift toolchain in Windows CI. |
-| `.github/workflows/parite-pc.yml` | Run the alpha.3 source parity check on the PC import branch, without rebuilding the app or running macOS jobs. |
+| `.github/workflows/parite-pc.yml` | Run the PC alpha.3 source parity check and unchanged Mac screen check on the import branch. |
 | `scripts/ci/pc-parity/run.sh` | Run the same headless harness with synthetic Steam data against both cores and pages. |
 | `scripts/ci/pc-parity/steam-parite.js` | Record DOM, protocol facts and screenshots in the historical PC parity scenarios. |
 | `scripts/ci/pc-parity/compare.py` | Compare all records and exactly 21 screenshots byte for byte. |
 | `scripts/ci/pc-parity/test_compare.py` | Reject empty runs and runs with a missing screenshot. |
+| `scripts/ci/pc-parity/mac.sh` | Compare 50 Mac integration screenshots with the main baseline on the same CI runner; check that the runner's Trash stays empty. |
 | `apps/pc/tests/windows/prove.ps1` | Check the installed package with WebView2 and synthetic games, including first launch after a version change or same-version reinstall. |
 | `apps/pc/tests/linux/prove.sh` | Check the installed Linux packages with WebKitGTK and synthetic games. |
 | `apps/pc/tests/companion/IntegrationsTests.swift` | Check integration row facts, consent, destinations and stale requests. |

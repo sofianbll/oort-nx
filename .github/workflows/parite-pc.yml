@@ -1,4 +1,4 @@
-name: PC import parity
+name: Crossplatform import parity
 
 'on':
   push:
@@ -79,5 +79,31 @@ jobs:
         with:
           name: pc-parity-${{ github.sha }}
           path: ${{ runner.temp }}/proof
+          if-no-files-found: warn
+          retention-days: 30
+
+  mac-parity:
+    name: Mac / frozen integration screens
+    runs-on: xcode-27
+    timeout-minutes: 75
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: c3eb6367b162a8259aeea4a4542fccd75d92eb64
+          path: reference
+          persist-credentials: false
+      - name: Compare the same screen bank and verify Trash isolation
+        run: bash candidate/scripts/ci/pc-parity/mac.sh "$GITHUB_WORKSPACE/reference" "$GITHUB_WORKSPACE/candidate" "$RUNNER_TEMP/mac-proof"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: mac-parity-${{ github.sha }}
+          path: ${{ runner.temp }}/mac-proof
           if-no-files-found: warn
           retention-days: 30
