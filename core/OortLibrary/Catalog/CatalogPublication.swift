@@ -26,7 +26,19 @@ package struct CatalogPublication: Sendable {
         guard result == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
     }
 
-    package static func stage(_ data: Data, in directory: URL) throws -> URL {
+    /// Write only a regular file, or a new entry. Keep its old bytes if staging or verification fails.
+    package static func writeFile(_ bytes: Data, at destination: URL) throws {
+        try OortSystem.withCheckedParents(of: destination) {
+            let saved = try OortSystem.observeFile(at: destination)
+            guard saved == nil || saved?.kind == .regular else { throw POSIXError(.EINVAL) }
+            let stage = try stage(bytes, in: destination.deletingLastPathComponent())
+            defer { try? FileManager.default.removeItem(at: stage) }
+            guard try OortSystem.observeFile(at: destination) == saved else { throw InstallationFileReadError.sourceChanged }
+            try OortSystem.renameEntry(stage, destination, mode: saved == nil ? .noReplace : .replace)
+        }
+    }
+
+    static func stage(_ data: Data, in directory: URL) throws -> URL {
         let url = directory.appendingPathComponent(".catalog-stage-" + UUID().uuidString)
         let handle = try OortSystem.createPrivateFile(url)
         do {

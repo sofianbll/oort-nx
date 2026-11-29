@@ -47,5 +47,5 @@ Credits: [NOTICE](../../NOTICE) and the [PC packaging notices](../../apps/pc/NOT
 | | |
 |---|---|
 | Read | The folders and programs the player added: manifests, a program's own icon and name (`ProgramFile.swift`, the file is never run for it). Steam's folder when it is on: `libraryfolders.vdf`, `appmanifest_*.acf`, `appinfo.vdf`, its picture cache |
-| Written | The app's own folder; the settings files games declare. Never in Steam's folders |
+| Written | The app's own folder; the settings files games declare inside the allowed folders. On Windows, junctions are refused in those paths. Never in Steam's folders |
 | Sent | Nothing, until the player turns on game information online. Then the game's name or its Steam number, and the language, to the Steam store, Wikidata and Wikipedia (https, no key, no cookie). Wikipedia and Wikidata are also told the project's public page, as the Mac app tells them (`identity` in `online.rs`): `Online.swift` names the addresses, `online.rs` checks them again, one at a time, with limits of time and size |

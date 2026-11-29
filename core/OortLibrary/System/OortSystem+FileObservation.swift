@@ -28,6 +28,14 @@ extension OortSystem {
         let observation: FileObservation
     }
 
+    static func withCheckedParents<T>(of url: URL, _ body: () throws -> T) throws -> T {
+        #if os(Windows)
+        try withWindowsParents(of: url) { _ in try body() }
+        #else
+        try body()
+        #endif
+    }
+
     package static func ensureDirectory(_ url: URL) throws {
         #if os(Windows)
         if let found = try observeFile(at: url) {

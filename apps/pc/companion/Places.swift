@@ -1,5 +1,6 @@
 import Foundation
 import OortCore
+import OortLibrary
 import Crypto
 
 /// Where a manifest's placeholders point for one game, and what it may start and write.
@@ -83,11 +84,35 @@ struct Places: Sendable {
             }
             var isFolder: ObjCBool = false
             let real = Paths.real(path)
+            #if os(Windows)
+            guard (try? OortSystem.observeFile(at: URL(fileURLWithPath: path))?.kind) == .regular else { continue }
+            #endif
             if FileManager.default.fileExists(atPath: real, isDirectory: &isFolder), !isFolder.boolValue, Paths.isInside(real, root) {
                 return path
             }
         }
         return nil
+    }
+
+    func configURL(_ path: String) throws -> URL {
+        guard mayWrite(path) else { throw Manifest.Failure(code: "config-place") }
+        #if !os(Windows)
+        guard !path.contains("\\") else { throw Manifest.Failure(code: "config-place") }
+        #endif
+        let allowed = [install, documents, local, config, home].filter { !Paths.parts($0).isEmpty }
+        let actual = Paths.physical(path)
+        guard allowed.contains(where: { Paths.isInside(actual, Paths.physical($0)) }) else {
+            throw Manifest.Failure(code: "config-place")
+        }
+        #if os(Windows)
+        // Use the spelling from the manifest so the native boundary sees any junctions.
+        return URL(fileURLWithPath: path)
+        #else
+        guard let parent = Paths.parent(path), let name = Paths.parts(path).last else {
+            throw Manifest.Failure(code: "config-place")
+        }
+        return URL(fileURLWithPath: Paths.join(Paths.physical(parent), name))
+        #endif
     }
 
     /// Names a manifest may set for the program it starts.
@@ -129,6 +154,22 @@ enum Paths {
         // Foundation on Windows does not resolve a drive's own path.
         if let drive = parts(path).first, isDrive(drive), parts(path).count == 1 { return drive + "/" }
         return rooted(URL(fileURLWithPath: path).resolvingSymlinksInPath().path)
+    }
+
+    /// Resolve the existing part of the path even when a game is about to create its config file.
+    fileprivate static func physical(_ path: String) -> String {
+        #if os(Windows)
+        var existing = path.replacingOccurrences(of: "\\", with: "/")
+        #else
+        var existing = path
+        #endif
+        var missing: [String] = []
+        while !FileManager.default.fileExists(atPath: existing), let parent = Paths.parent(existing),
+              let child = Paths.parts(existing).last {
+            missing.append(child)
+            existing = parent
+        }
+        return missing.reversed().reduce(real(existing), join)
     }
 
     /// `C:` alone is whatever folder the program is in on that drive; the drive itself is `C:/`.

@@ -16,6 +16,7 @@ struct Plan {
 }
 
 struct Launcher {
+    private static let maximumConfigBytes = 16 * 1024 * 1024
     let game: Game
     let state: GameState
     let shared: [String: String]
@@ -152,18 +153,21 @@ struct Launcher {
 
     func file(_ config: Manifest.Config) throws -> (path: String, file: GameFile)? {
         guard let kind = GameFile.Kind(rawValue: config.format), let path = try places.place(config.places) else { return nil }
-        guard places.mayWrite(path) else { throw Manifest.Failure(code: "config-place") }
-        guard FileManager.default.fileExists(atPath: path) else { return (path, GameFile(kind: kind, text: "")) }
-        // A file that is not text is never rewritten.
-        guard let data = FileManager.default.contents(atPath: path), let text = String(data: data, encoding: .utf8) else {
-            throw Manifest.Failure(code: "config-unreadable")
-        }
-        return (path, GameFile(kind: kind, text: text))
+        let url = try places.configURL(path)
+        do {
+            guard try OortSystem.observeFile(at: url) != nil else { return (path, GameFile(kind: kind, text: "")) }
+            let data = try InstallationFileSnapshot.read(at: url, maximumBytes: Self.maximumConfigBytes).data
+            guard let text = String(data: data, encoding: .utf8) else { throw Manifest.Failure(code: "config-unreadable") }
+            return (path, GameFile(kind: kind, text: text))
+        } catch { throw Manifest.Failure(code: "config-unreadable") }
     }
 
-    static func save(_ file: GameFile, _ path: String) throws {
-        try FileManager.default.createDirectory(atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
-        try Data(file.text.utf8).write(to: URL(fileURLWithPath: path), options: .atomic)
+    private func save(_ file: GameFile, _ path: String) throws {
+        let bytes = Data(file.text.utf8)
+        guard bytes.count <= Self.maximumConfigBytes else { throw Manifest.Failure(code: "config-unreadable") }
+        let url = try places.configURL(path)
+        try OortSystem.ensureDirectory(url.deletingLastPathComponent())
+        try CatalogPublication.writeFile(bytes, at: url)
     }
 
     private func writeConfigs(_ manifest: Manifest) throws {
@@ -181,7 +185,7 @@ struct Launcher {
             if let key = config.gamePath, let copy = places.picked["game"] {
                 try file.set(key, GameFile.quoted(Paths.native(copy), file.kind))
             }
-            if file.text != before { try Self.save(file, path) }
+            if file.text != before { try save(file, path) }
         }
     }
 
@@ -234,6 +238,6 @@ struct Launcher {
             guard setting.choices.indices.contains(Int(number)) else { throw Manifest.Failure(code: "value") }
             for (key, value) in setting.choices[Int(number)].set.sorted(by: { $0.key < $1.key }) { try file.set(key, value) }
         }
-        try Self.save(file, path)
+        try save(file, path)
     }
 }

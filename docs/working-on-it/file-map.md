@@ -111,7 +111,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/companion/Library.swift` | Discover manifests and programs and project them into the library. |
 | `apps/pc/companion/Manifest.swift` | Decode and validate `recomplauncher.json`. |
 | `apps/pc/companion/Online.swift` | Describe bounded lookups after consent. |
-| `apps/pc/companion/Places.swift` | Resolve manifest placeholders and paths. |
+| `apps/pc/companion/Places.swift` | Resolve manifest placeholders and constrain config and program paths to the allowed folders. |
 | `apps/pc/companion/ProgramFile.swift` | Read a program's name and icon without running it. |
 | `apps/pc/companion/SettingRows.swift` | PC setting rows and value decoding. |
 | `apps/pc/companion/SteamShelf.swift` | Read Steam libraries and installed-game facts. |

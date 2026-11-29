@@ -32,13 +32,7 @@ struct Store {
         let bytes = try Self.encoder.encode(value)
         guard bytes.count <= Self.maximumBytes else { throw POSIXError(.EFBIG) }
         try OortSystem.withFileLock(at: lock) {
-            let destination = url(name)
-            let saved = try OortSystem.observeFile(at: destination)
-            guard saved == nil || saved?.kind == .regular else { throw POSIXError(.EINVAL) }
-            let stage = try CatalogPublication.stage(bytes, in: destination.deletingLastPathComponent())
-            defer { try? FileManager.default.removeItem(at: stage) }
-            guard try OortSystem.observeFile(at: destination) == saved else { throw POSIXError(.EBUSY) }
-            try OortSystem.renameEntry(stage, destination, mode: saved == nil ? .noReplace : .replace)
+            try CatalogPublication.writeFile(bytes, at: url(name))
         }
     }
 

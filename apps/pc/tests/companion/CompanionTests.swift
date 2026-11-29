@@ -101,6 +101,19 @@ final class PlacesTests: XCTestCase {
         #endif
     }
 
+    func testConfigCanCreateAFileButNotThroughALinkOutsideTheGame() throws {
+        let root = scratch("config"), game = root + "/game", outside = root + "/outside"
+        for path in [game, outside] {
+            try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
+        }
+        let places = Places(install: game)
+        XCTAssertEqual(try places.configURL(game + "/new/a.toml").lastPathComponent, "a.toml")
+        #if !os(Windows)
+        try FileManager.default.createSymbolicLink(atPath: game + "/linked", withDestinationPath: outside)
+        XCTAssertThrowsError(try places.configURL(game + "/linked/new/a.toml"))
+        #endif
+    }
+
     func testTheFolderAboveStopsAtTheTop() {
         XCTAssertEqual(Paths.parent("C:/Games/One"), "C:/Games")
         XCTAssertEqual(Paths.parent("C:/Games"), "C:/")
