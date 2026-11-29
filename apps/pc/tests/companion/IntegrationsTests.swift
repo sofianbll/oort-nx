@@ -10,8 +10,8 @@ final class IntegrationsTests: XCTestCase {
     private let root = scratchFolder("integrations")
     private var clock = Date(timeIntervalSince1970: 1_800_000_000)
 
-    private func companion() throws -> Companion {
-        try Companion(.init(data: root + "/data", system: "linux", home: root + "/home", languages: ["fr-FR"]), now: { [unowned self] in clock })
+    private func companion(data: String = "data") throws -> Companion {
+        try Companion(.init(data: root + "/" + data, system: "linux", home: root + "/home", languages: ["fr-FR"]), now: { [unowned self] in clock })
     }
 
     private func ask(_ c: Companion, _ method: String, _ params: CatalogJSON = [:]) throws -> CatalogJSON {
@@ -197,7 +197,7 @@ final class IntegrationsTests: XCTestCase {
     /// The steps know Steam's row before it is read: while it is looked for, and without an answer, the row of a Steam
     /// not found, as the page drew them before (`Looking…` alone; `Not found` with its sentence). Neither asks anything.
     func testTheFirstStepsKnowSteamsRowBeforeItIsRead() throws {
-        let none = try companion(), c = try companion()
+        let none = try companion(data: "without-steam"), c = try companion()
         _ = try ask(c, "steam.where", ["path": .string(Paths.native(steam(games: ["Drift"])))])
         for one in [none, c] {
             let before = try ask(one, "guide")["steam"]
