@@ -9,14 +9,14 @@ permissions:
 jobs:
   rclone:
     runs-on: windows-2025
-    timeout-minutes: 5
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Start pinned rclone directly and probe RC
+      - name: Download the pinned rclone fixture
         shell: pwsh
-        run: .github/study/rclone-windows.ps1
+        run: .github/study/rclone-windows.ps1 -SetupOnly
       - name: Swift
         shell: pwsh
         run: ./scripts/ci/install_swift.ps1 -Arch x64

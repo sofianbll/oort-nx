@@ -247,7 +247,7 @@ final class RcloneRemoteControl: @unchecked Sendable {
             discard(current); return nil
         }
         #if os(Windows)
-        print("[RCD-TRACE] curl status=\(String(describing: result?.status))")
+        print("[RCD-TRACE] curl status=\(String(describing: result?.status)) stderr=\(result?.stderr ?? "")")
         #endif
         try lock.withLock {
             if stopped { throw CancellationError() }
@@ -337,7 +337,7 @@ final class RcloneRemoteControl: @unchecked Sendable {
     }
 
     private static func request(socket: URL, operation: String, body: String, timeout: String) -> [String] {
-        ["-q", "--silent", "--noproxy", "*", "--unix-socket", socketPath(socket), "--connect-timeout", "1",
+        ["-q", "--silent", "--show-error", "--noproxy", "*", "--unix-socket", socketPath(socket), "--connect-timeout", "1",
          "--max-time", timeout, "--header", "Content-Type: application/json", "--data-binary", body,
          "--write-out", "\n%{http_code}", "http://localhost/\(operation)"]
     }

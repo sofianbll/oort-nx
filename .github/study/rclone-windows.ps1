@@ -1,3 +1,5 @@
+param([switch]$SetupOnly)
+
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $version = 'rclone-v1.76.0-windows-amd64'
@@ -5,6 +7,7 @@ $archive = Join-Path $env:RUNNER_TEMP "$version.zip"
 Invoke-WebRequest "https://github.com/rclone/rclone/releases/download/v1.76.0/$version.zip" -OutFile $archive
 if ((Get-FileHash $archive).Hash -ine '8b4fd2737ade4e70c057ef4a49deb7cffe94b0fb9d7587c189d149823f21a1dc') { throw 'rclone digest mismatch' }
 Expand-Archive $archive $env:RUNNER_TEMP
+if ($SetupOnly) { return }
 $rclone = Join-Path $env:RUNNER_TEMP "$version\rclone.exe"
 $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
 & $rclone version
