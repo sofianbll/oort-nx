@@ -364,8 +364,9 @@ jobs:
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - name: Companion, in Swift
         run: |
-          swift build -c release --product oort-core --static-swift-stdlib
-          bin=$(swift build -c release --product oort-core --static-swift-stdlib --show-bin-path)
+          # The default Swift Build backend on Linux does not copy the .xcstrings bundle.
+          swift build --build-system native -c release --product oort-core --static-swift-stdlib
+          bin=$(swift build --build-system native -c release --product oort-core --static-swift-stdlib --show-bin-path)
           mkdir -p apps/pc/src-tauri/binaries apps/pc/src-tauri/runtime
           cp "$bin/oort-core" apps/pc/src-tauri/binaries/oort-core-x86_64-unknown-linux-gnu
           cp -R "$bin/OortNX_OortLibrary.resources" apps/pc/src-tauri/runtime/
