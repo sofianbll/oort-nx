@@ -638,8 +638,15 @@ jobs:
         with:
           persist-credentials: false
       - name: Test tools
-        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends python3 zip unzip
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git python3 util-linux zip unzip
       - name: Core tests
+        shell: bash
         run: |
-          swift --version
-          python3 scripts/check swift
+          scratch=$(mktemp -d)
+          trap 'rm -rf -- "$scratch"' EXIT
+          mkdir "$scratch/source" "$scratch/home"
+          git archive HEAD | tar -xf - -C "$scratch/source"
+          chown -R 65534:65534 "$scratch"
+          cd "$scratch/source"
+          setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs \
+            env HOME="$scratch/home" bash -ec 'test "$(id -u)" = 65534; swift --version; python3 scripts/check swift'

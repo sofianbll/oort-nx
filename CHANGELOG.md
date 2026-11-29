@@ -10,6 +10,8 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - **Play on Mac** opens the selected app rather than another copy with the same identifier. Rejoining a Switch app opened outside Oort no longer creates a play session, including when it opens at the same time as Play.
 - **Cloud library** keeps reading rclone’s output when macOS is slow to close its streams, instead of reporting a successful command as unavailable.
 - **Cloud library** keeps its single rclone when the Mac is busy: a daemon slow to start is no longer stopped for a 30-second fallback to one rclone per command, and its private folder can no longer be removed while it is being created.
+- **Cloud library** stops an oversized rclone download. It checks the archive before unpacking it and verifies the executable before installing it.
+- **Library refresh** can stop waiting for a source scan without cancelling a separate scan that is still needed. A Steam scan that finishes after the watcher stops no longer restarts it.
 
 ## 0.5.0-beta.4 — unreleased
 

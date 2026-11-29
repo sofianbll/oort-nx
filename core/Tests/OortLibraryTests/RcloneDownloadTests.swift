@@ -168,28 +168,34 @@ final class RcloneDownloadTests: XCTestCase {
         fixture.nothingInstalled()
     }
 
-    func testOversizedFakeResponsesAreCancelledWithoutWaitingForEOF() async {
+    func testOversizedHeaderIsCancelledWithoutAnyBodyOrEOF() async {
+        await assertOversizedResponseIsCancelled(body: Data(), declaredLength: 2 * 1024 * 1024)
+    }
+
+    func testOversizedBodyIsCancelledWithoutAnyLengthHeaderOrEOF() async {
+        let limit = 1024 * 1024
+        await assertOversizedResponseIsCancelled(body: Data(repeating: 42, count: 2 * limit), splitAt: limit)
+    }
+
+    private func assertOversizedResponseIsCancelled(body: Data, declaredLength: Int? = nil, splitAt: Int? = nil) async {
         let fixture = Fixture()
         defer { fixture.clean() }
-        let limit = 1024 * 1024
-        let body = Data(repeating: 42, count: 2 * limit)
-        for declared in [body.count, nil] as [Int?] {
-            let stopped = expectation(description: "Transport stopped before EOF, length \(String(describing: declared))")
-            let refused = expectation(description: "Oversized archive refused")
-            let release = fixture.release(body, size: limit, declaredLength: declared, splitAt: limit, stopped: stopped)
-            let task = Task {
-                do {
-                    _ = try await fixture.installer.install(release, transport: fixture.transport)
-                    XCTFail("Accepted an oversized archive")
-                } catch { XCTAssertEqual(error as? RcloneDownload.Failure, .response) }
-                refused.fulfill()
-            }
-            await fulfillment(of: [stopped, refused], timeout: 3)
-            task.cancel()
-            await task.value
-            fixture.dispose(release)
-            fixture.nothingInstalled()
+        let stopped = expectation(description: "Transport stopped before EOF")
+        let refused = expectation(description: "Oversized archive refused")
+        let release = fixture.release(body, size: 1024 * 1024, declaredLength: declaredLength,
+                                      splitAt: splitAt, stopped: stopped)
+        defer { fixture.dispose(release) }
+        let task = Task {
+            do {
+                _ = try await fixture.installer.install(release, transport: fixture.transport)
+                XCTFail("Accepted an oversized archive")
+            } catch { XCTAssertEqual(error as? RcloneDownload.Failure, .response) }
+            refused.fulfill()
         }
+        await fulfillment(of: [stopped, refused], timeout: 3)
+        task.cancel()
+        await task.value
+        fixture.nothingInstalled()
     }
 
     func testVerifiedArchiveIsPublishedOnlyWithSignedMember() async throws {
