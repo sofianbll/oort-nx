@@ -391,7 +391,7 @@ public final class Companion {
 
     private func setFavorite(_ game: Game, _ on: Bool) throws -> CatalogJSON {
         var me = try activeProfile()
-        if on { me.favorites.insert(game.id) } else { me.favorites.remove(game.id) }
+        me.setFavorite(game.id, on: on)
         try keepProfile(me)
         guard let index = games.firstIndex(where: { $0.id == game.id }) else { return .null }
         games[index].isFavorite = on
