@@ -334,13 +334,18 @@ final class CloudLibraryModel: ObservableObject {
     @Published var driveToolProgress: Double?
     @Published var driveToolFailure: RcloneDownload.Failure?
     var driveToolTask: Task<Void, Never>?
-    let driveTool = RcloneDownload(supportRoot: AppData.supportRoot)
+    let driveTool = RcloneDownload(supportRoot: AppData.supportRoot, verifier: MacCodeSignatureVerifier())
     private(set) var driveToolOfferSeen = false
     /// A connection signed out with its Google client kept in rclone, offered first when connecting again.
     @Published var keptConnection: String? {
         didSet { AppData.preferences.set(keptConnection, forKey: CloudLibraryPreference.keptConnectionKey) }
     }
     var resolvedDriveTool: URL? {
+        #if DEBUG
+        let fixture = Self.oortProbeAssistantTool.withLock { $0 }
+        if fixture.enabled { return fixture.url }
+        if Self.oortProbeNoDriveTool.withLock({ $0 }) { return nil }
+        #endif
         if let chosenExecutable, RcloneStorageBackend.isExecutable(chosenExecutable),
            canChooseDriveTool(chosenExecutable) { return chosenExecutable }
         if let owned = driveTool.installedExecutable { return owned }
@@ -348,7 +353,12 @@ final class CloudLibraryModel: ObservableObject {
               canChooseDriveTool(detected) else { return nil }
         return detected
     }
-    var needsDriveTool: Bool { needsDriveToolChoice || resolvedDriveTool == nil }
+    var needsDriveTool: Bool {
+        #if DEBUG
+        if Self.oortProbeAssistantTool.withLock({ $0.enabled }) { return false }
+        #endif
+        return needsDriveToolChoice || resolvedDriveTool == nil
+    }
     func canChooseDriveTool(_ tool: URL) -> Bool {
         !needsDriveToolChoice || RcloneConfiguration.sharesDefaultConfiguration(tool)
     }
@@ -456,7 +466,12 @@ final class CloudLibraryModel: ObservableObject {
     @Published var libraryMove: LibraryMoveActivity?
     var libraryMoveTask: Task<Void, Never>?
     let moveJournal = LibraryMoveJournal(in: AppData.supportRoot)
+    #if DEBUG
+    /// A probe gives each of its profiles its own witnesses (oortProbeInstallPersonal).
+    private(set) var personalAppReceipts = PersonalAppReceipt.Store()
+    #else
     let personalAppReceipts = PersonalAppReceipt.Store()
+    #endif
     private(set) var pendingMove: LibraryMoveJournal.Pending?
     private(set) var moveJournalUnreadable = false
     var hasPendingMove: Bool { pendingMove != nil || moveJournalUnreadable }
@@ -2969,3 +2984,61 @@ extension AppViewModel {
         }
     }
 }
+
+#if DEBUG
+extension CloudLibraryModel {
+    /// Probes only (apps/mac/Tests/CatalogAppChecks): cloud archives over a backend the probe supplies, which answers
+    /// nothing from the network. Nothing in the app calls it; Release builds do not contain it.
+    func oortProbeInstallArchives(_ archive: CloudGameArchive, sources: CloudGameSources? = nil) {
+        self.archive = archive
+        sourceArchive = sources
+    }
+
+    /// Probes only (run_cloud_pause.py): a Drive scope over the probe's local transport, saved as the app saves one.
+    @MainActor func oortProbeInstallScope(_ backend: RcloneStorageBackend, scope: CloudDriveScope) throws {
+        scopeTask?.cancel()
+        scopeTask = nil
+        AppData.preferences.set(preference.storage, forKey: CloudLibraryPreference.storageKey)
+        AppData.preferences.set(true, forKey: CloudLibraryPreference.enabledKey)
+        AppData.preferences.set(try JSONEncoder().encode(scope), forKey: Self.scopeKey)
+        installScope(scope, backend: backend)
+    }
+
+    /// Probes only (run_cloud_personal_update.py): the same, with this profile's own witnesses of personal apps.
+    @MainActor func oortProbeInstallPersonal(_ backend: RcloneStorageBackend, scope: CloudDriveScope, profile: URL) throws {
+        AppData.preferences.set(preference.storage, forKey: CloudLibraryPreference.storageKey)
+        AppData.preferences.set(preference.enabled, forKey: CloudLibraryPreference.enabledKey)
+        AppData.preferences.set(try JSONEncoder().encode(scope), forKey: Self.scopeKey)
+        installScope(scope, backend: backend)
+        personalAppReceipts = .init(in: profile)
+    }
+}
+#endif
+
+#if DEBUG
+extension AppViewModel {
+    /// Probes only (run_cloud_reference.py): the reference import, as the app runs it after following a folder.
+    @MainActor func oortProbeImportReference(archive: CloudGameArchive) async -> (added: Bool, warnings: [String]) {
+        await importCloudReference(archive: archive)
+    }
+}
+
+extension CloudLibraryModel {
+    /// Probes only (run_cloud_shelf.py): no Drive tool, whatever this Mac has installed.
+    static let oortProbeNoDriveTool = OSAllocatedUnfairLock(initialState: false)
+    // A synthetic assistant session chooses its own executable, or has none while drawing.
+    static let oortProbeAssistantTool = OSAllocatedUnfairLock(initialState: (enabled: false, url: URL?.none))
+
+    @MainActor func oortProbeKnown() {
+        lastKnown = .init(scope: [], personalApps: [UUID()], personalFiles: Set((0..<15).map { _ in UUID() }),
+                          verifiedAt: Date(timeIntervalSince1970: 1_795_000_000))
+    }
+
+    /// Probes only (run_cloud_reference.py): a followed reference folder over the probe's fake Drive.
+    @MainActor func oortProbeInstallReference(_ backend: RcloneStorageBackend, folder: String) {
+        preference = .init(storage: "fixture:Games", enabled: true, sourcesRoot: nil, referenceFolder: folder)
+        archive = CloudGameArchive(backend: backend)
+        referenceArchive = CloudGameArchive(backend: backend.reference(folderID: folder)!)
+    }
+}
+#endif

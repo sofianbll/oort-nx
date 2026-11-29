@@ -9,11 +9,12 @@ public enum DownloadCloudMotion {
         public let activity: Double
         public let phase: Double
 
-        public func y(at x: Double, in size: CGSize) -> Double {
-            let y = size.height * (1 - (level ?? 0.50))
-            let u = x / size.width - 0.5
-            let scale = min(size.width, size.height) / 170
-            let room = ease(min(y, size.height - y) / (16 * scale))
+        public func y(at x: Double, in size: SeleneSize) -> Double {
+            let width = size.width, height = size.height
+            let y = height * (1 - (level ?? 0.50))
+            let u = x / width - 0.5
+            let scale = min(width, height) / 170
+            let room = ease(min(y, height - y) / (16 * scale))
             let a = 2 * Double.pi * (u * 1.10 - phase / 5.6) + 0.3
             let b = 2 * Double.pi * (u * 1.93 + phase / 8.7) - 0.5
             // Subtract each wave's mean across the glass: height still measures the bytes.
@@ -217,7 +218,7 @@ public enum DownloadCloudMotion {
 
     public struct Mote: Equatable {
         public enum Kind: Sendable { case ink, accent, bubble, sun, star }
-        public let center: CGPoint
+        public let center: SelenePoint
         public let radius: Double
         public let opacity: Double
         public let kind: Kind
@@ -237,12 +238,12 @@ public enum DownloadCloudMotion {
                       opacity: 1, bands: [], celebration: scene.isSuccess && time < scene.duration ? time : nil)
     }
 
-    public static func frame(_ scene: Scene, seed: UInt64, at time: Double, size: CGSize, surface: Surface? = nil) -> Frame {
+    public static func frame(_ scene: Scene, seed: UInt64, at time: Double, size: SeleneSize, surface: Surface? = nil) -> Frame {
         let empty = Frame(dots: [], bandY: 0, bandOpacity: 0, centreOpacity: 0)
-        guard time.isFinite, size.width > 0, size.height > 0 else { return empty }
         let w = size.width, h = size.height
+        guard time.isFinite, w > 0, h > 0 else { return empty }
         let scale = min(w, h) / 170
-        let destination = CGPoint(x: w * 0.5, y: h * 0.46)
+        let destination = (x: w * 0.5, y: h * 0.46)
         var random = SplitMix(seed: seed)
 
         switch scene {
@@ -271,7 +272,7 @@ public enum DownloadCloudMotion {
                     let shimmer = row == 0 ? 0.967 + 0.033 * sin(sway) : 0.64 * sin(.pi * bubble)
                     let visible = row == 0 || column.isMultiple(of: 3)
                     let reach = row == 0 ? 0.2 + 0.8 * ease(crest / (7 * scale)) : ease(crest / (17 * scale))
-                    dots.append(Mote(center: CGPoint(x: x, y: py), radius: radius,
+                    dots.append(Mote(center: SelenePoint(x: x, y: py), radius: radius,
                                      opacity: visible ? reach * activity * shimmer : 0,
                                      kind: row == 0 ? (column.isMultiple(of: 3) ? .accent : .ink) : .bubble))
                 }
@@ -292,12 +293,12 @@ public enum DownloadCloudMotion {
             let dots = mark.map { point in
                 let x = w * 0.5 + (point.x * 0.36 + (random.unit() - 0.5) * 0.15) * w
                 let y = max(2 * scale, origin - (3 + random.unit() * 20) * scale)
-                let target = CGPoint(x: destination.x + point.x * r, y: destination.y + point.y * r)
+                let target = (x: destination.x + point.x * r, y: destination.y + point.y * r)
                 let bloom = point.kind == .star ? glint * 0.5 : point.kind == .accent ? flash * 0.18 : 0
                 let radius = point.radius * scale * (0.76 + 0.24 * gather + bloom)
                 let light = point.kind == .star ? 0.87 + 0.13 * glint
                     : min(1, point.light + (point.kind == .accent ? 0.28 * flash : 0))
-                return Mote(center: CGPoint(x: x + (target.x - x) * gather, y: y + (target.y - y) * gather),
+                return Mote(center: SelenePoint(x: x + (target.x - x) * gather, y: y + (target.y - y) * gather),
                             radius: radius, opacity: reveal * dissolve * light * (0.40 + 0.60 * gather),
                             kind: point.kind == .star && still ? .sun : point.kind)
             }

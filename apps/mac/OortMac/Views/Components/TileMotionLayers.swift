@@ -88,7 +88,7 @@ class TileMotionLayerView: NSView {
 
     /// A gradient end in `CAGradientLayer`'s unit space from SwiftUI's (y down): here y runs up even in a
     /// flipped view (measured on screen: unflipped, the ring turned anticlockwise).
-    static func gradientPoint(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x, y: 1 - point.y) }
+    static func gradientPoint(_ point: SelenePoint) -> CGPoint { CGPoint(x: point.x, y: 1 - point.y) }
 
     /// `color` with its opacity multiplied by `opacity`, as SwiftUI's `opacity(_:)` does.
     static func cgColor(_ color: Color, opacity: Double) -> CGColor {

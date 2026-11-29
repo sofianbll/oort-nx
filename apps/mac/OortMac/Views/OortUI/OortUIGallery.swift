@@ -58,7 +58,7 @@ struct OortUIGallery: View {
                 for sheet in Sheet.allCases {
                     let host = NSHostingView(rootView: Self().specimen(sheet: sheet, locale: locale)
                         .frame(width: size.width, height: size.height)
-                        .environment(\.seleneCanvas, SeleneCanvas(size: size)))
+                        .environment(\.seleneCanvas, SeleneCanvas(size: .init(size))))
                     try IntegrationFixtureView.captureWindow(host, size: size, to: output
                         .appendingPathComponent("\(palette)-\(locale.language.rawValue)-\(sheet.rawValue).png"))
                 }

@@ -6,7 +6,7 @@ import NxnativeAdapter
 
 /// No startup importer, app model, network client or real Play command is mounted in the fixture.
 struct IntegrationFixtureView: View {
-    @StateObject private var router = AppRouter()
+    @State private var router = AppRouter()
     @StateObject private var question = ScreenQuestion()
     @State private var sample = 0
     @State private var french = ProcessInfo.processInfo.arguments.contains("--fixture-fr")
@@ -146,7 +146,7 @@ struct IntegrationFixtureView: View {
             let locale = AppLocale(language: language, region: region)
             L10n.setContext(locale)
             for (name, size) in [("wide", CGSize(width: 1440, height: 900)), ("narrow", CGSize(width: 780, height: 740))] {
-                let canvas = SeleneCanvas(size: size)
+                let canvas = SeleneCanvas(size: .init(size))
                 let prefix = "\(language.rawValue)-\(name)"
                 func render<V: View>(_ view: V, as suffix: String, height: CGFloat = size.height) throws {
                     let palette = ThemeStore.shared.palette
@@ -368,7 +368,7 @@ struct IntegrationFixtureView: View {
 
 private struct IntegrationFixtureHome: View {
     @Environment(\.seleneCanvas) private var canvas
-    @ObservedObject var router: AppRouter
+    var router: AppRouter
     let data: IntegrationFacts
 
     init(data: IntegrationFacts, router: AppRouter) { self.data = data; self.router = router }

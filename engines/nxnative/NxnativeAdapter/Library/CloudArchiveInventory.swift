@@ -1,6 +1,9 @@
 import CryptoKit
 import Darwin
 import Foundation
+#if DEBUG
+import os
+#endif
 import OortLibrary
 
 /// `aa list` is checked before extracting. A separate filesystem fingerprint checks what was actually restored.
@@ -219,7 +222,14 @@ enum CloudArchiveInventory {
         return st
     }
 
+    #if DEBUG
+    static let oortProbeHash = OSAllocatedUnfairLock<(@Sendable (URL) throws -> Void)?>(initialState: nil)
+    #endif
+
     static func hashes(at url: URL, includeMD5: Bool = true, includeSHA256: Bool = true) throws -> [String: String] {
+        #if DEBUG
+        try oortProbeHash.withLock { try $0?(url) }
+        #endif
         let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
         guard fd >= 0 else { throw CloudArchiveError.unsafePath }
         let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)

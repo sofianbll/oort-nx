@@ -1,5 +1,5 @@
 import Foundation
-import zlib
+import OortCore
 
 public enum SoundPackEvent: String, CaseIterable, Sendable {
     case move, select, confirm, back, deny, open, close, play, resume, success, notification, boot, ambience
@@ -62,9 +62,9 @@ public struct SoundPack: Sendable {
     }
 
     public static func read(_ url: URL) throws -> SoundPack {
-        let fd = Darwin.open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        let fd = OortSystem.open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
         guard fd >= 0 else { throw SoundPackError.unavailable }
-        defer { Darwin.close(fd) }
+        defer { OortSystem.close(fd) }
         var info = stat()
         guard fstat(fd, &info) == 0 else { throw SoundPackError.unavailable }
         let files: [String: Data]
@@ -128,7 +128,7 @@ public struct SoundPack: Sendable {
         let copy = dup(fd)
         guard copy >= 0 else { throw SoundPackError.unavailable }
         guard let directory = fdopendir(copy) else {
-            Darwin.close(copy)
+            OortSystem.close(copy)
             throw SoundPackError.unavailable
         }
         defer { closedir(directory) }
@@ -139,7 +139,7 @@ public struct SoundPack: Sendable {
                 if errno != 0 { throw SoundPackError.unavailable }
                 break
             }
-            let length = Int(entry.pointee.d_namlen)
+            let length = OortSystem.nameLength(entry)
             let name = withUnsafeBytes(of: &entry.pointee.d_name) {
                 String(decoding: $0.prefix(length), as: UTF8.self)
             }
@@ -152,7 +152,7 @@ public struct SoundPack: Sendable {
             }
             let item = openat(fd, name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
             guard item >= 0 else { throw SoundPackError.layout }
-            defer { Darwin.close(item) }
+            defer { OortSystem.close(item) }
             let data = try readFile(item, maximum: min(remaining, maxBytes(name)), singleLink: true)
             remaining -= data.count
             files[name] = data
@@ -164,12 +164,12 @@ public struct SoundPack: Sendable {
         var info = stat()
         guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
               !singleLink || info.st_nlink == 1 else { throw SoundPackError.layout }
-        guard (0...Int64(maximum)).contains(info.st_size) else { throw SoundPackError.size }
+        guard (0...Int64(maximum)).contains(Int64(info.st_size)) else { throw SoundPackError.size }
         var bytes = Data(count: Int(info.st_size) + 1)
         let count = try bytes.withUnsafeMutableBytes { buffer in
             var used = 0
             while used < buffer.count {
-                let step = Darwin.read(fd, buffer.baseAddress!.advanced(by: used), buffer.count - used)
+                let step = OortSystem.read(fd, buffer.baseAddress!.advanced(by: used), buffer.count - used)
                 if step < 0, errno == EINTR { continue }
                 guard step >= 0 else { throw SoundPackError.unavailable }
                 if step == 0 { break }
@@ -291,7 +291,7 @@ public struct SoundPackLibrary: Sendable {
         defer { try? fm.removeItem(at: stage) }
         for (name, data) in pack.files { try data.write(to: stage.appendingPathComponent(name), options: .withoutOverwriting) }
         // One exclusive move publishes a complete copy; another import cannot overwrite it.
-        let result = renameatx_np(AT_FDCWD, stage.path, AT_FDCWD, destination.path, UInt32(RENAME_EXCL))
+        let result = OortSystem.rename(stage.path, destination.path, .noReplace)
         if result != 0 {
             if errno == EEXIST { throw SoundPackError.duplicate }
             throw SoundPackError.unavailable
@@ -345,9 +345,10 @@ private enum SoundPackZIP {
                   zip[(local + 30)..<(local + 30 + nameLength)] == nameBytes else { throw SoundPackError.layout }
             guard size <= min(remaining, SoundPack.maxBytes(name)) else { throw SoundPackError.size }
             let encoded = zip.subdata(in: payload..<range.upperBound)
-            let decoded = method == 0 ? encoded : try inflate(encoded, size: size)
-            let actual = decoded.withUnsafeBytes { crc32(0, $0.bindMemory(to: UInt8.self).baseAddress, uInt(decoded.count)) }
-            guard decoded.count == size, actual == crc else { throw SoundPackError.archive }
+            let decoded: Data
+            do { decoded = method == 0 ? encoded : try Inflate.raw(encoded, size: size) }
+            catch { throw SoundPackError.archive }
+            guard decoded.count == size, Int(CRC32.checksum(decoded)) == crc else { throw SoundPackError.archive }
             files[name] = decoded
             remaining -= size
             ranges.append(range)
@@ -355,26 +356,5 @@ private enum SoundPackZIP {
         }
         guard central == end, ranges.reduce(0, { $0 + $1.count }) == start else { throw SoundPackError.archive }
         return files
-    }
-
-    private static func inflate(_ bytes: Data, size: Int) throws -> Data {
-        var stream = z_stream()
-        guard inflateInit2_(&stream, -MAX_WBITS, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else {
-            throw SoundPackError.archive
-        }
-        defer { inflateEnd(&stream) }
-        var decoded = Data(count: size + 1)
-        let status = bytes.withUnsafeBytes { input in
-            decoded.withUnsafeMutableBytes { output in
-                stream.next_in = UnsafeMutablePointer(mutating: input.bindMemory(to: UInt8.self).baseAddress)
-                stream.avail_in = uInt(bytes.count)
-                stream.next_out = output.bindMemory(to: UInt8.self).baseAddress
-                stream.avail_out = uInt(size + 1)
-                return zlib.inflate(&stream, Z_FINISH)
-            }
-        }
-        guard status == Z_STREAM_END, stream.avail_in == 0, stream.total_out == size else { throw SoundPackError.archive }
-        decoded.removeLast()
-        return decoded
     }
 }

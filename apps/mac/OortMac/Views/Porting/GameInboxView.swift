@@ -6,10 +6,13 @@ struct GameInboxView: View {
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.nxAppLocale) private var locale
     @ObservedObject var model: GameInboxModel
-    @ObservedObject var router: AppRouter
+    var router: AppRouter
     var showsHints = true
     @State var focused: Action = .folder
     @State private var dropTarget = false
+    #if DEBUG
+    var oortProbeStill = false
+    #endif
 
     enum Action: Hashable {
         case correction, folder, refresh, sortAll, file(URL)
@@ -72,7 +75,7 @@ struct GameInboxView: View {
                     pill(L10n.text("Sort all ready files"), action: .sortAll)
                 }
             }
-            VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.tight)) {
+            droppingOn(VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.tight)) {
                 Text(L10n.text("Drop files here"))
                     .seleneFont(.heading, .semibold)
                     .foregroundStyle(SeleneTheme.ink)
@@ -87,8 +90,7 @@ struct GameInboxView: View {
             .oortPanel(radius: canvas.u(SeleneTokens.Radius.card))
             .overlay(RoundedRectangle(cornerRadius: canvas.u(SeleneTokens.Radius.card))
                 .strokeBorder(dropTarget ? SeleneTheme.focus : SeleneTheme.ink25,
-                              style: StrokeStyle(lineWidth: canvas.u(SeleneTokens.Space.focusStroke), dash: [canvas.u(8), canvas.u(6)])))
-            .dropDestination(for: URL.self) { urls, _ in model.accept(urls) } isTargeted: { dropTarget = $0 }
+                              style: StrokeStyle(lineWidth: canvas.u(SeleneTokens.Space.focusStroke), dash: [canvas.u(8), canvas.u(6)]))))
             if model.busy {
                 Text(L10n.text("Checking files…")).seleneFont(.text).foregroundStyle(SeleneTheme.ink82)
             }
@@ -107,6 +109,16 @@ struct GameInboxView: View {
         .padding(.horizontal, canvas.u(SeleneTokens.Space.group))
         .padding(.vertical, canvas.u(SeleneTokens.Space.inboxPageInset))
         .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private func droppingOn(_ content: some View) -> some View {
+        #if DEBUG
+        if oortProbeStill { content } else {
+            content.dropDestination(for: URL.self) { urls, _ in model.accept(urls) } isTargeted: { dropTarget = $0 }
+        }
+        #else
+        content.dropDestination(for: URL.self) { urls, _ in model.accept(urls) } isTargeted: { dropTarget = $0 }
+        #endif
     }
 
     private func row(_ entry: GameInbox.Entry) -> some View {

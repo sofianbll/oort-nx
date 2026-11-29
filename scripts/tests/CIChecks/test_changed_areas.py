@@ -38,6 +38,10 @@ class ChangedAreasTests(unittest.TestCase):
             result = areas.decide([".github/workflows/ci.yml"], root)
         self.assertEqual(set(result.values()), {True})
 
+    def test_swift_dependency_lock_runs_swift_checks(self):
+        with checkout() as root:
+            self.assertTrue(areas.decide(["Package.resolved"], root)["swift"])
+
     def test_shared_design_sources_reach_the_ports_that_read_them(self):
         cases = {
             "design/oort.tokens.json": {"desktop", "android"},

@@ -122,7 +122,8 @@ final class LibraryRefreshModel: ObservableObject {
     private func readSteam() async -> LibraryRefresh.State {
         guard let sources else { return .read }
         sources.refresh()
-        for await status in sources.$status.values where status != .scanning { break }
+        await sources.settled()
+        guard !Task.isCancelled else { return .cancelled }
         // What the state says is Settings › Sources' own words (SteamSourceEntries); a failure's own message comes first.
         let state = L10n.text(SteamSourceEntries.state(sources.status, found: sources.observedGameCount).detail.key)
         switch sources.status {

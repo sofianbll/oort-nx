@@ -70,6 +70,10 @@ final class SetupCheckModel: ObservableObject {
         return SetupCheck.items(from: facts)
     }
 
+    #if DEBUG
+    func oortProbeApply(_ facts: SetupFacts) { apply(facts) }
+    #endif
+
     private func apply(_ probed: SetupFacts) {
         facts = probed
         let base = baseItems(from: probed)

@@ -54,9 +54,10 @@ def prepare(package):
     replace(model, r'SteamGridDBKey\(\)\.load\(\) != nil', "false")
     replace(model, r'        applyCatalog\(catalog\).*?\n    }\n\n    // MARK: - Dynamic',
             "    }\n\n    // MARK: - Dynamic")
-    # Direct row actions (without a mounted SwiftUI tree) read EnvironmentKey.defaultValue.
+    # Direct row actions read EnvironmentKey.defaultValue. Patch the Debug fallback, not the Release value.
     replace(app / "Views/Theme/AppLocaleEnvironment.swift",
-            r'defaultValue = AppLocale\(language: \.english, region: "US"\)', 'defaultValue = L10n.context')
+            r'(AppLocaleDefault\.oortProbeLocale\.withLock \{ \$0 \} \?\? )AppLocale\(language: \.english, region: "US"\)',
+            lambda match: match[1] + 'L10n.context')
 
     settings = app / "Views/Settings"
     cloud = settings / "SettingsCloudLibrarySection.swift"
@@ -69,7 +70,7 @@ def prepare(package):
     replace(cloud, r'private var tool: URL\?', 'private var tool: URL? = URL(fileURLWithPath: "/fixture/rclone")')
     replace(cloud, r'private var remotes: \[RcloneRemote\]\?', 'private var remotes: [RcloneRemote]? = SettingsConfirmationProbe.remotes')
     replace(cloud, r'private var inspecting = true', 'private var inspecting = false')
-    replace(cloud, r'try await RcloneConfiguration\(executable: tool\)\.disconnect\(name, keepingClient: keepingClient\)',
+    replace(cloud, r'try await RcloneConfiguration\(executable: tool, secrets: MacKeychainSecretStore\(\)\)\.disconnect\(name, keepingClient: keepingClient\)',
             'try SettingsConfirmationProbe.disconnect(tool, name, keepingClient: keepingClient)')
     replace(cloud, r'private var account: RcloneAccount\?', 'private var account: RcloneAccount? = SettingsConfirmationProbe.account')
     replace(app / "ViewModels/AppViewModel+CloudLibrary.swift",
@@ -129,7 +130,7 @@ extension {name} {{
 }}
 """)
     assistant = settings / "CloudSetupAssistant.swift"
-    replace(assistant, r'        \.onAppear \{ inspect\(\); installAssistantKeys\(\) \}\n', '')
+    replace(assistant, r'        \.onAppear \{\s*.*?installAssistantKeys\(\)(?: \}|\n        })\n', '')
     append(porting / "Library/CloudDriveFolders.swift", """
 extension CloudDriveFolders.Listing {
     public static var screenFixture: Self { .init(ticket: UUID(), names: ["Nintendo", "Switch"]) }

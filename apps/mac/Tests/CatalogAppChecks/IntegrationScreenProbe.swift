@@ -24,7 +24,7 @@ import NxnativeAdapter
             .environment(\.screenTrace, trace)
             .environment(\.oortRenderedAsImage, !trace)
             .onPreferenceChange(ScreenTraceKey.self) { pieces in MainActor.assumeIsolated { box?.pieces = pieces } }
-            .environment(\.seleneCanvas, SeleneCanvas(size: size))
+            .environment(\.seleneCanvas, SeleneCanvas(size: .init(size)))
             .environment(\.nxAppLocale, locale)
             .environment(\.locale, locale.formatLocale)
             .environment(\.seleneButtonNames, .xbox)
