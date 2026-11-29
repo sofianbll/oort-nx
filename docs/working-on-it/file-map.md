@@ -116,7 +116,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/companion/ProgramFile.swift` | Read a program's name and icon without running it. |
 | `apps/pc/companion/SettingRows.swift` | PC setting rows and value decoding. |
 | `apps/pc/companion/SteamShelf.swift` | Read Steam libraries and installed-game facts. |
-| `apps/pc/companion/Store.swift` | The PC library's on-disk JSON, using the shared file lock and atomic write. |
+| `apps/pc/companion/Store.swift` | The PC library's on-disk JSON, with locked atomic writes that refuse a stale copy. |
 | `apps/pc/src-tauri/src/companion.rs` | Sidecar lifecycle and JSON transport. |
 | `apps/pc/src-tauri/src/lib.rs` | Window, commands and native permissions. |
 | `apps/pc/src-tauri/src/main.rs` | Start the host. |

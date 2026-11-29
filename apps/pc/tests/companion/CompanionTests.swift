@@ -203,6 +203,17 @@ final class CompanionTests: XCTestCase {
 
     override func setUp() { root = scratch("companion") }
 
+    func testSecondWriterCannotReplaceSettingsItReadBeforeAnotherSave() throws {
+        let first = try Store(folder: root), stale = try Store(folder: root)
+        XCTAssertEqual(try stale.read("settings", 0), 0)
+        try first.write("settings", 42)
+        XCTAssertThrowsError(try stale.write("settings", 23))
+        XCTAssertEqual(try stale.read("settings", 0), 42)
+        try stale.write("settings", 23)
+        XCTAssertThrowsError(try first.write("settings", 10))
+        XCTAssertEqual(try first.read("settings", 0), 23)
+    }
+
     func testStoreKeepsInvalidJSONAndRefusesToReplaceADirectory() throws {
         let store = try Store(folder: root)
         let invalid = Data("not JSON".utf8)
@@ -332,6 +343,27 @@ final class CompanionTests: XCTestCase {
         _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
         XCTAssertEqual(code(c, "launch.plan", try only(c)), "config-place")
     }
+
+    #if !os(Windows)
+    func testLinkedConfigInsideTheGameIsReadButSavingOnlyReplacesTheAlias() throws {
+        let folder = try install("Linked", #"""
+        {"format":1,"start":{"program":["run"]},
+         "config":[{"format":"toml","file":[{"path":"{install}/game.toml"}],"always":{"mode":"2"}}]}
+        """#)
+        let source = URL(fileURLWithPath: folder + "/original.toml")
+        let alias = URL(fileURLWithPath: folder + "/game.toml")
+        let original = Data("mode = 1\nkeep = true\n".utf8)
+        try original.write(to: source)
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: source)
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        _ = try ask(c, "launch.plan", only(c))
+        XCTAssertEqual(try Data(contentsOf: source), original)
+        let changed = try String(contentsOf: alias, encoding: .utf8)
+        XCTAssertTrue(changed.contains("mode = 2"))
+        XCTAssertTrue(changed.contains("keep = true"))
+    }
+    #endif
 
     func testTheSetupStepRunsOnceForAReleaseAndAgainForTheNext() throws {
         let folder = try install("Prep", #"""

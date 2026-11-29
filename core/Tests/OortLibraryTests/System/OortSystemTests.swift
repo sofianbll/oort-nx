@@ -232,7 +232,8 @@ final class OortSystemTests: XCTestCase {
     #endif
 
     func testRCConfigMutationUsesPrivateStdinOrLeavesTheConfigUntouched() async throws {
-        guard let executable = ProcessInfo.processInfo.environment["OORT_TEST_RCLONE"].map({ URL(fileURLWithPath: $0) })
+        let fixtures = ProcessInfo.processInfo.environment
+        guard let executable = (fixtures["OORT_TEST_RCLONE"] ?? fixtures["OORT_PROBE_RCLONE"]).map({ URL(fileURLWithPath: $0) })
             ?? RcloneStorageBackend.findExecutable() else { throw XCTSkip("rclone is not installed") }
         let config = root.appendingPathComponent("rclone.conf")
         let environment = ["RCLONE_CONFIG_PASS": "test-only"]

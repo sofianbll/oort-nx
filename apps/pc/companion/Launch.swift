@@ -153,7 +153,7 @@ struct Launcher {
 
     func file(_ config: Manifest.Config) throws -> (path: String, file: GameFile)? {
         guard let kind = GameFile.Kind(rawValue: config.format), let path = try places.place(config.places) else { return nil }
-        let url = try places.configURL(path)
+        let url = try places.configURL(path, forReading: true)
         do {
             guard try OortSystem.observeFile(at: url) != nil else { return (path, GameFile(kind: kind, text: "")) }
             let data = try InstallationFileSnapshot.read(at: url, maximumBytes: Self.maximumConfigBytes).data
@@ -167,7 +167,12 @@ struct Launcher {
         guard bytes.count <= Self.maximumConfigBytes else { throw Manifest.Failure(code: "config-unreadable") }
         let url = try places.configURL(path)
         try OortSystem.ensureDirectory(url.deletingLastPathComponent())
+        #if os(Windows)
         try CatalogPublication.writeFile(bytes, at: url)
+        #else
+        // Write the alias entry, not its target, like the alpha's atomic write.
+        try CatalogPublication.writeFile(bytes, at: url, replacingLink: true)
+        #endif
     }
 
     private func writeConfigs(_ manifest: Manifest) throws {

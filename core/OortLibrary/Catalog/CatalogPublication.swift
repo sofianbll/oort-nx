@@ -22,11 +22,13 @@ package struct CatalogPublication: Sendable {
         try OortSystem.publishFile(staged, at: destination, replacing: replacing)
     }
 
-    /// Write only a regular file, or a new entry. Keep its old bytes if staging or verification fails.
-    package static func writeFile(_ bytes: Data, at destination: URL) throws {
+    /// Write a regular file or a new entry. An opted-in caller can replace a link entry without writing its target.
+    package static func writeFile(_ bytes: Data, at destination: URL, replacingLink: Bool = false) throws {
         try OortSystem.withCheckedParents(of: destination) {
             let saved = try OortSystem.observeFile(at: destination)
-            guard saved == nil || saved?.kind == .regular else { throw POSIXError(.EINVAL) }
+            guard saved == nil || saved?.kind == .regular || (replacingLink && saved?.kind == .link) else {
+                throw POSIXError(.EINVAL)
+            }
             let stage = try stage(bytes, in: destination.deletingLastPathComponent())
             defer { try? FileManager.default.removeItem(at: stage) }
             guard try OortSystem.observeFile(at: destination) == saved else { throw InstallationFileReadError.sourceChanged }

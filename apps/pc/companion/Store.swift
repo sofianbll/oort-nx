@@ -2,9 +2,11 @@ import Foundation
 import OortLibrary
 
 /// The app's own folder: one JSON file per subject, written whole or not at all.
-struct Store {
+final class Store {
     let folder: String
     private static let maximumBytes = 64 * 1024 * 1024
+    // An observed absence is distinct from an entry this companion has never read or saved.
+    private var observed: [String: OortSystem.FileObservation?] = [:]
 
     init(folder: String) throws {
         self.folder = folder
@@ -18,12 +20,21 @@ struct Store {
     func read<Value: Decodable>(_ name: String, _ empty: Value) throws -> Value {
         try OortSystem.withFileLock(at: lock) {
             let source = url(name)
-            guard try OortSystem.observeFile(at: source) != nil else { return empty }
+            let before = try OortSystem.observeFile(at: source)
+            guard let before else {
+                observed.updateValue(nil, forKey: name)
+                return empty
+            }
             let file = try InstallationFileSnapshot.read(at: source, maximumBytes: Self.maximumBytes)
-            if let value = try? Self.decoder.decode(Value.self, from: file.data) { return value }
+            guard try OortSystem.observeFile(at: source) == before else { throw POSIXError(.EAGAIN) }
+            if let value = try? Self.decoder.decode(Value.self, from: file.data) {
+                observed.updateValue(before, forKey: name)
+                return value
+            }
             let aside = url("\(name)-unreadable-\(Int(Date.now.timeIntervalSince1970))")
             try file.verifyUnchanged()
             try OortSystem.renameEntry(source, aside, mode: .noReplace)
+            observed.updateValue(nil, forKey: name)
             return empty
         }
     }
@@ -32,7 +43,12 @@ struct Store {
         let bytes = try Self.encoder.encode(value)
         guard bytes.count <= Self.maximumBytes else { throw POSIXError(.EFBIG) }
         try OortSystem.withFileLock(at: lock) {
-            try CatalogPublication.writeFile(bytes, at: url(name))
+            let destination = url(name)
+            if let expected = observed[name], try OortSystem.observeFile(at: destination) != expected {
+                throw POSIXError(.EAGAIN)
+            }
+            try CatalogPublication.writeFile(bytes, at: destination)
+            observed.updateValue(try OortSystem.observeFile(at: destination), forKey: name)
         }
     }
 

@@ -94,7 +94,7 @@ struct Places: Sendable {
         return nil
     }
 
-    func configURL(_ path: String) throws -> URL {
+    func configURL(_ path: String, forReading: Bool = false) throws -> URL {
         guard mayWrite(path) else { throw Manifest.Failure(code: "config-place") }
         #if !os(Windows)
         guard !path.contains("\\") else { throw Manifest.Failure(code: "config-place") }
@@ -108,6 +108,7 @@ struct Places: Sendable {
         // Use the spelling from the manifest so the native boundary sees any junctions.
         return URL(fileURLWithPath: path)
         #else
+        if forReading { return URL(fileURLWithPath: actual) }
         guard let parent = Paths.parent(path), let name = Paths.parts(path).last else {
             throw Manifest.Failure(code: "config-place")
         }
@@ -144,15 +145,13 @@ enum Paths {
     static func isInside(_ path: String, _ folder: String) -> Bool {
         let (a, b) = (parts(path), parts(folder))
         guard a.count > b.count else { return false }
-        #if os(Windows)
-        // NTFS can distinguish case and Unicode spelling in directory names, but not drive letters.
         return zip(a, b).enumerated().allSatisfy { index, pair in
+            #if os(Windows)
+            // NTFS can distinguish case and Unicode spelling in directory names, but not drive letters.
             if index == 0, isDrive(pair.0), isDrive(pair.1) { return pair.0.lowercased() == pair.1.lowercased() }
+            #endif
             return pair.0.utf16.elementsEqual(pair.1.utf16)
         }
-        #else
-        return Array(a.prefix(b.count)) == b
-        #endif
     }
 
     static func real(_ path: String) -> String {
