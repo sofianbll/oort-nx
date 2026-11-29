@@ -166,6 +166,13 @@ final class OortSystemTests: XCTestCase {
     }
 
     func testTheSystemTrashIsRefusedWhereTheSystemHasNone() throws {
+        #if os(Windows)
+        let absent = root.appendingPathComponent("nothing-to-recycle")
+        XCTAssertThrowsError(try OortSystem.Trash.system.put(absent)) {
+            XCTAssertEqual(($0 as? POSIXError)?.code, .EINVAL)
+        }
+        XCTAssertThrowsError(try OortSystem.Trash.system.folder(root))
+        #else
         // Never calls the user's real Trash: on a system that has one, this test has nothing to check.
         try XCTSkipIf(OortSystem.hasTrash, "this system has a Trash")
         let file = try write("x", "kept")
@@ -173,6 +180,7 @@ final class OortSystemTests: XCTestCase {
             XCTAssertEqual($0 as? OortSystem.Unsupported, .init(operation: "trash"))
         }
         XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        #endif
     }
 
     func testPoolRunsAndRethrows() {

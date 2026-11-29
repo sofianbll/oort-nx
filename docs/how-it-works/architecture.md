@@ -75,6 +75,8 @@ Il delegato HTTP di rclone confronta `Content-Length`, se presente, con la dimen
 
 Test, sonde e modalità fixture usano un Cestino privato anche dentro un bundle `.app`. `OORT_TRASH` è accettato solo se il percorso risolto indica una directory esistente sotto la directory temporanea del sistema. Il controllo delle suite si ferma se non può osservare il Cestino reale; il Cestino di sistema non è un ingresso pubblico alternativo.
 
+The Windows Shell can recycle an individual entry, but does not supply the writable directory needed by a reversible catalog rename. The system adapter refuses that second operation; the PC companion and fixture processes keep using their isolated folder.
+
 ```mermaid
 flowchart TD
     Entry["NXLibraryApp → MainView"] --> Shell["AppShellView"]

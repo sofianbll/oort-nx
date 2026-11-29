@@ -203,6 +203,8 @@ public enum OortSystem {
         static let system = Trash(put: { url in
             #if canImport(Darwin)
             try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+            #elseif os(Windows)
+            try recycleWindowsFile(url)
             #else
             throw Unsupported(operation: "trash")
             #endif
@@ -210,6 +212,7 @@ public enum OortSystem {
             #if canImport(Darwin)
             try FileManager.default.url(for: .trashDirectory, in: .userDomainMask, appropriateFor: url, create: false)
             #else
+            // The Windows Shell does not publish a writable directory for an atomic journal rename.
             throw Unsupported(operation: "trash")
             #endif
         })
@@ -234,7 +237,7 @@ public enum OortSystem {
 
     /// Whether this system has a Trash of its own.
     public static var hasTrash: Bool {
-        #if canImport(Darwin)
+        #if canImport(Darwin) || os(Windows)
         true
         #else
         false
@@ -265,8 +268,13 @@ public enum OortSystem {
     /// A runner must give us an existing directory beneath the system's temporary directory.
     /// Check the resolved path so a link outside that tree is not accepted.
     static func fixtureTrashRoot(_ path: String, in temporary: URL) -> URL? {
+        #if os(Windows)
+        guard let url = absoluteFilePath(path), (try? observeFile(at: url)?.kind) == .directory else { return nil }
+        #else
         guard (path as NSString).isAbsolutePath else { return nil }
-        let root = URL(fileURLWithPath: path, isDirectory: true).resolvingSymlinksInPath().standardizedFileURL
+        let url = URL(fileURLWithPath: path, isDirectory: true)
+        #endif
+        let root = url.resolvingSymlinksInPath().standardizedFileURL
         let parent = temporary.resolvingSymlinksInPath().standardizedFileURL.path
         guard root.path.hasPrefix(parent + "/"),
               !root.pathComponents.contains(where: { [".trash", ".trashes"].contains($0.lowercased()) }),

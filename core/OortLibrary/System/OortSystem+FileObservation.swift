@@ -139,12 +139,14 @@ extension OortSystem {
     static func absoluteFilePath(_ path: String) -> URL? {
         #if os(Windows)
         let name = path.replacingOccurrences(of: "\\", with: "/")
-        let drive = Array(name.utf8.prefix(3))
-        guard name.hasPrefix("//") || (drive.count == 3 && drive[1] == 58 && drive[2] == 47) else { return nil }
+        let native = name.first == "/" && name.dropFirst(2).first == ":" ? String(name.dropFirst()) : name
+        let drive = Array(native.utf8.prefix(3))
+        guard native.hasPrefix("//") || (drive.count == 3 && drive[1] == 58 && drive[2] == 47) else { return nil }
+        return URL(fileURLWithPath: native)
         #else
         guard path.hasPrefix("/") else { return nil }
-        #endif
         return URL(fileURLWithPath: path)
+        #endif
     }
 
     /// The removal journal uses these field names and numeric file types even off Unix.
