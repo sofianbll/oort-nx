@@ -35,19 +35,16 @@ public final class CatalogSourcesModel {
         listeners.add(current: .current, handler)
     }
 
-    /// Returns once the model is not scanning (at once when it is not).
+    /// Waits for the model to finish scanning or for the caller to stop waiting.
     public func settled() async {
-        guard status == .scanning else { return }
-        var observation: StoreObservation?
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            var waiting = true
-            observation = observe { [weak self] _ in
-                guard waiting, self?.status != .scanning else { return }
-                waiting = false
-                continuation.resume()
-            }
+        guard status == .scanning, !Task.isCancelled else { return }
+        let (finished, finish) = AsyncStream<Void>.makeStream()
+        let observation = observe { [weak self] _ in
+            if self?.status != .scanning { finish.finish() }
         }
-        observation?.cancel()
+        defer { observation.cancel() }
+        var wait = finished.makeAsyncIterator()
+        _ = await wait.next()
     }
 
     private let repository: CatalogRepository

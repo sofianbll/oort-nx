@@ -39,6 +39,7 @@ APPLE_NAMES = re.compile(
 SYSTEM_CONDITION = re.compile(r"\b(os|arch|targetEnvironment|canImport|_runtime)\s*\(")
 NETWORKING_CONDITION = re.compile(r"^\s*canImport\s*\(\s*FoundationNetworking\s*\)\s*$")
 CG_AGGREGATE = re.compile(r"\b(?:CGPoint|CGSize|CGRect)\b")
+CG_EXPORT = re.compile(r"\b(?:CG|NS)(?:Point|Size|Rect)\b")
 # A string literal without interpolation cannot call an API: a test may name one in a message or a source it reads.
 LITERAL = re.compile(r'"""(?:(?!""").)*?"""|"(?:[^"\\\n]|\\.)*"', re.DOTALL)
 
@@ -151,8 +152,38 @@ def check(root):
             for relative, found in sorted(scan(root).items()) for phrase in found]
 
 
+def compiled_geometry(products, modules):
+    """Reject geometry in exported types, including aliases and types inferred from Foundation calls."""
+    sdk = subprocess.check_output(["xcrun", "--sdk", "macosx", "--show-sdk-path"], text=True).strip()
+    target = json.loads(subprocess.check_output(["swift", "-print-target-info"]))["target"]["triple"]
+    problems = set()
+    with tempfile.TemporaryDirectory(prefix="oort-core-api-") as scratch:
+        for module in modules:
+            subprocess.run(["xcrun", "swift-symbolgraph-extract", "-module-name", module, "-I", str(products),
+                            "-sdk", sdk, "-target", target, "-minimum-access-level", "package",
+                            "-skip-synthesized-members", "-output-dir", scratch], check=True)
+        for graph in Path(scratch).glob("*.symbols.json"):
+            document = json.loads(graph.read_text(encoding="utf-8"))
+            module = document["module"]["name"]
+            for symbol in document["symbols"]:
+                fragments = symbol.get("declarationFragments", [])
+                types = {name for fragment in fragments if fragment["kind"] == "typeIdentifier"
+                         for name in CG_EXPORT.findall(fragment["spelling"] + " " + fragment.get("preciseIdentifier", ""))}
+                if types:
+                    name = ".".join(symbol["pathComponents"])
+                    problems.add(f"{module}.{name}: exported Core Graphics aggregate {', '.join(sorted(types))} (R3)")
+        if not all((Path(scratch) / f"{module}.symbols.json").is_file() for module in modules):
+            raise SystemExit("Missing compiled core symbol graph (R3).")
+    return sorted(problems)
+
+
 def main():
-    violations = check_manifest(ROOT) + check(ROOT)
+    if sys.argv[1:] == ["--compiled"]:
+        products = subprocess.check_output(["swift", "build", "--show-bin-path", "-c", "release"],
+                                           cwd=ROOT, text=True).strip()
+        violations = compiled_geometry(products, [name for name, _, _ in core_modules()])
+    else:
+        violations = check_manifest(ROOT) + check(ROOT)
     for line in violations:
         print(line)
     if violations:

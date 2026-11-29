@@ -168,7 +168,7 @@ public enum OortSystem {
         }
 
         /// The user's Trash.
-        public static let system = Trash(put: { url in
+        static let system = Trash(put: { url in
             #if canImport(Darwin)
             try FileManager.default.trashItem(at: url, resultingItemURL: nil)
             #else

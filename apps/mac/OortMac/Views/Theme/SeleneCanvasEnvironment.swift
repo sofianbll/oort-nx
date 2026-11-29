@@ -6,10 +6,6 @@ extension SeleneSize {
     var cgSize: CGSize { CGSize(width: width, height: height) }
 }
 
-extension SelenePoint {
-    init(_ point: CGPoint) { self.init(x: point.x, y: point.y) }
-}
-
 private struct SeleneCanvasKey: EnvironmentKey {
     static let defaultValue = SeleneCanvas(size: SeleneCanvas.design)
 }

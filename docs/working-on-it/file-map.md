@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 28 novembre 2026. Il repository versiona **1741 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 29 novembre 2026. Il repository versiona **1743 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -1142,7 +1142,8 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/Tests/OortMacTests/MacPlatformServicesTests.swift](../../apps/mac/Tests/OortMacTests/MacPlatformServicesTests.swift) | L'app dà al Core ogni giunto Mac, come prima istruzione dell'avvio. |
 | [apps/mac/Tests/OortMacTests/ConvolutionAgainstAccelerateTests.swift](../../apps/mac/Tests/OortMacTests/ConvolutionAgainstAccelerateTests.swift) | La convoluzione del Core contro `vDSP_conv` che ha sostituito, alle dimensioni reali: scarto sotto mezzo campione WAV. |
 | [apps/mac/Tests/OortMacTests/MotionTests.swift](../../apps/mac/Tests/OortMacTests/MotionTests.swift) | Verifica che in movimento ridotto restino solo i fonduti previsti. |
-| [apps/mac/Tests/OortMacTests/SteamManifestWatcherTests.swift](../../apps/mac/Tests/OortMacTests/SteamManifestWatcherTests.swift) | Lo stream FSEvents: riprova una libreria che diventa disponibile, ne aggiunge una nuova, resta vivo fino a `stop`. |
+| [apps/mac/Tests/OortMacTests/SteamManifestWatcherTests.swift](../../apps/mac/Tests/OortMacTests/SteamManifestWatcherTests.swift) | FSEvents segue nuove radici e volumi tornati disponibili, ma una scansione tardiva non riapre lo stream dopo `stop`. |
+| [apps/mac/Tests/OortMacTests/MacKeychainSecretStoreTests.swift](../../apps/mac/Tests/OortMacTests/MacKeychainSecretStoreTests.swift) | Un portachiavi temporaneo conserva la password presente e crea quella mancante una sola volta, senza aprire il portachiavi di login. |
 | [FileBrowserTests.swift](../../core/Tests/OortLibraryTests/FileBrowserTests.swift) | Filtri, ordine, collegamenti, permessi, volume non disponibile e cartella con 2.000 file sintetici. |
 | [core/Tests/OortLibraryTests/SettingsRowActionTests.swift](../../core/Tests/OortLibraryTests/SettingsRowActionTests.swift) | Regressioni per giochi omonimi e azioni secondarie della medesima riga. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/TestImages.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/TestImages.swift) | Le stesse immagini di prova e lo stesso ridimensionatore finto per i test del motore (due target di test non condividono file). |
@@ -1189,6 +1190,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [core/Tests/OortLibraryTests/CommandRunnerTests.swift](../../core/Tests/OortLibraryTests/CommandRunnerTests.swift) | Verifica stdout e stderr tardivi, guardia dopo l’uscita, attesa senza run loop, protezione delle pipe da exec estranei, annullamento, scadenze e progresso reale. |
 | [core/Tests/OortLibraryTests/RcloneListingTests.swift](../../core/Tests/OortLibraryTests/RcloneListingTests.swift) | Letture raggruppate e uniche, ambito prima e dopo, ambiguità, annullamento, rclone meno recenti, rifiuto di ogni scrittura. |
 | [core/Tests/OortLibraryTests/LibraryRefreshTests.swift](../../core/Tests/OortLibraryTests/LibraryRefreshTests.swift) | Esiti, parti non aggiornate, risposte tardive e posizione della riga. |
+| [core/Tests/OortLibraryTests/CatalogFileRemovalTests.swift](../../core/Tests/OortLibraryTests/CatalogFileRemovalTests.swift) | Ritiro e recupero con un Cestino sintetico: non sovrascrive un sostituto, rilegge il registro e ripristina file e scheda. |
 | [core/Tests/OortLibraryTests/RcloneStorageBackendTests.swift](../../core/Tests/OortLibraryTests/RcloneStorageBackendTests.swift) | Binario, oggetti, impronte, avanzamento e annullamento; prefissi assenti o vuoti; Drive configurato e ID esatto per il riferimento in sola lettura; demone lento ad avviarsi e pulizia concorrente alla creazione. |
 | [VolumeSpaceTests.swift](../../core/Tests/OortLibraryTests/VolumeSpaceTests.swift) | Ripiego per lo zero di exFAT, cartella non ancora creata e disco reale facoltativo. |
 | [core/Tests/OortLibraryTests/RcloneDownloadTests.swift](../../core/Tests/OortLibraryTests/RcloneDownloadTests.swift) | Trasporto locale e archivi sintetici: rifiuti, annullamento, firma, pubblicazione atomica e protezione delle copie altrui. |
@@ -1548,7 +1550,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [design/oort-tokens.css](../../design/oort-tokens.css) | Copia CSS generata di `design/oort.tokens.json`. |
 | [scripts/generate_oort_tokens.py](../../scripts/generate_oort_tokens.py) | Controlla il contrasto e genera Swift e la sola voce Oort del catalogo. |
 | [scripts/tests/PublicationChecks/test_oort_tokens.py](../../scripts/tests/PublicationChecks/test_oort_tokens.py) | Prova generazione stabile, output obsoleti e contrasto insufficiente. |
-| [scripts/check_oort_core.py](../../scripts/check_oort_core.py) | R3: il Core compila su ogni sistema. Legge manifest, import (anche nei rami `#if`), nomi solo Apple e condizioni di sistema di `core/` e dei suoi test; le varianti di sistema solo in `core/OortLibrary/System/`. |
+| [scripts/check_oort_core.py](../../scripts/check_oort_core.py) | R3: controlla manifest e sorgenti del Core (anche nei rami `#if`), e gli aggregati Core Graphics esportati dai moduli Release Mac, anche se inferiti o con alias. |
 | [scripts/generate_credits.py](../../scripts/generate_credits.py) | Copia i crediti in app, NOTICE e sito; le voci `noticeOnly` restano solo nel NOTICE. Fallisce se manca un credito o una copia differisce. |
 | [scripts/selene-token-debt.json](../../scripts/selene-token-debt.json) | Occorrenze letterali preesistenti per file e firma, escluse le misure già migrate ai token; le voci obsolete fanno fallire il controllo. |
 | [scripts/tests/PublicationChecks/test_selene_tokens.py](../../scripts/tests/PublicationChecks/test_selene_tokens.py) | Prova argomenti multilinea, valori scalati ed esclusioni. |

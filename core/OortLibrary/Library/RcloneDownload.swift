@@ -10,6 +10,7 @@ public struct RcloneDownload: Sendable {
     public static let host = "downloads.rclone.org"
     // SHA-256 of the executable member of the already pinned release ZIP.
     private static let executableSHA256 = "af0257730173748dc9706ad3c83288bf3a0c5d5e9768fef20235e375e9d835e1"
+    private static let partialArchive = "download.part"
 
     struct Release: Sendable {
         let url: URL
@@ -273,7 +274,7 @@ public struct RcloneDownload: Sendable {
             defer { close(fd) }
             let url = parent.appendingPathComponent(orphan, isDirectory: true)
             if let entries = try? files.contentsOfDirectory(atPath: url.path),
-               Set(entries).isSubset(of: ["download.zip", "payload"]) {
+               Set(entries).isSubset(of: [Self.partialArchive, "download.zip", "payload"]) {
                 try? files.removeItem(at: url)
             }
         }
@@ -303,8 +304,9 @@ public struct RcloneDownload: Sendable {
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
         configuration.urlCredentialStorage = nil
-        try Data().write(to: archive, options: .withoutOverwriting)
-        let output = try FileHandle(forWritingTo: archive)
+        let partial = archive.deletingLastPathComponent().appendingPathComponent(partialArchive)
+        try Data().write(to: partial, options: .withoutOverwriting)
+        let output = try FileHandle(forWritingTo: partial)
         let body = DownloadStream(release: release, output: output)
         let session = URLSession(configuration: configuration, delegate: body, delegateQueue: nil)
         defer {
@@ -323,6 +325,11 @@ public struct RcloneDownload: Sendable {
         try output.close()
         await progress(1)
         try Task.checkCancellation()
+        // Only the length- and digest-checked archive is visible to the extractor.
+        guard OortSystem.rename(partial.path, archive.path, .noReplace) == 0 else {
+            if errno == ENOSPC { throw Failure.space }
+            throw Failure.installation
+        }
     }
 
     private static func extract(_ release: Release, archive: URL, to candidate: URL) async throws {
@@ -349,7 +356,8 @@ public struct RcloneDownload: Sendable {
             || (error.userInfo[NSUnderlyingErrorKey] as? NSError).map(outOfSpace) == true
     }
 
-    /// Validates and writes each network chunk before accepting the next one. Only progress is buffered.
+    /// Caps the bytes written to staging. We buffer only progress; FoundationNetworking may queue body chunks
+    /// before calling the delegate, so this is not a bound on URLSession's memory.
     final class DownloadStream: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         private let release: Release
         private let output: FileHandle
@@ -384,8 +392,10 @@ public struct RcloneDownload: Sendable {
                     finish(Failure.redirect)
                     return false
                 }
-                guard http.statusCode == 200,
-                      http.expectedContentLength == -1 || http.expectedContentLength == Int64(release.bytes) else {
+                let length = http.value(forHTTPHeaderField: "Content-Length")
+                let matches = length.map { Int64($0.trimmingCharacters(in: .whitespaces)) == Int64(release.bytes) }
+                    ?? (http.expectedContentLength == -1 || http.expectedContentLength == Int64(release.bytes))
+                guard http.statusCode == 200, matches else {
                     finish(Failure.response)
                     return false
                 }

@@ -88,7 +88,8 @@ def heavy(name, arg):
     if name == "app-probes" and arg:
         return [guarded(script("ci_catalog_checks.py", arg))], {}
     if name == "release-build":
-        return [["swift", "build", "-c", "release", "--product", names.APP]], {}
+        return [["swift", "build", "-c", "release", "--product", names.APP],
+                script("check_oort_core.py", "--compiled")], {}
     return None
 
 

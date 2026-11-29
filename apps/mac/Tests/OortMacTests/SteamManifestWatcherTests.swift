@@ -1,7 +1,55 @@
 import XCTest
+import OortLibrary
 @testable import OortMac
 
 final class SteamManifestWatcherTests: XCTestCase {
+    @MainActor
+    func testStoppingBeforeTheScanEndsDoesNotReopenTheStream() async throws {
+        let fixture = try WatchedSteamFolders.temporary(in: self)
+        let library = try fixture.library()
+        let scanner = DispatchSemaphore(value: 0)
+        let started = expectation(description: "Source is still scanning")
+        let source = try fixture.source(at: library) { root, cancelled in
+            started.fulfill()
+            _ = scanner.wait(timeout: .now() + 5)
+            return try SteamLibrarySource(root: root).scan(cancelled: cancelled)
+        }
+        var watcher: SteamManifestWatcher? = SteamManifestWatcher()
+        weak var retained = watcher
+        watcher?.follow(source)
+        source.refresh()
+        await fulfillment(of: [started], timeout: 2)
+        watcher?.stop()
+        scanner.signal()
+        await source.settled()
+        XCTAssertFalse(source.libraryRoots.isEmpty, "The late scan must really publish roots")
+        watcher = nil
+        XCTAssertNil(retained, "A late scan reopened the stream after stop")
+        retained?.stop()
+    }
+
+    @MainActor
+    func testFollowingContinuesAcrossEmptyAndReturningRoots() async throws {
+        let fixture = try WatchedSteamFolders.temporary(in: self)
+        let library = try fixture.library()
+        let source = try fixture.source(at: library) { root, cancelled in
+            try SteamLibrarySource(root: root).scan(cancelled: cancelled)
+        }
+        let changed = expectation(description: "Returning source is watched")
+        let watcher = SteamManifestWatcher { changed.fulfill() }
+        defer { watcher.stop() }
+        watcher.follow(source)
+        source.refresh()
+        await source.settled()
+        source.configure(enabled: false, root: library)
+        XCTAssertTrue(source.libraryRoots.isEmpty)
+        source.configure(enabled: true, root: library)
+        await source.settled()
+        XCTAssertFalse(source.libraryRoots.isEmpty)
+        try fixture.manifest(in: library)
+        await fulfillment(of: [changed], timeout: 6)
+    }
+
     @MainActor
     func testRetriesTheSameLibraryWhenItsFolderBecomesAvailable() async throws {
         let f = try WatchedSteamFolders.temporary(in: self)
@@ -66,6 +114,14 @@ private struct WatchedSteamFolders {
         let library = root.appendingPathComponent(relative)
         try FileManager.default.createDirectory(at: library.appendingPathComponent("steamapps/common"), withIntermediateDirectories: true)
         return library
+    }
+
+    @MainActor
+    func source(at library: URL, scanner: @escaping CatalogSourcesModel.Scanner) throws -> CatalogSourcesModel {
+        let store = CatalogStore(directory: root.appendingPathComponent("Catalog"), kinds: .base, legacy: nil)
+        let repository = CatalogRepository(store: store)
+        let configuration = try XCTUnwrap(try repository.configureSource(.steam, enabled: true, root: library).source(.steam))
+        return CatalogSourcesModel(repository: repository, initialConfiguration: configuration, scanner: scanner) { _ in }
     }
 
     func manifest(in library: URL) throws {

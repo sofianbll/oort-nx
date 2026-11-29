@@ -4,6 +4,10 @@ import Carbon.HIToolbox
 import Combine
 import OortLibrary
 
+extension SelenePoint {
+    init(_ point: CGPoint) { self.init(x: point.x, y: point.y) }
+}
+
 final class GameControllerService: ObservableObject {
     static let shared = GameControllerService()
 

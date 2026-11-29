@@ -13,12 +13,46 @@ final class ObservedStoresTests: XCTestCase {
     }
 
     func testATipShownOrDismissedIsSeen() {
-        let suite = "oort.tests.tips.\(UUID().uuidString)"
+        let suite = FileManager.default.temporaryDirectory.appendingPathComponent("oort.tests.tips.\(UUID().uuidString)").path
+        guard suite.hasPrefix(FileManager.default.temporaryDirectory.path + "/") else {
+            return XCTFail("The observations must write only inside the temporary directory.")
+        }
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         let tips = Tips(defaults: defaults)
         XCTAssertTrue(notifies({ _ = tips.shown }, when: { tips.libraryAppeared(games: Tips.longLibrary, enabled: true) }))
         XCTAssertTrue(notifies({ _ = tips.shown }, when: { tips.dismiss() }))
+    }
+
+    @MainActor
+    func testCancelledSettledWaitReturnsWhileTheScanIsStillRunning() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("settled-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repo = CatalogRepository(store: CatalogStore(directory: root, kinds: .base, legacy: nil))
+        let source = try XCTUnwrap(try repo.configureSource(.steam, enabled: true, root: root).source(.steam))
+        let started = expectation(description: "Scan running")
+        let waiting = expectation(description: "Refresh waiting")
+        let returned = expectation(description: "Cancelled refresh returned")
+        let gate = DispatchSemaphore(value: 0)
+        let model = CatalogSourcesModel(repository: repo, initialConfiguration: source, scanner: { _, _ in
+            started.fulfill()
+            _ = gate.wait(timeout: .now() + 5)
+            throw POSIXError(.ECANCELED)
+        }) { _ in }
+        model.refresh()
+        await fulfillment(of: [started], timeout: 2)
+        let refresh = Task {
+            waiting.fulfill()
+            await model.settled()
+            returned.fulfill()
+        }
+        await fulfillment(of: [waiting], timeout: 2)
+        refresh.cancel()
+        await fulfillment(of: [returned], timeout: 1)
+        XCTAssertEqual(model.status, .scanning, "Cancelling the wait must not cancel another refresh's scan")
+        gate.signal()
+        await refresh.value
+        await model.settled()
     }
 
     func testAnUndoOfferAndItsNoticeAreSeen() {

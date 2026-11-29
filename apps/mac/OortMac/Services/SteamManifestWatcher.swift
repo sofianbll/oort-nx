@@ -16,6 +16,7 @@ public final class SteamManifestWatcher {
     /// Watches the libraries `sources` read, again after each scan even when the paths are the same: a folder that
     /// was missing may be there now.
     public func follow(_ sources: CatalogSourcesModel) {
+        stop()
         sourcesObservation = sources.observe { [weak self, weak sources] change in
             guard let self, let sources, change != .status else { return }
             self.watch(sources.libraryRoots, root: sources.configuration.rootURL)
@@ -36,7 +37,7 @@ public final class SteamManifestWatcher {
         let rootPath = root.map { $0.resolvingSymlinksInPath().standardizedFileURL.path }
         let folders = paths.map { $0 + "/steamapps" }.filter { FileManager.default.fileExists(atPath: $0) }
         guard paths != self.libraries || rootPath != self.root || folders != watched else { return }
-        stop()
+        stopStream()
         guard !folders.isEmpty else { return }
         // The stream holds the watcher until it is released in `stop`, so a callback already queued on the main
         // queue never reaches a freed watcher.
@@ -58,6 +59,12 @@ public final class SteamManifestWatcher {
     }
 
     public func stop() {
+        sourcesObservation?.cancel()
+        sourcesObservation = nil
+        stopStream()
+    }
+
+    private func stopStream() {
         if let stream {
             FSEventStreamStop(stream); FSEventStreamInvalidate(stream); FSEventStreamRelease(stream)
         }

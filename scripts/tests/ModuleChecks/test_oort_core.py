@@ -1,6 +1,7 @@
 """Tests for scripts/check_oort_core.py (R3), on synthetic fixtures and on the repository."""
 
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -81,6 +82,26 @@ public func identity(
             self.assertTrue(any(f"Core Graphics aggregate {name}" in problem for problem in found), found)
         write(self.root, relative, 'import Foundation\n// CGPoint is not the API.\npublic let scale: CGFloat = 1\n')
         self.assertEqual(core.check(self.root), [])
+
+    @unittest.skipUnless(sys.platform == "darwin", "The Release symbol graph uses the macOS SDK")
+    def test_compiled_geometry_rejects_aliases_and_foundation_inference(self):
+        source = self.root / "Geometry.swift"
+        module = "GeometryFixture"
+        source.write_text("""import Foundation
+public typealias Bounds = CGRect
+public let inferred = NSValue(rect: NSMakeRect(0, 0, 1, 1)).rectValue
+public let scale: CGFloat = 1
+""")
+        def compile_module():
+            subprocess.run(["swiftc", "-emit-module", "-module-name", module, str(source),
+                            "-emit-module-path", str(self.root / f"{module}.swiftmodule")], check=True)
+        compile_module()
+        found = core.compiled_geometry(self.root, [module])
+        self.assertTrue(any("Bounds" in error for error in found), found)
+        self.assertTrue(any("inferred" in error for error in found), found)
+        source.write_text("import Foundation\npublic let scale: CGFloat = 1\n")
+        compile_module()
+        self.assertEqual(core.compiled_geometry(self.root, [module]), [])
 
     def test_the_core_is_a_folder_except_a_resource_it_copies_as_written(self):
         library = names.MODULES["library"]

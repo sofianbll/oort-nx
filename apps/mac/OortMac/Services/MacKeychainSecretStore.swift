@@ -12,6 +12,10 @@ struct MacKeychainSecretStore: SecretStore {
         var login: SecKeychain?
         let path = NSHomeDirectory() + "/Library/Keychains/login.keychain-db"
         guard SecKeychainOpen(path, &login) == errSecSuccess, let login else { throw KeychainFailure() }
+        try Self.ensureSecret(service: service, account: account, in: login)
+    }
+
+    static func ensureSecret(service: String, account: String, in login: SecKeychain) throws {
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword, kSecAttrService: service, kSecAttrAccount: account
         ]
