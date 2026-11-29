@@ -90,7 +90,6 @@ struct CloudReferenceDialog: View {
 /// Probes only (run_cloud_reference.py): the dialog offscreen, with a typed draft. Release builds do not contain them.
 extension CloudReferenceDialog {
     @MainActor static var oortProbeStill = false
-    func oortProbeSave() { save() }
     func oortProbeDraft(_ draft: String) -> Self {
         var copy = self
         copy._draft = State(initialValue: draft)

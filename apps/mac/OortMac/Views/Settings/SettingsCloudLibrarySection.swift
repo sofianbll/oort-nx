@@ -46,29 +46,6 @@ struct SettingsCloudLibrarySection: View {
             ? #"[{"name":"gdrive","type":"drive","source":"file"}]"#.utf8 : "[]".utf8)))
         return view
     }
-
-    @MainActor static var oortProbeDisconnect: ((URL, String, Bool) throws -> Void)?
-
-    func oortProbeConnection(tool: URL, remotes: [RcloneRemote], account: RcloneAccount?) -> Self {
-        var view = self
-        view.oortProbeSnapshot = true
-        view._tool = State(initialValue: tool)
-        view._remotes = State(initialValue: remotes)
-        view._account = State(initialValue: account)
-        view._inspecting = State(initialValue: false)
-        return view
-    }
-
-    func oortProbeSetEnabled(_ value: Bool) { setEnabled(value) }
-    func oortProbeUnfollow() { unfollow() }
-    func oortProbeConfirmDisconnect() { confirmDisconnect() }
-    func oortProbeConfirmEraseKept() { confirmEraseKept() }
-    func oortProbeConfirmTrashTool() { confirmTrashTool() }
-    func oortProbePublishActions() { publishActions() }
-    func oortProbeTest() { test() }
-    func oortProbeChooseTool() { chooseTool() }
-    var oortProbeAdvancedRows: some View { advancedRows }
-    var oortProbeReferenceStatus: String { referenceStatus }
     #endif
     @State private var inspection = 0
     @State private var testTask: Task<Void, Never>?
@@ -611,9 +588,6 @@ struct SettingsCloudLibrarySection: View {
 
     private func removeConnection(_ name: String, keepingClient: Bool) async throws {
         guard let tool else { throw RcloneConfiguration.Failure.tool }
-        #if DEBUG
-        if let disconnect = Self.oortProbeDisconnect { return try disconnect(tool, name, keepingClient) }
-        #endif
         try await RcloneConfiguration(executable: tool).disconnect(name, keepingClient: keepingClient)
     }
 

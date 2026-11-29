@@ -463,13 +463,6 @@ final class GameControllerService: ObservableObject {
         }
     }
 
-    #if DEBUG
-    func oortProbeInput(_ input: ControllerInputChange) {
-        precondition(preferences == nil)
-        handleInput(input)
-    }
-    #endif
-
     private func handleInput(_ input: ControllerInputChange) {
         guard isAppActive else { return }
         onLive { $0.receive(input) }

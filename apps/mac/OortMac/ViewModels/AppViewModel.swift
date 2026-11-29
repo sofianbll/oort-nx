@@ -58,10 +58,6 @@ struct SettingsNotice: Identifiable {
 }
 
 final class AppViewModel: ObservableObject {
-    #if DEBUG
-    nonisolated(unsafe) static var oortProbeSkipStartup = false
-    #endif
-
     /// The automatic Icon's online lookup, shared by Switch and Steam games' Change artwork.
     static let automaticIconArtwork = ArtworkStore()
     let saveGate = SaveOperationGate()
@@ -424,9 +420,6 @@ final class AppViewModel: ObservableObject {
         self.settingsStore = settingsStore
         self.localProfiles = localProfiles
         self.cloudLibrary = CloudLibraryModel(activation: settingsStore.settings.launcherChoices.cloudActivation)
-        #if DEBUG
-        if Self.oortProbeSkipStartup { return }
-        #endif
         applyCatalog(catalog)
         saveGate.onActivityChange = { [weak self] in
             DispatchQueue.main.async {

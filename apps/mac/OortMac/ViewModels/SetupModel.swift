@@ -69,11 +69,7 @@ final class SetupModel: ObservableObject {
 
     init(app: AppViewModel) {
         self.app = app
-        #if DEBUG
-        prescribedCommit = Self.oortProbePin ?? app.engineOverride?.commit ?? AppViewModel.defaultPinnedEngineCommit
-        #else
         prescribedCommit = app.engineOverride?.commit ?? AppViewModel.defaultPinnedEngineCommit
-        #endif
         if let data = AppData.preferences.data(forKey: AppViewModel.StorageKeys.newestEngineChoice) {
             // Restoring through the setter would refresh versions via app.setup while it is still being initialized.
             _newestEngineChoice = Published(initialValue: try? JSONDecoder().decode(NewestEngineChoice.self, from: data))
@@ -252,22 +248,12 @@ final class SetupModel: ObservableObject {
         if readKeys && (!automatic || !AppData.profile.isDevelopment) { self.ensureKeysImported(customRyujinxDir: customRyujinxDir) }
     }
 
-    #if DEBUG
-    nonisolated(unsafe) static var oortProbePin: String?
-    #endif
-
     /// With launch checks off, inspecting a build screen performs the check on demand.
     func prepareBuildEnvironmentIfNeeded() {
-        #if DEBUG
-        if Self.oortProbePin != nil { return }
-        #endif
         if environmentStatus == nil, !isCheckingEnvironment { detectEnvironment() }
     }
 
     func refreshCompatibility() {
-        #if DEBUG
-        if Self.oortProbePin != nil { return }
-        #endif
         guard !app.isBuilding, !app.isUpdatingApp else { return }
         app.refreshInstalledEngineVersions()
         let generation = UUID()

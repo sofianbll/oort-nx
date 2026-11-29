@@ -141,15 +141,7 @@ extension GameOptionsView {
             moreOpen = true
         case .allSettings:
             SoundEffectService.shared.play(.click)
-            #if DEBUG
-            if RuntimeSettingsModel.oortProbeChoices != nil {
-                fullSettingsEnvironment = NXNativeGameSettings.playerEnvironment(for: current, supportDirectory: RuntimeSettingsModel.oortProbeSupportDirectory)
-            } else {
-                fullSettingsEnvironment = NXNativeGameSettings.playerEnvironment(for: current)
-            }
-            #else
             fullSettingsEnvironment = NXNativeGameSettings.playerEnvironment(for: current)
-            #endif
             snapshot = viewModel.runtimeSettings.settingsSnapshot(for: current)
             fullSettingsOpen = true
         case .rumble:

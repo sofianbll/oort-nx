@@ -334,18 +334,7 @@ final class CloudLibraryModel: ObservableObject {
     @Published var driveToolProgress: Double?
     @Published var driveToolFailure: RcloneDownload.Failure?
     var driveToolTask: Task<Void, Never>?
-    let driveTool: RcloneDownload = {
-        #if DEBUG
-        if let tool = CloudLibraryModel.oortProbeDriveInstall { return tool }
-        #endif
-        return RcloneDownload(supportRoot: AppData.supportRoot)
-    }()
-    #if DEBUG
-    nonisolated(unsafe) static var oortProbeDriveInstall: RcloneDownload?
-    nonisolated(unsafe) static var oortProbeDetectedDriveTool: (() -> URL?)?
-    nonisolated(unsafe) static var oortProbeScopeBackend: ((String, String, URL) -> RcloneStorageBackend)?
-    @MainActor static var oortProbeInstallDriveTool: ((@escaping (Double) -> Void) async throws -> Void)?
-    #endif
+    let driveTool = RcloneDownload(supportRoot: AppData.supportRoot)
     private(set) var driveToolOfferSeen = false
     /// A connection signed out with its Google client kept in rclone, offered first when connecting again.
     @Published var keptConnection: String? {
@@ -360,12 +349,6 @@ final class CloudLibraryModel: ObservableObject {
         if let chosenExecutable, RcloneStorageBackend.isExecutable(chosenExecutable),
            canChooseDriveTool(chosenExecutable) { return chosenExecutable }
         if let owned = driveTool.installedExecutable { return owned }
-        #if DEBUG
-        if let detect = Self.oortProbeDetectedDriveTool {
-            guard chosenExecutable == nil, let detected = detect(), canChooseDriveTool(detected) else { return nil }
-            return detected
-        }
-        #endif
         guard chosenExecutable == nil, let detected = RcloneStorageBackend.findExecutable(),
               canChooseDriveTool(detected) else { return nil }
         return detected
@@ -921,13 +904,6 @@ final class CloudLibraryModel: ObservableObject {
         let key = [remote, root, tool.path]
         if let unscoped, unscoped.key == key { return unscoped.backend }
         unscoped?.backend.stopRemoteControl()
-        #if DEBUG
-        if let fixture = Self.oortProbeScopeBackend {
-            let backend = fixture(remote, root, tool)
-            unscoped = (key, backend)
-            return backend
-        }
-        #endif
         let backend = RcloneStorageBackend(remote: remote, root: root, executable: tool)
         unscoped = (key, backend)
         return backend
@@ -1157,9 +1133,6 @@ extension AppViewModel {
               folder.map({ CloudLibraryPreference.referenceFolderID($0) == $0 }) ?? true else { return }
         guard let previous = cloudLibrary.preference.referenceFolder else {
             cloudLibrary.setReferenceFolder(folder)
-            #if DEBUG
-            if Self.oortProbeSkipStartup { return }
-            #endif
             importCloudGames()
             return
         }

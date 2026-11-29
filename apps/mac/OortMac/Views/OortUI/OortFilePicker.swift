@@ -2,9 +2,6 @@ import AppKit
 import SwiftUI
 import OortLibrary
 import UniformTypeIdentifiers
-#if DEBUG
-import os
-#endif
 
 /// The sheet keeps the launcher behind it out of the native input and accessibility routes.
 @MainActor final class OortFilePickerPresentation: ObservableObject {
@@ -14,20 +11,9 @@ import os
     private weak var sheet: NSPanel?
     private var recent: [URL] = []
 
-    #if DEBUG
-    nonisolated static let oortProbeSelection = OSAllocatedUnfairLock(initialState: (enabled: false, url: URL?.none))
-    #endif
-
     nonisolated static func open(_ choice: FileBrowser.Choice, title: String, message: String, startingAt start: URL? = nil,
                                  canCreateDirectories: Bool = false, cancelled: @escaping () -> Void = {},
                                  completion: @escaping ([URL]) -> Void) {
-        #if DEBUG
-        let fixture = oortProbeSelection.withLock { $0 }
-        if fixture.enabled {
-            if let url = fixture.url { completion([url]) } else { cancelled() }
-            return
-        }
-        #endif
         Task { @MainActor in
             shared.open(choice, title: title, message: message, startingAt: start,
                         canCreateDirectories: canCreateDirectories, cancelled: cancelled, completion: completion)

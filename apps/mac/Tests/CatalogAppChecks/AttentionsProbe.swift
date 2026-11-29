@@ -1,7 +1,6 @@
 import AppKit
-@testable import NxnativeAdapter
-@testable import OortLibrary
-@testable import OortMac
+import NxnativeAdapter
+import OortLibrary
 import SwiftUI
 
 /// Undo, recent searches, one row back, copied settings, tips and empty screens, off screen with synthetic games.
@@ -95,7 +94,7 @@ extension SettingsConfirmationProbe {
             precondition(vm.undoOffers.offer != nil, "Nothing acts before it is chosen")
             // A pad in hand for the next pictures, whatever this Mac has connected.
             GameControllerService.shared.isGamepadConnected = true
-            GameControllerService.shared.oortProbeInput(.button(.r3, true))
+            GameControllerService.shared.handleInput(.button(.r3, true))
             chooser.chooseNotice()
             precondition(vm.noticeFocus.index == 0 && vm.shellDialogOwnsInput, "The screen leaves the keys")
             try withHost(UndoNoticeLayer(offers: vm.undoOffers, tips: vm.tips, isBlocked: false, isBelowCard: false,
@@ -272,7 +271,8 @@ extension SettingsConfirmationProbe {
         account = RcloneAccount(hasClient: true, isSignedIn: true)
         vm.cloudLibrary.configure(remote: "fixture", root: "Games", enabled: false, sourcesRoot: nil)
         defer { account = nil }
-        cloudSection(vm, settings: settings).oortProbeConfirmDisconnect()
+        SettingsCloudLibrarySection(viewModel: vm, model: vm.cloudLibrary, settings: SettingsEditor(settings),
+            advanced: .constant(true), onEdit: {}, onEditLibrary: {}, onEditSources: {}, onActions: { _ in }).confirmDisconnect()
         let input = Input(viewModel: vm)
         let dialog = vm.settingsNotice!
         try withHost(input.settingsNoticeOverlay(dialog), locale, home: true) { _, capture in
@@ -302,7 +302,7 @@ extension SettingsConfirmationProbe {
         service.showsNotice = { shows }
         // The service answers on the next turn of the main queue, which a nested run loop does not drain.
         func wait(_ milliseconds: Int) async throws { try await Task.sleep(for: .milliseconds(milliseconds)) }
-        func x(_ pressed: Bool) async throws { service.oortProbeInput(.button(.x, pressed)); try await wait(50) }
+        func x(_ pressed: Bool) async throws { service.handleInput(.button(.x, pressed)); try await wait(50) }
         try await x(true); try await x(false)
         precondition(actions == [.secondaryAction], "Tap: \(actions)")
         actions = []

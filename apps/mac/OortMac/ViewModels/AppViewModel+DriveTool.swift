@@ -60,16 +60,7 @@ extension AppViewModel {
                     cloud.isChangingConnection = false
                 }
                 do {
-                    let progress: @MainActor @Sendable (Double) -> Void = { [weak cloud] fraction in cloud?.driveToolProgress = fraction }
-                    #if DEBUG
-                    if let install = CloudLibraryModel.oortProbeInstallDriveTool {
-                        try await install(progress)
-                    } else {
-                        _ = try await installer.install(progress: progress)
-                    }
-                    #else
-                    _ = try await installer.install(progress: progress)
-                    #endif
+                    _ = try await installer.install { [weak cloud] fraction in cloud?.driveToolProgress = fraction }
                     // The install is already atomic. On quit let the next launch pick up the verified tool.
                     guard !Task.isCancelled, !cloud.isQuitting, cloud.preference == preference,
                           cloud.chosenExecutable == chosen else { return }

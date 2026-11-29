@@ -650,16 +650,6 @@ struct SettingsAPISection: View {
         Binding(get: { profile?[keyPath: key] == true }, set: { onProfilePreference(key, $0) })
     }
 
-    #if DEBUG
-    func oortProbePublishActions() { publishActions() }
-
-    func oortProbeAdapters(_ adapters: RemotePlayAdapters) -> Self {
-        var view = self
-        view._remotePlayAdapters = State(initialValue: adapters)
-        return view
-    }
-    #endif
-
     private func publishActions() {
         if !showsMultiplayer {
             onActions([

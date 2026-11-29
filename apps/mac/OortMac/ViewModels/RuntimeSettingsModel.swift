@@ -20,20 +20,8 @@ final class RuntimeSettingsModel {
 
     /// The game's saved-choices store, or nil for a build from before saved choices (env.txt).
     func gameSettings(for game: PortedGame) -> NXNativeGameSettings? {
-        #if DEBUG
-        if let store = Self.oortProbeChoices {
-            return NXNativeGameSettings.forGame(game, store: store, supportDirectory: Self.oortProbeSupportDirectory)
-        }
-        #endif
-        return NXNativeGameSettings.forGame(game)
+        NXNativeGameSettings.forGame(game)
     }
-
-    #if DEBUG
-    nonisolated(unsafe) static var oortProbeChoices: (any SavedChoicesStore)?
-    static var oortProbeSupportDirectory: URL {
-        AppData.profile.home.appendingPathComponent("Library/Application Support/nxnative")
-    }
-    #endif
 
     func settingsSnapshot(for game: PortedGame) -> GameSettingsSnapshot? {
         gameSettings(for: game)?.snapshot()
