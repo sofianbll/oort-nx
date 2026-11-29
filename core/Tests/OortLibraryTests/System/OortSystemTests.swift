@@ -132,18 +132,31 @@ final class OortSystemTests: XCTestCase {
     func testATestProcessNeverUsesTheUsersTrash() throws {
         let own = try XCTUnwrap(OortSystem.currentTrash.root, "a test process gets a Trash of its own")
         let temporary = FileManager.default.temporaryDirectory
-        func components(_ url: URL) -> [String] {
-            let resolved = url.resolvingSymlinksInPath().standardizedFileURL
-            #if os(Windows)
-            return OortSystem.windowsPath(resolved).split(separator: "\\").map(String.init)
-            #else
-            return resolved.pathComponents
-            #endif
+        #if os(Windows)
+        // The Trash may not exist yet, so Foundation can resolve only one side of a path comparison.
+        let temp = try OortSystem.observeFile(at: temporary)
+        var ancestor = own.deletingLastPathComponent()
+        var insideTemporary = false
+        if let temp, temp.kind == .directory, temp.fileID != 0 {
+            while let entry = try OortSystem.observeFile(at: ancestor), entry.kind == .directory {
+                if entry.volume == temp.volume && entry.fileID == temp.fileID {
+                    insideTemporary = true
+                    break
+                }
+                let parent = ancestor.deletingLastPathComponent()
+                guard parent != ancestor else { break }
+                ancestor = parent
+            }
         }
-        let parent = components(temporary), destination = components(own)
-        guard destination.count > parent.count, destination.starts(with: parent),
+        let destination = OortSystem.windowsPath(own).split(separator: "\\").map(String.init)
+        #else
+        let parent = temporary.resolvingSymlinksInPath().standardizedFileURL.pathComponents
+        let destination = own.resolvingSymlinksInPath().standardizedFileURL.pathComponents
+        let insideTemporary = destination.count > parent.count && destination.starts(with: parent)
+        #endif
+        guard insideTemporary,
               !destination.contains(where: { [".trash", ".trashes", "$recycle.bin"].contains($0.lowercased()) }) else {
-            XCTFail("Refusing to write outside the temporary directory")
+            XCTFail("Refusing to write: no safe, strict descendant of the temporary directory")
             return
         }
         if let entry = try OortSystem.observeFile(at: own), entry.kind != .directory {
@@ -154,7 +167,7 @@ final class OortSystemTests: XCTestCase {
         try OortSystem.trash(file)
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
         XCTAssertEqual(try String(contentsOf: own.appendingPathComponent(file.lastPathComponent), encoding: .utf8), "x")
-        XCTAssertEqual(components(try OortSystem.trashFolder(for: root)), destination)
+        XCTAssertTrue(try OortSystem.trashFolder(for: root) == own, "Trash folder must match the selected private root")
     }
 
     func testAFolderTrashKeepsBothItemsOfTheSameName() throws {

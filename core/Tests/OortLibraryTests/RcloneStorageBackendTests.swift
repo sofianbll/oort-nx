@@ -183,6 +183,9 @@ final class RcloneStorageBackendTests: XCTestCase {
                         "https://drive.google.com/drive/folders/\(id)%2Fother"] {
             XCTAssertNil(CloudLibraryPreference.referenceFolderID(invalid), invalid)
         }
+        let local = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: local, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: local) }
         actor DriveSpy {
             private(set) var calls: [[String]] = []
             func record(_ args: [String]) { calls.append(args) }
@@ -198,16 +201,13 @@ final class RcloneStorageBackendTests: XCTestCase {
                 XCTAssertTrue(args.contains("--drive-shared-with-me=false"))
                 XCTAssertTrue(args.contains("--drive-skip-shortcuts"))
                 XCTAssertTrue(["copy", "lsjson"].contains(args[0]), "Reference command: \(args[0])")
-                if args[0] == "copy" { XCTAssertTrue(args[2].hasPrefix(":local,links=true:/")) }
+                if args[0] == "copy" { XCTAssertEqual(args[2], ":local,links=true:" + local.path) }
             } else { XCTAssertEqual(Array(args.prefix(2)), ["deletefile", "fixture:Games/test"]) }
             return .init(status: 0, stdout: #"[{"Name":"Games","Path":"Games","Size":0}]"#, stderr: "")
         }
         let reference = try XCTUnwrap(personal.reference(folderID: id))
         let folders = try await reference.rootDirectories()
         XCTAssertEqual(folders, ["Games"])
-        let local = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: local, withIntermediateDirectories: false)
-        defer { try? FileManager.default.removeItem(at: local) }
         let file = local.appendingPathComponent("one")
         try Data("a".utf8).write(to: file)
         let key = StorageObjectKey("test")
@@ -258,18 +258,19 @@ final class RcloneStorageBackendTests: XCTestCase {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let bundle = root.appendingPathComponent("Fixture.app")
-        let helper = bundle.appendingPathComponent("Contents/Helpers/rclone")
-        let custom = root.appendingPathComponent("custom")
-        let system = root.appendingPathComponent("system/rclone")
-        let path = root.appendingPathComponent("path/rclone")
+        let name = OortSystem.managedRcloneName
+        let helper = bundle.appendingPathComponent("Contents/Helpers/\(name)")
+        let custom = root.appendingPathComponent("custom/\(name)")
+        let system = root.appendingPathComponent("system/\(name)")
+        let path = root.appendingPathComponent("path/\(name)")
         for file in [helper, custom, system, path] {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data().write(to: file)
-            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: file.path)
+            try NativeFileFixture.makeExecutable(at: file)
         }
         func find(_ preferred: URL? = nil) -> URL? {
             RcloneStorageBackend.findExecutable(preferred: preferred,
-                path: ".:\(path.deletingLastPathComponent().path)", systemDirectories: [system.deletingLastPathComponent().path])
+                path: ".\(OortSystem.commandPathSeparator)\(path.deletingLastPathComponent().path)",
+                systemDirectories: [system.deletingLastPathComponent().path])
         }
         XCTAssertEqual(find(custom)?.path, custom.path)
         XCTAssertEqual(find()?.path, system.path)

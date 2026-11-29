@@ -168,8 +168,11 @@ private struct Scan {
                         guard let value = try children.uniqueString(for: "path") else { throw KeyValuesError.malformed }
                         path = value
                     }
-                    guard path.hasPrefix("/"), !path.contains("\0") else { issue(.unsafePath, at: index); continue }
-                    let url = URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL
+                    guard !path.contains("\0"), let absolute = OortSystem.absoluteFilePath(path) else {
+                        issue(.unsafePath, at: index)
+                        continue
+                    }
+                    let url = absolute.resolvingSymlinksInPath().standardizedFileURL
                     if !paths.contains(where: { $0.path == url.path }) {
                         guard paths.count < max(1, limits.maximumLibraries) else { issue(.libraryLimit, at: index); continue }
                         paths.append(url)

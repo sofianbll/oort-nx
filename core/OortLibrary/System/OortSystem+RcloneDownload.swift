@@ -4,6 +4,14 @@ import WinSDK
 #endif
 
 extension OortSystem {
+    static var commandPathSeparator: Character {
+        #if os(Windows)
+        ";"
+        #else
+        ":"
+        #endif
+    }
+
     #if os(Windows)
     static func windowsSystemTool(_ name: String) throws -> URL {
         var path = [WCHAR](repeating: 0, count: Int(MAX_PATH))

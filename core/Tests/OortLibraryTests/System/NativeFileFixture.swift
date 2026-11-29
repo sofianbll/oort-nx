@@ -5,6 +5,15 @@ import WinSDK
 #endif
 
 enum NativeFileFixture {
+    static func makeExecutable(at url: URL) throws {
+        #if os(Windows)
+        try FileManager.default.copyItem(at: OortSystem.windowsSystemTool("where.exe"), to: url)
+        #else
+        try Data().write(to: url)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
+        #endif
+    }
+
     static func setDirectoryListingDenied(_ denied: Bool, at url: URL) throws {
         #if os(Windows)
         guard let systemRoot = ProcessInfo.processInfo.environment.first(where: {

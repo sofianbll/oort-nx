@@ -111,6 +111,39 @@ final class CommandRunnerTests: XCTestCase {
         }
     }
 
+    #if os(Windows)
+    func testWindowsBoundedCommandCapturesStdoutWithEachEnvironment() async throws {
+        let executable = try OortSystem.windowsSystemTool("tar.exe")
+        let arguments = ["--version"]
+        let runner = SystemCommandRunner()
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try Data().write(to: file, options: .withoutOverwriting)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let environments: [(String, [String: String])] = [
+            ("empty", [:]), ("explicit", ["OORT_TEST_MARKER": "fixture"]),
+        ]
+        for (name, environment) in environments {
+            var expected: String?
+            do {
+                let output = try FileHandle(forWritingTo: file)
+                defer { try? output.close() }
+                try output.truncate(atOffset: 0)
+                let result = try await runner.runCancellable(executable, arguments, environment: environment, output: output)
+                XCTAssertEqual(result, CommandResult(status: 0, stdout: "", stderr: ""), "file, \(name)")
+                expected = try String(contentsOf: file, encoding: .utf8)
+                XCTAssertFalse(expected?.isEmpty ?? true, "file, \(name)")
+            } catch { XCTFail("file, \(name): \(error.localizedDescription)") }
+            do {
+                let result = try await runner.runCancellable(executable, arguments, environment: environment)
+                XCTAssertEqual(result.status, 0, "pipe, \(name)")
+                XCTAssertEqual(result.stderr, "", "pipe, \(name)")
+                XCTAssertFalse(result.stdout.isEmpty, "pipe, \(name)")
+                if let expected { XCTAssertEqual(result.stdout, expected, "pipe, \(name)") }
+            } catch { XCTFail("pipe, \(name): \(error.localizedDescription)") }
+        }
+    }
+    #endif
+
     func testChildUsesItsWorkingDirectoryAndDefaultSIGPIPE() throws {
         let directory = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
         #if os(Windows)

@@ -194,16 +194,17 @@ public struct RcloneStorageBackend: StorageBackend {
     }
 
     public static func findExecutable(preferred: URL? = nil) -> URL? {
-        findExecutable(preferred: preferred,
-                       path: ProcessInfo.processInfo.environment["PATH"] ?? "",
-                       systemDirectories: ["/opt/homebrew/bin", "/usr/local/bin"])
+        let environment = ProcessInfo.processInfo.environment
+        return findExecutable(preferred: preferred,
+                              path: environment["PATH"] ?? environment["Path"] ?? "",
+                              systemDirectories: ["/opt/homebrew/bin", "/usr/local/bin"])
     }
 
     static func findExecutable(preferred: URL?, path: String, systemDirectories: [String]) -> URL? {
         if let preferred { return isExecutable(preferred) ? preferred : nil }
-        return (systemDirectories + path.split(separator: ":").map(String.init))
-            .filter { $0.hasPrefix("/") }
-            .map { URL(fileURLWithPath: $0).appendingPathComponent("rclone") }
+        return (systemDirectories + path.split(separator: OortSystem.commandPathSeparator).map(String.init))
+            .compactMap(OortSystem.absoluteFilePath)
+            .map { $0.appendingPathComponent(OortSystem.managedRcloneName) }
             .first(where: isExecutable)
     }
 
@@ -377,7 +378,7 @@ public struct RcloneStorageBackend: StorageBackend {
     package func downloadFiles(_ paths: [String], from key: StorageObjectKey, to local: URL,
                                decodeLinks: Bool = false,
                                progress: (@Sendable (StorageProgress) -> Void)?) async throws {
-        guard local.isFileURL, local.path.hasPrefix("/") else { throw StorageBackendError.invalidLocalFile }
+        guard local.isFileURL, OortSystem.absoluteFilePath(local.path) != nil else { throw StorageBackendError.invalidLocalFile }
         // Never ask rclone to create a symlink before Arcane has checked its target.
         guard !decodeLinks || !paths.contains(where: { $0.lowercased().hasSuffix(".rclonelink") }) else {
             throw StorageBackendError.invalidKey
@@ -402,12 +403,16 @@ public struct RcloneStorageBackend: StorageBackend {
         do {
             try Data((paths.joined(separator: "\n") + "\n").utf8).write(to: file)
         } catch { throw CloudLibraryFailure.localWriteFailure(error, at: directory) as Error? ?? error }
-        let local = [":local,links=true:", ":local:"].first(where: to.hasPrefix)
-            .map { String(to.dropFirst($0.count)) } ?? to
         _ = try await run(["copy", from, to, "--files-from-raw", file.path, "--checksum", "--immutable",
                            "--no-update-modtime", "--transfers", "4", "--checkers", "4",
                            "--buffer-size", "4M"] + flags, progress: progress,
-                          localDestination: local.hasPrefix("/") ? URL(fileURLWithPath: local) : nil)
+                          localDestination: Self.localDestination(to))
+    }
+
+    private static func localDestination(_ argument: String) -> URL? {
+        let local = [":local,links=true:", ":local:"].first(where: argument.hasPrefix)
+            .map { String(argument.dropFirst($0.count)) } ?? argument
+        return OortSystem.absoluteFilePath(local)
     }
 
     private func checkDirectory(_ base: String, prefix: String = "") async throws {
@@ -722,7 +727,7 @@ public struct RcloneStorageBackend: StorageBackend {
                 }
             case "copy", "copyto":
                 guard arguments.count > 2, arguments[1].hasPrefix(prefix),
-                      arguments[2].hasPrefix("/") || arguments[2].hasPrefix(":local,links=true:/") else {
+                      Self.localDestination(arguments[2]) != nil else {
                     throw StorageBackendError.invalidConfiguration
                 }
             default: throw StorageBackendError.invalidConfiguration
