@@ -5,6 +5,7 @@ name: Crossplatform import parity
     branches: [chore/lot-4-pc]
     paths:
       - '.github/workflows/parite-pc.yml'
+      - '.github/workflows/ci.yml'
       - 'scripts/ci/pc-parity/**'
       - 'scripts/generate_pc.py'
       - 'apps/pc/**'

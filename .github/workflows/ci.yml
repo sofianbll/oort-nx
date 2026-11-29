@@ -16,18 +16,22 @@ name: Checks
         description: 'Run only the native Windows core tests (branch iteration)'
         type: boolean
         default: false
+      swift_core_only:
+        description: 'Run the Mac, Linux and Windows Swift suites without probes or packages'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.event_name }}-${{ github.ref }}${{ inputs.windows_core_only && '-windows-core' || '' }}
+  group: checks-${{ github.event_name }}-${{ github.ref }}${{ inputs.swift_core_only && '-swift-core' || inputs.windows_core_only && '-windows-core' || '' }}
   cancel-in-progress: true
 
 jobs:
   areas:
     name: Changed areas
-    if: ${{ !inputs.windows_core_only }}
+    if: ${{ !inputs.windows_core_only && !inputs.swift_core_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -75,7 +79,7 @@ jobs:
   # debt lists may only shrink. Every build job waits for it. The Debug job runs the Python tests again on the Mac.
   checks:
     name: Rules
-    if: ${{ !inputs.windows_core_only }}
+    if: ${{ !inputs.windows_core_only && !inputs.swift_core_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -92,9 +96,15 @@ jobs:
 
   # `swift test` builds the Debug app too: app-build only checks it is up to date, then the shared probes use it.
   swift-debug:
-    name: Mac / Swift tests and shared probes
+    name: ${{ inputs.swift_core_only && 'Mac / Swift tests only' || 'Mac / Swift tests and shared probes' }}
     needs: [areas, checks]
-    if: needs.areas.outputs.swift == 'true'
+    if: >-
+      ${{
+        !cancelled() && (
+          inputs.swift_core_only ||
+          (needs.areas.result == 'success' && needs.checks.result == 'success' && needs.areas.outputs.swift == 'true')
+        )
+      }}
     runs-on: xcode-27
     timeout-minutes: 40
     env:
@@ -115,12 +125,15 @@ jobs:
           unzip -q "$archive"
           echo "OORT_PROBE_RCLONE=$dir/${archive%.zip}/rclone" >> "$GITHUB_ENV"
       - name: Python tests on the Mac (release.sh needs macOS)
+        if: ${{ !inputs.swift_core_only }}
         run: python3 scripts/check python
       - name: Swift tests
         run: python3 scripts/check swift
       - name: The shared Debug app
+        if: ${{ !inputs.swift_core_only }}
         run: python3 scripts/check app-build
       - name: Application regressions without UI
+        if: ${{ !inputs.swift_core_only }}
         run: python3 scripts/check app-probes debug
 
   # Five Mac runners per account: the batches queue a few seconds after the Debug and Release jobs, so that the
@@ -188,7 +201,7 @@ jobs:
   verdict:
     name: Checks
     needs: [areas, checks, swift-debug, swift-app, swift-release, core-linux, core-windows, windows, linux, windows-proof, linux-proof]
-    if: ${{ always() && !inputs.windows_core_only }}
+    if: ${{ always() && !inputs.windows_core_only && !inputs.swift_core_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
@@ -224,7 +237,7 @@ jobs:
     if: >-
       ${{
         !cancelled() && (
-          inputs.windows_core_only ||
+          inputs.windows_core_only || inputs.swift_core_only ||
           (needs.areas.result == 'success' && needs.checks.result == 'success' && needs.areas.outputs.desktop == 'true')
         )
       }}
@@ -723,7 +736,13 @@ jobs:
   core-linux:
     name: Linux / core
     needs: [areas, checks]
-    if: needs.areas.outputs.swift == 'true'
+    if: >-
+      ${{
+        !cancelled() && (
+          inputs.swift_core_only ||
+          (needs.areas.result == 'success' && needs.checks.result == 'success' && needs.areas.outputs.swift == 'true')
+        )
+      }}
     runs-on: ubuntu-24.04
     container: swift:6.4.3-bookworm
     timeout-minutes: 30
