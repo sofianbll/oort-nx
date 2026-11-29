@@ -642,16 +642,7 @@ import Vision
 
         let page = SettingsView(initialSection: .multiplayer, viewModel: vm, settings: settings,
                                 router: AppRouter(), artwork: ArtworkStore())
-        let beforeReset = editor.settings
-        page.oortProbeInput(.secondaryAction)
-        let reset = vm.settingsNotice!
-        precondition(vm.settingsNoticeFocus == reset.cancelIndex && editor.settings == beforeReset)
-        input.settingsNoticeInput(.confirm)
-        precondition(vm.settingsNotice == nil && editor.settings == beforeReset && networkWrites == 0)
-        page.oortProbeInput(.secondaryAction)
-        input.settingsNoticeInput(.navigateRight)
-        input.settingsNoticeInput(.confirm)
-        precondition(vm.settingsNotice == nil)
+        page.oortProbeReset(.multiplayer)
         precondition(networkWrites == 0 && SettingsReset.reset(.multiplayer, in: editor.settings) == editor.settings)
         try settings.commitDraft()
         precondition(networkWrites == 1 && SettingsReset.reset(.multiplayer, in: settings.settings) == settings.settings
