@@ -340,10 +340,8 @@ final class RcloneDownloadTests: XCTestCase {
             let name = stage == stale ? "download.part" : "download.zip"
             try Data([42]).write(to: stage.appendingPathComponent(name))
         }
-        let fd = open(live.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
-        XCTAssertGreaterThanOrEqual(fd, 0)
-        defer { close(fd) }
-        XCTAssertEqual(flock(fd, LOCK_EX | LOCK_NB), 0)
+        let lease = try OortSystem.DirectoryLease(live)
+        defer { withExtendedLifetime(lease) {} }
         let release = fixture.release(nil)
         do {
             _ = try await tool.install(release, transport: fixture.transport, available: { _ in 0 })

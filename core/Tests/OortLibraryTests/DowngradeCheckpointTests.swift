@@ -83,12 +83,12 @@ final class DowngradeCheckpointTests: XCTestCase {
         try write("source", to: "unlisted")
         try fm.createSymbolicLink(at: root.appendingPathComponent("artwork-picks/linked-title"),
                                   withDestinationURL: root.appendingPathComponent("artwork-picks/TEST"))
-        XCTAssertEqual(mkfifo(root.appendingPathComponent("artwork-picks/TEST/square.png").path, 0o600), 0)
+        try NativeFileFixture.makeNonregularFile(at: root.appendingPathComponent("artwork-picks/TEST/square.png"))
         try write("sound", to: "SoundPacks/normal.oortsound/manifest.json")
         // Real ZIP container; these bytes stand for an imported archive, not unpacked members.
         let zip = Data([0x50, 0x4b, 0x05, 0x06] + [UInt8](repeating: 0, count: 18))
         try zip.write(to: root.appendingPathComponent("SoundPacks/archived.oortsound"))
-        XCTAssertEqual(mkfifo(root.appendingPathComponent("SoundPacks/pipe.oortsound").path, 0o600), 0)
+        try NativeFileFixture.makeNonregularFile(at: root.appendingPathComponent("SoundPacks/pipe.oortsound"))
         try fm.createSymbolicLink(at: root.appendingPathComponent("SoundPacks/linked.oortsound"),
                                   withDestinationURL: root.appendingPathComponent("unlisted"))
         XCTAssertEqual(try DowngradeCheckpoint.prepare(in: root, preferences: { [:] }), .warning([]))

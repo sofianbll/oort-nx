@@ -1,4 +1,7 @@
 import XCTest
+#if os(Windows)
+import WinSDK
+#endif
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
@@ -60,6 +63,42 @@ final class BoundedDownloadTests: XCTestCase {
 
     func testNeverFollowsARedirect() async throws {
         // FoundationNetworking cannot simulate redirects through a custom URLProtocol.
+        #if os(Windows)
+        var winsock = WSADATA()
+        XCTAssertEqual(WSAStartup(0x0202, &winsock), 0)
+        defer { WSACleanup() }
+        let server = socket(AF_INET, SOCK_STREAM, Int32(IPPROTO_TCP.rawValue))
+        guard server != INVALID_SOCKET else { return XCTFail("Cannot create loopback socket") }
+        defer { closesocket(server) }
+        var address = sockaddr_in()
+        address.sin_family = ADDRESS_FAMILY(AF_INET)
+        address.sin_addr.S_un.S_addr = inet_addr("127.0.0.1")
+        var length = Int32(MemoryLayout<sockaddr_in>.size)
+        let bound = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(server, $0, length) }
+        }
+        guard bound == 0, listen(server, 1) == 0 else { return XCTFail("Cannot listen on loopback") }
+        let named = withUnsafeMutablePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(server, $0, &length) }
+        }
+        guard named == 0 else { return XCTFail("No loopback port") }
+        let port = UInt16(bigEndian: address.sin_port)
+        DispatchQueue.global().async {
+            let client = accept(server, nil, nil)
+            guard client != INVALID_SOCKET else { return }
+            defer { closesocket(client) }
+            var wait: DWORD = 3000
+            _ = withUnsafePointer(to: &wait) {
+                $0.withMemoryRebound(to: CChar.self, capacity: MemoryLayout<DWORD>.size) {
+                    setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, $0, Int32(MemoryLayout<DWORD>.size))
+                }
+            }
+            var request = [CChar](repeating: 0, count: 4096)
+            guard recv(client, &request, Int32(request.count), 0) > 0 else { return }
+            let reply = "HTTP/1.1 302 Found\r\nLocation: /elsewhere\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            _ = reply.withCString { send(client, $0, Int32(reply.utf8.count), 0) }
+        }
+        #else
         var hints = addrinfo()
         hints.ai_family = AF_INET
         hints.ai_protocol = Int32(IPPROTO_TCP)
@@ -78,7 +117,6 @@ final class BoundedDownloadTests: XCTestCase {
         let port = address.pointee.ai_addr.withMemoryRebound(to: sockaddr_in.self, capacity: 1) {
             UInt16(bigEndian: $0.pointee.sin_port)
         }
-        let url = try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/start"))
         DispatchQueue.global().async {
             let client = accept(server, nil, nil)
             guard client >= 0 else { return }
@@ -90,6 +128,8 @@ final class BoundedDownloadTests: XCTestCase {
             let reply = Array("HTTP/1.1 302 Found\r\nLocation: /elsewhere\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8)
             _ = reply.withUnsafeBytes { send(client, $0.baseAddress, $0.count, 0) }
         }
+        #endif
+        let url = try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/start"))
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 3
         let session = URLSession(configuration: config)
@@ -109,6 +149,8 @@ final class BoundedDownloadTests: XCTestCase {
     }
 }
 
+#if !os(Windows)
 private func bindLoopback(_ socket: Int32, _ address: addrinfo) -> Int32 {
     bind(socket, address.ai_addr, address.ai_addrlen)
 }
+#endif

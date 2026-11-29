@@ -136,6 +136,17 @@ extension OortSystem {
         #endif
     }
 
+    static func portableLinkTarget(_ url: URL, files: FileManager) throws -> String {
+        #if os(Windows)
+        let handle = try openObservation(url, access: DWORD(FILE_READ_ATTRIBUTES))
+        defer { CloseHandle(handle) }
+        var info = FILE_ATTRIBUTE_TAG_INFO()
+        guard GetFileInformationByHandleEx(handle, FileAttributeTagInfo, &info, DWORD(MemoryLayout.size(ofValue: info))),
+              info.ReparseTag == DWORD(truncatingIfNeeded: IO_REPARSE_TAG_SYMLINK) else { throw LibraryMove.Failure.unsafeFile }
+        #endif
+        return try files.destinationOfSymbolicLink(atPath: url.path)
+    }
+
     static func absoluteFilePath(_ path: String) -> URL? {
         #if os(Windows)
         let name = path.replacingOccurrences(of: "\\", with: "/")

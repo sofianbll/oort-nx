@@ -126,9 +126,9 @@ final class LibraryMoveTests: XCTestCase {
     }
 
     func testUnsafeFilesAndFullVolumesLeaveNothingBehind() throws {
-        XCTAssertEqual(mkfifo(old.appendingPathComponent("pipe").path, 0o600), 0)
-        XCTAssertThrowsError(try move()) { XCTAssertEqual($0 as? LibraryMove.Failure, .unsafeFile) }
-        XCTAssertEqual(unlink(old.appendingPathComponent("pipe").path), 0)
+        try NativeFileFixture.testUnsupportedCopy(at: old.appendingPathComponent("pipe")) {
+            XCTAssertThrowsError(try move()) { XCTAssertEqual($0 as? LibraryMove.Failure, .unsafeFile) }
+        }
         final class Full: FileManager {
             override func copyItem(at srcURL: URL, to dstURL: URL) throws { throw CocoaError(.fileWriteOutOfSpace) }
         }

@@ -177,7 +177,7 @@ public struct LibraryMove {
                 case .regular?:
                     let size = (try fm.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? -1
                     result[relative] = .file(size, size > Self.hashedBytes ? "" : try digest(url))
-                case .link?: result[relative] = .link(try fm.destinationOfSymbolicLink(atPath: url.path))
+                case .link?: result[relative] = .link(try OortSystem.portableLinkTarget(url, files: fm))
                 default: throw Failure.unsafeFile
                 }
             }

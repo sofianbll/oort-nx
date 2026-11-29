@@ -1,0 +1,44 @@
+import Foundation
+#if os(Windows)
+import WinSDK
+#endif
+
+enum NativeFileFixture {
+    static func makeNonregularFile(at url: URL) throws {
+        #if os(Windows)
+        // A Windows named pipe cannot occupy an ordinary filesystem path.
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+        #else
+        guard mkfifo(url.path, 0o600) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        #endif
+    }
+
+    static func releaseBlockedReader(at url: URL) {
+        #if !os(Windows)
+        let writer = open(url.path, O_WRONLY | O_NONBLOCK)
+        if writer >= 0 { close(writer) }
+        #endif
+    }
+
+    static func testUnsupportedCopy(at url: URL, _ assertRejected: () throws -> Void) throws {
+        #if os(Windows)
+        let files = FileManager.default
+        let target = files.temporaryDirectory.appendingPathComponent("junction-target-\(UUID())", isDirectory: true)
+        try files.createDirectory(at: target, withIntermediateDirectories: false)
+        defer { try? files.removeItem(at: target) }
+        let shell = ProcessInfo.processInfo.environment.first { $0.key.lowercased() == "comspec" }?.value ?? "C:\\Windows\\System32\\cmd.exe"
+        let command = Process()
+        command.executableURL = URL(fileURLWithPath: shell)
+        let link = OortSystem.windowsPath(url)
+        command.arguments = ["/d", "/c", "mklink", "/j", link, OortSystem.windowsPath(target)]
+        try command.run()
+        command.waitUntilExit()
+        guard command.terminationStatus == 0 else { throw POSIXError(.EIO) }
+        defer { _ = link.withCString(encodedAs: UTF16.self) { RemoveDirectoryW($0) } }
+        #else
+        try makeNonregularFile(at: url)
+        defer { _ = unlink(url.path) }
+        #endif
+        try assertRejected()
+    }
+}

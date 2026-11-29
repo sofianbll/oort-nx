@@ -345,7 +345,7 @@ final class RcloneStorageBackendTests: XCTestCase {
         XCTAssertEqual(backend.control.processID, pid)
         XCTAssertEqual(try fixture.commands(), ["rcd"])
 
-        XCTAssertEqual(kill(pid, SIGKILL), 0)
+        XCTAssertTrue(NativeProcessFixture.terminate(pid))
         try await waitForExit { backend.control.processID == nil }
         let afterKill = try await backend.list()
         XCTAssertEqual(afterKill, objects)
@@ -353,7 +353,7 @@ final class RcloneStorageBackendTests: XCTestCase {
         XCTAssertNotEqual(replacement, pid)
         XCTAssertEqual(try fixture.commands(), ["rcd", "rcd"])
         backend.stopRemoteControl()
-        try await waitForExit { kill(replacement, 0) == -1 && errno == ESRCH }
+        try await waitForExit { NativeProcessFixture.ended(replacement) }
     }
 
     func testRemoteControlFallsBackWhenDaemonCannotStart() async throws {
@@ -416,8 +416,8 @@ final class RcloneStorageBackendTests: XCTestCase {
         let backend = fixture.backend
         _ = try await backend.list()
         let pid = try XCTUnwrap(backend.control.processID)
-        XCTAssertEqual(kill(pid, SIGSTOP), 0)
-        defer { _ = kill(pid, SIGCONT) }
+        XCTAssertTrue(NativeProcessFixture.pause(pid, paused: true))
+        defer { _ = NativeProcessFixture.pause(pid, paused: false) }
         let request = Task { try await backend.list() }
         try await Task.sleep(nanoseconds: 150_000_000)
         request.cancel()
@@ -425,7 +425,7 @@ final class RcloneStorageBackendTests: XCTestCase {
             _ = try await request.value
             XCTFail("Expected cancellation")
         } catch is CancellationError {}
-        XCTAssertEqual(kill(pid, SIGCONT), 0)
+        XCTAssertTrue(NativeProcessFixture.pause(pid, paused: false))
         _ = try await backend.list()
         XCTAssertEqual(backend.control.processID, pid)
         XCTAssertEqual(try fixture.commands(), ["rcd"])
