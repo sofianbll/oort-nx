@@ -6,6 +6,9 @@ name: PC import parity
     paths:
       - '.github/workflows/parite-pc.yml'
       - 'scripts/ci/pc-parity/**'
+      - 'scripts/generate_pc.py'
+      - 'apps/pc/**'
+      - 'core/OortLibrary/Settings/IntegrationEntry.swift'
 
 permissions:
   contents: read
