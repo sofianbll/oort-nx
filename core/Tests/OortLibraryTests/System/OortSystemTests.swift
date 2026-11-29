@@ -203,24 +203,52 @@ final class OortSystemTests: XCTestCase {
     }
 
     #if os(Windows)
-    func testWindowsRemoteControlDoesNotStartAnUnverifiedTransport() async throws {
+    func testWindowsReplacementKeepsTheOriginalFileACL() throws {
+        let existing = try write("old", "restricted")
+        let staged = try write("new", "staged")
+        let icacls = try OortSystem.windowsSystemTool("icacls.exe")
+        let runner = SystemCommandRunner()
+        func run(_ flags: [String]) throws -> CommandResult {
+            try runner.run(icacls, [OortSystem.windowsPath(existing)] + flags, environment: nil, currentDirectory: nil)
+        }
+        XCTAssertEqual(try run(["/deny", "*S-1-5-32-546:(RD)"]).status, 0)
+        let before = try run([])
+        XCTAssertEqual(before.status, 0)
+        XCTAssertFalse(before.stdout.isEmpty)
+        try OortSystem.renameEntry(staged, existing, mode: .replace)
+        XCTAssertEqual(try run([]), before)
+        XCTAssertEqual(try String(contentsOf: existing, encoding: .utf8), "new")
+    }
+
+    func testWindowsRemoteControlUsesPrivateSocketWithStdinAndStops() async throws {
         let environment = ProcessInfo.processInfo.environment
         guard let path = environment["OORT_TEST_RCLONE"] else {
             if environment["GITHUB_ACTIONS"] == "true" { return XCTFail("The pinned Windows rclone fixture is missing") }
-            throw XCTSkip("Set OORT_TEST_RCLONE to verify refusal with an available executable")
+            throw XCTSkip("Set OORT_TEST_RCLONE to run the local socket fixture")
         }
         let executable = URL(fileURLWithPath: path)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: executable.path))
         try OortSystem.makeCredentialDirectory(root.appendingPathComponent("credential"))
         try OortSystem.DirectoryLease.verifyOwner(root.appendingPathComponent("credential"))
+        let curl = try OortSystem.windowsSystemTool("curl.exe")
+        let client = try await SystemCommandRunner().runCancellable(curl, ["--version"], environment: [:])
+        XCTAssertEqual(client.status, 0)
+        XCTAssertTrue(client.stdout.contains("UnixSockets"), "The system curl must support the private AF_UNIX transport")
         let control = RcloneRemoteControl()
         defer { control.stop() }
         let flags = ["--config", "NUL"]
         let expected = ["fixture": "secret through stdin"]
         let result = try await control.call("rc/noop", expected, executable: executable,
             environment: ["RCLONE_RC_ADDR": "not-a-listening-address"], flags: flags, sensitive: true)
-        XCTAssertNil(result)
-        XCTAssertNil(control.processID)
+        XCTAssertEqual(try JSONDecoder().decode([String: String].self, from: Data(try XCTUnwrap(result).utf8)), expected)
+        let pid = try XCTUnwrap(control.processID)
+        let again = try await control.call("rc/noop", [:], executable: executable, environment: [:], flags: flags)
+        XCTAssertNotNil(again)
+        XCTAssertEqual(control.processID, pid)
+        control.stop()
+        for _ in 0..<100 where !NativeProcessFixture.ended(pid) {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertTrue(NativeProcessFixture.ended(pid))
 
         let unavailable = RcloneRemoteControl()
         defer { unavailable.stop() }
@@ -230,30 +258,6 @@ final class OortSystemTests: XCTestCase {
         XCTAssertNil(unavailable.processID)
     }
     #endif
-
-    func testRCConfigMutationUsesPrivateStdinOrLeavesTheConfigUntouched() async throws {
-        guard let executable = ProcessInfo.processInfo.environment["OORT_TEST_RCLONE"].map({ URL(fileURLWithPath: $0) })
-            ?? RcloneStorageBackend.findExecutable() else { throw XCTSkip("rclone is not installed") }
-        let config = root.appendingPathComponent("rclone.conf")
-        let environment = ["RCLONE_CONFIG_PASS": "test-only"]
-        let flags = RcloneConfiguration.flags(config: config, environment: environment)
-        let control = RcloneRemoteControl()
-        defer { control.stop() }
-        let response = try await control.call("config/create", [
-            "name": "local-fixture", "type": "local", "parameters": ["description": "stdin marker"],
-        ], executable: executable, environment: environment, flags: flags, sensitive: true)
-        #if os(Windows)
-        XCTAssertNil(response)
-        XCTAssertNil(control.processID)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: config.path))
-        #else
-        XCTAssertNotNil(response)
-        let result = try await SystemCommandRunner().runCancellable(executable, ["config", "show", "local-fixture"]
-            + flags, environment: environment)
-        XCTAssertEqual(result.status, 0)
-        XCTAssertTrue(result.stdout.contains("description = stdin marker"))
-        #endif
-    }
 
     func testPoolRunsAndRethrows() {
         XCTAssertEqual(OortSystem.withPool { 7 }, 7)

@@ -5,6 +5,23 @@ import WinSDK
 
 /// One optional rcd per backend. The lock guards process ownership, not concurrent RC requests.
 final class RcloneRemoteControl: @unchecked Sendable {
+    #if os(Windows)
+    private static let study = ProcessInfo.processInfo.environment["OORT_RCD_STUDY"] ?? "baseline"
+    private static func studyEnvironment(_ environment: [String: String], enabled: Bool) -> [String: String] {
+        var result = environment
+        if enabled { result["SystemRoot"] = ProcessInfo.processInfo.environment["SystemRoot"] }
+        return result
+    }
+
+    private static func studySocketTag(_ socket: URL) -> DWORD? {
+        var data = WIN32_FIND_DATAW()
+        let handle = socketPath(socket).withCString(encodedAs: UTF16.self) { FindFirstFileW($0, &data) }
+        guard let handle, handle != INVALID_HANDLE_VALUE else { return nil }
+        defer { FindClose(handle) }
+        return data.dwReserved0
+    }
+    #endif
+
     private static let directoryPrefix = "arcane-rc-"
     private static let gateName = "arcane-rc.lock"
     private static let temporary: URL = {
@@ -92,6 +109,9 @@ final class RcloneRemoteControl: @unchecked Sendable {
         }
 
         private func record(_ chunk: Data) {
+            #if os(Windows)
+            print("[RCD-TRACE] rclone: \(String(decoding: chunk, as: UTF8.self))")
+            #endif
             lock.withLock {
                 let seen = tail + chunk
                 if seen.range(of: Self.marker) != nil { found = true }
@@ -182,15 +202,29 @@ final class RcloneRemoteControl: @unchecked Sendable {
         // rcd creates the socket as it starts listening; it has failed only once it exits. Under load rclone 1.75.2
         // took 3.5 to 9.5 s to bind (0.06 s idle), so the start shares the request's budget instead of a timer of its own.
         let socket = current.socket
+        #if os(Windows)
+        let end = ProcessInfo.processInfo.systemUptime + 4
+        let fileReady = {
+            if Self.study.contains("ready") || Self.study == "all" { return Self.studySocketTag(socket) == 0x8000_0023 }
+            return FileManager.default.fileExists(atPath: socket.path)
+        }
+        let clientEnvironment = Self.studyEnvironment([:], enabled: Self.study == "all")
+        #else
         let end = ProcessInfo.processInfo.systemUptime + (sensitive ? 300 : 60)
-        while !FileManager.default.fileExists(atPath: socket.path),
+        let fileReady = { FileManager.default.fileExists(atPath: socket.path) }
+        let clientEnvironment: [String: String] = [:]
+        #endif
+        while !fileReady(),
               ProcessInfo.processInfo.systemUptime < end, lock.withLock({ session?.process === current.process && current.process.status == nil }) {
             do { try await Task.sleep(nanoseconds: 20_000_000) }
             catch { if sensitive { discard(current) }; throw error }
         }
         // curl reads 0 as no limit; its runner still ends the call within the request's budget.
         let remaining = max(end - ProcessInfo.processInfo.systemUptime, 1)
-        let ready = FileManager.default.fileExists(atPath: socket.path)
+        let ready = fileReady()
+        #if os(Windows)
+        print("[RCD-TRACE] readiness=\(ready) Foundation=\(FileManager.default.fileExists(atPath: socket.path)) tag=\(String(describing: Self.studySocketTag(socket))) processStatus=\(String(describing: current.process.status))")
+        #endif
         if ready {
             lock.withLock {
                 if session?.process === current.process { launching = nil }
@@ -201,12 +235,20 @@ final class RcloneRemoteControl: @unchecked Sendable {
             result = ready ? try await SystemCommandRunner().runCancellable(Self.curl,
                 Self.request(socket: socket, operation: operation, body: sensitive ? "@-" : body,
                              timeout: String(format: "%.3f", remaining)),
-                environment: [:], input: sensitive ? Data(body.utf8) : nil, seconds: remaining + (sensitive ? 5 : 2)) : nil
+                environment: clientEnvironment, input: sensitive ? Data(body.utf8) : nil, seconds: remaining + (sensitive ? 5 : 2)) : nil
         } catch is CancellationError {
             if sensitive || operation == "operations/copyfile" { discard(current) }
             throw CancellationError()
         }
-        catch { discard(current); return nil }
+        catch {
+            #if os(Windows)
+            print("[RCD-TRACE] curl launch/run: \(error.localizedDescription)")
+            #endif
+            discard(current); return nil
+        }
+        #if os(Windows)
+        print("[RCD-TRACE] curl status=\(String(describing: result?.status))")
+        #endif
         try lock.withLock {
             if stopped { throw CancellationError() }
             if (!ready || result?.status == 7 || result?.status == 28), session?.process === current.process {
@@ -233,16 +275,26 @@ final class RcloneRemoteControl: @unchecked Sendable {
 
     private static func launch(executable: URL, environment: [String: String], flags: [String])
         -> (Session, RcloneDownload.Launchable)? {
-        #if os(Windows)
-        // shortcut: Windows alpha.3 has no rclone service; enable only after the private socket works in native tests.
-        return nil
-        #else
-        guard let launch = try? RcloneDownload.launchable(executable),
-              let (directory, lease) = sessionDirectory(in: temporary) else { return nil }
+        guard let launch = try? RcloneDownload.launchable(executable) else {
+            #if os(Windows)
+            print("[RCD-TRACE] launchable failed")
+            #endif
+            return nil
+        }
+        guard let (directory, lease) = sessionDirectory(in: temporary) else {
+            #if os(Windows)
+            print("[RCD-TRACE] sessionDirectory failed temporary=\(socketPath(temporary))")
+            #endif
+            return nil
+        }
 
         let socket = directory.appendingPathComponent("s")
         let path = socketPath(socket)
+        #if os(Windows)
+        let maximum = 108
+        #else
         let maximum = MemoryLayout.size(ofValue: sockaddr_un().sun_path)
+        #endif
         do {
             guard path.utf8.count < maximum else { throw POSIXError(.ENAMETOOLONG) }
             let log = try SearchLog()
@@ -250,20 +302,30 @@ final class RcloneRemoteControl: @unchecked Sendable {
             // Socket activation or rclone's environment can otherwise override the transport.
             let environment = environment.filter { !["LISTEN_PID", "LISTEN_FDS", "LISTEN_FDNAMES", "RCLONE_RC_ADDR"].contains($0.key.uppercased()) }
             let arguments = ["rcd", "--rc-addr", "unix://\(path)", "--rc-no-auth"] + flags
+            #if os(Windows)
+            let owner: FileHandle? = nil
+            let serverEnvironment = studyEnvironment(environment, enabled: study.hasPrefix("server") || study == "all")
+            print("[RCD-TRACE] spawn path=\(path) bytes=\(path.utf8.count) SystemRoot=\(serverEnvironment["SystemRoot"] != nil)")
+            let process = try BoundedChild(launch.url, arguments + ["-vv"], environment: serverEnvironment, error: log.pipe.fileHandleForWriting)
+            print("[RCD-TRACE] spawned pid=\(process.pid)")
+            #else
             let lifetime = try BoundedCommandRunner.commandPipe()
             let owner = lifetime.fileHandleForWriting
             defer { try? lifetime.fileHandleForReading.close() }
             let process = try BoundedChild(URL(fileURLWithPath: "/bin/sh"),
                 ["-c", watchedLaunch, "oort-rcd", launch.url.path] + arguments, environment: environment,
                 input: lifetime.fileHandleForReading, error: log.pipe.fileHandleForWriting)
+            #endif
             return (Session(process: process, executable: executable, flags: flags, directory: directory, lease: lease,
                             owner: owner, log: log), launch)
         } catch {
+            #if os(Windows)
+            print("[RCD-TRACE] launch failed: \(error.localizedDescription)")
+            #endif
             try? FileManager.default.removeItem(at: directory)
             withExtendedLifetime(lease) {}
             return nil
         }
-        #endif
     }
 
     private static func socketPath(_ socket: URL) -> String {
@@ -286,11 +348,17 @@ final class RcloneRemoteControl: @unchecked Sendable {
         gated(in: temporary) {
             #if os(Windows)
             let directory = temporary.appendingPathComponent(directoryPrefix + UUID().uuidString.prefix(6), isDirectory: true)
-            guard (try? OortSystem.makeCredentialDirectory(directory)) != nil else { return nil }
+            do { try OortSystem.makeCredentialDirectory(directory) }
+            catch { print("[RCD-TRACE] makeCredentialDirectory failed: \(error)"); return nil }
             #else
             guard let directory = try? OortSystem.temporaryPrivateDirectory(in: temporary, prefix: directoryPrefix) else { return nil }
             #endif
-            guard let lease = try? OortSystem.DirectoryLease(directory, ownerOnly: true) else {
+            let lease: OortSystem.DirectoryLease
+            do { lease = try OortSystem.DirectoryLease(directory, ownerOnly: true) }
+            catch {
+                #if os(Windows)
+                print("[RCD-TRACE] DirectoryLease failed: \(error)")
+                #endif
                 _ = OortSystem.removeEmptyDirectory(directory)
                 return nil
             }
@@ -301,7 +369,8 @@ final class RcloneRemoteControl: @unchecked Sendable {
     /// Runs `body` under the folder's lock shared by every Oort process, which `flock` drops if one dies.
     private static func gated<T>(in temporary: URL, _ body: () -> T?) -> T? {
         #if os(Windows)
-        return try? OortSystem.withFileLock(at: temporary.appendingPathComponent(gateName), body)
+        do { return try OortSystem.withFileLock(at: temporary.appendingPathComponent(gateName), body) }
+        catch { print("[RCD-TRACE] gate failed: \(error)"); return nil }
         #else
         let gate = open(temporary.appendingPathComponent(gateName).path, O_RDONLY | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0o600)
         guard gate >= 0 else { return nil }

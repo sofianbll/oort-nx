@@ -81,6 +81,27 @@ final class RcloneConfigurationTests: XCTestCase {
             environment: ["RCLONE_CONFIG": root.appendingPathComponent("shared.conf").path]))
     }
 
+    func testRCConfigMutationTransfersParametersOverStdinToLocalFixture() async throws {
+        guard let executable = ProcessInfo.processInfo.environment["OORT_TEST_RCLONE"].map({ URL(fileURLWithPath: $0) })
+            ?? RcloneStorageBackend.findExecutable() else { throw XCTSkip("rclone is not installed") }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let config = directory.appendingPathComponent("rclone.conf")
+        let environment = ["RCLONE_CONFIG_PASS": "test-only"]
+        let control = RcloneRemoteControl()
+        defer { control.stop() }
+        let response = try await control.call("config/create", [
+            "name": "local-fixture", "type": "local", "parameters": ["description": "stdin marker"],
+        ], executable: executable, environment: environment,
+           flags: RcloneConfiguration.flags(config: config, environment: environment), sensitive: true)
+        XCTAssertNotNil(response)
+        let result = try await SystemCommandRunner().runCancellable(executable, ["config", "show", "local-fixture"]
+            + RcloneConfiguration.flags(config: config, environment: environment), environment: environment)
+        XCTAssertEqual(result.status, 0)
+        XCTAssertTrue(result.stdout.contains("description = stdin marker"))
+    }
+
     func testLegacyPreferenceAndDisabledSelection() {
         XCTAssertFalse(CloudLibraryPreference(storage: nil, enabled: nil).enabled)
         XCTAssertEqual(CloudLibraryPreference(storage: "gdrive", enabled: nil).root, "Games")

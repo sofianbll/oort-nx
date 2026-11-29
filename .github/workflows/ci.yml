@@ -17,3 +17,31 @@ jobs:
       - name: Start pinned rclone directly and probe RC
         shell: pwsh
         run: .github/study/rclone-windows.ps1
+      - name: Swift
+        shell: pwsh
+        run: ./scripts/ci/install_swift.ps1 -Arch x64
+      - uses: compnerd/gha-setup-vsdevenv@f1ba60d553a3216ce1b89abe0201213536bc7557 # v6
+        with:
+          arch: amd64
+          host_arch: amd64
+          components: Microsoft.VisualStudio.Component.VC.14.44.17.14.x86.x64
+          winsdk: '10.0.26100.0'
+          toolset_version: '14.44'
+      - name: Trace the historical Swift call and isolate each changed input
+        shell: pwsh
+        run: |
+          $testHome = Join-Path $env:RUNNER_TEMP 'oort-swift-tests'
+          New-Item -Type Directory -Force $testHome | Out-Null
+          $env:HOME = $env:USERPROFILE = $testHome
+          $env:OORT_TEST_RCLONE = Join-Path $env:RUNNER_TEMP 'rclone-v1.76.0-windows-amd64\rclone.exe'
+          swift --version
+          swift build --build-system native --build-tests
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($case in 'baseline', 'server', 'ready', 'server-ready', 'all') {
+            $env:OORT_RCD_STUDY = $case
+            Write-Host "::group::Oort rclone study: $case"
+            swift test --build-system native --skip-build --filter 'testWindowsRemoteControlUsesPrivateSocketWithStdinAndStops|testRCConfigMutationTransfersParametersOverStdinToLocalFixture'
+            Write-Host "CASE=$case EXIT=$LASTEXITCODE"
+            Write-Host '::endgroup::'
+          }
+          exit $LASTEXITCODE
