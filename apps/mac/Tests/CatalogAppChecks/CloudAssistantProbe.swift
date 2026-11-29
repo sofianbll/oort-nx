@@ -110,7 +110,8 @@ import OortLibrary
                 CloudSetupAssistant(viewModel: vm, model: model, entry: entry) {}
             }
             func picture(_ name: String, _ view: CloudSetupAssistant) throws {
-                try save(name + suffix, output, Host(view.screenStill(), size: size, canvas: .init(size: size, zoom: zoom), locale: locale))
+                let canvas = SeleneCanvas(size: .init(width: size.width, height: size.height), zoom: zoom)
+                try save(name + suffix, output, Host(view.screenStill(), size: size, canvas: canvas, locale: locale))
             }
             if connected {
                 let keep = try assistant(.credentials).screenAccount(.choose, existing: true)
@@ -183,7 +184,7 @@ import OortLibrary
             let move = CloudSetupAssistant(viewModel: vm, model: vm.cloudLibrary, entry: .library) {}
                 .screenMove(try plan()).screenStill()
             precondition(move.focusRows == [[.cancel, .confirmMove]] && move.focusedTarget == .cancel)
-            let canvas = SeleneCanvas(size: size, zoom: zoom)
+            let canvas = SeleneCanvas(size: .init(width: size.width, height: size.height), zoom: zoom)
             let host = Host(move, size: size, canvas: canvas, locale: locale)
             defer { host.close() }
             try save("deplacer-\(suffix)", output, host)
@@ -281,7 +282,7 @@ import OortLibrary
             let done = Box()
             host = Host(AssistantHost(box: done, make: { close in
                 CloudSetupAssistant(viewModel: vm, model: vm.cloudLibrary, entry: entry, onClose: close)
-            }), size: size, canvas: .init(size: size, zoom: zoom), locale: french)
+            }), size: size, canvas: .init(size: .init(width: size.width, height: size.height), zoom: zoom), locale: french)
             box = done
             host.settle(0.1)
         }

@@ -4,14 +4,14 @@ import XCTest
 final class CursorIdleTests: XCTestCase {
     func testPointerSamplingDetectsMovementMissedByNativeEventTracking() {
         var cursor = CursorIdleState()
-        XCTAssertFalse(cursor.observePointer(at: CGPoint(x: 100, y: 100), now: 0))
+        XCTAssertFalse(cursor.observePointer(at: SelenePoint(x: 100, y: 100), now: 0))
         _ = cursor.update(now: 0, eligible: true)
         XCTAssertTrue(cursor.update(now: 3, eligible: true))
         // Keyboard-only menu changes leave the actual pointer in place.
-        XCTAssertFalse(cursor.observePointer(at: CGPoint(x: 100, y: 100), now: 4))
+        XCTAssertFalse(cursor.observePointer(at: SelenePoint(x: 100, y: 100), now: 4))
         XCTAssertTrue(cursor.isHidden)
         // No mouse event needs to reach the local monitor for this movement to be detected.
-        XCTAssertTrue(cursor.observePointer(at: CGPoint(x: 120, y: 100), now: 5))
+        XCTAssertTrue(cursor.observePointer(at: SelenePoint(x: 120, y: 100), now: 5))
         XCTAssertFalse(cursor.isHidden)
         XCTAssertFalse(cursor.update(now: 7.9, eligible: true))
         XCTAssertTrue(cursor.update(now: 8, eligible: true))
@@ -51,9 +51,9 @@ final class CursorIdleTests: XCTestCase {
         XCTAssertFalse(cursor.update(now: 60, eligible: true, fullscreen: false), "A still pointer stays in a window")
         cursor.controllerUsed()
         XCTAssertTrue(cursor.update(now: 60.1, eligible: true, fullscreen: false))
-        _ = cursor.observePointer(at: .zero, now: 61)
+        _ = cursor.observePointer(at: .init(x: 0, y: 0), now: 61)
         XCTAssertTrue(cursor.update(now: 61, eligible: true, fullscreen: false))
-        XCTAssertTrue(cursor.observePointer(at: CGPoint(x: 4, y: 0), now: 62))
+        XCTAssertTrue(cursor.observePointer(at: .init(x: 4, y: 0), now: 62))
         XCTAssertFalse(cursor.update(now: 62, eligible: true, fullscreen: false))
         cursor.controllerUsed()
         XCTAssertFalse(cursor.update(now: 63, eligible: false), "Another window or a menu shows it")

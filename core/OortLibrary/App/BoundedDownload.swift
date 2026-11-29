@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// A size-bounded HTTP read that keeps the chunks URLSession delivers. Iterating `URLSession.AsyncBytes`
 /// one byte at a time cost about 6 µs per byte (a 640 KB LaunchBox page: 5.4 s instead of 2.0 s, almost all
@@ -8,8 +11,8 @@ package enum BoundedDownload {
     package static func data(for request: URLRequest, session: URLSession, limit: Int) async throws -> (Data, URLResponse) {
         try Task.checkCancellation()
         let collector = Collector(limit: limit)
-        let task = session.dataTask(with: request)
-        task.delegate = collector
+        let (task, ownedSession) = OortSystem.streamingTask(for: request, session: session, delegate: collector)
+        defer { ownedSession?.finishTasksAndInvalidate() }
         return try await withTaskCancellationHandler(operation: {
             try await withCheckedThrowingContinuation { continuation in
                 collector.start(continuation)
@@ -59,6 +62,8 @@ package enum BoundedDownload {
             if tooLong { failure = URLError(.dataLengthExceedsMaximum) }
             lock.unlock()
             completionHandler(tooLong ? .cancel : .allow)
+            // FoundationNetworking ignores the response disposition.
+            if tooLong { dataTask.cancel() }
         }
 
         func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive chunk: Data) {

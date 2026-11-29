@@ -1,6 +1,5 @@
 import Foundation
-import CryptoKit
-import Darwin
+import Crypto
 
 public enum CatalogStoreError: Error, Equatable {
     case invalidLegacy, invalidCatalog(backupAvailable: Bool), legacyChanged, staleRevision, busy, unsafeDirectory

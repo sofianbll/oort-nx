@@ -51,12 +51,13 @@ final class InputInHandTests: XCTestCase {
 
     func testAViewThatSlidesUnderAStillPointerIsNotHovered() {
         defer { PointerAnchor.location = nil }
-        let still = CGPoint(x: 40, y: 40)
+        let still = SelenePoint(x: 40, y: 40)
+        let zero = SelenePoint(x: 0, y: 0)
         XCTAssertFalse(PointerAnchor.isMove(to: still, from: still))
-        XCTAssertTrue(PointerAnchor.isMove(to: still, from: .zero))
+        XCTAssertTrue(PointerAnchor.isMove(to: still, from: zero))
         PointerAnchor.location = still
-        XCTAssertFalse(PointerAnchor.isMove(to: still, from: .zero), "A key scrolled the view under the pointer")
-        XCTAssertTrue(PointerAnchor.isMove(to: CGPoint(x: 41, y: 40), from: .zero))
+        XCTAssertFalse(PointerAnchor.isMove(to: still, from: zero), "A key scrolled the view under the pointer")
+        XCTAssertTrue(PointerAnchor.isMove(to: .init(x: 41, y: 40), from: zero))
     }
 
     /// A hover that takes the focus goes through `seleneHover` or `SeleneHoverFocus`; a bare `onHover` only lights.

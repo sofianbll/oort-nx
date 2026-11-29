@@ -4,6 +4,18 @@ import AppKit
 import Combine
 import OortLibrary
 
+extension AppViewModel {
+    func bindPlaySessions(_ sessions: PlaySessionStore, settings: AppSettingsStore) {
+        playSessionStore = sessions
+        sessions.onStart = { [weak self, settings] gameID in
+            // A game that starts leads Spotlight; a move in progress is left alone.
+            guard let self, self.spotlight.lift == nil else { return }
+            let order = SpotlightRow.playing(gameID, previousOrder: settings.settings.spotlightOrder)
+            if order != settings.settings.spotlightOrder { settings.settings.spotlightOrder = order }
+        }
+    }
+}
+
 /// What the shell starts when it appears, and the first launch's choices and the last home screen.
 extension AppShellView {
     func startRuntime() {
@@ -14,7 +26,7 @@ extension AppShellView {
         }
         presentLegacyNotice()
         askToMoveIfTranslocated()
-        viewModel.playSessionStore = playSessions
+        viewModel.bindPlaySessions(playSessions, settings: settings)
         playSessions.profileID = profiles.active?.id == profiles.originalID ? nil : profiles.active?.id
         viewModel.settingsStore = settings
         if let profile = profiles.active, settings.settings.launcherChoices.gamepadLayout != profile.gamepadLayout {

@@ -1,6 +1,8 @@
 import Foundation
-import ImageIO
-import Combine
+import Observation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// The four artwork slots a player can change, and the cache kind each one replaces.
 public enum ArtworkSlot: String, CaseIterable, Codable, Sendable {
@@ -202,25 +204,17 @@ public enum ArtworkCandidates {
         if isNintendo { request.httpShouldHandleCookies = false }
         request.setValue(isNintendo ? "Game Library" : AppIdentity.userAgent(), forHTTPHeaderField: "User-Agent")
         guard let (data, http) = try? await client.data(for: request), (200..<300).contains(http.statusCode),
-              let size = pixelSize(of: data) else { return nil }
+              let size = ImageHeader.pixelSize(of: data) else { return nil }
         return LoadedArtwork(candidate: candidate, data: data, pixelWidth: size.width, pixelHeight: size.height)
-    }
-
-    public static func pixelSize(of data: Data) -> (width: Int, height: Int)? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-              let width = properties[kCGImagePropertyPixelWidth] as? Int,
-              let height = properties[kCGImagePropertyPixelHeight] as? Int,
-              width > 0, height > 0 else { return nil }
-        return (width, height)
     }
 }
 
 /// The artwork a player chose, kept apart from the trimmed cache so it is never
 /// evicted or overwritten. Every screen checks a pick before its automatic art.
-public final class ArtworkPicks: ObservableObject {
+@Observable
+public final class ArtworkPicks {
     // Background work only asks `url`, which reads the fixed folder; `revision` is main-thread only, like its views.
-    nonisolated(unsafe) public static let shared = ArtworkPicks()
+    @ObservationIgnored nonisolated(unsafe) public static let shared = ArtworkPicks()
 
     public enum Failure: LocalizedError {
         case notAnImage
@@ -229,7 +223,7 @@ public final class ArtworkPicks: ObservableObject {
 
     public let directory: URL
     /// Bumps on every change, so screens reload their art.
-    @Published public private(set) var revision = 0
+    public private(set) var revision = 0
 
     public init(directory: URL = AppData.supportRoot.appendingPathComponent("artwork-picks")) {
         self.directory = directory

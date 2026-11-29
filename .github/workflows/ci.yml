@@ -177,10 +177,10 @@ jobs:
       - name: Release compilation
         run: python3 scripts/check release-build
 
-  # The single verdict for the branch rule: the rules, and every Mac job when Swift changed.
+  # The single verdict for the branch rule: rules and all Mac and Linux core checks when Swift changes.
   verdict:
     name: Checks
-    needs: [areas, checks, swift-debug, swift-app, swift-release]
+    needs: [areas, checks, swift-debug, swift-app, swift-release, core-linux]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -188,13 +188,17 @@ jobs:
       GATE: ${{ format('{0} {1}', needs.areas.result, needs.checks.result) }}
       SWIFT: ${{ needs.areas.outputs.swift }}
       MAC: ${{ format('{0} {1} {2}', needs.swift-debug.result, needs.swift-app.result, needs.swift-release.result) }}
+      LINUX_CORE: ${{ needs.core-linux.result }}
     steps:
-      - name: Require the rules and all Mac checks
+      - name: Require the rules, Mac checks and Linux core
         run: |
           echo "Changed areas / rules: $GATE; Swift changed: $SWIFT"
           echo "Swift tests and shared probes / standalone probes / Release compilation: $MAC"
+          echo "Linux core: $LINUX_CORE"
           test "$GATE" = 'success success'
-          if [ "$SWIFT" = true ]; then test "$MAC" = 'success success success'; fi
+          if [ "$SWIFT" = true ]; then
+            test "$MAC" = 'success success success' && test "$LINUX_CORE" = success
+          fi
 
   # Windows and Linux: the portable core, the Tauri host and the packages. Alpha branch layout.
   windows:
@@ -631,3 +635,30 @@ jobs:
           name: captures-api-${{ matrix.api }}
           retention-days: 30
           path: captures/
+
+  # On Linux Package.swift declares only the core, so `scripts/check swift` builds and tests all of it (R3).
+  core-linux:
+    name: Linux / core
+    needs: [areas, checks]
+    if: needs.areas.outputs.swift == 'true'
+    runs-on: ubuntu-24.04
+    container: swift:6.4.3-bookworm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test tools
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends git python3 util-linux zip unzip
+      - name: Core tests
+        shell: bash
+        run: |
+          scratch=$(mktemp -d)
+          trap 'rm -rf -- "$scratch"' EXIT
+          mkdir "$scratch/source" "$scratch/home"
+          # checkout's temporary Git config is not shared with this container step.
+          git -c safe.directory="$PWD" archive HEAD | tar -xf - -C "$scratch/source"
+          chown -R 65534:65534 "$scratch"
+          cd "$scratch/source"
+          setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs \
+            env HOME="$scratch/home" bash -ec 'test "$(id -u)" = 65534; swift --version; python3 scripts/check swift'

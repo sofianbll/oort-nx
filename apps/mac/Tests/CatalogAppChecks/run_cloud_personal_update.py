@@ -261,7 +261,7 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     renderer = render("    @MainActor static func renderNotice")
     renderer = renderer.replace("/* NOTICE_LAYOUT */", "cancelIndex: notice.cancelIndex,")
-    renderer = renderer.replace("SeleneCanvas(size: .init(width: 1920, height: 1080))", "SeleneCanvas(size: size)")
+    renderer = renderer.replace("SeleneCanvas(size: .init(width: 1920, height: 1080))", "SeleneCanvas(size: .init(size))")
     renderer = renderer.replace("Color(red: 0.09, green: 0.13, blue: 0.20)", "SeleneTheme.baseGradient")
     resources, environment = rclone()
     run_host(header().replace("import SwiftUI", "import SwiftUI\nimport os") + SCENARIO + renderer, save_model=True,

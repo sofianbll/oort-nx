@@ -111,7 +111,7 @@ final class CursorWindowView: NSView {
     }
 
     private func observePointerMovement() {
-        if state.observePointer(at: NSEvent.mouseLocation, now: ProcessInfo.processInfo.systemUptime) {
+        if state.observePointer(at: SelenePoint(NSEvent.mouseLocation), now: ProcessInfo.processInfo.systemUptime) {
             apply(hidden: false)
         }
     }

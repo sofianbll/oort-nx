@@ -232,7 +232,7 @@ SCENARIO = r'''
 def main():
     output = capture_destination("cloud-pause-captures-")
     output.mkdir(parents=True, exist_ok=True)
-    renderer = render().replace("SeleneCanvas(size: .init(width: 1920, height: 1080))", "SeleneCanvas(size: size)")
+    renderer = render().replace("SeleneCanvas(size: .init(width: 1920, height: 1080))", "SeleneCanvas(size: .init(size))")
     renderer = renderer.replace("height: 1000)) throws", "height: 1000), crop: CGRect? = nil) throws")
     renderer = renderer.replace("guard let image = renderer.cgImage,", "guard let frame = renderer.cgImage,\n"
                                 "              let image = crop.map({ frame.cropping(to: $0) }) ?? frame,")

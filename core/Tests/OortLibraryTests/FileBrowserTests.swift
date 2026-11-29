@@ -37,16 +37,24 @@ final class FileBrowserTests: XCTestCase {
         XCTAssertEqual(keys.filter { !$0.isFolder }.map(\.name), ["prod.keys"])
         await assertFailure(.link, at: loop)
         await assertFailure(.unavailable, at: root.appendingPathComponent("Removed"))
-        let denied = root.appendingPathComponent("Denied")
-        try fm.createDirectory(at: denied, withIntermediateDirectories: false, attributes: [.posixPermissions: 0])
-        defer { try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: denied.path) }
-        await assertFailure(.denied, at: denied)
 
         let protected = root.appendingPathComponent("Documents")
         try fm.createSymbolicLink(at: protected, withDestinationURL: loop)
         let homeEntries = try await FileBrowser.list(root, choice: .folder, home: root)
         XCTAssertTrue(homeEntries.contains { $0.name == "Documents" && $0.isFolder })
         await assertFailure(.link, at: protected)
+    }
+
+    func testListingAnUnreadableDirectoryReportsDenied() async throws {
+        let fm = FileManager.default
+        let denied = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: denied, withIntermediateDirectories: false, attributes: [.posixPermissions: 0])
+        defer {
+            try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: denied.path)
+            try? fm.removeItem(at: denied)
+        }
+        XCTAssertFalse(fm.isReadableFile(atPath: denied.path), "Run the suite as an unprivileged user")
+        await assertFailure(.denied, at: denied)
     }
 
     func testPicturesAppsToolsAndFoldersOfFiles() async throws {

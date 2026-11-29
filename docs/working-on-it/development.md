@@ -126,6 +126,11 @@ and commit the generated outputs (Swift, CSS, palettes). The generator checks co
 default Oort surfaces, not artwork or other palettes. The 26 px distance
 reference is rendered glyph height at 1080p, not a 26-point SwiftUI font.
 
+On Linux, use Swift 6.4.3 on Debian Bookworm and install `python3`, `zip` and `unzip`.
+Run `scripts/check swift` to build and test the whole core. The `Linux / core` CI job tests a disposable
+copy of the checked-out revision under UID 65534, without touching the checkout permissions. Use an unprivileged
+user locally too: the file browser test requires a real access denial. The Mac app and engine adapter are not built there.
+
 When reviewing an engine upgrade in a separate checkout, set `NX_TEST_ENGINE_REPO` to that checkout's absolute path for `swift test`. The engine-fragment regression reads the application's pin and checks it in that repository; an invalid explicit path fails. Without the variable it uses `~/nxnative`, skipping only when that default checkout is absent. This allows verification without fetching into or changing the engine used by the installed app.
 
 To check the prepared runtime as well:
@@ -154,7 +159,11 @@ For manual setup checks on an existing account, use **Settings → Start-up → 
 
 ### Continuous integration
 
-The [Checks workflow](../../.github/workflows/ci.yml) runs on both `main` pushes and pull requests, including forks. Its **Rules** job runs `scripts/check` on Linux in seconds; every build job waits for it. The Mac jobs use GitHub-hosted `xcode-27`, at most five at a time per account. The single **Checks** verdict requires the rules and, for Swift changes, the Swift unit suite with the shared application probes, every standalone probe batch, and the Release build. `swift test` already builds the Debug app, so the shared probes run in the same job on that build; that job first runs the Python tests again on the Mac (`release.sh` needs macOS). A probe on the shared build reaches the app through test hooks named `oortProbe…`, each inside `#if DEBUG` and inert until a probe calls it; `scripts/check release-build` refuses a Release binary that still holds one (`scripts/check_probe_hooks.py`). Standalone probes, which copy and patch the app, move to the shared build one by one. CI runs at most two standalone package builds per runner. The common build helper uses the runner home for Xcode mounts, then the probe binary runs with its isolated fixture home. Every `run_*.py` still runs and reports its timing.
+The [Checks workflow](../../.github/workflows/ci.yml) runs on both `main` pushes and pull requests, including forks. Its **Rules** job runs `scripts/check` on Linux; every build job waits for it. The single **Checks** verdict requires the rules and, for Swift changes, the full Linux core suite, the Mac Swift tests and shared probes, every standalone probe batch, and the Mac Release build.
+
+The Mac jobs use GitHub-hosted `xcode-27`, at most five at a time per account. `swift test` already builds the Debug app, so the shared probes run on that build after the Mac Python tests. The `oortProbe…` hooks are inside `#if DEBUG` and inert until a probe calls them. `scripts/check release-build` verifies that the binary contains no probe hook and checks the compiled core symbol graph.
+
+Standalone probes still copy and patch the app where needed, at most two package builds per runner. The build helper uses the runner home for Xcode mounts; probes run with their isolated fixture home. Every `run_*.py` still reports its timing.
 
 Checkout is pinned and does not retain credentials. Permissions are read-only; the workflow needs no secrets, self-hosted runners, packaging or publishing. It does not run the UI or games or certify the engine. See the [runner measurements](../history/reviews/2026-11-26-mac-ci.md).
 

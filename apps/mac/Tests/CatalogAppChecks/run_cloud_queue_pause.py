@@ -59,7 +59,7 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     # ImageRenderer draws neither the Activity list's ScrollView nor its lazy stack.
     host = (header() + "        ActivityCenterView.oortProbeRendersFlat = true\n" + SCENARIO
-            + render().replace("SeleneCanvas(size: .init(width: 1920, height: 1080))", "SeleneCanvas(size: size)"))
+            + render().replace("SeleneCanvas(size: .init(width: 1920, height: 1080))", "SeleneCanvas(size: .init(size))"))
     for paused, phase in enumerate(("avant", "apres")):
         run_host(host, save_model=True, capture=output / phase, resources=(ICON,), package_name=package_name(),
                  environment={"OORT_QUEUE_PAUSED": str(paused)})

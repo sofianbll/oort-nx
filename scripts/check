@@ -38,8 +38,10 @@ RULES = [
      lambda base: [script("check_structure.py")],
      "scripts/tests/RepoChecks/test_structure.py"),
     ("boundaries", "R2", "Swift modules import only lower layers, and only an app's entry point imports an engine "
-     "(architecture/names.json, ADR 0002); the engine-import debt only shrinks",
-     lambda base: [script("check_module_boundaries.py", *(["--base", base] if base else []))],
+     "(architecture/names.json, ADR 0002); the engine-import debt only shrinks. R3 checks portable core "
+     "imports, names and conditions, even behind #if",
+     lambda base: [script("check_module_boundaries.py", *(["--base", base] if base else [])),
+                   script("check_oort_core.py")],
      "scripts/tests/ModuleChecks"),
     ("names", "R4", "Technical names are written once (architecture/names.json); players' frozen values stay",
      lambda base: [script("check_names.py", *(["--base", base] if base else []))],
@@ -60,7 +62,8 @@ RULES = [
     ("publication", "R10", "No private or game file, no secret; LICENSE keeps its reviewed digest",
      lambda base: [script("check_publication.py")],
      "scripts/tests/PublicationChecks/test_publication.py"),
-    ("probes", "R13", "A probe that reads rendered text proves it visible with assertVisible",
+    ("probes", "R13", "A probe that reads rendered text proves it visible with assertVisible; a probe that runs the core "
+     "starts in ProbeStart.swift (probe_start.py), which gives the core the Mac joints",
      lambda base: [script("check_probes.py")],
      "scripts/tests/RepoChecks/test_probes.py; the visibility self-test in apps/mac/Tests/CatalogAppChecks/ProbeRenderedText.swift"),
     ("hooks", "", "Probe hooks (`oortProbe…`) stay inside #if DEBUG outside Tests folders; the Release build then "
@@ -87,8 +90,8 @@ def heavy(name, arg):
     if name == "app-probes" and arg:
         return [guarded(script("ci_catalog_checks.py", arg))], {}
     if name == "release-build":
-        # Then the Release binary may hold no probe hook (scripts/check_probe_hooks.py).
-        return [["swift", "build", "-c", "release", "--product", names.APP], script("check_probe_hooks.py")], {}
+        return [["swift", "build", "-c", "release", "--product", names.APP],
+                script("check_probe_hooks.py"), script("check_oort_core.py", "--compiled")], {}
     return None
 
 

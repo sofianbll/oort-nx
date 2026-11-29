@@ -55,7 +55,7 @@ enum OortFilePickerProbe {
                                message: L10n.text("Choose NSP, XCI, NSZ or XCZ files, or one Switch 2 NUP file."),
                                choose: { _ in }, finder: {}, cancel: {})
                     .frame(width: sheet.width, height: sheet.height)
-                    .environment(\.seleneCanvas, SeleneCanvas(size: sheet))
+                    .environment(\.seleneCanvas, SeleneCanvas(size: .init(sheet)))
                     .clipShape(RoundedRectangle(cornerRadius: SeleneTokens.Radius.card))
                     .padding(.top, SeleneTokens.Space.section)
             }.frame(width: size.width, height: size.height)

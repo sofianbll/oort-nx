@@ -243,7 +243,7 @@ import SwiftUI
                 }
                 for sample in front ? levels : [shots[2]] {
                     let level = CloudTransferPresentation.fraction(sample.state.progress)
-                    let layout = DownloadCloudMotion.frame(.drift(level), seed: seed, at: sample.time, size: spotlight.size)
+                    let layout = DownloadCloudMotion.frame(.drift(level), seed: seed, at: sample.time, size: .init(spotlight.size))
                     for cover in Cover.art {
                         let all = square(frame(sample, palette, scale, cover: cover), scale)
                         let scrim = square(frame(sample, palette, scale, cover: cover, scrimsOnly: true), scale)
@@ -506,7 +506,7 @@ import SwiftUI
 
     static func checkMotion() {
         typealias Motion = DownloadCloudMotion
-        let size = CGSize(width: 172, height: 278)
+        let size = SeleneSize(width: 172, height: 278)
          func motes(_ scene: Motion.Scene, _ t: Double) -> [Motion.Mote] {
              Motion.frame(scene, seed: seed, at: t, size: size).dots
                 .filter { $0.opacity > 0 }

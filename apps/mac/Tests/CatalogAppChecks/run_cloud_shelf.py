@@ -126,7 +126,7 @@ SCENARIOS = r'''
 def main():
     output = capture_destination("cloud-shelf-captures-")
     output.mkdir(parents=True, exist_ok=True)
-    renderer = render().replace("SeleneCanvas(size: .init(width: 1920, height: 1080))", "SeleneCanvas(size: size)")
+    renderer = render().replace("SeleneCanvas(size: .init(width: 1920, height: 1080))", "SeleneCanvas(size: .init(size))")
     run_host(header() + SCENARIOS + "    }\n" + renderer, save_model=True, capture=output, resources=(ICON,),
              package_name=package_name())
 

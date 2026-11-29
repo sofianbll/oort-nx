@@ -1,35 +1,61 @@
-import CryptoKit
+import Crypto
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import XCTest
 @testable import OortLibrary
 
 final class RcloneDownloadTests: XCTestCase {
     private final class FixtureTransport: URLProtocol {
+        struct Reply {
+            let status: Int
+            let body: Data
+            let declaredLength: Int?
+            let splitAt: Int?
+            let stopped: XCTestExpectation?
+        }
+
         static let responses = NSLock()
-        static var fixtures: [String: (Int, Data)] = [:]
+        static var fixtures: [String: Reply] = [:]
+
+        private var reply: Reply? {
+            guard let path = request.url?.path else { return nil }
+            return Self.responses.withLock { Self.fixtures[path] }
+        }
 
         override class func canInit(with request: URLRequest) -> Bool { true }
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
         override func startLoading() {
-            guard let url = request.url,
-                  let (status, body) = Self.responses.withLock({ Self.fixtures[url.path] }) else {
+            guard let url = request.url, let reply else {
                 client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
                 return
             }
-            client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: status,
-                httpVersion: "HTTP/1.1", headerFields: [:])!, cacheStoragePolicy: .notAllowed)
-            if !body.isEmpty { client?.urlProtocol(self, didLoad: body) }
-            client?.urlProtocolDidFinishLoading(self)
+            // CFNetwork must deliver the headers without waiting to sniff archive bytes.
+            var headers = ["Content-Type": "application/zip", "X-Content-Type-Options": "nosniff"]
+            if let length = reply.declaredLength { headers["Content-Length"] = String(length) }
+            client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: reply.status,
+                httpVersion: "HTTP/1.1", headerFields: headers)!, cacheStoragePolicy: .notAllowed)
+            if let split = reply.splitAt {
+                client?.urlProtocol(self, didLoad: reply.body.prefix(split))
+                client?.urlProtocol(self, didLoad: reply.body.dropFirst(split))
+            } else if !reply.body.isEmpty {
+                client?.urlProtocol(self, didLoad: reply.body)
+            }
+            // No EOF when a test is waiting for cancellation.
+            if reply.stopped == nil { client?.urlProtocolDidFinishLoading(self) }
         }
-        override func stopLoading() {}
+        override func stopLoading() { reply?.stopped?.fulfill() }
     }
 
     private struct Fixture {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("rclone-test-\(UUID())", isDirectory: true)
-        var installer: RcloneDownload {
+        var installer: RcloneDownload { installer(acceptingSignature: true) }
+        func installer(acceptingSignature: Bool) -> RcloneDownload {
             let bytes = try! Data(contentsOf: URL(fileURLWithPath: "/usr/bin/true"))
             return .init(supportRoot: root.appendingPathComponent("Support", isDirectory: true),
-                         expectedSHA256: SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined())
+                         expectedSHA256: SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined(),
+                         verifier: FixtureSignature(signed: acceptingSignature ? bytes : Data()))
         }
         var transport: URLSessionConfiguration {
             let configuration = URLSessionConfiguration.ephemeral
@@ -37,9 +63,14 @@ final class RcloneDownloadTests: XCTestCase {
             return configuration
         }
         func release(_ body: Data?, size: Int? = nil, badHash: Bool = false,
-                     status: Int = 200, executableBytes: Int = 1) -> RcloneDownload.Release {
+                     status: Int = 200, executableBytes: Int = 1, declaredLength: Int? = nil,
+                     splitAt: Int? = nil, stopped: XCTestExpectation? = nil) -> RcloneDownload.Release {
             let url = URL(string: "https://\(RcloneDownload.host)/fixture/\(UUID())")!
-            if let body { FixtureTransport.responses.withLock { FixtureTransport.fixtures[url.path] = (status, body) } }
+            if let body {
+                let reply = FixtureTransport.Reply(status: status, body: body, declaredLength: declaredLength,
+                                                   splitAt: splitAt, stopped: stopped)
+                FixtureTransport.responses.withLock { FixtureTransport.fixtures[url.path] = reply }
+            }
             return .init(url: url, bytes: size ?? body?.count ?? 1,
                          sha256: badHash ? "" : SHA256.hash(data: body ?? Data()).map { String(format: "%02x", $0) }.joined(),
                          member: "fixture", executableBytes: executableBytes)
@@ -112,19 +143,60 @@ final class RcloneDownloadTests: XCTestCase {
     func testCancellationBeforeCommitLeavesNothingInstalled() async {
         let fixture = Fixture()
         defer { fixture.clean() }
-        let release = fixture.release(Data(repeating: 42, count: 1024 * 1024))
+        let stopped = expectation(description: "Transport cancelled before EOF")
+        let release = fixture.release(Data(repeating: 42, count: 1024 * 1024), size: 2 * 1024 * 1024, stopped: stopped)
         defer { fixture.dispose(release) }
         let downloading = expectation(description: "Received response bytes")
         let task = Task {
-            try await fixture.installer.install(release, transport: fixture.transport, progress: { _ in
+            try await fixture.installer.install(release, transport: fixture.transport, progress: { fraction in
+                XCTAssertEqual(fraction, 0.5)
+                let files = FileManager.default
+                let parent = fixture.installer.directory.deletingLastPathComponent()
+                let stages = (try? files.contentsOfDirectory(at: parent, includingPropertiesForKeys: nil)) ?? []
+                XCTAssertEqual(stages.count, 1)
+                for stage in stages {
+                    XCTAssertFalse(files.fileExists(atPath: stage.appendingPathComponent("download.zip").path),
+                                   "The verified archive name appeared before the SHA-256 check")
+                    XCTAssertFalse(files.fileExists(atPath: stage.appendingPathComponent("payload").path))
+                }
                 downloading.fulfill()
-                try? await Task.sleep(for: .seconds(5))
             })
         }
         await fulfillment(of: [downloading], timeout: 8)
         task.cancel()
         do { _ = try await task.value; XCTFail("Published after cancellation") }
         catch { XCTAssertTrue(error is CancellationError) }
+        await fulfillment(of: [stopped], timeout: 2)
+        fixture.nothingInstalled()
+    }
+
+    func testOversizedHeaderIsCancelledWithoutAnyBodyOrEOF() async {
+        await assertOversizedResponseIsCancelled(body: Data(), declaredLength: 2 * 1024 * 1024)
+    }
+
+    func testOversizedBodyIsCancelledWithoutAnyLengthHeaderOrEOF() async {
+        let limit = 1024 * 1024
+        await assertOversizedResponseIsCancelled(body: Data(repeating: 42, count: 2 * limit), splitAt: limit)
+    }
+
+    private func assertOversizedResponseIsCancelled(body: Data, declaredLength: Int? = nil, splitAt: Int? = nil) async {
+        let fixture = Fixture()
+        defer { fixture.clean() }
+        let stopped = expectation(description: "Transport stopped before EOF")
+        let refused = expectation(description: "Oversized archive refused")
+        let release = fixture.release(body, size: 1024 * 1024, declaredLength: declaredLength,
+                                      splitAt: splitAt, stopped: stopped)
+        defer { fixture.dispose(release) }
+        let task = Task {
+            do {
+                _ = try await fixture.installer.install(release, transport: fixture.transport)
+                XCTFail("Accepted an oversized archive")
+            } catch { XCTAssertEqual(error as? RcloneDownload.Failure, .response) }
+            refused.fulfill()
+        }
+        await fulfillment(of: [stopped, refused], timeout: 3)
+        task.cancel()
+        await task.value
         fixture.nothingInstalled()
     }
 
@@ -146,19 +218,23 @@ final class RcloneDownloadTests: XCTestCase {
             try files.removeItem(at: archive)
             return data
         }
-        let unsigned = Data("not a signed executable".utf8)
-        try unsigned.write(to: member)
-        let bad = fixture.release(try zip(), executableBytes: unsigned.count)
-        defer { fixture.dispose(bad) }
+        try files.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: member)
+        let bytes = try Data(contentsOf: member)
+        let zipBytes = try zip()
+        let badArchive = fixture.release(zipBytes, badHash: true, executableBytes: bytes.count)
+        defer { fixture.dispose(badArchive) }
         do {
-            _ = try await fixture.installer.install(bad, transport: fixture.transport)
-            XCTFail("Published an unsigned executable")
+            _ = try await fixture.installer.install(badArchive, transport: fixture.transport)
+            XCTFail("A signed member cannot bypass the ZIP digest")
         } catch { XCTAssertEqual(error as? RcloneDownload.Failure, .integrity) }
         fixture.nothingInstalled()
-        try files.removeItem(at: member)
-        try files.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: member)
-        let signed = fixture.release(try zip(), executableBytes: try Data(contentsOf: member).count)
+        let signed = fixture.release(zipBytes, executableBytes: bytes.count)
         defer { fixture.dispose(signed) }
+        do {
+            _ = try await fixture.installer(acceptingSignature: false).install(signed, transport: fixture.transport)
+            XCTFail("Published a verified digest with a refused signature")
+        } catch { XCTAssertEqual(error as? RcloneDownload.Failure, .integrity) }
+        fixture.nothingInstalled()
         let installed = try await fixture.installer.install(signed, transport: fixture.transport)
         XCTAssertEqual(fixture.installer.installedExecutable, installed)
         XCTAssertEqual(try Data(contentsOf: installed), try Data(contentsOf: member))
@@ -261,7 +337,8 @@ final class RcloneDownloadTests: XCTestCase {
         let foreign = parent.appendingPathComponent(".download-keep", isDirectory: true)
         for stage in [stale, live, foreign] {
             try files.createDirectory(at: stage, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-            try Data([42]).write(to: stage.appendingPathComponent("download.zip"))
+            let name = stage == stale ? "download.part" : "download.zip"
+            try Data([42]).write(to: stage.appendingPathComponent(name))
         }
         let fd = open(live.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
         XCTAssertGreaterThanOrEqual(fd, 0)
@@ -276,4 +353,11 @@ final class RcloneDownloadTests: XCTestCase {
         XCTAssertTrue(files.fileExists(atPath: live.path))
         XCTAssertTrue(files.fileExists(atPath: foreign.path))
     }
+}
+
+/// Stands for Apple's code signing in these tests: only the exact bytes of the system's `true` are "signed"
+/// (`MacCodeSignatureVerifierTests` checks the real verifier on a Mac).
+private struct FixtureSignature: ExecutableVerifier {
+    let signed: Data
+    func hasValidSignature(_ url: URL) -> Bool { (try? Data(contentsOf: url)) == signed }
 }

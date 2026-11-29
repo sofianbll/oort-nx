@@ -6,7 +6,7 @@ public struct CursorIdleState {
     private var idleSince: TimeInterval?
     /// A controller was picked up: the pointer stays away until it moves, in a window too.
     private var heldByController = false
-    private var lastPointerPosition: CGPoint?
+    private var lastPointerPosition: SelenePoint?
     public init() {}
     /// `fullscreen` is where an idle pointer hides by itself.
     public mutating func update(now: TimeInterval, eligible: Bool, fullscreen: Bool = true) -> Bool {
@@ -28,7 +28,7 @@ public struct CursorIdleState {
     }
 
     /// Native menu/control tracking can consume mouse events before a local monitor sees them.
-    public mutating func observePointer(at position: CGPoint, now: TimeInterval) -> Bool {
+    public mutating func observePointer(at position: SelenePoint, now: TimeInterval) -> Bool {
         let previous = lastPointerPosition
         lastPointerPosition = position
         guard let previous, previous != position else { return false }

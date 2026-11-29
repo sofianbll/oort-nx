@@ -5,9 +5,9 @@ import OortLibrary
 
 struct OnboardingView: View {
     @ObservedObject var viewModel: AppViewModel
-    @ObservedObject var settings: AppSettingsStore
-    @ObservedObject var profiles: LocalProfileStore
-    @ObservedObject var sources: CatalogSourcesModel
+    var settings: AppSettingsStore
+    var profiles: LocalProfileStore
+    var sources: CatalogSourcesModel
     @ObservedObject private var controller = GameControllerService.shared
     let finish: () -> Void
     /// A section of Settings, on one of its rows or at its top.
