@@ -63,7 +63,7 @@ Bounded commands run as a Unix process group or a Windows job. The Windows proce
 
 Sound pack import reads folder members through the system boundary, without following links or accepting multiply-linked members. ZIP and audio format checks stay in `SoundPack`.
 
-The rclone daemon listens on a private local socket, not a TCP port. Windows runs it in a job and requests the same socket transport from the system curl; a missing transport does not open a network listener. Sensitive configuration parameters are sent only through stdin.
+On Unix, the rclone daemon listens on a private local socket, not a TCP port. Windows does not start the daemon or open a fallback listener. Sensitive configuration parameters are sent only through stdin.
 
 Windows scratch directories that hold rclone state name the active user's SID as owner, with a protected ACL for that user and SYSTEM. Archive extraction streams one selected member to the already opened staging file; it does not create paths from ZIP entries.
 
