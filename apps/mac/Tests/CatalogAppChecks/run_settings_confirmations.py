@@ -2,7 +2,6 @@
 """Exercise Settings and render its dialogs offscreen on the shared Debug app."""
 import os
 import re
-import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -33,21 +32,9 @@ def main():
     for key in tuple(os.environ):
         if key.startswith(("GIT_", "RCLONE_")):
             del os.environ[key]
-    environment = {"OORT_HEADLESS_INPUT": "1", "GIT_CONFIG_NOSYSTEM": "1", "GIT_ALLOW_PROTOCOL": "file",
-                   "RCLONE_CONFIG_PASS": "fixture-only", "RCLONE_PASSWORD_COMMAND": "/usr/bin/false"}
-    ocr = os.environ.get("OORT_PROBE_OCR")
-    resources = ()
-    if ocr:
-        reader = Path(ocr).absolute()
-        node = shutil.which("node")
-        if not node or not reader.is_file() or not (reader.parent / "node_modules").is_dir():
-            raise SystemExit("CPU OCR needs Node and the installed locked dependencies beside its reader.")
-        resources = (reader.parent, Path(node).absolute())
-        environment["OORT_PROBE_OCR"] = str(Path(reader.parent.name) / reader.name)
-    elif os.environ.get("GITHUB_ACTIONS") == "true":
-        raise SystemExit("Install CPU OCR in the shared Debug job before running Settings.")
     run_host(source, (here / "AttentionsProbe.swift").read_text(), save_model=True, capture=output,
-             package_name=package_name(), resources=resources, environment=environment)
+             package_name=package_name(), environment={"OORT_HEADLESS_INPUT": "1", "GIT_CONFIG_NOSYSTEM": "1",
+                "GIT_ALLOW_PROTOCOL": "file", "RCLONE_CONFIG_PASS": "fixture-only", "RCLONE_PASSWORD_COMMAND": "/usr/bin/false"})
 
 
 if __name__ == "__main__":
