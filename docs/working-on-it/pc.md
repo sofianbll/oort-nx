@@ -23,6 +23,8 @@ swift test --filter OortCompanionTests
 
 The Windows build jobs select MSVC 14.44 explicitly: the newer 14.52 C++ standard library requires a newer Clang than the pinned Swift toolchain ships.
 
+For a Windows core change on a work branch, `gh workflow run ci.yml --ref <branch> -f windows_core_only=true` runs the native Swift suites on Windows x64 and ARM64 only. It does not check installed packages or replace a full run at the final commit.
+
 The SwiftPM resource bundle ships beside `oort-core` in NSIS, the `.deb` and AppImage. The installed proof checks for the catalogue there, so a resource left in the build folder cannot satisfy it. The final AppImage's bundled licence text is checked against the libraries actually present.
 
 The desktop jobs of [CI](../../.github/workflows/ci.yml) build the packages, then prove them on machines without Swift or Rust:

@@ -166,13 +166,6 @@ final class OortSystemTests: XCTestCase {
     }
 
     func testTheSystemTrashIsRefusedWhereTheSystemHasNone() throws {
-        #if os(Windows)
-        let absent = root.appendingPathComponent("nothing-to-recycle")
-        XCTAssertThrowsError(try OortSystem.Trash.system.put(absent)) {
-            XCTAssertEqual(($0 as? POSIXError)?.code, .EINVAL)
-        }
-        XCTAssertThrowsError(try OortSystem.Trash.system.folder(root))
-        #else
         // Never calls the user's real Trash: on a system that has one, this test has nothing to check.
         try XCTSkipIf(OortSystem.hasTrash, "this system has a Trash")
         let file = try write("x", "kept")
@@ -180,8 +173,41 @@ final class OortSystemTests: XCTestCase {
             XCTAssertEqual($0 as? OortSystem.Unsupported, .init(operation: "trash"))
         }
         XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
-        #endif
     }
+
+    #if os(Windows)
+    func testWindowsRemoteControlUsesPrivateSocketWithStdinAndStops() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let path = environment["OORT_TEST_RCLONE"] else {
+            if environment["GITHUB_ACTIONS"] == "true" { return XCTFail("The pinned Windows rclone fixture is missing") }
+            throw XCTSkip("Set OORT_TEST_RCLONE to run the local socket fixture")
+        }
+        let executable = URL(fileURLWithPath: path)
+        let control = RcloneRemoteControl()
+        defer { control.stop() }
+        let flags = ["--config", "NUL"]
+        let expected = ["fixture": "secret through stdin"]
+        let result = try await control.call("rc/noop", expected, executable: executable,
+            environment: ["RCLONE_RC_ADDR": "not-a-listening-address"], flags: flags, sensitive: true)
+        XCTAssertEqual(try JSONDecoder().decode([String: String].self, from: Data(try XCTUnwrap(result).utf8)), expected)
+        let pid = try XCTUnwrap(control.processID)
+        let again = try await control.call("rc/noop", [:], executable: executable, environment: [:], flags: flags)
+        XCTAssertNotNil(again)
+        XCTAssertEqual(control.processID, pid)
+        control.stop()
+        for _ in 0..<100 where !NativeProcessFixture.ended(pid) {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertTrue(NativeProcessFixture.ended(pid))
+
+        let unavailable = RcloneRemoteControl()
+        defer { unavailable.stop() }
+        let missing = root.appendingPathComponent("missing.exe")
+        let refused = try await unavailable.call("rc/noop", [:], executable: missing, environment: [:], flags: flags)
+        XCTAssertNil(refused)
+        XCTAssertNil(unavailable.processID)
+    }
+    #endif
 
     func testPoolRunsAndRethrows() {
         XCTAssertEqual(OortSystem.withPool { 7 }, 7)

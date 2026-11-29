@@ -11,17 +11,23 @@ name: Checks
     # `labeled` so that adding ci:full starts the proof jobs without a new commit.
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
+    inputs:
+      windows_core_only:
+        description: 'Run only the native Windows core tests (branch iteration)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.event_name }}-${{ github.ref }}
+  group: checks-${{ github.event_name }}-${{ github.ref }}${{ inputs.windows_core_only && '-windows-core' || '' }}
   cancel-in-progress: true
 
 jobs:
   areas:
     name: Changed areas
+    if: ${{ !inputs.windows_core_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -69,6 +75,7 @@ jobs:
   # debt lists may only shrink. Every build job waits for it. The Debug job runs the Python tests again on the Mac.
   checks:
     name: Rules
+    if: ${{ !inputs.windows_core_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -181,7 +188,7 @@ jobs:
   verdict:
     name: Checks
     needs: [areas, checks, swift-debug, swift-app, swift-release, core-linux, core-windows, windows, linux, windows-proof, linux-proof]
-    if: always()
+    if: ${{ always() && !inputs.windows_core_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
@@ -214,7 +221,13 @@ jobs:
   core-windows:
     name: Windows / core ${{ matrix.arch }}
     needs: [areas, checks]
-    if: needs.areas.outputs.desktop == 'true'
+    if: >-
+      ${{
+        !cancelled() && (
+          inputs.windows_core_only ||
+          (needs.areas.result == 'success' && needs.checks.result == 'success' && needs.areas.outputs.desktop == 'true')
+        )
+      }}
     strategy: &windows_matrix
       fail-fast: false
       matrix:
@@ -224,11 +237,13 @@ jobs:
             swift_arch: amd64
             triple: x86_64-pc-windows-msvc
             component: Microsoft.VisualStudio.Component.VC.14.44.17.14.x86.x64
+            rclone_sha: 8b4fd2737ade4e70c057ef4a49deb7cffe94b0fb9d7587c189d149823f21a1dc
           - runner: windows-11-arm
             arch: arm64
             swift_arch: arm64
             triple: aarch64-pc-windows-msvc
             component: Microsoft.VisualStudio.Component.VC.14.44.17.14.ARM64
+            rclone_sha: c406c8a69a5a408e50624aa990fbb0a6266b3a4e83782a94de3cb96f50f86f10
     runs-on: ${{ matrix.runner }}
     continue-on-error: ${{ matrix.arch == 'arm64' }}
     timeout-minutes: 90
@@ -255,6 +270,15 @@ jobs:
           winsdk: '10.0.26100.0'
           # The 14.52 STL requires Clang 22, newer than the one in Swift 6.4.3.
           toolset_version: '14.44'
+      - name: Pinned rclone for the private socket test
+        shell: pwsh
+        run: |
+          $name = "rclone-v1.76.0-windows-${{ matrix.swift_arch }}"
+          $archive = Join-Path $env:RUNNER_TEMP "$name.zip"
+          Invoke-WebRequest "https://github.com/rclone/rclone/releases/download/v1.76.0/$name.zip" -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ine '${{ matrix.rclone_sha }}') { throw 'rclone digest mismatch' }
+          Expand-Archive $archive $env:RUNNER_TEMP
+          "OORT_TEST_RCLONE=$(Join-Path $env:RUNNER_TEMP "$name/rclone.exe")" >> $env:GITHUB_ENV
       - name: All Swift tests
         run: |
           swift --version

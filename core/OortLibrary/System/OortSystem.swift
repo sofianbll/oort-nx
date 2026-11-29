@@ -203,8 +203,6 @@ public enum OortSystem {
         static let system = Trash(put: { url in
             #if canImport(Darwin)
             try FileManager.default.trashItem(at: url, resultingItemURL: nil)
-            #elseif os(Windows)
-            try recycleWindowsFile(url)
             #else
             throw Unsupported(operation: "trash")
             #endif
@@ -212,7 +210,6 @@ public enum OortSystem {
             #if canImport(Darwin)
             try FileManager.default.url(for: .trashDirectory, in: .userDomainMask, appropriateFor: url, create: false)
             #else
-            // The Windows Shell does not publish a writable directory for an atomic journal rename.
             throw Unsupported(operation: "trash")
             #endif
         })
@@ -235,9 +232,9 @@ public enum OortSystem {
         }
     }
 
-    /// Whether this system has a Trash of its own.
+    /// Whether this adapter supports the system Trash without a permanent-delete fallback.
     public static var hasTrash: Bool {
-        #if canImport(Darwin) || os(Windows)
+        #if canImport(Darwin)
         true
         #else
         false
