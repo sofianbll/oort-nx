@@ -439,6 +439,23 @@ struct CloudSetupAssistant: View {
 /// state. Release builds do not contain them.
 extension CloudSetupAssistant {
     @MainActor static var oortProbeStill = false
+
+    func oortProbeFolder(_ path: String, listing: CloudDriveFolders.Listing) -> Self {
+        var view = self
+        view._listing = State(initialValue: listing)
+        if entry == .sources {
+            view._browserPath = State(initialValue: path)
+        } else {
+            var next = CloudSetupAssistantDraft()
+            next.chooseAccount("fixture")
+            next.browse(path)
+            precondition(next.useFolder())
+            next.acceptAccessCheck(next.ticket)
+            view._draft = State(initialValue: next)
+            view._browsing = State(initialValue: nil)
+        }
+        return view
+    }
     // State must be seeded before mount; assigning to its wrapped values on a detached view has no effect.
     func oortProbeAccount(_ page: AccountPage, existing: Bool, client: String = "", secret: String = "",
                           waiting: Bool = false, folders: Bool = false) throws -> Self {

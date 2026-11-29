@@ -1,18 +1,18 @@
 import AppKit
 import Combine
 import CoreText
+import CryptoKit
 import SwiftUI
 import Vision
-import OortLibrary
-import NxnativeAdapter
+@testable import OortLibrary
+@testable import NxnativeAdapter
+@testable import OortMac
 
 @main enum SettingsConfirmationProbe {
     static let remotes = try! JSONDecoder().decode([RcloneRemote].self,
         from: Data(#"[{"name":"fixture","type":"drive","source":"file"}]"#.utf8))
     static var disconnects = 0
-    static var pin: String?
-    static var pickedEngine: URL?
-    nonisolated(unsafe) static var pickedRclone: URL?
+    static func select(_ url: URL?) { OortFilePickerPresentation.oortProbeSelection.withLock { $0 = (true, url) } }
     static var availableDriveTool: URL? = URL(fileURLWithPath: "/fixture/rclone")
     static var scopeTool: URL?
     static var scopeAccount = "Account_ID"
@@ -68,6 +68,13 @@ import NxnativeAdapter
 
     struct Input {
         @ObservedObject var viewModel: AppViewModel
+    }
+
+    @MainActor static func cloudSection(_ vm: AppViewModel, settings: AppSettingsStore, advanced: Bool = true,
+                                        onActions: @escaping ([SettingsRowAction]) -> Void = { _ in }) -> SettingsCloudLibrarySection {
+        SettingsCloudLibrarySection(viewModel: vm, model: vm.cloudLibrary, settings: SettingsEditor(settings),
+            advanced: .constant(advanced), onEdit: {}, onEditLibrary: {}, onEditSources: {}, onActions: onActions)
+            .oortProbeConnection(tool: URL(fileURLWithPath: "/fixture/rclone"), remotes: remotes, account: account)
     }
 
     @MainActor static func checkDriveScope(settings: AppSettingsStore, makeModel: () -> AppViewModel) async throws {
@@ -126,9 +133,8 @@ import NxnativeAdapter
         await model.scopeTask?.value
         precondition(model.connectionCheck?.failure == .offline && model.archive == nil)
         var actions: [SettingsRowAction] = []
-        let settingsView = SettingsCloudLibrarySection(viewModel: offline, model: model, settings: SettingsEditor(settings),
-            advanced: .constant(true), onEdit: {}, onEditLibrary: {}, onEditSources: {}, onActions: { actions = $0 })
-        settingsView.publishActions()
+        let settingsView = cloudSection(offline, settings: settings, onActions: { actions = $0 })
+        settingsView.oortProbePublishActions()
         scopeOffline = false
         if let retry = actions.first(where: { $0.id == "cloudRecovery" }), retry.isEnabled {
             retry.press(button: 0)
@@ -144,14 +150,14 @@ import NxnativeAdapter
         precondition(model.driveScope?.account == "Account_ID")
         scopeAccount = "Replacement_Account_ID"
         model.connectionCheck = nil
-        settingsView.test()
+        settingsView.oortProbeTest()
         let deadline = ContinuousClock.now + .seconds(3)
         while model.connectionCheck == nil && ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(15)) }
         check(model.connectionCheck?.failure == .scopeChanged && model.archive == nil, "N12: Test connection accepted a replacement account")
         scopeAccount = "Account_ID"
         scopeLibraryID = "Replacement_Library_ID"
         model.connectionCheck = nil
-        settingsView.test()
+        settingsView.oortProbeTest()
         let folderDeadline = ContinuousClock.now + .seconds(3)
         while model.connectionCheck == nil && ContinuousClock.now < folderDeadline { try await Task.sleep(for: .milliseconds(15)) }
         check(model.connectionCheck?.failure == .scopeChanged && model.archive == nil, "N12: Test connection accepted a replacement folder")
@@ -186,16 +192,30 @@ import NxnativeAdapter
 
     @MainActor static func main() async throws {
         let fixtureHome = URL(fileURLWithPath: ProcessInfo.processInfo.environment["HOME"]!, isDirectory: true)
-            .resolvingSymlinksInPath().path
-        precondition(URL(fileURLWithPath: NSHomeDirectory()).resolvingSymlinksInPath().path == fixtureHome
-            && AppData.profile.home.resolvingSymlinksInPath().path == fixtureHome,
-            "The settings probe cannot run outside its temporary home")
-        let output = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
-        let font = URL(fileURLWithPath: CommandLine.arguments[2])
-        NSApplication.shared.setActivationPolicy(.prohibited)
+        AppData.oortProbeHome.withLock { $0 = fixtureHome }
+        assertFixtureHome()
+        suppressProbeNotifications()
+        let output = fixtureHome.appendingPathComponent("captures", isDirectory: true)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        let font = fixtureHome.appendingPathComponent("Selene/Fonts/MaterialIcons-Regular.ttf")
         precondition(CTFontManagerRegisterFontsForURL(font as CFURL, .process, nil))
+        precondition(ProcessInfo.processInfo.environment["OORT_HEADLESS_INPUT"] == "1")
+        AppViewModel.oortProbeSkipStartup = true
+        RuntimeSettingsModel.oortProbeChoices = choices
+        CloudReferenceDialog.oortProbeStill = true
+        CloudSetupAssistant.oortProbeStill = true
+        select(nil)
         let locale = AppLocale(language: .french, region: "FR")
         L10n.setContext(locale)
+        AppLocaleDefault.oortProbeLocale.withLock { $0 = locale }
+        SettingsCloudLibrarySection.oortProbeDisconnect = { try disconnect($0, $1, keepingClient: $2) }
+        CloudLibraryModel.oortProbeDetectedDriveTool = { availableDriveTool }
+        CloudLibraryModel.oortProbeScopeBackend = { scopeBackend(remote: $0, root: $1, tool: $2) }
+        CloudLibraryModel.oortProbeInstallDriveTool = { try await installTool(progress: $0) }
+        // Use the real private-copy verifier, but pin only the disposable fixture's digest in this process.
+        let fixtureTool = try Data(contentsOf: URL(fileURLWithPath: "/usr/bin/true"))
+        let digest = SHA256.hash(data: fixtureTool).map { String(format: "%02x", $0) }.joined()
+        CloudLibraryModel.oortProbeDriveInstall = RcloneDownload(supportRoot: AppData.supportRoot, expectedSHA256: digest)
         let root = AppData.supportRoot.appendingPathComponent("settings-confirmation-probe", isDirectory: true)
         let engineFolder = root.appendingPathComponent("Engine", isDirectory: true)
         let scripts = engineFolder.appendingPathComponent("scripts", isDirectory: true)
@@ -216,7 +236,7 @@ import NxnativeAdapter
         try git("commit", "-qm", "Tested")
         let pin = try git("rev-parse", "HEAD")
         // The prescribed pin is captured before the first model exists, as in the app bundle.
-        Self.pin = pin
+        SetupModel.oortProbePin = pin
         try git("commit", "-qm", "Newest", "--allow-empty")
         let main = try git("rev-parse", "HEAD")
         try git("commit", "-qm", "Updated", "--allow-empty")
@@ -235,9 +255,7 @@ import NxnativeAdapter
             return
         }
         let toolVM = makeModel()
-        let tool = SettingsCloudLibrarySection(viewModel: toolVM, model: toolVM.cloudLibrary,
-            settings: SettingsEditor(settings), advanced: .constant(true), onEdit: {}, onEditLibrary: {},
-            onEditSources: {}, onActions: { _ in })
+        let tool = cloudSection(toolVM, settings: settings)
         let fm = FileManager.default
         let bin = root.appendingPathComponent("bin"), cellar = root.appendingPathComponent("Cellar")
         for folder in [bin, cellar] { try fm.createDirectory(at: folder, withIntermediateDirectories: true) }
@@ -251,9 +269,9 @@ import NxnativeAdapter
         let defaults = AppData.preferences
         let keys = [CloudLibraryPreference.executableKey, CloudLibraryPreference.toolChoiceKey]
         let prior = keys.map { defaults.object(forKey: $0) }
-        pickedRclone = stable
-        tool.chooseTool()
-        pickedRclone = nil
+        select(stable)
+        tool.oortProbeChooseTool()
+        select(nil)
         try fm.removeItem(at: stable)
         try fm.removeItem(at: v1)
         try fm.createSymbolicLink(at: stable, withDestinationURL: v2)
@@ -278,7 +296,7 @@ import NxnativeAdapter
         router.openSettings(.look)
         let dialogHost = SettingsView(initialSection: .look, viewModel: vm, settings: settings, router: router, artwork: ArtworkStore())
         for (cloud, pin) in [(true, false), (false, true), (false, false)] {
-            dialogHost.screenReportDialog(cloud: cloud, pin: pin)
+            dialogHost.oortProbeReportDialog(cloud: cloud, pin: pin)
             router.isPalettePresented = true
             precondition(router.isPalettePresented == !(cloud || pin), "Settings dialogs own the palette input")
         }
@@ -348,15 +366,14 @@ import NxnativeAdapter
 
         var cloudWrites = 0
         let cloudObserver = model.$preference.dropFirst().sink { _ in cloudWrites += 1 }
-        let cloud = SettingsCloudLibrarySection(viewModel: vm, model: model, settings: SettingsEditor(settings),
-            advanced: .constant(true), onEdit: {}, onEditLibrary: {}, onEditSources: {}, onActions: { _ in })
+        let cloud = cloudSection(vm, settings: settings)
         settings.beginDraft(fields: SettingsDraftFields.fields(profiles: nil, languages: vm.availableLanguages, cloudEnabled: true))
-        cloud.setEnabled(false)
+        cloud.oortProbeSetEnabled(false)
         precondition(model.preference.enabled && cloudWrites == 0 && settings.editingSettings.launcherChoices.cloudActivation?.enabled == false)
         try settings.commitDraft()
         model.useSettingsActivation(settings.settings.launcherChoices.cloudActivation)
         precondition(!model.preference.enabled && cloudWrites == 1)
-        cloud.setEnabled(true)
+        cloud.oortProbeSetEnabled(true)
         precondition(!model.preference.enabled && cloudWrites == 1 && settings.editingSettings.launcherChoices.cloudActivation?.enabled == true)
         try settings.commitDraft()
         model.useSettingsActivation(settings.settings.launcherChoices.cloudActivation)
@@ -364,13 +381,13 @@ import NxnativeAdapter
         settings.endDraft()
 
         var closed = 0
-        let follow = CloudReferenceDialog(viewModel: vm, onClose: { closed += 1 }).screenDraft("1-test-reference")
+        let follow = CloudReferenceDialog(viewModel: vm, onClose: { closed += 1 }).oortProbeDraft("1-test-reference")
         try render("reference-follow", follow)
         follow.onClose()
         precondition(closed == 1 && model.preference.referenceFolder == nil && cloudWrites == 2)
-        follow.save()
+        follow.oortProbeSave()
         precondition(closed == 2 && model.preference.referenceFolder == "1-test-reference" && cloudWrites == 3)
-        try confirm("reference-unfollow", cloud.unfollow, count: { cloudWrites })
+        try confirm("reference-unfollow", cloud.oortProbeUnfollow, count: { cloudWrites })
         let unfollowDeadline = ContinuousClock.now + .seconds(10)
         while model.isChangingConnection && ContinuousClock.now < unfollowDeadline {
             try await Task.sleep(for: .milliseconds(15))
@@ -378,39 +395,37 @@ import NxnativeAdapter
         precondition(!model.isChangingConnection && model.preference.referenceFolder == nil && cloudWrites == 4,
                      "Reference unfollow did not finish: \(vm.settingsNotice?.message ?? "no error reported")")
 
+        let listing = CloudDriveFolders.Listing(ticket: UUID(), names: ["Nintendo", "Switch"])
         let library = CloudSetupAssistant(viewModel: vm, model: model, entry: .library, onClose: { closed += 1 })
-            .screenFolder("Autre bibliothèque")
+            .oortProbeFolder("Autre bibliothèque", listing: listing)
         try render("cloud-library-folder", library, height: 1020)
         // The verified step's Cancel goes back to the folder list, not to activation.
         library.cancel()
         precondition(model.preference.root == "Games" && cloudWrites == 4)
         CloudSetupAssistant(viewModel: vm, model: model, entry: .library, onClose: { closed += 1 })
-            .screenFolder("Autre bibliothèque").primary()
+            .oortProbeFolder("Autre bibliothèque", listing: listing).primary()
         precondition(model.preference.root == "Autre bibliothèque" && cloudWrites == 5 && closed == 3)
         precondition(vm.settingsNotice == nil && vm.librarySelection.query.filter == .cloud, "Finished setup opens the cloud shelf")
         let sources = CloudSetupAssistant(viewModel: vm, model: model, entry: .sources, onClose: { closed += 1 })
-            .screenFolder("Autres sources")
+            .oortProbeFolder("Autres sources", listing: listing)
         try render("cloud-game-files-folder", sources, height: 1020)
         sources.cancel()
         precondition(model.preference.sourcesRootOverride == nil && cloudWrites == 5 && closed == 4)
         CloudSetupAssistant(viewModel: vm, model: model, entry: .sources, onClose: { closed += 1 })
-            .screenFolder("Autres sources").primary()
+            .oortProbeFolder("Autres sources", listing: listing).primary()
         precondition(model.preference.sourcesRootOverride == "Autres sources" && cloudWrites == 6 && closed == 5)
 
-        try confirm("cloud-disconnect", cloud.confirmDisconnect, count: { disconnects })
+        try confirm("cloud-disconnect", cloud.oortProbeConfirmDisconnect, count: { disconnects })
         for _ in 0..<20 where model.isChangingConnection { await Task.yield() }
         precondition(disconnects == 1 && model.preference.remote == nil && cloudWrites == 7)
         precondition(kept == [false] && model.keptConnection == nil)
 
         // The client is there: Erase has its own role and keeping the ID and secret takes initial focus.
-        func section() -> SettingsCloudLibrarySection {
-            SettingsCloudLibrarySection(viewModel: vm, model: model, settings: SettingsEditor(settings),
-                advanced: .constant(true), onEdit: {}, onEditLibrary: {}, onEditSources: {}, onActions: { _ in })
-        }
+        func section() -> SettingsCloudLibrarySection { cloudSection(vm, settings: settings) }
         func settle() async { for _ in 0..<20 where model.isChangingConnection { await Task.yield() } }
         account = RcloneAccount(hasClient: true, isSignedIn: true)
         model.configure(remote: "fixture", root: "Games", enabled: true, sourcesRoot: nil)
-        section().confirmDisconnect()
+        section().oortProbeConfirmDisconnect()
         let question = vm.settingsNotice!
         precondition(question.choices == ["Erase everything", "Cancel", "Disconnect and keep the ID and secret"]
                      && question.answers.first?.role == .destructive && question.cancelIndex == 1
@@ -422,21 +437,21 @@ import NxnativeAdapter
         precondition(vm.settingsNoticeFocus == question.cancelIndex)
         input.settingsNoticeInput(.confirm)
         precondition(kept == [false] && model.preference.remote == "fixture")
-        section().confirmDisconnect()
+        section().oortProbeConfirmDisconnect()
         input.settingsNoticeInput(.cancel)
         precondition(kept == [false] && model.preference.remote == "fixture")
-        section().confirmDisconnect()
+        section().oortProbeConfirmDisconnect()
         input.settingsNoticeInput(.confirm)
         await settle()
         precondition(kept == [false, true] && model.preference.remote == nil && model.keptConnection == "fixture")
         account = RcloneAccount(hasClient: true, isSignedIn: false)
-        try render("cloud-kept-client", section().advancedRows.frame(width: 1060).padding(40), height: 700)
-        try confirm("cloud-erase-kept", section().confirmEraseKept, count: { kept.count })
+        try render("cloud-kept-client", section().oortProbeAdvancedRows.frame(width: 1060).padding(40), height: 700)
+        try confirm("cloud-erase-kept", section().oortProbeConfirmEraseKept, count: { kept.count })
         await settle()
         precondition(kept == [false, true, false] && model.keptConnection == nil)
         account = RcloneAccount(hasClient: true, isSignedIn: true)
         model.configure(remote: "fixture", root: "Games", enabled: true, sourcesRoot: nil)
-        section().confirmDisconnect()
+        section().oortProbeConfirmDisconnect()
         input.settingsNoticeInput(.navigateLeft)
         input.settingsNoticeInput(.navigateUp)
         precondition(vm.settingsNoticeFocus == 0)
@@ -459,11 +474,10 @@ import NxnativeAdapter
         let upgraded = makeModel()
         let migration = upgraded.cloudLibrary
         let upgradeInput = Input(viewModel: upgraded)
-        let drive = SettingsCloudLibrarySection(viewModel: upgraded, model: migration, settings: SettingsEditor(settings),
-            advanced: .constant(false), onEdit: {}, onEditLibrary: {}, onEditSources: {}, onActions: { _ in })
+        let drive = cloudSection(upgraded, settings: settings, advanced: false)
         let saved = migration.preference
         precondition(migration.needsDriveToolChoice && migration.archive == nil)
-        precondition(drive.referenceStatus == L10n.text("Connection status unavailable"))
+        precondition(drive.oortProbeReferenceStatus == L10n.text("Connection status unavailable"))
         let portable = root.appendingPathComponent("portable/rclone")
         try FileManager.default.createDirectory(at: portable.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: portable)
@@ -521,8 +535,8 @@ import NxnativeAdapter
                      && migration.sourcesNeedConfirmation && migration.sourceArchive == nil)
         migration.configure(remote: "fixture", root: "Games", enabled: false, sourcesRoot: nil)
         precondition(migration.canTrashDriveTool)
-        try render("drive-settings", VStack(spacing: 8) { drive.advancedRows }, height: 570)
-        drive.confirmTrashTool()
+        try render("drive-settings", VStack(spacing: 8) { drive.oortProbeAdvancedRows }, height: 570)
+        drive.oortProbeConfirmTrashTool()
         let trash = upgraded.settingsNotice!
         precondition(upgraded.settingsNoticeFocus == trash.cancelIndex)
         try render("drive-trash", upgradeInput.settingsNoticeOverlay(trash))
@@ -535,7 +549,7 @@ import NxnativeAdapter
         var engineActions: [SettingsRowAction] = []
         let engine = SettingsEngineSection(viewModel: vm, setup: setup, settings: SettingsEditor(settings), onActions: { engineActions = $0 })
         func pressEngine(_ id: String, _ button: Int = 0) {
-            engine.publishActions()
+            engine.oortProbePublishActions()
             engineActions.first { $0.id == id }!.press(button: button)
         }
         var engineWrites = 0
@@ -543,9 +557,9 @@ import NxnativeAdapter
         settings.beginDraft(fields: SettingsDraftFields.fields(profiles: nil, languages: vm.availableLanguages))
         pressEngine("repo") // Native picker returned Cancel.
         precondition(engineWrites == 0)
-        pickedEngine = engineFolder
+        select(engineFolder)
         pressEngine("repo")
-        pickedEngine = nil
+        select(nil)
         let enginePath = engineFolder.standardizedFileURL.path
         precondition(engineWrites == 0 && settings.editingSettings.launcherChoices.enginePath == enginePath)
         try settings.commitDraft()
@@ -601,11 +615,13 @@ import NxnativeAdapter
 
         var networkActions: [SettingsRowAction] = []
         let editor = SettingsEditor(settings)
+        var adapters = RemotePlayAdapters()
+        adapters.consider("feth3971", flags: UInt32(IFF_UP), ipv4: 0x0ac7920b)
         settings.settings.multiplayerAdapter = "oldAdapter"
         settings.beginDraft(fields: SettingsDraftFields.fields(profiles: nil, languages: vm.availableLanguages))
         let network = SettingsAPISection(viewModel: vm, settings: editor, showsMultiplayer: true,
-            supportsNextendo: true, advanced: .constant(true), onActions: { networkActions = $0 })
-        network.publishActions()
+            supportsNextendo: true, advanced: .constant(true), onActions: { networkActions = $0 }).oortProbeAdapters(adapters)
+        network.oortProbePublishActions()
         var networkWrites = 0
         let networkObserver = settings.$settings.dropFirst().sink { _ in networkWrites += 1 }
         func pressNetwork(_ id: String) { networkActions.first { $0.id == id }!.press(button: 0) }
@@ -617,16 +633,16 @@ import NxnativeAdapter
         precondition(editor.settings.multiplayerDefault == .local && editor.settings.multiplayerLocalMode == .lan
             && editor.settings.multiplayerAdapter == "feth3971" && vm.settingsNotice == nil && networkWrites == 0)
 
-        let client = NextendoClientDialog(settings: editor, onClose: { closed += 1 }).screenDraft("fixture-nextendo")
+        let client = NextendoClientDialog(settings: editor, onClose: { closed += 1 }).oortProbeDraft("fixture-nextendo")
         try render("nextendo-client", client)
         client.onClose()
         precondition(closed == 6 && networkWrites == 0 && editor.settings.nextendoClientID == nil)
-        client.save()
+        client.oortProbeSave()
         precondition(closed == 7 && networkWrites == 0 && editor.settings.nextendoClientID == "fixture-nextendo")
 
         let page = SettingsView(initialSection: .multiplayer, viewModel: vm, settings: settings,
                                 router: AppRouter(), artwork: ArtworkStore())
-        page.resetSection(.multiplayer)
+        page.oortProbeReset(.multiplayer)
         precondition(networkWrites == 0 && SettingsReset.reset(.multiplayer, in: editor.settings) == editor.settings)
         try settings.commitDraft()
         precondition(networkWrites == 1 && SettingsReset.reset(.multiplayer, in: settings.settings) == settings.settings

@@ -20,11 +20,7 @@ struct NextendoClientDialog: View {
                                 message: L10n.text("Public OAuth client ID for sign-in and online play. Clear the field to use the build default.", context: localization),
                                  confirmTitle: "Done", confirmEnabled: valid, focus: $focus,
                                 onCancel: onClose, onConfirm: save) {
-                TextField(L10n.text("Nextendo client ID", context: localization), text: $draft)
-                    .textFieldStyle(.plain)
-                    .focused($fieldFocused)
-                    .onSubmit(save)
-                    .onExitCommand(perform: onClose)
+                field
                     .seleneFont(.text)
                     .foregroundColor(SeleneTheme.ink)
                     .padding(canvas.u(SeleneTokens.Space.medium))
@@ -38,6 +34,9 @@ struct NextendoClientDialog: View {
             }
         }
         .onAppear {
+            #if DEBUG
+            if oortProbeStill { return }
+            #endif
             draft = settings.settings.nextendoClientID ?? NextendoLaunch.buildClientID ?? ""
             fieldFocused = true
         }
@@ -53,6 +52,38 @@ struct NextendoClientDialog: View {
             }
         }
     }
+
+    @ViewBuilder private var field: some View {
+        #if DEBUG
+        if oortProbeStill {
+            Text(draft.isEmpty ? L10n.text("Nextendo client ID", context: localization) : draft)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else { textField }
+        #else
+        textField
+        #endif
+    }
+
+    private var textField: some View {
+        TextField(L10n.text("Nextendo client ID", context: localization), text: $draft)
+            .textFieldStyle(.plain)
+            .focused($fieldFocused)
+            .onSubmit(save)
+            .onExitCommand(perform: onClose)
+    }
+
+    #if DEBUG
+    private var oortProbeStill = false
+
+    func oortProbeDraft(_ draft: String) -> Self {
+        var view = self
+        view.oortProbeStill = true
+        view._draft = State(initialValue: draft)
+        return view
+    }
+
+    func oortProbeSave() { save() }
+    #endif
 
     private func save() {
         guard valid else { return }

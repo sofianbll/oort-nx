@@ -25,7 +25,7 @@ class CatalogChecksTests(unittest.TestCase):
         self.assertIn(ROOT / "apps/mac/Tests/CatalogAppChecks/run_cloud_screens.py", sum(standalone, []))
         # Moved to the shared Debug build (D1): they run there, never in a standalone batch.
         for name in ("store_next_step", "cloud_queue_pause", "cloud_free_space", "cloud_pause", "cloud_personal_update",
-                     "cloud_reference", "cloud_shelf", "cloud_assistant", "inbox_screens"):
+                     "cloud_reference", "cloud_shelf", "cloud_assistant", "inbox_screens", "settings_confirmations"):
             with self.subTest(probe=name):
                 self.assertIn(ROOT / f"apps/mac/Tests/CatalogAppChecks/run_{name}.py", debug)
 

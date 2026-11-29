@@ -513,6 +513,10 @@ struct SettingsEngineSection: View {
         }
     }
 
+    #if DEBUG
+    func oortProbePublishActions() { publishActions() }
+    #endif
+
     private func publishActions() {
         var actions: [SettingsRowAction] = [
             .init(id: "repo", title: "Engine repository", isEnabled: !configurationLocked,

@@ -95,6 +95,9 @@ struct SteamOptionsView: View {
             handleGamepad(action)
         }
         .task(id: game.id) {
+            #if DEBUG
+            if AppViewModel.oortProbeSkipStartup { return }
+            #endif
             // Change metadata's Automatic is the store's text; ask for it before the panel opens.
             await SteamGameFacts.shared.load(current, language: L10n.context.language)
         }
