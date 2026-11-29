@@ -1,5 +1,6 @@
 import Foundation
 
+#if !os(Windows)
 /// The leader stays unreaped until the group is stopped, so its group ID cannot be recycled.
 final class BoundedChild: @unchecked Sendable {
     private static let live = Live()
@@ -67,12 +68,13 @@ final class BoundedChild: @unchecked Sendable {
 func checkPOSIX(_ error: Int32) throws {
     if error != 0 { throw POSIXError(POSIXErrorCode(rawValue: error) ?? .EIO) }
 }
+#endif
 
 package struct CommandDeadline: Error {}
 
 struct BoundedCommandRunner: CommandRunning, Sendable {
     // macOS can close the streams after the leader exits under load. Bound an open pipe, not normal exit latency.
-    private static let postExitDrainSafetyLimit = 3.0
+    static let postExitDrainSafetyLimit = 3.0
 
     let seconds: Double
     let cancellation: CommandCancellation
@@ -82,6 +84,7 @@ struct BoundedCommandRunner: CommandRunning, Sendable {
         try run(executable, arguments, environment: environment, currentDirectory: currentDirectory, input: nil)
     }
 
+    #if !os(Windows)
     func run(_ executable: URL, _ arguments: [String], environment: [String: String]?,
              currentDirectory: URL? = nil, input: Data?, output: FileHandle? = nil,
              onStderr: ((String) -> Void)? = nil, activity: ((String) -> [Int64]?)? = nil) throws -> CommandResult {
@@ -105,11 +108,8 @@ struct BoundedCommandRunner: CommandRunning, Sendable {
             if fcntl(fd, F_SETFL, O_NONBLOCK) != 0 { try checkPOSIX(errno) }
         }
         var offset = 0
-        var collected = [Data(), Data()]
+        var transcript = CommandTranscript()
         var buffer = [UInt8](repeating: 0, count: 16 * 1024)
-        var lines = LineBuffer()
-        var unterminated = 0
-        var lastActivity: [Int64]?
         let now = { ProcessInfo.processInfo.systemUptime }
         var deadline = now() + seconds
         var drainDeadline: Double?
@@ -117,9 +117,7 @@ struct BoundedCommandRunner: CommandRunning, Sendable {
             try cancellation.check()
             if let status = child.status {
                 if fds[0].fd < 0 && fds[1].fd < 0 {
-                    if let onStderr { lines.finish().forEach(onStderr) }
-                    return .init(status: status, stdout: String(decoding: collected[0], as: UTF8.self),
-                                 stderr: String(decoding: collected[1], as: UTF8.self))
+                    return transcript.result(status, onStderr: onStderr)
                 }
                 if drainDeadline == nil { drainDeadline = now() + Self.postExitDrainSafetyLimit }
             }
@@ -143,23 +141,8 @@ struct BoundedCommandRunner: CommandRunning, Sendable {
                     if errno == EINTR || errno == EAGAIN { continue }
                     try checkPOSIX(errno)
                 }
-                let chunk = Data(buffer.prefix(count))
-                // On long transfers the progress lines matter, not an unbounded history of repeated stats.
-                if index == 0, collected[0].count + count > 128 * 1024 * 1024 { throw POSIXError(.EFBIG) }
-                if index == 1, collected[1].count >= 1024 * 1024 { collected[1].removeFirst(512 * 1024) }
-                collected[index].append(chunk)
-                if index == 1, onStderr != nil || activity != nil {
-                    if let newline = chunk.lastIndex(where: { $0 == 0x0A || $0 == 0x0D }) {
-                        unterminated = chunk.count - newline - 1
-                    } else { unterminated += chunk.count }
-                    guard unterminated <= 1024 * 1024 else { throw POSIXError(.EFBIG) }
-                    for line in lines.append(chunk) {
-                        if let next = activity?(line), next != lastActivity {
-                            lastActivity = next
-                            deadline = now() + seconds
-                        }
-                        onStderr?(line)
-                    }
+                try transcript.append(Data(buffer.prefix(count)), to: index, onStderr: onStderr, activity: activity) {
+                    deadline = now() + seconds
                 }
             }
             if let input, fds[2].fd >= 0, fds[2].revents != 0 {
@@ -183,5 +166,39 @@ struct BoundedCommandRunner: CommandRunning, Sendable {
             if fcntl(fd, F_SETFD, FD_CLOEXEC) != 0 { try checkPOSIX(errno) }
         }
         return pipe
+    }
+    #endif
+}
+
+struct CommandTranscript {
+    private var collected = [Data(), Data()]
+    private var lines = LineBuffer()
+    private var unterminated = 0
+    private var lastActivity: [Int64]?
+
+    mutating func append(_ chunk: Data, to index: Int, onStderr: ((String) -> Void)?,
+                         activity: ((String) -> [Int64]?)?, extendDeadline: () -> Void) throws {
+        // On long transfers the progress lines matter, not an unbounded history of repeated stats.
+        if index == 0, collected[0].count + chunk.count > 128 * 1024 * 1024 { throw POSIXError(.EFBIG) }
+        if index == 1, collected[1].count >= 1024 * 1024 { collected[1].removeFirst(512 * 1024) }
+        collected[index].append(chunk)
+        guard index == 1, onStderr != nil || activity != nil else { return }
+        if let newline = chunk.lastIndex(where: { $0 == 0x0A || $0 == 0x0D }) {
+            unterminated = chunk.endIndex - newline - 1
+        } else { unterminated += chunk.count }
+        guard unterminated <= 1024 * 1024 else { throw POSIXError(.EFBIG) }
+        for line in lines.append(chunk) {
+            if let next = activity?(line), next != lastActivity {
+                lastActivity = next
+                extendDeadline()
+            }
+            onStderr?(line)
+        }
+    }
+
+    mutating func result(_ status: Int32, onStderr: ((String) -> Void)?) -> CommandResult {
+        if let onStderr { lines.finish().forEach(onStderr) }
+        return .init(status: status, stdout: String(decoding: collected[0], as: UTF8.self),
+                     stderr: String(decoding: collected[1], as: UTF8.self))
     }
 }

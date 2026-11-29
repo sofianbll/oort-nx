@@ -55,9 +55,15 @@ final class OortSystemTests: XCTestCase {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
             try Data(text.utf8).write(to: folder.appendingPathComponent("mark"))
         }
-        XCTAssertEqual(OortSystem.rename(one.path, two.path, .swap), 0)
+        #if os(Windows)
+        XCTAssertThrowsError(try OortSystem.renameEntry(one, two, mode: .swap)) { XCTAssertTrue($0 is OortSystem.Unsupported) }
+        XCTAssertEqual(try String(contentsOf: one.appendingPathComponent("mark"), encoding: .utf8), "1")
+        XCTAssertEqual(try String(contentsOf: two.appendingPathComponent("mark"), encoding: .utf8), "2")
+        #else
+        try OortSystem.renameEntry(one, two, mode: .swap)
         XCTAssertEqual(try String(contentsOf: one.appendingPathComponent("mark"), encoding: .utf8), "2")
         XCTAssertEqual(try String(contentsOf: two.appendingPathComponent("mark"), encoding: .utf8), "1")
+        #endif
     }
 
     func testFileTimesAreTheOnesFoundationReads() throws {

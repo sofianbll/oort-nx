@@ -49,6 +49,12 @@ class PortableCoreTests(unittest.TestCase):
         text = "#if canImport(Darwin)\nimport Darwin\n#elseif canImport(Glibc)\nimport Glibc\n#endif\nlet x = renamex_np\n"
         self.assertEqual(self.problems(f"{LIBRARY}/System/Rename.swift", text), [])
 
+    def test_only_system_tests_can_set_up_native_fixtures(self):
+        text = "#if os(Windows)\nimport WinSDK\n#endif\n"
+        self.assertEqual(self.problems(f"{LIBRARY_TESTS}/System/Fixture.swift", text), [])
+        self.assertIn("imports WinSDK", self.problems(f"{LIBRARY_TESTS}/Fixture.swift", text))
+        self.assertIn("imports WinSDK", self.problems(f"{names.test_path('core')}/System/Fixture.swift", text))
+
     def test_an_apple_only_name_is_refused_outside_the_system_folder(self):
         found = self.problems(f"{LIBRARY}/Store.swift", "import Foundation\nfinal class S: ObservableObject {}\n")
         self.assertIn("uses ObservableObject", found)
