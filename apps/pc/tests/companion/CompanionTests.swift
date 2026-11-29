@@ -214,6 +214,21 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(try first.read("settings", 0), 23)
     }
 
+    func testStaleProfileSwitchLeavesTheActiveProfileAndSettingsUntouched() throws {
+        let first = try companion()
+        let profiles = try ask(first, "profiles.add", ["name": "Second"])
+        let active = try XCTUnwrap(profiles["active"])
+        let second = try XCTUnwrap(profiles["list"].items.last?["id"])
+        let stale = try companion()
+        _ = try ask(first, "settings.set", ["id": "appLanguage", "value": "en"])
+        _ = try ask(first, "settings.save")
+        XCTAssertEqual(code(stale, "profiles.select", ["profile": second]), "disk")
+        XCTAssertEqual(try ask(stale, "profiles")["active"], active)
+        let reopened = try companion()
+        XCTAssertEqual(try ask(reopened, "profiles")["active"], active)
+        XCTAssertEqual(try ask(reopened, "hello")["view"]?["language"], "en")
+    }
+
     func testStoreKeepsInvalidJSONAndRefusesToReplaceADirectory() throws {
         let store = try Store(folder: root)
         let invalid = Data("not JSON".utf8)

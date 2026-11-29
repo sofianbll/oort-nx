@@ -40,15 +40,26 @@ final class Store {
     }
 
     func write(_ name: String, _ value: some Encodable) throws {
-        let bytes = try Self.encoder.encode(value)
-        guard bytes.count <= Self.maximumBytes else { throw POSIXError(.EFBIG) }
+        try write((name, value))
+    }
+
+    /// Refuse a stale member before writing any file in the operation.
+    func write(_ values: (name: String, value: any Encodable)...) throws {
+        let entries = try values.map { entry in
+            let bytes = try Self.encoder.encode(entry.value)
+            guard bytes.count <= Self.maximumBytes else { throw POSIXError(.EFBIG) }
+            return (entry.name, url(entry.name), bytes)
+        }
         try OortSystem.withFileLock(at: lock) {
-            let destination = url(name)
-            if let expected = observed[name], try OortSystem.observeFile(at: destination) != expected {
-                throw POSIXError(.EAGAIN)
+            for (name, destination, _) in entries {
+                if let expected = observed[name], try OortSystem.observeFile(at: destination) != expected {
+                    throw POSIXError(.EAGAIN)
+                }
             }
-            try CatalogPublication.writeFile(bytes, at: destination)
-            observed.updateValue(try OortSystem.observeFile(at: destination), forKey: name)
+            for (name, destination, bytes) in entries {
+                try CatalogPublication.writeFile(bytes, at: destination)
+                observed.updateValue(try OortSystem.observeFile(at: destination), forKey: name)
+            }
         }
     }
 

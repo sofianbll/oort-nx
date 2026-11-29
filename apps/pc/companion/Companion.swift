@@ -522,15 +522,16 @@ public final class Companion {
     private func activeProfile() throws -> LocalProfile {
         if let profile { return profile }
         let first = LocalProfile(name: "Oort", look: .init(settings))
-        profiles.list.append(first)
+        var updated = profiles
+        updated.list.append(first)
         // What was played before anyone had a profile belongs to the first one.
-        sessions = sessions.map { s in
+        let reassigned = sessions.map { s in
             s.profileID != nil ? s : PlaySession(id: s.id, gameID: s.gameID, titleID: s.titleID, bundleID: s.bundleID, startedAt: s.startedAt,
                                                  endedAt: s.endedAt, lastHeartbeatAt: s.lastHeartbeatAt, profileID: first.id)
         }
-        profiles.active = first.id
-        try store.write("profiles", profiles)
-        try store.write("sessions", sessions)
+        updated.active = first.id
+        try store.write(("profiles", updated), ("sessions", reassigned))
+        (profiles, sessions) = (updated, reassigned)
         return first
     }
 
@@ -557,14 +558,15 @@ public final class Companion {
     private func selectProfile(_ p: CatalogJSON) throws -> CatalogJSON {
         guard let id = p["profile"]?.stringValue.flatMap(UUID.init), let next = profiles.list.first(where: { $0.id == id }) else { throw Manifest.Failure(code: "profile-missing") }
         if next.isLocked, !next.matchesPIN(p["pin"]?.stringValue ?? "") { throw Manifest.Failure(code: "pin") }
-        if var me = profile {
-            me.look = .init(settings)
-            try keepProfile(me)
+        var updatedProfiles = profiles
+        var updatedSettings = settings
+        if let current = updatedProfiles.list.firstIndex(where: { $0.id == profiles.active }) {
+            updatedProfiles.list[current].look = .init(settings)
         }
-        profiles.active = id
-        next.look.apply(to: &settings)
-        try store.write("profiles", profiles)
-        try store.write("settings", settings)
+        updatedProfiles.active = id
+        next.look.apply(to: &updatedSettings)
+        try store.write(("profiles", updatedProfiles), ("settings", updatedSettings))
+        (profiles, settings) = (updatedProfiles, updatedSettings)
         restartDraft()
         scan()
         return profileList()

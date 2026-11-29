@@ -44,7 +44,7 @@ The Windows proof checks the first launch before reloading the page: the news di
 
 The PC import branch also has a source parity check against the alpha.3 tag: the same headless harness records DOM, protocol facts and 21 screenshots in both builds. The candidate also exercises integration rows, focus, and consent using `tests/integrations.js`. These checks do not replace the installed proofs.
 
-The companion refuses a save if another writer changed or created the JSON file since it was read. On Linux, a linked game config can be read if its target is inside an allowed folder; saving replaces the link entry, not the target.
+The companion refuses a save if another writer changed or created the JSON file since it was read. A profile switch checks both files before writing either. On Linux, a linked game config can be read if its target is inside an allowed folder; saving replaces the link entry, not the target.
 
 `OORT_DATA=<folder>` keeps everything the app writes in one folder. `OORT_ONLINE=http://127.0.0.1:<port>` answers online questions from this computer, and only from it; the proofs never use a network.
 
