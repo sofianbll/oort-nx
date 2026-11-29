@@ -403,8 +403,8 @@ final class RcloneStorageBackendTests: XCTestCase {
         for _ in 0..<2_000 {
             guard let (folder, lease) = RcloneRemoteControl.sessionDirectory(in: temporary) else { lost += 1; continue }
             if !fm.fileExists(atPath: folder.path) { lost += 1 }
-            _ = rmdir(folder.path)
-            close(lease)
+            _ = OortSystem.removeEmptyDirectory(folder)
+            withExtendedLifetime(lease) {}
         }
         stop.set()
         sweeping.wait()

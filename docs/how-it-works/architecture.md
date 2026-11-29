@@ -63,6 +63,8 @@ Bounded commands run as a Unix process group or a Windows job. The Windows proce
 
 Sound pack import reads folder members through the system boundary, without following links or accepting multiply-linked members. ZIP and audio format checks stay in `SoundPack`.
 
+The rclone daemon listens on a private local socket, not a TCP port. Windows runs it in a job and requests the same socket transport from the system curl; a missing transport does not open a network listener. Sensitive configuration parameters are sent only through stdin.
+
 Ciò che il modulo usa della base e l'app no è `package` (per esempio `CatalogStore(directory:publication:kinds:legacy:)`, `LibraryPresentation.duration`); un'estensione del modulo che crea un valore della base chiama un init `package` con tutti i valori, perché da un altro modulo non può assegnare proprietà `let` (`GameDetailPresentation(title:…savePath:)`). Dove la base ha bisogno del modulo (righe e reset di Settings, impostazioni del modulo, conteggi del primo avvio, controlli della copia di sviluppo, tipi e import del catalogo) riceve valori o chiusure da un'entrata generica; l'entrata con lo stesso nome di sempre sta in un'estensione dentro `NxnativeAdapter/` e passa quelli del modulo.
 
 `OortMac` dipende da `OortLibrary`. Gli store che una schermata osserva sono `@Observable` (Observation, in ogni toolchain Swift). I servizi Apple sono definiti da un protocollo nel Core e implementati nell'app, che li fornisce all'avvio (`PlatformServices`, `MacPlatformServices`) o a chi li usa (`SecretStore`, `ExecutableVerifier`); le sonde che eseguono il Core partono da `ProbeStart.swift`, che fornisce gli stessi servizi. L'unica dipendenza SwiftPM esterna è swift-crypto, a versione esatta.

@@ -1,4 +1,7 @@
 import Foundation
+#if os(Windows)
+import WinSDK
+#endif
 
 /// One optional rcd per backend. The lock guards process ownership, not concurrent RC requests.
 final class RcloneRemoteControl: @unchecked Sendable {
@@ -10,7 +13,14 @@ final class RcloneRemoteControl: @unchecked Sendable {
         }
         return FileManager.default.temporaryDirectory
     }()
-    private static let curl = URL(fileURLWithPath: "/usr/bin/curl")
+    private static var curl: URL {
+        #if os(Windows)
+        let root = ProcessInfo.processInfo.environment.first { $0.key.lowercased() == "systemroot" }?.value ?? "C:\\Windows"
+        return URL(fileURLWithPath: root, isDirectory: true).appendingPathComponent("System32/curl.exe")
+        #else
+        return URL(fileURLWithPath: "/usr/bin/curl")
+        #endif
+    }
     private static let sweep = Task.detached(priority: .utility) { reapOrphans(in: temporary) }
     private let lock = NSLock()
     private var session: Session?
@@ -18,6 +28,7 @@ final class RcloneRemoteControl: @unchecked Sendable {
     private var stopped = false
     private var retryAfter = 0.0
 
+    #if !os(Windows)
     // Keep the daemon as the group leader, and give the watcher only the pipe's read end.
     // EOF means the owning app is gone (even after SIGKILL); group 0 cannot select a recycled PID.
     private static let watchedLaunch = """
@@ -25,23 +36,24 @@ final class RcloneRemoteControl: @unchecked Sendable {
         (IFS= read -r unused <&3; kill -KILL 0) &
         exec "$@" </dev/null 3<&-
         """
+    #endif
 
     private struct Session {
         let process: BoundedChild
         let executable: URL
         let flags: [String]
         let directory: URL
-        let lease: Int32
-        let owner: FileHandle
+        let lease: OortSystem.DirectoryLease
+        let owner: FileHandle?
         let log: SearchLog
 
         var socket: URL { directory.appendingPathComponent("s") }
 
         func stop() {
             process.stop()
-            try? owner.close()
+            try? owner?.close()
             try? FileManager.default.removeItem(at: directory)
-            close(lease)
+            withExtendedLifetime(lease) {}
         }
     }
 
@@ -51,21 +63,44 @@ final class RcloneRemoteControl: @unchecked Sendable {
         private var tail = Data()
         private var found = false
         private static let marker = Data("search result INCOMPLETE".utf8)
-        let pipe = Pipe()
+        #if os(Windows)
+        let pipe: WindowsCommandPipe
+        #else
+        let pipe: Pipe
+        #endif
 
-        init() {
+        init() throws {
+            pipe = try BoundedCommandRunner.commandPipe()
+            #if os(Windows)
+            let reader = pipe.fileHandleForReading
+            DispatchQueue.global(qos: .utility).async { [weak self] in
+                var buffer = [UInt8](repeating: 0, count: 4096)
+                var count: DWORD = 0
+                while buffer.withUnsafeMutableBytes({ ReadFile(reader._handle, $0.baseAddress, 4096, &count, nil) }),
+                      count > 0, let self {
+                    self.record(Data(buffer.prefix(Int(count))))
+                }
+            }
+            #else
             pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
                 let chunk = handle.availableData
                 guard !chunk.isEmpty, let self else { handle.readabilityHandler = nil; return }
-                self.lock.withLock {
-                    let seen = self.tail + chunk
-                    if seen.range(of: Self.marker) != nil { self.found = true }
-                    self.tail = Data(seen.suffix(Self.marker.count - 1))
-                }
+                self.record(chunk)
+            }
+            #endif
+        }
+
+        private func record(_ chunk: Data) {
+            lock.withLock {
+                let seen = tail + chunk
+                if seen.range(of: Self.marker) != nil { found = true }
+                tail = Data(seen.suffix(Self.marker.count - 1))
             }
         }
 
+        #if !os(Windows)
         deinit { pipe.fileHandleForReading.readabilityHandler = nil }
+        #endif
         var sawIncompleteSearch: Bool { lock.withLock { found } }
     }
 
@@ -201,49 +236,76 @@ final class RcloneRemoteControl: @unchecked Sendable {
               let (directory, lease) = sessionDirectory(in: temporary) else { return nil }
 
         let socket = directory.appendingPathComponent("s")
-        let log = SearchLog()
-        let lifetime = Pipe()
-        let owner = lifetime.fileHandleForWriting
-        defer { try? log.pipe.fileHandleForWriting.close() }
-        defer { try? lifetime.fileHandleForReading.close() }
-        if socket.path.utf8.count < MemoryLayout.size(ofValue: sockaddr_un().sun_path),
-           fcntl(owner.fileDescriptor, F_SETFD, FD_CLOEXEC) == 0,
-           let process = try? BoundedChild(URL(fileURLWithPath: "/bin/sh"),
-               ["-c", watchedLaunch, "oort-rcd", launch.url.path, "rcd", "--rc-addr", "unix://\(socket.path)", "--rc-no-auth"] + flags,
-               // Socket activation would override --rc-addr.
-               environment: environment.filter { !["LISTEN_PID", "LISTEN_FDS", "LISTEN_FDNAMES"].contains($0.key) },
-               input: lifetime.fileHandleForReading, error: log.pipe.fileHandleForWriting) {
+        let path = socketPath(socket)
+        #if os(Windows)
+        let maximum = 108
+        #else
+        let maximum = MemoryLayout.size(ofValue: sockaddr_un().sun_path)
+        #endif
+        do {
+            guard path.utf8.count < maximum else { throw POSIXError(.ENAMETOOLONG) }
+            let log = try SearchLog()
+            defer { try? log.pipe.fileHandleForWriting.close() }
+            // Socket activation or rclone's environment can otherwise override the transport.
+            let environment = environment.filter { !["LISTEN_PID", "LISTEN_FDS", "LISTEN_FDNAMES", "RCLONE_RC_ADDR"].contains($0.key.uppercased()) }
+            let arguments = ["rcd", "--rc-addr", "unix://\(path)", "--rc-no-auth"] + flags
+            #if os(Windows)
+            let owner: FileHandle? = nil
+            let process = try BoundedChild(launch.url, arguments, environment: environment, error: log.pipe.fileHandleForWriting)
+            #else
+            let lifetime = try BoundedCommandRunner.commandPipe()
+            let owner = lifetime.fileHandleForWriting
+            defer { try? lifetime.fileHandleForReading.close() }
+            let process = try BoundedChild(URL(fileURLWithPath: "/bin/sh"),
+                ["-c", watchedLaunch, "oort-rcd", launch.url.path] + arguments, environment: environment,
+                input: lifetime.fileHandleForReading, error: log.pipe.fileHandleForWriting)
+            #endif
             return (Session(process: process, executable: executable, flags: flags, directory: directory, lease: lease,
                             owner: owner, log: log), launch)
+        } catch {
+            try? FileManager.default.removeItem(at: directory)
+            withExtendedLifetime(lease) {}
+            return nil
         }
-        close(lease)
-        try? FileManager.default.removeItem(at: directory)
-        return nil
+    }
+
+    private static func socketPath(_ socket: URL) -> String {
+        #if os(Windows)
+        OortSystem.windowsPath(socket)
+        #else
+        socket.path
+        #endif
     }
 
     private static func request(socket: URL, operation: String, body: String, timeout: String) -> [String] {
-        ["-q", "--silent", "--noproxy", "*", "--unix-socket", socket.path, "--connect-timeout", "1",
+        ["-q", "--silent", "--noproxy", "*", "--unix-socket", socketPath(socket), "--connect-timeout", "1",
          "--max-time", timeout, "--header", "Content-Type: application/json", "--data-binary", body,
          "--write-out", "\n%{http_code}", "http://localhost/\(operation)"]
     }
 
     /// A new private folder for one rcd, already leased.
-    static func sessionDirectory(in temporary: URL) -> (URL, Int32)? {
+    static func sessionDirectory(in temporary: URL) -> (URL, OortSystem.DirectoryLease)? {
         // Created and leased in one step for every sweep: unleased and empty, the folder would look orphaned.
         gated(in: temporary) {
-            var template = temporary.appendingPathComponent(directoryPrefix + "XXXXXX").path.utf8CString
-            guard let directory = template.withUnsafeMutableBufferPointer({ buffer -> URL? in
-                guard let path = mkdtemp(buffer.baseAddress!) else { return nil }
-                return URL(fileURLWithPath: String(cString: path), isDirectory: true)
-            }) else { return nil }
-            let lease = claim(directory)
-            guard lease >= 0 else { _ = rmdir(directory.path); return nil }
+            #if os(Windows)
+            let directory = temporary.appendingPathComponent(directoryPrefix + UUID().uuidString.prefix(6), isDirectory: true)
+            guard (try? OortSystem.makeCredentialDirectory(directory)) != nil else { return nil }
+            #else
+            guard let directory = try? OortSystem.temporaryPrivateDirectory(in: temporary, prefix: directoryPrefix) else { return nil }
+            #endif
+            guard let lease = try? OortSystem.DirectoryLease(directory, ownerOnly: true) else {
+                _ = OortSystem.removeEmptyDirectory(directory)
+                return nil
+            }
             return (directory, lease)
         }
     }
 
     /// Runs `body` under the folder's lock shared by every Oort process, which `flock` drops if one dies.
     private static func gated<T>(in temporary: URL, _ body: () -> T?) -> T? {
+        #if os(Windows)
+        return try? OortSystem.withFileLock(at: temporary.appendingPathComponent(gateName), body)
+        #else
         let gate = open(temporary.appendingPathComponent(gateName).path, O_RDONLY | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0o600)
         guard gate >= 0 else { return nil }
         defer { close(gate) }
@@ -253,16 +315,7 @@ final class RcloneRemoteControl: @unchecked Sendable {
               info.st_mode & 0o077 == 0 else { return nil }
         while flock(gate, LOCK_EX) != 0 { guard errno == EINTR else { return nil } }
         return body()
-    }
-
-    private static func claim(_ directory: URL) -> Int32 {
-        let fd = open(directory.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-        guard fd >= 0 else { return -1 }
-        var info = stat()
-        if fstat(fd, &info) == 0, info.st_uid == geteuid(), info.st_mode & 0o777 == 0o700,
-           flock(fd, LOCK_EX | LOCK_NB) == 0 { return fd }
-        close(fd)
-        return -1
+        #endif
     }
 
     static func reapOrphans(in temporary: URL) {
@@ -271,13 +324,19 @@ final class RcloneRemoteControl: @unchecked Sendable {
             let name = directory.lastPathComponent
             guard name.hasPrefix(directoryPrefix), name.utf8.count == directoryPrefix.utf8.count + 6 else { continue }
             // A live Arcane instance holds its own lease. If rcd has not bound yet, rmdir prevents it from binding later.
-            guard let lease = gated(in: temporary, { () -> Int32? in
-                let lease = claim(directory)
-                guard lease >= 0 else { return nil }
-                if rmdir(directory.path) == 0 { close(lease); return nil }
+            guard let lease = gated(in: temporary, { () -> OortSystem.DirectoryLease? in
+                guard let lease = try? OortSystem.DirectoryLease(directory, ownerOnly: true) else { return nil }
+                if OortSystem.removeEmptyDirectory(directory) {
+                    withExtendedLifetime(lease) {}
+                    return nil
+                }
                 return lease
             }) else { continue }
-            defer { close(lease) }
+            defer { withExtendedLifetime(lease) {} }
+            #if os(Windows)
+            // The job already kills orphaned daemons. Leave a nonempty slot until its endpoint type is proven.
+            continue
+            #else
             let socket = directory.appendingPathComponent("s")
             var info = stat()
             guard lstat(socket.path, &info) == 0, info.st_mode & S_IFMT == S_IFSOCK else { continue }
@@ -288,6 +347,7 @@ final class RcloneRemoteControl: @unchecked Sendable {
             if result?.stdout.hasSuffix("\n200") == true || result?.status == 7 {
                 if unlink(socket.path) == 0 || errno == ENOENT { _ = rmdir(directory.path) }
             }
+            #endif
         }
     }
 }

@@ -417,7 +417,7 @@ Cartella `core/OortLibrary/Library/`.
 | [core/OortLibrary/Library/SecretStore.swift](../../core/OortLibrary/Library/SecretStore.swift) | Dove l'app tiene la password che cifra la configurazione rclone; il Core chiede solo che esista. Sul Mac `MacKeychainSecretStore`. |
 | [core/OortLibrary/Library/LibraryRefresh.swift](../../core/OortLibrary/Library/LibraryRefresh.swift) | Esito per parte di un aggiornamento della libreria: letto, non aggiornato con motivo, annullato; una risposta tardiva non cambia nulla. |
 | [core/OortLibrary/Library/RcloneListing.swift](../../core/OortLibrary/Library/RcloneListing.swift) | Una lettura di Drive per gli schermi: conto e cartelle provati prima e dopo, cartelle lette per ID, insieme e una sola volta; connessione condivisa finché la configurazione non cambia. |
-| [core/OortLibrary/Library/RcloneRemoteControl.swift](../../core/OortLibrary/Library/RcloneRemoteControl.swift) | Gestisce demoni locali su socket Unix; crea e pulisce le loro cartelle sotto un lock comune, attende il socket fino all'uscita o al termine della richiesta; distingue cartelle mancanti da operazioni non supportate e passa l'input sensibile OAuth via stdin. |
+| [core/OortLibrary/System/RcloneRemoteControl.swift](../../core/OortLibrary/System/RcloneRemoteControl.swift) | Private local Unix-socket transport for rclone; owns the daemon, bounds requests and sends sensitive input through stdin. |
 | [core/OortLibrary/Library/CollectionRow.swift](../../core/OortLibrary/Library/CollectionRow.swift) | Definisce proporzioni delle copertine e geometria della riga Collection. |
 
 ## Core · Selene: Spotlight, focus, temi e sfondi
