@@ -30,8 +30,9 @@ def run_host(host, source_fixture=None, *, save_model=False, capture=None, unix_
             raise SystemExit("Run the debug Swift suite first.")
     with tempfile.TemporaryDirectory(prefix="audit-probe-") as scratch:
         scratch = Path(scratch).resolve()
-        # Standard preferences are named after the executable and kept by cfprefsd in the real home, whatever
-        # CFFIXED_USER_HOME says: a name per probe keeps two at once apart, and the domain is removed after.
+        real_home = Path(pwd.getpwuid(os.getuid()).pw_dir).resolve()
+        if scratch.is_relative_to(real_home):
+            raise ValueError("The shared probe home must be outside the account home.")
         source, binary = scratch / "host.swift", scratch / scratch.name
         (scratch / "Library/Preferences").mkdir(parents=True)
         shutil.copytree(products / names.RESOURCE_BUNDLE, scratch / names.RESOURCE_BUNDLE)
@@ -85,7 +86,6 @@ func suppressProbeNotifications() {
         sandbox = ('(version 1) (allow default) (deny network*) ' + local +
                    '(deny file-read-data file-write* (subpath (param "REAL_HOME")) (subpath "/Volumes")) '
                    '(deny file-write* (subpath "/Applications"))')
-        real_home = Path(pwd.getpwuid(os.getuid()).pw_dir).resolve()
         try:
             if launch_services_environment:
                 # LaunchServices strips the environment of a launch requested from seatbelt.
@@ -98,9 +98,8 @@ func suppressProbeNotifications() {
                 env.update(PATH="/usr/bin:/bin:/usr/sbin:/sbin", OORT_HEADLESS_INPUT="1")
             else:
                 command = ["sandbox-exec", "-D", f"REAL_HOME={real_home}", "-p", sandbox, str(binary)]
-            subprocess.run([*command, *arguments], cwd=ROOT, env=dict(env, **(environment or {})), check=True)
+            subprocess.run([*command, *arguments], cwd=ROOT,
+                           env={**env, **(environment or {}), "OORT_PROBE_PREFERENCES": "1"}, check=True)
         finally:
-            subprocess.run(["/usr/bin/defaults", "delete", binary.name], capture_output=True)
-            (real_home / "Library/Preferences" / f"{binary.name}.plist").unlink(missing_ok=True)
             if capture is not None and (scratch / "captures").is_dir():
                 shutil.copytree(scratch / "captures", capture, dirs_exist_ok=True)

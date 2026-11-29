@@ -1,5 +1,7 @@
 """The original probe glob is partitioned exactly once, and failures reach CI."""
 
+from contextlib import redirect_stderr
+from io import StringIO
 from pathlib import Path
 import sys
 import tempfile
@@ -49,5 +51,34 @@ class CatalogChecksTests(unittest.TestCase):
             passed = root / "run_pass.py"
             passed.write_text(f"from pathlib import Path\nPath({str(executed)!r}).touch()\n")
             # Exercise the same sequence runner without building the application.
-            self.assertEqual(checks.run([failed, passed], root), 1)
+            self.assertEqual(checks.run([failed, passed], root, root / "Preferences"), 1)
             self.assertTrue(executed.exists())
+
+    def test_probe_must_not_change_account_preferences(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            preferences = root / "Library/Preferences"
+            preferences.mkdir(parents=True)
+            plist = preferences / "test.plist"
+            probe = root / "probe.py"
+            for change in ("p.write_text('new')", "p.write_text('modified')", "p.unlink()",
+                           "p.write_text('temporary'); p.unlink()"):
+                with self.subTest(change=change):
+                    plist.unlink(missing_ok=True)
+                    if "modified" in change or change == "p.unlink()":
+                        plist.write_text("old")
+                    probe.write_text(f"from pathlib import Path\np = Path({str(plist)!r})\n{change}\n")
+                    error = StringIO()
+                    with redirect_stderr(error):
+                        self.assertEqual(checks.run([probe], root, preferences), 1)
+                    self.assertIn("Preferences directory changed", error.getvalue())
+
+    def test_preferences_in_probe_home_are_allowed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            preferences = root / "Library/Preferences"
+            preferences.mkdir(parents=True)
+            probe = root / "probe.py"
+            probe.write_text("from pathlib import Path\n(Path.home() / 'preferences.plist').write_text('fixture')\n")
+            self.assertEqual(checks.run([probe], root, preferences), 0)
+            self.assertEqual(list(preferences.iterdir()), [])

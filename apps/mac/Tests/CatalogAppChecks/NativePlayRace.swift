@@ -52,6 +52,14 @@ extension NSWorkspace {
         let entry = CatalogGame(nxnative: game)
         let model = AppViewModel(settingsStore: settings, catalog: .init(games: [entry]),
                                  repository: .init(store: .init(directory: AppData.supportRoot)), registerNotifications: false)
+        // Keep the real prelaunch write, but address an absolute fixture domain instead of a user domain.
+        let savesDomain = AppData.profile.home.appendingPathComponent("play-save-preferences").path
+        var saveWrites = 0
+        model.cloudSavesPreferences.write = { path, domain in
+            precondition(domain == bundleID)
+            CloudSavesPreferences.systemWrite(path, savesDomain)
+            saveWrites += 1
+        }
         let history = PlaySessionStore()
         model.playSessionStore = history
         var result: PlayResult?
@@ -65,7 +73,7 @@ extension NSWorkspace {
         precondition(apps.count == 1 && result == .accepted(.gameOpened))
         let sample = try String(contentsOf: started, encoding: .utf8)
         precondition(sample == "\(apps[0].processIdentifier) 0")
-        precondition(history.sessions.isEmpty && history.totalDuration(for: entry.id) == 0)
+        precondition(saveWrites == 1 && history.sessions.isEmpty && history.totalDuration(for: entry.id) == 0)
         print("Exact native Play joined one external process; no windows, recorded sessions, or duration.")
     }
 }
