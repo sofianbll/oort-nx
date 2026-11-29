@@ -52,15 +52,15 @@ public final class Companion {
         self.setup = setup
         self.now = now
         store = try Store(folder: setup.data)
-        settings = store.read("settings", AppSettings())
+        settings = try store.read("settings", AppSettings())
         let rows = SettingRow.makeAll()
         settingRows = rows
         draft = AppSettingsDraft(settings, fields: rows.map(\.field))
-        shelf = store.read("library", Shelf())
-        profiles = store.read("profiles", Profiles())
-        sessions = store.read("sessions", [PlaySession]())
-        choices = store.read("choices", Choices())
-        found = store.read("found", [String: Found]())
+        shelf = try store.read("library", Shelf())
+        profiles = try store.read("profiles", Profiles())
+        sessions = try store.read("sessions", [PlaySession]())
+        choices = try store.read("choices", Choices())
+        found = try store.read("found", [String: Found]())
         artStamp = Int(now().timeIntervalSince1970)
         // A session cut short (power, crash) counts until its last sign of life.
         for index in sessions.indices where sessions[index].isActive { sessions[index].endedAt = sessions[index].lastHeartbeatAt }

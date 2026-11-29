@@ -11,10 +11,10 @@ import Musl
 #endif
 
 extension OortSystem {
-    enum FileKind: Equatable, Sendable { case regular, directory, link, other }
+    package enum FileKind: Equatable, Sendable { case regular, directory, link, other }
 
-    struct FileObservation: Equatable, Sendable {
-        let kind: FileKind
+    package struct FileObservation: Equatable, Sendable {
+        package let kind: FileKind
         let volume: UInt64
         let fileID: UInt64
         let size: Int64
@@ -26,6 +26,27 @@ extension OortSystem {
         let names: [String]
         let complete: Bool
         let observation: FileObservation
+    }
+
+    package static func ensureDirectory(_ url: URL) throws {
+        #if os(Windows)
+        if let found = try observeFile(at: url) {
+            guard found.kind == .directory else { throw POSIXError(.ENOTDIR) }
+            return
+        }
+        let parent = url.deletingLastPathComponent()
+        guard parent != url else { throw POSIXError(.ENOENT) }
+        try ensureDirectory(parent)
+        try withWindowsParents(of: url) { path in
+            if !path.withCString(encodedAs: UTF16.self, { CreateDirectoryW($0, nil) }) {
+                let error = windowsError()
+                guard error.code == .EEXIST else { throw error }
+            }
+            guard try observeFile(at: url)?.kind == .directory else { throw POSIXError(.ENOTDIR) }
+        }
+        #else
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        #endif
     }
 
     #if os(Windows)
@@ -64,7 +85,7 @@ extension OortSystem {
         } else {
             throw POSIXError(.EINVAL)
         }
-        guard names.allSatisfy({ name in
+        guard url.isFileURL, !path.utf16.contains(0), names.allSatisfy({ name in
             !name.hasSuffix(".") && !name.hasSuffix(" ") &&
             !name.unicodeScalars.contains { $0.value < 32 || "<>:\"|?*".unicodeScalars.contains($0) }
         }) else {
@@ -122,7 +143,7 @@ extension OortSystem {
         return try withWindowsParents(of: url, openPath)
     }
 
-    static func observeFile(at url: URL, followingLinks: Bool = false) throws -> FileObservation? {
+    package static func observeFile(at url: URL, followingLinks: Bool = false) throws -> FileObservation? {
         do {
             let handle = try openObservation(url, access: FILE_READ_ATTRIBUTES, followingLinks: followingLinks)
             defer { CloseHandle(handle) }
@@ -145,12 +166,31 @@ extension OortSystem {
         let handle = try openObservation(url, access: GENERIC_READ)
         do {
             guard try observation(handle).kind == .regular else { throw POSIXError(.EINVAL) }
-            let fd = _open_osfhandle(intptr_t(bitPattern: handle), _O_RDONLY | _O_BINARY | _O_NOINHERIT)
-            guard fd >= 0 else { throw POSIXError(.EIO) }
-            return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+            return try ownFileHandle(handle, flags: _O_RDONLY)
         } catch {
             CloseHandle(handle)
             throw error
+        }
+    }
+
+    static func ownFileHandle(_ handle: HANDLE, flags: Int32) throws -> FileHandle {
+        let fd = _open_osfhandle(Int(bitPattern: handle), flags | _O_BINARY | _O_NOINHERIT)
+        guard fd >= 0 else { throw POSIXError(.EIO) }
+        return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    }
+
+    static func createPrivateFile(_ url: URL) throws -> FileHandle {
+        try withWindowsParents(of: url) { path in
+            let raw = path.withCString(encodedAs: UTF16.self) {
+                CreateFileW($0, GENERIC_WRITE, 0, nil, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nil)
+            }
+            guard let raw, raw != INVALID_HANDLE_VALUE else { throw windowsError() }
+            do { return try ownFileHandle(raw, flags: _O_WRONLY) }
+            catch {
+                CloseHandle(raw)
+                _ = path.withCString(encodedAs: UTF16.self) { DeleteFileW($0) }
+                throw error
+            }
         }
     }
 
@@ -202,7 +242,7 @@ extension OortSystem {
                      modified: modified(status), changed: changed(status))
     }
 
-    static func observeFile(at url: URL, followingLinks: Bool = false) throws -> FileObservation? {
+    package static func observeFile(at url: URL, followingLinks: Bool = false) throws -> FileObservation? {
         var info = stat()
         let result = followingLinks ? stat(url.path, &info) : lstat(url.path, &info)
         if result == 0 { return observation(info) }
@@ -220,6 +260,20 @@ extension OortSystem {
 
     static func openReadOnlyNoFollow(_ url: URL) throws -> FileHandle {
         let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
+        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    }
+
+    static func createPrivateFile(_ url: URL) throws -> FileHandle {
+        let fd = url.path.withCString {
+            #if canImport(Darwin)
+            Darwin.open($0, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
+            #elseif canImport(Glibc)
+            Glibc.open($0, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
+            #else
+            Musl.open($0, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
+            #endif
+        }
         guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
     }
@@ -258,7 +312,7 @@ extension OortSystem {
     #endif
 
     /// All callers agree about the meaning of an existing destination. Copy-and-delete is not a rename.
-    static func renameEntry(_ from: URL, _ to: URL, mode: RenameMode) throws {
+    package static func renameEntry(_ from: URL, _ to: URL, mode: RenameMode) throws {
         #if os(Windows)
         guard mode != .swap else { throw Unsupported(operation: "atomic exchange") }
         let flags = MOVEFILE_WRITE_THROUGH | (mode == .replace ? MOVEFILE_REPLACE_EXISTING : 0)

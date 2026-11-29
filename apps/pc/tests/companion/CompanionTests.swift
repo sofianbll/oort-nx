@@ -181,6 +181,23 @@ final class CompanionTests: XCTestCase {
 
     override func setUp() { root = scratch("companion") }
 
+    func testStoreKeepsInvalidJSONAndRefusesToReplaceADirectory() throws {
+        let store = try Store(folder: root)
+        let invalid = Data("not JSON".utf8)
+        let path = URL(fileURLWithPath: root).appendingPathComponent("settings.json")
+        try invalid.write(to: path)
+        XCTAssertEqual(try store.read("settings", 0), 0)
+        let kept = try XCTUnwrap(FileManager.default.contentsOfDirectory(atPath: root).first { $0.hasPrefix("settings-unreadable-") })
+        XCTAssertEqual(try Data(contentsOf: path.deletingLastPathComponent().appendingPathComponent(kept)), invalid)
+        try store.write("settings", 42)
+        XCTAssertEqual(try store.read("settings", 0), 42)
+        let blocked = path.deletingLastPathComponent().appendingPathComponent("profiles.json", isDirectory: true)
+        try FileManager.default.createDirectory(at: blocked, withIntermediateDirectories: false)
+        XCTAssertThrowsError(try store.read("profiles", 0))
+        XCTAssertThrowsError(try store.write("profiles", 23))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: blocked.path), [])
+    }
+
     private func companion() throws -> Companion {
         try Companion(.init(data: root + "/data", system: "linux", home: root + "/home", documents: root + "/docs",
                             local: root + "/local", config: root + "/config", languages: ["fr-FR"]), now: { [unowned self] in clock })

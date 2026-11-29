@@ -208,7 +208,7 @@ public struct CatalogStore: Sendable {
 
     func locked<T>(_ operation: () throws -> T) throws -> T {
         guard directory.isFileURL else { throw CatalogStoreError.unsafeDirectory }
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try OortSystem.ensureDirectory(directory)
         guard (try? OortSystem.observeFile(at: directory)?.kind) == .directory else {
             throw CatalogStoreError.unsafeDirectory
         }

@@ -4,25 +4,42 @@ import OortLibrary
 /// The app's own folder: one JSON file per subject, written whole or not at all.
 struct Store {
     let folder: String
+    private static let maximumBytes = 64 * 1024 * 1024
 
     init(folder: String) throws {
         self.folder = folder
-        try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        try OortSystem.ensureDirectory(URL(fileURLWithPath: folder, isDirectory: true))
     }
 
     private func url(_ name: String) -> URL { URL(fileURLWithPath: Paths.join(folder, name + ".json")) }
+    private var lock: URL { URL(fileURLWithPath: Paths.join(folder, ".store.lock")) }
 
-    /// A file that does not read is set aside, never overwritten.
-    func read<Value: Decodable>(_ name: String, _ empty: Value) -> Value {
-        guard let data = try? Data(contentsOf: url(name)) else { return empty }
-        if let value = try? Self.decoder.decode(Value.self, from: data) { return value }
-        let aside = url("\(name)-unreadable-\(Int(Date.now.timeIntervalSince1970))")
-        try? FileManager.default.moveItem(at: url(name), to: aside)
-        return empty
+    /// Invalid JSON is kept aside; a file we cannot safely read is left in place.
+    func read<Value: Decodable>(_ name: String, _ empty: Value) throws -> Value {
+        try OortSystem.withFileLock(at: lock) {
+            let source = url(name)
+            guard try OortSystem.observeFile(at: source) != nil else { return empty }
+            let file = try InstallationFileSnapshot.read(at: source, maximumBytes: Self.maximumBytes)
+            if let value = try? Self.decoder.decode(Value.self, from: file.data) { return value }
+            let aside = url("\(name)-unreadable-\(Int(Date.now.timeIntervalSince1970))")
+            try file.verifyUnchanged()
+            try OortSystem.renameEntry(source, aside, mode: .noReplace)
+            return empty
+        }
     }
 
     func write(_ name: String, _ value: some Encodable) throws {
-        try Self.encoder.encode(value).write(to: url(name), options: .atomic)
+        let bytes = try Self.encoder.encode(value)
+        guard bytes.count <= Self.maximumBytes else { throw POSIXError(.EFBIG) }
+        try OortSystem.withFileLock(at: lock) {
+            let destination = url(name)
+            let saved = try OortSystem.observeFile(at: destination)
+            guard saved == nil || saved?.kind == .regular else { throw POSIXError(.EINVAL) }
+            let stage = try CatalogPublication.stage(bytes, in: destination.deletingLastPathComponent())
+            defer { try? FileManager.default.removeItem(at: stage) }
+            guard try OortSystem.observeFile(at: destination) == saved else { throw POSIXError(.EBUSY) }
+            try OortSystem.renameEntry(stage, destination, mode: saved == nil ? .noReplace : .replace)
+        }
     }
 
     static var encoder: JSONEncoder {

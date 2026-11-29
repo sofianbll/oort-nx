@@ -26,14 +26,12 @@ package struct CatalogPublication: Sendable {
         guard result == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
     }
 
-    static func stage(_ data: Data, in directory: URL) throws -> URL {
+    package static func stage(_ data: Data, in directory: URL) throws -> URL {
         let url = directory.appendingPathComponent(".catalog-stage-" + UUID().uuidString)
-        let fd = open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
-        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        let handle = try OortSystem.createPrivateFile(url)
         do {
             try handle.write(contentsOf: data)
-            guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+            try handle.synchronize()
             try handle.close()
             return url
         } catch {

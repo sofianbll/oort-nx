@@ -39,11 +39,11 @@ struct InstallationFileObservation: Equatable, Sendable {
 
 /// Bounded read from a regular file with no final symlink following.
 /// The same identity is checked after the read and again before scan publication.
-struct InstallationFileSnapshot {
-    let data: Data
+package struct InstallationFileSnapshot {
+    package let data: Data
     let observation: InstallationFileObservation
 
-    static func read(at url: URL, maximumBytes: Int) throws -> Self {
+    package static func read(at url: URL, maximumBytes: Int) throws -> Self {
         guard maximumBytes >= 0, maximumBytes < Int.max else { throw InstallationFileReadError.tooLarge }
         let handle = try openReadOnly(url)
         defer { try? handle.close() }
@@ -60,7 +60,7 @@ struct InstallationFileSnapshot {
         try OortSystem.openReadOnlyNoFollow(url)
     }
 
-    func verifyUnchanged() throws { try observation.verifyUnchanged() }
+    package func verifyUnchanged() throws { try observation.verifyUnchanged() }
 
     var text: String {
         get throws {
