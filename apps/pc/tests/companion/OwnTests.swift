@@ -418,6 +418,16 @@ final class OwnCompanionTests: XCTestCase {
         XCTAssertEqual(try ask(try companion(), "guide")["news"], false)
     }
 
+    func testTheAlpha3LibrarySeesWhatIsNewWithoutRepeatingTheGuide() throws {
+        put(root + "/data/choices.json", #"{"guideDone":true,"newsFor":"0.1.0-alpha.3"}"#)
+        let c = try companion()
+        XCTAssertEqual(try ask(c, "hello")["version"]?.stringValue, Companion.version)
+        XCTAssertEqual(try ask(c, "guide")["open"], false)
+        XCTAssertEqual(try ask(c, "guide")["news"], true)
+        _ = try ask(c, "guide", ["seen": true])
+        XCTAssertEqual(try ask(try companion(), "guide")["news"], false)
+    }
+
     func testInstalledIsWhatCanBePlayedNow() throws {
         put(root + "/games/ready/recomplauncher.json", #"{"format":1,"name":"Ready","start":{"program":["run"]}}"#)
         put(root + "/games/ready/run", "#!/bin/sh")

@@ -151,6 +151,7 @@ $env:PATH = "$env:SystemRoot\System32"
 Check ($null -eq (Get-Command swift, cargo, rustc -ErrorAction SilentlyContinue)) 'no Swift, no Rust in PATH'
 $reply = '{"id":1,"method":"hello"}' | & "$folder\oort-core.exe" --data "$env:RUNNER_TEMP\core-data" --system windows
 Check ("$reply" -match '"system":"windows"') 'the installed core answers'
+Check (($reply | ConvertFrom-Json).result.version -ceq $Version) "the installed core reports VERSION $Version"
 $env:PATH = $path
 
 # --- A first start, with the app's own folder

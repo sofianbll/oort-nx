@@ -78,7 +78,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [.github/CODEOWNERS](../../.github/CODEOWNERS) | Designa il maintainer come revisore delle aree sensibili: dati, accesso, release, pacchetto, motore. |
 | [.github/dependabot.yml](../../.github/dependabot.yml) | Controlla ogni settimana azioni, Swift e (sui rami alpha) Cargo, npm e Gradle; apre solo pull request. |
 | [.github/LABELS.md](../../.github/LABELS.md) | Propone le etichette da creare; nessuna è stata applicata su GitHub. |
-| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Full checks start with Rules and end with Checks. Manual `windows_core_only` and `swift_core_only` run just the native Swift tests on Windows or all three desktop systems. |
+| [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Full checks start with Rules and end with Checks. Manual `windows_core_only` and `swift_core_only` run desktop Swift preflights; `linux_installed` adds the installed Linux proof to the latter. |
 | [.github/workflows/release.yml](../../.github/workflows/release.yml) | Confeziona DMG e ZIP Mac in CI e ne carica le prove; nessun accesso in scrittura al repository. |
 | [.github/actions/mac-probe-tools/action.yml](../../.github/actions/mac-probe-tools/action.yml) | Prepara rclone e OCR per le sonde Mac nel workflow Checks. |
 | [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md) | Regole di condotta brevi e segnalazione privata al maintainer. |
@@ -1601,7 +1601,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/bundle_runtime.sh](../../scripts/bundle_runtime.sh) | Prepara e firma il runtime dalle versioni bloccate, verifica hash e avvio, scarta il percorso home del costruttore Python. |
 | [scripts/release](../../scripts/release) | Verifica versione e changelog prima del tag, oppure genera ZIP di aggiornamento e DMG firmati con il pin verificato; non pubblica. |
 | [scripts/release_metadata.py](../../scripts/release_metadata.py) | Legge VERSION e il pin, verifica il plist e applica R9 e R12. |
-| [scripts/generate_pc_version.py](../../scripts/generate_pc_version.py) | Allinea le versioni di Tauri, del pacchetto Cargo e del suo lock a `VERSION`. |
+| [scripts/generate_pc_version.py](../../scripts/generate_pc_version.py) | Allinea le versioni della sidecar Swift, di Tauri, del pacchetto Cargo e del suo lock a `VERSION`. |
 | [scripts/validate_update.py](../../scripts/validate_update.py) | Verifica struttura, percorsi e limiti degli archivi prima dell'estrazione, sia nel bundle sia durante il packaging delle release. |
 | [scripts/relink_macho.py](../../scripts/relink_macho.py) | Riscrive riferimenti Mach-O dei binari e delle librerie affinché il runtime incluso sia rilocabile. |
 | [scripts/make_icons.swift](../../scripts/make_icons.swift) | Rigenera il cristallo dell’icona originale. |

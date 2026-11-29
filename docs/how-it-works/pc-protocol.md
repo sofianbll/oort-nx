@@ -9,6 +9,8 @@
 
 An `error` is a short code the window puts into words; `disk` comes with a `detail`. The companion opens no connection and starts no process: when information online is on, it says which address to read, and the host reads it. It writes in `--data`, and in the settings files a game's manifest declares (`Places.mayWrite`).
 
+`hello.version` comes from the root `VERSION`, like the Rust host's User-Agent. The guide uses it to show What's New once per version without reopening the first steps.
+
 | Methods | What they do |
 |---|---|
 | `hello`, `view` | What the window needs to draw itself; `hello` takes the system's `languages`, and gives `onlineQuestion`: the question asked before information online is on (`title`, `text`, `no`, `yes`, as `[key, count?, args…]`), in the first steps and from a game's details, and `gameSources`: a program, a folder of games, as rows (`id`, `title`, `sub`, `icon`, `open`) for the first steps and Add game |

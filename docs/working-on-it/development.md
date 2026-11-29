@@ -185,7 +185,7 @@ An upgrade requires reviewing the upstream delta and CLI, deciding which capabil
 
 ## Release packaging
 
-`VERSION` is the shared desktop version. On a PC checkout, `scripts/generate` copies it into the Tauri configuration and the Cargo package and lock; `scripts/check version` rejects stale copies or a mismatched CI tag. `scripts/release` builds the same Mac packages as CI, requires a clean tree and `work/Runtime` from `scripts/bundle_runtime.sh`, and tests the launcher against the exact reachable engine SHA. `scripts/check release` guards the publication boundary. The local command cannot tag, push or publish.
+`VERSION` is the shared desktop version. On a PC checkout, `scripts/generate` copies it into the Swift companion, Tauri configuration and Cargo package and lock; `scripts/check version` rejects stale copies or a mismatched CI tag. `scripts/release` builds the same Mac packages as CI, requires a clean tree and `work/Runtime` from `scripts/bundle_runtime.sh`, and tests the launcher against the exact reachable engine SHA. `scripts/check release` guards the publication boundary. The local command cannot tag, push or publish.
 
 The release DMG uses the Oort artwork by default. Set up its build-only Python
 tools once in a virtual environment outside the repository:

@@ -25,7 +25,7 @@ The Windows build jobs select MSVC 14.44 explicitly: the newer 14.52 C++ standar
 
 For a Windows core change on a work branch, `gh workflow run ci.yml --ref <branch> -f windows_core_only=true` runs the native Swift suites on Windows x64 and ARM64 only. It does not check installed packages or replace a full run at the final commit.
 
-Use `-f swift_core_only=true` instead to run Swift tests on Mac, Linux and Windows in parallel before full CI. The Mac job skips probes; package and installation jobs are not part of this run.
+Use `-f swift_core_only=true` instead to run Swift tests on Mac, Linux and Windows in parallel before full CI. The Mac job skips probes. Add `-f linux_installed=true` to also build and run the installed Linux proof, including both migrations.
 
 The SwiftPM resource bundle ships beside `oort-core` in NSIS, the `.deb` and AppImage. The installed proof checks for the catalogue there, so a resource left in the build folder cannot satisfy it. The final AppImage's bundled licence text is checked against the libraries actually present.
 

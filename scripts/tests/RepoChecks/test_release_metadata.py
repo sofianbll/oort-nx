@@ -84,6 +84,8 @@ class ReleaseMetadataTests(unittest.TestCase):
     def test_pc_manifests_follow_version_without_touching_dependency_versions(self):
         pc_version.generate(self.root, check=True)  # no PC app on a Mac-only checkout
         self.write("VERSION", "0.6.0-alpha.1\n")
+        companion = self.write(pc_version.COMPANION,
+                               'class Companion {\n    public static let version = "0.1.0-alpha.3" // Generated.\n}\n')
         config = self.write(f"{pc_version.PC}/tauri.conf.json", '{\n  "version": "0.1.0-alpha.3"\n}\n')
         cargo = self.write(f"{pc_version.PC}/Cargo.toml",
                            '[package]\nname = "oort-desktop"\nversion = "0.1.0-alpha.3"\n'
@@ -95,6 +97,7 @@ class ReleaseMetadataTests(unittest.TestCase):
             pc_version.generate(self.root, check=True)
         pc_version.generate(self.root, check=False)
         pc_version.generate(self.root, check=True)
+        self.assertIn('public static let version = "0.6.0-alpha.1" // Generated.', companion.read_text())
         self.assertIn('"version": "0.6.0-alpha.1"', config.read_text())
         self.assertIn('name = "oort-desktop"\nversion = "0.6.0-alpha.1"', cargo.read_text())
         self.assertIn('other = "0.1.0-alpha.3"', cargo.read_text())

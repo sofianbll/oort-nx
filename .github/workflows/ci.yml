@@ -24,6 +24,10 @@ name: Checks
         description: 'Run the Mac, Linux and Windows Swift suites without probes or packages'
         type: boolean
         default: false
+      linux_installed:
+        description: 'Include the Linux package and installed proof in a Swift-only preflight'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -413,7 +417,13 @@ jobs:
   linux:
     name: Linux x64
     needs: [areas, checks]
-    if: needs.areas.outputs.desktop == 'true'
+    if: >-
+      ${{
+        !cancelled() && (
+          (inputs.swift_core_only && inputs.linux_installed && !inputs.packages_only) ||
+          (needs.areas.result == 'success' && needs.checks.result == 'success' && needs.areas.outputs.desktop == 'true')
+        )
+      }}
     runs-on: ubuntu-24.04
     container: swift:6.4.3-bookworm
     timeout-minutes: 90
@@ -544,7 +554,13 @@ jobs:
   linux-proof:
     name: Linux x64, installed
     needs: [areas, linux]
-    if: ${{ !inputs.packages_only && needs.areas.outputs.full == 'true' && needs.areas.outputs.desktop == 'true' }}
+    if: >-
+      ${{
+        !cancelled() && !inputs.packages_only && needs.linux.result == 'success' && (
+          (inputs.swift_core_only && inputs.linux_installed) ||
+          (needs.areas.result == 'success' && needs.areas.outputs.full == 'true' && needs.areas.outputs.desktop == 'true')
+        )
+      }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

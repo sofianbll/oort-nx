@@ -26,7 +26,9 @@ ldd $core; ! ldd $core | grep -qi 'swift\|not found'; check $? "the core needs n
 ! ldd $app | grep -q 'not found'; check $? "the window finds its libraries"
 for file in NOTICE LICENSE.txt licenses/Swift-LICENSE.txt licenses/ICU-LICENSE.txt licenses/THIRD-PARTY-RUST.txt; do test -f "/usr/lib/Oort NX/$file"; check $? "$file is there"; done
 test -s /usr/bin/OortNX_OortLibrary.resources/Localizable.xcstrings; check $? 'the sidecar has the SwiftPM catalogue'
-env -i PATH=/usr/bin:/bin HOME="$run" $core --data "$run/core" --system linux <<< '{"id":1,"method":"hello"}' | grep -q '"system":"linux"'; check $? "the installed core answers"
+env -i PATH=/usr/bin:/bin HOME="$run" $core --data "$run/core" --system linux <<< '{"id":1,"method":"hello"}' |
+  python3 -c 'import json, sys; result = json.load(sys.stdin)["result"]; assert result["system"] == "linux" and result["version"] == sys.argv[1], result' "$candidate"
+check $? "the installed core answers with package version $candidate"
 
 # A library, as the app itself writes it.
 setup() { printf '%s\n' "{\"id\":1,\"method\":\"folders.add\",\"params\":{\"path\":\"$run/games\"}}" '{"id":2,"method":"settings.set","params":{"id":"librarySort","value":"name"}}' '{"id":3,"method":"settings.save"}' '{"id":4,"method":"guide","params":{"seen":true}}' | $core --data "$1" --system linux > /dev/null; }

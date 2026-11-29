@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the Tauri and Cargo versions from the root VERSION."""
+"""Generate the PC companion, Tauri and Cargo versions from the root VERSION."""
 import argparse
 import json
 import re
@@ -7,6 +7,7 @@ import re
 from release_metadata import ROOT, read_version
 
 PC = "apps/pc/src-tauri"
+COMPANION = "apps/pc/companion/Companion.swift"
 
 
 def replace_once(text, pattern, version):
@@ -24,7 +25,8 @@ def generate(root, check):
     config = pc / "tauri.conf.json"
     cargo = pc / "Cargo.toml"
     lock = pc / "Cargo.lock"
-    texts = {path: path.read_text(encoding="utf-8") for path in (config, cargo, lock)}
+    companion = root / COMPANION
+    texts = {path: path.read_text(encoding="utf-8") for path in (companion, config, cargo, lock)}
     if not isinstance(json.loads(texts[config]).get("version"), str):
         raise ValueError(f"{config}: expected a top-level version string")
     package = re.search(r'(?m)^name = "([A-Za-z0-9_-]+)"$', texts[cargo].split("\n[", 1)[0])
@@ -32,6 +34,7 @@ def generate(root, check):
         raise ValueError(f"{cargo}: expected a named [package] first")
     cargo_package, separator, rest = texts[cargo].partition("\n[")
     outputs = {
+        companion: replace_once(texts[companion], r'(?m)^(    public static let version = )"[^"\n]*"', version),
         config: replace_once(texts[config], r'(?m)^(  "version": )"[^"\n]*"', version),
         cargo: replace_once(cargo_package, r'(?m)^(version = )"[^"\n]*"', version) + separator + rest,
         lock: replace_once(texts[lock], rf'(?m)^(\[\[package\]\]\nname = "{package[1]}"\nversion = )"[^"\n]*"', version),

@@ -178,7 +178,7 @@ public final class Companion {
          "lastHome": .string(settings.startOn == .last ? settings.lastHome.rawValue : settings.startOn.rawValue)]
     }
 
-    public static let version = "0.1.0-alpha.3"
+    public static let version = "0.6.0-alpha.1" // Generated from VERSION by scripts/generate.
 
     /// The settings the window applies, with what is being tried and not saved yet.
     private func view() -> CatalogJSON {
