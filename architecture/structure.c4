@@ -92,6 +92,7 @@ model {
         markdown "yes"
       }
       ghTemplates = folder "ISSUE_TEMPLATE/" { metadata { path ".github/ISSUE_TEMPLATE" } }
+      ghActions = folder "actions/" { metadata { path ".github/actions" } }
       ghWorkflows = folder "workflows/" { metadata { path ".github/workflows" } }
     }
 
