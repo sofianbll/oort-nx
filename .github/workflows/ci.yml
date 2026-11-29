@@ -645,7 +645,8 @@ jobs:
           scratch=$(mktemp -d)
           trap 'rm -rf -- "$scratch"' EXIT
           mkdir "$scratch/source" "$scratch/home"
-          git archive HEAD | tar -xf - -C "$scratch/source"
+          # checkout's temporary Git config is not shared with this container step.
+          git -c safe.directory="$PWD" archive HEAD | tar -xf - -C "$scratch/source"
           chown -R 65534:65534 "$scratch"
           cd "$scratch/source"
           setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs \
