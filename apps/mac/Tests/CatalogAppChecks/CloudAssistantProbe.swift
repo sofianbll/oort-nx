@@ -171,7 +171,7 @@ import NxnativeAdapter
             let move = CloudSetupAssistant(viewModel: vm, model: vm.cloudLibrary, entry: .library) {}
                 .screenMove(try plan()).screenStill()
             precondition(move.focusRows == [[.cancel, .confirmMove]] && move.focusedTarget == .cancel)
-            let canvas = SeleneCanvas(size: size, zoom: zoom)
+            let canvas = SeleneCanvas(size: .init(width: size.width, height: size.height), zoom: zoom)
             let host = Host(move, size: size, canvas: canvas, locale: locale)
             defer { host.close() }
             try save("deplacer-\(suffix)", output, host)

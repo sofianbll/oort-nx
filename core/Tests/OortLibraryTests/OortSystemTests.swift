@@ -159,7 +159,7 @@ final class OortSystemTests: XCTestCase {
     }
 
     func testPreferencesOfAPrivateDomainSynchronize() {
-        let domain = "oort.tests.system.\(UUID().uuidString)"
+        let domain = root.appendingPathComponent("oort.tests.system.\(UUID().uuidString)").path
         let defaults = UserDefaults(suiteName: domain)!
         defaults.set(1, forKey: "k")
         XCTAssertTrue(OortSystem.synchronizePreferences(domain: domain))

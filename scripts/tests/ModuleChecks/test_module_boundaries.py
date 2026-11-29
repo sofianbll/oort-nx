@@ -52,8 +52,8 @@ class ModuleBoundaryTests(unittest.TestCase):
         self.assertEqual(boundaries.check(self.root), [])
 
     def test_swift_module_missing_from_the_names_fails(self):
-        self.declare(lambda modules: modules.pop("mac"))
-        self.assertIn(f"{names.SOURCE}: missing Swift module {APP}", boundaries.check(self.root))
+        self.declare(lambda modules: modules.pop("core"))
+        self.assertIn(f"{names.SOURCE}: missing Swift module {CORE}", boundaries.check(self.root))
 
     def test_swift_module_only_in_the_names_fails(self):
         self.declare(lambda modules: modules.update(ghost={"name": "Ghost", "kind": "core", "layer": 0, "path": "ghost"}))

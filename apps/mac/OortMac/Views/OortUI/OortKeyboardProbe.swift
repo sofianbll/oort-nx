@@ -56,7 +56,7 @@ enum OortKeyboardProbe {
             draft.name = ""; draft.notes = ""; draft.submits = 0
             let host = NSHostingView(rootView: Fields(draft: draft)
                 .frame(width: size.width, height: size.height)
-                .environment(\.seleneCanvas, SeleneCanvas(size: size))
+                .environment(\.seleneCanvas, SeleneCanvas(size: .init(size)))
                 .environment(\.nxAppLocale, locale)
                 .environment(\.seleneReduceMotion, true)
                 .environment(\.colorScheme, .dark))

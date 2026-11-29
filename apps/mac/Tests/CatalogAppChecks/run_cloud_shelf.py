@@ -192,7 +192,7 @@ extension CloudSetupAssistant {
         host = HOST[:HOST.index("        // SCENARIO")] + SCENARIOS + "    }\n"
         host += HOST[HOST.index("    @MainActor static func render<V:"):].replace(
             "SeleneCanvas(size: .init(width: 1920, height: 1080))",
-            "SeleneCanvas(size: size)")
+            "SeleneCanvas(size: .init(width: size.width, height: size.height))")
         (app / "CloudShelfProbe.swift").write_text(host)
         subprocess.run([str(build_probe(package)), str(output),
                         str(ROOT / "design/Selene/Fonts/MaterialIcons-Regular.ttf"),

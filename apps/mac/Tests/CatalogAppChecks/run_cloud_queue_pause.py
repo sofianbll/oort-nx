@@ -79,7 +79,8 @@ def main():
                'nonisolated(unsafe) public static let preferences = UserDefaults(suiteName: profile.home.appendingPathComponent("test-preferences").path)!')
         header = HOST.split("        // SCENARIO")[0]
         render = HOST[HOST.index("    @MainActor static func render<V: View>"):]
-        render = render.replace("SeleneCanvas(size: .init(width: 1920, height: 1080))", "SeleneCanvas(size: size)")
+        render = render.replace("SeleneCanvas(size: .init(width: 1920, height: 1080))",
+                                "SeleneCanvas(size: .init(width: size.width, height: size.height))")
         (app / "CloudScreenProbe.swift").write_text(header + SCENARIO + render)
         executable = build_probe(package)
         for paused, phase in enumerate(("avant", "apres")):

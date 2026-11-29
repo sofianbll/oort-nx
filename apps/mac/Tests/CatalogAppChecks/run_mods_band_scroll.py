@@ -142,7 +142,7 @@ struct SpotlightView {
         NSApplication.shared.setActivationPolicy(.prohibited)
         var failures = 0
         for size in [CGSize(width: 1920, height: 1080), CGSize(width: 1280, height: 800)] {
-            let canvas = SeleneCanvas(size: size)
+            let canvas = SeleneCanvas(size: .init(width: size.width, height: size.height))
             for (count, indices) in [(1, [0]), (24, [0, 26, 27]), (60, [0, 26, 63])] {
                 let model = GameBananaBandModel(onlineCount: count)
                 let tiles = DetailsModsBand.tiles(mods: [], gameBanana: model)

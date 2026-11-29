@@ -248,7 +248,7 @@ import SwiftUI
     @MainActor static func render(_ name: String, page: some View, to output: URL, locale: AppLocale,
                                   showsHints: Bool = true) throws {
         let size = CGSize(width: 1344, height: 756)
-        let canvas = SeleneCanvas(size: size)
+        let canvas = SeleneCanvas(size: .init(width: size.width, height: size.height))
         let scene = ZStack(alignment: .top) {
             Rectangle().fill(SeleneTheme.baseGradient)
             page

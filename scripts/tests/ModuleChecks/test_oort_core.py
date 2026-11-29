@@ -65,6 +65,23 @@ class PortableCoreTests(unittest.TestCase):
         self.assertIn("uses NSImage", found)
         self.assertIn("uses NSImage", self.problems(f"{LIBRARY}/Call.swift", 'import Foundation\nlet a = NSImage("x")\n'))
 
+    def test_public_geometry_must_not_expose_core_graphics_aggregates(self):
+        relative = f"{LIBRARY}/Geometry.swift"
+        write(self.root, relative, """import Foundation
+public extension Holder {
+    var origin: CGPoint { .zero }
+}
+public let size = CGSize(width: 1, height: 1)
+public func identity(
+    _ bounds: CGRect
+) -> CGRect { bounds }
+""")
+        found = core.check(self.root)
+        for name in ("CGPoint", "CGSize", "CGRect"):
+            self.assertTrue(any(f"Core Graphics aggregate {name}" in problem for problem in found), found)
+        write(self.root, relative, 'import Foundation\n// CGPoint is not the API.\npublic let scale: CGFloat = 1\n')
+        self.assertEqual(core.check(self.root), [])
+
     def test_the_core_is_a_folder_except_a_resource_it_copies_as_written(self):
         library = names.MODULES["library"]
         def targets(**library_target):

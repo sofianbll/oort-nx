@@ -290,7 +290,8 @@ extension CloudLibraryPanel {
                r"        \.task\(id: coverKey.*?\n        \.task\(id: game.id[^\n]*\n", "")
         header = HOST.split("        // SCENARIO")[0].replace("import SwiftUI", "import SwiftUI\nimport os")
         render = HOST[HOST.index("    @MainActor static func render<V: View>"):]
-        render = render.replace("SeleneCanvas(size: .init(width: 1920, height: 1080))", "SeleneCanvas(size: size)")
+        render = render.replace("SeleneCanvas(size: .init(width: 1920, height: 1080))",
+                                "SeleneCanvas(size: .init(width: size.width, height: size.height))")
         render = render.replace("height: 1000)) throws", "height: 1000), crop: CGRect? = nil) throws")
         render = render.replace("guard let image = renderer.cgImage,", "guard let frame = renderer.cgImage,\n"
                                 "              let image = crop.map({ frame.cropping(to: $0) }) ?? frame,")

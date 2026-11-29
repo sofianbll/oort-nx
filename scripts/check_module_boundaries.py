@@ -62,7 +62,9 @@ def read_modules(root):
     ))
     targets = {target["name"] for target in manifest["targets"] if target["type"] in ("regular", "executable")}
     violations = [f"{NAMES}: missing Swift module {name}" for name in sorted(targets - modules.keys())]
-    violations += [f"{NAMES}: {name} is not a Swift module in Package.swift" for name in sorted(modules.keys() - targets)]
+    # The Linux manifest omits the Mac products, but their source still follows the same layer rules.
+    required = {name for name, module in modules.items() if sys.platform == "darwin" or module["kind"] == "core"}
+    violations += [f"{NAMES}: {name} is not a Swift module in Package.swift" for name in sorted(required - targets)]
     return modules, violations
 
 

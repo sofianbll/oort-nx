@@ -298,7 +298,8 @@ extension CloudLibraryModel {
         preamble = HOST.split("        // SCENARIO", 1)[0].replace("import SwiftUI", "import SwiftUI\nimport os")
         renderer = HOST[HOST.index("    @MainActor static func renderNotice"):]
         renderer = renderer.replace("/* NOTICE_LAYOUT */", "cancelIndex: notice.cancelIndex,")
-        renderer = renderer.replace("SeleneCanvas(size: .init(width: 1920, height: 1080))", "SeleneCanvas(size: size)")
+        renderer = renderer.replace("SeleneCanvas(size: .init(width: 1920, height: 1080))",
+                                    "SeleneCanvas(size: .init(width: size.width, height: size.height))")
         renderer = renderer.replace("Color(red: 0.09, green: 0.13, blue: 0.20)", "SeleneTheme.baseGradient")
         (app / "PersonalUpdateScreenProbe.swift").write_text(preamble + SCENARIO + renderer)
         home = package / "fixture-home"

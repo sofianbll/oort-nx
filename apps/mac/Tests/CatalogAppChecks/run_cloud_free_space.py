@@ -147,7 +147,8 @@ extension CloudLibraryPanel {
 ''')
         preamble = HOST.split("        // SCENARIO", 1)[0]
         renderer = HOST[HOST.index("    @MainActor static func render<V: View>"):]
-        renderer = renderer.replace("SeleneCanvas(size: .init(width: 1920, height: 1080))", "SeleneCanvas(size: size)")
+        renderer = renderer.replace("SeleneCanvas(size: .init(width: 1920, height: 1080))",
+                                    "SeleneCanvas(size: .init(width: size.width, height: size.height))")
         (app / "CloudScreenProbe.swift").write_text(preamble + SCENARIO + text_render(renderer))
         install(app)
         font = ROOT / "design/Selene/Fonts/MaterialIcons-Regular.ttf"

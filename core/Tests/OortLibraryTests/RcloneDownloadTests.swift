@@ -29,11 +29,12 @@ final class RcloneDownloadTests: XCTestCase {
 
     private struct Fixture {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("rclone-test-\(UUID())", isDirectory: true)
-        var installer: RcloneDownload {
+        var installer: RcloneDownload { installer(acceptingSignature: true) }
+        func installer(acceptingSignature: Bool) -> RcloneDownload {
             let bytes = try! Data(contentsOf: URL(fileURLWithPath: "/usr/bin/true"))
             return .init(supportRoot: root.appendingPathComponent("Support", isDirectory: true),
                          expectedSHA256: SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined(),
-                         verifier: FixtureSignature(signed: bytes))
+                         verifier: FixtureSignature(signed: acceptingSignature ? bytes : Data()))
         }
         var transport: URLSessionConfiguration {
             let configuration = URLSessionConfiguration.ephemeral
@@ -150,19 +151,15 @@ final class RcloneDownloadTests: XCTestCase {
             try files.removeItem(at: archive)
             return data
         }
-        let unsigned = Data("not a signed executable".utf8)
-        try unsigned.write(to: member)
-        let bad = fixture.release(try zip(), executableBytes: unsigned.count)
-        defer { fixture.dispose(bad) }
+        try files.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: member)
+        let bytes = try Data(contentsOf: member)
+        let signed = fixture.release(try zip(), executableBytes: bytes.count)
+        defer { fixture.dispose(signed) }
         do {
-            _ = try await fixture.installer.install(bad, transport: fixture.transport)
-            XCTFail("Published an unsigned executable")
+            _ = try await fixture.installer(acceptingSignature: false).install(signed, transport: fixture.transport)
+            XCTFail("Published a verified digest with a refused signature")
         } catch { XCTAssertEqual(error as? RcloneDownload.Failure, .integrity) }
         fixture.nothingInstalled()
-        try files.removeItem(at: member)
-        try files.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: member)
-        let signed = fixture.release(try zip(), executableBytes: try Data(contentsOf: member).count)
-        defer { fixture.dispose(signed) }
         let installed = try await fixture.installer.install(signed, transport: fixture.transport)
         XCTAssertEqual(fixture.installer.installedExecutable, installed)
         XCTAssertEqual(try Data(contentsOf: installed), try Data(contentsOf: member))

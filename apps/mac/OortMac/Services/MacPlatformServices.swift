@@ -4,6 +4,7 @@ import OortLibrary
 /// (`NXLibraryApp.init`), and by every probe that runs the core (`Tests/CatalogAppChecks/ProbeStart.swift`).
 enum MacPlatformServices {
     static func register() {
-        PlatformServices.register(imageResizer: ImageIOResizer(), languageDetector: NaturalLanguageDetector())
+        PlatformServices.register(imageResizer: ImageIOResizer(), languageDetector: NaturalLanguageDetector(),
+                                  rclonePasswordCommand: "/usr/bin/security find-generic-password -a rclone -s rclone-config -w")
     }
 }

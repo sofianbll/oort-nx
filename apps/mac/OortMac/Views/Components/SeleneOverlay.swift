@@ -48,10 +48,10 @@ extension View {
 /// SwiftUI can emit a fresh hover when a surface redraws under a still pointer.
 /// Do not let that event reclaim the focus after a keyboard or controller press.
 struct SeleneHoverFocus {
-    private var pointer = NSEvent.mouseLocation
+    private var pointer = SelenePoint(NSEvent.mouseLocation)
 
     mutating func moved(_ hovering: Bool) -> Bool {
-        let now = NSEvent.mouseLocation
+        let now = SelenePoint(NSEvent.mouseLocation)
         guard hovering, PointerAnchor.isMove(to: now, from: pointer) else { return false }
         pointer = now
         return true

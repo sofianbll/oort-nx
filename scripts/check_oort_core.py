@@ -3,7 +3,8 @@
 
 The core is every module of kind "core" in architecture/names.json, with its tests. Every Swift file is parsed the
 way the compiler does, after removing the #if lines, so that a condition cannot hide an import. A core file imports
-only portable modules. The system folder of the library (SYSTEM) is the one place where a file may import the C
+only portable modules and does not expose Core Graphics aggregates. The system folder of the library (SYSTEM) is
+the one place where a file may import the C
 library of a system, branch on the system with #if os(...) or call an Apple-only name: one API, one variant per
 system. Outside it, the only conditional import is FoundationNetworking, which Linux and Windows keep apart.
 """
@@ -37,6 +38,7 @@ APPLE_NAMES = re.compile(
 # Outside SYSTEM, a condition may name the build (DEBUG...) or FoundationNetworking, nothing about the system.
 SYSTEM_CONDITION = re.compile(r"\b(os|arch|targetEnvironment|canImport|_runtime)\s*\(")
 NETWORKING_CONDITION = re.compile(r"^\s*canImport\s*\(\s*FoundationNetworking\s*\)\s*$")
+CG_AGGREGATE = re.compile(r"\b(?:CGPoint|CGSize|CGRect)\b")
 # A string literal without interpolation cannot call an API: a test may name one in a message or a source it reads.
 LITERAL = re.compile(r'"""(?:(?!""").)*?"""|"(?:[^"\\\n]|\\.)*"', re.DOTALL)
 
@@ -69,9 +71,12 @@ def problems_of(root, relative, imports, own_modules, is_test):
     in_system = relative.startswith(system_folder())
     allowed = PORTABLE | own_modules | (TESTING if is_test else set()) | (SYSTEM_MODULES if in_system else set())
     found = [f"imports {name}" for name in sorted(imports - allowed)]
+    code = LITERAL.sub(lambda literal: literal[0] if "\\(" in literal[0] else '""', text)
+    code = re.sub(r"//[^\n]*|/\*.*?\*/", "", code, flags=re.S)
+    if not is_test:
+        # Reject these names in the source too: an inferred public type can come from a private helper.
+        found += [f"uses Core Graphics aggregate {name}" for name in sorted(set(CG_AGGREGATE.findall(code)))]
     if not in_system:
-        code = re.sub(r"//[^\n]*", "", text)
-        code = LITERAL.sub(lambda literal: literal[0] if "\\(" in literal[0] else '""', code)
         found += [f"uses {name}" for name in sorted(set(APPLE_NAMES.findall(code)))]
         for condition in CONDITION.findall(code):
             if SYSTEM_CONDITION.search(condition) and not NETWORKING_CONDITION.match(condition):
@@ -153,7 +158,7 @@ def main():
     if violations:
         print(f"{len(violations)} portable-core violation(s).")
         return 1
-    print("Core: portable imports, names and conditions.")
+    print("Core: portable imports, names, conditions and geometry.")
     return 0
 
 

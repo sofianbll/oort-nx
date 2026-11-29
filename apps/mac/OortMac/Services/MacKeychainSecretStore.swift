@@ -3,7 +3,7 @@ import OortLibrary
 import Security
 
 /// The login keychain keeps rclone's configuration password (`SecretStore`): the code the core ran before, unchanged.
-/// rclone reads it back with `/usr/bin/security` (`RcloneConfiguration.passwordCommand`).
+/// rclone reads it back with the password command supplied by `MacPlatformServices`.
 struct MacKeychainSecretStore: SecretStore {
     struct KeychainFailure: Error {}
 

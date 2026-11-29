@@ -315,7 +315,6 @@ public struct RcloneConfiguration: Sendable {
         return result
     }
 
-    static let passwordCommand = "/usr/bin/security find-generic-password -a rclone -s rclone-config -w"
     package static let service = "rclone-config"
     package static let account = "rclone"
 
@@ -361,7 +360,8 @@ public struct RcloneConfiguration: Sendable {
     package static func flags(config: URL?, environment: [String: String]) -> [String] {
         var flags = ["--ask-password=false"]
         if let config { flags += ["--config", config.path] }
-        if environment["RCLONE_CONFIG_PASS"] == nil, environment["RCLONE_PASSWORD_COMMAND"] == nil {
+        if environment["RCLONE_CONFIG_PASS"] == nil, environment["RCLONE_PASSWORD_COMMAND"] == nil,
+           let passwordCommand = PlatformServices.rclonePasswordCommand {
             flags += ["--password-command", passwordCommand]
         }
         return flags

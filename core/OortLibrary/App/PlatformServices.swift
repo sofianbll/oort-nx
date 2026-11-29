@@ -21,10 +21,13 @@ public enum PlatformServices {
     public struct Services: Sendable {
         public var imageResizer: (any ImageResizer)?
         public var languageDetector: (any TextLanguageDetector)?
+        public var rclonePasswordCommand: String?
 
-        public init(imageResizer: (any ImageResizer)? = nil, languageDetector: (any TextLanguageDetector)? = nil) {
+        public init(imageResizer: (any ImageResizer)? = nil, languageDetector: (any TextLanguageDetector)? = nil,
+                    rclonePasswordCommand: String? = nil) {
             self.imageResizer = imageResizer
             self.languageDetector = languageDetector
+            self.rclonePasswordCommand = rclonePasswordCommand
         }
     }
 
@@ -35,8 +38,16 @@ public enum PlatformServices {
     @TaskLocal package static var scoped: Services?
 
     /// Gives the core every system service; called once, before the first store or service starts.
-    public static func register(imageResizer: any ImageResizer, languageDetector: any TextLanguageDetector) {
-        registered.withLock { $0 = Services(imageResizer: imageResizer, languageDetector: languageDetector) }
+    public static func register(imageResizer: any ImageResizer, languageDetector: any TextLanguageDetector,
+                                rclonePasswordCommand: String) {
+        registered.withLock {
+            $0 = Services(imageResizer: imageResizer, languageDetector: languageDetector, rclonePasswordCommand: rclonePasswordCommand)
+        }
+    }
+
+    package static var rclonePasswordCommand: String? {
+        if let scoped { return scoped.rclonePasswordCommand }
+        return registered.withLock { $0?.rclonePasswordCommand }
     }
 
     package static var imageResizer: (any ImageResizer)? {

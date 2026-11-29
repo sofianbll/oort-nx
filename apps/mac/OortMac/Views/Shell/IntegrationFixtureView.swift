@@ -146,7 +146,7 @@ struct IntegrationFixtureView: View {
             let locale = AppLocale(language: language, region: region)
             L10n.setContext(locale)
             for (name, size) in [("wide", CGSize(width: 1440, height: 900)), ("narrow", CGSize(width: 780, height: 740))] {
-                let canvas = SeleneCanvas(size: size)
+                let canvas = SeleneCanvas(size: .init(size))
                 let prefix = "\(language.rawValue)-\(name)"
                 func render<V: View>(_ view: V, as suffix: String, height: CGFloat = size.height) throws {
                     let palette = ThemeStore.shared.palette

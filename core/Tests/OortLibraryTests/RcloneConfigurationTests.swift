@@ -152,11 +152,14 @@ final class RcloneConfigurationTests: XCTestCase {
             .ok(), .ok(), .ok(),
             .ok(#"[{"name":"gdrive-2","type":"drive","source":"file"}]"#),
         ])
-        let remote = try await fixture.client.connect(clientID: "fake-client", secret: "fake-secret")
+        let passwordCommand = "/synthetic/read-rclone-password"
+        let remote = try await PlatformServices.$scoped.withValue(.init(rclonePasswordCommand: passwordCommand)) {
+            try await fixture.client.connect(clientID: "fake-client", secret: "fake-secret")
+        }
         XCTAssertEqual(remote.name, "gdrive-2")
         let commands = await fixture.recorder.commands
         let flags = ["--ask-password=false", "--config", fixture.config.path,
-                     "--password-command", "/usr/bin/security find-generic-password -a rclone -s rclone-config -w"]
+                     "--password-command", passwordCommand]
         XCTAssertEqual(commands, [
             ["listremotes", "--json"], ["config", "encryption", "check"],
             ["KEYCHAIN"], ["config", "encryption", "set"], ["config", "encryption", "check"],

@@ -1,6 +1,15 @@
 import SwiftUI
 import OortLibrary
 
+extension SeleneSize {
+    init(_ size: CGSize) { self.init(width: size.width, height: size.height) }
+    var cgSize: CGSize { CGSize(width: width, height: height) }
+}
+
+extension SelenePoint {
+    init(_ point: CGPoint) { self.init(x: point.x, y: point.y) }
+}
+
 private struct SeleneCanvasKey: EnvironmentKey {
     static let defaultValue = SeleneCanvas(size: SeleneCanvas.design)
 }
@@ -50,7 +59,7 @@ private struct SeleneCanvasRoot: ViewModifier {
         GeometryReader { proxy in
             content
                 .frame(width: proxy.size.width, height: proxy.size.height)
-                .environment(\.seleneCanvas, SeleneCanvas(size: proxy.size, zoom: zoom))
+                .environment(\.seleneCanvas, SeleneCanvas(size: .init(proxy.size), zoom: zoom))
         }
         // Full bleed under the hidden title bar: windowed looks like full screen.
         .ignoresSafeArea()

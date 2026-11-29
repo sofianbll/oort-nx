@@ -31,10 +31,10 @@ public enum TileMotion {
     }
 
     /// The ring gradient's ends in unit space (y down), its axis turned clockwise by t / 5 of a turn.
-    public static func ringAxis(at t: Double) -> (start: CGPoint, end: CGPoint) {
+    public static func ringAxis(at t: Double) -> (start: SelenePoint, end: SelenePoint) {
         let radians = t.truncatingRemainder(dividingBy: ringPeriod) / ringPeriod * 2 * .pi
         let dx = cos(radians) * 0.5, dy = sin(radians) * 0.5
-        return (CGPoint(x: 0.5 - dx, y: 0.5 - dy), CGPoint(x: 0.5 + dx, y: 0.5 + dy))
+        return (SelenePoint(x: 0.5 - dx, y: 0.5 - dy), SelenePoint(x: 0.5 + dx, y: 0.5 + dy))
     }
 
     /// The shine band's centre along the diagonal `t` seconds after the tile was selected. It enters past one
@@ -47,9 +47,9 @@ public enum TileMotion {
     }
 
     /// The shine gradient's ends in unit space: along the top-left → bottom-right diagonal, round its centre.
-    public static func shineAxis(at t: Double) -> (start: CGPoint, end: CGPoint) {
+    public static func shineAxis(at t: Double) -> (start: SelenePoint, end: SelenePoint) {
         let c = shineCentre(at: t), w = shineHalfWidth
-        return (CGPoint(x: c - w, y: c - w), CGPoint(x: c + w, y: c + w))
+        return (SelenePoint(x: c - w, y: c - w), SelenePoint(x: c + w, y: c + w))
     }
 
     /// `steps + 1` evenly spaced samples over one period, with their key times (0…1). Core Animation glides

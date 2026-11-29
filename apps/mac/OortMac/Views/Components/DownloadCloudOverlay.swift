@@ -253,11 +253,11 @@ struct DownloadCloudOverlay: View {
                 if surface.activity > 0 {
                     DownloadCloudFront.draw(surface, size, in: cg)
                     draw(DownloadCloudMotion.frame(.drift(surface.level), seed: seed, at: surface.phase,
-                                                   size: size, surface: surface), completion: false)
+                                                   size: .init(size), surface: surface), completion: false)
                 }
                 if let time = sample.celebration {
                     draw(DownloadCloudMotion.frame(reduceMotion ? .fade : .completion, seed: seed, at: time,
-                                                   size: size), completion: true)
+                                                   size: .init(size)), completion: true)
                 }
             }
         }
@@ -285,7 +285,7 @@ private struct DownloadCloudLive: View {
         }
         .transition(.identity)
         .onGeometryChange(for: Bool.self) { proxy in
-            proxy.frame(in: .global).intersects(CGRect(origin: .zero, size: canvas.size))
+            proxy.frame(in: .global).intersects(CGRect(origin: .zero, size: canvas.size.cgSize))
         } action: { visible = $0 }
     }
 }
@@ -329,8 +329,9 @@ enum DownloadCloudFront {
 
     static func path(_ surface: DownloadCloudMotion.Surface, _ size: CGSize, fill: Bool = false) -> CGPath {
         let path = CGMutablePath()
+        let motionSize = SeleneSize(size)
         let dx = size.width / 16
-        func y(_ x: Double) -> Double { surface.y(at: x, in: size) }
+        func y(_ x: Double) -> Double { surface.y(at: x, in: motionSize) }
         func tangent(_ x: Double) -> Double { (y(x + dx / 8) - y(x - dx / 8)) * 4 / 3 }
         var y0 = y(0), m0 = tangent(0)
         path.move(to: CGPoint(x: 0, y: y0))
@@ -759,7 +760,9 @@ final class DownloadCloudLayerView: TileMotionLayerView {
                 let rect = DownloadCloudSprites.rect(mote)
                 var tracks = [keyframes("opacity", samples.map(\.opacity))]
                 if scene != .fade || !gathering {
-                    tracks.append(keyframes("position", samples.map { NSValue(point: $0.center) }))
+                    tracks.append(keyframes("position", samples.map {
+                        NSValue(point: CGPoint(x: $0.center.x, y: $0.center.y))
+                    }))
                 }
                 if gathering && scene == .completion {
                     tracks.append(keyframes("transform.scale", samples.map { $0.radius / mote.radius }))
@@ -770,15 +773,16 @@ final class DownloadCloudLayerView: TileMotionLayerView {
                 animate(sprite(sprites.image(mote), rect), tracks)
             }
         }
+        let motionSize = SeleneSize(size)
         if surfaces.contains(where: { $0.activity > 0 }) {
             draw(surfaces.map { DownloadCloudMotion.frame(.drift($0.level), seed: input.seed, at: $0.phase,
-                                                         size: size, surface: $0) }, gathering: false)
+                                                         size: motionSize, surface: $0) }, gathering: false)
         }
         if samples.contains(where: { $0.celebration != nil }) {
-            let unlit = DownloadCloudMotion.frame(scene, seed: input.seed, at: 0, size: size)
+            let unlit = DownloadCloudMotion.frame(scene, seed: input.seed, at: 0, size: motionSize)
             draw(samples.map {
                 guard let time = $0.celebration else { return unlit }
-                return DownloadCloudMotion.frame(scene, seed: input.seed, at: time, size: size)
+                return DownloadCloudMotion.frame(scene, seed: input.seed, at: time, size: motionSize)
             }, gathering: true)
         }
         CATransaction.commit()

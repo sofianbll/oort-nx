@@ -303,50 +303,26 @@ public struct RcloneDownload: Sendable {
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
         configuration.urlCredentialStorage = nil
-        let body = DownloadStream(origin: release.url)
+        try Data().write(to: archive, options: .withoutOverwriting)
+        let output = try FileHandle(forWritingTo: archive)
+        let body = DownloadStream(release: release, output: output)
         let session = URLSession(configuration: configuration, delegate: body, delegateQueue: nil)
-        defer { session.invalidateAndCancel() }
+        defer {
+            body.stop()
+            session.invalidateAndCancel()
+            try? output.close()
+        }
         var request = URLRequest(url: release.url)
         request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
         let task = session.dataTask(with: request)
-        task.resume()
-        let response = try await withTaskCancellationHandler { try await body.response() } onCancel: { task.cancel() }
-        guard let response = response as? HTTPURLResponse,
-              RedirectPolicy.allows(response.url, origin: release.url) else { throw Failure.redirect }
-        if (300..<400).contains(response.statusCode) { throw Failure.redirect }
-        guard response.statusCode == 200,
-              response.expectedContentLength == -1 || response.expectedContentLength == Int64(release.bytes)
-        else { throw Failure.response }
-        try Data().write(to: archive, options: .withoutOverwriting)
-        let output = try FileHandle(forWritingTo: archive)
-        defer { try? output.close() }
-        // Whole 256 KiB blocks are written as they come; the last, partial one only once the digest matches.
-        var hash = SHA256(), chunk = Data(), received = 0
-        chunk.reserveCapacity(512 * 1024)
-        let block = 256 * 1024
-        for try await data in body.chunks(cancelling: task) {
-            guard received + data.count <= release.bytes else { throw Failure.response }
-            received += data.count
-            chunk.append(data)
-            while chunk.count >= block {
-                try Task.checkCancellation()
-                let piece = chunk.prefix(block)
-                try output.write(contentsOf: piece)
-                hash.update(data: piece)
-                chunk.removeFirst(block)
-                let written = received - chunk.count
-                if written.isMultiple(of: 1024 * 1024) { await progress(Double(written) / Double(release.bytes)) }
-            }
-        }
+        try await withTaskCancellationHandler {
+            task.resume()
+            for try await fraction in body.updates { await progress(fraction) }
+        } onCancel: { task.cancel() }
         try Task.checkCancellation()
-        guard received == release.bytes else { throw Failure.response }
-        hash.update(data: chunk)
-        guard hash.finalize().map({ String(format: "%02x", $0) }).joined() == release.sha256 else {
-            throw Failure.integrity
-        }
-        try output.write(contentsOf: chunk)
         try output.close()
         await progress(1)
+        try Task.checkCancellation()
     }
 
     private static func extract(_ release: Release, archive: URL, to candidate: URL) async throws {
@@ -373,72 +349,98 @@ public struct RcloneDownload: Sendable {
             || (error.userInfo[NSUnderlyingErrorKey] as? NSError).map(outOfSpace) == true
     }
 
-    /// One GET, read as its response then its body in pieces, on every system (`URLSession.bytes` is Apple's only).
-    /// Its redirects follow `RedirectPolicy`.
+    /// Validates and writes each network chunk before accepting the next one. Only progress is buffered.
     final class DownloadStream: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-        private let policy: RedirectPolicy
+        private let release: Release
+        private let output: FileHandle
         private let lock = NSLock()
-        private var answer: CheckedContinuation<URLResponse, Error>?
-        private var answered: Result<URLResponse, Error>?
-        private let pieces: AsyncThrowingStream<Data, Error>
-        private let feed: AsyncThrowingStream<Data, Error>.Continuation
+        private var accepted = false
+        private var stopped = false
+        private var received = 0
+        private var digest = SHA256()
+        let updates: AsyncThrowingStream<Double, Error>
+        private let feed: AsyncThrowingStream<Double, Error>.Continuation
 
-        init(origin: URL) {
-            policy = RedirectPolicy(origin: origin)
-            (pieces, feed) = AsyncThrowingStream.makeStream(of: Data.self)
+        init(release: Release, output: FileHandle) {
+            self.release = release
+            self.output = output
+            (updates, feed) = AsyncThrowingStream.makeStream(bufferingPolicy: .bufferingNewest(1))
         }
 
-        /// The response, once its headers arrive; the body may still be coming.
-        func response() async throws -> URLResponse {
-            try await withCheckedThrowingContinuation { continuation in
-                let ready: Result<URLResponse, Error>? = lock.withLock {
-                    if answered == nil { answer = continuation }
-                    return answered
-                }
-                if let ready { continuation.resume(with: ready) }
-            }
-        }
+        /// Wait for an in-flight write before the caller closes the file.
+        func stop() { lock.withLock { stopped = true } }
 
-        /// The body, piece by piece; leaving the loop early cancels the request.
-        func chunks(cancelling task: URLSessionTask) -> AsyncThrowingStream<Data, Error> {
-            feed.onTermination = { reason in if case .cancelled = reason { task.cancel() } }
-            return pieces
-        }
-
-        private func answer(_ result: Result<URLResponse, Error>) {
-            let waiting: CheckedContinuation<URLResponse, Error>? = lock.withLock {
-                guard answered == nil else { return nil }
-                answered = result
-                defer { answer = nil }
-                return answer
-            }
-            waiting?.resume(with: result)
+        private func finish(_ error: Error? = nil) {
+            stopped = true
+            feed.finish(throwing: error)
         }
 
         func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
                         completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
-            answer(.success(response))
-            completionHandler(.allow)
+            let allow = lock.withLock {
+                guard !stopped else { return false }
+                guard let http = response as? HTTPURLResponse,
+                      RedirectPolicy.allows(http.url, origin: release.url), !(300..<400).contains(http.statusCode) else {
+                    finish(Failure.redirect)
+                    return false
+                }
+                guard http.statusCode == 200,
+                      http.expectedContentLength == -1 || http.expectedContentLength == Int64(release.bytes) else {
+                    finish(Failure.response)
+                    return false
+                }
+                accepted = true
+                return true
+            }
+            completionHandler(allow ? .allow : .cancel)
+            if !allow { dataTask.cancel() } // FoundationNetworking ignores the response disposition.
         }
 
         func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-            feed.yield(data)
+            let cancel = lock.withLock {
+                guard !stopped else { return false }
+                guard accepted, data.count <= release.bytes - received else {
+                    finish(Failure.response)
+                    return true
+                }
+                do {
+                    try output.write(contentsOf: data)
+                    digest.update(data: data)
+                    let previous = received
+                    received += data.count
+                    if received < release.bytes, received / (1024 * 1024) > previous / (1024 * 1024) {
+                        feed.yield(Double(received) / Double(release.bytes))
+                    }
+                    return false
+                } catch {
+                    finish(error)
+                    return true
+                }
+            }
+            if cancel { dataTask.cancel() }
         }
 
         func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-            if let error {
-                answer(.failure(error))
-                feed.finish(throwing: error)
-            } else {
-                answer(.failure(URLError(.badServerResponse)))
-                feed.finish()
+            lock.withLock {
+                guard !stopped else { return }
+                if let error { finish(error); return }
+                guard accepted, received == release.bytes else { finish(Failure.response); return }
+                guard digest.finalize().map({ String(format: "%02x", $0) }).joined() == release.sha256 else {
+                    finish(Failure.integrity)
+                    return
+                }
+                finish()
             }
         }
 
         func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                         newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
-            policy.urlSession(session, task: task, willPerformHTTPRedirection: response, newRequest: request,
-                              completionHandler: completionHandler)
+            guard RedirectPolicy.allows(request.url, origin: release.url) else {
+                lock.withLock { if !stopped { finish(Failure.redirect) } }
+                completionHandler(nil)
+                return
+            }
+            completionHandler(request)
         }
     }
 

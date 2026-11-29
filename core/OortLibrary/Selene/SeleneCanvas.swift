@@ -1,38 +1,52 @@
 import Foundation
 
+/// Portable dimensions and coordinates; the drawing adapter owns the platform geometry.
+public struct SeleneSize: Equatable, Sendable {
+    public let width, height: Double
+
+    public init(width: Double, height: Double) {
+        self.width = width
+        self.height = height
+    }
+}
+
+public struct SelenePoint: Equatable, Sendable {
+    public let x, y: Double
+
+    public init(x: Double, y: Double) {
+        self.x = x
+        self.y = y
+    }
+}
+
 /// Selene's 1920x1080 design canvas. Lengths are written in canvas units and
 /// multiplied by `scale`, which follows the smaller window axis.
 public struct SeleneCanvas: Equatable {
-    public static let design = CGSize(width: 1920, height: 1080)
+    public static let design = SeleneSize(width: 1920, height: 1080)
 
-    public let size: CGSize
+    public let size: SeleneSize
     /// The player's interface size: every unit grows, the window and the 16:9 stage do not.
     public let zoom: CGFloat
 
-    public init(size: CGSize, zoom: CGFloat = 1) {
-        self.size = CGSize(width: max(size.width, 0), height: max(size.height, 0))
+    public init(size: SeleneSize, zoom: CGFloat = 1) {
+        self.size = SeleneSize(width: max(size.width, 0), height: max(size.height, 0))
         self.zoom = InterfaceZoom.clamped(zoom)
     }
 
-    // Written out: CGSize is Equatable only through CoreGraphics on a Mac, which the core does not import.
-    public static func == (left: SeleneCanvas, right: SeleneCanvas) -> Bool {
-        left.size.width == right.size.width && left.size.height == right.size.height && left.zoom == right.zoom
-    }
-
-    private var fit: CGFloat {
+    private var fit: Double {
         min(size.width / Self.design.width, size.height / Self.design.height)
     }
 
     public var scale: CGFloat { fit * zoom }
 
     /// The 16:9 stage, `design` scaled uniformly, centred inside `size`.
-    public var stageSize: CGSize {
-        CGSize(width: Self.design.width * fit, height: Self.design.height * fit)
+    public var stageSize: SeleneSize {
+        SeleneSize(width: Self.design.width * fit, height: Self.design.height * fit)
     }
 
-    public var stageOrigin: CGPoint {
+    public var stageOrigin: SelenePoint {
         let stage = stageSize
-        return CGPoint(x: (size.width - stage.width) / 2, y: (size.height - stage.height) / 2)
+        return SelenePoint(x: (size.width - stage.width) / 2, y: (size.height - stage.height) / 2)
     }
 
     public func u(_ value: CGFloat) -> CGFloat {

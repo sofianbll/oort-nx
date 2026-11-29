@@ -943,7 +943,7 @@ import NxnativeAdapter
         try save(bitmap(Color.black.frame(width: 16, height: 16)), to: wallpaper)
         var passed = true
         func check(_ name: String, _ id: UUID?, size: CGSize, reduced: Bool, moves: [GamepadAction] = []) throws {
-            let canvas = SeleneCanvas(size: size)
+            let canvas = SeleneCanvas(size: .init(width: size.width, height: size.height))
             ProfilePickerView.haloFixtureFrame = .null
             let view = ProfilePickerView(profiles: profiles, initialSelection: id, canClose: false,
                                          games: [], onChoose: { _ in }, onClose: {}, onActiveEdited: {}, onGuest: { _ in })
@@ -977,18 +977,19 @@ import NxnativeAdapter
             print("halo \(name): \(good ? "PASS" : "FAIL") top/left/right/lower = \(values); center \(face.midX),\(face.midY)")
             passed = passed && good
         }
-        for (name, size, reduced) in [("full", SeleneCanvas.design, false),
+        let design = CGSize(width: SeleneCanvas.design.width, height: SeleneCanvas.design.height)
+        for (name, size, reduced) in [("full", design, false),
                                       ("narrow", .init(width: 900, height: 650), false),
-                                      ("reduced", SeleneCanvas.design, true)] {
+                                      ("reduced", design, true)] {
             try check("\(name)-first", first.id, size: size, reduced: reduced)
             try check("\(name)-guest", guest.id, size: size, reduced: reduced)
             try check("\(name)-add", nil, size: size, reduced: reduced)
         }
         let more = (1...10).map { LocalProfile(name: "P\($0)", avatar: $0, look: first.look) }
         for profile in more { precondition(profiles.update(profile)) }
-        for (name, size, reduced) in [("full", SeleneCanvas.design, false),
+        for (name, size, reduced) in [("full", design, false),
                                       ("narrow", .init(width: 900, height: 650), false),
-                                      ("reduced", SeleneCanvas.design, true)] {
+                                      ("reduced", design, true)] {
             try check("\(name)-long-start", first.id, size: size, reduced: reduced)
             try check("\(name)-long-middle", more[4].id, size: size, reduced: reduced, moves: [.navigateRight])
             try check("\(name)-long-guest", guest.id, size: size, reduced: reduced)
@@ -1108,7 +1109,7 @@ import NxnativeAdapter
         let size = CGSize(width: 1440, height: 810)
         let bar = SpotlightTopBar(filter: .notPlayed, sort: .recent)
             .environment(\.profilePortrait, profile)
-            .environment(\.seleneCanvas, SeleneCanvas(size: size))
+            .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: size.width, height: size.height)))
             .environment(\.seleneReduceMotion, true)
             .frame(width: size.width, height: 110 * size.height / 1080 , alignment: .top)
             .background(Color.black)
@@ -1151,7 +1152,7 @@ import NxnativeAdapter
                 let size = CGSize(width: 1440, height: 810)
                 let rep = NSBitmapImageRep(cgImage: try bitmap(MenuCard(lines: card).padding(40)
                     .environment(\.nxAppLocale, locale)
-                    .environment(\.seleneCanvas, SeleneCanvas(size: size))
+                    .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: size.width, height: size.height)))
                     .environment(\.seleneReduceMotion, true)
                     .background(Color.black)))
                 var bands: [(left: Int, right: Int)] = []
@@ -1275,7 +1276,7 @@ import NxnativeAdapter
                                            reduced: Bool = true, names: ButtonNameStyle = .xbox, size: CGSize = screenSize,
                                            native: Bool = false) throws {
         let content = view
-            .environment(\.seleneCanvas, SeleneCanvas(size: size))
+            .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: size.width, height: size.height)))
             .environment(\.seleneReduceMotion, reduced)
             .environment(\.seleneButtonNames, names)
             .frame(width: size.width, height: size.height)
