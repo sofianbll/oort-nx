@@ -81,6 +81,32 @@ final class OortSystemTests: XCTestCase {
         XCTAssertFalse(empty.complete)
     }
 
+    func testDirectoryListingDoesNotFollowALink() throws {
+        let target = root.appendingPathComponent("target", isDirectory: true)
+        let original = target.appendingPathComponent("original")
+        try FileManager.default.createDirectory(at: target, withIntermediateDirectories: false)
+        try Data("kept".utf8).write(to: original)
+        let alias = root.appendingPathComponent("alias", isDirectory: true)
+        #if os(Windows)
+        // A junction needs no symlink privilege. Both ends are in this test's temporary tree.
+        let shell = try XCTUnwrap(ProcessInfo.processInfo.environment.first { $0.key.lowercased() == "comspec" }?.value)
+        let command = Process()
+        command.executableURL = URL(fileURLWithPath: shell)
+        command.arguments = ["/d", "/c", "mklink", "/j", OortSystem.windowsPath(alias), OortSystem.windowsPath(target)]
+        try command.run()
+        command.waitUntilExit()
+        XCTAssertEqual(command.terminationStatus, 0)
+        let redirected = alias.appendingPathComponent("original")
+        XCTAssertThrowsError(try InstallationFileSnapshot.read(at: redirected, maximumBytes: 16))
+        XCTAssertThrowsError(try CatalogPublication.writeFile(Data("other".utf8), at: redirected))
+        XCTAssertEqual(try String(contentsOf: original, encoding: .utf8), "kept")
+        #else
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: target)
+        #endif
+        XCTAssertEqual(try OortSystem.observeFile(at: alias)?.kind, .link)
+        XCTAssertThrowsError(try OortSystem.listDirectory(alias, atMost: 10, cancelled: { false }))
+    }
+
     func testRegularFileBytesSkipHiddenEntriesAndNeverFollowALink() throws {
         let folder = root.appendingPathComponent("game")
         try FileManager.default.createDirectory(at: folder.appendingPathComponent(".cache"), withIntermediateDirectories: true)
