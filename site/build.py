@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 sys.path.insert(0, str(SITE / "source"))
-from releases import REPO, read_releases
+from releases import REPO, preview_release, read_releases
 
 # Keep the published image URLs that are no longer linked from a guide.
 LEGACY_GUIDE_MEDIA = {"windows/settings-controllers.en.webp", "windows/settings-controllers.fr.webp",
@@ -56,6 +56,8 @@ def main():
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--github", action="store_true", help="Read the public release list.")
     source.add_argument("--releases", type=Path, help="Read a saved GitHub release list instead.")
+    source.add_argument("--preview", nargs=2, metavar=("VERSION", "NOTES"),
+                        help="Preview bilingual notes and expected download URLs without a release or a tag.")
     parser.add_argument("--expect-tag", help="Require the newly published release to appear in the site.")
     parser.add_argument("--output", type=Path, default=ROOT / "work/site")
     parser.add_argument("--check", action="store_true", help="Compare a fresh build to --output, without writing it.")
@@ -73,6 +75,9 @@ def main():
         else:
             raw = json.loads(args.releases.read_text(encoding="utf-8")) if args.releases else []
         releases = read_releases(ROOT, raw, args.expect_tag)
+        if args.preview:
+            version, notes = args.preview
+            releases.append(preview_release(version, Path(notes).read_text(encoding="utf-8")))
         output.parent.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(prefix=".oort-site-", dir=output.parent) as scratch:
             scratch = Path(scratch)

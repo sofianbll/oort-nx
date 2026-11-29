@@ -68,3 +68,19 @@ class SiteTests(unittest.TestCase):
                 read_releases(root, [{**release, "assets": [{**release["assets"][0], "digest": None}]}])
             with self.assertRaises(ValueError):
                 read_releases(root, [{**release, "tag_name": "v0.6.1"}])
+
+    def test_preview_renders_a_draft_without_inventing_asset_metadata(self):
+        with TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            notes = root / "notes.md"
+            notes.write_text("## En français\n\n- Correction.\n\n## In English\n\n- Fix.\n", encoding="utf-8")
+            out = root / "site"
+            subprocess.run([sys.executable, ROOT / "scripts/generate", "site", "--preview", "0.6.0-alpha.1",
+                            notes, "--output", out], check=True, capture_output=True)
+            for prefix, note, draft in (("", "Correction.", "Brouillon"), ("en/", "Fix.", "Draft")):
+                page = (out / prefix / "versions/0.6.0-alpha.1/index.html").read_text()
+                self.assertIn(draft, page)
+                self.assertIn(note, page)
+                self.assertNotIn('data-sha=', page)
+                self.assertIn("/download/v0.6.0-alpha.1/Oort-NX-Windows-0.6.0-alpha.1-arm64-setup.exe", page)
+                self.assertIn("/download/v0.6.0-alpha.1/Oort-NX-Linux-0.6.0-alpha.1-x64.AppImage", page)

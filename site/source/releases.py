@@ -1,7 +1,8 @@
 """Adapt public GitHub releases to the site, starting with the shared version."""
-from datetime import date
+from datetime import date, datetime
 import re
 import subprocess
+from zoneinfo import ZoneInfo
 
 
 REPO = "sofianbll/oort-nx"
@@ -40,6 +41,27 @@ def changes(text):
             line = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", line)
             groups.setdefault(group, []).append(line.replace("**", "").replace("`", ""))
     return groups
+
+
+def preview_release(version, notes):
+    if not TAG.fullmatch(f"v{version}"):
+        raise ValueError("Preview version must use Oort SemVer")
+    french, divider, english = notes.partition("## In English\n")
+    fr, en = changes(french), changes(english)
+    if not divider or not fr or not en:
+        raise ValueError("The preview needs French and English release notes")
+    # Expected names from Mac release packaging and the PC package jobs.
+    files = [dict(p=platform, name=f"Oort-NX-{name.format(v=version)}", size=None, sha=None)
+             for platform, name in (
+                 ("mac", "{v}.dmg"), ("mac", "{v}.zip"),
+                 ("windows", "Windows-{v}-x64-setup.exe"), ("windows", "Windows-{v}-arm64-setup.exe"),
+                 ("linux", "Linux-{v}-x64.deb"), ("linux", "Linux-{v}-x64.AppImage"),
+             )]
+    assert all(re.fullmatch(ASSETS[f["p"]].format(v=re.escape(version)), f["name"]) for f in files)
+    return dict(v=version, slug=version, date=datetime.now(ZoneInfo("Europe/Paris")).date().isoformat(),
+                repo=REPO, tag=f"v{version}", published=False, platforms=["mac", "windows", "linux"],
+                title=dict(fr="Notes de version", en="Release notes"), lead=dict(fr="", en=""),
+                notes=dict(fr=fr, en=en), files=files)
 
 
 def read_release(root, release, version):

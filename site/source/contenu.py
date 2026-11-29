@@ -46,6 +46,7 @@ T = dict(
 def date(l, iso):
     y, m, d = iso.split('-'); return T[l]['date'].format(d=T[l]['first'] if int(d) == 1 else int(d), m=T[l]['months'][int(m) - 1], y=y)
 def size(l, n): s = f'{n/1e6:.1f}' if n < 1e7 else f'{n/1e6:.0f}'; return s.replace('.', ',') + ' Mo' if l == 'fr' else s + ' MB'
+def file_size(l, f): return f' · {size(l, f["size"])}' if f['size'] is not None else ''
 def groups(l, r): return r['notes'][l] if 'notes' in r else r['groups']
 def count(l, r): n = sum(map(len, groups(l, r).values())); a, b = T[l]['change']; return a if n == 1 else b.format(n)
 def stage(v):
@@ -57,8 +58,9 @@ def emblem(r): return f'<canvas class="emb" data-n="{",".join(str(len(groups("en
 def files(l, r):
     t = T[l]
     if not r['files']: return ''
-    return f'<div class="files"><ul>' + ''.join(f'<li><a class="file" href="{asset(r, f)}">{DL}<span><strong>{PN[l][f["p"]]}</strong><span>{e(f["name"])} · {size(l, f["size"])}</span></span></a>'
-      f'<button class="sha" data-sha="{f["sha"]}" data-done="{t["copied"]}">{COPY}<span>{t["copy"]}</span></button></li>' for f in r['files']) + '</ul></div>'
+    return f'<div class="files"><ul>' + ''.join(f'<li><a class="file" href="{asset(r, f)}">{DL}<span><strong>{PN[l][f["p"]]}</strong><span>{e(f["name"])}{file_size(l, f)}</span></span></a>'
+      + (f'<button class="sha" data-sha="{f["sha"]}" data-done="{t["copied"]}">{COPY}<span>{t["copy"]}</span></button>' if f['sha'] else '')
+      + '</li>' for f in r['files']) + '</ul></div>'
 
 def details(l, r):
     for k in ('know', 'migrate', 'nottried', 'install'):
@@ -129,7 +131,8 @@ def installer(l):
         tabs += f'<button role="tab" id="t-{p}" aria-controls="d-{p}" aria-selected="{"true" if p == "mac" else "false"}" tabindex="{0 if p == "mac" else -1}" data-p="{p}" class="{"" if r else "soon"}">{PIC[p]}<span><strong>{PN[l][p]}</strong><em>{st}</em></span></button>'
         if r:
             fs = [f for f in r['files'] if f['p'] == p]; f = fs[0]
-            top = f'<div class="get"><div><p class="st">{e(r["v"])} · {date(l, r["date"])}</p><p class="quiet">{P[p]["need"][l]} · {size(l, f["size"])}</p></div><div class="acts"><a class="btn" href="{asset(r, f)}">{DL}{d["get"].format(PN[l][p])}</a><a class="btn ghost" href="#v-{r["slug"]}">{d["notes"]}</a></div>' + (f'<p class="alt">' + ' · '.join(f'<a href="{asset(r, g)}">{e(g["name"])}</a>' for g in fs[1:]) + '</p>' if fs[1:] else '') + f'<button class="sha" data-sha="{f["sha"]}" data-done="{t["copied"]}">{COPY}<span>{d["sha"]}</span><code>{f["sha"][:12]}…</code></button></div>'
+            checksum = f'<button class="sha" data-sha="{f["sha"]}" data-done="{t["copied"]}">{COPY}<span>{d["sha"]}</span><code>{f["sha"][:12]}…</code></button>' if f['sha'] else ''
+            top = f'<div class="get"><div><p class="st">{e(r["v"])} · {date(l, r["date"])}</p><p class="quiet">{P[p]["need"][l]}{file_size(l, f)}</p></div><div class="acts"><a class="btn" href="{asset(r, f)}">{DL}{d["get"].format(PN[l][p])}</a><a class="btn ghost" href="#v-{r["slug"]}">{d["notes"]}</a></div>' + (f'<p class="alt">' + ' · '.join(f'<a href="{asset(r, g)}">{e(g["name"])}</a>' for g in fs[1:]) + '</p>' if fs[1:] else '') + checksum + '</div>'
         else: top = f'<div class="get wait"><div><p class="st">{d["soon"]}</p><p class="quiet">{P[p]["need"][l]}</p></div><p>{d["soonp"]}</p><div class="acts"><a class="btn ghost" href="{REPO}/tree/{BRANCH[p]}">{d["code"]}</a><a class="btn ghost" href="#route-{ {"windows":"windows","linux":"windows"}.get(p, "mobile") }">{ {"fr":"Sa place sur la route","en":"Its place on the route"}[l] }</a></div></div>'
         steps = '<ol class="steps">' + ''.join(f'<li><canvas aria-hidden="true"></canvas><div><h3>{a}</h3><p>{b}</p></div></li>' for a, b in P[p]['steps'][l]) + '</ol>' if r else ''
         upgrade = f'<p>{e(r["upgrade"][l])}</p>' if r and r.get('upgrade') else ''
@@ -158,7 +161,10 @@ R = dict(
 VOW = dict(fr=['Code ouvert, à vie', 'Aucune fonction payante', 'Aucune donnée collectée'], en=['Open source, for life', 'No paid feature', 'No data collected'])
 def route(l, nxt):
     t = R[l]; out = ''
+    pc = newest('windows') or newest('linux')
     for k, (i, n, w, d, st) in enumerate(t['stops']):
+        if i == 'windows' and pc:
+            w = pc['v']
         ok = sum(s == 'ok' for s, _ in st); steps = ''.join(f'<li class="s-{s}"><i aria-hidden="true"></i><span>{x}<span class="sr"> ({t["st"][s]})</span></span></li>' for s, x in st)
         out += f'<li class="stop" data-s="{"".join(dict(ok="o", now="n", next="x", idea="i")[s] for s, _ in st)}"><button id="route-{i}" aria-expanded="{"true" if k == 0 else "false"}" aria-controls="more-{i}"><strong>{n}</strong><em>{w}</em></button><div class="more" id="more-{i}"><div><p>{d}</p><ul class="todo">{steps}</ul>' + (f'<a class="link" href="{t["idea"][1]}">{t["idea"][0]}</a>' if i == 'nuage' else '') + '</div></div></li>'
     legend = ''.join(f'<li class="s-{s}"><i aria-hidden="true"></i>{x}</li>' for s, x in t['st'].items())
