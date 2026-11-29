@@ -1,0 +1,119 @@
+{
+ "v": "0.1.0-alpha.2",
+ "slug": "windows-0.1.0-alpha.2",
+ "date": "2026-11-25",
+ "published": true,
+ "platforms": [
+  "windows",
+  "linux"
+ ],
+ "tag": "windows-v0.1.0-alpha.2",
+ "repo": "sofianbll/oort-nx",
+ "title": {
+  "fr": "Steam, icônes et accueil",
+  "en": "Steam, icons and a welcome"
+ },
+ "lead": {
+  "fr": "Les retours du premier joueur : un accueil guidé, les jeux Steam, et des programmes qui ont leur vraie icône.",
+  "en": "The first player’s remarks: a guided start, Steam games, and programs with their real icon."
+ },
+ "groups": {
+  "new": [
+   {
+    "fr": [
+     "Icône et informations",
+     "Un programme ajouté reçoit son icône, son nom, son éditeur et sa version, lus dans son fichier. Ceux de l’alpha.1 aussi."
+    ],
+    "en": [
+     "Icon and details",
+     "A program you add gets its icon, name, publisher and version, read in its own file. So do the ones from alpha.1."
+    ]
+   },
+   {
+    "fr": [
+     "Jeux Steam",
+     "Les jeux installés, sur tous les disques, avec leurs images. Steam les lance, Oort compte le temps."
+    ],
+    "en": [
+     "Steam games",
+     "Installed games, on every drive, with their pictures. Steam starts them, Oort counts the time."
+    ]
+   },
+   {
+    "fr": [
+     "Accueil guidé",
+     "Cinq étapes courtes, à la manette ou au clavier, à passer ou à reprendre."
+    ],
+    "en": [
+     "Guided setup",
+     "Five short steps, with a controller or a keyboard, to skip or take up later."
+    ]
+   },
+   {
+    "fr": [
+     "Informations en ligne, si tu dis oui",
+     "Jaquette, description, année, genres. Coupé tant que tu n’as rien choisi."
+    ],
+    "en": [
+     "Information online, if you say yes",
+     "Cover, description, year, genres. Off until you choose."
+    ]
+   }
+  ],
+  "better": [
+   {
+    "fr": [
+     "L’écran vide et la tuile +",
+     "Plus clairs, et tout te tutoie."
+    ],
+    "en": [
+     "The empty screen and the + tile",
+     "Clearer than before."
+    ]
+   }
+  ],
+  "fixed": []
+ },
+ "know": {
+  "fr": [
+   "Lance le nouvel installateur par-dessus l’ancien : ta bibliothèque, ton temps de jeu et tes réglages restent.",
+   "Aucun jeu, clé ni émulateur n’est fourni. Aucune donnée n’est collectée, aucun compte.",
+   "Wikipédia limite les demandes anonymes : en pratique, c’est surtout le magasin Steam qui répond.",
+   "Pas encore là : succès Steam, autres boutiques, mises à jour automatiques, mods, bouton Home en jeu."
+  ],
+  "en": [
+   "Run the new installer over the old one: your library, play time and settings stay.",
+   "No game, key or emulator is included. No data is collected, no account.",
+   "Wikipedia limits anonymous requests: in practice, the Steam store answers most of the time.",
+   "Not there yet: Steam achievements, other stores, automatic updates, mods, the Home button in a game."
+  ]
+ },
+ "nottried": {
+  "fr": "Essayé sur des machines neuves de GitHub, avec des jeux inventés, un faux Steam et de faux services, mise à jour depuis l’alpha.1 comprise. Pas essayé : le vrai Steam, les vrais services en ligne, une vraie manette, Windows 10, une vraie carte graphique, un jeu Windows de Steam lancé par Proton.",
+  "en": "Tried on fresh GitHub machines, with invented games, an invented Steam and invented services, the update from alpha.1 included. Not tried: the real Steam, the real online services, a real controller, Windows 10, a real graphics card, a Windows Steam game run by Proton."
+ },
+ "install": {
+  "fr": [
+   "Windows : l’installateur n’est pas signé. Compare l’empreinte, puis « Informations complémentaires » et « Exécuter quand même ». Il s’installe pour ton compte, sans droits d’administrateur.",
+   "Linux : paquet .deb pour Ubuntu 24.04, Debian 12 et proches."
+  ],
+  "en": [
+   "Windows: the installer is not signed. Compare the checksum, then “More info” and “Run anyway”. It installs for your account, without administrator rights.",
+   "Linux: .deb package for Ubuntu 24.04, Debian 12 and similar."
+  ]
+ },
+ "files": [
+  {
+   "p": "windows",
+   "name": "Oort-NX-Windows-0.1.0-alpha.2-x64-setup.exe",
+   "size": 18536394,
+   "sha": "46a239bfab1cd877e1971a40d6ae3ab06bc0e28f7683b04a55d8676531ea5db7"
+  },
+  {
+   "p": "linux",
+   "name": "Oort-NX-Linux-0.1.0-alpha.2-x64.deb",
+   "size": 30373700,
+   "sha": "802a139ecedc3b44c18c0f4e4d6d2d9004b2812af813742433e2c9383e24fe3a"
+  }
+ ]
+}

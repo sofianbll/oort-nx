@@ -4,6 +4,7 @@
   scripts/generate            write the outputs
   scripts/generate --check    fail when an output is stale or was edited by hand (rule R4)
   scripts/generate --list     show each generator, its source and its outputs
+  scripts/generate site --help  build or check the public site
 """
 import subprocess
 import sys
@@ -23,12 +24,15 @@ GENERATORS = [
 
 
 def main(argv):
+    if argv[:1] == ["site"]:
+        return subprocess.run([sys.executable, str(ROOT / "site/build.py"), *argv[1:]], cwd=ROOT).returncode
     if argv not in ([], ["--check"], ["--list"]):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     if argv == ["--list"]:
         for script, source, outputs in GENERATORS:
             print(f"{script}\n  reads   {source}\n  writes  {outputs}")
+        print("scripts/generate site\n  reads   site/, guide media, version and release metadata\n  writes  work/site by default")
         return 0
     failed = [script for script, _, _ in GENERATORS
               if subprocess.run([sys.executable, str(ROOT / script), *argv], cwd=ROOT).returncode]

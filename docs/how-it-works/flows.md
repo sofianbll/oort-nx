@@ -398,6 +398,8 @@ La scheda Switch usa la fonte Nintendo Store originale di Arcane quando si selez
 
 ## 9. Aggiornare l'app
 
+Quando una release pubblica è disponibile, il [workflow del sito](../../.github/workflows/site.yml) legge `VERSION`, il changelog al tag e i pacchetti GitHub, quindi rigenera pagine e link. Il push su `gh-pages` avvia GitHub Pages e Firebase Hosting; il dry-run mostra solo il diff.
+
 ```mermaid
 flowchart TD
     A["AppUpdater: release su GitHub"] --> B{"AppUpdate.mayInstall<br/>versione più nuova e copia installabile"}

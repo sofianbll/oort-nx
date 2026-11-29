@@ -1,0 +1,95 @@
+{
+ "v": "0.3.0",
+ "date": "2026-11-23",
+ "published": true,
+ "platforms": [
+  "mac"
+ ],
+ "tag": "v0.3.0",
+ "repo": "sofianbll/NxLibrary",
+ "title": {
+  "fr": "Arcane devient Oort NX",
+  "en": "Arcane becomes Oort NX"
+ },
+ "lead": {
+  "fr": "Un nom, un thème et un numéro de version à lui. La base reste Arcane 0.2.1, par Bium23.",
+  "en": "A name, a theme and a version number of its own. The base remains Arcane 0.2.1, by Bium23."
+ },
+ "groups": {
+  "new": [
+   {
+    "fr": [
+     "Le thème Oort",
+     "Sombre par défaut si aucun thème n’était choisi, avec deux icônes : Trame ou Particules."
+    ],
+    "en": [
+     "The Oort theme",
+     "Dark by default if no theme was chosen, with two icons: Halftone or Particles."
+    ]
+   },
+   {
+    "fr": [
+     "L’écran des jeux",
+     "Choisis l’écran où s’ouvrent tes jeux, pour tous ou pour un seul."
+    ],
+    "en": [
+     "The game display",
+     "Choose the display your games open on, for all of them or just one."
+    ]
+   }
+  ],
+  "better": [
+   {
+    "fr": [
+     "Transferts coupés",
+     "Le motif et « Reprendre » restent visibles après l’alerte."
+    ],
+    "en": [
+     "Interrupted transfers",
+     "The reason and “Resume” stay visible after the alert."
+    ]
+   },
+   {
+    "fr": [
+     "Disque plein",
+     "Le volume concerné est nommé et la copie d’origine gardée."
+    ],
+    "en": [
+     "Full disk",
+     "The volume is named and the original copy kept."
+    ]
+   },
+   {
+    "fr": [
+     "Bibliothèque de référence",
+     "Une confirmation avant de remplacer une app installée."
+    ],
+    "en": [
+     "Reference library",
+     "A confirmation before an installed app is replaced."
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "fr": [
+     "Une raison, une fois",
+     "Le panneau cloud ne répète plus un échec déjà affiché."
+    ],
+    "en": [
+     "One reason, once",
+     "The cloud panel no longer repeats a failure already shown."
+    ]
+   }
+  ]
+ },
+ "know": {
+  "fr": [
+   "Recompile Pokémon Légendes : Z-A pour que la touche + aille directement au jeu. Le choix de l’écran demande aussi un jeu compilé avec un moteur compatible."
+  ],
+  "en": [
+   "Recompile Pokémon Legends: Z-A so that the + button goes straight to the game. Choosing the display also needs a game compiled with a compatible engine."
+  ]
+ },
+ "files": []
+}

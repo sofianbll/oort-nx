@@ -78,6 +78,13 @@ model {
       scriptTests = folder "tests/" { metadata { path "scripts/tests" } }
     }
 
+    site = folder "site/" {
+      summary "Source of the bilingual public site; gh-pages holds the generated output"
+      metadata { path "site" }
+      siteSource = folder "source/" { metadata { path "site/source" } }
+      siteStatic = folder "static/" { metadata { path "site/static" } }
+    }
+
     github = folder ".github/" {
       summary "CI, issue forms"
       metadata {

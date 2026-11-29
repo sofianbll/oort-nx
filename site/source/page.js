@@ -1,0 +1,7 @@
+document.addEventListener('touchstart',()=>{},{passive:true});
+(()=>{const still=matchMedia('(prefers-reduced-motion:reduce)'),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+document.querySelectorAll('canvas.emb').forEach(c=>{const x=c.getContext('2d'),n=c.dataset.n.split(',').map(Number),host=c.closest('article');let on=-1,vis=true,w=0,h=0;const fit=()=>{const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);w=r.width;h=r.height;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);draw(performance.now())};
+ const draw=t=>{if(!w)return;x.clearRect(0,0,w,h);Embleme(x,w,h,n,{t:still.matches?0:t,on,c:{accent:css('--accent'),night:css('--night'),sun:css('--sun')}})};
+ if(host)host.querySelectorAll('[data-i]').forEach(l=>{l.addEventListener('pointerenter',()=>{on=+l.dataset.i;draw(performance.now())});l.addEventListener('pointerleave',()=>{on=-1;draw(performance.now())})});
+ new ResizeObserver(fit).observe(c);new IntersectionObserver(e=>{vis=e[0].isIntersecting}).observe(c);let last=0;const loop=t=>{if(vis&&!document.hidden&&!still.matches&&t-last>40){last=t;draw(t)}requestAnimationFrame(loop)};requestAnimationFrame(loop)});
+document.querySelectorAll('.sha').forEach(b=>b.addEventListener('click',async()=>{const s=b.querySelector('span'),o=s.textContent;try{await navigator.clipboard.writeText(b.dataset.sha);s.textContent=b.dataset.done}catch(e){s.textContent=b.dataset.sha}setTimeout(()=>s.textContent=o,1600)}))})();

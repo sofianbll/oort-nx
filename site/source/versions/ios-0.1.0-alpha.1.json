@@ -1,0 +1,113 @@
+{
+ "v": "0.1.0-alpha.1",
+ "slug": "ios-0.1.0-alpha.1",
+ "date": "2026-11-25",
+ "published": true,
+ "platforms": [
+  "ios"
+ ],
+ "tag": "ios-v0.1.0-alpha.1",
+ "repo": "sofianbll/oort-nx",
+ "title": {
+  "fr": "Oort sur iPhone et iPad",
+  "en": "Oort on iPhone and iPad"
+ },
+ "lead": {
+  "fr": "La première version d’essai, à signer toi-même. Les écrans sont là, aucun jeu n’a encore été compilé par nous pour iPhone.",
+  "en": "The first trial version, to sign yourself. The screens are there; we have not compiled any game for iPhone yet."
+ },
+ "groups": {
+  "new": [
+   {
+    "fr": [
+     "À la une",
+     "Une grande couverture à glisser, Jouer sous le pouce."
+    ],
+    "en": [
+     "Featured",
+     "A large cover to swipe, Play under the thumb."
+    ]
+   },
+   {
+    "fr": [
+     "iPhone couché",
+     "Deux volets, et le plein écran avec une manette."
+    ],
+    "en": [
+     "iPhone on its side",
+     "Two panes, and full screen with a controller."
+    ]
+   },
+   {
+    "fr": [
+     "iPad",
+     "Onglets en haut, fiche en deux volets."
+    ],
+    "en": [
+     "iPad",
+     "Tabs at the top, a two-pane game page."
+    ]
+   },
+   {
+    "fr": [
+     "Manettes en points",
+     "Essaie tes boutons et règle-les, pour tous les jeux ou un seul."
+    ],
+    "en": [
+     "Controllers in dots",
+     "Try your buttons and set them, for every game or just one."
+    ]
+   },
+   {
+    "fr": [
+     "Options par jeu",
+     "Image, données, sauvegardes, triches et raccourci."
+    ],
+    "en": [
+     "Options per game",
+     "Picture, data, saves, cheats and shortcut."
+    ]
+   },
+   {
+    "fr": [
+     "Hors ligne",
+     "Aucun compte, rien n’est collecté."
+    ],
+    "en": [
+     "Offline",
+     "No account, nothing is collected."
+    ]
+   }
+  ],
+  "better": [],
+  "fixed": []
+ },
+ "know": {
+  "fr": [
+   "L’app charge des jeux compilés en .framework et signés avec ton compte Apple. Oort sur Mac ne sait pas encore les fabriquer.",
+   "La partie qui lit et lance les jeux est adaptée de NX2Apple (licence MIT). Merci à ses auteurs.",
+   "Il n’y a ni jeu, ni clé, ni moteur dans l’app."
+  ],
+  "en": [
+   "The app loads games compiled as .framework and signed with your Apple account. Oort on Mac cannot make them yet.",
+   "The part that reads and starts games is adapted from NX2Apple (MIT license). Thanks to its authors.",
+   "There is no game, no key and no engine in the app."
+  ]
+ },
+ "nottried": {
+  "fr": "Essayé sur simulateur (iOS 27.2, iPhone et iPad), avec de faux jeux. Pas essayé : un vrai appareil, la signature avec AltStore ou SideStore, iOS 26, un vrai jeu, une vraie manette, le son, VoiceOver, la batterie.",
+  "en": "Tried in a simulator (iOS 27.2, iPhone and iPad), with made-up games. Not tried: a real device, signing with AltStore or SideStore, iOS 26, a real game, a real controller, sound, VoiceOver, battery."
+ },
+ "install": {
+  "fr": "iOS ou iPadOS 26 ou plus récent. L’IPA n’est pas signé : ajoute-le avec AltStore ou SideStore et ton compte Apple. Un compte gratuit demande de refaire la signature tous les sept jours.",
+  "en": "iOS or iPadOS 26 or later. The IPA is not signed: add it with AltStore or SideStore and your Apple account. A free account asks you to sign again every seven days."
+ },
+ "files": [
+  {
+   "p": "ios",
+   "name": "Oort-NX-iOS-0.1.0-alpha.1-unsigned.ipa",
+   "size": 7338593,
+   "sha": "61243eae5bfb9d73581e838b805eef30a7858ccae477e7a7663d0d889ce7ad6f"
+  }
+ ]
+}

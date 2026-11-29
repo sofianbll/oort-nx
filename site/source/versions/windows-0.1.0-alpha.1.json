@@ -1,0 +1,126 @@
+{
+ "v": "0.1.0-alpha.1",
+ "slug": "windows-0.1.0-alpha.1",
+ "date": "2026-11-25",
+ "published": true,
+ "platforms": [
+  "windows",
+  "linux"
+ ],
+ "tag": "windows-v0.1.0-alpha.1",
+ "repo": "sofianbll/oort-nx",
+ "title": {
+  "fr": "Oort sort du Mac",
+  "en": "Oort leaves the Mac"
+ },
+ "lead": {
+  "fr": "La première version d’essai pour Windows et Linux : les jeux que tu as déjà, dans une seule bibliothèque pensée pour la manette.",
+  "en": "The first trial version for Windows and Linux: the games you already have, in one library made for a controller."
+ },
+ "groups": {
+  "new": [
+   {
+    "fr": [
+     "Ta bibliothèque",
+     "Les recompilations livrées avec un recomplauncher.json, et n’importe quel programme avec ses arguments."
+    ],
+    "en": [
+     "Your library",
+     "Recompilations that come with a recomplauncher.json, and any program with its arguments."
+    ]
+   },
+   {
+    "fr": [
+     "Lancer et suivre",
+     "Le temps de jeu, la fin de partie, le plantage expliqué et le retour à Oort."
+    ],
+    "en": [
+     "Start and follow",
+     "Play time, the end of a session, a crash explained and the way back to Oort."
+    ]
+   },
+   {
+    "fr": [
+     "À la manette",
+     "Xbox, PlayStation et Nintendo, clavier à l’écran compris. Le nom de la manette s’affiche à l’accueil."
+    ],
+    "en": [
+     "With a controller",
+     "Xbox, PlayStation and Nintendo, on-screen keyboard included. The controller’s name shows on the home screen."
+    ]
+   },
+   {
+    "fr": [
+     "Le nuage et les 27 palettes",
+     "Les mêmes couleurs que sur Mac, de 80 à 125 %."
+    ],
+    "en": [
+     "The cloud and the 27 palettes",
+     "The same colors as on the Mac, from 80 to 125%."
+    ]
+   },
+   {
+    "fr": [
+     "Réglages à deux niveaux",
+     "Essayés tout de suite, gardés ou abandonnés."
+    ],
+    "en": [
+     "Two-level settings",
+     "Tried at once, then kept or dropped."
+    ]
+   },
+   {
+    "fr": [
+     "Les quatre voix",
+     "Les sons fabriqués par Oort."
+    ],
+    "en": [
+     "The four voices",
+     "The sounds Oort makes."
+    ]
+   }
+  ],
+  "better": [],
+  "fixed": []
+ },
+ "know": {
+  "fr": [
+   "Aucun jeu, clé ni émulateur n’est fourni, et Oort n’en télécharge pas. Aucune donnée n’est collectée.",
+   "Pas encore là : copier les fichiers d’un jeu dans son dossier, mods, touches, bouton Home en jeu, fonds d’écran, mises à jour automatiques.",
+   "La désinstallation laisse ta bibliothèque en place."
+  ],
+  "en": [
+   "No game, key or emulator is included, and Oort downloads none. No data is collected.",
+   "Not there yet: copying a game’s files into its folder, mods, key bindings, the Home button in a game, wallpapers, automatic updates.",
+   "Uninstalling leaves your library in place."
+  ]
+ },
+ "nottried": {
+  "fr": "Essayé sur des machines neuves de GitHub (Windows Server 2025 et Ubuntu 24.04), avec des jeux inventés : installation, bibliothèque, réglages, lancement, retour, désinstallation. Pas essayé : un PC de joueur, une vraie manette, un vrai jeu, Windows 10, une vraie carte graphique, le son à l’oreille.",
+  "en": "Tried on fresh GitHub machines (Windows Server 2025 and Ubuntu 24.04), with invented games: install, library, settings, launch, coming back, uninstall. Not tried: a player’s PC, a real controller, a real game, Windows 10, a real graphics card, sound by ear."
+ },
+ "install": {
+  "fr": [
+   "Windows : l’installateur n’est pas signé. Compare l’empreinte, puis « Informations complémentaires » et « Exécuter quand même ». Il s’installe pour ton compte, sans droits d’administrateur.",
+   "Linux : paquet .deb pour Ubuntu 24.04, Debian 12 et proches."
+  ],
+  "en": [
+   "Windows: the installer is not signed. Compare the checksum, then “More info” and “Run anyway”. It installs for your account, without administrator rights.",
+   "Linux: .deb package for Ubuntu 24.04, Debian 12 and similar."
+  ]
+ },
+ "files": [
+  {
+   "p": "windows",
+   "name": "Oort-NX-Windows-0.1.0-alpha.1-x64-setup.exe",
+   "size": 17999727,
+   "sha": "5c18776d321721c83181eed7aa330352f244db083a35c55fae01b8d278ede91f"
+  },
+  {
+   "p": "linux",
+   "name": "Oort-NX-Linux-0.1.0-alpha.1-x64.deb",
+   "size": 29640516,
+   "sha": "f385e0c54c528b6127310115135e63ae2049776d3e1a8d4fd56e7d4a0d209720"
+  }
+ ]
+}

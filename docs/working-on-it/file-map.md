@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 28 novembre 2026. Il repository versiona **1699 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 29 novembre 2026. Il repository versiona **1752 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -1509,6 +1509,20 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/tests/PublicationChecks/test_credits.py](../../scripts/tests/PublicationChecks/test_credits.py) | Prova che una dipendenza senza credito, un NOTICE o un sito diversi falliscono. |
 | [scripts/check_metadata_text_layout.swift](../../scripts/check_metadata_text_layout.swift) | Verifica fuori schermo il layout delle descrizioni e la destinazione dello scroll dopo cambi di focus, anche rapidi e con Riduci movimento. |
 | [check_app_profile.swift](../../scripts/check_app_profile.swift) | Prova senza UI di identità, accesso reale alle preferenze e percorsi nel pacchetto prodotto dalla build; non importa né scrive dati. |
+
+## Sito pubblico
+
+| File | Responsabilità |
+|---|---|
+| [.github/workflows/site.yml](../../.github/workflows/site.yml) | Costruisce il sito pubblico, mostra il diff e sincronizza `gh-pages` quando una release è pubblicata. |
+| [site/build.py](../../site/build.py) | Costruisce e verifica il sito senza pubblicarlo; ingresso `scripts/generate site`. |
+| [site/source/build.py](../../site/source/build.py) | Produce le pagine FR/EN, i feed e il sitemap in una directory nuova. |
+| [site/source/contenu.py](../../site/source/contenu.py) | Testi del sito, diario delle versioni e link di download. |
+| [site/source/releases.py](../../site/source/releases.py) | Combina tag, changelog, note e pacchetti pubblici a partire dalla 0.6.0. |
+| [site/source/guides.py](../../site/source/guides.py) | Produce le guide e la ricerca da [`guides.json`](../../site/source/guides.json). |
+| [site/source/versions/](../../site/source/versions/) | Edizione pubblicata prima della 0.6.0. |
+| [site/static/](../../site/static/) | Risorse statiche già distribuite: font con licenza, immagini e fogli di stile. |
+| [test_site.py](../../scripts/tests/RepoChecks/test_site.py) | Prova la ricostruzione, la pubblicazione delle sole versioni disponibili e il rifiuto di dati incompleti. |
 
 ## Risorse incluse
 

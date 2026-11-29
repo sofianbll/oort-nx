@@ -13,6 +13,7 @@ Come si aggiorna:
 
 | Parte | Stato | Prove ancora da fare |
 |---|---|---|
+| Sito pubblico da una release | in attesa | Dopo l’autorizzazione alla pubblicazione, controllare lo stesso commit su GitHub Pages e Firebase e confrontare i link di download FR/EN con la release. |
 | Crediti e licenze in About | in attesa | Con controller, tastiera e mouse: aprire ogni gruppo, scegliere ogni scheda di una riga, aprire una pagina e le note complete; leggere una scheda con VoiceOver; provare una lingua oltre FR/EN. |
 | Ingressi: mouse, tastiera, controller e trackpad | in attesa | Su un profilo di prova passare da controller a tastiera e mouse: i suggerimenti seguono senza sfarfallio, anche con due controller. Provare clic destro, rotella e due dita su Spotlight e Collection, spostare un riquadro col mouse, B ed Esc sulla schermata di avvio dopo quattro secondi, Quit e Reset group su Cancel. Scrivere col controller in ricerca, GameBanana, chiavi, codice amico e nome; scegliere file, immagini e app col controller. In gioco tenere Home: la domanda è nella lingua del giocatore. |
 | Passaggio fra tastiera e controller | in attesa | Su un profilo di prova, alternare i due dispositivi nella ricerca e in un altro campo senza lasciare il campo. Verificare VoiceOver al cambio di riga e con lo stesso numero di risultati. Controllare la ripetizione delle frecce e la conferma singola tenendo Invio o Spazio su azioni non distruttive. Con due controller, verificare il ripiego HID e il puntatore al ritorno in finestra. |

@@ -1,0 +1,63 @@
+name: Public site
+
+'on':
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Compare to gh-pages without publishing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && github.run_id || 'site-publication' }}
+  cancel-in-progress: false
+
+jobs:
+  site:
+    if: github.repository == 'sofianbll/oort-nx'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'release' && 'refs/heads/main' || github.ref }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Build from published versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECT_TAG: ${{ github.event.release.tag_name }}
+        run: scripts/generate site --github --expect-tag "$EXPECT_TAG" --output "$RUNNER_TEMP/oort-site"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: gh-pages
+          persist-credentials: false
+      - name: Show changes against gh-pages
+        run: |
+          rsync -a --checksum --delete --exclude='/.git' --exclude='/.github/' --exclude='/firebase.json' \
+            "$RUNNER_TEMP/oort-site/" gh-pages/
+          git -C gh-pages add -A
+          git -C gh-pages diff --cached --check
+          git -C gh-pages diff --cached --stat
+      - name: Publish to gh-pages
+        if: github.event_name == 'release' || (github.ref == 'refs/heads/main' && !inputs.dry_run)
+        env:
+          # A push with GITHUB_TOKEN triggers neither branch-source Pages nor Firebase's push workflow.
+          GH_TOKEN: ${{ secrets.OORT_SITE_PUBLISH_TOKEN }}
+          GIT_TERMINAL_PROMPT: 0
+        run: |
+          if git -C gh-pages diff --cached --quiet; then exit 0; fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Configure the OORT_SITE_PUBLISH_TOKEN repository secret before publishing."
+            exit 1
+          fi
+          git -C gh-pages -c user.name=Sofian -c user.email=174883520+sofianbll@users.noreply.github.com \
+            -c commit.gpgsign=false commit -m "Update the public site"
+          git -C gh-pages -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push origin HEAD:refs/heads/gh-pages

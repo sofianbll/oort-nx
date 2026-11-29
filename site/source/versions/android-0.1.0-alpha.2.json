@@ -1,0 +1,51 @@
+{
+ "v": "0.1.0-alpha.2",
+ "slug": "android-0.1.0-alpha.2",
+ "date": "2026-11-26",
+ "published": true,
+ "platforms": ["android"],
+ "tag": "android-v0.1.0-alpha.2",
+ "repo": "sofianbll/oort-nx",
+ "title": {"fr": "Cherche et retrouve tes jeux", "en": "Find your games again"},
+ "lead": {
+  "fr": "Cherche dans ta bibliothèque, garde tes jeux préférés sous la main et reprends là où tu en étais.",
+  "en": "Search your library, keep your favourite games close and pick up where you left off."
+ },
+ "groups": {
+  "new": [
+   {"fr": ["Recherche et favoris", "Appuie sur Y à la manette pour chercher. Ouvre les options d’un jeu avec + ou un appui long pour le mettre en favori."],
+    "en": ["Search and favourites", "Press Y on your controller to search. Open a game’s options with + or a long press to add it to your favourites."]}
+  ],
+  "better": [
+   {"fr": ["Manette, clavier et souris", "Les aides affichent les boutons de ta manette. Utilise Tab et Entrée au clavier, ou fais un clic droit sur un jeu pour ouvrir ses options."],
+    "en": ["Controller, keyboard and mouse", "Hints show your controller’s buttons. Use Tab and Enter on the keyboard, or right-click a game to open its options."]},
+   {"fr": ["Petite fenêtre, grand texte", "Jouer reste visible dans une fenêtre basse. Les aides passent sur deux lignes si besoin."],
+    "en": ["Small window, large text", "Play stays visible in a short window. Hints wrap onto a second line when needed."]},
+   {"fr": ["Mêmes mots que sur Mac", "Oort te tutoie et affiche les crédits complets."],
+    "en": ["Same wording as on Mac", "Oort uses the same labels as on Mac and shows the full credits."]}
+  ],
+  "fixed": [
+   {"fr": ["Retour dans Oort", "Retour depuis la page Android d’un jeu te ramène dans Oort. Tu retrouves ta place même si Android recrée ou ferme l’app."],
+    "en": ["Back to Oort", "Back from a game’s Android page returns you to Oort. You keep your place even if Android recreates or closes the app."]}
+  ]
+ },
+ "know": {
+  "fr": ["Oort lance les jeux nx2android déjà installés. Il ne fournit ni jeu, ni clé, ni moteur.", "Si tu désinstalles un jeu, Android efface ses sauvegardes : exporte-les avant.", "Pas encore de cloud."],
+  "en": ["Oort launches nx2android games already installed. It includes no games, keys or engine.", "Uninstalling a game deletes its saves: export them first.", "No cloud yet."]
+ },
+ "nottried": {
+  "fr": "194 contrôles dans l’émulateur (Android 10, 14 et 16) avec des jeux inventés. Pas essayé sur un vrai téléphone, avec un vrai jeu nx2android, une vraie manette ou TalkBack.",
+  "en": "194 checks in the emulator (Android 10, 14 and 16) with made-up games. Not tried on a real phone, with a real nx2android game, a real controller or TalkBack."
+ },
+ "upgrade": {
+  "fr": "Elle s’installe par-dessus l’alpha.1. Tu gardes tes réglages.",
+  "en": "It installs over alpha.1. You keep your settings."
+ },
+ "install": {
+  "fr": "Android 10 ou plus récent. La clé de signature de l’alpha est provisoire : la version finale s’installera à côté.",
+  "en": "Android 10 or later. The alpha uses a provisional signing key: the final release will install alongside it."
+ },
+ "files": [
+  {"p": "android", "name": "Oort-NX-Android-0.1.0-alpha.2.apk", "size": 2715673, "sha": "e1662ff223cc443779e158cae53e68a0b7325529c2c427ce6b404812a19bbc29"}
+ ]
+}

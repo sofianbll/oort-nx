@@ -245,6 +245,14 @@ The first public alpha uses the existing `local.nxlibrary` bundle identity and a
 
 From 0.4.0 the updater uses `sofianbll/oort-nx` directly, with anonymous public access. Copies up to 0.3.0 check `sofianbll/NxLibrary`, where the same files of 0.4.0 are published. No separate download repository or login is needed for users. Release copies update themselves; source builds remain excluded. `release.sh --publish` requires the configured repository to be public. ZIP downloads are limited to 512 MiB, restricted to GitHub's HTTPS download hosts and checked against the published size and digest. The bundled Python checks paths, symlinks, duplicates, special files and a 30,000-entry limit, then extracts using bounded raw decompression with a 2 GiB total limit. It verifies actual output size and CRC rather than trusting ZIP size fields. Release packaging uses this same extraction path and verifies the extracted bundle signature; ZIPs omit Finder metadata sidecars.
 
+### Public site
+
+`scripts/generate site --github` builds the French and English site into a new `work/site` directory without publishing. Use `--output` for a different directory and `--check` to compare it with a fresh build. A build without `--github` or `--releases` uses only the published archive before 0.6.0. The archived guide text preserves the published edition; illustrations come from `docs/guides/media`.
+
+From 0.6.0, a public `vX.Y.Z` release uses `VERSION` and the dated `## X.Y.Z — YYYY-MM-DD` section of `CHANGELOG.md` at its tag. Write the French notes on the release itself; in bilingual notes, use `## En français` and `## In English`. Installer names, sizes and SHA-256 digests come from the uploaded release assets. A draft is never shown.
+
+The [Public site workflow](../../.github/workflows/site.yml) rebuilds on `release: published`. If a workflow publishes a release, it must use an identity other than `GITHUB_TOKEN` so GitHub emits the downstream workflow run. For a manual comparison, dispatch **Public site** with **dry_run** checked; a manual push requires unchecking it on `main`. GitHub Pages and the existing Firebase workflow both follow the push to `gh-pages`. A verified repository maintainer provides `OORT_SITE_PUBLISH_TOKEN` as a fine-grained token scoped to this repository with **Contents: Read and write** only. The default Actions token does not trigger either downstream deployment.
+
 ### First installation and A → B update test
 
 Validate installation from the published DMG and replacement of an installed release. Keep the same bundle ID and data paths between versions. Engine upgrades additionally follow the [upgrade checklist](../history/engine-upgrades/README.md).

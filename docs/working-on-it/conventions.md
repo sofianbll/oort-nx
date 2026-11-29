@@ -8,6 +8,8 @@ Gli altri documenti:
 - [file-map.md](file-map.md): un file per riga;
 - [validation.md](validation.md): cosa ha validato il maintainer.
 
+Per il sito pubblico, modifica i sorgenti in [`site/`](../../site/) e verifica il risultato con [`scripts/generate site`](development.md#public-site). Il ramo `gh-pages` è un risultato, non un sorgente.
+
 <!-- ARCANE-PERSO:BEGIN -->
 ## Arcane perso — regole del fork
 

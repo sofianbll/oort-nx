@@ -1,0 +1,124 @@
+{
+ "v": "0.5.0-beta.2",
+ "date": "2026-11-25",
+ "published": true,
+ "platforms": [
+  "mac"
+ ],
+ "tag": "v0.5.0-beta.2",
+ "repo": "sofianbll/oort-nx",
+ "title": {
+  "fr": "Compose, endroit par endroit",
+  "en": "Compose, place by place"
+ },
+ "lead": {
+  "fr": "Chaque endroit de l’app peut avoir sa suite de notes, et un seul contour glisse d’un jeu à l’autre.",
+  "en": "Every place in the app can have its own sequence of notes, and a single outline glides from game to game."
+ },
+ "groups": {
+  "new": [
+   {
+    "fr": [
+     "Compose par endroit",
+     "Jeux, Ruban, Joueurs et Listes ont leur propre suite. Les autres suivent Partout."
+    ],
+    "en": [
+     "Compose by place",
+     "Games, Ribbon, Players and Lists have their own sequence. The rest follow Everywhere."
+    ]
+   },
+   {
+    "fr": [
+     "ZL et ZR partout",
+     "Début et fin dans les options, la fiche, la recherche, les mods, les triches, les sauvegardes, les thèmes et les fichiers."
+    ],
+    "en": [
+     "ZL and ZR everywhere",
+     "First and last in options, details, search, mods, cheats, saves, themes and files."
+    ]
+   },
+   {
+    "fr": [
+     "A s’enfonce",
+     "Le bouton, la ligne ou la tuile bouge comme sous un clic."
+    ],
+    "en": [
+     "A presses in",
+     "The button, row or tile moves as it does under a click."
+    ]
+   }
+  ],
+  "better": [
+   {
+    "fr": [
+     "Un seul contour",
+     "Il glisse d’un jeu à l’autre sur l’accueil."
+    ],
+    "en": [
+     "One outline",
+     "It glides from game to game on the home screen."
+    ]
+   },
+   {
+    "fr": [
+     "Mêmes surfaces",
+     "Cartes du premier lancement, liens de la fiche et dialogues."
+    ],
+    "en": [
+     "Same surfaces",
+     "First-launch cards, detail links and dialogs."
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "fr": [
+     "Premier lancement",
+     "Les lignes sans description sont centrées."
+    ],
+    "en": [
+     "First launch",
+     "Rows without a description are centered."
+    ]
+   },
+   {
+    "fr": [
+     "Le Soleil",
+     "Il ne passe plus derrière « Ajouter »."
+    ],
+    "en": [
+     "The Sun",
+     "It no longer shows through “Add”."
+    ]
+   }
+  ]
+ },
+ "migrate": {
+  "fr": [
+   "Installe ce DMG une fois : la 0.3.0 ne sait pas passer seule à la nouvelle identité. Ensuite, les mises à jour redeviennent automatiques.",
+   "Au premier lancement, ta bibliothèque est copiée et chaque fichier vérifié. L’ancienne n’est pas modifiée. N’ouvre pas les deux versions en même temps.",
+   "Reconnecte tes services et redonne les autorisations macOS une fois. Aucun jeu à recompiler."
+  ],
+  "en": [
+   "Install this DMG once: 0.3.0 cannot move to the new identity by itself. After that, updates are automatic again.",
+   "On first launch your library is copied and every file checked. The old one is not modified. Do not open both versions at the same time.",
+   "Sign in to your services and grant the macOS permissions once more. No game to recompile."
+  ]
+ },
+ "nottried": {
+  "fr": "Les tests automatiques passent, mais ni un vrai transfert Google Drive, ni un vrai jeu lancé, ni une vraie manette sur les nouveaux gestes, ni un autre Mac n’ont été essayés avec cette version. Garde une copie de ce qui compte pour toi.",
+  "en": "Automated tests pass, but no real Google Drive transfer, no real game launch, no real controller on the new gestures and no other Mac were tried with this version. Keep a copy of what matters to you."
+ },
+ "install": {
+  "fr": "macOS 26 ou plus récent, puce Apple. L’app n’est pas signée par Apple : la première fois, passe par Réglages Système › Confidentialité et sécurité › Ouvrir quand même.",
+  "en": "macOS 26 or later, Apple silicon. The app is not signed by Apple: the first time, use System Settings › Privacy & Security › Open Anyway."
+ },
+ "files": [
+  {
+   "p": "mac",
+   "name": "Oort-NX-0.5.0-beta.2.dmg",
+   "size": 59407360,
+   "sha": "9ea58d5267f4c12c581f846d1502249c39c0031b87d529edc0b1f827ec353e2d"
+  }
+ ]
+}

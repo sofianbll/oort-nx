@@ -1,0 +1,92 @@
+{
+ "v": "0.5.0-beta.4",
+ "date": "2026-11-26",
+ "published": true,
+ "platforms": ["mac"],
+ "tag": "v0.5.0-beta.4",
+ "repo": "sofianbll/oort-nx",
+ "title": {
+  "fr": "Retrouve ce que tu veux faire",
+  "en": "Find what you want to do"
+ },
+ "lead": {
+  "fr": "Retrouve un jeu, un réglage ou une action au même endroit. Et si tu retires un favori par erreur, tu peux annuler.",
+  "en": "Find a game, a setting or an action in one place. If you remove a favorite by mistake, you can undo it."
+ },
+ "groups": {
+  "new": [
+   {
+    "fr": ["Tout chercher", "Appuie sur ⌘K pour trouver un jeu, un réglage ou une action. À la manette, ouvre « Chercher un jeu », puis appuie sur Y."],
+    "en": ["Search in one place", "Press ⌘K to find a game, a setting or an action. With a controller, open Find a game, then press Y."]
+   },
+   {
+    "fr": ["Annule un retrait", "Tu peux remettre un favori ou un raccourci Mac que tu viens de retirer."],
+    "en": ["Undo a removal", "You can put back a favorite or a Mac shortcut you just removed."]
+   },
+   {
+    "fr": ["Copie les réglages d’un jeu", "Regarde ce qui va changer avant de copier les réglages vers un autre jeu. Tu peux aussi remettre un seul réglage à zéro."],
+    "en": ["Copy a game’s settings", "See what will change before you copy settings to another game. You can also reset a single setting."]
+   }
+  ],
+  "better": [
+   {
+    "fr": ["Actualise tout d’un geste", "Actualise tes jeux et ta bibliothèque en ligne ensemble. Dans Activité, tu vois ce qui a changé et ce qu’Oort n’a pas pu lire."],
+    "en": ["Refresh everything together", "Refresh your games and online library at once. Activity shows what changed and what Oort couldn’t read."]
+   },
+   {
+    "fr": ["Choisis tes dossiers Google Drive", "L’assistant t’aide à choisir où ranger tes jeux et leurs fichiers. Quand tu te déconnectes, tu peux garder ton identifiant et ton secret Google sur ce Mac. Tes fichiers restent sur Drive."],
+    "en": ["Choose your Google Drive folders", "Setup helps you choose where to keep your games and their files. When you sign out, you can keep your Google ID and secret on this Mac. Your files stay on Drive."]
+   },
+   {
+    "fr": ["Joue à ta façon", "Passe de la souris à la manette ou au clavier. Les clics droits ouvrent les options, et les boutons restent accessibles si tu masques les indications."],
+    "en": ["Use the controls you prefer", "Switch between mouse, controller and keyboard. Right-click for options, and the buttons stay available if you hide the hints."]
+   },
+   {
+    "fr": ["Choisis où voir le nombre de joueurs", "Dans Réglages › Multijoueur, choisis où afficher le nombre de joueurs Nextendo. Coupe les quatre options pour ne plus demander ce nombre."],
+    "en": ["Choose where to see player counts", "In Settings › Multiplayer, choose where to show Nextendo’s player counts. Turn off all four options to stop looking up the counts."]
+   }
+  ],
+  "fixed": [
+   {
+    "fr": ["Archives de jeux en ligne", "Oort ne signale plus une panne quand le transfert s’est bien terminé mais que sa réponse arrive en retard."],
+    "en": ["Online game archives", "Oort no longer reports a failure when a transfer finishes but its response arrives late."]
+   }
+  ]
+ },
+ "know": {
+  "fr": "Essaie Frost, Mist ou Nucleus dans Réglages › Son. Ton choix actuel ne change pas. Tu peux soutenir Oort NX sur Ko-fi dans Réglages › À propos ; les crédits d’Arcane sont toujours là.",
+  "en": "Try Frost, Mist or Nucleus in Settings › Sound. Your current choice stays the same. You can support Oort NX on Ko-fi in Settings › About; the Arcane credits are still there."
+ },
+ "migrate": {
+  "fr": [
+   "Si tu viens de la 0.3.0, installe le DMG une fois. Oort copie ta bibliothèque et laisse l’ancienne en place.",
+   "Termine dans l’ancienne version les suppressions et installations qui y étaient en attente. Ne lance pas les deux versions en même temps."
+  ],
+  "en": [
+   "Coming from 0.3.0? Install the DMG once. Oort copies your library and leaves the old one in place.",
+   "Finish any pending removals and installs in the old version. Don’t run both versions at once."
+  ]
+ },
+ "nottried": {
+  "fr": "Cette bêta n’a pas été essayée avec une vraie manette, un vrai transfert Google Drive, un vrai jeu ni sur un autre Mac. Garde une copie des données qui comptent pour toi.",
+  "en": "This beta hasn’t been tried with a real controller, a real Google Drive transfer, a real game or on another Mac. Keep a copy of the data that matters to you."
+ },
+ "install": {
+  "fr": "Il te faut un Mac à puce Apple avec macOS 26 ou plus récent. Apple n’a pas vérifié cette app. Si macOS bloque la première ouverture, va dans Réglages Système › Confidentialité et sécurité, puis choisis « Ouvrir quand même ». Tu n’as pas à recompiler tes jeux.",
+  "en": "You need an Apple silicon Mac with macOS 26 or later. Apple hasn’t checked this app. If macOS blocks the first launch, go to System Settings › Privacy & Security and choose Open Anyway. You don’t need to rebuild your games."
+ },
+ "files": [
+  {
+   "p": "mac",
+   "name": "Oort-NX-0.5.0-beta.4.dmg",
+   "size": 60616192,
+   "sha": "553bdc4ebfd9bc28ef9170f21e8a2ba2c92d732df0299877b3fdd18c09d9511c"
+  },
+  {
+   "p": "mac",
+   "name": "Oort-NX-0.5.0-beta.4.zip",
+   "size": 60612030,
+   "sha": "b926f5a3d2bef2725e288d795e6605aa81efc85564b3a67e8829189e73ce1331"
+  }
+ ]
+}

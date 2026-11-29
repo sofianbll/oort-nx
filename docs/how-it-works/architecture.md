@@ -1095,6 +1095,8 @@ Nel repository, `.build/` contiene gli output SwiftPM, `work/Runtime` il runtime
 
 ## Aggiornamenti e distribuzione
 
+**Sito pubblico.** I sorgenti sono in [`site/`](../../site/); `gh-pages` contiene il risultato e la configurazione di distribuzione. Le note, i pacchetti e i digest delle nuove versioni seguono il tag e la release GitHub, non una lista da aggiornare a mano. Vedi [Public site](../working-on-it/development.md#public-site).
+
 **Dialogo degli aggiornamenti.**
 - Il controllo manuale (menu macOS e About) presenta `AppUpdateDialog` durante la richiesta e al suo esito: versione corrente, nuova release con note scorrevoli, errore con Retry, oppure avanzamento.
 - Il dialogo ha priorità sull'input sottostante: frecce e controller scorrono le note e scelgono le azioni, Escape chiude. Chiuderlo durante il download lascia il trasferimento in corso.

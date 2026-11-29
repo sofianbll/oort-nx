@@ -28,6 +28,14 @@ SECRET_PATTERNS = [
     re.compile(rb"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,})\b"),
     re.compile(rb"(?im)^\s*(?:header_key|master_key_[0-9a-f]{2}|key_area_key_application_[0-9a-f]{2})\s*=\s*[0-9a-f]{32,128}\s*$"),
 ]
+SITE_LOCAL = re.compile(rb"(?i)file://|[a-z]:\\Users\\|/home/[^/]+/|"
+                        rb"\b(?:localhost|127\.0\.0\.1)\b|"
+                        rb"\b[A-Z0-9._%+-]+@(?:gmail|hotmail|outlook|icloud|protonmail)\.")
+# These two credits are already public on the French and English home pages.
+SITE_CREDITS = (
+    "Sofian développe et maintient Oort NX.".encode(),
+    b"Sofian develops and maintains Oort NX.",
+)
 NINTENDO_PLATFORM_MARKS = {
     "Brands/Platforms/Marks/Nintendo Switch.svg": "cca242aa61d7cdccf1ff8b62f5329994bab7d8af433a7e994e99c63f8071714b",
     "Brands/Platforms/Marks/Nintendo Switch 2.svg": "7d4b99ea3894f662e39430e3be2a59ab501af02f1ae565337763a9a73f8bccb1",
@@ -47,6 +55,26 @@ def brand_digests(manifest):
         else:
             result[name] = entry
     return result
+
+
+def site_issues(root, folder, paths):
+    markers = json.loads((root / "scripts/private-markers.json").read_text())["markers"]
+    patterns = [re.compile(rb"\b" + re.escape(m.encode()) + rb"\b" if m.isalpha()
+                           else re.escape(m.encode()), re.I) for m in markers]
+    issues = []
+    for name in paths:
+        file = folder / name
+        if file.is_symlink() or any(p.is_symlink() for p in file.parents if p.is_relative_to(folder)):
+            issues.append(f"Site must not publish a symbolic link: {name}")
+            continue
+        data = file.read_bytes()
+        for credit in SITE_CREDITS:
+            data = data.replace(credit, b"")
+        if (any(p.search(name.encode()) or p.search(data) for p in [SITE_LOCAL, *patterns, *SECRET_PATTERNS])
+                or file.suffix.lower() in PRIVATE_EXTENSIONS
+                or (file.suffix == ".webp" and (b"EXIF" in data or b"XMP " in data))):
+            issues.append(f"Possible private site input: {name}")
+    return issues
 
 
 def check_files(root):
@@ -88,6 +116,9 @@ def check_files(root):
             issues.append("LICENSE has no reviewed digest in scripts/bundle-licences.json.")
         elif hashlib.sha256((root / "LICENSE").read_bytes()).hexdigest() != digest:
             issues.append("LICENSE differs from its reviewed digest in scripts/bundle-licences.json.")
+    site = [name for name in names if name.startswith("site/")]
+    if site:
+        issues += site_issues(root, root, site)
     return issues
 
 
@@ -164,9 +195,14 @@ def main():
     parser.add_argument("--runtime", type=Path, help="Also verify a bundled runtime against engines/nxnative/runtime.lock.")
     parser.add_argument("--app", type=Path, help="Also verify a release app's reviewed licence and source files.")
     parser.add_argument("--without-runtime", action="store_true", help="Allow a development bundle without the runtime.")
+    parser.add_argument("--site", type=Path, help="Also check a generated site before publishing.")
     args = parser.parse_args()
     root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"]).decode().strip())
     issues = check_files(root)
+    if args.site:
+        site = args.site.resolve(strict=True)
+        issues += site_issues(root, site, (p.relative_to(site).as_posix() for p in site.rglob("*")
+                                           if p.is_file() or p.is_symlink()))
     if args.runtime:
         issues += check_runtime(root, args.runtime)
     if args.app:

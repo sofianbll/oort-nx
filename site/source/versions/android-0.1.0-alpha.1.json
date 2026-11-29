@@ -1,0 +1,115 @@
+{
+ "v": "0.1.0-alpha.1",
+ "slug": "android-0.1.0-alpha.1",
+ "date": "2026-11-25",
+ "published": true,
+ "platforms": [
+  "android"
+ ],
+ "tag": "android-v0.1.0-alpha.1",
+ "repo": "sofianbll/oort-nx",
+ "title": {
+  "fr": "Oort dans la poche",
+  "en": "Oort in your pocket"
+ },
+ "lead": {
+  "fr": "La première version d’essai pour Android : elle trouve et lance les jeux déjà installés sur l’appareil et faits avec nx2android.",
+  "en": "The first trial version for Android: it finds and starts the games already installed on the device and made with nx2android."
+ },
+ "groups": {
+  "new": [
+   {
+    "fr": [
+     "À la une",
+     "La couverture se glisse, Jouer reste sous le pouce."
+    ],
+    "en": [
+     "Featured",
+     "Swipe the cover; Play stays under the thumb."
+    ]
+   },
+   {
+    "fr": [
+     "Bibliothèque",
+     "Tes jeux installés, triés comme tu veux."
+    ],
+    "en": [
+     "Library",
+     "Your installed games, sorted your way."
+    ]
+   },
+   {
+    "fr": [
+     "À la manette",
+     "Téléphone couché : plein écran, et tout se pilote aux boutons."
+    ],
+    "en": [
+     "With a controller",
+     "Phone on its side: full screen, and buttons drive everything."
+    ]
+   },
+   {
+    "fr": [
+     "Manettes en points",
+     "Elles allument ce que tu presses."
+    ],
+    "en": [
+     "Controllers in dots",
+     "They light what you press."
+    ]
+   },
+   {
+    "fr": [
+     "Les quatre voix",
+     "Les sons fabriqués par Oort."
+    ],
+    "en": [
+     "The four voices",
+     "The sounds Oort makes."
+    ]
+   },
+   {
+    "fr": [
+     "Aucune permission",
+     "Ni réseau, ni fichiers. Rien n’est collecté."
+    ],
+    "en": [
+     "No permission",
+     "No network, no files. Nothing is collected."
+    ]
+   }
+  ],
+  "better": [],
+  "fixed": []
+ },
+ "know": {
+  "fr": [
+   "Oort ne contient aucun jeu, aucune clé et aucun moteur : le moteur est dans chaque jeu.",
+   "Les réglages et sauvegardes d’un jeu restent dans son propre menu pause : Android ferme ces fichiers à Oort.",
+   "Désinstaller un jeu se fait sur sa page Android et supprime ses sauvegardes : exporte-les avant.",
+   "Pas encore là : recherche, vibrations, bibliothèque cloud."
+  ],
+  "en": [
+   "Oort contains no game, no key and no engine: the engine is inside each game.",
+   "A game’s settings and saves stay in its own pause menu: Android keeps those files from Oort.",
+   "Uninstalling a game happens on its Android page and deletes its saves: export them first.",
+   "Not there yet: search, vibration, cloud library."
+  ]
+ },
+ "nottried": {
+  "fr": "Essayé dans un émulateur (Android 10, 14 et 16), avec des jeux inventés. Pas essayé : un vrai téléphone ou une vraie tablette, un vrai jeu nx2android, une vraie manette, le son à l’oreille, TalkBack, la fluidité et la batterie.",
+  "en": "Tried in an emulator (Android 10, 14 and 16), with invented games. Not tried: a real phone or tablet, a real nx2android game, a real controller, sound by ear, TalkBack, smoothness and battery."
+ },
+ "install": {
+  "fr": "Android 10 ou plus récent. La clé de signature de l’alpha est provisoire : la version finale aura un autre identifiant, et il faudra désinstaller l’alpha.",
+  "en": "Android 10 or later. The alpha’s signing key is provisional: the final version will have another identifier, and the alpha will have to be uninstalled."
+ },
+ "files": [
+  {
+   "p": "android",
+   "name": "Oort-NX-Android-0.1.0-alpha.1.apk",
+   "size": 2400048,
+   "sha": "c07c3b69b779d817da69d35b52f0ac7f40ef7baf1e99e1a2ba4faf94525bfd5f"
+  }
+ ]
+}

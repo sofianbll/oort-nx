@@ -1,0 +1,134 @@
+{
+ "v": "0.5.0-beta.3",
+ "date": "2026-11-25",
+ "published": true,
+ "platforms": [
+  "mac"
+ ],
+ "tag": "v0.5.0-beta.3",
+ "repo": "sofianbll/oort-nx",
+ "title": {
+  "fr": "Plus lisible, plus à toi",
+  "en": "Easier to read, more yours"
+ },
+ "lead": {
+  "fr": "La manette se dessine en points, les titres deviennent des phrases et le texte se lit sur n’importe quelle image.",
+  "en": "The controller is drawn in dots, labels become sentences and text reads over any picture."
+ },
+ "groups": {
+  "new": [
+   {
+    "fr": [
+     "La manette en points",
+     "Elle allume ce que tu presses, dans Réglages › Manettes, Commandes et Joueurs."
+    ],
+    "en": [
+     "The controller in dots",
+     "It lights what you press, in Settings › Controllers, Controls and Players."
+    ]
+   },
+   {
+    "fr": [
+     "Réglages de macOS",
+     "« Augmenter le contraste » et « Réduire la transparence » sont suivis."
+    ],
+    "en": [
+     "macOS settings",
+     "Increase Contrast and Reduce Transparency are followed."
+    ]
+   }
+  ],
+  "better": [
+   {
+    "fr": [
+     "Des phrases",
+     "Les libellés ne sont plus en capitales, dans les sept langues."
+    ],
+    "en": [
+     "Sentences",
+     "Labels are no longer in capitals, in all seven languages."
+    ]
+   },
+   {
+    "fr": [
+     "Lisible sur l’image",
+     "Le contour a un bord sombre et le fond s’assombrit derrière le texte."
+    ],
+    "en": [
+     "Readable over art",
+     "The outline has a dark edge and the art darkens behind text."
+    ]
+   },
+   {
+    "fr": [
+     "27 palettes",
+     "Texte à 4,5:1 et formes à 3:1 partout."
+    ],
+    "en": [
+     "27 palettes",
+     "Text at 4.5:1 and shapes at 3:1 everywhere."
+    ]
+   },
+   {
+    "fr": [
+     "Une seule source",
+     "Couleurs, espaces, rayons et mouvements viennent des mêmes jetons."
+    ],
+    "en": [
+     "One source",
+     "Colors, spaces, radii and motion come from the same tokens."
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "fr": [
+     "Disques exFAT et FAT32",
+     "Lus comme pleins, ils refusaient mods et sauvegardes."
+    ],
+    "en": [
+     "exFAT and FAT32 drives",
+     "Read as full, they refused mods and saves."
+    ]
+   },
+   {
+    "fr": [
+     "Ajouter un jeu",
+     "Les étapes restaient en anglais dans les autres langues."
+    ],
+    "en": [
+     "Add a game",
+     "The steps stayed in English in other languages."
+    ]
+   }
+  ]
+ },
+ "install": {
+  "fr": "macOS 26 ou plus récent, puce Apple. L’app n’est pas signée par Apple : la première fois, passe par Réglages Système › Confidentialité et sécurité › Ouvrir quand même.",
+  "en": "macOS 26 or later, Apple silicon. The app is not signed by Apple: the first time, use System Settings › Privacy & Security › Open Anyway."
+ },
+ "files": [
+  {
+   "p": "mac",
+   "name": "Oort-NX-0.5.0-beta.3.dmg",
+   "size": 59348992,
+   "sha": "55b37f11f063c49323a280178598520ae3debbed3dc4bc63f76b9aa956f376ac"
+  }
+ ],
+ "nottried": {
+  "fr": "Les tests automatiques passent. Ni les nouveautés de manette avec une vraie manette, ni un vrai jeu lancé, ni un vrai transfert Google Drive, ni un autre Mac n’ont été essayés avec cette version. Garde une copie de ce qui compte pour toi.",
+  "en": "Automated tests pass. The controller changes with a real controller, a real game launch, a real Google Drive transfer and another Mac were not tried with this version. Keep a copy of what matters to you."
+ },
+ "migrate": {
+  "fr": [
+   "Installe ce DMG une fois : la 0.3.0 ne sait pas passer seule à la nouvelle identité. Ensuite, les mises à jour redeviennent automatiques.",
+   "Au premier lancement, ta bibliothèque est copiée et chaque fichier vérifié. L’ancienne n’est pas modifiée. N’ouvre pas les deux versions en même temps.",
+   "Reconnecte tes services et redonne les autorisations macOS une fois. Aucun jeu à recompiler."
+  ],
+  "en": [
+   "Install this DMG once: 0.3.0 cannot move to the new identity by itself. After that, updates are automatic again.",
+   "On first launch your library is copied and every file checked. The old one is not modified. Do not open both versions at the same time.",
+   "Sign in to your services and grant the macOS permissions once more. No game to recompile."
+  ]
+ }
+}

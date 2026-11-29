@@ -1,0 +1,146 @@
+{
+ "v": "0.5.0-beta.1",
+ "date": "2026-11-25",
+ "published": true,
+ "platforms": [
+  "mac"
+ ],
+ "tag": "v0.5.0-beta.1",
+ "repo": "sofianbll/oort-nx",
+ "title": {
+  "fr": "La première, chez elle",
+  "en": "The first, in its own home"
+ },
+ "lead": {
+  "fr": "La première version publique d’Oort NX depuis son propre dépôt. Elle emporte aussi tout ce qui était prêt pour la 0.4.0, jamais publiée.",
+  "en": "The first public release of Oort NX from its own repository. It also carries everything prepared for 0.4.0, which was never published."
+ },
+ "groups": {
+  "new": [
+   {
+    "fr": [
+     "Le nuage d’Oort",
+     "Il vit derrière la bibliothèque, dessiné par la puce graphique."
+    ],
+    "en": [
+     "The Oort cloud",
+     "It lives behind the library, drawn by the graphics chip."
+    ]
+   },
+   {
+    "fr": [
+     "Quatre voix",
+     "Oort, Pollen, Umbra et Impulsion, fabriquées par l’app. Les notes montent quand tu te déplaces."
+    ],
+    "en": [
+     "Four voices",
+     "Oort, Pollen, Umbra and Impulsion, made by the app. Notes climb as you move."
+    ]
+   },
+   {
+    "fr": [
+     "Taille de l’interface",
+     "De 80 à 125 %."
+    ],
+    "en": [
+     "Interface size",
+     "From 80 to 125%."
+    ]
+   },
+   {
+    "fr": [
+     "Joueurs",
+     "Les places, les manettes et qui joue."
+    ],
+    "en": [
+     "Players",
+     "Seats, controllers and who is playing."
+    ]
+   },
+   {
+    "fr": [
+     "Dispositions de manette",
+     "Home court, Home maintenu, + et Y. L’ancienne disposition reste au choix."
+    ],
+    "en": [
+     "Controller layouts",
+     "Short Home, long Home, + and Y. The earlier layout stays available."
+    ]
+   },
+   {
+    "fr": [
+     "Bibliothèque cloud",
+     "Facultative, avec ton Google Drive."
+    ],
+    "en": [
+     "Cloud library",
+     "Optional, with your Google Drive."
+    ]
+   }
+  ],
+  "better": [
+   {
+    "fr": [
+     "Réglages rangés",
+     "Une barre de sujets, une recherche, et une page complète par jeu."
+    ],
+    "en": [
+     "Tidy settings",
+     "A sidebar of subjects, a search, and a full page for each game."
+    ]
+   },
+   {
+    "fr": [
+     "Quatre onglets",
+     "Tous les jeux, Installés, Cloud et Favoris."
+    ],
+    "en": [
+     "Four tabs",
+     "All games, Installed, Cloud and Favorites."
+    ]
+   },
+   {
+    "fr": [
+     "Les pièces du site dans l’app",
+     "Boutons, interrupteurs, curseurs, panneaux et dialogues."
+    ],
+    "en": [
+     "The site’s pieces in the app",
+     "Buttons, switches, sliders, panels and dialogs."
+    ]
+   },
+   {
+    "fr": [
+     "La manette",
+     "Une direction tenue répète, le stick droit défile vite, L3 ouvre la recherche."
+    ],
+    "en": [
+     "The controller",
+     "A held direction repeats, the right stick scrolls fast, L3 opens search."
+    ]
+   }
+  ],
+  "fixed": []
+ },
+ "migrate": {
+  "fr": [
+   "Installe ce DMG une fois : la 0.3.0 ne sait pas passer seule à la nouvelle identité. Ensuite, les mises à jour redeviennent automatiques.",
+   "Au premier lancement, ta bibliothèque est copiée et chaque fichier vérifié. L’ancienne n’est pas modifiée. N’ouvre pas les deux versions en même temps.",
+   "Reconnecte tes services et redonne les autorisations macOS une fois. Aucun jeu à recompiler."
+  ],
+  "en": [
+   "Install this DMG once: 0.3.0 cannot move to the new identity by itself. After that, updates are automatic again.",
+   "On first launch your library is copied and every file checked. The old one is not modified. Do not open both versions at the same time.",
+   "Sign in to your services and grant the macOS permissions once more. No game to recompile."
+  ]
+ },
+ "nottried": {
+  "fr": "Les tests automatiques passent, mais ni un vrai transfert Google Drive, ni un vrai jeu lancé, ni une vraie manette sur les nouveaux gestes, ni un autre Mac n’ont été essayés avec cette version. Garde une copie de ce qui compte pour toi.",
+  "en": "Automated tests pass, but no real Google Drive transfer, no real game launch, no real controller on the new gestures and no other Mac were tried with this version. Keep a copy of what matters to you."
+ },
+ "install": {
+  "fr": "macOS 26 ou plus récent, puce Apple. L’app n’est pas signée par Apple : la première fois, passe par Réglages Système › Confidentialité et sécurité › Ouvrir quand même.",
+  "en": "macOS 26 or later, Apple silicon. The app is not signed by Apple: the first time, use System Settings › Privacy & Security › Open Anyway."
+ },
+ "files": []
+}

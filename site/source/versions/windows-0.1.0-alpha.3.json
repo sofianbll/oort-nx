@@ -1,0 +1,55 @@
+{
+ "v": "0.1.0-alpha.3",
+ "slug": "windows-0.1.0-alpha.3",
+ "date": "2026-11-26",
+ "published": true,
+ "platforms": ["windows", "linux"],
+ "tag": "windows-v0.1.0-alpha.3",
+ "repo": "sofianbll/oort-nx",
+ "title": {"fr": "Les mêmes commandes que sur Mac", "en": "The same controls as on Mac"},
+ "lead": {
+  "fr": "Souris, clavier, manette et toucher suivent les mêmes règles que sur Mac.",
+  "en": "Mouse, keyboard, controller and touch follow the same rules as on Mac."
+ },
+ "groups": {
+  "new": [
+   {"fr": ["Centre de contrôle", "Home ou + maintenu l’ouvre. + ouvre les options du jeu, Y lance la recherche et Home maintenu ouvre les réglages."],
+    "en": ["Control center", "Home or holding + opens it. + opens game options, Y searches and holding Home opens Settings."]},
+   {"fr": ["Les commandes de ta manette", "Dans Réglages › Manettes › Commandes, vois les touches Xbox, PlayStation, Switch Pro et Joy-Con. Les aides suivent ce que tu viens d’utiliser."],
+    "en": ["Your controller’s controls", "Settings › Controllers › Controls shows Xbox, PlayStation, Switch Pro and Joy-Con layouts. Hints follow your last input."]},
+   {"fr": ["Tes jeux installés", "L’onglet Installés montre ce qui se joue tout de suite. Dépose un programme ou un dossier sur la fenêtre pour l’ajouter."],
+    "en": ["Your installed games", "The Installed tab shows what you can play now. Drop a program or folder on the window to add it."]}
+  ],
+  "better": [
+   {"fr": ["Souris et toucher", "Molette ou glissement pour choisir, clic droit ou appui long pour les options. Le clavier à l’écran propose majuscules, accents et chiffres."],
+    "en": ["Mouse and touch", "Scroll or swipe to choose, right-click or long-press for options. The on-screen keyboard has capitals, accents and digits."]},
+   {"fr": ["Ajouter un jeu", "Sans jeu, c’est la première carte. Choisis Un dossier de jeux pour tes jeux recompilés."],
+    "en": ["Add game", "It is the first card when the library is empty. Select A folder of games for your recompiled games."]},
+   {"fr": ["Informations en ligne", "Wikipédia et Wikidata reçoivent l’adresse publique du projet, pas tes données. Le magasin Steam ne reçoit pas cette adresse."],
+    "en": ["Online information", "Wikipedia and Wikidata receive the project’s public URL, not your data. The Steam store does not receive that URL."]}
+  ],
+  "fixed": [
+   {"fr": ["Retour après le jeu sur Linux", "Oort revient au premier plan sous GNOME. Le paquet Linux est plus léger."],
+    "en": ["Back after a game on Linux", "Oort returns to the foreground on GNOME. The Linux package is smaller."]},
+   {"fr": ["Retour et réglages", "Le bouton Retour répond à la souris et le premier clic ou toucher compte. La ligne sélectionnée dans les réglages correspond à la page affichée."],
+    "en": ["Back and Settings", "Back works with the mouse, and the first click or tap counts. The selected Settings row matches the page on screen."]}
+  ]
+ },
+ "know": {
+  "fr": ["Installe par-dessus l’ancienne version : jeux, dossiers de jeux recompilés, temps de jeu et réglages restent.", "Aucun jeu, clé ou émulateur fourni. Aucun compte ni collecte de données.", "Sous Linux en X11, Oort peut revenir en fenêtre après un jeu plein écran. Appuie deux fois sur F11. Sous Wayland, le plein écran est gardé."],
+  "en": ["Install over the old version: games, recompiled-game folders, play time and settings stay.", "No games, keys or emulators included. No account or data collection.", "On Linux with X11, Oort may return in a window after a full-screen game. Press F11 twice. Wayland keeps full screen."]
+ },
+ "nottried": {
+  "fr": "Installation et mise à jour depuis l’alpha.2 essayées sur Windows et Linux, avec des jeux inventés. Pas encore essayé : Windows 10, un Steam Deck, une vraie manette de chaque famille, un vrai écran tactile et les vrais services en ligne.",
+  "en": "Installation and update from alpha.2 were tried on Windows and Linux, with invented games. Not yet tried: Windows 10, a Steam Deck, one real controller from each family, a real touch screen and the real online services."
+ },
+ "install": {
+  "fr": ["Windows : x64 pour Windows 10 ou 11, ARM64 pour Windows 11 sur ARM. Compare l’empreinte. L’installateur n’est pas signé ; SmartScreen peut prévenir.", "Linux x64 : paquet .deb pour Ubuntu 24.04, Debian 12 et proches."],
+  "en": ["Windows: x64 for Windows 10 or 11, ARM64 for Windows 11 on ARM. Compare the checksum. The installer is unsigned; SmartScreen may warn.", "Linux x64: .deb package for Ubuntu 24.04, Debian 12 and similar."]
+ },
+ "files": [
+  {"p": "windows", "name": "Oort-NX-Windows-0.1.0-alpha.3-x64-setup.exe", "size": 18551089, "sha": "e1efe9722ec185c7b3671727c457ab3f2fd1e7cc8ee2e3f15bf27242ea933e9a"},
+  {"p": "windows", "name": "Oort-NX-Windows-0.1.0-alpha.3-arm64-setup.exe", "size": 17566175, "sha": "67b8d897afb5fd6e866dfc1b5323d01dd45211397746584d0507ca7034f71193"},
+  {"p": "linux", "name": "Oort-NX-Linux-0.1.0-alpha.3-x64.deb", "size": 26882052, "sha": "b13b07e40d7a38143cdd0fa2affd58cd01607d3ffa15544c95f3f2bfca975d8d"}
+ ]
+}
