@@ -21,6 +21,8 @@ swift test --filter OortCompanionTests
 (cd apps/pc/src-tauri && cargo run)
 ```
 
+The Windows build jobs select MSVC 14.44 explicitly: the newer 14.52 C++ standard library requires a newer Clang than the pinned Swift toolchain ships.
+
 The desktop jobs of [CI](../../.github/workflows/ci.yml) build the packages, then prove them on machines without Swift or Rust:
 
 | Where | What |

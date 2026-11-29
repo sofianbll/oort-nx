@@ -18,7 +18,7 @@ struct SettingRow {
     let get: (AppSettings) -> CatalogJSON
     let set: (inout AppSettings, CatalogJSON) -> Bool
 
-    static let all: [SettingRow] = {
+    static func makeAll() -> [SettingRow] {
         let words = Dictionary(SettingsCatalog.baseRows.map { ($0.id, $0) }) { a, _ in a }
         func row<Value: Equatable>(_ id: String, _ key: WritableKeyPath<AppSettings, Value>, _ kind: Kind,
                                    to: @escaping (Value) -> CatalogJSON, from: @escaping (CatalogJSON) -> Value?) -> SettingRow {
@@ -72,7 +72,7 @@ struct SettingRow {
             choice("librarySort", \.librarySort, LibrarySort.allCases.map { ($0, $0.rawValue, $0.title) }),
             toggle("showsSessionCard", \.showsSessionCard),
         ]
-    }()
+    }
 
     /// Named as in the Mac app (OortNotes).
     private static let figures: [(OortSynth.Figure, String)] = [

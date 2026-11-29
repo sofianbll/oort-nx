@@ -223,12 +223,12 @@ jobs:
             arch: x64
             swift_arch: amd64
             triple: x86_64-pc-windows-msvc
-            component: Microsoft.VisualStudio.Component.VC.Tools.x86.x64
+            component: Microsoft.VisualStudio.Component.VC.14.44.17.14.x86.x64
           - runner: windows-11-arm
             arch: arm64
             swift_arch: arm64
             triple: aarch64-pc-windows-msvc
-            component: Microsoft.VisualStudio.Component.VC.Tools.ARM64
+            component: Microsoft.VisualStudio.Component.VC.14.44.17.14.ARM64
     runs-on: ${{ matrix.runner }}
     continue-on-error: ${{ matrix.arch == 'arm64' }}
     timeout-minutes: 90
@@ -253,6 +253,8 @@ jobs:
           host_arch: ${{ matrix.swift_arch }}
           components: ${{ matrix.component }}
           winsdk: '10.0.26100.0'
+          # The 14.52 STL requires Clang 22, newer than the one in Swift 6.4.3.
+          toolset_version: '14.44'
       - name: All Swift tests
         run: |
           swift --version

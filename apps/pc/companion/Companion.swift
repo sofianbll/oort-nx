@@ -22,6 +22,7 @@ public final class Companion {
 
     var setup: Setup
     let store: Store
+    private let settingRows: [SettingRow]
     var settings: AppSettings
     var draft: AppSettingsDraft
     var shelf: Shelf
@@ -52,7 +53,9 @@ public final class Companion {
         self.now = now
         store = try Store(folder: setup.data)
         settings = store.read("settings", AppSettings())
-        draft = AppSettingsDraft(settings, fields: SettingRow.all.map(\.field))
+        let rows = SettingRow.makeAll()
+        settingRows = rows
+        draft = AppSettingsDraft(settings, fields: rows.map(\.field))
         shelf = store.read("library", Shelf())
         profiles = store.read("profiles", Profiles())
         sessions = store.read("sessions", [PlaySession]())
@@ -462,7 +465,7 @@ public final class Companion {
         let values = draft.values
         return ["categories": .array(SettingsCategory.groups.flatMap { group in
             group.categories.filter(SettingRow.categories.contains).map { category -> CatalogJSON in
-                let rows = SettingRow.all.filter { SettingsCategory(section: $0.section) == category }
+                let rows = settingRows.filter { SettingsCategory(section: $0.section) == category }
                 func level(_ sections: [SettingsSection]) -> CatalogJSON { .array(rows.filter { sections.contains($0.section) }.map { $0.json(values, saved: settings) }) }
                 return ["id": .string(category.rawValue), "group": .text(group.heading), "icon": .string(category.sections.first?.icon.rawValue ?? ""),
                         "rows": level(category.inlineSections),
@@ -476,11 +479,11 @@ public final class Companion {
 
     private func setSetting(_ p: CatalogJSON) throws -> CatalogJSON {
         let id = try text(p, "id")
-        guard let row = SettingRow.all.first(where: { $0.id == id }), row.set(&draft.values, p["value"] ?? .null) else { throw Manifest.Failure(code: "value") }
+        guard let row = settingRows.first(where: { $0.id == id }), row.set(&draft.values, p["value"] ?? .null) else { throw Manifest.Failure(code: "value") }
         return settingsPage()
     }
 
-    private func restartDraft() { draft = AppSettingsDraft(settings, fields: SettingRow.all.map(\.field)) }
+    private func restartDraft() { draft = AppSettingsDraft(settings, fields: settingRows.map(\.field)) }
 
     private func saveSettings() throws -> CatalogJSON {
         let next = draft.displayed(over: settings, previewsOnly: false)
@@ -503,7 +506,7 @@ public final class Companion {
         if let sort = p["sort"]?.stringValue.flatMap(LibrarySort.init) { settings.librarySort = sort }
         try store.write("settings", settings)
         // The draft follows, with what is being tried on top.
-        var next = AppSettingsDraft(settings, fields: SettingRow.all.map(\.field))
+        var next = AppSettingsDraft(settings, fields: settingRows.map(\.field))
         next.values = draft.displayed(over: settings, previewsOnly: false)
         draft = next
         return .null
