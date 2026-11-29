@@ -20,22 +20,33 @@ final class OortSystemTests: XCTestCase {
 
     func testRenameNeverReplacesAnExistingFileOrFolder() throws {
         let source = try write("new", "source"), destination = try write("old", "destination")
-        XCTAssertEqual(OortSystem.rename(source.path, destination.path, .noReplace), -1)
-        XCTAssertEqual(errno, EEXIST)
+        XCTAssertThrowsError(try OortSystem.renameEntry(source, destination, mode: .noReplace))
         XCTAssertEqual(try String(contentsOf: destination, encoding: .utf8), "old")
         XCTAssertEqual(try String(contentsOf: source, encoding: .utf8), "new")
         let folder = root.appendingPathComponent("folder"), taken = root.appendingPathComponent("taken")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
         try FileManager.default.createDirectory(at: taken, withIntermediateDirectories: false)
-        XCTAssertEqual(OortSystem.rename(folder.path, taken.path, .noReplace), -1)
-        XCTAssertEqual(errno, EEXIST)
+        XCTAssertThrowsError(try OortSystem.renameEntry(folder, taken, mode: .noReplace))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.path))
     }
 
     func testRenameMovesWhenNothingIsThere() throws {
         let source = try write("new", "source"), destination = root.appendingPathComponent("moved")
-        XCTAssertEqual(OortSystem.rename(source.path, destination.path, .noReplace), 0)
+        try OortSystem.renameEntry(source, destination, mode: .noReplace)
         XCTAssertEqual(try String(contentsOf: destination, encoding: .utf8), "new")
         XCTAssertFalse(FileManager.default.fileExists(atPath: source.path))
+    }
+
+    func testFileLockRefusesASecondOwnerAndReleasesAfterFailure() throws {
+        let lock = root.appendingPathComponent("library.lock")
+        struct Interrupted: Error {}
+        XCTAssertThrowsError(try OortSystem.withFileLock(at: lock) {
+            XCTAssertThrowsError(try OortSystem.withFileLock(at: lock, wait: false) {
+                XCTFail("A second owner entered the critical section")
+            }) { XCTAssertTrue($0 is OortSystem.FileLockBusy) }
+            throw Interrupted()
+        }) { XCTAssertTrue($0 is Interrupted) }
+        XCTAssertTrue(try OortSystem.withFileLock(at: lock, wait: false) { true })
     }
 
     func testSwapExchangesTwoFolders() throws {
@@ -53,24 +64,21 @@ final class OortSystemTests: XCTestCase {
         let file = try write("x", "timed")
         let when = Date(timeIntervalSince1970: 1_700_000_000.25)
         try FileManager.default.setAttributes([.modificationDate: when], ofItemAtPath: file.path)
-        var status = stat()
-        XCTAssertEqual(lstat(file.path, &status), 0)
-        let modified = OortSystem.modified(status)
+        let status = try XCTUnwrap(OortSystem.observeFile(at: file))
+        let modified = status.modified
         XCTAssertEqual(modified.seconds, 1_700_000_000)
         XCTAssertEqual(Double(modified.nanoseconds) / 1e9, 0.25, accuracy: 0.001)
-        XCTAssertGreaterThan(OortSystem.changed(status).seconds, 0)
+        XCTAssertGreaterThan(status.changed.seconds, 0)
     }
 
     func testDirectoryEntryNamesKeepTheirBytes() throws {
         _ = try write("x", "é ü.txt")
-        let directory = try XCTUnwrap(opendir(root.path))
-        defer { closedir(directory) }
-        var names: [String] = []
-        while let entry = readdir(directory) {
-            let length = OortSystem.nameLength(entry)
-            names.append(withUnsafeBytes(of: &entry.pointee.d_name) { String(decoding: $0.prefix(length), as: UTF8.self) })
-        }
-        XCTAssertTrue(names.contains("é ü.txt"), "\(names)")
+        let listing = try OortSystem.listDirectory(root, atMost: 1, cancelled: { false })
+        XCTAssertEqual(listing.names, ["é ü.txt"])
+        XCTAssertTrue(listing.complete)
+        let empty = try OortSystem.listDirectory(root, atMost: 0, cancelled: { false })
+        XCTAssertTrue(empty.names.isEmpty)
+        XCTAssertFalse(empty.complete)
     }
 
     func testRegularFileBytesSkipHiddenEntriesAndNeverFollowALink() throws {

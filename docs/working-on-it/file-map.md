@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 29 novembre 2026. Il repository versiona **1848 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 29 novembre 2026. Il repository versiona **1850 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -295,6 +295,8 @@ Cartella `core/OortLibrary/System/`: l'unico posto del Core con la libreria C di
 | File | Responsabilità |
 |---|---|
 | [OortSystem.swift](../../core/OortLibrary/System/OortSystem.swift) | Le chiamate che cambiano da un sistema all'altro: `open`/`close`/`read`, date e nomi dei file, rinomina che non sostituisce mai, clone, Cestino (quello di sistema solo per l'app nel suo bundle, una cartella temporanea propria per ogni altro processo), pool, spazio libero, peso di una cartella, preferenze, log; la variante Mac è il codice di sempre, altrove la stessa risposta o `Unsupported`. |
+| [OortSystem+FileObservation.swift](../../core/OortLibrary/System/OortSystem+FileObservation.swift) | File identity, safe reads, bounded directory listings and atomic renames. Windows rejects junctions in the checked path. |
+| [OortSystem+FileLock.swift](../../core/OortLibrary/System/OortSystem+FileLock.swift) | Exclusive file locks for settings and the catalog, without following links. |
 | [OortSystem+Process.swift](../../core/OortLibrary/System/OortSystem+Process.swift) | Avvia un gruppo di processi separato, chiude i descrittori estranei e legge l'esito senza raccogliere il capogruppo. |
 | [csystem.c](../../core/CSystem/csystem.c) e [csystem.h](../../core/CSystem/include/csystem.h) | Ponte Linux per la rinomina atomica, la data di nascita dei file e le chiamate di processo non esposte dal modulo libc di Swift. |
 

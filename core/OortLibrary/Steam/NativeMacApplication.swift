@@ -70,7 +70,7 @@ private enum MacExecutableHeader {
     static func inspect(at url: URL) throws -> (architectures: Set<MacExecutableArchitecture>, observation: InstallationFileObservation) {
         let file = try InstallationFileSnapshot.openReadOnly(url)
         defer { try? file.close() }
-        let observation = try InstallationFileObservation.capture(fileDescriptor: file.fileDescriptor, url: url)
+        let observation = try InstallationFileObservation.capture(file, url: url)
         let size = try file.seekToEnd()
         let result = try architectures(file: file, size: size)
         try observation.verifyUnchanged()

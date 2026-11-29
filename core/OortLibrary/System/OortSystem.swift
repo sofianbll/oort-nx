@@ -122,18 +122,29 @@ public enum OortSystem {
     public enum RenameMode: Sendable {
         /// Fail with `EEXIST` rather than replace it.
         case noReplace
+        /// Replace the destination in one operation.
+        case replace
         /// Exchange the two, atomically.
         case swap
     }
 
-    /// Renames `from` to `to` atomically, never replacing what is there unless the two are swapped. Returns 0, or -1
-    /// with `errno` set, like `rename(2)`; a system that cannot do it atomically refuses with `ENOSYS` and never falls
-    /// back to a rename that replaces.
+    /// Renames `from` to `to` atomically in the requested mode. Returns 0, or -1 with `errno` set,
+    /// like `rename(2)`. A system that cannot perform the requested operation refuses with `ENOSYS`.
     public static func rename(_ from: String, _ to: String, _ mode: RenameMode) -> Int32 {
+        // Swift code outside System uses the typed renameEntry boundary instead of errno.
+        if mode == .replace {
+            #if canImport(Darwin)
+            return Darwin.rename(from, to)
+            #elseif canImport(Glibc)
+            return Glibc.rename(from, to)
+            #elseif canImport(Musl)
+            return Musl.rename(from, to)
+            #endif
+        }
         #if canImport(Darwin)
-        renamex_np(from, to, UInt32(mode == .swap ? RENAME_SWAP : RENAME_EXCL))
+        return renamex_np(from, to, UInt32(mode == .swap ? RENAME_SWAP : RENAME_EXCL))
         #elseif canImport(Glibc)
-        mode == .swap ? oort_rename_exchange(from, to) : oort_rename_noreplace(from, to)
+        return mode == .swap ? oort_rename_exchange(from, to) : oort_rename_noreplace(from, to)
         #else
         errno = ENOSYS
         return -1

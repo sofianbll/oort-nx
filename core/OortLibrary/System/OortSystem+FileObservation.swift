@@ -1,0 +1,279 @@
+import Foundation
+#if os(Windows)
+import WinSDK
+import ucrt
+#elseif canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#endif
+
+extension OortSystem {
+    enum FileKind: Equatable, Sendable { case regular, directory, link, other }
+
+    struct FileObservation: Equatable, Sendable {
+        let kind: FileKind
+        let volume: UInt64
+        let fileID: UInt64
+        let size: Int64
+        let modified: FileTime
+        let changed: FileTime
+    }
+
+    struct DirectoryListing {
+        let names: [String]
+        let complete: Bool
+        let observation: FileObservation
+    }
+
+    #if os(Windows)
+    /// Foundation's file URL path may start with `/C:`. Win32 needs the drive prefix, or a UNC path.
+    static func windowsPath(_ url: URL) -> String {
+        let path = url.path.replacingOccurrences(of: "/", with: "\\")
+        if let host = url.host, !host.isEmpty, host != "localhost" { return "\\\\" + host + path }
+        if path.first == "\\", path.dropFirst(2).first == ":" { return String(path.dropFirst()) }
+        return path
+    }
+
+    static func windowsError(_ code: DWORD = GetLastError()) -> POSIXError {
+        switch code {
+        case DWORD(ERROR_FILE_NOT_FOUND), DWORD(ERROR_PATH_NOT_FOUND): POSIXError(.ENOENT)
+        case DWORD(ERROR_ACCESS_DENIED): POSIXError(.EACCES)
+        case DWORD(ERROR_ALREADY_EXISTS), DWORD(ERROR_FILE_EXISTS): POSIXError(.EEXIST)
+        case DWORD(ERROR_LOCK_VIOLATION), DWORD(ERROR_SHARING_VIOLATION): POSIXError(.EWOULDBLOCK)
+        case DWORD(ERROR_DISK_FULL), DWORD(ERROR_HANDLE_DISK_FULL): POSIXError(.ENOSPC)
+        default: POSIXError(.EIO)
+        }
+    }
+
+    /// Keep the checked ancestors open without delete sharing; a junction must not redirect an edit or a scan.
+    static func withWindowsParents<T>(of url: URL, _ body: (String) throws -> T) throws -> T {
+        let path = windowsPath(url)
+        let segments = path.split(separator: "\\").map(String.init)
+        let root: String, names: ArraySlice<String>
+        if path.hasPrefix("\\\\"), segments.count >= 2,
+           !segments[0].isEmpty, ![".", "?", ".."].contains(segments[0]) {
+            root = "\\\\" + segments[0...1].joined(separator: "\\") + "\\"
+            names = segments.dropFirst(2)
+        } else if let drive = segments.first, drive.count == 2, drive.last == ":", path.hasPrefix(drive + "\\"),
+                  drive.first?.isASCII == true, drive.first?.isLetter == true {
+            root = drive + "\\"
+            names = segments.dropFirst()
+        } else {
+            throw POSIXError(.EINVAL)
+        }
+        guard names.allSatisfy({ name in
+            !name.hasSuffix(".") && !name.hasSuffix(" ") &&
+            !name.unicodeScalars.contains { $0.value < 32 || "<>:\"|?*".unicodeScalars.contains($0) }
+        }) else {
+            throw POSIXError(.EINVAL)
+        }
+        var prefix = root
+        var held: [HANDLE] = []
+        defer { for handle in held.reversed() { CloseHandle(handle) } }
+        for name in names.dropLast() {
+            prefix += name
+            let handle = prefix.withCString(encodedAs: UTF16.self) {
+                CreateFileW($0, FILE_READ_ATTRIBUTES, FILE_SHARE_READ, nil, OPEN_EXISTING,
+                            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nil)
+            }
+            guard let handle, handle != INVALID_HANDLE_VALUE else { throw windowsError() }
+            held.append(handle)
+            guard try observation(handle).kind == .directory else { throw POSIXError(.ENOTDIR) }
+            prefix += "\\"
+        }
+        return try body(path)
+    }
+
+    private static func observation(_ handle: HANDLE) throws -> FileObservation {
+        var info = BY_HANDLE_FILE_INFORMATION()
+        guard GetFileInformationByHandle(handle, &info) else { throw windowsError() }
+        var times = FILE_BASIC_INFO()
+        guard GetFileInformationByHandleEx(handle, FileBasicInfo, &times, DWORD(MemoryLayout<FILE_BASIC_INFO>.size)) else {
+            throw windowsError()
+        }
+        let kind: FileKind
+        if info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT != 0 { kind = .link }
+        else if info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY != 0 { kind = .directory }
+        else { kind = GetFileType(handle) == FILE_TYPE_DISK ? .regular : .other }
+        func time(_ ticks: Int64) -> FileTime {
+            let sinceEpoch = ticks - 116_444_736_000_000_000
+            return .init(seconds: Int(sinceEpoch / 10_000_000), nanoseconds: Int((sinceEpoch % 10_000_000) * 100))
+        }
+        return .init(kind: kind, volume: UInt64(info.dwVolumeSerialNumber),
+                     fileID: UInt64(info.nFileIndexHigh) << 32 | UInt64(info.nFileIndexLow),
+                     size: Int64(bitPattern: UInt64(info.nFileSizeHigh) << 32 | UInt64(info.nFileSizeLow)),
+                     modified: time(times.LastWriteTime.QuadPart), changed: time(times.ChangeTime.QuadPart))
+    }
+
+    private static func openObservation(_ url: URL, access: DWORD, followingLinks: Bool = false,
+                                        share: DWORD = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE) throws -> HANDLE {
+        let flags = FILE_FLAG_BACKUP_SEMANTICS | (followingLinks ? 0 : FILE_FLAG_OPEN_REPARSE_POINT)
+        func openPath(_ path: String) throws -> HANDLE {
+            let handle = path.withCString(encodedAs: UTF16.self) {
+                CreateFileW($0, access, share, nil, OPEN_EXISTING, flags, nil)
+            }
+            guard let handle, handle != INVALID_HANDLE_VALUE else { throw windowsError() }
+            return handle
+        }
+        if followingLinks { return try openPath(windowsPath(url)) }
+        return try withWindowsParents(of: url, openPath)
+    }
+
+    static func observeFile(at url: URL, followingLinks: Bool = false) throws -> FileObservation? {
+        do {
+            let handle = try openObservation(url, access: FILE_READ_ATTRIBUTES, followingLinks: followingLinks)
+            defer { CloseHandle(handle) }
+            return try observation(handle)
+        } catch let error as POSIXError where error.code == .ENOENT { return nil }
+    }
+
+    static func observeFile(_ file: FileHandle) throws -> FileObservation {
+        try observation(file._handle)
+    }
+
+    static func observeDescriptor(_ fd: Int32) throws -> FileObservation {
+        guard let handle = HANDLE(bitPattern: _get_osfhandle(fd)), handle != INVALID_HANDLE_VALUE else {
+            throw POSIXError(.EBADF)
+        }
+        return try observation(handle)
+    }
+
+    static func openReadOnlyNoFollow(_ url: URL) throws -> FileHandle {
+        let handle = try openObservation(url, access: GENERIC_READ)
+        do {
+            guard try observation(handle).kind == .regular else { throw POSIXError(.EINVAL) }
+            let fd = _open_osfhandle(intptr_t(bitPattern: handle), _O_RDONLY | _O_BINARY | _O_NOINHERIT)
+            guard fd >= 0 else { throw POSIXError(.EIO) }
+            return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        } catch {
+            CloseHandle(handle)
+            throw error
+        }
+    }
+
+    static func listDirectory(_ url: URL, atMost limit: Int, cancelled: () -> Bool) throws -> DirectoryListing {
+        try withWindowsParents(of: url) { _ in try listWindowsDirectory(url, atMost: limit, cancelled: cancelled) }
+    }
+
+    private static func listWindowsDirectory(_ url: URL, atMost limit: Int,
+                                             cancelled: () -> Bool) throws -> DirectoryListing {
+        // FindFirstFile takes a path instead of a handle. Keep the directory open without delete sharing while it runs.
+        let folder = try openObservation(url, access: FILE_READ_ATTRIBUTES, share: FILE_SHARE_READ)
+        defer { CloseHandle(folder) }
+        let before = try observation(folder)
+        guard before.kind == .directory else { throw POSIXError(.ENOTDIR) }
+        let pattern = windowsPath(url.appendingPathComponent("*"))
+        var item = WIN32_FIND_DATAW()
+        let search = pattern.withCString(encodedAs: UTF16.self) { FindFirstFileW($0, &item) }
+        guard let search, search != INVALID_HANDLE_VALUE else {
+            let error = GetLastError()
+            guard error == DWORD(ERROR_FILE_NOT_FOUND) else { throw windowsError(error) }
+            return .init(names: [], complete: true, observation: before)
+        }
+        defer { FindClose(search) }
+        var names: [String] = []
+        repeat {
+            if cancelled() { throw CancellationError() }
+            let name = withUnsafeBytes(of: &item.cFileName) {
+                String(decoding: $0.bindMemory(to: UInt16.self).prefix(while: { $0 != 0 }), as: UTF16.self)
+            }
+            if name == "." || name == ".." { continue }
+            guard names.count < limit else { return .init(names: names, complete: false, observation: before) }
+            names.append(name)
+        } while FindNextFileW(search, &item)
+        let error = GetLastError()
+        guard error == DWORD(ERROR_NO_MORE_FILES) else { throw windowsError(error) }
+        return .init(names: names, complete: true, observation: before)
+    }
+    #else
+    private static func observation(_ status: stat) -> FileObservation {
+        let kind: FileKind
+        switch status.st_mode & mode_t(S_IFMT) {
+        case mode_t(S_IFREG): kind = .regular
+        case mode_t(S_IFDIR): kind = .directory
+        case mode_t(S_IFLNK): kind = .link
+        default: kind = .other
+        }
+        return .init(kind: kind, volume: UInt64(truncatingIfNeeded: status.st_dev),
+                     fileID: UInt64(truncatingIfNeeded: status.st_ino), size: Int64(status.st_size),
+                     modified: modified(status), changed: changed(status))
+    }
+
+    static func observeFile(at url: URL, followingLinks: Bool = false) throws -> FileObservation? {
+        var info = stat()
+        let result = followingLinks ? stat(url.path, &info) : lstat(url.path, &info)
+        if result == 0 { return observation(info) }
+        if errno == ENOENT { return nil }
+        throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
+
+    static func observeDescriptor(_ fd: Int32) throws -> FileObservation {
+        var info = stat()
+        guard fstat(fd, &info) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        return observation(info)
+    }
+
+    static func observeFile(_ file: FileHandle) throws -> FileObservation { try observeDescriptor(file.fileDescriptor) }
+
+    static func openReadOnlyNoFollow(_ url: URL) throws -> FileHandle {
+        let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
+        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    }
+
+    static func listDirectory(_ url: URL, atMost limit: Int, cancelled: () -> Bool) throws -> DirectoryListing {
+        let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK | O_DIRECTORY)
+        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        guard let directory = fdopendir(fd) else {
+            let error = errno
+            close(fd)
+            throw POSIXError(POSIXErrorCode(rawValue: error) ?? .EIO)
+        }
+        defer { closedir(directory) }
+        let before = try observeDescriptor(fd)
+        guard before.kind == .directory else { throw POSIXError(.ENOTDIR) }
+        var names: [String] = []
+        while true {
+            if cancelled() { throw CancellationError() }
+            errno = 0
+            guard let entry = readdir(directory) else {
+                guard errno == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+                return .init(names: names, complete: true, observation: before)
+            }
+            let length = nameLength(entry)
+            let name = withUnsafePointer(to: &entry.pointee.d_name) { pointer in
+                pointer.withMemoryRebound(to: UInt8.self, capacity: length) {
+                    String(bytes: UnsafeBufferPointer(start: $0, count: length), encoding: .utf8)
+                }
+            }
+            guard let name, !name.isEmpty else { throw InstallationFileReadError.invalidText }
+            if name == "." || name == ".." { continue }
+            guard names.count < limit else { return .init(names: names, complete: false, observation: before) }
+            names.append(name)
+        }
+    }
+    #endif
+
+    /// All callers agree about the meaning of an existing destination. Copy-and-delete is not a rename.
+    static func renameEntry(_ from: URL, _ to: URL, mode: RenameMode) throws {
+        #if os(Windows)
+        guard mode != .swap else { throw Unsupported(operation: "atomic exchange") }
+        let flags = MOVEFILE_WRITE_THROUGH | (mode == .replace ? MOVEFILE_REPLACE_EXISTING : 0)
+        try withWindowsParents(of: from) { origin in
+            try withWindowsParents(of: to) { target in
+                let moved = origin.withCString(encodedAs: UTF16.self) { source in
+                    target.withCString(encodedAs: UTF16.self) { MoveFileExW(source, $0, flags) }
+                }
+                guard moved else { throw windowsError() }
+            }
+        }
+        #else
+        guard rename(from.path, to.path, mode) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        #endif
+    }
+}

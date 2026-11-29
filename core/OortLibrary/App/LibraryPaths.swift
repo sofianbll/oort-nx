@@ -89,13 +89,9 @@ public struct LibraryPaths {
 
     /// The bytes of a regular file of a plausible size; nil for anything else, which is left alone.
     static func read(_ file: URL) throws -> Data? {
-        var status = stat()
-        if lstat(file.path, &status) != 0 {
-            if errno == ENOENT { return nil }
-            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-        }
-        guard status.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG), status.st_size <= maximumBytes else { return nil }
-        return try Data(contentsOf: file)
+        guard let status = try OortSystem.observeFile(at: file),
+              status.kind == .regular, status.size <= maximumBytes else { return nil }
+        return try InstallationFileSnapshot.read(at: file, maximumBytes: maximumBytes).data
     }
 
     /// Writes aside, then swaps: the file is the old one or the new one, with the same permissions.
@@ -104,7 +100,7 @@ public struct LibraryPaths {
         let stage = try CatalogPublication.stage(data, in: file.deletingLastPathComponent())
         defer { try? FileManager.default.removeItem(at: stage) }
         try FileManager.default.setAttributes([.posixPermissions: mode ?? 0o600], ofItemAtPath: stage.path)
-        guard rename(stage.path, file.path) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        try OortSystem.renameEntry(stage, file, mode: .replace)
         try CatalogPublication.synchronize(file.deletingLastPathComponent())
     }
 
@@ -115,12 +111,11 @@ public struct LibraryPaths {
         var dead: [String] = []
         func visit(_ folder: String, depth: Int) {
             for name in (try? fm.contentsOfDirectory(atPath: root.appendingPathComponent(folder).path)) ?? [] {
-                let relative = folder + "/" + name, path = root.appendingPathComponent(relative).path
-                var status = stat()
-                guard lstat(path, &status) == 0 else { continue }
-                switch status.st_mode & mode_t(S_IFMT) {
-                case mode_t(S_IFLNK): if stat(path, &status) != 0 { dead.append(relative) }
-                case mode_t(S_IFDIR): if depth < 5 && !name.hasSuffix("_build") { visit(relative, depth: depth + 1) }
+                let relative = folder + "/" + name, file = root.appendingPathComponent(relative)
+                guard let status = try? OortSystem.observeFile(at: file) else { continue }
+                switch status.kind {
+                case .link: if (try? OortSystem.observeFile(at: file, followingLinks: true)) == nil { dead.append(relative) }
+                case .directory: if depth < 5 && !name.hasSuffix("_build") { visit(relative, depth: depth + 1) }
                 default: break
                 }
             }

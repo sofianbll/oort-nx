@@ -5,61 +5,33 @@ enum InstallationFileReadError: Error { case tooLarge, unsafeFile, sourceChanged
 /// Retain only this small identity after parsing, not all source-file contents.
 struct InstallationFileObservation: Equatable, Sendable {
     let url: URL
-    private let identity: Identity?
-    private let fileType: mode_t
-
-    fileprivate struct Identity: Equatable, Sendable {
-        let device: UInt64
-        let inode: UInt64
-        let size: Int64
-        let modifiedSeconds: Int
-        let modifiedNanoseconds: Int
-        let changedSeconds: Int
-        let changedNanoseconds: Int
-
-        init(_ status: stat) {
-            device = UInt64(truncatingIfNeeded: status.st_dev)
-            inode = UInt64(truncatingIfNeeded: status.st_ino)
-            size = Int64(status.st_size)
-            let modified = OortSystem.modified(status), changed = OortSystem.changed(status)
-            modifiedSeconds = modified.seconds
-            modifiedNanoseconds = modified.nanoseconds
-            changedSeconds = changed.seconds
-            changedNanoseconds = changed.nanoseconds
-        }
-    }
-
-    private init(url: URL, status: stat) {
-        self.url = url
-        identity = Identity(status)
-        fileType = status.st_mode & mode_t(S_IFMT)
-    }
-    private init(absentURL: URL) { url = absentURL; identity = nil; fileType = 0 }
+    let identity: OortSystem.FileObservation?
     var byteCount: Int64 { identity?.size ?? 0 }
 
-    static func capture(fileDescriptor: Int32, url: URL, expectedType: mode_t = mode_t(S_IFREG)) throws -> Self {
-        var status = stat()
-        guard fstat(fileDescriptor, &status) == 0, status.st_mode & mode_t(S_IFMT) == expectedType else {
+    static func capture(fileDescriptor: Int32, url: URL) throws -> Self {
+        guard let identity = try? OortSystem.observeDescriptor(fileDescriptor), identity.kind == .regular else {
             throw InstallationFileReadError.unsafeFile
         }
-        return Self(url: url, status: status)
+        return Self(url: url, identity: identity)
+    }
+
+    static func capture(_ file: FileHandle, url: URL) throws -> Self {
+        guard let identity = try? OortSystem.observeFile(file), identity.kind == .regular else {
+            throw InstallationFileReadError.unsafeFile
+        }
+        return Self(url: url, identity: identity)
     }
 
     static func absent(at url: URL) throws -> Self {
-        var status = stat()
-        if lstat(url.path, &status) == 0 { throw InstallationFileReadError.sourceChanged }
-        guard errno == ENOENT else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-        return Self(absentURL: url)
+        guard try OortSystem.observeFile(at: url) == nil else { throw InstallationFileReadError.sourceChanged }
+        return Self(url: url, identity: nil)
     }
 
     func verifyUnchanged() throws {
-        var current = stat()
-        let result = lstat(url.path, &current)
-        if identity == nil {
-            guard result == -1, errno == ENOENT else { throw InstallationFileReadError.sourceChanged }
-            return
-        }
-        guard result == 0, current.st_mode & mode_t(S_IFMT) == fileType, Identity(current) == identity else {
+        let current: OortSystem.FileObservation?
+        do { current = try OortSystem.observeFile(at: url) }
+        catch { throw InstallationFileReadError.sourceChanged }
+        guard current == identity else {
             throw InstallationFileReadError.sourceChanged
         }
     }
@@ -75,7 +47,7 @@ struct InstallationFileSnapshot {
         guard maximumBytes >= 0, maximumBytes < Int.max else { throw InstallationFileReadError.tooLarge }
         let handle = try openReadOnly(url)
         defer { try? handle.close() }
-        let observation = try InstallationFileObservation.capture(fileDescriptor: handle.fileDescriptor, url: url)
+        let observation = try InstallationFileObservation.capture(handle, url: url)
         guard observation.byteCount >= 0, observation.byteCount <= Int64(maximumBytes) else { throw InstallationFileReadError.tooLarge }
         let bytes = try handle.read(upToCount: maximumBytes + 1) ?? Data()
         guard bytes.count <= maximumBytes else { throw InstallationFileReadError.tooLarge }
@@ -85,9 +57,7 @@ struct InstallationFileSnapshot {
     }
 
     static func openReadOnly(_ url: URL) throws -> FileHandle {
-        let fd = OortSystem.open(url.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
-        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-        return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        try OortSystem.openReadOnlyNoFollow(url)
     }
 
     func verifyUnchanged() throws { try observation.verifyUnchanged() }

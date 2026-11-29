@@ -209,17 +209,11 @@ public struct CatalogStore: Sendable {
     func locked<T>(_ operation: () throws -> T) throws -> T {
         guard directory.isFileURL else { throw CatalogStoreError.unsafeDirectory }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        var status = stat()
-        guard lstat(directory.path, &status) == 0, status.st_mode & mode_t(S_IFMT) == mode_t(S_IFDIR) else {
+        guard (try? OortSystem.observeFile(at: directory)?.kind) == .directory else {
             throw CatalogStoreError.unsafeDirectory
         }
-        let fd = open(file(".catalog.lock").path, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)
-        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-        defer { close(fd) }
-        _ = try InstallationFileObservation.capture(fileDescriptor: fd, url: file(".catalog.lock"))
-        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { throw CatalogStoreError.busy }
-        defer { _ = flock(fd, LOCK_UN) }
-        return try operation()
+        do { return try OortSystem.withFileLock(at: file(".catalog.lock"), wait: false, operation) }
+        catch is OortSystem.FileLockBusy { throw CatalogStoreError.busy }
     }
 }
 

@@ -186,11 +186,7 @@ public final class AppSettingsStore: @unchecked Sendable {
         let folder = fileURL.deletingLastPathComponent()
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
         let lock = folder.appendingPathComponent(".\(fileURL.lastPathComponent).lock")
-        let descriptor = open(lock.path, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0o600)
-        guard descriptor >= 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
-        defer { close(descriptor) }
-        guard flock(descriptor, LOCK_EX) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
-        return try operation()
+        return try OortSystem.withFileLock(at: lock, operation)
     }
 
     private func replace(_ snapshot: AppSettings, ifUnchangedFrom expected: Data?) throws {
