@@ -107,6 +107,11 @@ jobs:
           echo "e72dc90b70f4947a7b72b61bde4a4fbba5777b2874fb448951ffdde67ebd0ab7  $archive" | shasum -a 256 -c
           unzip -q "$archive"
           echo "OORT_PROBE_RCLONE=$dir/${archive%.zip}/rclone" >> "$GITHUB_ENV"
+      - name: Install CPU OCR for AppKit captures
+        working-directory: apps/mac/Tests/CatalogAppChecks/ocr
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          echo "OORT_PROBE_OCR=$PWD/read.cjs" >> "$GITHUB_ENV"
       - name: Python tests on the Mac (release.sh needs macOS)
         run: python3 scripts/check python
       - name: Swift tests
@@ -154,11 +159,6 @@ jobs:
           echo "e72dc90b70f4947a7b72b61bde4a4fbba5777b2874fb448951ffdde67ebd0ab7  $archive" | shasum -a 256 -c
           unzip -q "$archive"
           echo "OORT_PROBE_RCLONE=$dir/${archive%.zip}/rclone" >> "$GITHUB_ENV"
-      - name: Install CPU OCR for AppKit captures
-        working-directory: apps/mac/Tests/CatalogAppChecks/ocr
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          echo "OORT_PROBE_OCR=$PWD/read.cjs" >> "$GITHUB_ENV"
       - name: Application regressions without UI
         run: python3 scripts/check app-probes "${{ matrix.batch }}"
 

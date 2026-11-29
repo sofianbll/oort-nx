@@ -40,7 +40,12 @@ def run_host(host, source_fixture=None, *, save_model=False, capture=None, unix_
             shutil.copytree(ROOT / "design/Selene/Fonts", scratch / "Selene/Fonts")
             shutil.copyfile(ROOT / "design/Selene/palettes.json", scratch / "Selene/palettes.json")
         for resource in resources:
-            shutil.copy2(ROOT / resource, scratch / Path(resource).name)
+            source_resource = ROOT / resource
+            destination = scratch / source_resource.name
+            if source_resource.is_dir():
+                shutil.copytree(source_resource, destination)
+            else:
+                shutil.copy2(source_resource, destination)
         home_check = r'''
 func assertFixtureHome() {
     let home = URL(fileURLWithPath: ProcessInfo.processInfo.environment["HOME"]!).resolvingSymlinksInPath().path

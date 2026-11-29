@@ -917,22 +917,28 @@ import Vision
                 try bitmap.representation(using: .png, properties: [:])!.write(to: png)
                 if let reader = ProcessInfo.processInfo.environment["OORT_PROBE_OCR"] {
                     let language = locale.language == .french ? "fra" : "eng"
+                    let home = AppData.profile.home
                     let task = Process()
-                    task.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-                    task.arguments = ["node", reader, language, png.path]
+                    task.executableURL = home.appendingPathComponent("node")
+                    task.arguments = [home.appendingPathComponent(reader).path, language, png.path]
+                    // Workers resolve their cwd even when every input uses an absolute path.
+                    task.currentDirectoryURL = home
+                    var environment = ProcessInfo.processInfo.environment
+                    environment["TMPDIR"] = home.path
+                    task.environment = environment
                     let pipe = Pipe()
                     task.standardOutput = pipe
+                    task.standardError = FileHandle.standardError
                     try task.run()
                     let text = pipe.fileHandleForReading.readDataToEndOfFile()
                     task.waitUntilExit()
-                    guard task.terminationStatus == 0 else {
-                        throw CocoaError(.fileReadUnknown, userInfo: [NSURLErrorKey: png])
-                    }
+                    precondition(task.terminationStatus == 0, "CPU OCR failed for \(name) (status \(task.terminationStatus))")
                     return String(decoding: text, as: UTF8.self)
                 }
                 let request = VNRecognizeTextRequest()
                 request.recognitionLanguages = [locale.language == .french ? "fr-FR" : "en-US"]
-                try VNImageRequestHandler(cgImage: bitmap.cgImage!).perform([request])
+                do { try VNImageRequestHandler(cgImage: bitmap.cgImage!).perform([request]) }
+                catch { preconditionFailure("Vision OCR failed for \(name): \(error)") }
                 return request.results?.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ") ?? ""
             }
         }
