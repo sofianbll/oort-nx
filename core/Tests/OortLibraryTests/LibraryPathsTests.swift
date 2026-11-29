@@ -258,9 +258,7 @@ final class LibraryPathsTests: XCTestCase {
         for (index, root) in spelledOld.enumerated() {
             let path = root + "/workspaces/" + (index == 0 ? decomposed : composed)
             catalog["path\(index)"] = path
-            // Keep the fixture's exact Unicode spelling, with an empty authority for drive paths too.
-            let prefix = path.hasPrefix("/") ? "file://" : "file:///"
-            catalog["url\(index)"] = prefix + path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)! + "/"
+            catalog["url\(index)"] = NativeFileFixture.directoryURLSpelling(path)
         }
         try copiedByAnEarlierVersion(catalog)
         try put("synthetic", "workspaces/" + composed + "/game.txt", in: new)

@@ -5,6 +5,15 @@ import WinSDK
 #endif
 
 enum NativeFileFixture {
+    static func directoryURLSpelling(_ path: String) -> String {
+        #if os(Windows)
+        return URL(fileURLWithPath: path, isDirectory: true).absoluteString
+        #else
+        // Preserve the input spelling in fixtures that compare Unicode scalars.
+        return "file://" + path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)! + "/"
+        #endif
+    }
+
     static func makeExecutable(at url: URL) throws {
         #if os(Windows)
         try FileManager.default.copyItem(at: OortSystem.windowsSystemTool("where.exe"), to: url)
