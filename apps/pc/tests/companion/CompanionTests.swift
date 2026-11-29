@@ -59,6 +59,15 @@ final class ManifestTests: XCTestCase {
 }
 
 final class PlacesTests: XCTestCase {
+    #if os(Windows)
+    func testConfigRootsDoNotAuthorizeDistinctDirectorySpellings() {
+        let chosen = Places(install: "C:/Games/Café")
+        XCTAssertTrue(chosen.mayWrite("c:/Games/Café/a.toml"))
+        XCTAssertFalse(chosen.mayWrite("C:/Games/CAFÉ/a.toml"))
+        XCTAssertFalse(chosen.mayWrite("C:/Games/Cafe\u{301}/a.toml"))
+    }
+    #endif
+
     private func places(_ install: String = "/g") -> Places {
         var p = Places(install: install, documents: "/d", local: "/l", config: "/c", home: "/h")
         p.inputs = ["game", "dlc"]

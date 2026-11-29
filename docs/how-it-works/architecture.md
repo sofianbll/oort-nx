@@ -59,7 +59,7 @@ Il Core ha una cartella per area: `App`, `Catalog`, `Library`, `Selene`, `Detail
 
 File observations and locks keep OS-specific calls out of the catalog, settings and Steam inventory. File scans check the recorded identity again before publishing. On Windows, checked native reads and edits reject junctions rather than accepting their redirected paths. The PC companion uses this lock for its JSON files; it keeps invalid JSON aside and refuses to replace a path it cannot read safely. A staged publication flushes file contents before the final rename. Windows uses a write-through rename rather than Unix directory `fsync`; its profile lease is in the current user's temporary folder, outside the source being copied.
 
-Bounded commands run as a Unix process group or a Windows job. The Windows process starts suspended and joins the job before running; it inherits only standard I/O. The same transcript bounds and activity rules apply on both systems. System tests keep the same cases and adapt their native fixtures under `core/Tests/OortLibraryTests/System`.
+Bounded commands run as a Unix process group or a Windows job. The Windows process starts suspended and joins the job before running; it inherits only validated, unique standard I/O handles. An explicit environment uses a double-terminated UTF-16 block; omitted environments are inherited by Windows. System tests keep the same cases and adapt their native fixtures under `core/Tests/OortLibraryTests/System`.
 
 Sound pack import reads folder members through the system boundary, without following links or accepting multiply-linked members. ZIP and audio format checks stay in `SoundPack`.
 
@@ -81,7 +81,7 @@ The Windows adapter refuses system Trash requests; it does not fall back to perm
 
 The PC companion decides integration rows with the shared `IntegrationEntry`. The web page draws them and sends their request token back; a token becomes stale when the request changes or is done. Activity counts only visible games still waiting for online information.
 
-On Windows, file replacement goes through the system adapter rather than the C runtime's non-replacing rename. Library path repair recognizes drive-letter paths and keeps the spelling of each rebased suffix. When the core inspects a Mac application from Windows, it reads the Mach-O header rather than applying Windows executable permissions to it.
+On Windows, the system adapter preserves the original file's DACL before replacing it, or refuses the replacement if it cannot do so. Library path repair recognizes drive-letter paths and keeps the spelling of each rebased suffix. Game manifest paths must match the approved directory spelling on Windows; NTFS can distinguish siblings with different case or Unicode spelling. When the core inspects a Mac application from Windows, it reads the Mach-O header rather than applying Windows executable permissions to it.
 
 ```mermaid
 flowchart TD

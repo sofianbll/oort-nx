@@ -88,6 +88,88 @@ final class CommandRunnerTests: XCTestCase {
         catch is CancellationError { XCTAssertLessThan(start.duration(to: .now), limit) }
         XCTAssertEqual(WaitForSingleObject(process, 1000), DWORD(WAIT_OBJECT_0))
     }
+
+    func testWindowsNativeSpawnHandleListVariants() throws {
+        let executable = OortSystem.windowsPath(try OortSystem.windowsSystemTool("tar.exe"))
+        var security = SECURITY_ATTRIBUTES()
+        security.nLength = DWORD(MemoryLayout<SECURITY_ATTRIBUTES>.size)
+        security.bInheritHandle = true
+        func null(_ access: DWORD) throws -> HANDLE {
+            let handle = "NUL".withCString(encodedAs: UTF16.self) {
+                CreateFileW($0, access, DWORD(FILE_SHARE_READ | FILE_SHARE_WRITE), &security,
+                            DWORD(OPEN_EXISTING), DWORD(FILE_ATTRIBUTE_NORMAL), nil)
+            }
+            let opened = try XCTUnwrap(handle)
+            guard opened != INVALID_HANDLE_VALUE else { throw POSIXError(.EIO) }
+            return opened
+        }
+        let input = try null(GENERIC_READ)
+        defer { CloseHandle(input) }
+        let sink = try null(DWORD(bitPattern: GENERIC_WRITE))
+        defer { CloseHandle(sink) }
+        let stderr = try null(DWORD(bitPattern: GENERIC_WRITE))
+        defer { CloseHandle(stderr) }
+        var reader: HANDLE?, writer: HANDLE?
+        guard CreatePipe(&reader, &writer, &security, 0), let reader, let writer else {
+            return XCTFail("CreatePipe: Win32 \(GetLastError())")
+        }
+        defer { CloseHandle(reader); CloseHandle(writer) }
+
+        for (kind, output) in [("NUL", sink), ("pipe", writer)] {
+            for duplicate in [false, true] {
+                for explicit in [false, true] {
+                    let label = "stdout=\(kind) duplicate=\(duplicate) env=\(explicit ? "explicit" : "empty")"
+                    var handles = [input, output, stderr] + (duplicate ? [output] : [])
+                    var environment: [WCHAR] = explicit ? Array("OORT_TEST_MARKER=fixture".utf16) + [0, 0] : [0, 0]
+                    var command = Array("\"\(executable)\" --version".utf16) + [0]
+                    var size: SIZE_T = 0
+                    _ = InitializeProcThreadAttributeList(nil, 1, 0, &size)
+                    let memory = try XCTUnwrap(HeapAlloc(GetProcessHeap(), 0, size))
+                    defer { HeapFree(GetProcessHeap(), 0, memory) }
+                    let attributes = OpaquePointer(memory)
+                    guard InitializeProcThreadAttributeList(attributes, 1, 0, &size) else {
+                        XCTFail("\(label): InitializeProcThreadAttributeList Win32 \(GetLastError())"); continue
+                    }
+                    let (stage, code) = handles.withUnsafeMutableBufferPointer { list -> (String, DWORD) in
+                        defer { DeleteProcThreadAttributeList(attributes) }
+                        guard UpdateProcThreadAttribute(attributes, 0, 0x0002_0002, list.baseAddress,
+                                                        SIZE_T(list.count * MemoryLayout<HANDLE>.stride), nil, nil) else {
+                            return ("UpdateProcThreadAttribute", GetLastError())
+                        }
+                        var startup = STARTUPINFOEXW()
+                        startup.StartupInfo.cb = DWORD(MemoryLayout<STARTUPINFOEXW>.size)
+                        startup.StartupInfo.dwFlags = DWORD(STARTF_USESTDHANDLES)
+                        startup.StartupInfo.hStdInput = input
+                        startup.StartupInfo.hStdOutput = output
+                        startup.StartupInfo.hStdError = stderr
+                        startup.lpAttributeList = attributes
+                        var child = PROCESS_INFORMATION()
+                        let flags = DWORD(CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT | CREATE_NO_WINDOW)
+                        let result = executable.withCString(encodedAs: UTF16.self) { path in
+                            command.withUnsafeMutableBufferPointer { argv in
+                                environment.withUnsafeMutableBufferPointer { env in
+                                    withUnsafeMutablePointer(to: &startup) { info -> DWORD in
+                                        CreateProcessW(path, argv.baseAddress, nil, nil, true, flags, env.baseAddress.map(UnsafeMutableRawPointer.init),
+                                                       nil, info.pointer(to: \.StartupInfo)!, &child) ? 0 : GetLastError()
+                                    }
+                                }
+                            }
+                        }
+                        if result == 0 {
+                            // Diagnostic only: do not let the child execute outside its job.
+                            XCTAssertTrue(TerminateProcess(child.hProcess, 0), label)
+                            XCTAssertEqual(WaitForSingleObject(child.hProcess, 5000), DWORD(WAIT_OBJECT_0), label)
+                            CloseHandle(child.hThread)
+                            CloseHandle(child.hProcess)
+                        }
+                        return ("CreateProcessW", result)
+                    }
+                    print("spawn fixture \(label) \(stage) Win32 \(code)")
+                    if !duplicate { XCTAssertEqual(code, 0, "\(label): \(stage)") }
+                }
+            }
+        }
+    }
     #endif
 
     private func command(_ unix: String, windows: String) -> [String] {

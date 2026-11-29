@@ -104,17 +104,33 @@ final class BoundedChild: @unchecked Sendable {
             throw POSIXError(.EINVAL)
         }
         var command = Array(([path] + args).map(quote).joined(separator: " ").utf16) + [0]
-        let variables = environment ?? ProcessInfo.processInfo.environment
+        let variables = environment ?? [:]
         guard variables.allSatisfy({ key, value in
             !key.isEmpty && !key.contains("=") && !key.utf16.contains(0) && !value.utf16.contains(0)
         }) else { throw POSIXError(.EINVAL) }
         let keys = variables.keys.sorted { $0.caseInsensitiveCompare($1) == .orderedAscending }
-        var env = keys.flatMap { Array("\($0)=\(variables[$0]!)".utf16) + [0] } + (keys.isEmpty ? [0, 0] : [0])
+        var block: [WCHAR] = []
+        for key in keys {
+            block.append(contentsOf: "\(key)=\(variables[key]!)".utf16)
+            block.append(0)
+        }
+        if block.isEmpty { block.append(0) }
+        block.append(0)
 
-        var pipes: [HANDLE?] = []
+        var pipes: [HANDLE] = []
         defer { for handle in pipes { CloseHandle(handle) } }
         for (index, handle) in standard.enumerated() {
             pipes.append(try inheritable(handle, reading: index == 0))
+        }
+        var inherited: [HANDLE] = []
+        for handle in pipes {
+            var flags: DWORD = 0
+            guard GetHandleInformation(handle, &flags) else { throw commandWindowsError("GetHandleInformation") }
+            guard flags & DWORD(HANDLE_FLAG_INHERIT) != 0,
+                  !(UInt(bitPattern: handle) & 3 == 3 && GetFileType(handle) == FILE_TYPE_CHAR) else {
+                throw commandWindowsError("standard handle is not inheritable", DWORD(ERROR_INVALID_HANDLE))
+            }
+            if !inherited.contains(handle) { inherited.append(handle) }
         }
         var winsize: SIZE_T = 0
         _ = InitializeProcThreadAttributeList(nil, 1, 0, &winsize)
@@ -125,30 +141,31 @@ final class BoundedChild: @unchecked Sendable {
         guard InitializeProcThreadAttributeList(attributes, 1, 0, &winsize) else {
             throw commandWindowsError("InitializeProcThreadAttributeList")
         }
-        return try pipes.withUnsafeMutableBufferPointer { handles in
+        return try inherited.withUnsafeMutableBufferPointer { handles in
             defer { DeleteProcThreadAttributeList(attributes) }
             // ProcThreadAttributeValue(2, false, true, false): inherit only these standard handles.
             guard UpdateProcThreadAttribute(attributes, 0, 0x0002_0002, handles.baseAddress,
-                                            SIZE_T(handles.count * MemoryLayout<HANDLE?>.stride), nil, nil) else {
+                                            SIZE_T(handles.count * MemoryLayout<HANDLE>.stride), nil, nil) else {
                 throw commandWindowsError("UpdateProcThreadAttribute")
             }
             var startup = STARTUPINFOEXW()
             startup.StartupInfo.cb = DWORD(MemoryLayout<STARTUPINFOEXW>.size)
             startup.StartupInfo.dwFlags = DWORD(STARTF_USESTDHANDLES)
-            startup.StartupInfo.hStdInput = handles[0]
-            startup.StartupInfo.hStdOutput = handles[1]
-            startup.StartupInfo.hStdError = handles[2]
+            startup.StartupInfo.hStdInput = pipes[0]
+            startup.StartupInfo.hStdOutput = pipes[1]
+            startup.StartupInfo.hStdError = pipes[2]
             startup.lpAttributeList = attributes
             let flags = DWORD(CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT | CREATE_NO_WINDOW)
             var child = PROCESS_INFORMATION()
             try path.withCString(encodedAs: UTF16.self) { executable in
                 try command.withUnsafeMutableBufferPointer { line in
-                    try env.withUnsafeMutableBytes { variables in
+                    try block.withUnsafeMutableBufferPointer { env in
                         func create(_ cwd: UnsafePointer<WCHAR>?) throws {
                             try withUnsafeMutablePointer(to: &startup) { extended in
                                 // Project the first field without rebinding the larger startup record.
                                 guard CreateProcessW(executable, line.baseAddress, nil, nil, true, flags,
-                                                     variables.baseAddress, cwd, extended.pointer(to: \.StartupInfo)!, &child) else {
+                                                     environment == nil ? nil : env.baseAddress.map(UnsafeMutableRawPointer.init),
+                                                     cwd, extended.pointer(to: \.StartupInfo)!, &child) else {
                                     throw commandWindowsError("CreateProcessW")
                                 }
                             }
@@ -167,7 +184,7 @@ final class BoundedChild: @unchecked Sendable {
             let current = GetCurrentProcess()
             var handle: HANDLE?
             guard DuplicateHandle(current, file._handle, current, &handle, 0, true, DWORD(DUPLICATE_SAME_ACCESS)),
-                  let handle else { throw commandWindowsError("DuplicateHandle") }
+                  let handle, handle != INVALID_HANDLE_VALUE else { throw commandWindowsError("DuplicateHandle") }
             return handle
         }
         var security = SECURITY_ATTRIBUTES()

@@ -308,7 +308,7 @@ Cartella `core/OortLibrary/System/`: l'unico posto del Core con la libreria C di
 | [OortSystem+RcloneDownload.swift](../../core/OortLibrary/System/OortSystem+RcloneDownload.swift) | Stream a member from a verified ZIP, locate Windows system tools and name the executable and search-path separator for each host. |
 | [OortSystem+Process.swift](../../core/OortLibrary/System/OortSystem+Process.swift) | Avvia un gruppo di processi separato, chiude i descrittori estranei e legge l'esito senza raccogliere il capogruppo. |
 | [BoundedCommand.swift](../../core/OortLibrary/System/BoundedCommand.swift) | Unix process groups and nonblocking pipes; shared output bounds and inactivity rules. |
-| [BoundedCommand+Windows.swift](../../core/OortLibrary/System/BoundedCommand+Windows.swift) | Suspended Win32 launch, job lifetime, limited handle inheritance and bounded pipe I/O. |
+| [BoundedCommand+Windows.swift](../../core/OortLibrary/System/BoundedCommand+Windows.swift) | Suspended Win32 launch, job lifetime, validated handle inheritance, UTF-16 environments and bounded pipe I/O. |
 | [OortSystem+SoundPack.swift](../../core/OortLibrary/System/OortSystem+SoundPack.swift) | Read sound pack files and folders with bounded sizes and without following aliases. |
 | [csystem.c](../../core/CSystem/csystem.c) e [csystem.h](../../core/CSystem/include/csystem.h) | Ponte Linux per la rinomina atomica, la data di nascita dei file e le chiamate di processo non esposte dal modulo libc di Swift. |
 

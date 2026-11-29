@@ -3,6 +3,43 @@ import XCTest
 @testable import OortLibrary
 
 final class RcloneStorageBackendTests: XCTestCase {
+    func testLocalSourcePublicationDoesNotReplaceACompetingWriter() async throws {
+        let files = FileManager.default
+        let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try files.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? files.removeItem(at: root) }
+        let input = root.appendingPathComponent("input")
+        let published = root.appendingPathComponent("published")
+        let original = Data("a".utf8), competing = Data("other".utf8)
+        try original.write(to: input)
+        let md5 = "0cc175b9c0f1b6a831c399e269772661"
+        let backend = RcloneStorageBackend(remote: ":local:", root: root.path) { _, args, _ in
+            switch args[0] {
+            case "lsjson":
+                let output = args[1].contains("/.arcane-upload/")
+                    ? #"{"Name":"fixture","Path":"fixture","Size":1,"Hashes":{"md5":"\#(md5)"}}"# : "null"
+                return .init(status: 0, stdout: output, stderr: "")
+            case "copyto":
+                let staged = try XCTUnwrap(OortSystem.absoluteFilePath(String(args[2].dropFirst(":local:".count))))
+                try files.createDirectory(at: staged.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try original.write(to: staged)
+                try competing.write(to: published, options: .withoutOverwriting)
+                return .init(status: 0, stdout: "", stderr: "")
+            case "deletefile":
+                let staged = try XCTUnwrap(OortSystem.absoluteFilePath(String(args[1].dropFirst(":local:".count))))
+                try files.removeItem(at: staged)
+                return .init(status: 0, stdout: "", stderr: "")
+            default:
+                throw StorageBackendError.invalidConfiguration
+            }
+        }
+        await assertError(.alreadyExists) {
+            try await backend.putSource(input, as: .init(key: .init("published"), size: 1, hashes: ["md5": md5]), progress: nil)
+        }
+        XCTAssertEqual(try Data(contentsOf: published), competing)
+        XCTAssertEqual(try files.contentsOfDirectory(atPath: root.appendingPathComponent(".arcane-upload").path), [])
+    }
+
     func testSavedDriveScopeRejectsAccountAndHomonymousFolderReplacement() async throws {
         actor Drive {
             var account = "accountA", folder = "folderA"

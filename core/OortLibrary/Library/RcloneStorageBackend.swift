@@ -467,14 +467,15 @@ public struct RcloneStorageBackend: StorageBackend {
             publicationStarted = true
             if md5Only && remote == ":local:" {
                 // rclone's local Move uses a replacing rename, so make the local publication exclusive.
-                let destination = URL(fileURLWithPath: String(final.dropFirst(remote.count)))
+                guard let destination = Self.localDestination(final), let staged = Self.localDestination(temporary) else {
+                    throw StorageBackendError.invalidLocalFile
+                }
                 try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(),
                                                         withIntermediateDirectories: true)
                 try Task.checkCancellation()
-                guard OortSystem.rename(String(temporary.dropFirst(remote.count)), destination.path, .noReplace) == 0 else {
-                    if errno == EEXIST { throw StorageBackendError.alreadyExists }
-                    throw StorageBackendError.publicationFailed
-                }
+                do { try OortSystem.renameEntry(staged, destination, mode: .noReplace) }
+                catch let error as POSIXError where error.code == .EEXIST { throw StorageBackendError.alreadyExists }
+                catch { throw StorageBackendError.publicationFailed }
                 createdFinal = true
             } else {
                 // Do not let moveto fall back to streaming data into the final key.
@@ -645,9 +646,10 @@ public struct RcloneStorageBackend: StorageBackend {
         let base = try basePath()
         if remote == ":local:" {
             var candidate = URL(fileURLWithPath: root, isDirectory: true)
+            if try OortSystem.observeFile(at: candidate)?.kind == .link { throw StorageBackendError.invalidKey }
             for component in key.split(separator: "/") {
                 candidate.appendPathComponent(String(component))
-                if (try? FileManager.default.destinationOfSymbolicLink(atPath: candidate.path)) != nil {
+                if try OortSystem.observeFile(at: candidate)?.kind == .link {
                     throw StorageBackendError.invalidKey
                 }
             }
@@ -657,11 +659,19 @@ public struct RcloneStorageBackend: StorageBackend {
 
     private func basePath() throws -> String {
         let name = remote.hasSuffix(":") ? String(remote.dropLast()) : remote
-        guard (isReference && root.isEmpty || CloudLibraryPreference.validRoot(root)), config?.isFileURL != false,
-              remote == ":local:" ? root.hasPrefix("/") && root != "/" :
-                  CloudLibraryPreference.validRemote(name)
+        guard config?.isFileURL != false else { throw StorageBackendError.invalidConfiguration }
+        if remote == ":local:" {
+            let local = OortSystem.portablePath(root)
+            let tail = local.hasPrefix("/") ? local : String(local.dropFirst(2))
+            guard OortSystem.absoluteFilePath(local) != nil, CloudLibraryPreference.validRoot(tail) else {
+                throw StorageBackendError.invalidConfiguration
+            }
+            return remote + local
+        }
+        guard (isReference && root.isEmpty || CloudLibraryPreference.validRoot(root)),
+              CloudLibraryPreference.validRemote(name)
         else { throw StorageBackendError.invalidConfiguration }
-        let base = remote == ":local:" ? remote : name + ":"
+        let base = name + ":"
         if driveScope != nil && !isReference {
             guard let target = scopedTarget else { throw CloudLibraryFailure.scopeChanged }
             return base + target.relative

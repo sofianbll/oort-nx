@@ -159,7 +159,10 @@ extension OortSystem {
         let name = path.replacingOccurrences(of: "\\", with: "/")
         let native = name.first == "/" && name.dropFirst(2).first == ":" ? String(name.dropFirst()) : name
         let drive = Array(native.utf8.prefix(3))
-        guard native.hasPrefix("//") || (drive.count == 3 && drive[1] == 58 && drive[2] == 47) else { return nil }
+        let local = drive.count == 3 && ((65...90).contains(drive[0]) || (97...122).contains(drive[0]))
+            && drive[1] == 58 && drive[2] == 47
+        let unc = native.hasPrefix("//") && !native.hasPrefix("//./") && !native.hasPrefix("//?/")
+        guard !native.utf16.contains(0), local || unc else { return nil }
         return URL(fileURLWithPath: native)
         #else
         guard path.hasPrefix("/") else { return nil }
@@ -365,6 +368,30 @@ extension OortSystem {
         return try withWindowsParents(of: url, openPath)
     }
 
+    private static func preserveWindowsDACL(from original: URL, on staged: URL) throws {
+        let source = try openObservation(original, access: DWORD(READ_CONTROL) | DWORD(FILE_READ_ATTRIBUTES))
+        defer { CloseHandle(source) }
+        let target = try openObservation(staged, access: DWORD(WRITE_DAC) | DWORD(FILE_READ_ATTRIBUTES))
+        defer { CloseHandle(target) }
+        guard try observation(source).kind == .regular, try observation(target).kind == .regular else {
+            throw POSIXError(.EINVAL)
+        }
+        var acl: PACL?, descriptor: PSECURITY_DESCRIPTOR?
+        let read = GetSecurityInfo(source, SE_FILE_OBJECT, DWORD(DACL_SECURITY_INFORMATION), nil, nil, &acl, nil, &descriptor)
+        defer { if let descriptor { LocalFree(descriptor) } }
+        guard read == DWORD(ERROR_SUCCESS) else { throw windowsError(read) }
+        // Never pass a null ACL: SetSecurityInfo would grant everyone full access.
+        guard let acl, let descriptor else { throw POSIXError(.EACCES) }
+        var control: SECURITY_DESCRIPTOR_CONTROL = 0
+        var revision: DWORD = 0
+        guard GetSecurityDescriptorControl(descriptor, &control, &revision) else { throw windowsError() }
+        let protection = control & SECURITY_DESCRIPTOR_CONTROL(SE_DACL_PROTECTED) != 0
+            ? DWORD(truncatingIfNeeded: PROTECTED_DACL_SECURITY_INFORMATION)
+            : DWORD(truncatingIfNeeded: UNPROTECTED_DACL_SECURITY_INFORMATION)
+        let written = SetSecurityInfo(target, SE_FILE_OBJECT, DWORD(DACL_SECURITY_INFORMATION) | protection, nil, nil, acl, nil)
+        guard written == DWORD(ERROR_SUCCESS) else { throw windowsError(written) }
+    }
+
     package static func observeFile(at url: URL, followingLinks: Bool = false) throws -> FileObservation? {
         do {
             let handle = try openObservation(url, access: DWORD(FILE_READ_ATTRIBUTES), followingLinks: followingLinks)
@@ -530,9 +557,15 @@ extension OortSystem {
     package static func renameEntry(_ from: URL, _ to: URL, mode: RenameMode) throws {
         #if os(Windows)
         guard mode != .swap else { throw Unsupported(operation: "atomic exchange") }
-        let flags = MOVEFILE_WRITE_THROUGH | (mode == .replace ? MOVEFILE_REPLACE_EXISTING : 0)
         try withWindowsParents(of: from) { origin in
             try withWindowsParents(of: to) { target in
+                let replaced = mode == .replace ? try observeFile(at: to) : nil
+                if let replaced {
+                    guard replaced.kind == .regular else { throw POSIXError(.EINVAL) }
+                    try preserveWindowsDACL(from: to, on: from)
+                    guard try observeFile(at: to) == replaced else { throw InstallationFileReadError.sourceChanged }
+                }
+                let flags = MOVEFILE_WRITE_THROUGH | (replaced != nil ? MOVEFILE_REPLACE_EXISTING : 0)
                 let moved = origin.withCString(encodedAs: UTF16.self) { source in
                     target.withCString(encodedAs: UTF16.self) { MoveFileExW(source, $0, DWORD(flags)) }
                 }

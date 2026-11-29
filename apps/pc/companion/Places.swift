@@ -142,12 +142,17 @@ enum Paths {
 
     /// `path` is strictly inside `folder`.
     static func isInside(_ path: String, _ folder: String) -> Bool {
-        #if os(Windows)
-        let (a, b) = (parts(path.lowercased()), parts(folder.lowercased()))
-        #else
         let (a, b) = (parts(path), parts(folder))
+        guard a.count > b.count else { return false }
+        #if os(Windows)
+        // NTFS can distinguish case and Unicode spelling in directory names, but not drive letters.
+        return zip(a, b).enumerated().allSatisfy { index, pair in
+            if index == 0, isDrive(pair.0), isDrive(pair.1) { return pair.0.lowercased() == pair.1.lowercased() }
+            return pair.0.utf16.elementsEqual(pair.1.utf16)
+        }
+        #else
+        return Array(a.prefix(b.count)) == b
         #endif
-        return a.count > b.count && Array(a.prefix(b.count)) == b
     }
 
     static func real(_ path: String) -> String {
