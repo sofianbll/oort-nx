@@ -350,7 +350,6 @@ struct SettingsView: View {
     #if DEBUG
     func oortProbeDecision(_ answer: DraftAnswer) { decide(answer) }
     func oortProbeInput(_ action: GamepadAction) { handleGamepad(action) }
-    func oortProbeReset(_ section: SettingsSection) { resetSection(section) }
 
     func oortProbeReportDialog(cloud: Bool, pin: Bool) {
         var view = self
