@@ -1,0 +1,76 @@
+name: PC import parity
+
+'on':
+  push:
+    branches: [chore/lot-4-pc]
+    paths:
+      - '.github/workflows/parite-pc.yml'
+      - 'scripts/ci/pc-parity/**'
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    container: swift:6.4.3-bookworm
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 2a7160887629cac5eaaad5ba14b87e183e96c0dc
+          path: reference
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.16.0'
+      - name: Tools and evidence identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update -qq
+          apt-get install -y --no-install-recommends chromium python3
+          mkdir -p "$RUNNER_TEMP/proof"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/reference"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/candidate"
+          {
+            date -u +'%Y-%m-%dT%H:%M:%SZ'
+            printf 'candidate=%s\nreference=%s\n' "$(git -C candidate rev-parse HEAD)" "$(git -C reference rev-parse HEAD)"
+            test "$(git -C candidate rev-parse HEAD)" = "$GITHUB_SHA"
+            test "$(git -C reference rev-parse HEAD)" = 2a7160887629cac5eaaad5ba14b87e183e96c0dc
+            uname -a
+            swift --version
+            node --version
+            chromium --version
+            dpkg-query -W chromium
+          } | tee "$RUNNER_TEMP/proof/identity.txt"
+          python3 candidate/scripts/ci/pc-parity/test_compare.py
+      - name: Build both cores with the same compiler and generate candidate assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          start=$(date +%s)
+          (cd reference && swift build --build-system native --product oort-core)
+          printf 'reference build: %s seconds\n' "$(( $(date +%s) - start ))" | tee -a "$RUNNER_TEMP/proof/timings.txt"
+          start=$(date +%s)
+          (cd candidate && python3 scripts/generate && swift build --build-system native --product oort-core)
+          printf 'candidate generation and build: %s seconds\n' "$(( $(date +%s) - start ))" | tee -a "$RUNNER_TEMP/proof/timings.txt"
+          sha256sum reference/.build/debug/oort-core candidate/.build/debug/oort-core >"$RUNNER_TEMP/proof/cores.sha256"
+      - name: Compare four runs
+        shell: bash
+        run: |
+          bash "$GITHUB_WORKSPACE/candidate/scripts/ci/pc-parity/run.sh" \
+            "$GITHUB_WORKSPACE/reference" "$GITHUB_WORKSPACE/candidate" \
+            "$RUNNER_TEMP/proof" "$GITHUB_WORKSPACE/candidate/scripts/ci/pc-parity"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: pc-parity-${{ github.sha }}
+          path: ${{ runner.temp }}/proof
+          if-no-files-found: warn
+          retention-days: 30
