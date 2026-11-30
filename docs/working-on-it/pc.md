@@ -38,7 +38,7 @@ The desktop jobs of [CI](../../.github/workflows/ci.yml) build the packages, the
 | `scripts/runtime_windows.py` | The libraries that travel with the core, and a check that none is missing |
 | `scripts/licenses.py --texts`, `scripts/licenses_linux.py` | Licence texts of the Rust libraries of each package, and of the Debian libraries an AppImage carries |
 
-The Windows proof checks the first launch before reloading the page: the news dialog opens for a changed version and stays closed for a reinstall of the same version. Both cases check that the library is kept.
+The Windows proof checks the first launch before reloading the page: the news dialog opens for a changed version and stays closed for a reinstall of the same version. Both cases check that the library is kept. Lunar Observatory checks the recorded lifetime of a three-second program without a window. Winter Lantern separately checks the real window stepping aside and coming back. On a GitHub-hosted runner, the proof asks the WSL prompt to close before installation and can click Oort's visible title bar during test setup if Start keeps the foreground. Before sending each real key, the proof checks that Oort is in the foreground.
 
 `apps/pc/tests/*.js` also walk the real window on a Mac (debug build) with invented games made by `apps/pc/scripts/fixtures.py`: `OORT_RUN=<folder> OORT_APP=<binary> apps/pc/tests/run.sh walk.js <pictures> 1440x900`.
 

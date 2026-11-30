@@ -45,6 +45,22 @@ function Steam([bool]$on) {
 # The runner's own welcome window, where there is one, is not part of a player's screen.
 foreach ($p in Get-Process | Where-Object MainWindowTitle) { Write-Host "open window: $($p.ProcessName), $($p.MainWindowTitle.Split('\')[0])" }
 Get-Process | Where-Object MainWindowTitle -eq 'Microsoft account' | Stop-Process -Force -ErrorAction SilentlyContinue
+if ($env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
+  # The hosted runner can leave its WSL update prompt behind Oort; it takes the foreground when the game exits.
+  $sessionId = (Get-Process -Id $PID).SessionId
+  $wslPath = Join-Path $env:SystemRoot 'System32\wsl.exe'
+  foreach ($wsl in Get-Process wsl -ErrorAction SilentlyContinue | Where-Object {
+    $_.SessionId -eq $sessionId -and $_.MainWindowTitle -eq $wslPath -and $_.Path -eq $wslPath
+  }) {
+    try {
+      if (-not $wsl.CloseMainWindow()) { throw 'close request refused' }
+      Wait-Process -InputObject $wsl -Timeout 5
+      Write-Host "Closed the runner's WSL prompt (pid $($wsl.Id))"
+    } catch {
+      Write-Warning "Runner setup: WSL prompt not closed (pid $($wsl.Id)): $($_.Exception.Message)"
+    }
+  }
+}
 
 Write-Host "Windows $([Environment]::OSVersion.Version), $((Get-CimInstance Win32_OperatingSystem).Caption)"
 foreach ($key in 'HKLM:\SOFTWARE\WOW6432Node', 'HKLM:\SOFTWARE', 'HKCU:\Software') {
