@@ -33,7 +33,7 @@ jobs:
           ref: 2a7160887629cac5eaaad5ba14b87e183e96c0dc
           path: reference
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22.16.0'
       - name: Tools and evidence identity
