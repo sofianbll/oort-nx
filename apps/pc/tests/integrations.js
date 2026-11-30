@@ -5,7 +5,7 @@
    online (data=), in English. GUIDE=true keeps the first steps open. */
 window.GUIDE = true;
 const asked = [], heard = [];
-let wrongRoute = null, hold = null, holdAction = null, cut = false, fake = false;
+let wrongRoute = null, hold = null, holdAction = null, holdDrop = null, cut = false, fake = false;
 (() => {
   const core = window.__TAURI__.core, real = core.invoke;
   // The transport is the real one; this only listens, once puts a page the core never sends in its reply, gives the
@@ -15,6 +15,10 @@ let wrongRoute = null, hold = null, holdAction = null, cut = false, fake = false
     if (name === 'online_search') return { choices: [] };
     if (name === 'core') asked.push(args.method + (args.params?.at ? '@' + args.params.at : ''));
     if (name === 'core' && args.method === 'files' && args.params?.path === '/oort-test-drop') return null;
+    if (name === 'core' && args.params?.path === '/oort-test-folder') {
+      if (args.method === 'files') { await holdDrop; return {}; }
+      if (args.method === 'folders.add') return { folders: [{ games: 1 }] };
+    }
     if (name === 'core' && args.method === 'integrations' && args.params?.at === 'guide') { if (cut) throw 'core-lost'; await hold; }
     if (name === 'core' && args.method === 'integrations.act' && args.params?.screen) await holdAction;
     const r = await real(name, args);
@@ -246,8 +250,19 @@ probe(async P => {
     await open();
     await P.press('b');
     document.querySelector('[data-id=c-appearance]').click();
+    let releaseDrop;
+    holdDrop = new Promise(resolve => { releaseDrop = resolve; });
+    const beforeDrop = asked.length;
+    hear('tauri://drag-drop', { paths: ['/oort-test-folder'] });
+    await P.until(() => asked.slice(beforeDrop).includes('files'), 3000, 'reading the dropped folder');
     document.querySelector('[data-id=interfaceZoom]').focus();
     await P.press('right');
+    releaseDrop();
+    await P.until(() => oort.layers.at(-1).pending?.(), 3000, 'the setting change is pending');
+    await P.wait(400);
+    P.same([oort.layers.at(-1).settings, !!document.querySelector('.draft'), asked.slice(beforeDrop).includes('folders.add')],
+      [true, true, false], 'a drop cannot bypass a draft started while reading the folder');
+    if (!oort.layers.at(-1).settings) return;
     await P.until(() => document.querySelector('.draft'), 3000, 'a settings draft');
     document.querySelector('[data-id=c-integrations]').click();
     document.querySelector('[data-id=all-integrations]').click();

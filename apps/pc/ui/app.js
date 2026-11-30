@@ -719,8 +719,13 @@ const openSettings = async (start = 'general') => {
   const open = layers.find(l => l.settings); if (open) return open === top() ? open.go(start) : S.play('deny');
   const icons = { general: 'settings', appearance: 'palette', sound: 'volume', controllers: 'gamepad', account: 'person', home: 'collections', library: 'image', integrations: 'puzzle', about: 'info' };
   let online = await ask('online'), page = await ask('settings'), folders = await ask('folders'), people = await ask('profiles'), cat = start, sub = null;
-  const layer = { el: h('section'), page: true, settings: true, pending: () => page.pending };
-  const take = async (p, redraw = true) => { page = await p; apply(page.view); if (redraw) again(layer, draw); };
+  let updating = 0;
+  const layer = { el: h('section'), page: true, settings: true, pending: () => page.pending || updating > 0 };
+  const take = async (p, redraw = true) => {
+    updating++;
+    try { page = await p; apply(page.view); if (redraw) again(layer, draw); }
+    finally { updating--; }
+  };
   const set = (id, value) => take(ask('settings.set', { id, value })).catch(e => deny(document.activeElement, because(e)));
   const label = (r, v) => r.id === 'colorThemeID' ? (PALETTES.find(p => p[0] === v) || [, v])[1] : t((r.options.find(o => o.value === v) || { label: String(v) }).label);
   const draft = r => {
@@ -874,7 +879,12 @@ const dropped = async paths => {
   const folder = await ask('files', { path, folders: true }).catch(() => null);
   if (top() !== from) return;
   if (settings?.pending()) return deny(null, t('Save or discard your settings changes first.'));
-  folder ? addFolder(path, () => { while (layers.length > 1) pop(); selected = L.games[0]?.id ?? null; homeLayer.redraw(); }) : openProgram(path);
+  if (!folder) return openProgram(path);
+  return addFolder(path, () => {
+    if (top() === from && !settings?.pending()) while (layers.length > 1) pop();
+    selected = L.games[0]?.id ?? null;
+    homeLayer.redraw();
+  });
 };
 
 /* ---------- Adding ---------- */
@@ -892,7 +902,7 @@ const openProgram = async (first, after) => {
         homeLayer.redraw();
         return await after();
       }
-      while (layers.length > 1) { if (top().guide) break; pop(); }
+      while (layers.length > 1 && !top().guide && !top().pending?.()) pop();
       if (top().guide) top().refresh(); else homeLayer.redraw();
     } catch (e) { deny(document.activeElement, because(e)); }
   };
