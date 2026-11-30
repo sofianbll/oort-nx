@@ -20,7 +20,8 @@ jobs:
   swift-debug:
     name: ${{ inputs.swift_core_only && 'Mac / Swift tests only' || 'Mac / Swift tests and shared probes' }}
     runs-on: xcode-27
-    timeout-minutes: 40
+    # Keep the shared Debug build; slower runners can take more than 40 minutes with probes.
+    timeout-minutes: ${{ inputs.swift_core_only && 40 || 50 }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
