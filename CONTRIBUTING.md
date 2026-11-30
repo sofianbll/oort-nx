@@ -24,7 +24,7 @@ Keep a first pull request small: one behaviour, one reason. For a change that to
 | System | Where the code is | Status |
 |---|---|---|
 | macOS | `main`: `apps/mac/OortMac` (app), `core/OortLibrary`, `engines/nxnative/NxnativeAdapter`, `core/OortCore` | Main product |
-| Windows and Linux | `alpha/windows` branch (`desktop/`) | Alpha. Ask in an issue before a pull request |
+| Windows and Linux | `main` (`apps/pc/`) | See the [PC build and test guide](docs/working-on-it/pc.md) |
 | Android | `alpha/android` branch (`android/`) | Alpha. Ask in an issue before a pull request |
 | iPhone and iPad | `alpha/ios` branch (`mobile/`) | Alpha. Ask in an issue before a pull request |
 
@@ -112,4 +112,4 @@ Run `scripts/check strings` after any edit.
 - State the problem, the change, the checks you ran and the manual check that remains.
 - Record a user-visible change under **Unreleased** in [CHANGELOG.md](CHANGELOG.md), focused on the resulting behaviour.
 - The maintainer reviews, decides and merges. Passing checks are not approval to publish or install.
-- Releases go through `scripts/release.sh` and only the maintainer runs them. See [branch rules](docs/working-on-it/branch-rules.md).
+- Build packages with `scripts/release`. Only the maintainer authorizes a release. See [branch rules](docs/working-on-it/branch-rules.md).

@@ -16,16 +16,15 @@ public enum BuildInstallError: Error, LocalizedError {
 public struct BuildInstallIO {
     public init() {}
     public var sameVolume: (URL, URL) throws -> Bool = { source, parent in
-        var sourceInfo = stat(), parentInfo = stat()
-        guard stat(source.path, &sourceInfo) == 0, stat(parent.path, &parentInfo) == 0 else {
+        guard let sourceInfo = try? OortSystem.observeFile(at: source, followingLinks: true),
+              let parentInfo = try? OortSystem.observeFile(at: parent, followingLinks: true) else {
             throw BuildInstallError.replaceFailed("Could not inspect the destination volume.")
         }
-        return sourceInfo.st_dev == parentInfo.st_dev
+        return sourceInfo.volume == parentInfo.volume
     }
     public var publish: (URL, URL, Bool) throws -> Void = { source, destination, replacing in
-        guard OortSystem.rename(source.path, destination.path, replacing ? .swap : .noReplace) == 0 else {
-            throw BuildInstallError.replaceFailed(String(cString: strerror(errno)))
-        }
+        do { try OortSystem.renameEntry(source, destination, mode: replacing ? .swap : .noReplace) }
+        catch { throw BuildInstallError.replaceFailed(error.localizedDescription) }
     }
     public var afterPublish: () throws -> Void = {}
 }

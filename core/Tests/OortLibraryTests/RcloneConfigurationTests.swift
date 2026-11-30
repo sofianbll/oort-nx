@@ -24,11 +24,11 @@ final class RcloneConfigurationTests: XCTestCase {
             throw StorageBackendError.invalidConfiguration
         }
         let living = snapshot.config.deletingLastPathComponent()
-        let fd = open(living.path, O_RDONLY | O_DIRECTORY)
-        XCTAssertNotEqual(flock(fd, LOCK_EX | LOCK_NB), 0, "a copy in use keeps its lease")
-        close(fd)
+        XCTAssertThrowsError(try OortSystem.DirectoryLease(living), "a copy in use keeps its lease") {
+            XCTAssertTrue($0 is OortSystem.FileLockBusy)
+        }
         let abandoned = root.appendingPathComponent(RcloneConfigSnapshot.prefix + UUID().uuidString)
-        try fm.createDirectory(at: abandoned, withIntermediateDirectories: false)
+        try OortSystem.makeCredentialDirectory(abandoned)
         try Data("token".utf8).write(to: abandoned.appendingPathComponent("rclone.conf"))
         let other = root.appendingPathComponent(RcloneConfigSnapshot.prefix + "notes")
         try fm.createDirectory(at: other, withIntermediateDirectories: false)
@@ -79,26 +79,6 @@ final class RcloneConfigurationTests: XCTestCase {
         XCTAssertFalse(RcloneConfiguration.sharesDefaultConfiguration(link, environment: [:]))
         XCTAssertTrue(RcloneConfiguration.sharesDefaultConfiguration(link,
             environment: ["RCLONE_CONFIG": root.appendingPathComponent("shared.conf").path]))
-    }
-
-    func testRCConfigMutationTransfersParametersOverStdinToLocalFixture() async throws {
-        guard let executable = RcloneStorageBackend.findExecutable() else { throw XCTSkip("rclone is not installed") }
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let config = directory.appendingPathComponent("rclone.conf")
-        let environment = ["RCLONE_CONFIG_PASS": "test-only"]
-        let control = RcloneRemoteControl()
-        defer { control.stop() }
-        let response = try await control.call("config/create", [
-            "name": "local-fixture", "type": "local", "parameters": ["description": "stdin marker"],
-        ], executable: executable, environment: environment,
-           flags: RcloneConfiguration.flags(config: config, environment: environment), sensitive: true)
-        XCTAssertNotNil(response)
-        let result = try await SystemCommandRunner().runCancellable(executable, ["config", "show", "local-fixture"]
-            + RcloneConfiguration.flags(config: config, environment: environment), environment: environment)
-        XCTAssertEqual(result.status, 0)
-        XCTAssertTrue(result.stdout.contains("description = stdin marker"))
     }
 
     func testLegacyPreferenceAndDisabledSelection() {

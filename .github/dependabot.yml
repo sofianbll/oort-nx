@@ -18,7 +18,7 @@ updates:
   # The manifests below exist on the alpha branches. Until they reach main,
   # Dependabot reports that it found nothing in these folders.
   - package-ecosystem: cargo
-    directory: /desktop/src-tauri
+    directory: /apps/pc/src-tauri
     schedule:
       interval: weekly
     open-pull-requests-limit: 3

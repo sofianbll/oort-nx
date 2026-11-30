@@ -17,7 +17,7 @@ Pour compiler Oort NX, suis le [guide de développement](docs/working-on-it/deve
 
 ## Plateformes
 
-L’app tourne sur macOS. **Ryujinx-Nextendo** est le moteur visé pour Windows ; aucune build ni compatibilité Windows n’est annoncée. Nextendo sur Mac reste facultatif et inchangé.
+L’[app Windows et Linux](docs/working-on-it/pc.md) est construite depuis le même dépôt. Elle lance les programmes locaux, les jeux Steam installés et les jeux recompilés compatibles. Ryujinx-Nextendo n’est pas fourni. Nextendo sur Mac reste facultatif.
 
 ## Crédits
 

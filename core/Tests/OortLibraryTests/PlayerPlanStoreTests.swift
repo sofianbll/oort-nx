@@ -72,9 +72,10 @@ final class PlayerPlanStoreTests: XCTestCase {
         try withStore { url, store in
             let target = url.deletingLastPathComponent().appendingPathComponent("missing.json")
             try FileManager.default.createSymbolicLink(at: url, withDestinationURL: target)
+            let link = try FileManager.default.destinationOfSymbolicLink(atPath: url.path)
             XCTAssertThrowsError(try store.load())
             XCTAssertThrowsError(try store.save(PlayerPlan()))
-            XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: url.path), target.path)
+            XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: url.path), link)
             XCTAssertFalse(FileManager.default.fileExists(atPath: target.path))
         }
     }

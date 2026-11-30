@@ -49,6 +49,12 @@ class PortableCoreTests(unittest.TestCase):
         text = "#if canImport(Darwin)\nimport Darwin\n#elseif canImport(Glibc)\nimport Glibc\n#endif\nlet x = renamex_np\n"
         self.assertEqual(self.problems(f"{LIBRARY}/System/Rename.swift", text), [])
 
+    def test_only_system_tests_can_set_up_native_fixtures(self):
+        text = "#if os(Windows)\nimport WinSDK\n#endif\n"
+        self.assertEqual(self.problems(f"{LIBRARY_TESTS}/System/Fixture.swift", text), [])
+        self.assertIn("imports WinSDK", self.problems(f"{LIBRARY_TESTS}/Fixture.swift", text))
+        self.assertIn("imports WinSDK", self.problems(f"{names.test_path('core')}/System/Fixture.swift", text))
+
     def test_an_apple_only_name_is_refused_outside_the_system_folder(self):
         found = self.problems(f"{LIBRARY}/Store.swift", "import Foundation\nfinal class S: ObservableObject {}\n")
         self.assertIn("uses ObservableObject", found)
@@ -128,6 +134,12 @@ public let scale: CGFloat = 1
         import_shim = f"import {core.SYSTEM_SHIM}\n"
         self.assertIn(f"imports {core.SYSTEM_SHIM}", self.problems(f"{LIBRARY}/Art.swift", import_shim))
         self.assertEqual(self.problems(f"{LIBRARY}/System/Rename.swift", import_shim), [])
+
+    def test_windows_may_not_hide_a_target_or_its_tests(self):
+        for expression in ("os(Windows)", "!os(Windows)", "canImport(WinSDK)", "canImport(ucrt)"):
+            with self.subTest(expression=expression):
+                self.assertTrue(core.manifest_conditions(f"#if {expression}\n#endif"))
+        self.assertEqual(core.manifest_conditions("#if os(macOS)\n#endif\n// #if os(Windows)\n"), [])
 
     def test_foundation_networking_is_the_only_conditional_import(self):
         text = "import Foundation\n#if canImport(FoundationNetworking)\nimport FoundationNetworking\n#endif\n"

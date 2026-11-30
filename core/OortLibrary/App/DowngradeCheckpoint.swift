@@ -16,21 +16,13 @@ package enum DowngradeCheckpoint {
     /// New copies hold this directory lease through the notice and the shell.
     /// No lock file has to be created on a full volume with an existing library.
     package final class ProfileLease: Sendable {
-        private let descriptor: Int32
+        private let lease: OortSystem.DirectoryLease
 
         package init(in root: URL) throws {
-            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-            let fd = open(root.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-            guard fd >= 0 else { throw posixError() }
-            guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
-                let error = posixError()
-                close(fd)
-                throw error
-            }
-            descriptor = fd
+            try OortSystem.ensureDirectory(root)
+            lease = try OortSystem.DirectoryLease(root)
         }
 
-        deinit { close(descriptor) }
     }
 
     package static func savedPalette(in root: URL) -> String {
@@ -76,18 +68,20 @@ package enum DowngradeCheckpoint {
     package static func prepare(in root: URL, generation: Int = 1, acceptingWarning: Bool = false,
                                 replaceCheckpoint: (URL, URL) throws -> Void = replace,
                                 preferences: () throws -> [String: Any]) throws -> Result {
-        let fm = FileManager.default
-        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        try OortSystem.ensureDirectory(root)
         try requireDirectory(root)
         let folder = root.appendingPathComponent("DowngradeProtection", isDirectory: true)
-        guard mkdir(folder.path, 0o700) == 0 || errno == EEXIST else { throw posixError() }
-        try makePrivate(folder)
-        let fd = open(folder.appendingPathComponent(".lock").path, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0o600)
-        guard fd >= 0 else { throw posixError() }
-        defer { close(fd) }
-        _ = try InstallationFileObservation.capture(fileDescriptor: fd, url: folder.appendingPathComponent(".lock"))
-        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { throw posixError() }
+        try OortSystem.makePrivateDirectory(folder, allowingExisting: true)
+        try OortSystem.restrictDirectoryToOwner(folder)
+        return try OortSystem.withFileLock(at: folder.appendingPathComponent(".lock"), wait: false) {
+            try prepareLocked(in: root, folder: folder, generation: generation, acceptingWarning: acceptingWarning,
+                              replaceCheckpoint: replaceCheckpoint, preferences: preferences)
+        }
+    }
 
+    private static func prepareLocked(in root: URL, folder: URL, generation: Int, acceptingWarning: Bool,
+                                      replaceCheckpoint: (URL, URL) throws -> Void,
+                                      preferences: () throws -> [String: Any]) throws -> Result {
         let current = folder.appendingPathComponent("checkpoint.plist")
         let previous = folder.appendingPathComponent("previous.plist")
         let retained = folder.appendingPathComponent(".previous-pending")
@@ -116,7 +110,7 @@ package enum DowngradeCheckpoint {
                     _ = try readSnapshot(previous)
                     // Pin the verified current copy without touching either public path before publication.
                     if try kind(retained) == nil {
-                        guard link(current.path, retained.path) == 0 else { throw posixError() }
+                        try OortSystem.linkFile(current, to: retained)
                     }
                     try CatalogPublication.synchronize(folder)
                 }
@@ -203,25 +197,25 @@ package enum DowngradeCheckpoint {
         for picks in ["artwork-picks", "integrations/steam/artwork-picks"] {
             for title in try children(picks) {
                 let folder = "\(picks)/\(title)"
-                guard try kind(root.appendingPathComponent(folder)) == S_IFDIR else { continue }
+                guard try kind(root.appendingPathComponent(folder)) == .directory else { continue }
                 art += try children(folder).filter(artNames.contains).map { "\(folder)/\($0)" }.filter {
-                    try kind(root.appendingPathComponent($0)) == S_IFREG
+                    try kind(root.appendingPathComponent($0)) == .regular
                 }
             }
         }
         let steamAssets = "integrations/steam/personal/assets"
         art += try children(steamAssets).filter {
             $0.hasSuffix(".png") && UUID(uuidString: String($0.dropLast(4))) != nil
-        }.map { "\(steamAssets)/\($0)" }.filter { try kind(root.appendingPathComponent($0)) == S_IFREG }
+        }.map { "\(steamAssets)/\($0)" }.filter { try kind(root.appendingPathComponent($0)) == .regular }
         names += art.sorted().map { (.artwork, $0) }
         var audio: [String] = []
         for pack in try children("SoundPacks") where pack.lowercased().hasSuffix(".oortsound") {
             let folder = "SoundPacks/\(pack)"
             switch try kind(root.appendingPathComponent(folder)) {
-            case S_IFREG: audio.append(folder)
-            case S_IFDIR:
+            case .regular: audio.append(folder)
+            case .directory:
                 audio += try children(folder).filter { $0 == "manifest.json" || $0.hasSuffix(".wav") }
-                    .map { "\(folder)/\($0)" }.filter { try kind(root.appendingPathComponent($0)) == S_IFREG }
+                    .map { "\(folder)/\($0)" }.filter { try kind(root.appendingPathComponent($0)) == .regular }
             default: break
             }
         }
@@ -248,12 +242,11 @@ package enum DowngradeCheckpoint {
         let stage = folder.appendingPathComponent(".staging")
         // This fixed slot bounds the space left by a process killed during staging.
         if let type = try kind(stage) {
-            guard type == S_IFREG, unlink(stage.path) == 0 else { throw InstallationFileReadError.unsafeFile }
+            guard type == .regular, (try? OortSystem.removeFile(stage)) != nil else { throw InstallationFileReadError.unsafeFile }
         }
-        let fd = open(stage.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
-        guard fd >= 0 else { throw posixError() }
-        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-        defer { _ = unlink(stage.path) }
+        let handle = try OortSystem.createPrivateFile(stage)
+        defer { try? OortSystem.removeFile(stage) }
+        defer { try? handle.close() }
         try handle.write(contentsOf: data)
         try handle.synchronize()
         try handle.close()
@@ -263,29 +256,14 @@ package enum DowngradeCheckpoint {
     }
 
     package static func replace(_ source: URL, _ destination: URL) throws {
-        guard rename(source.path, destination.path) == 0 else { throw posixError() }
+        try OortSystem.renameEntry(source, destination, mode: .replace)
     }
 
     private static func requireDirectory(_ url: URL) throws {
-        guard try kind(url) == S_IFDIR else { throw InstallationFileReadError.unsafeFile }
+        guard try kind(url) == .directory else { throw InstallationFileReadError.unsafeFile }
     }
 
-    private static func makePrivate(_ url: URL) throws {
-        let fd = open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-        guard fd >= 0 else { throw posixError() }
-        defer { close(fd) }
-        var status = stat()
-        guard fstat(fd, &status) == 0 else { throw posixError() }
-        guard status.st_uid == geteuid() else { throw InstallationFileReadError.unsafeFile }
-        if status.st_mode & 0o7777 != 0o700, fchmod(fd, 0o700) != 0 { throw posixError() }
+    private static func kind(_ url: URL) throws -> OortSystem.FileKind? {
+        try OortSystem.observeFile(at: url)?.kind
     }
-
-    private static func kind(_ url: URL) throws -> mode_t? {
-        var status = stat()
-        if lstat(url.path, &status) == 0 { return status.st_mode & mode_t(S_IFMT) }
-        if errno == ENOENT { return nil }
-        throw posixError()
-    }
-
-    private static func posixError() -> POSIXError { POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
 }

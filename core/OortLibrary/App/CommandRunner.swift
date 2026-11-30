@@ -86,7 +86,7 @@ public final class SystemCommandRunner: CommandRunning, Sendable {
         process.executableURL = executable
         process.arguments = arguments
         if let currentDirectory { process.currentDirectoryURL = currentDirectory }
-        if let environment { process.environment = environment }
+        if let environment = try OortSystem.commandEnvironment(environment) { process.environment = environment }
         let out = Pipe()
         let err = Pipe()
         process.standardOutput = out

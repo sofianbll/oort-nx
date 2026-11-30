@@ -41,6 +41,23 @@ class LocalizationChecks(unittest.TestCase):
             self.assertEqual(len(errors), 1)
             self.assertIn('View.swift:1', errors[0])
 
+    def test_pc_only_entries_keep_placeholders_and_both_shipped_languages(self):
+        module = self.module()
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / 'Localizable.xcstrings'
+            translations = {language: {'stringUnit': {'state': 'translated', 'value': 'Game %@'}}
+                            for language in module.PC_LANGUAGES}
+            catalogue = {'sourceLanguage': 'en', 'strings': {'PC: Game %@': {'localizations': translations}}}
+            path.write_text(json.dumps(catalogue))
+            self.assertEqual(module.check_catalog(path), [])
+            translations['en']['stringUnit']['value'] = 'Game %lld'
+            del translations['fr']
+            path.write_text(json.dumps(catalogue))
+            errors = module.check_catalog(path)
+            self.assertEqual(len(errors), 2)
+            self.assertTrue(any('en: placeholder mismatch' in error for error in errors))
+            self.assertTrue(any('fr: missing translation' in error for error in errors))
+
     def test_french_formal_address_is_rejected(self):
         module = self.module()
         with tempfile.TemporaryDirectory() as root:

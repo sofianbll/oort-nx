@@ -48,12 +48,13 @@ final class FileBrowserTests: XCTestCase {
     func testListingAnUnreadableDirectoryReportsDenied() async throws {
         let fm = FileManager.default
         let denied = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try fm.createDirectory(at: denied, withIntermediateDirectories: false, attributes: [.posixPermissions: 0])
-        defer {
-            try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: denied.path)
-            try? fm.removeItem(at: denied)
-        }
-        XCTAssertFalse(fm.isReadableFile(atPath: denied.path), "Run the suite as an unprivileged user")
+        try fm.createDirectory(at: denied, withIntermediateDirectories: false)
+        defer { XCTAssertNoThrow(try fm.removeItem(at: denied)) }
+        try fm.createDirectory(at: denied.appendingPathComponent("Child"), withIntermediateDirectories: false)
+        let readable = try await FileBrowser.list(denied, choice: .folder)
+        XCTAssertEqual(readable.map(\.name), ["Child"])
+        defer { XCTAssertNoThrow(try NativeFileFixture.setDirectoryListingDenied(false, at: denied)) }
+        try NativeFileFixture.setDirectoryListingDenied(true, at: denied)
         await assertFailure(.denied, at: denied)
     }
 

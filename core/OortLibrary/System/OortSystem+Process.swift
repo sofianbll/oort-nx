@@ -23,6 +23,7 @@ extension OortSystem {
         #endif
     }
 
+    #if !os(Windows)
     /// Starts a separate process group with only the three standard descriptors.
     static func spawnCommand(_ path: String, arguments: inout [UnsafeMutablePointer<CChar>?],
                              environment: inout [UnsafeMutablePointer<CChar>?],
@@ -104,4 +105,5 @@ extension OortSystem {
         try checkPOSIX(ignoreBrokenPipe)
         #endif
     }
+    #endif
 }

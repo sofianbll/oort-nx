@@ -2,7 +2,7 @@ name: Checks
 
 # One workflow for every system. Areas run only when their paths change (scripts/ci_changed_areas.py);
 # a pull request labelled `ci:full`, and every push to main, also runs the proof jobs (installed packages,
-# emulator, simulators). Nothing here has secrets, signs or publishes.
+# emulator, simulators). No publication; the Mac release job uses the existing ad-hoc signature.
 'on':
   push:
     branches: [main]
@@ -11,17 +11,69 @@ name: Checks
     # `labeled` so that adding ci:full starts the proof jobs without a new commit.
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
+    inputs:
+      packages_only:
+        description: 'Run rules and build the six desktop packages without repeating the full test matrix'
+        type: boolean
+        default: false
+      windows_core_only:
+        description: 'Run only the native Windows core tests (branch iteration)'
+        type: boolean
+        default: false
+      swift_core_only:
+        description: 'Run the Mac, Linux and Windows Swift suites without probes or packages'
+        type: boolean
+        default: false
+      linux_installed:
+        description: 'Include the Linux package and installed proof in a Swift-only preflight'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.event_name }}-${{ github.ref }}
+  group: checks-${{ github.event_name }}-${{ github.ref }}${{ inputs.packages_only && '-packages' || inputs.swift_core_only && '-swift-core' || inputs.windows_core_only && '-windows-core' || '' }}
   cancel-in-progress: true
 
 jobs:
+  release-mac:
+    needs: [areas, checks]
+    if: inputs.packages_only && needs.areas.outputs.desktop == 'true'
+    uses: ./.github/workflows/release.yml
+
+  desktop-packages:
+    name: Verify the six desktop packages
+    needs: [release-mac, windows, linux]
+    if: inputs.packages_only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: oort-nx-*
+          merge-multiple: true
+          path: packages
+      - name: Expected package names and hashes
+        run: |
+          version=$(cat VERSION)
+          cd packages
+          expected=("Oort-NX-$version.dmg" "Oort-NX-$version.zip"
+            "Oort-NX-Windows-$version-x64-setup.exe" "Oort-NX-Windows-$version-arm64-setup.exe"
+            "Oort-NX-Linux-$version-x64.deb" "Oort-NX-Linux-$version-x64.AppImage")
+          for name in "${expected[@]}"; do test -s "$name"; done
+          files=(Oort-NX-*)
+          test "${#files[@]}" -eq "${#expected[@]}"
+          sha256sum -c SHA256SUMS
+          echo "Commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum "${expected[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+
   areas:
     name: Changed areas
+    if: ${{ !inputs.windows_core_only && !inputs.swift_core_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -60,7 +112,7 @@ jobs:
             echo "full=false" >> "$GITHUB_OUTPUT"
           fi
       - id: catalog
-        if: steps.decide.outputs.swift == 'true'
+        if: ${{ !inputs.packages_only && steps.decide.outputs.swift == 'true' }}
         run: |
           batches="$(python3 scripts/ci_catalog_checks.py matrix)"
           echo "batches=$batches" >> "$GITHUB_OUTPUT"
@@ -69,6 +121,7 @@ jobs:
   # debt lists may only shrink. Every build job waits for it. The Debug job runs the Python tests again on the Mac.
   checks:
     name: Rules
+    if: ${{ !inputs.windows_core_only && !inputs.swift_core_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -85,9 +138,15 @@ jobs:
 
   # `swift test` builds the Debug app too: app-build only checks it is up to date, then the shared probes use it.
   swift-debug:
-    name: Mac / Swift tests and shared probes
+    name: ${{ inputs.swift_core_only && 'Mac / Swift tests only' || 'Mac / Swift tests and shared probes' }}
     needs: [areas, checks]
-    if: needs.areas.outputs.swift == 'true'
+    if: >-
+      ${{
+        !cancelled() && !inputs.packages_only && (
+          inputs.swift_core_only ||
+          (needs.areas.result == 'success' && needs.checks.result == 'success' && needs.areas.outputs.swift == 'true')
+        )
+      }}
     runs-on: xcode-27
     timeout-minutes: 40
     env:
@@ -107,13 +166,16 @@ jobs:
           echo "e72dc90b70f4947a7b72b61bde4a4fbba5777b2874fb448951ffdde67ebd0ab7  $archive" | shasum -a 256 -c
           unzip -q "$archive"
           echo "OORT_PROBE_RCLONE=$dir/${archive%.zip}/rclone" >> "$GITHUB_ENV"
-      - name: Python tests on the Mac (release.sh needs macOS)
+      - name: Python tests on the Mac
+        if: ${{ !inputs.swift_core_only }}
         run: python3 scripts/check python
       - name: Swift tests
         run: python3 scripts/check swift
       - name: The shared Debug app
+        if: ${{ !inputs.swift_core_only }}
         run: python3 scripts/check app-build
       - name: Application regressions without UI
+        if: ${{ !inputs.swift_core_only }}
         run: python3 scripts/check app-probes debug
 
   # Five Mac runners per account: the batches queue a few seconds after the Debug and Release jobs, so that the
@@ -121,7 +183,7 @@ jobs:
   probe-order:
     name: Standalone probes, after Debug and Release
     needs: [areas, checks]
-    if: needs.areas.outputs.swift == 'true'
+    if: ${{ !inputs.packages_only && needs.areas.outputs.swift == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -130,7 +192,7 @@ jobs:
   swift-app:
     name: Mac / standalone app probes (${{ matrix.batch }})
     needs: [areas, checks, probe-order]
-    if: needs.areas.outputs.swift == 'true'
+    if: ${{ !inputs.packages_only && needs.areas.outputs.swift == 'true' }}
     runs-on: xcode-27
     timeout-minutes: 25
     env:
@@ -143,29 +205,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install the pinned local-transport fixture
-        run: |
-          dir="$RUNNER_TEMP/oort-rclone"
-          mkdir "$dir"
-          cd "$dir"
-          archive=rclone-v1.76.0-osx-arm64.zip
-          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
-            "https://github.com/rclone/rclone/releases/download/v1.76.0/$archive"
-          echo "e72dc90b70f4947a7b72b61bde4a4fbba5777b2874fb448951ffdde67ebd0ab7  $archive" | shasum -a 256 -c
-          unzip -q "$archive"
-          echo "OORT_PROBE_RCLONE=$dir/${archive%.zip}/rclone" >> "$GITHUB_ENV"
-      - name: Install CPU OCR for AppKit captures
-        working-directory: apps/mac/Tests/CatalogAppChecks/ocr
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          echo "OORT_PROBE_OCR=$PWD/read.cjs" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/mac-probe-tools
       - name: Application regressions without UI
         run: python3 scripts/check app-probes "${{ matrix.batch }}"
 
   swift-release:
     name: Mac / Release compilation
     needs: [areas, checks]
-    if: needs.areas.outputs.swift == 'true'
+    if: ${{ !inputs.packages_only && needs.areas.outputs.swift == 'true' }}
     runs-on: xcode-27
     timeout-minutes: 25
     env:
@@ -177,11 +224,11 @@ jobs:
       - name: Release compilation
         run: python3 scripts/check release-build
 
-  # The single verdict for the branch rule: rules and all Mac and Linux core checks when Swift changes.
+  # A required job that is skipped unexpectedly is not a pass.
   verdict:
     name: Checks
-    needs: [areas, checks, swift-debug, swift-app, swift-release, core-linux]
-    if: always()
+    needs: [areas, checks, swift-debug, swift-app, swift-release, core-linux, core-windows, windows, linux, windows-proof, linux-proof]
+    if: ${{ always() && !inputs.packages_only && !inputs.windows_core_only && !inputs.swift_core_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
@@ -189,23 +236,39 @@ jobs:
       SWIFT: ${{ needs.areas.outputs.swift }}
       MAC: ${{ format('{0} {1} {2}', needs.swift-debug.result, needs.swift-app.result, needs.swift-release.result) }}
       LINUX_CORE: ${{ needs.core-linux.result }}
+      PC: ${{ needs.areas.outputs.desktop }}
+      FULL: ${{ needs.areas.outputs.full }}
+      PC_BUILD: ${{ format('{0} {1} {2}', needs.core-windows.result, needs.windows.result, needs.linux.result) }}
+      PC_PROOF: ${{ format('{0} {1}', needs.windows-proof.result, needs.linux-proof.result) }}
     steps:
-      - name: Require the rules, Mac checks and Linux core
+      - name: Require the affected checks and packages
         run: |
           echo "Changed areas / rules: $GATE; Swift changed: $SWIFT"
           echo "Swift tests and shared probes / standalone probes / Release compilation: $MAC"
           echo "Linux core: $LINUX_CORE"
           test "$GATE" = 'success success'
           if [ "$SWIFT" = true ]; then
-            test "$MAC" = 'success success success' && test "$LINUX_CORE" = success
+            test "$MAC" = 'success success success'
+            test "$LINUX_CORE" = success
+          fi
+          if [ "$PC" = true ]; then
+            test "$PC_BUILD" = 'success success success'
+            if [ "$FULL" = true ]; then
+              test "$PC_PROOF" = 'success success'
+            fi
           fi
 
-  # Windows and Linux: the portable core, the Tauri host and the packages. Alpha branch layout.
-  windows:
-    name: Windows ${{ matrix.arch }}
+  core-windows:
+    name: Windows / core ${{ matrix.arch }}
     needs: [areas, checks]
-    if: needs.areas.outputs.desktop == 'true'
-    strategy:
+    if: >-
+      ${{
+        !cancelled() && !inputs.packages_only && (
+          inputs.windows_core_only || inputs.swift_core_only ||
+          (needs.areas.result == 'success' && needs.checks.result == 'success' && needs.areas.outputs.desktop == 'true')
+        )
+      }}
+    strategy: &windows_matrix
       fail-fast: false
       matrix:
         include:
@@ -213,14 +276,67 @@ jobs:
             arch: x64
             swift_arch: amd64
             triple: x86_64-pc-windows-msvc
-            component: Microsoft.VisualStudio.Component.VC.Tools.x86.x64
+            component: Microsoft.VisualStudio.Component.VC.14.44.17.14.x86.x64
+            rclone_sha: 8b4fd2737ade4e70c057ef4a49deb7cffe94b0fb9d7587c189d149823f21a1dc
           - runner: windows-11-arm
             arch: arm64
             swift_arch: arm64
             triple: aarch64-pc-windows-msvc
-            component: Microsoft.VisualStudio.Component.VC.Tools.ARM64
+            component: Microsoft.VisualStudio.Component.VC.14.44.17.14.ARM64
+            rclone_sha: c406c8a69a5a408e50624aa990fbb0a6266b3a4e83782a94de3cb96f50f86f10
     runs-on: ${{ matrix.runner }}
     continue-on-error: ${{ matrix.arch == 'arm64' }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - name: The tree as committed
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &install_swift
+        name: Swift
+        run: ./scripts/ci/install_swift.ps1 -Arch ${{ matrix.arch }}
+      - &vs_environment
+        uses: compnerd/gha-setup-vsdevenv@f1ba60d553a3216ce1b89abe0201213536bc7557 # v6
+        with:
+          arch: ${{ matrix.swift_arch }}
+          host_arch: ${{ matrix.swift_arch }}
+          components: ${{ matrix.component }}
+          winsdk: '10.0.26100.0'
+          # The 14.52 STL requires Clang 22, newer than the one in Swift 6.4.3.
+          toolset_version: '14.44'
+      - name: Pinned rclone for the private socket test
+        shell: pwsh
+        run: |
+          $name = "rclone-v1.76.0-windows-${{ matrix.swift_arch }}"
+          $archive = Join-Path $env:RUNNER_TEMP "$name.zip"
+          Invoke-WebRequest "https://github.com/rclone/rclone/releases/download/v1.76.0/$name.zip" -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ine '${{ matrix.rclone_sha }}') { throw 'rclone digest mismatch' }
+          Expand-Archive $archive $env:RUNNER_TEMP
+          "OORT_TEST_RCLONE=$(Join-Path $env:RUNNER_TEMP "$name/rclone.exe")" >> $env:GITHUB_ENV
+      - name: All Swift tests
+        run: |
+          swift --version
+          $testHome = Join-Path $env:RUNNER_TEMP 'oort-swift-tests'
+          New-Item -Type Directory -Force $testHome | Out-Null
+          $env:HOME = $env:USERPROFILE = $testHome
+          swift build --build-system native --build-tests
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          swift test --build-system native --skip-build
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+  windows:
+    name: Windows ${{ matrix.arch }}
+    needs: [areas, checks]
+    if: needs.areas.outputs.desktop == 'true'
+    strategy: *windows_matrix
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.arch == 'arm64' && !inputs.packages_only }}
     timeout-minutes: 90
     defaults:
       run:
@@ -233,76 +349,81 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Swift
-        run: ./scripts/ci/install_swift.ps1 -Arch ${{ matrix.arch }}
-      - uses: compnerd/gha-setup-vsdevenv@f1ba60d553a3216ce1b89abe0201213536bc7557 # v6
-        with:
-          arch: ${{ matrix.swift_arch }}
-          host_arch: ${{ matrix.swift_arch }}
-          components: ${{ matrix.component }}
-          winsdk: '10.0.26100.0'
+      - *install_swift
+      - *vs_environment
       - name: Rust
         run: |
           rustup toolchain install 1.94.1 --profile minimal --component clippy --no-self-update
           rustup default 1.94.1
           rustup target add ${{ matrix.triple }}
-      - name: Core, in Swift
+      - name: Companion, in Swift
         run: |
           swift --version
-          python scripts/check_portable_core.py
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          swift build --build-system native --build-tests
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          swift test --build-system native --skip-build
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           swift build --build-system native -c release --product oort-core
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $bin = swift build --build-system native -c release --product oort-core --show-bin-path
-          New-Item -ItemType Directory -Force desktop/src-tauri/binaries, desktop/src-tauri/runtime | Out-Null
-          Copy-Item "$bin/oort-core.exe" "desktop/src-tauri/binaries/oort-core-${{ matrix.triple }}.exe"
+          New-Item -ItemType Directory -Force apps/pc/src-tauri/binaries, apps/pc/src-tauri/runtime | Out-Null
+          Copy-Item "$bin/oort-core.exe" "apps/pc/src-tauri/binaries/oort-core-${{ matrix.triple }}.exe"
+          Copy-Item "$bin/OortNX_OortLibrary.resources" apps/pc/src-tauri/runtime -Recurse
           # What the core needs and Windows does not have travels with the app: Swift's runtime, Visual C++'s.
           $swift = Split-Path (where.exe swiftCore.dll | Select-Object -First 1)
           $visual = (Get-ChildItem "$env:VCToolsRedistDir/${{ matrix.arch }}" -Directory -Filter 'Microsoft.VC*.CRT' | Select-Object -First 1).FullName
-          python desktop/scripts/runtime_windows.py copy "$bin/oort-core.exe" desktop/src-tauri/runtime --from $swift $visual
+          python apps/pc/scripts/runtime_windows.py copy "$bin/oort-core.exe" apps/pc/src-tauri/runtime --from $swift $visual
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Page and generated files
         run: |
-          python desktop/scripts/generate.py --check
+          python scripts/generate --check
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          node --test desktop/tests/nav.test.mjs
+          python scripts/generate
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ('${{ inputs.packages_only }}' -ne 'true') {
+            node --test apps/pc/tests/nav.test.mjs
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
       - name: Host, in Rust
-        working-directory: desktop/src-tauri
+        if: ${{ !inputs.packages_only }}
+        working-directory: apps/pc/src-tauri
         run: |
           cargo clippy --locked -- -D warnings
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cargo test --locked
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Installer
-        working-directory: desktop
+        working-directory: apps/pc
         run: |
           npm ci
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python scripts/licenses.py --texts src-tauri/runtime/THIRD-PARTY-RUST.txt ${{ matrix.triple }}
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          '{"bundle":{"resources":{"runtime/THIRD-PARTY-RUST.txt":"licenses/THIRD-PARTY-RUST.txt","runtime/*.dll":"./"}}}' | Set-Content ci.json
+          '{"bundle":{"resources":{"runtime/THIRD-PARTY-RUST.txt":"licenses/THIRD-PARTY-RUST.txt","runtime/*.dll":"./","runtime/OortNX_OortLibrary.resources":"OortNX_OortLibrary.resources"}}}' | Set-Content ci.json
           npx tauri build --target ${{ matrix.triple }} --bundles nsis --config ci.json -- --locked
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $version = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          $version = (Get-Content ../../VERSION -Raw).Trim()
+          $installer = @(Get-ChildItem "src-tauri/target/${{ matrix.triple }}/release/bundle/nsis/*-setup.exe")
+          if ($installer.Count -ne 1 -or $installer[0].VersionInfo.ProductVersion -cne $version) {
+            throw "Expected one NSIS installer with ProductVersion $version"
+          }
+          Write-Host "NSIS ProductVersion: $($installer[0].VersionInfo.ProductVersion)"
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item "src-tauri/target/${{ matrix.triple }}/release/bundle/nsis/*-setup.exe" "dist/Oort-NX-Windows-$version-${{ matrix.arch }}-setup.exe"
+          Copy-Item $installer[0].FullName "dist/Oort-NX-Windows-$version-${{ matrix.arch }}-setup.exe"
           Get-ChildItem dist | Get-FileHash | Format-List Hash, Path
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: oort-nx-windows-${{ matrix.arch }}
-          path: desktop/dist/*.exe
+          path: apps/pc/dist/*.exe
           if-no-files-found: error
           retention-days: 30
 
   linux:
     name: Linux x64
     needs: [areas, checks]
-    if: needs.areas.outputs.desktop == 'true'
+    if: >-
+      ${{
+        !cancelled() && (
+          (inputs.swift_core_only && inputs.linux_installed && !inputs.packages_only) ||
+          (needs.areas.result == 'success' && needs.checks.result == 'success' && needs.areas.outputs.desktop == 'true')
+        )
+      }}
     runs-on: ubuntu-24.04
     container: swift:6.4.3-bookworm
     timeout-minutes: 90
@@ -312,6 +433,7 @@ jobs:
           persist-credentials: false
       - name: Libraries, Rust, Node
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           apt-get update
           apt-get install -y --no-install-recommends build-essential curl file patchelf pkg-config python3 xdg-utils nodejs npm \
             libwebkit2gtk-4.1-dev libudev-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev libdbus-1-dev \
@@ -319,48 +441,60 @@ jobs:
           curl -fsSL https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init -o rustup-init
           chmod +x rustup-init && ./rustup-init -y --profile minimal --default-toolchain 1.94.1 --component clippy
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-      - name: Core, in Swift
+      - name: Companion, in Swift
         run: |
-          python3 scripts/check_portable_core.py
-          swift build --build-tests
-          swift test --skip-build
-          swift build -c release --product oort-core --static-swift-stdlib
-          mkdir -p desktop/src-tauri/binaries
-          cp "$(swift build -c release --product oort-core --static-swift-stdlib --show-bin-path)/oort-core" \
-            desktop/src-tauri/binaries/oort-core-x86_64-unknown-linux-gnu
-          echo '{"id":1,"method":"hello"}' | desktop/src-tauri/binaries/oort-core-x86_64-unknown-linux-gnu \
-            --data /tmp/core --resources desktop/src-tauri --system linux | grep '"system":"linux"'
+          # The default Swift Build backend on Linux does not copy the .xcstrings bundle.
+          swift build --build-system native -c release --product oort-core --static-swift-stdlib
+          bin=$(swift build --build-system native -c release --product oort-core --static-swift-stdlib --show-bin-path)
+          mkdir -p apps/pc/src-tauri/binaries apps/pc/src-tauri/runtime
+          cp "$bin/oort-core" apps/pc/src-tauri/binaries/oort-core-x86_64-unknown-linux-gnu
+          cp -R "$bin/OortNX_OortLibrary.resources" apps/pc/src-tauri/runtime/
+          echo '{"id":1,"method":"hello"}' | apps/pc/src-tauri/binaries/oort-core-x86_64-unknown-linux-gnu \
+            --data /tmp/core --system linux | grep '"system":"linux"'
       - name: Page, host
         run: |
-          python3 desktop/scripts/generate.py --check
-          node --test desktop/tests/nav.test.mjs
-          cd desktop/src-tauri
-          cargo clippy --locked -- -D warnings
-          cargo test --locked
+          python3 scripts/generate --check
+          python3 scripts/generate
+          if [ "$PACKAGES_ONLY" != true ]; then
+            node --test apps/pc/tests/nav.test.mjs
+            cd apps/pc/src-tauri
+            cargo clippy --locked -- -D warnings
+            cargo test --locked
+          fi
+        env:
+          PACKAGES_ONLY: ${{ inputs.packages_only }}
       - name: Packages
-        working-directory: desktop
+        working-directory: apps/pc
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
         run: |
           npm ci
           mkdir -p src-tauri/runtime dist
           python3 scripts/licenses.py --texts src-tauri/runtime/THIRD-PARTY-RUST.txt x86_64-unknown-linux-gnu
-          echo '{"bundle":{"resources":{"runtime/THIRD-PARTY-RUST.txt":"licenses/THIRD-PARTY-RUST.txt"}}}' > ci.json
+          echo '{"bundle":{"resources":{"runtime/THIRD-PARTY-RUST.txt":"licenses/THIRD-PARTY-RUST.txt"},"linux":{"deb":{"files":{"/usr/bin/OortNX_OortLibrary.resources":"runtime/OortNX_OortLibrary.resources"}},"appimage":{"files":{"/usr/bin/OortNX_OortLibrary.resources":"runtime/OortNX_OortLibrary.resources"}}}}}' > ci.json
           npx tauri build --bundles deb,appimage --config ci.json -- --locked
           # What the AppImage took from this system decides which licences go with it: made, read, made again.
           (cd /tmp && chmod +x "$OLDPWD"/src-tauri/target/release/bundle/appimage/*.AppImage && env -u APPIMAGE_EXTRACT_AND_RUN "$OLDPWD"/src-tauri/target/release/bundle/appimage/*.AppImage --appimage-extract > /dev/null)
           python3 scripts/licenses_linux.py /tmp/squashfs-root src-tauri/runtime/THIRD-PARTY-LINUX.txt
           rm -rf /tmp/squashfs-root
-          echo '{"bundle":{"resources":{"runtime/THIRD-PARTY-RUST.txt":"licenses/THIRD-PARTY-RUST.txt","runtime/THIRD-PARTY-LINUX.txt":"licenses/THIRD-PARTY-LINUX.txt"}}}' > ci.json
+          python3 -c 'import json; p="ci.json"; c=json.load(open(p)); c["bundle"]["resources"]["runtime/THIRD-PARTY-LINUX.txt"]="licenses/THIRD-PARTY-LINUX.txt"; open(p,"w").write(json.dumps(c))'
           npx tauri build --bundles appimage --config ci.json -- --locked
-          version=$(python3 -c "import json; print(json.load(open('src-tauri/tauri.conf.json'))['version'])")
+          version=$(cat ../../VERSION)
           cp src-tauri/target/release/bundle/deb/*.deb "dist/Oort-NX-Linux-$version-x64.deb"
           cp src-tauri/target/release/bundle/appimage/*.AppImage "dist/Oort-NX-Linux-$version-x64.AppImage"
+          test "$(dpkg-deb -f "dist/Oort-NX-Linux-$version-x64.deb" Version)" = "$version"
+          echo "Debian Version: $version"
           sha256sum dist/*
+          (cd /tmp && env -u APPIMAGE_EXTRACT_AND_RUN "$OLDPWD"/dist/*.AppImage --appimage-extract > /dev/null)
+          cmp ../../VERSION '/tmp/squashfs-root/usr/lib/Oort NX/OORT-VERSION'
+          echo "AppImage Version: $(cat '/tmp/squashfs-root/usr/lib/Oort NX/OORT-VERSION')"
+          test -s /tmp/squashfs-root/usr/bin/OortNX_OortLibrary.resources/Localizable.xcstrings
+          python3 scripts/licenses_linux.py /tmp/squashfs-root /tmp/oort-licenses-again.txt
+          cmp /tmp/oort-licenses-again.txt '/tmp/squashfs-root/usr/lib/Oort NX/licenses/THIRD-PARTY-LINUX.txt'
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: oort-nx-linux-x64
-          path: desktop/dist/*
+          path: apps/pc/dist/*
           if-no-files-found: error
           retention-days: 30
 
@@ -368,7 +502,7 @@ jobs:
   windows-proof:
     name: Windows ${{ matrix.arch }}, installed
     needs: [areas, windows]
-    if: needs.areas.outputs.full == 'true' && needs.areas.outputs.desktop == 'true'
+    if: ${{ !inputs.packages_only && needs.areas.outputs.full == 'true' && needs.areas.outputs.desktop == 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -392,17 +526,24 @@ jobs:
           name: oort-nx-windows-${{ matrix.arch }}
           path: package
       # The version players have, as published, by its digest.
-      - name: The published alpha.1
+      - name: The published alpha.3
+        run: |
+          curl.exe -fsSL --retry 3 -o before-setup.exe "https://github.com/sofianbll/oort-nx/releases/download/windows-v0.1.0-alpha.3/Oort-NX-Windows-0.1.0-alpha.3-${{ matrix.arch }}-setup.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $digest = @{ x64 = 'e1efe9722ec185c7b3671727c457ab3f2fd1e7cc8ee2e3f15bf27242ea933e9a'; arm64 = '67b8d897afb5fd6e866dfc1b5323d01dd45211397746584d0507ca7034f71193' }
+          if ((Get-FileHash before-setup.exe).Hash -ne $digest['${{ matrix.arch }}']) { throw 'not the published file' }
+      - name: The published alpha.2
         if: matrix.arch == 'x64'
         run: |
-          curl.exe -fsSL --retry 3 -o before-setup.exe https://github.com/sofianbll/oort-nx/releases/download/windows-v0.1.0-alpha.1/Oort-NX-Windows-0.1.0-alpha.1-x64-setup.exe
+          curl.exe -fsSL --retry 3 -o before-alpha2.exe https://github.com/sofianbll/oort-nx/releases/download/windows-v0.1.0-alpha.2/Oort-NX-Windows-0.1.0-alpha.2-x64-setup.exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if ((Get-FileHash before-setup.exe).Hash -ne '5c18776d321721c83181eed7aa330352f244db083a35c55fae01b8d278ede91f') { Write-Error 'not the published file' }
+          if ((Get-FileHash before-alpha2.exe).Hash -ne '46a239bfab1cd877e1971a40d6ae3ab06bc0e28f7683b04a55d8676531ea5db7') { throw 'not the published file' }
       - name: Install, play, uninstall
         run: |
           $before = if (Test-Path before-setup.exe) { (Get-Item before-setup.exe).FullName } else { '' }
-          $version = (Get-Content desktop/src-tauri/tauri.conf.json | ConvertFrom-Json).version
-          ./desktop/tests/windows/prove.ps1 -Installer (Get-ChildItem package/*-setup.exe).FullName -Out proof -Version $version -Before $before
+          $beforeAlpha2 = if (Test-Path before-alpha2.exe) { (Get-Item before-alpha2.exe).FullName } else { '' }
+          $version = (Get-Content VERSION -Raw).Trim()
+          ./apps/pc/tests/windows/prove.ps1 -Installer (Get-ChildItem package/*-setup.exe).FullName -Out proof -Version $version -Before $before -BeforeAlpha2 $beforeAlpha2
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
@@ -413,7 +554,13 @@ jobs:
   linux-proof:
     name: Linux x64, installed
     needs: [areas, linux]
-    if: needs.areas.outputs.full == 'true' && needs.areas.outputs.desktop == 'true'
+    if: >-
+      ${{
+        !cancelled() && !inputs.packages_only && needs.linux.result == 'success' && (
+          (inputs.swift_core_only && inputs.linux_installed) ||
+          (needs.areas.result == 'success' && needs.areas.outputs.full == 'true' && needs.areas.outputs.desktop == 'true')
+        )
+      }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -428,7 +575,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb xdotool imagemagick openbox dbus-x11 x11-utils
-          desktop/tests/linux/prove.sh package/*.deb package/*.AppImage proof
+          curl -fsSL --retry 3 -o /tmp/oort-before-alpha2.deb https://github.com/sofianbll/oort-nx/releases/download/windows-v0.1.0-alpha.2/Oort-NX-Linux-0.1.0-alpha.2-x64.deb
+          echo '802a139ecedc3b44c18c0f4e4d6d2d9004b2812af813742433e2c9383e24fe3a  /tmp/oort-before-alpha2.deb' | sha256sum -c -
+          curl -fsSL --retry 3 -o /tmp/oort-before.deb https://github.com/sofianbll/oort-nx/releases/download/windows-v0.1.0-alpha.3/Oort-NX-Linux-0.1.0-alpha.3-x64.deb
+          echo 'b13b07e40d7a38143cdd0fa2affd58cd01607d3ffa15544c95f3f2bfca975d8d  /tmp/oort-before.deb' | sha256sum -c -
+          apps/pc/tests/linux/prove.sh package/*.deb package/*.AppImage proof /tmp/oort-before-alpha2.deb /tmp/oort-before.deb
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
@@ -440,7 +591,7 @@ jobs:
   mobile:
     name: iPhone and iPad / tests and unsigned IPA
     needs: [areas, checks]
-    if: needs.areas.outputs.mobile == 'true'
+    if: ${{ !inputs.packages_only && needs.areas.outputs.mobile == 'true' }}
     runs-on: xcode-27
     timeout-minutes: 45
     env:
@@ -481,7 +632,7 @@ jobs:
   simulator:
     name: ${{ matrix.name }}
     needs: [areas, mobile]
-    if: needs.areas.outputs.full == 'true' && needs.areas.outputs.mobile == 'true'
+    if: ${{ !inputs.packages_only && needs.areas.outputs.full == 'true' && needs.areas.outputs.mobile == 'true' }}
     runs-on: xcode-27
     timeout-minutes: 75
     strategy:
@@ -513,7 +664,7 @@ jobs:
   android-checks:
     name: Android / checks that need no SDK
     needs: [areas, checks]
-    if: needs.areas.outputs.android == 'true'
+    if: ${{ !inputs.packages_only && needs.areas.outputs.android == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -595,7 +746,7 @@ jobs:
   android-emulator:
     name: Android / emulator, API ${{ matrix.api }}
     needs: [areas, android-apk]
-    if: needs.areas.outputs.full == 'true' && needs.areas.outputs.android == 'true'
+    if: ${{ !inputs.packages_only && needs.areas.outputs.full == 'true' && needs.areas.outputs.android == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
@@ -640,7 +791,13 @@ jobs:
   core-linux:
     name: Linux / core
     needs: [areas, checks]
-    if: needs.areas.outputs.swift == 'true'
+    if: >-
+      ${{
+        !cancelled() && !inputs.packages_only && (
+          inputs.swift_core_only ||
+          (needs.areas.result == 'success' && needs.checks.result == 'success' && needs.areas.outputs.swift == 'true')
+        )
+      }}
     runs-on: ubuntu-24.04
     container: swift:6.4.3-bookworm
     timeout-minutes: 30

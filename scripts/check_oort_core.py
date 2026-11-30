@@ -3,10 +3,9 @@
 
 The core is every module of kind "core" in architecture/names.json, with its tests. Every Swift file is parsed the
 way the compiler does, after removing the #if lines, so that a condition cannot hide an import. A core file imports
-only portable modules and does not expose Core Graphics aggregates. The system folder of the library (SYSTEM) is
-the one place where a file may import the C
-library of a system, branch on the system with #if os(...) or call an Apple-only name: one API, one variant per
-system. Outside it, the only conditional import is FoundationNetworking, which Linux and Windows keep apart.
+only portable modules and does not expose Core Graphics aggregates. Only the library's System folder and its
+counterpart in the library's test target may import a system's C library, use #if os(...) or call Apple-only APIs.
+Elsewhere, the only conditional import is FoundationNetworking, which Linux and Windows keep apart.
 """
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -69,7 +68,7 @@ def dump_imports(path, scratch):
 def problems_of(root, relative, imports, own_modules, is_test):
     """What a core file breaks, as short phrases."""
     text = (root / relative).read_text(encoding="utf-8")
-    in_system = relative.startswith(system_folder())
+    in_system = relative.startswith(system_folder()) or (is_test and relative.startswith(f"{names.test_path('library')}/System/"))
     allowed = PORTABLE | own_modules | (TESTING if is_test else set()) | (SYSTEM_MODULES if in_system else set())
     found = [f"imports {name}" for name in sorted(imports - allowed)]
     code = LITERAL.sub(lambda literal: literal[0] if "\\(" in literal[0] else '""', text)
@@ -105,8 +104,22 @@ def scan(root):
 
 
 def check_manifest(root):
+    text = (Path(root) / "Package.swift").read_text(encoding="utf-8")
     manifest = json.loads(subprocess.check_output(["swift", "package", "--disable-sandbox", "dump-package"], cwd=root))
-    return check_targets(manifest["targets"])
+    tests = {target["name"]: target for target in manifest["targets"] if target["type"] == "test"}
+    return manifest_conditions(text) + check_targets(manifest["targets"]) + [
+        f"Package.swift: core tests must be a test target at {description['path']} on every platform"
+        for role in ("core", "library")
+        for description in (names.TESTS[role],)
+        if tests.get(description["name"], {}).get("path") != description["path"]
+    ]
+
+
+def manifest_conditions(text):
+    code = re.sub(r"//[^\n]*|/\*.*?\*/", "", text, flags=re.S)
+    return ["Package.swift: do not select targets or tests by Windows toolchain (R3)"
+            for condition in CONDITION.findall(code)
+            if re.search(r"\b(?:os\s*\(\s*Windows|canImport\s*\(\s*(?:WinSDK|ucrt))\s*\)", condition)]
 
 
 def check_targets(manifest_targets):

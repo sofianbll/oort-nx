@@ -1,0 +1,13 @@
+/node_modules/
+/src-tauri/target/
+/src-tauri/gen/schemas/
+/proof/
+/src-tauri/binaries/
+/src-tauri/runtime/
+/ci.json
+/dist/
+/ui/gen/tokens.css
+/ui/gen/MaterialIcons-Regular.ttf
+/ui/gen/input.js
+/ui/gen/nav.js
+/ui/gen/words.js

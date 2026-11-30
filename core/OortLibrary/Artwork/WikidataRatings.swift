@@ -3,7 +3,7 @@ import Foundation
 /// Narrow Wikidata contract: exact video-game identity and referenced /100 critic aggregates.
 /// Source/metric IDs come from the inspected P444/P447/P459 statements, not label guesses.
 public enum WikidataRatings {
-    static func isItemID(_ value: String) -> Bool {
+    package static func isItemID(_ value: String) -> Bool {
         value.first == "Q" && value.count > 1 && value.dropFirst().allSatisfy { $0.isASCII && $0.isNumber }
     }
     private static func normalized(_ value: String) -> String {
@@ -71,7 +71,7 @@ public enum WikidataRatings {
     }
     /// The one video game among `ids` that the query names: P31 video game, and the Steam app ID when either side has
     /// one. Shared by ratings and Wikipedia descriptions, so both name the same game.
-    static func entity(in data: Data, ids: [String], query: CriticRatingQuery,
+    package static func entity(in data: Data, ids: [String], query: CriticRatingQuery,
                        requireSteamID: Bool, disambiguateSwitchPlatform: Bool = false) throws -> (id: String, entity: [String: Any])? {
         let root = try object(data)
         guard let entities = root["entities"] as? [String: [String: Any]],
@@ -128,15 +128,15 @@ public enum WikidataRatings {
         return CriticRating(score: score, source: source, entityID: entityID, statementID: statement,
                             referenceURLs: urls, referenceItems: items, scoreDate: date, platforms: platforms)
     }
-    private static func value(_ snak: [String: Any]) -> Any? { (snak["datavalue"] as? [String: Any])?["value"] }
+    package static func value(_ snak: [String: Any]) -> Any? { (snak["datavalue"] as? [String: Any])?["value"] }
     private static func item(_ snak: [String: Any]) -> String? {
         guard let id = (value(snak) as? [String: Any])?["id"] as? String, isItemID(id) else { return nil }
         return id
     }
-    private static func claimItems(_ claims: [[String: Any]]) -> [String] {
+    package static func claimItems(_ claims: [[String: Any]]) -> [String] {
         claims.filter { $0["rank"] as? String != "deprecated" }.compactMap { ($0["mainsnak"] as? [String: Any]).flatMap(item) }
     }
-    static func object(_ data: Data) throws -> [String: Any] {
+    package static func object(_ data: Data) throws -> [String: Any] {
         guard data.count <= 4_194_304, let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               root["error"] == nil else { throw URLError(.cannotParseResponse) }
         return root

@@ -17,7 +17,7 @@ For a source build, see the [development guide](docs/working-on-it/development.m
 
 ## Platform support
 
-This app runs on macOS. **Ryujinx-Nextendo** is the engine target for future Windows work; there is no Windows build or compatibility claim. Nextendo on Mac is unchanged and remains optional.
+The [Windows and Linux app](docs/working-on-it/pc.md) is built from the same source tree. It launches local programs, installed Steam games and compatible recompilations. Ryujinx-Nextendo is not bundled. Nextendo on Mac stays optional.
 
 ## Credits
 

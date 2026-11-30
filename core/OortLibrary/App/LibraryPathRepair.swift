@@ -25,8 +25,7 @@ public struct LibraryPathRepair {
             // A workspace or cache in neither folder has nothing to lose, and the next porting makes it in the new one.
             // A dead link is there, and so is anything that cannot be read.
             func absent(_ root: URL) -> Bool {
-                var status = stat()
-                return lstat(root.appendingPathComponent(relative).path, &status) != 0 && errno == ENOENT
+                (try? OortSystem.observeFile(at: root.appendingPathComponent(relative)) == nil) == true
             }
             return relative.hasPrefix("workspaces/") && absent(old) && absent(new)
         }
@@ -85,9 +84,8 @@ public struct LibraryPathRepair {
     /// A copy already kept is never overwritten: a later attempt that finds something else keeps it beside, numbered.
     private func backUp(_ files: [(String, Data)], preferences: [String: Any]) throws {
         let folder = paths.new.appendingPathComponent(Self.backupFolder, isDirectory: true)
-        guard mkdir(folder.path, 0o700) == 0 || errno == EEXIST else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-        var status = stat()
-        guard lstat(folder.path, &status) == 0, status.st_mode & mode_t(S_IFMT) == mode_t(S_IFDIR) else { throw Failure.unsafeBackup }
+        do { try OortSystem.makePrivateDirectory(folder, allowingExisting: true) }
+        catch let error as POSIXError where error.code == .ENOTDIR { throw Failure.unsafeBackup }
         var files = files
         if !preferences.isEmpty {
             files.append((Self.preferenceBackup,

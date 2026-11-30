@@ -12,7 +12,7 @@ Ordine di lettura per chi lavora sul codice:
 
 Il [README](../../README.md) è la guida d'uso; la [guida di sviluppo](../working-on-it/development.md) raccoglie build, runtime, CI e release.
 
-**Engine predefinito:** pin `99224562186a8fdb7e97afb872319a21941ec317` di `seedds/nxnative`, definito in `AppViewModel.defaultPinnedEngineCommit`. Il suo lock certifica Metal `32023.922`, asset Apple `27B47`, con Xcode minimo `27.2`. Le revisioni di ogni pin sono in [upstream-upgrades](../history/engine-upgrades/README.md).
+**Engine predefinito:** le release leggono il fork e il commit da `engines/nxnative/release-pin.json` e li copiano nel plist del bundle. Lo sviluppo mantiene il ripiego `AppViewModel.defaultPinnedEngineCommit`. Il lock dell’engine fissa Metal `32023.922`, asset Apple `27B47`, con Xcode minimo `27.2`. Le revisioni dei pin sono in [upstream-upgrades](../history/engine-upgrades/README.md).
 
 ## Indice
 
@@ -39,9 +39,9 @@ Il [README](../../README.md) è la guida d'uso; la [guida di sviluppo](../workin
 
 ## Struttura e dipendenze
 
-Il [modello LikeC4](../../architecture/model.c4) descrive i sistemi, i confini di dominio e i livelli di importazione verificati in CI. Qui sono descritti i dettagli dell’app Mac.
+Il [modello LikeC4](../../architecture/model.c4) descrive i sistemi, i confini di dominio e i livelli di importazione verificati in CI. Qui sono descritti i dettagli dell’app Mac. On Windows and Linux, the Tauri shell launches the Swift companion and exchanges [JSON lines](pc-protocol.md); its library queries, settings and other shared rules come from the root Swift package. The shell owns input, the window and launching games.
 
-[Package.swift](../../Package.swift) dichiara sette target: il Core (`OortCore`, `OortLibrary` e i loro test) su ogni sistema, gli altri solo su Mac (`#if os(macOS)`), così Linux e Windows costruiscono e provano il Core con lo stesso manifesto. `OortLibrary` usa `Crypto` di swift-crypto, versione esatta: su Mac è CryptoKit, altrove la stessa API su BoringSSL. La toolchain dell'app è quella di Xcode, con deployment minimo macOS 26 (`LSMinimumSystemVersion` 26.0 nell'app). *Perché:* è la versione più vecchia che il maintainer prova, e il porting chiede comunque macOS 26.6 per Xcode 27.2.
+[Package.swift](../../Package.swift) declares the core, its tests and the PC companion on all systems. Targets for the Mac app and its engine adapter are only declared on Mac. `OortLibrary` uses a pinned version of swift-crypto: CryptoKit on Mac, the same API on BoringSSL elsewhere. La toolchain dell'app Mac è quella di Xcode, con deployment minimo macOS 26 (`LSMinimumSystemVersion` 26.0 nell'app). *Perché:* è la versione più vecchia che il maintainer prova, e il porting chiede comunque macOS 26.6 per Xcode 27.2.
 
 | Target | Compito |
 |---|---|
@@ -57,6 +57,16 @@ Il [modello LikeC4](../../architecture/model.c4) descrive i sistemi, i confini d
 
 Il Core ha una cartella per area: `App`, `Catalog`, `Library`, `Selene`, `Details`, `Artwork`, `Achievements`, `Mods`, `Settings`, `Steam`, più `System`, l'unico posto con la libreria C e i rami per sistema (`OortSystem`, anche l'unico che raggiunge il Cestino: solo l'app avviata dal suo bundle `.app` usa quello del sistema; ogni altro processo, test o sonda lanciata a mano, una cartella temporanea propria): la variante Mac è il codice di sempre, Linux dà la stessa risposta o rifiuta (`Unsupported`, `ENOSYS`) senza mai ripiegare su un'operazione che sostituisce. Tutto ciò che è Switch (Setup, build, avvio, impostazioni del gioco, cheat, store Nintendo, salvataggi e i loro backup, mod RomFS e GameBanana, la parte nxnative del catalogo e della libreria, lo spazio delle app portate) è il target `NxnativeAdapter` (`engines/nxnative/NxnativeAdapter/`), con una sottocartella per parte; dipende da `OortLibrary`, e l'app li importa entrambi. *Perché:* la base non importa il modulo, così il compilatore ferma ogni uso di un suo tipo o membro.
 
+File observations and locks keep OS-specific calls out of the catalog, settings and Steam inventory. File scans check the recorded identity again before publishing. On Windows, checked native reads and edits reject junctions rather than accepting their redirected paths. The PC companion uses this lock for its JSON files; it keeps invalid JSON aside and refuses to replace a path it cannot read safely. A staged publication flushes file contents before the final rename. Windows uses a write-through rename rather than Unix directory `fsync`; its profile lease is in the current user's temporary folder, outside the source being copied.
+
+Bounded commands run as a Unix process group or a Windows job. The Windows process starts suspended and joins the job before running; it inherits only validated, unique standard I/O handles. An explicit Windows environment retains the system `SystemRoot`, and the bounded runner uses a double-terminated UTF-16 block. Omitted environments are inherited. System tests keep the same cases and adapt their native fixtures under `core/Tests/OortLibraryTests/System`.
+
+Sound pack import reads folder members through the system boundary, without following links or accepting multiply-linked members. ZIP and audio format checks stay in `SoundPack`.
+
+The rclone daemon listens on a private local socket, not a TCP port. Windows checks the AF_UNIX reparse tag without opening the endpoint. Sensitive configuration parameters are sent only through stdin.
+
+Windows scratch directories that hold rclone state name the active user's SID as owner, with a protected ACL for that user and SYSTEM. Archive extraction streams one selected member to the already opened staging file; it does not create paths from ZIP entries.
+
 Ciò che il modulo usa della base e l'app no è `package` (per esempio `CatalogStore(directory:publication:kinds:legacy:)`, `LibraryPresentation.duration`); un'estensione del modulo che crea un valore della base chiama un init `package` con tutti i valori, perché da un altro modulo non può assegnare proprietà `let` (`GameDetailPresentation(title:…savePath:)`). Dove la base ha bisogno del modulo (righe e reset di Settings, impostazioni del modulo, conteggi del primo avvio, controlli della copia di sviluppo, tipi e import del catalogo) riceve valori o chiusure da un'entrata generica; l'entrata con lo stesso nome di sempre sta in un'estensione dentro `NxnativeAdapter/` e passa quelli del modulo.
 
 `OortMac` dipende da `OortLibrary`. Gli store che una schermata osserva sono `@Observable` (Observation, in ogni toolchain Swift). I servizi Apple sono definiti da un protocollo nel Core e implementati nell'app, che li fornisce all'avvio (`PlatformServices`, `MacPlatformServices`) o a chi li usa (`SecretStore`, `ExecutableVerifier`); le sonde che eseguono il Core partono da `ProbeStart.swift`, che fornisce gli stessi servizi. L'unica dipendenza SwiftPM esterna è swift-crypto, a versione esatta.
@@ -66,6 +76,12 @@ Su Linux, `core/CSystem/` espone solo le chiamate non disponibili nel modulo lib
 Il delegato HTTP di rclone confronta `Content-Length`, se presente, con la dimensione prevista. Conta anche i byte consegnati: quando superano la dimensione prevista, annulla la richiesta senza scrivere il blocco in eccesso. Il download scrive in un file privato; il nome dell'archivio verificato non esiste prima del controllo SHA‑256. Solo allora si estrae l'eseguibile, che viene verificato prima della pubblicazione. Oort conserva solo l'ultimo avanzamento non letto. Su Linux `URLSession` può accodare blocchi prima della chiamata al delegato: il limite riguarda i byte scritti da Oort, non un tetto di memoria per `URLSession`. L’app Mac fornisce il comando Keychain all’avvio, insieme agli adattatori immagine e lingua. Il selettore normalizza gli alias di sistema `/tmp`, `/var` e `/etc` solo su Mac.
 
 Test, sonde e modalità fixture usano un Cestino privato anche dentro un bundle `.app`. `OORT_TRASH` è accettato solo se il percorso risolto indica una directory esistente sotto la directory temporanea del sistema. Il controllo delle suite si ferma se non può osservare il Cestino reale; il Cestino di sistema non è un ingresso pubblico alternativo.
+
+The Windows adapter refuses system Trash requests; it does not fall back to permanent deletion. The PC companion and fixture processes keep using their isolated folder.
+
+The PC companion decides integration rows with the shared `IntegrationEntry`. The web page draws them and sends their request token back; a token becomes stale when the request changes or is done. Activity counts only visible games still waiting for online information.
+
+On Windows, the system adapter replaces a file with a write-through rename. This does not preserve the existing file's explicit DACL. Library path repair recognizes drive-letter paths and keeps the spelling of each rebased suffix. Game manifest paths must match the approved directory spelling on Windows; NTFS can distinguish siblings with different case or Unicode spelling. When the core inspects a Mac application from Windows, it reads the Mach-O header rather than applying Windows executable permissions to it.
 
 ```mermaid
 flowchart TD
@@ -102,7 +118,7 @@ La variante asincrona attende su una coda utility e invia SIGTERM al sottoproces
 - Le preferenze storiche appartengono a una lista esplicita; file di credenziali e nuovi token non si copiano per semplice prefisso. Le sessioni rimaste aperte nella copia terminano all'ultimo heartbeat registrato. Ripetere l'avvio non reimporta e non sovrascrive la Dev. La copia fallisce con Retry/Close, senza ripiegare sul profilo stabile.
 - Nella Dev il recupero dei salvataggi e la riconciliazione automatica delle icone non partono all'avvio. `DevelopmentOperationStore`, escluso dall'import, registra le richieste esplicite di build e icone e ne permette la ripresa dopo un riavvio. La pulizia automatica visita solo la Temp del profilo Dev, non lo staging sui volumi condivisi. Il factory dei `ModStore` disabilita la manutenzione automatica: consultare e aggiornare le schede non scrive l'overlay né elimina installazioni residue, e la lettura usa lo stato reale dell'overlay. Le azioni manuali agiscono sui giochi reali.
 - La Dev dell’essai 2 usa identificatore e cartelle separati dalla Dev ordinaria. Non importa automaticamente dalla stabile. Il comando esplicito di copia riusa i controlli del catalogo e la pubblicazione in staging dell’importatore, con una lista più stretta e senza leggere le preferenze stabili.
-- `release.sh` rifiuta un marker Dev nel pacchetto, e `AppUpdate` rifiuta un pacchetto del genere come aggiornamento.
+- `scripts/release` rifiuta un marker Dev nel pacchetto, e `AppUpdate` rifiuta un pacchetto del genere come aggiornamento.
 - Solo in Debug, la fixture Integrations sostituisce l’avvio normale e riceve radice e preferenze temporanee: usa le stesse viste con fatti sintetici, senza aprire store o servizi reali.
 
 **Shell.**
@@ -398,7 +414,7 @@ Steam e informazioni online mostrano l’interruttore sulla riga e in Link. A ap
   - Cache di sette giorni (un giorno per le assenze e il ripiego di lingua), pause tra le richieste e un solo nuovo tentativo per timeout o errore server. Un errore non rende fresca una cache precedente. Details e Spotlight indicano la fonte e l'eventuale lingua di ripiego.
   - `metadataLocaleGeneration` impedisce a una risposta vecchia di ripopolare la UI dopo un cambio di lingua. Screenshot e artwork restano condivisi.
 
-**Controlli.** Il catalogo `Localizable.xcstrings` è copiato così com'è nel bundle delle risorse e `L10n` lo legge da sé su ogni sistema (SwiftPM compila un catalogo solo sui sistemi Apple): un testo per lingua o le forme `one`/`other`, scelte con le regole CLDR (0 e 1 sono `one` in francese e portoghese brasiliano). Sul Mac, `L10nAgainstBundleTests` confronta ogni chiave, nelle sette lingue e con più numeri, con il catalogo compilato da Apple. La lettura costa circa 40 ms una volta, al primo testo. `build_app.sh` include il bundle prima della firma. `check_localizations.py` verifica copertura delle sette lingue, segnaposto, plurali e che l'app porti il catalogo sorgente identico; `release.sh` ripete il controllo sullo ZIP estratto. Le traduzioni sono bozze dell'agente, non revisioni di madrelingua.
+**Controlli.** Il catalogo `Localizable.xcstrings` è copiato così com'è nel bundle delle risorse e `L10n` lo legge da sé su ogni sistema (SwiftPM compila un catalogo solo sui sistemi Apple): un testo per lingua o le forme `one`/`other`, scelte con le regole CLDR (0 e 1 sono `one` in francese e portoghese brasiliano). Sul Mac, `L10nAgainstBundleTests` confronta ogni chiave, nelle sette lingue e con più numeri, con il catalogo compilato da Apple. La lettura costa circa 40 ms una volta, al primo testo. `build_app.sh` include il bundle prima della firma. `check_localizations.py` verifica copertura delle sette lingue, segnaposto, plurali e che l'app porti il catalogo sorgente identico; `scripts/release` ripete il controllo sullo ZIP estratto. Le traduzioni sono bozze dell'agente, non revisioni di madrelingua.
 
 ## Setup, engine e compatibilità
 
@@ -1134,7 +1150,7 @@ Nel repository, `.build/` contiene gli output SwiftPM, `work/Runtime` il runtime
 **Script di build e release.**
 - `bundle_runtime.sh` prepara Python e strumenti da `engines/nxnative/runtime.lock`, controlla gli hash e sistema i riferimenti Mach-O con `relink_macho.py`.
 - `build_app.sh` compila e confeziona bundle, risorse, plist e firma ad hoc, poi installa il bundle completo attraverso `BuildOutputInstaller` dopo firma e verifica. Le destinazioni standard sono `Oort NX Dev.app` e `Oort NX.app`. Il suo parametro di destinazione permette di preparare una copia temporanea prima di sostituire quella installata. `check_publication.py` rifiuta un helper rclone incluso o un avviso richiesto mancante. Se sono forniti entrambi i valori OAuth Google, `inject_google_client.py` li scrive nel plist senza inserirli negli argomenti dei processi.
-- `release.sh` richiede un albero pulito e il runtime pronto, esegue la suite Swift sul pin effettivo in un checkout temporaneo e lancia i controlli `apps/mac/Tests/CatalogAppChecks/run_*.py`. Imposta versione e marker di release e crea ZIP e DMG. Un pin personalizzato è scritto nel bundle prima della firma e nelle note.
+- `scripts/release` richiede un albero pulito e il runtime pronto. Esegue la suite Swift sul pin effettivo in un checkout temporaneo, poi i controlli su dati sintetici. Crea ZIP e DMG senza pubblicare; il plist e le note leggono versione e pin dalle rispettive fonti.
 - Con `--publish` autorizzato, l'unico URL di push di `origin` corrisponde al repository pubblico dell'updater, `HEAD` coincide con il suo `main` e il pin è raggiungibile da un ramo pubblico. Lo script verifica tag e assenza della release; riprende solo con tag locale e remoto identici sul commit atteso. Rifiuta le variabili del client Google, anche vuote, e le chiavi nel plist finale.
 - `build_dmg.sh` verifica la firma del bundle in ingresso e nel DMG UDZO montato in sola lettura e invisibile al Finder. `style_dmg.py` scrive il layout Finder nella radice del volume e genera il TIFF 1×/2× con `make_dmg_background.swift`, riusando la geometria Oort di `brand_icons.py`. Il bundle non porta i metadati Finder o i tool di confezionamento; `--plain` esclude la veste grafica e lascia invariato il contenuto di installazione.
 - `scripts/check_publication.py` verifica il runtime e i contenuti versionati.

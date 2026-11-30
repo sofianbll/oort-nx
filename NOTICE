@@ -299,7 +299,7 @@ Tools
 - windows-rs, by Microsoft. Access to the system. MIT OR Apache-2.0. In the app (Windows). https://github.com/microsoft/windows-rs
 - libc, by The Rust Project. Access to the system. MIT OR Apache-2.0. In the app (Linux). https://github.com/rust-lang/libc
 - objc2, by Mads Marquart. Used to make the app; not inside it. MIT. Used to make the app (Windows, Linux). https://github.com/madsmtm/objc2
-- Rust libraries, by Their authors. Every other Rust library in the app, listed with its licence. MIT AND Apache-2.0 AND MPL-2.0 AND Unicode-3.0. In the app (Windows, Linux). https://github.com/sofianbll/oort-nx/blob/alpha/windows/desktop/licenses-rust.txt
+- Rust libraries, by Their authors. Every other Rust library in the app, listed with its licence. MIT AND Apache-2.0 AND MPL-2.0 AND Unicode-3.0. In the app (Windows, Linux). https://github.com/sofianbll/oort-nx/blob/main/apps/pc/licenses-rust.txt
 - WebView2, by Microsoft. Shows the window’s content. LicenseRef-Microsoft-WebView2. In the app (Windows). https://developer.microsoft.com/microsoft-edge/webview2/
 - Visual C++ runtime, by Microsoft. C++ runtime. LicenseRef-Microsoft-Visual-Studio. In the app (Windows). https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist
 - NSIS, by NSIS contributors. Installer. Zlib. In the app (Windows). https://nsis.sourceforge.io
