@@ -10,7 +10,7 @@ Come si aggiorna:
 ## Release del fork
 
 - **Windows / Linux source move — pending.** On clean machines, install and update from the published PC alpha with a synthetic library. Check that folders, game IDs, settings, profiles and session history survive. Check keyboard, mouse and a physical controller. The CI fixtures do not establish those manual results.
-- **Windows / Linux integration rows — pending.** With a synthetic library, check Steam while waiting and unavailable, consent from first steps and game details, a repeated press, and focus when returning from Settings.
+- **Windows / Linux Integrations — pending.** With a synthetic library, compare the catalog and Link / Verify / Continue with Mac. Use a mouse, keyboard and controller: open a detail, toggle each switch, cancel deletion, and check focus on returning to Settings and Activity. Also check Steam in first steps, consent from game details and a repeated press.
 
 - **Library refresh unico (25 nov 2026)** — in attesa: Drive reale, rete assente a metà, pulsante ripetuto con tastiera e controller, lettura del messaggio e della riga nel centro attività. Annullare durante la scansione di una nuova app di prova: non compare e Drive non riparte; una scansione avviata a parte la ritrova.
 

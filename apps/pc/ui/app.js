@@ -10,6 +10,7 @@ import { KINDS, KIND_NAMES, padKind, kindNames, liveOf } from './pads.js';
 import { padMap } from './padview.js';
 import { gameWord } from './gen/words.js';
 import { controls as pieces, dot, fill, glyph, h, icon, shown } from './gen/pieces.js';
+import { screenLayer } from './gen/screen.js';
 
 const T = window.__TAURI__, root = document.documentElement, $ = (s, r = document) => r.querySelector(s);
 const invoke = (name, args) => T.core.invoke(name, args);
@@ -129,8 +130,18 @@ const hints = () => {
   if (!layer) return bar.replaceChildren();
   // Turned off, the hints still leave a way back and the menu to a mouse, a finger or a keyboard.
   const keep = list => V.hints ? list : inPad() ? [] : list.filter(x => x && x[2] && (x[0] === 'b' || x[0] === 'home'));
-  const [left, right] = (layer.hints ? layer.hints() : [[], []]).map(list => keep(list).filter(Boolean));
-  bar.replaceChildren(...[left, right].map(list => h('div', {}, list.map(([b, label, run, sub]) => h(run ? 'button' : 'span', { cls: 'hint', tabindex: run ? '-1' : null, onclick: run }, badge(b), h('span', {}, label, sub && h('small', {}, sub)))))));
+  const render = (target, owner, inactive = false) => {
+    const entries = (owner?.hints?.() ?? [[], []]).map(list => keep(list).filter(Boolean));
+    target.replaceChildren(...entries.map(list => h('div', {}, list.map(([b, label, run, sub]) =>
+      h(run && !inactive ? 'button' : 'span', { cls: 'hint', tabindex: run && !inactive ? '-1' : null, onclick: !inactive && run },
+        badge(b), h('span', {}, label, sub && h('small', {}, sub)))))));
+  };
+  bar.classList.toggle('screen-hints', !!layer.integration || !!layer.dialogHints);
+  bar.classList.toggle('screen-hints-muted', !!layer.dialogHints);
+  if (layer.dialogHints) {
+    render(layer.dialogHints, layer);
+    render(bar, layers.at(-2), true);
+  } else render(bar, layer);
 };
 
 /* A hint pressed with the mouse acts for where the player is: it never takes the focus, which says where Back goes. */
@@ -234,9 +245,9 @@ const askRestart = () => dialog(t('Restart Oort NX?'), leaving(), [[t('Cancel'),
 const openLogs = () => invoke('open_logs').catch(e => deny(document.activeElement, because(e)));
 
 /* ---------- The library ---------- */
-let L = { games: [], total: 0, folders: 0 }, tab = 'All games', selected = null, home = 'spotlight', TABS = ['All games'];
+let L = { games: [], total: 0, folders: 0 }, tab = 'All games', selected = null, home = 'spotlight', TABS = ['All games'], steamOnly = false;
 const reload = async (rescan = false) => {
-  L = await ask(rescan ? 'library.rescan' : 'library', { tab, sort: V.sort });
+  L = await ask(rescan ? 'library.rescan' : 'library', { tab, sort: V.sort, source: steamOnly ? 'steam' : undefined });
   if (L.online) { const ids = L.games.filter(g => g.look).map(g => g.id); if (ids.length) invoke('online_look', { ids, front: false }).catch(() => {}); }
   // A large library's icons are read in parts, while the rest is there to play.
   clearTimeout(reload.more);
@@ -263,7 +274,7 @@ const favorite = async g => { const n = await ask('game.favorite', { id: g.id, o
 const remember = p => ask('settings.remember', p).catch(() => {});
 
 const topBar = () => {
-  const bar = h('div', { cls: 'tabs panel', role: 'tablist', 'aria-label': t('Library') }, h('span', { cls: 'pill' }), TABS.map(x => h('button', { role: 'tab', tabindex: '-1', 'aria-selected': x === tab, onclick: () => setTab(x) }, t(x))));
+  const bar = h('div', { cls: 'tabs panel', role: 'tablist', 'aria-label': steamOnly ? t('Steam') : t('Library') }, h('span', { cls: 'pill' }), TABS.map(x => h('button', { role: 'tab', tabindex: '-1', 'aria-selected': x === tab, onclick: () => setTab(x) }, t(x))));
   requestAnimationFrame(() => pill(bar));
   return h('div', { cls: 'top' }, padLabel(), h('div', { cls: 'mid' }, h('span', { cls: 'badge', 'data-badge': 'lb', 'aria-hidden': 'true' }), bar, h('span', { cls: 'badge', 'data-badge': 'rb', 'aria-hidden': 'true' })), V.clock && h('time', { cls: 'clock num' }, clockText()));
 };
@@ -273,7 +284,7 @@ setInterval(() => document.querySelectorAll('.clock').forEach(c => { c.textConte
 addEventListener('resize', () => document.querySelectorAll('.tabs').forEach(pill));
 document.fonts.ready.then(() => document.querySelectorAll('.tabs').forEach(pill));
 
-const setTab = async x => { tab = x; await reload(); homeLayer.redraw(); };
+const setTab = async x => { steamOnly = false; tab = x; await reload(); homeLayer.redraw(); };
 const shiftTab = d => { const i = Math.max(0, Math.min(TABS.length - 1, TABS.indexOf(tab) + d)); if (TABS[i] !== tab) { S.play('confirm'); const bar = $('.tabs', homeLayer.el); tab = TABS[i]; [...bar.querySelectorAll('[role=tab]')].forEach((b, k) => b.setAttribute('aria-selected', k === i)); pill(bar); setTimeout(() => setTab(tab), root.hasAttribute('data-still') ? 0 : 160); } else S.play('deny'); };
 
 /* Steam's row in Add game, as the core decides it when the sheet opens (integrations, at add). */
@@ -472,10 +483,10 @@ const found = ({ id }) => { clearTimeout(redone); redone = setTimeout(async () =
 
 /* ---------- Rows about integrations: each as the core decides it (integrations), sent back as it was shown ---------- */
 /* The pages a row may open, each once. One the core names and this app does not have is refused. */
-const PAGES = { programs: () => openProgram(), folder: o => pickFolder(o.after), match: (o, el) => o.game ? openMatch(...o.game()) : deny(el, ''), onlineQuestion: o => askOnline(o.after), integrations: () => openSettings('integrations') };
+const PAGES = { programs: () => openProgram(), folder: o => pickFolder(o.after), match: (o, el) => o.game ? openMatch(...o.game()) : deny(el, ''), onlineQuestion: o => askOnline(o.after), integrations: () => openIntegrations() };
 /* The core's words, [key, count?, args…]; "%@" alone is shown as it is (a path, a number). */
 const wording = w => w && (w[0] === '%@' ? String(w[1]) : t(...w));
-/* o.at: the place (Settings by default); o.chevron: false where a page opens without one; o.press: A, when the place keeps
+/* o.at: the place; o.chevron: false where a page opens without one; o.press: A, when the place keeps
    the choice itself (the first steps); o.game: the match page's arguments; o.after: what the caller does on return. */
 const entryRow = (e, done, o = {}) => row(wording(e.title), [wording(e.value), e.checked != null && h('span', { cls: 'sw' }), e.open && o.chevron !== false && icon('chevron')].filter(Boolean),
   el => (o.press || askEntry)(e, el, done, o.at, o), { id: e.id, ic: e.icon, role: e.checked != null ? 'switch' : null, checked: e.checked, sub: wording(e.sub), help: e.help?.map(wording).join('. ') });
@@ -484,7 +495,84 @@ const askEntry = (e, el, done, at, o = {}) => {
   if (!e.token) return;
   // The core does it if the row is still the one shown and was not done since; else the row is drawn again.
   const run = async () => { if (e.checked != null) S.play('confirm', document.activeElement); try { done(await ask('integrations.act', { at, id: e.id, token: e.token })); } catch (x) { deny(el, ['stale', 'entry-missing'].includes(x) ? '' : because(x)); done(null); } };
-  return e.confirm ? confirm(wording(e.confirm.title), wording(e.confirm.text), wording(e.confirm.label), run) : run();
+  return run();
+};
+
+/* ---------- Integrations: one shared description, desktop effects ---------- */
+const screenWords = text => {
+  if (!text) return '';
+  const args = [...(text.words ?? []).map(screenWords), ...(text.args ?? [])];
+  if (text.date != null) {
+    const date = typeof text.date === 'string' ? new Date(text.date) : new Date(Date.UTC(2001, 0, 1) + 1000 * text.date);
+    args.push(new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(date));
+  }
+  if (text.count != null) args.unshift(text.count);
+  return text.key === '%@' ? args[0] : t(text.key, ...args);
+};
+const openScreenQuestion = (q, run) => dialog(screenWords(q.title), screenWords(q.message),
+  q.choices.map(c => [screenWords(c.title), c.role === 'destructive' ? run : () => {}, c.role === 'destructive' ? 'danger' : '']),
+  { focus: q.focus, cancel: screenWords(q.choices.find(c => c.role === 'cancel')?.title) });
+
+const openIntegrations = async () => {
+  const under = top();
+  if (layers.some(l => l.integration)) return deny(document.activeElement);
+  try {
+    let data = await ask('integrations'), busy = false;
+    if (top() !== under) return;
+    const opened = new Map();
+    async function mutate(screen, node) {
+      const target = document.activeElement, token = data.tokens[screen.id]?.[node.id];
+      if (!token || busy) return deny(target);
+      busy = true;
+      const host = opened.get(screen.id);
+      host?.el.setAttribute('aria-busy', 'true');
+      try {
+        data = await ask('integrations.act', { screen: screen.id, id: node.id, token });
+        await reload(data.rescan);
+        homeLayer.redraw();
+      } catch (e) {
+        const stale = ['stale', 'entry-missing'].includes(e);
+        if (!stale) deny(target, e === 'settings-draft' ? t('Save or discard your settings changes first.') : because(e));
+        data = await ask('integrations').catch(() => data);
+      } finally {
+        busy = false;
+        host?.el.removeAttribute('aria-busy');
+        for (const [id, layer] of opened) {
+          const next = data.screens.find(s => s.id === id);
+          if (next) { layer.update(next, data.hints[id]); layer.redraw(); }
+        }
+      }
+    }
+    function perform({ intent, id }, { screen, node }) {
+      if (intent === 'back') { S.play('back'); return pop(); }
+      if (intent === 'open') return show(`${data.screens[0].id}.${id}`);
+      if (intent === 'toggle' || intent === 'owner' && id === 'clearOnline') return mutate(screen, node);
+      if (intent === 'owner' && id === 'programs') return openProgram();
+      if (intent === 'owner' && id === 'steamGames') {
+        if (layers.some(l => l.settings && l.pending())) return deny(document.activeElement, t('Save or discard your settings changes first.'));
+        steamOnly = true;
+        tab = TABS[0];
+        while (layers.length > 1) pop();
+        return reload().then(() => { selected = L.games[0]?.id ?? null; homeLayer.redraw(); });
+      }
+      return deny(document.activeElement);
+    }
+    function show(id) {
+      const screen = data.screens.find(s => s.id === id);
+      if (!screen) return deny(document.activeElement);
+      const picture = name => name === 'steam' ? h('i', { cls: 'screen-steam', 'aria-hidden': 'true' }) : null;
+      const question = (q, run) => busy ? deny(document.activeElement) : openScreenQuestion(q, run);
+      const layer = screenLayer({ screen, hints: data.hints[id], say: screenWords, perform, question, go, deny, picture });
+      layer.integration = true;
+      layer.redraw = () => again(layer, layer.draw);
+      layer.gone = () => opened.delete(id);
+      opened.set(id, layer);
+      S.play('open'); push(layer);
+    }
+    show(data.screens[0].id);
+  } catch (e) {
+    if (top() === under) deny(document.activeElement, because(e));
+  }
 };
 
 /* ---------- Rows that hold a value ---------- */
@@ -620,7 +708,7 @@ const openSettings = async (start = 'general') => {
   if (typeof start !== 'string') start = 'general';
   const open = layers.find(l => l.settings); if (open) return open === top() ? open.go(start) : S.play('deny');
   const icons = { general: 'settings', appearance: 'palette', sound: 'volume', controllers: 'gamepad', account: 'person', home: 'collections', library: 'image', integrations: 'puzzle', about: 'info' };
-  let integrations = await ask('integrations'), online = await ask('online'), page = await ask('settings'), folders = await ask('folders'), people = await ask('profiles'), cat = start, sub = null;
+  let online = await ask('online'), page = await ask('settings'), folders = await ask('folders'), people = await ask('profiles'), cat = start, sub = null;
   const layer = { el: h('section'), page: true, settings: true, pending: () => page.pending };
   const take = async (p, redraw = true) => { page = await p; apply(page.view); if (redraw) again(layer, draw); };
   const set = (id, value) => take(ask('settings.set', { id, value })).catch(e => deny(document.activeElement, because(e)));
@@ -638,18 +726,17 @@ const openSettings = async (start = 'general') => {
     account: () => [h('div', { cls: 'rows' }, people.list.map(p => row(p.name, [p.locked && icon('lock'), p.id === people.active && icon('done')], () => p.id === people.active ? type(t('Name'), p.name, async name => { people = await ask('profiles.rename', { profile: p.id, name }); again(layer, draw); }) : choose(p), { id: 'p' + p.id, ic: 'person', help: p.id === people.active ? t('Select to rename it.') : t('Select to play as this profile.') })), row(t('New profile'), icon('add'), () => type(t('Name'), '', async name => { people = await ask('profiles.add', { name }); again(layer, draw); }), { id: 'newp' }))],
     general: () => [h('div', { cls: 'rows' }, abilities.includes('fullscreen') && row(t('Fullscreen'), h('span', { cls: 'sw' }), () => { S.play('confirm', document.activeElement); setFullscreen(!full); }, { id: 'full', ic: 'monitor', role: 'switch', checked: full, help: t('Right now. F11 does the same.') }), row(t('Guided setup'), icon('chevron'), () => openGuide(), { id: 'guide', ic: 'checklist', help: t('Reopen the guided setup without resetting your library.') }), abilities.includes('quit') && row(t('Quit Oort NX'), '', askQuit, { id: 'quit', ic: 'power' }))],
     controllers: () => [h('div', {}, controlsMap(padKind(pad?.name)), h('div', { cls: 'rows' }, row(t('Controls'), icon('chevron'), () => openControls(), { id: 'controls', ic: 'gamepad', help: t('What each button, key and gesture does.') })))],
-    integrations: () => integrations.sections.map(x => h('div', { cls: 'rows' }, x.entries.map(e => entryRow(e, acted)))),
+    integrations: () => h('div', { cls: 'rows' }, row(t('All integrations'), icon('chevron'), openIntegrations,
+      { id: 'all-integrations', ic: 'puzzle', help: t('See what each one reads, writes and sends.') })),
     about: () => [h('div', {}, h('div', { cls: 'rows' }, row(t('Version'), [version, icon('link')], () => link('https://github.com/sofianbll/oort-nx/releases'), { id: 'version', help: t('Opens the page of versions in your browser. Oort NX does not look by itself.') }), row(t('Logs'), icon('folder'), openLogs, { id: 'logs', help: t('What games said the last time they ran.') }), row(t('Open project docs'), icon('link'), () => link('https://github.com/sofianbll/oort-nx'), { id: 'docs' }))), h('div', {}, h('h2', {}, t('Credits')), h('div', { cls: 'rows' }, [['RecompLauncher SDK', t('The recomplauncher.json format, by Ripalda (MIT)'), 'https://github.com/elripalda/RecompLauncher-SDK'], ['Padwake', t('Following a game’s processes on Windows, by ddoinn (MIT)'), 'https://github.com/ddoinn/padwake'], ['Arcane, Selene', t('The app and the interface Oort NX comes from, by Bium23 and Matthew Silva (MIT)'), 'https://github.com/sofianbll/oort-nx']].map(([a, b, url]) => row(a, icon('link'), () => link(url), { id: a, sub: b })))), h('p', { cls: 'say' }, online.on ? t('No account, no telemetry. Only the names of your games go out, to find their information online: Integrations turns it off.') : t('Everything stays on this computer: no account, no telemetry, no data sent.'))],
   };
-  // What a row asked is done: the core's rows again, then the library (Steam's games come or go) and what About says.
-  const acted = async r => { integrations = r || await ask('integrations'); if (r) { online = await ask('online'); await reload(!!r.rescan); } again(layer, draw); };
   const choose = p => selectProfile(p, async list => { people = list; await take(ask('settings'), false); again(layer, draw); });
   layer.go = to => { cat = to; sub = null; layer.keep = 'c-' + to; again(layer, draw); layer.focus(layer); };
   layer.fullChanged = () => cat === 'general' && again(layer, draw);
   const draw = () => {
     const c = page.categories.find(x => x.id === cat), s = sub && c.subjects.find(x => x.id === sub);
     const title = s ? t(s.title) : section(cat);
-    const own = (s || c).rows, body = [own.length && h('div', { cls: 'rows' }, own.map(draft)), !s && c.subjects.length && h('div', { cls: 'rows' }, c.subjects.map(x => row(t(x.title), icon('chevron'), () => { S.play('open'); sub = x.id; layer.keep = null; again(layer, draw); layerRow()?.focus(); }, { id: 'sub-' + x.id }))), ...(!s && extra[cat] ? extra[cat]() : [])];
+    const own = (s || c).rows, body = [own.length && h('div', { cls: 'rows' }, own.map(draft)), !s && c.subjects.length && h('div', { cls: 'rows' }, c.subjects.map(x => row(t(x.title), icon('chevron'), () => { S.play('open'); sub = x.id; layer.keep = null; again(layer, draw); layerRow()?.focus(); }, { id: 'sub-' + x.id }))), !s && extra[cat]?.()];
     const foot = page.pending && h('div', { cls: 'draft panel' }, h('p', {}, t('%lld changes to save', page.changes.length)), key(t('Leave without saving'), async () => { S.play('back'); await take(ask('settings.discard'), false); pop(); }, { id: 'discard' }), key(t('Save'), () => { S.play('success'); take(ask('settings.save')); }, { id: 'save' }));
     return shellOf(null, page.categories.map(x => ({ id: 'c-' + x.id, title: section(x.id), ic: icons[x.id], group: x.group && t(x.group), on: x.id === cat, pick: () => { cat = x.id; sub = null; again(layer, draw); } })), title, body, foot);
   };
@@ -663,7 +750,7 @@ const openSettings = async (start = 'general') => {
   const baseHints = layer.hints;
   layer.hints = () => { const [l, r] = baseHints(); const c = page.categories.find(x => x.id === cat), rows = (sub && c.subjects.find(x => x.id === sub) || c).rows; return [l, [rows.some(r => r.changed) && ['x', t('Reset group'), layer.actions.x], ...r]]; };
   layer.redraw = () => again(layer, draw);
-  layer.back = () => { (async () => { [folders, integrations, online] = [await ask('folders'), await ask('integrations'), await ask('online')]; await take(ask('settings')); })(); };
+  layer.back = () => { restore(layer); (async () => { [folders, online] = await Promise.all([ask('folders'), ask('online')]); if (layers.includes(layer)) await take(ask('settings')); })(); };
   layer.gone = async () => { await reload(); TABS.includes(tab) || (tab = TABS[0]); homeLayer.redraw(); };
   layer.el.append(...draw());
   S.play('open'); push(layer);
@@ -699,7 +786,7 @@ const openSearch = () => {
   if (top().search) return;
   const input = h('input', { type: 'text', placeholder: t('Find a game'), 'aria-label': t('Find a game'), autocomplete: 'off', spellcheck: 'false', 'data-id': 'q' }), found = h('div', { cls: 'found', 'aria-live': 'polite' }), keys = h('div');
   const layer = { el: h('section', { cls: 'veil', role: 'search' }, h('div', { cls: 'find' }, h('label', { cls: 'field' }, icon('search'), input), keys, found)), over: true, search: true };
-  const open = g => { S.play('confirm'); pop(); tab = TABS[0]; selected = g.id; reload().then(() => { while (layers.length > 1) pop(); homeLayer.redraw(); }); };
+  const open = g => { S.play('confirm'); pop(); steamOnly = false; tab = TABS[0]; selected = g.id; reload().then(() => { while (layers.length > 1) pop(); homeLayer.redraw(); }); };
   let turn = 0;
   const look = async () => { const me = ++turn, q = input.value.trim(), r = q ? (await ask('library', { search: q, sort: 'name' })).games.slice(0, 12) : []; if (me !== turn) return; hints(); found.replaceChildren(...(r.length ? r.map(g => h('button', { cls: 'tile', 'data-id': g.id, onclick: () => open(g) }, face(g, 'icon'), g.name)) : q ? [h('p', { cls: 'say' }, t('No games match.'))] : [])); };
   input.addEventListener('input', look);
@@ -730,10 +817,22 @@ const type = (title, value, done, digits) => {
 };
 
 /* ---------- Dialog: precise, at most three keys, the safe one first ---------- */
-const dialog = (title, text, keys) => {
-  const layer = { el: h('section', { cls: 'veil dialog', role: 'alertdialog', 'aria-label': title }), over: true };
-  layer.el.append(h('div', {}, h('h1', {}, title), text && h('p', {}, text), h('div', { cls: 'keys' }, keys.map(([label, run, cls]) => key(label, async () => { pop(); await run(); }, { cls: cls || '' })))));
-  layer.hints = () => [[['b', t('Back'), () => act('b')]], [['a', t('Select')]]];
+const dialog = (title, text, keys, screen) => {
+  const layer = { el: h('section', { cls: screen ? 'veil dialog screen-question' : 'veil dialog', role: 'alertdialog', 'aria-label': title }), over: true };
+  if (screen) layer.dialogHints = h('div', { cls: 'screen-dialog-hints', 'aria-hidden': 'true', onmousedown: e => e.preventDefault() });
+  layer.el.append(h('div', {}, h('h1', {}, title), text && h('p', {}, text), h('div', { cls: 'keys' }, keys.map(([label, run, cls]) => key(label, async () => { pop(); await run(); }, { cls: cls || '' }))), layer.dialogHints));
+  if (screen) {
+    const buttons = [...layer.el.querySelectorAll('.keys button')];
+    layer.focus = () => buttons[screen.focus]?.focus({ preventScroll: true });
+    layer.move = (dir, active) => {
+      if (dir === 'left' || dir === 'right') {
+        const next = buttons[buttons.indexOf(active) + (dir === 'left' ? -1 : 1)];
+        if (next) go(next);
+      }
+      return true;
+    };
+  }
+  layer.hints = () => [[['b', screen?.cancel || t('Back'), () => act('b')]], [['a', t('Select'), screen ? () => act('a') : null]]];
   S.play('notification'); push(layer);
 };
 const confirm = (title, text, label, run) => dialog(title, text, [[t('Cancel'), () => {}], [label, run, 'danger']]);
@@ -768,7 +867,7 @@ const openAdd = async () => { addable = (await ask('integrations', { at: 'add' }
 const openProgram = async first => {
   if (typeof first !== 'string') first = '';
   const p = { program: first, target: '', args: '', name: '', about: first ? await ask('programs.about', { path: first }).catch(() => null) : null }, base = x => x.split(/[\\/]/).pop(), native = x => system === 'windows' ? x.replaceAll('/', '\\') : x;
-  const add = async () => { try { const r = await ask('programs.add', { program: p.program, target: p.target || null, args: p.args, name: p.name }); S.play('success'); await reload(); selected = r.added; tab = TABS[0]; while (layers.length > 1) { if (top().guide) break; pop(); } if (top().guide) top().refresh(); else homeLayer.redraw(); } catch (e) { deny(document.activeElement, because(e)); } };
+  const add = async () => { try { const r = await ask('programs.add', { program: p.program, target: p.target || null, args: p.args, name: p.name }); S.play('success'); steamOnly = false; await reload(); selected = r.added; tab = TABS[0]; while (layers.length > 1) { if (top().guide) break; pop(); } if (top().guide) top().refresh(); else homeLayer.redraw(); } catch (e) { deny(document.activeElement, because(e)); } };
   // A game for this system, in what a folder holds.
   const programs = system === 'windows' ? ['exe', 'bat', 'cmd'] : [];
   sheet(t('Add a program'), layer => h('div', { cls: 'rows' },

@@ -206,6 +206,23 @@ Stop-Process $service
 Steam $false
 Drive "$desktop\tests\offline.js" @("data=$env:RUNNER_TEMP\data-guide-1440x900-fr-", 'tag=offline-', 'size=1440x900', 'language=fr', 'online=http://127.0.0.1:9555')
 
+# --- The shared screens in the installed WebView2, with no game launch or external service
+foreach ($palette in @('oort', 'catppuccin-latte')) {
+  $prefix = "integrations-$palette-"
+  $fixture = "$env:RUNNER_TEMP\$prefix"
+  & $python "$desktop\tests\integration_screens_fixture.py" "$fixture-present" --palette $palette --steam "$fixture\Steam"
+  if ($LASTEXITCODE) { throw 'present Steam integration fixture' }
+  New-Item 'HKCU:\Software\Valve\Steam' -Force | Out-Null
+  New-ItemProperty 'HKCU:\Software\Valve\Steam' -Name SteamPath -Value ("$fixture\Steam".Replace('\', '/')) -Force | Out-Null
+  Drive "$desktop\tests\integration-screens.js" @("data=$fixture-present", "tag=$prefix", 'language=fr', 'size=1440x900', 'online=http://127.0.0.1:9')
+  Steam $false
+  & $python "$desktop\tests\integration_screens_fixture.py" "$fixture-absent" --palette $palette
+  if ($LASTEXITCODE) { throw 'absent Steam integration fixture' }
+  Drive "$desktop\tests\integration-screens.js" @("data=$fixture-absent", "tag=$prefix", 'language=fr', 'size=1440x900', 'online=http://127.0.0.1:9')
+  & $python "$desktop\tests\integration_screens_fixture.py" "$Out\pictures" --stamp 'Windows / installed WebView2 / integration-screens.js' --prefix $prefix
+  Check ($LASTEXITCODE -eq 0) "every $palette Integrations capture is stamped"
+}
+
 # --- A second install over the first keeps everything
 Install
 Drive "$desktop\tests\again.js" @('tag=again-', 'language=fr')

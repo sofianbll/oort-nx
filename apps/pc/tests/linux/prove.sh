@@ -129,6 +129,53 @@ PY
   xdotool windowclose "$window" 2>/dev/null; sleep 3; kill $pid 2>/dev/null; wait $pid 2>/dev/null; pkill -x oort-desktop 2>/dev/null; sleep 1
 }
 first
+
+# The same French screen sequence, in the installed WebKitGTK rather than in Chromium.
+integrations() (
+  set -e
+  palette=$1; prefix="integrations-$palette-"; fixture="$run/$prefix"; pid=""
+  trap 'if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi' EXIT
+  capture() {
+    import -window "$window" "$out/$prefix$1.png"
+    [ "$(identify -format %k "$out/$prefix$1.png")" -gt 200 ]
+  }
+  start() {
+    local kind=$1
+    env -i PATH=/usr/bin:/bin HOME="$fixture-$kind-home" DISPLAY=$DISPLAY OORT_DATA="$fixture-$kind-data" \
+      OORT_LANGUAGE=fr OORT_ONLINE=http://127.0.0.1:9 dbus-run-session -- "$app" >"$out/$prefix$kind.txt" 2>&1 &
+    pid=$!; window=""
+    for _ in $(seq 60); do
+      window=$(xdotool search --onlyvisible --name '^Oort NX$' 2>/dev/null | head -1) || true
+      [ -z "$window" ] || break
+      sleep 0.5
+    done
+    [ -n "$window" ]; xdotool windowfocus "$window"; sleep 3
+    keys F11 ctrl+comma Down Down Down Down Down Down Down Right
+  }
+  stop() {
+    xdotool windowclose "$window" 2>/dev/null || true
+    for _ in $(seq 30); do if ! kill -0 "$pid" 2>/dev/null; then break; fi; sleep 0.2; done
+    ! kill -0 "$pid" 2>/dev/null
+    wait "$pid"; pid=""
+  }
+  tool="$here/../integration_screens_fixture.py"
+  python3 "$tool" "$fixture-present-data" --palette "$palette" --steam "$fixture-present-home/.local/share/Steam"
+  start present
+  capture settings; keys Return; capture list
+  keys Return; capture steam; keys Escape x Return; capture steam-off
+  keys Escape x Down Return; capture programs; keys Escape Down Return; capture online-off
+  keys Return; capture online-on; keys Down Return; capture question
+  keys Escape Escape x Escape Escape Escape
+  keys ctrl+k Right Return Return; capture activity
+  stop
+  mkdir -p "$fixture-absent-home"
+  python3 "$tool" "$fixture-absent-data" --palette "$palette"
+  start absent; keys Return Return; capture steam-missing; stop
+  python3 "$tool" "$out" --stamp 'Linux / installed WebKitGTK / prove.sh' --prefix "$prefix"
+)
+for palette in oort catppuccin-latte; do
+  integrations "$palette"; check $? "$palette Integrations screenshots in the installed .deb"
+done
 try deb $app
 chmod +x "$image"; try appimage "$image"
 sudo apt-get remove -y oort-nx > /dev/null; test ! -e $app; check $? "the .deb is removed"

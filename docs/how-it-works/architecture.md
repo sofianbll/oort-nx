@@ -306,7 +306,7 @@ contenere anche i titoli e i messaggi su più righe.
 
 `SettingsCategory` associa ogni sezione apribile a una rubrica breve. `SettingsSection` mantiene le identità delle rotte, delle righe e dei reset; la ricerca accetta i nomi delle rubriche e quelli delle sezioni storiche.
 
-**Integrations.** `IntegrationSurface` raccoglie `IntegrationFacts` dai proprietari esistenti, senza avviare verifiche né condizionare Play. `IntegrationScreen` descrive lista, dettagli, parole, focus e intenzioni. Sul Mac `ScreenView` disegna i nodi Selene e `IntegrationsPage` applica le intenzioni. La barra della libreria usa le stesse righe. Il dettaglio mostra Link, Verify e Continue e descrive lettura, scrittura e invio. Le integrazioni in arrivo restano testo non azionabile.
+**Integrations.** `IntegrationScreen` describes the list, details, words, focus and gestures. The Mac supplies observations through `IntegrationSurface`, draws the nodes with `ScreenView`, and handles intents in `IntegrationsPage`. Windows and Linux supply observations through the companion, draw the same nodes with `screens/web/screen.js`, and handle intents in their shell. The companion publishes the screens, ordered hints and a separate token per request. The Mac library bar uses the same rows. Each detail shows Link, Verify and Continue and describes what it reads, writes and sends.
 
 Steam e informazioni online mostrano l’interruttore sulla riga e in Link. A apre il dettaglio; X o un clic chiede l’altro stato. Su Mac la scelta Steam coincide con Settings → Sources e non viene salvata se il catalogo è cambiato, la scrittura fallisce o attende una bozza. Una voce che invia appena accesa spiega cosa invia prima dell’attivazione.
 

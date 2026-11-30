@@ -26,7 +26,7 @@ def integration_keys():
 def used():
     """Every text the page or the core can show, by key."""
     keys = []
-    for file in sorted((HERE / "ui").glob("*.js")):
+    for file in sorted([*(HERE / "ui").glob("*.js"), *(ROOT / "screens/web").glob("*.js")]):
         for quote, text in re.findall(r"\bt\(\s*(['\"])((?:(?!\1)[^\\]|\\.)+)\1", file.read_text(encoding="utf-8")):
             keys.append(text.replace("\\'", "'"))
     core = CORE
@@ -48,10 +48,14 @@ def strings():
     catalog = json.loads((CORE / "Resources/Localizable.xcstrings").read_text(encoding="utf-8"))["strings"]
     extra = {key.removeprefix(PC_ONLY): item for key, item in catalog.items() if key.startswith(PC_ONLY)}
     explicit = set()
-    for file in sorted((HERE / "ui").glob("*.js")):
+    for file in sorted([*(HERE / "ui").glob("*.js"), *(ROOT / "screens/web").glob("*.js")]):
         explicit |= {t.replace("\\'", "'") for _, t in re.findall(r"\bt\(\s*(['\"])((?:(?!\1)[^\\]|\\.)+)\1", file.read_text(encoding="utf-8"))}
     integrations = integration_keys()
     explicit.update(integrations)
+    # Screen.Text carries catalogue keys across the wire; the DOM never supplies them.
+    for name in ("Settings/IntegrationCatalog.swift", "Settings/IntegrationFacts.swift", "Settings/IntegrationScreen.swift",
+                 "Steam/SteamSourceEntries.swift"):
+        integrations += [key for key in literals(CORE / name) if key in catalog or key in extra]
     out, missing = {lang: {} for lang in LANGUAGES}, []
 
     def leaf(entry, lang):
@@ -113,8 +117,9 @@ def main():
     stale = []
     rendered = {"strings.js": strings().encode(), "names.js": names().encode()}
     staged = {"tokens.css": ROOT / "design/oort-tokens.css",
-              "MaterialIcons-Regular.ttf": ROOT / "design/Selene/Fonts/MaterialIcons-Regular.ttf",
-              **{path.name: path for path in (ROOT / "screens/web").glob("*.js")}}
+               "MaterialIcons-Regular.ttf": ROOT / "design/Selene/Fonts/MaterialIcons-Regular.ttf",
+               "Steam.svg": ROOT / "design/Brands/Platforms/Marks/Steam.svg",
+               **{path.name: path for path in (ROOT / "screens/web").iterdir() if path.suffix in (".js", ".css")}}
     for name, expected in (rendered | {name: path.read_bytes() for name, path in staged.items()}).items():
         file = out / name
         if check:

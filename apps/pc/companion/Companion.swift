@@ -215,7 +215,10 @@ public final class Companion {
         let sort = p["sort"]?.stringValue.flatMap(LibrarySort.init) ?? settings.librarySort
         let query = LibraryQuery(filter: LibraryFilter(startingTab: p["tab"]?.stringValue ?? ""), searchText: p["search"]?.stringValue ?? "", sort: sort)
         // Installed is what can be played now, as elsewhere in Oort: a game that waits for a file or its setup is not.
-        let shown = query.filter == .installed ? games.filter { state($0) == "ready" } : games
+        var shown = query.filter == .installed ? games.filter { state($0) == "ready" } : games
+        if p["source"]?.stringValue == "steam" {
+            shown = shown.filter { if case .steam = $0.source { true } else { false } }
+        }
         return ["games": .array(query.applyRecords(shown, history: history).map { summary($0, history) }), "total": .number(games.count),
                 "folders": .number(shelf.folders.count), "more": .bool(unread > 0), "online": .bool(choices.online == true)]
     }

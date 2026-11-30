@@ -33,7 +33,7 @@ const invoke = {
   core: ({ method, params }) => method === 'sound' ? sound ??= ask(method, params) : ask(method, params), pads: () => (o.pads || '').split(',').filter(Boolean), abilities: () => state.abilities,
   quit: () => { did.push('quit'); if (o.stays) return null; end?.(null); return null; },
 };
-const kinds = { js: 'text/javascript', css: 'text/css', html: 'text/html', woff2: 'font/woff2', ttf: 'font/ttf' };
+const kinds = { js: 'text/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml', woff2: 'font/woff2', ttf: 'font/ttf' };
 const csp = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'";
 const server = createServer(async (q, r) => {
   const url = new URL(q.url, 'http://x');

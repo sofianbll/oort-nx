@@ -26,11 +26,19 @@ final class IntegrationsTests: XCTestCase {
         do { _ = try ask(c, method, params); return nil } catch { return (error as? Manifest.Failure)?.code }
     }
 
-    private func entries(_ page: CatalogJSON) -> [CatalogJSON] { page["sections"].items.flatMap { $0["entries"].items } + page["entries"].items }
+    private func entries(_ page: CatalogJSON) -> [CatalogJSON] { page["entries"].items }
     private func entry(_ page: CatalogJSON, _ id: String) -> CatalogJSON? { entries(page).first { $0["id"]?.stringValue == id } }
+    private func screen(_ page: CatalogJSON, _ id: String = "integrations") throws -> Screen {
+        try XCTUnwrap(try XCTUnwrap(page["screens"]).decoded(as: [Screen].self).first { $0.id == id })
+    }
+    private func token(_ page: CatalogJSON, _ id: String, screen: String = "integrations") -> CatalogJSON {
+        page["tokens"]?[screen]?[id] ?? .null
+    }
     private func act(_ c: Companion, _ page: CatalogJSON, _ id: String, at place: String? = nil) throws -> CatalogJSON {
-        var params: [String: CatalogJSON] = ["id": .string(id), "token": entry(page, id)?["token"] ?? .null]
+        let screenID = id == "verify.clear" ? "integrations.online" : "integrations"
+        var params: [String: CatalogJSON] = ["id": .string(id), "token": place == nil ? token(page, id, screen: screenID) : entry(page, id)?["token"] ?? .null]
         params["at"] = place.map(CatalogJSON.string)
+        if place == nil { params["screen"] = .string(screenID) }
         return try ask(c, "integrations.act", .object(params))
     }
 
@@ -51,56 +59,95 @@ final class IntegrationsTests: XCTestCase {
         }
     }
 
+    func testSettingsPublishesTheSharedScreenAndBindsTheTwoSwitchesToTheSameRequest() throws {
+        let c = try companion()
+        _ = try ask(c, "steam.where", ["path": .string(Paths.native(steam(games: ["Drift", "Ember", "Quiet Harbour"], downloading: ["Slow Tide"])))])
+        found(2)
+        let opened = try ask(c, "integrations")
+        let screens = try XCTUnwrap(opened["screens"]).decoded(as: [Screen].self)
+        XCTAssertNil(opened["sections"])
+        XCTAssertEqual(screens.map(\.id), ["integrations", "integrations.steam", "integrations.prog", "integrations.online"])
+        let list = try XCTUnwrap(screens.first), detail = try XCTUnwrap(screens.first { $0.id == "integrations.steam" })
+        XCTAssertEqual(list.focusOrder, ["steam", "prog", "online"])
+        XCTAssertEqual(list.gesture(.a, at: "steam")?.intent, .open("steam"))
+        XCTAssertEqual(list.gesture(.x, at: "steam"), detail.gesture(.a, at: "link.switch"))
+        XCTAssertTrue(detail.nodes.contains { $0.text == .init("%lld games", count: 3) })
+        let token = try XCTUnwrap(opened["tokens"]?[list.id]?["steam"])
+        XCTAssertEqual(token, opened["tokens"]?[detail.id]?["link.switch"])
+        XCTAssertEqual(code(c, "integrations.act", ["screen": "integrations", "id": "link.switch", "token": token]), "entry-missing")
+        _ = try ask(c, "settings.set", ["id": "reduceMotion", "value": true])
+        XCTAssertEqual(code(c, "integrations.act", ["screen": "integrations", "id": "steam", "token": token]), "settings-draft")
+        XCTAssertEqual(try ask(c, "steam")["on"], false)
+        XCTAssertEqual(try ask(c, "settings")["pending"], true)
+        _ = try ask(c, "settings.discard")
+        let updated = try ask(c, "integrations.act", ["screen": .string(detail.id), "id": "link.switch", "token": token])
+        XCTAssertEqual(updated["rescan"], true)
+        XCTAssertEqual(try ask(c, "library")["total"], 3)
+        XCTAssertEqual(code(c, "integrations.act", ["screen": .string(list.id), "id": "steam", "token": token]), "stale")
+    }
+
+    func testSteamLibraryScopeDoesNotChangeTheRegularLibrary() throws {
+        let c = try companion()
+        let program = root + "/emulator"
+        FileManager.default.createFile(atPath: program, contents: Data())
+        _ = try ask(c, "programs.add", ["program": .string(program), "name": "Lamp Keeper"])
+        _ = try ask(c, "steam.where", ["path": .string(Paths.native(steam(games: ["Drift"])))])
+        _ = try ask(c, "steam.set", ["on": true])
+        XCTAssertEqual(try ask(c, "library", ["source": "steam"])["games"].items.map { $0["kind"] }, ["steam"])
+        XCTAssertEqual(Set(try ask(c, "library")["games"].items.compactMap { $0["kind"]?.stringValue }), ["program", "steam"])
+    }
+
     /// PC_STEAM: off and on are two different rows, and A asks for the other state, at once.
     func testSteamOffAndOnAreTwoRowsAndTheSwitchAsksForTheOther() throws {
         let c = try companion()
         _ = try ask(c, "steam.where", ["path": .string(Paths.native(steam(games: ["Glass Orchard", "Quiet Harbour"])))])
         let off = try ask(c, "integrations")
-        XCTAssertEqual(entry(off, "steam")?["checked"], false)
-        XCTAssertEqual(entry(off, "steam")?["value"], ["%lld games", 2])
+        XCTAssertEqual(try screen(off).node("steam")?.on, false)
+        XCTAssertTrue(try screen(off, "integrations.steam").nodes.contains { $0.text == .init("%lld games", count: 2) })
         XCTAssertEqual(try ask(c, "library.rescan")["total"], 0, "off until the player says so")
         let on = try act(c, off, "steam")
         XCTAssertEqual(on["rescan"], true)
-        XCTAssertEqual(entry(on, "steam")?["checked"], true)
-        XCTAssertNotEqual(entry(on, "steam"), entry(off, "steam"), "the two states are never drawn the same")
+        XCTAssertEqual(try screen(on).node("steam")?.on, true)
+        XCTAssertNotEqual(try screen(on).node("steam"), try screen(off).node("steam"), "the two states are never drawn the same")
         XCTAssertEqual(try ask(c, "steam")["on"], true)
         XCTAssertEqual(try ask(c, "library")["total"], 2)
         let offAgain = try act(c, on, "steam")
-        XCTAssertEqual(entry(offAgain, "steam")?["checked"], false)
+        XCTAssertEqual(try screen(offAgain).node("steam")?.on, false)
         XCTAssertEqual(try ask(c, "steam")["on"], false)
         XCTAssertEqual(try ask(c, "library")["total"], 0)
         // Without Steam on this computer the row says so, and still switches the choice.
         let none = try ask(try companion(), "integrations")
-        XCTAssertEqual(entry(none, "steam")?["value"], ["Not found"])
-        XCTAssertEqual(entry(none, "steam")?["help"], [["Steam was not found on this computer. It is looked for again each time."]])
+        XCTAssertEqual(try screen(none).node("steam")?.status?.text.key, "Not found")
+        XCTAssertEqual(try screen(none, "integrations.steam").initialFocus, "link.switch")
     }
 
     /// PC_ONLINE: the switch goes both ways; Delete is offered only once something was found, and asks first.
     func testOnlineSwitchesBothWaysAndDeleteIsAskedOnlyWhenSomethingWasFound() throws {
         var c = try companion()
         let off = try ask(c, "integrations")
-        XCTAssertEqual(entry(off, "online")?["checked"], false)
-        XCTAssertEqual(entry(off, "online")?["value"], ["Off"])
-        XCTAssertNil(entry(off, "clear"))
+        XCTAssertEqual(try screen(off).node("online")?.on, false)
+        XCTAssertEqual(try screen(off).node("online")?.status?.text.key, "Off")
+        XCTAssertNil(try screen(off, "integrations.online").node("verify.clear"))
         let on = try act(c, off, "online")
-        XCTAssertEqual(entry(on, "online")?["checked"], true)
-        XCTAssertEqual(entry(on, "online")?["value"], ["%lld games known", 0])
-        XCTAssertNil(entry(on, "clear"), "nothing to delete yet")
+        XCTAssertEqual(try screen(on).node("online")?.on, true)
+        XCTAssertTrue(try screen(on, "integrations.online").nodes.contains { $0.text == .init("%lld games known", count: 0) })
+        XCTAssertNil(try screen(on, "integrations.online").node("verify.clear"), "nothing to delete yet")
         found(2)
         c = try companion()
         let known = try ask(c, "integrations")
-        let clear = try XCTUnwrap(entry(known, "clear"))
-        XCTAssertEqual(clear["value"], ["%lld games", 2])
-        XCTAssertEqual(clear["confirm"], ["title": ["Delete what was found online?"],
-                                          "text": ["Covers and descriptions found online leave this computer. Your own pictures stay."],
-                                          "label": ["Delete"]])
-        XCTAssertNil(clear["checked"])
-        let cleared = try act(c, known, "clear")
-        XCTAssertNil(entry(cleared, "clear"))
-        XCTAssertEqual(entry(cleared, "online")?["value"], ["%lld games known", 0])
+        let detail = try screen(known, "integrations.online")
+        let clear = try XCTUnwrap(detail.node("verify.clear"))
+        XCTAssertTrue(detail.nodes.contains { $0.text == .init("%lld games known", count: 2) })
+        XCTAssertEqual(clear.question, .init(title: .init("Delete what was found online?"),
+                                            message: .init("Covers and descriptions found online leave this computer. Your own pictures stay."),
+                                            confirm: .init("Delete"), cancel: .init("Cancel")))
+        XCTAssertNil(clear.on)
+        let cleared = try act(c, known, "verify.clear")
+        XCTAssertNil(try screen(cleared, "integrations.online").node("verify.clear"))
+        XCTAssertTrue(try screen(cleared, "integrations.online").nodes.contains { $0.text == .init("%lld games known", count: 0) })
         XCTAssertFalse(FileManager.default.fileExists(atPath: root + "/data/online"))
         let offAgain = try act(c, cleared, "online")
-        XCTAssertEqual(entry(offAgain, "online")?["checked"], false)
+        XCTAssertEqual(try screen(offAgain).node("online")?.on, false)
         XCTAssertEqual(try ask(c, "online")["on"], false)
     }
 
@@ -109,22 +156,23 @@ final class IntegrationsTests: XCTestCase {
         let c = try companion()
         let shown = try ask(c, "integrations")
         _ = try ask(c, "steam.set", ["on": true])  // changed elsewhere after the page was drawn
-        XCTAssertEqual(code(c, "integrations.act", ["id": "steam", "token": entry(shown, "steam")?["token"] ?? .null]), "stale")
+        XCTAssertEqual(code(c, "integrations.act", ["screen": "integrations", "id": "steam", "token": token(shown, "steam")]), "stale")
         XCTAssertEqual(try ask(c, "steam")["on"], true, "the refused request wrote nothing")
         let now = try ask(c, "integrations")
         _ = try act(c, now, "steam")
-        XCTAssertEqual(code(c, "integrations.act", ["id": "steam", "token": entry(now, "steam")?["token"] ?? .null]), "stale", "done once")
+        XCTAssertEqual(code(c, "integrations.act", ["screen": "integrations", "id": "steam", "token": token(now, "steam")]), "stale", "done once")
         XCTAssertEqual(try ask(c, "steam")["on"], false, "one change for one look")
         // Delete, confirmed after what it was about changed: refused.
         found(1)
         let again = try companion(), asked = try ask(again, "integrations")
         _ = try ask(again, "online.clear")
-        XCTAssertEqual(code(again, "integrations.act", ["id": "clear", "token": entry(asked, "clear")?["token"] ?? .null]), "entry-missing",
+        XCTAssertEqual(code(again, "integrations.act", ["screen": "integrations.online", "id": "verify.clear",
+            "token": token(asked, "verify.clear", screen: "integrations.online")]), "entry-missing",
                        "the row it was about is gone")
         // Information online, turned on elsewhere while the page showed it off: refused, still on.
         let off = try ask(again, "integrations")
         _ = try ask(again, "online.set", ["on": true])
-        XCTAssertEqual(code(again, "integrations.act", ["id": "online", "token": entry(off, "online")?["token"] ?? .null]), "stale")
+        XCTAssertEqual(code(again, "integrations.act", ["screen": "integrations", "id": "online", "token": token(off, "online")]), "stale")
         XCTAssertEqual(try ask(again, "online")["on"], true)
     }
 
@@ -134,11 +182,11 @@ final class IntegrationsTests: XCTestCase {
         let c = try companion()
         _ = try ask(c, "steam.where", ["path": .string(Paths.native(steam(games: ["Drift"])))])
         let shown = try ask(c, "integrations")
-        XCTAssertEqual(entry(shown, "steam")?["value"], ["%lld games", 1])
+        XCTAssertTrue(try screen(shown, "integrations.steam").nodes.contains { $0.text == .init("%lld games", count: 1) })
         _ = steam(games: ["Drift", "Ember"])
-        XCTAssertEqual(entry(try ask(c, "integrations"), "steam")?["value"], ["%lld games", 2], "read again: one more game")
+        XCTAssertTrue(try screen(try ask(c, "integrations"), "integrations.steam").nodes.contains { $0.text == .init("%lld games", count: 2) }, "read again: one more game")
         let on = try act(c, shown, "steam")
-        XCTAssertEqual(entry(on, "steam")?["checked"], true, "what was asked is done")
+        XCTAssertEqual(try screen(on).node("steam")?.on, true, "what was asked is done")
         XCTAssertEqual(try ask(c, "library")["total"], 2)
     }
 
@@ -146,13 +194,12 @@ final class IntegrationsTests: XCTestCase {
     func testOpeningIsNotARequestAndUnknownRowsAreRefused() throws {
         let c = try companion()
         let page = try ask(c, "integrations")
-        XCTAssertEqual(page["sections"].items.map { $0["entries"].items.compactMap { $0["id"]?.stringValue } }, [["steam", "online"], ["prog"]])
-        let programs = try XCTUnwrap(entry(page, "prog"))
-        XCTAssertEqual(programs["open"], "programs")
-        XCTAssertNil(programs["token"])
-        XCTAssertEqual(code(c, "integrations.act", ["id": "prog", "token": "x"]), "not-a-request")
-        XCTAssertEqual(code(c, "integrations.act", ["id": "not-a-real-destination", "token": "x"]), "entry-missing")
-        XCTAssertEqual(code(c, "integrations.act", ["id": "steam"]), "stale")
+        XCTAssertEqual(try screen(page).blocks.map { ($0.items ?? []).compactMap(\.id) }, [["steam", "prog"], [], ["online"]])
+        XCTAssertEqual(try screen(page, "integrations.prog").node("link.manage")?.a?.intent, .owner("programs"))
+        XCTAssertEqual(token(page, "prog"), .null)
+        XCTAssertEqual(code(c, "integrations.act", ["screen": "integrations", "id": "prog", "token": "x"]), "not-a-request")
+        XCTAssertEqual(code(c, "integrations.act", ["screen": "integrations", "id": "not-a-real-destination", "token": "x"]), "entry-missing")
+        XCTAssertEqual(code(c, "integrations.act", ["screen": "integrations", "id": "steam"]), "stale")
         XCTAssertEqual(code(c, "integrations", ["at": "elsewhere"]), "place-missing")
         XCTAssertEqual(code(c, "integrations", ["at": 3]), "place-missing")
         XCTAssertEqual(code(c, "integrations.keep", [:]), "on-missing")
@@ -221,7 +268,7 @@ final class IntegrationsTests: XCTestCase {
         XCTAssertEqual(row["sub"], ["Adds the games Steam installed on this computer. Steam’s own files do not change."])
         XCTAssertNil(row["checked"], "a row, not a switch")
         XCTAssertEqual(entries(try ask(c, "integrations", ["at": "activity"])), [], "off, nothing to say")
-        XCTAssertEqual(code(c, "integrations.act", ["id": "steam", "token": entry(try ask(c, "integrations"), "steam")?["token"] ?? .null, "at": "add"]),
+        XCTAssertEqual(code(c, "integrations.act", ["id": "steam", "token": token(try ask(c, "integrations"), "steam"), "at": "add"]),
                        "stale", "Settings' row is not Add game's")
         let done = try act(c, add, "steam", at: "add")
         XCTAssertEqual(done["rescan"], true)
@@ -233,8 +280,9 @@ final class IntegrationsTests: XCTestCase {
         XCTAssertEqual(activity["sub"], ["%lld still downloading, left out", 1])
         XCTAssertEqual(activity["open"], "integrations")
         XCTAssertNil(activity["token"])
-        let help = entry(try ask(c, "integrations"), "steam")?["help"]
-        XCTAssertEqual(help.items.last, ["%lld still downloading, left out", 1], "Settings says it too, from the same count")
+        XCTAssertTrue(try screen(ask(c, "integrations"), "integrations.steam").nodes.contains {
+            $0.text == .init("%lld still downloading, left out", count: 1)
+        }, "Settings says it too, from the same count")
     }
 
     /// Information online in the activity center, as the page counted it before (the library's games still looked for,
@@ -278,7 +326,7 @@ final class IntegrationsTests: XCTestCase {
         let question = try ask(c, "hello", ["languages": ["fr-FR"]])["onlineQuestion"]
         XCTAssertEqual(question, ["title": ["Look for game information online?"], "no": ["No"], "yes": ["Yes, look online"],
                                   "text": ["Oort NX looks for each game’s cover, description, year and genres on the Steam store, Wikipedia and Wikidata. It sends the game’s name, or its Steam number, and your language. Like any site, they see your internet address. No account, no key, and nothing else leaves this computer."]])
-        XCTAssertEqual(question?["text"], entry(try ask(c, "integrations"), "online")?["sub"], "what the switch says")
+        XCTAssertEqual(question?["text"].items.first?.stringValue, try screen(ask(c, "integrations")).node("online")?.about?.key, "what the switch says")
     }
 
     /// Where a game comes from besides Steam, and what a game's page says of information online: decided once by the core,
@@ -342,6 +390,16 @@ final class IntegrationsTests: XCTestCase {
         var keys = Set<String>()
         if let key = information?["pictures"].items.first?.stringValue { keys.insert(key) }
         for page in pages {
+            func collect(_ value: CatalogJSON) {
+                switch value {
+                case .object(let fields):
+                    if let key = fields["key"]?.stringValue { keys.insert(key) }
+                    fields.values.forEach(collect)
+                case .array(let items): items.forEach(collect)
+                default: break
+                }
+            }
+            if let screens = page["screens"] { collect(screens) }
             for e in entries(page) {
                 for field in ["title", "value", "sub"] { if let key = e[field].items.first?.stringValue { keys.insert(key) } }
                 for words in e["help"].items { if let key = Optional(words).items.first?.stringValue { keys.insert(key) } }
