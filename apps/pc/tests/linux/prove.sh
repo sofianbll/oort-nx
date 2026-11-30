@@ -131,11 +131,12 @@ PY
 first
 
 # The same French screen sequence, in the installed WebKitGTK rather than in Chromium.
-sudo apt-get install -y --no-install-recommends tesseract-ocr-fra || exit 1
+sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-fra || exit 1
+tesseract --list-langs | grep -Fxq fra || exit 1
 integrations() (
   set -e
   palette=$1; prefix="integrations-$palette-"; fixture="$run/$prefix"; pid=""
-  trap 'if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi' EXIT
+  trap 'if [ -n "$pid" ]; then kill -- "-$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi' EXIT
   capture() {
     local label=$1; shift
     local image="$out/$prefix$label.png" text
@@ -150,7 +151,7 @@ integrations() (
   start() {
     local kind=$1
     env -i PATH=/usr/bin:/bin HOME="$fixture-$kind-home" DISPLAY=$DISPLAY OORT_DATA="$fixture-$kind-data" \
-      OORT_LANGUAGE=fr OORT_ONLINE=http://127.0.0.1:9 dbus-run-session -- "$app" >"$out/$prefix$kind.txt" 2>&1 &
+      OORT_LANGUAGE=fr OORT_ONLINE=http://127.0.0.1:9 setsid dbus-run-session -- "$app" >"$out/$prefix$kind.txt" 2>&1 &
     pid=$!; window=""
     for _ in $(seq 60); do
       window=$(xdotool search --onlyvisible --name '^Oort NX$' 2>/dev/null | head -1) || true
