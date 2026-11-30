@@ -83,7 +83,20 @@ probe(async P => {
   await P.settings(); P.same(!!document.querySelector('[data-id=full][role=switch]'), full, 'Settings: Full screen, where it can be'); await did(); if (full) { document.querySelector('[data-id=full]').click(); await P.wait(window.HEADLESS ? 300 : 1500); P.same(document.querySelector('[data-id=full]').getAttribute('aria-checked'), 'true', 'it follows'); document.querySelector('[data-id=full]').click(); await P.wait(window.HEADLESS ? 200 : 1500); }
   document.querySelector('.list [data-id=quit]').click(); await P.until(() => document.querySelector('[role=alertdialog]')); P.same(P.focus(), word('Annuler', 'Cancel'), 'Quit in Settings: Cancel chosen'); await P.press('b'); await P.shot('81-settings-general');
   // WIN-06: a slider says ← →, a switch says Change, the pages say Open.
-  document.querySelector('[data-id=c-appearance]').click(); await P.wait(200); document.querySelector('[data-id=interfaceZoom]').focus(); await P.key('ArrowDown'); document.querySelector('[data-id=interfaceZoom]').focus(); await P.wait(80); P.ok(bar().at(-1) === '← →' + word('Modifier', 'Change'), 'a slider: ' + bar().at(-1)); document.querySelector('[data-id=c-general]').click(); await P.wait(250); document.querySelector('.list [role=switch]').focus(); await P.wait(60); P.ok(bar().at(-1).includes(word('Modifier', 'Change')), 'a switch: ' + bar().at(-1));
+  document.querySelector('[data-id=c-appearance]').click(); await P.wait(200); document.querySelector('[data-id=interfaceZoom]').focus(); await P.key('ArrowDown'); document.querySelector('[data-id=interfaceZoom]').focus(); await P.wait(80); P.ok(bar().at(-1) === '← →' + word('Modifier', 'Change'), 'a slider: ' + bar().at(-1));
+  document.querySelector('[data-id=c-general]').click(); await P.wait(250);
+  const targetSwitch = document.querySelector('.list [role=switch]');
+  targetSwitch.focus();
+  const focusedAtOnce = document.activeElement === targetSwitch;
+  await P.wait(60);
+  const active = document.activeElement, switchHint = bar().at(-1);
+  const switchState = {
+    target: targetSwitch.dataset.id, focusedAtOnce, targetConnected: targetSwitch.isConnected,
+    active: active?.dataset.id, role: active?.getAttribute('role'),
+    onTop: oort.layers.at(-1).el.contains(active), pageFocus: document.hasFocus(), hint: switchHint,
+  };
+  P.ok(switchHint.includes(word('Modifier', 'Change')), 'a switch: ' + switchHint);
+  if (window.SYSTEM === 'windows' && window.oortHost) P.say('[DEBUG-arm64] switch', switchState);
   // The pad in dots, and a button held.
   document.querySelector('[data-id=c-controllers]').click(); await P.until(() => document.querySelector('.padmap')); await P.wait(400); await P.button(11, 10); await P.press('b').catch(() => {}); if (!document.querySelector('.padmap')) { await P.settings(); document.querySelector('[data-id=c-controllers]').click(); await P.until(() => document.querySelector('.padmap')); }
   await P.wait(300); const marked = () => [...document.querySelectorAll('.side button')].filter(b => b === document.activeElement || b.hasAttribute('aria-current')).map(b => b.dataset.id); P.same(marked(), ['c-controllers'], 'one line of the list is marked: the page shown'); await P.shot('82-controllers'); PAD.buttons[7].pressed = true; PAD.buttons[2].pressed = true; PAD.axes[0] = .4; await P.wait(300); P.same([...document.querySelectorAll('.layer:not([hidden]) .padmap li.on')].map(e => e.querySelector('span').firstChild.textContent).sort(), [word('Dernier', 'Last'), word('Détails', 'Details')].sort(), 'what is held is lit'); await P.shot('83-held'); PAD.buttons[7].pressed = PAD.buttons[2].pressed = false; PAD.axes[0] = 0; await P.wait(700); P.same(document.querySelectorAll('.layer:not([hidden]) .padmap li.on').length, 0, 'and goes out');

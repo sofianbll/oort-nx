@@ -119,8 +119,31 @@ static class Desk {
             case "key": {
                 byte k = byte.Parse(a[1]);
                 uint extended = k >= 0x21 && k <= 0x2E ? 1u : 0u;
+                int before = Pid(GetForegroundWindow());
+                DateTime pressed = DateTime.UtcNow;
                 keybd_event(k, 0, extended, UIntPtr.Zero); Thread.Sleep(60); keybd_event(k, 0, extended | 2, UIntPtr.Zero);
+                int after = Pid(GetForegroundWindow());
+                Console.WriteLine("[DEBUG-arm64] native key 0x{0:X2} at={1:O} app={2} foregroundBefore={3} foregroundAfter={4}", k, pressed, a[2], before, after);
                 return 0;
+            }
+            case "watch-exit": {
+                for (int i = 0; i < 300; i++) {
+                    foreach (var p in Process.GetProcessesByName("run")) using (p) {
+                        try {
+                            if (!string.Equals(p.MainModule.FileName, a[1], StringComparison.OrdinalIgnoreCase)) continue;
+                            // Keep the kernel process object alive so its exit time is still available after the wait.
+                            if (p.Handle == IntPtr.Zero) continue;
+                            var started = p.StartTime.ToUniversalTime();
+                            if (!p.WaitForExit(30000)) break;
+                            Console.WriteLine("[DEBUG-arm64] native lunar pid={0} started={1:O} exited={2:O} code={3}", p.Id, started, p.ExitTime.ToUniversalTime(), p.ExitCode);
+                            return 0;
+                        } catch (System.ComponentModel.Win32Exception) { }
+                        catch (InvalidOperationException) { }
+                    }
+                    Thread.Sleep(200);
+                }
+                Console.WriteLine("[DEBUG-arm64] could not observe native lunar exit");
+                return 1;
             }
             case "count": {
                 // Programs run from a folder.
