@@ -4,9 +4,19 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+## 0.6.0 — 2026-11-30
+
+### Added
+
+- On Windows and Linux, Integrations in Settings follows the same steps as on Mac. Open a row to see how to link and verify a source, engine or service.
+
+### Changed
+
+- On Mac, new Switch builds use the updated nxnative engine, with changes to shader compilation and Joy-Con reconnection. Installed game apps keep their current engine until you compile them again.
+
+### Fixed
+
 - **Import games from the cloud** counts the games added and names the ones to add from files on this Mac. Switch packages can still be imported when a Switch 2 NUP is in the same folder.
-- **Switch on Mac:** new builds use the updated nxnative engine. Installed game apps keep their current engine until you compile them again.
-- **Windows and Linux:** Integrations opens the same catalog as on Mac, with Link, Verify and Continue for each available service. Select an entry for its details, or use X or the switch to change its state.
 
 ## 0.6.0-alpha.1 — 2026-11-29
 
