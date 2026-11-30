@@ -129,6 +129,72 @@ PY
   xdotool windowclose "$window" 2>/dev/null; sleep 3; kill $pid 2>/dev/null; wait $pid 2>/dev/null; pkill -x oort-desktop 2>/dev/null; sleep 1
 }
 first
+
+# The same French screen sequence, in the installed WebKitGTK rather than in Chromium.
+sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-fra || exit 1
+tesseract --list-langs | grep -Fxq fra || exit 1
+integrations() (
+  set -e
+  palette=$1; prefix="integrations-$palette-"; fixture="$run/$prefix"; pid=""
+  trap 'if [ -n "$pid" ]; then kill -- "-$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi' EXIT
+  capture() {
+    local label=$1; shift
+    local image="$out/$prefix$label.png" text mode=11
+    local args=(-resize 160%)
+    import -window "$window" "$image"
+    [ "$(identify -format %k "$image")" -gt 200 ]
+    # The sparse-page pass can omit text in a focused button; isolate the Settings label and invert the dialog.
+    case "$label" in
+      settings) mode=7; args=(-crop 250x30+392+162 +repage -colorspace Gray -resize 300% -threshold 55% -negate) ;;
+      question) args+=(-negate) ;;
+    esac
+    text=$(convert "$image" "${args[@]}" png:- | tesseract stdin stdout -l fra --psm "$mode")
+    printf '%s\n' "$text" >"$out/$prefix$label.ocr.txt"
+    for phrase do
+      if ! grep -Fqi "$phrase" <<<"$text"; then echo "$label: missing '$phrase'"; return 1; fi
+    done
+  }
+  start() {
+    local kind=$1
+    env -i PATH=/usr/bin:/bin HOME="$fixture-$kind-home" DISPLAY=$DISPLAY OORT_DATA="$fixture-$kind-data" \
+      OORT_LANGUAGE=fr OORT_ONLINE=http://127.0.0.1:9 setsid dbus-run-session -- "$app" >"$out/$prefix$kind.txt" 2>&1 &
+    pid=$!; window=""
+    for _ in $(seq 60); do
+      window=$(xdotool search --onlyvisible --name '^Oort NX$' 2>/dev/null | head -1) || true
+      [ -z "$window" ] || break
+      sleep 0.5
+    done
+    [ -n "$window" ]; xdotool windowfocus "$window"; sleep 3
+    keys F11 ctrl+comma Down Down Down Down Down Down Down Right
+    xdotool mousemove --window "$window" 1 1
+  }
+  stop() {
+    xdotool windowclose "$window" 2>/dev/null || true
+    for _ in $(seq 30); do if ! kill -0 "$pid" 2>/dev/null; then break; fi; sleep 0.2; done
+    ! kill -0 "$pid" 2>/dev/null
+    wait "$pid"; pid=""
+  }
+  tool="$here/../integration_screens_fixture.py"
+  python3 "$tool" "$fixture-present-data" --palette "$palette" --steam "$fixture-present-home/.local/share/Steam"
+  start present
+  capture settings 'Toutes les intégrations'; keys Return; capture list Sources Services
+  keys Return; capture steam '3 jeux' 'Ouvrir les jeux Steam'
+  keys Escape x Return; capture steam-off 'Vérifier' 'Désactivé'
+  keys Escape x Down Return; capture programs 'Ouvrir les programmes' Continuer
+  keys Escape Down Return; capture online-off 'Informations en ligne' 'ne quitte'
+  keys Return; capture online-on '2 jeux connus' 'Supprimer ce qui'
+  keys Down Return; capture question Annuler 'Tes images restent'
+  keys Escape Escape x Escape Escape Escape
+  keys ctrl+k Right Return Return; capture activity Sources Services
+  stop
+  mkdir -p "$fixture-absent-home"
+  python3 "$tool" "$fixture-absent-data" --palette "$palette"
+  start absent; keys Return Return; capture steam-missing Introuvable; stop
+  python3 "$tool" "$out" --stamp 'Linux / installed WebKitGTK / prove.sh' --prefix "$prefix"
+)
+for palette in oort catppuccin-latte; do
+  integrations "$palette"; check $? "$palette Integrations screenshots in the installed .deb"
+done
 try deb $app
 chmod +x "$image"; try appimage "$image"
 sudo apt-get remove -y oort-nx > /dev/null; test ! -e $app; check $? "the .deb is removed"

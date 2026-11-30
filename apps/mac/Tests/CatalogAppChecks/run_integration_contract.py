@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check the real integration wiring without mounting Settings or using local accounts."""
 
+from itertools import product
 import json
 from pathlib import Path
 import re
@@ -68,12 +69,15 @@ class IntegrationContract(unittest.TestCase):
         self.assertEqual(set(sections[1::2]), {"switchGames", "steam", "macApps", "programs", "online", "drive", "nextendo",
                                                "images", "saves"})
         for row, body in zip(sections[1::2], sections[2::2]):
-            rights = dict(re.findall(r'(reads|writes|sends): "([^"]+)"', body))
+            fields = re.findall(r'(reads|writes|sends): (?:listsInstalls \? )?"([^"]+)"(?: : "([^"]+)")?', body)
+            rights = {right: (pc, mac or pc) for right, pc, mac in fields}
             self.assertEqual(set(rights), {"reads", "writes", "sends"}, row)
-            for language in ["en", "it", "fr", "de", "es", "pt-BR", "zh-Hans"]:
-                with self.subTest(row=row, language=language):
-                    rendered = {right: catalog[key]["localizations"][language]["stringUnit"]["value"]
-                                for right, key in rights.items()}
+            self.assertEqual({right for right, _, mac in fields if mac}, {"reads", "sends"} if row == "steam" else set())
+            for language, mac in product(["en", "it", "fr", "de", "es", "pt-BR", "zh-Hans"],
+                                         (False, True) if row == "steam" else (False,)):
+                with self.subTest(row=row, language=language, mac=mac):
+                    rendered = {right: catalog[keys[mac]]["localizations"][language]["stringUnit"]["value"]
+                                for right, keys in rights.items()}
                     self.assertTrue(all(value.strip() for value in rendered.values()))
                     # The player's words: no format, protocol or tool name stands for what it means.
                     for value in rendered.values():

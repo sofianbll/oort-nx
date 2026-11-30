@@ -39,7 +39,7 @@ Il [README](../../README.md) è la guida d'uso; la [guida di sviluppo](../workin
 
 ## Struttura e dipendenze
 
-Il [modello LikeC4](../../architecture/model.c4) descrive i sistemi, i confini di dominio e i livelli di importazione verificati in CI. Qui sono descritti i dettagli dell’app Mac. On Windows and Linux, the Tauri shell launches the Swift companion and exchanges [JSON lines](pc-protocol.md); its library queries, settings and other shared rules come from the root Swift package. The shell owns input, the window and launching games.
+Il [modello LikeC4](../../architecture/model.c4) descrive i sistemi, i confini di dominio e i livelli di importazione verificati in CI. Qui sono descritti i dettagli dell’app Mac. On Windows and Linux, the Tauri shell launches the Swift companion and exchanges [JSON lines](pc-protocol.md); its library queries, settings and other shared rules come from the root Swift package. The shell owns input, the window and launching games. `screens/web/pieces.js` holds the shared DOM controls; generation stages them with the other assets served by Tauri.
 
 [Package.swift](../../Package.swift) declares the core, its tests and the PC companion on all systems. Targets for the Mac app and its engine adapter are only declared on Mac. `OortLibrary` uses a pinned version of swift-crypto: CryptoKit on Mac, the same API on BoringSSL elsewhere. La toolchain dell'app Mac è quella di Xcode, con deployment minimo macOS 26 (`LSMinimumSystemVersion` 26.0 nell'app). *Perché:* è la versione più vecchia che il maintainer prova, e il porting chiede comunque macOS 26.6 per Xcode 27.2.
 
@@ -306,7 +306,9 @@ contenere anche i titoli e i messaggi su più righe.
 
 `SettingsCategory` associa ogni sezione apribile a una rubrica breve. `SettingsSection` mantiene le identità delle rotte, delle righe e dei reset; la ricerca accetta i nomi delle rubriche e quelli delle sezioni storiche.
 
-**Integrations.** `IntegrationSurface` raccoglie `IntegrationFacts` dai proprietari esistenti, senza avviare verifiche né condizionare Play. `IntegrationScreen` descrive lista, dettagli, parole, focus e intenzioni. Sul Mac `ScreenView` disegna i nodi Selene e `IntegrationsPage` applica le intenzioni. La barra della libreria usa le stesse righe. Il dettaglio mostra Link, Verify e Continue e descrive lettura, scrittura e invio. Le integrazioni in arrivo restano testo non azionabile.
+**Integrations.** `IntegrationScreen` describes the list, details, words, focus and gestures. The Mac supplies observations through `IntegrationSurface`, draws the nodes with `ScreenView`, and handles intents in `IntegrationsPage`. Windows and Linux supply observations through the companion, draw the same nodes with `screens/web/screen.js`, and handle intents in their shell. The companion publishes the screens, ordered hints and a separate token per request. The Mac library bar uses the same rows. Each detail shows Link, Verify and Continue and describes what it reads, writes and sends.
+
+The web renderer uses Selene's spacing and line metrics without changing its font face. In Settings, the shared Games heading precedes All integrations. The keyboard's Back hint uses the same catalog key (`esc`) as SwiftUI; the input binding remains Escape.
 
 Steam e informazioni online mostrano l’interruttore sulla riga e in Link. A apre il dettaglio; X o un clic chiede l’altro stato. Su Mac la scelta Steam coincide con Settings → Sources e non viene salvata se il catalogo è cambiato, la scrittura fallisce o attende una bozza. Una voce che invia appena accesa spiega cosa invia prima dell’attivazione.
 

@@ -11,6 +11,18 @@ public struct SteamFacts: Equatable, Sendable {
     public var read: CatalogSourceStatus = .disabled
     /// The games read.
     public var games = 0
+    /// Details from an installation inventory that reports its folders and excluded entries.
+    public var inventory: Inventory?
+
+    public struct Inventory: Equatable, Sendable {
+        public let folders: [String]
+        public let downloading: Int
+        public let extras: Int
+
+        public init(folders: [String], downloading: Int, extras: Int) {
+            (self.folders, self.downloading, self.extras) = (folders, downloading, extras)
+        }
+    }
 
     public init(enabled: Bool = false, found: Bool? = nil, read: CatalogSourceStatus = .disabled, games: Int = 0) {
         (self.enabled, self.found, self.read, self.games) = (enabled, found, read, games)
@@ -128,12 +140,24 @@ public struct IntegrationFacts: Equatable, Sendable {
             let state = SteamSourceEntries.state(steam.read, found: steam.games)
             let missing = steam.found == false
             let status = missing ? IntegrationCatalog.notFound.key : SteamSourceEntries.catalogueSummary(steam.read, found: steam.games).key
-            return .init(id: id, purpose: "Find installed Mac games and open them in Steam.",
-                         status: status, emphasis: missing ? .neutral : state.emphasis, action: "Open Steam source settings",
-                         reads: "The games Steam installed, your play time and your achievements.",
-                         writes: "Your Oort NX library and the pictures it keeps; never Steam’s files.",
-                         sends: "Play tells Steam on this computer which game to start. While you browse, Oort sends Steam each game’s number and your language to get its pictures, information and achievements.",
-                         settingID: SteamSourceEntries.sourceID, link: steam.read == .disabled || missing,
+            let inventory = steam.inventory
+            let listsInstalls = inventory != nil
+            var checks: [IntegrationWords] = []
+            if let inventory, !missing {
+                checks.append(.init("%lld games", count: steam.games))
+                if !inventory.folders.isEmpty { checks.append(.verbatim(inventory.folders.joined(separator: ", "))) }
+                if inventory.downloading > 0 { checks.append(.init("%lld still downloading, left out", count: inventory.downloading)) }
+                if inventory.extras > 0 { checks.append(.init("%lld tools and extras, left out", count: inventory.extras)) }
+            } else if listsInstalls, missing {
+                checks.append(.init("Steam was not found on this computer. It is looked for again each time."))
+            }
+            return .init(id: id, purpose: listsInstalls ? "Find installed games and open them in Steam." : "Find installed Mac games and open them in Steam.",
+                          status: status, emphasis: missing ? .neutral : state.emphasis, action: "Open Steam source settings",
+                          reads: listsInstalls ? "Steam’s lists of installed games and the pictures it keeps on this computer." : "The games Steam installed, your play time and your achievements.",
+                          writes: "Your Oort NX library and the pictures it keeps; never Steam’s files.",
+                          sends: listsInstalls ? "Play tells Steam on this computer which game to start." : "Play tells Steam on this computer which game to start. While you browse, Oort sends Steam each game’s number and your language to get its pictures, information and achievements.",
+                          settingID: SteamSourceEntries.sourceID, link: steam.read == .disabled || missing,
+                          checks: checks,
                          browse: steam.read == .ready && steam.games > 0 && !missing ? .init(IntegrationCatalog.steamGames.key, .steamGames) : nil,
                          legacyStatus: missing ? nil : state.summary.key,
                          switchOn: steam.enabled, linked: steam.enabled && steam.read != .failed && !missing,
@@ -150,9 +174,10 @@ public struct IntegrationFacts: Equatable, Sendable {
             // Linked when not empty, as Mac apps: the programs' page is where they are added and kept.
             return .init(id: id, purpose: "Any program with its arguments, an emulator with a game for example. Sends nothing.",
                          status: programs == 0 ? "No programs added" : IntegrationCatalog.ready.key, emphasis: .neutral,
-                         action: "Open programs", reads: "The chosen program’s name, location and icon.",
-                         writes: "The shortcut in this library, not the program.", sends: "Nothing",
-                         settingID: nil, link: programs == 0, manageTarget: .programs)
+                          action: "Open programs", reads: "The chosen program’s name, location and icon.",
+                          writes: "The shortcut in this library, not the program.", sends: "Nothing",
+                          settingID: nil, link: programs == 0,
+                          checks: settingsRows ? [] : [.init("Programs: %@", args: [String(programs)])], manageTarget: .programs)
         case .online:
             return .init(id: id, purpose: IntegrationCatalog.ID.online.capabilities.key,
                          status: online.on ? "On" : IntegrationCatalog.off.key, emphasis: .neutral, action: nil,
@@ -160,7 +185,7 @@ public struct IntegrationFacts: Equatable, Sendable {
                          writes: "Covers and information, kept on this computer.",
                          sends: "Your game names, or their Steam number, and your language, to the Steam store, Wikipedia and Wikidata.",
                          settingID: nil, link: !online.on,
-                         checks: online.on ? [.init("%lld games known", count: online.known)] : [],
+                          checks: online.on || online.known > 0 ? [.init("%lld games known", count: online.known)] : [],
                          switchOn: online.on, clears: online.known > 0)
         case .drive:
             let state: (String, IntegrationEmphasis) = switch drive {

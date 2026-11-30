@@ -1,6 +1,6 @@
 /* Oort NX for Windows and Linux: the screens. What the app knows and decides is in oort-core; this file draws it. */
 import { STRINGS, GAME_WORDS } from './gen/strings.js';
-import { ICONS, PALETTES } from './gen/names.js';
+import { PALETTES } from './gen/names.js';
 import { cloud as makeCloud } from './cloud.js';
 import { sounds as makeSounds } from './sound.js';
 import { still, focusable, nearest, controller, padName } from './gen/nav.js';
@@ -9,6 +9,8 @@ import { menuOf } from './menu.js';
 import { KINDS, KIND_NAMES, padKind, kindNames, liveOf } from './pads.js';
 import { padMap } from './padview.js';
 import { gameWord } from './gen/words.js';
+import { controls as pieces, dot, fill, glyph, h, icon, shown } from './gen/pieces.js';
+import { screenLayer, screenWords as sayScreen, translate } from './gen/screen.js';
 
 const T = window.__TAURI__, root = document.documentElement, $ = (s, r = document) => r.querySelector(s);
 const invoke = (name, args) => T.core.invoke(name, args);
@@ -18,11 +20,7 @@ export const ask = (method, params = {}) => method === 'sound' ? invoke('core', 
 
 /* ---------- Texts ---------- */
 let V = {}, language = 'en';
-export const t = (key, ...args) => {
-  let s = (STRINGS[language] || STRINGS.en)[key] ?? STRINGS.en[key] ?? key;
-  if (typeof s === 'object') s = s[new Intl.PluralRules(language).select(args[0])] ?? s.other;
-  return s.replace(/%(?:\d+\$)?(?:lld|@|d)/g, () => args.shift() ?? '').replace(/ {2,}/g, ' ');
-};
+const t = (key, ...args) => translate(STRINGS, language, key, ...args);
 /* A name a game's manifest gives one of its settings: in the player's language when it is a known one, else as it is. */
 const word = text => gameWord(GAME_WORDS[language], text);
 const duration = s => {
@@ -48,24 +46,9 @@ const reasons = {
 const because = e => (reasons[String(e)] || (() => t('Something went wrong: %@', String(e))))();
 
 /* ---------- Small pieces ---------- */
-const shown = kids => kids.flat(3).filter(x => x != null && x !== false && x !== 0);
-const fill = (e, ...kids) => e.replaceChildren(...shown(kids));
-const h = (tag, props = {}, ...kids) => {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v == null || v === false && !k.startsWith('aria-')) continue;
-    if (k.startsWith('aria-')) e.setAttribute(k, String(v)); else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'style') e.style.cssText = v; else e.setAttribute(k === 'cls' ? 'class' : k, v === true ? '' : v);
-  }
-  e.append(...shown(kids));
-  return e;
-};
-const icon = name => h('i', { cls: 'icon', 'aria-hidden': 'true' }, String.fromCodePoint(parseInt(ICONS[name] || 'E88E', 16)));
-const glyph = char => h('i', { cls: 'icon', 'aria-hidden': 'true' }, char);
-const key = (label, act, { ic, cls = '', off, id, aria, pressed } = {}) => h('button', { cls: 'key ' + cls, 'aria-disabled': off ? true : null, 'aria-pressed': pressed, 'data-id': id, 'aria-label': aria, onclick: e => off ? deny(e.currentTarget, off) : act(e) }, ic && icon(ic), label && h('span', {}, label));
-const row = (what, value, act, o = {}) => h('button', { cls: 'row ' + (o.cls || ''), 'data-id': o.id, 'data-help': o.help, 'data-idle': !act && !o.slides, 'data-pick': o.pick, role: o.role, 'aria-checked': o.checked, 'aria-disabled': o.off ? true : null, 'aria-label': o.aria, onclick: e => o.off ? deny(e.currentTarget, o.off === true ? '' : o.off) : act && act(e.currentTarget) }, o.ic && icon(o.ic), h('span', { cls: 'what' }, what, o.sub && h('small', {}, o.sub)), value && h('span', { cls: 'value' }, value));
-const dot = cls => h('i', { cls: 'dot ' + cls, 'aria-hidden': 'true' });
 const artURL = (g, kind) => T.core.convertFileSrc(`${g.id}/${kind}`, 'oort-art').replace(/%2F/gi, '/') + '?' + (g.art || 0);
 const deny = (el, why) => { S.play('deny', el); if (why) notice(why); };
+const { key, row } = pieces(deny);
 let noticed = 0;
 const notice = text => { clearTimeout(noticed); helpText(text); noticed = setTimeout(() => helpText(null), 6000); };
 const helpText = text => { const p = $('.help', top()?.el); if (p) p.textContent = text ?? document.activeElement?.dataset?.help ?? ''; else if (text) card(text); };
@@ -102,7 +85,13 @@ const pop = () => {
   const now = top(); now.el.inert = false; now.el.hidden = false; now.back ? now.back() : restore(now); settle();
 };
 const first = layer => (focusable(layer.el)[0])?.focus({ preventScroll: true });
-const restore = layer => { const same = layer.keep && layer.el.querySelector(`[data-id="${CSS.escape(layer.keep)}"]`); const e = same || (layer.kept?.isConnected ? layer.kept : null); e ? e.focus({ preventScroll: true }) : (layer.focus || first)(layer); };
+const restore = layer => {
+  const same = layer.keep && layer.el.querySelector(`[data-id="${CSS.escape(layer.keep)}"]`);
+  const e = same || (layer.kept?.isConnected ? layer.kept : null);
+  if (!e) return (layer.focus || first)(layer);
+  e.focus({ preventScroll: true });
+  if (layer.integration) e.scrollIntoView({ block: 'nearest' });
+};
 const settle = () => {
   const layer = top(), page = layers.some(l => l.page);
   root.classList.toggle('page', page);
@@ -120,13 +109,17 @@ const again = (layer, draw) => { const keep = layer.el.contains(document.activeE
 
 /* ---------- Hints: the buttons in hand, and only what works now ---------- */
 let pad = null, plugged = [], prompts = {}, version = '', system = '', abilities = [], homeSeen = false;
-const keyCaps = { a: '⏎', b: 'Esc', x: 'X', y: 'Y', lb: 'Q', rb: 'E', lt: 'Home', rt: 'End', ls: 'Ctrl F', rs: 'F3', view: 'V', menu: 'Ctrl O', home: 'Ctrl K', move: '← →' };
+const keyCaps = { a: '⏎', x: 'X', y: 'Y', lb: 'Q', rb: 'E', lt: 'Home', rt: 'End', ls: 'Ctrl F', rs: 'F3', view: 'V', menu: 'Ctrl O', home: 'Ctrl K', move: '← →' };
+const backKey = () => t('esc');
 /* The last thing used: its names are on the hints, whatever else is plugged in. A finger has no buttons to name. */
 const hand = handOf(now => { root.dataset.hand = now; hints(); top()?.handChanged?.(); });
 root.dataset.hand = hand.now;
 const inPad = () => hand.now === 'pad' && pad;
 const padNames = (style, name = '') => style === 'playstation' && /dualshock|05c4|09cc/i.test(name) ? { ...prompts.playstation, view: 'Share' } : prompts[style] || {};
-const badgeText = b => inPad() ? padNames(V.buttonNames === 'automatic' ? pad.brand : V.buttonNames, pad.name)[b] : keyCaps[b];
+const badgeText = b => {
+  if (inPad()) return padNames(V.buttonNames === 'automatic' ? pad.brand : V.buttonNames, pad.name)[b];
+  return b === 'b' ? backKey() : keyCaps[b];
+};
 const badge = b => h('span', { cls: 'badge', 'aria-hidden': 'true' }, badgeText(b) || b.toUpperCase());
 /* Windows keeps an Xbox controller's Home for itself: it is named once it was seen, and + held does the same. */
 const hasHome = () => !inPad() || homeSeen || pad.brand !== 'xbox';
@@ -143,8 +136,18 @@ const hints = () => {
   if (!layer) return bar.replaceChildren();
   // Turned off, the hints still leave a way back and the menu to a mouse, a finger or a keyboard.
   const keep = list => V.hints ? list : inPad() ? [] : list.filter(x => x && x[2] && (x[0] === 'b' || x[0] === 'home'));
-  const [left, right] = (layer.hints ? layer.hints() : [[], []]).map(list => keep(list).filter(Boolean));
-  bar.replaceChildren(...[left, right].map(list => h('div', {}, list.map(([b, label, run, sub]) => h(run ? 'button' : 'span', { cls: 'hint', tabindex: run ? '-1' : null, onclick: run }, badge(b), h('span', {}, label, sub && h('small', {}, sub)))))));
+  const render = (target, owner, inactive = false) => {
+    const entries = (owner?.hints?.() ?? [[], []]).map(list => keep(list).filter(Boolean));
+    target.replaceChildren(...entries.map(list => h('div', {}, list.map(([b, label, run, sub]) =>
+      h(run && !inactive ? 'button' : 'span', { cls: 'hint', tabindex: run && !inactive ? '-1' : null, onclick: !inactive && run },
+        badge(b), h('span', {}, label, sub && h('small', {}, sub)))))));
+  };
+  bar.classList.toggle('screen-hints', !!layer.integration || !!layer.dialogHints);
+  bar.classList.toggle('screen-hints-muted', !!layer.dialogHints);
+  if (layer.dialogHints) {
+    render(layer.dialogHints, layer);
+    render(bar, layers.at(-2), true);
+  } else render(bar, layer);
 };
 
 /* A hint pressed with the mouse acts for where the player is: it never takes the focus, which says where Back goes. */
@@ -248,9 +251,9 @@ const askRestart = () => dialog(t('Restart Oort NX?'), leaving(), [[t('Cancel'),
 const openLogs = () => invoke('open_logs').catch(e => deny(document.activeElement, because(e)));
 
 /* ---------- The library ---------- */
-let L = { games: [], total: 0, folders: 0 }, tab = 'All games', selected = null, home = 'spotlight', TABS = ['All games'];
+let L = { games: [], total: 0, folders: 0 }, tab = 'All games', selected = null, home = 'spotlight', TABS = ['All games'], steamOnly = false;
 const reload = async (rescan = false) => {
-  L = await ask(rescan ? 'library.rescan' : 'library', { tab, sort: V.sort });
+  L = await ask(rescan ? 'library.rescan' : 'library', { tab, sort: V.sort, source: steamOnly ? 'steam' : undefined });
   if (L.online) { const ids = L.games.filter(g => g.look).map(g => g.id); if (ids.length) invoke('online_look', { ids, front: false }).catch(() => {}); }
   // A large library's icons are read in parts, while the rest is there to play.
   clearTimeout(reload.more);
@@ -277,7 +280,7 @@ const favorite = async g => { const n = await ask('game.favorite', { id: g.id, o
 const remember = p => ask('settings.remember', p).catch(() => {});
 
 const topBar = () => {
-  const bar = h('div', { cls: 'tabs panel', role: 'tablist', 'aria-label': t('Library') }, h('span', { cls: 'pill' }), TABS.map(x => h('button', { role: 'tab', tabindex: '-1', 'aria-selected': x === tab, onclick: () => setTab(x) }, t(x))));
+  const bar = h('div', { cls: 'tabs panel', role: 'tablist', 'aria-label': t('Library') }, h('span', { cls: 'pill' }), TABS.map(x => h('button', { role: 'tab', tabindex: '-1', 'aria-selected': x === tab, onclick: () => setTab(x) }, t(steamOnly && x === TABS[0] ? 'Steam' : x))));
   requestAnimationFrame(() => pill(bar));
   return h('div', { cls: 'top' }, padLabel(), h('div', { cls: 'mid' }, h('span', { cls: 'badge', 'data-badge': 'lb', 'aria-hidden': 'true' }), bar, h('span', { cls: 'badge', 'data-badge': 'rb', 'aria-hidden': 'true' })), V.clock && h('time', { cls: 'clock num' }, clockText()));
 };
@@ -287,7 +290,7 @@ setInterval(() => document.querySelectorAll('.clock').forEach(c => { c.textConte
 addEventListener('resize', () => document.querySelectorAll('.tabs').forEach(pill));
 document.fonts.ready.then(() => document.querySelectorAll('.tabs').forEach(pill));
 
-const setTab = async x => { tab = x; await reload(); homeLayer.redraw(); };
+const setTab = async x => { steamOnly = false; tab = x; await reload(); homeLayer.redraw(); };
 const shiftTab = d => { const i = Math.max(0, Math.min(TABS.length - 1, TABS.indexOf(tab) + d)); if (TABS[i] !== tab) { S.play('confirm'); const bar = $('.tabs', homeLayer.el); tab = TABS[i]; [...bar.querySelectorAll('[role=tab]')].forEach((b, k) => b.setAttribute('aria-selected', k === i)); pill(bar); setTimeout(() => setTab(tab), root.hasAttribute('data-still') ? 0 : 160); } else S.play('deny'); };
 
 /* Steam's row in Add game, as the core decides it when the sheet opens (integrations, at add). */
@@ -378,7 +381,7 @@ const homeLayer = (() => {
   };
   const other = () => { home = home === 'spotlight' ? 'collection' : 'spotlight'; S.play('open'); remember({ home }); if (!game(selected) && home === 'collection') selected = L.games[0]?.id ?? null; layer.redraw(); };
   layer.actions = {
-    b: () => { if (row && !row.has(document.activeElement)) { S.play('back'); row.focus(); } },
+    b: () => { if (steamOnly) { S.play('back'); return setTab(TABS[0]); } if (row && !row.has(document.activeElement)) { S.play('back'); row.focus(); } },
     x: () => { const x = current(); if (x && !x.run) openDetail(x.id); }, y: () => openSearch(), ls: () => openSearch(), menu: () => { const x = current(); x && !x.run ? openOptions(x.id) : S.play('deny', document.activeElement); }, view: () => V.viewSwitches && other(), rs: () => openSort(),
     lb: () => shiftTab(-1), rb: () => shiftTab(1), lt: () => row ? row.end(-1) : edge(-1), rt: () => row ? row.end(1) : edge(1),
   };
@@ -390,7 +393,7 @@ const homeLayer = (() => {
   layer.context = e => { const id = e.closest('.tile')?.dataset.id ?? (e.closest('.key') || e === document.body ? current()?.id : null), g = id && game(id); if (!g) return; if (row) { const i = row.find(id); if (i >= 0) row.set(i); } else if (grid) grid.querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); openOptions(id); };
   layer.hints = () => {
     const x = current(), g = x && !x.run ? x : null, onTile = !document.activeElement?.classList.contains('key');
-    return [[V.viewSwitches && L.total && ['view', home === 'spotlight' ? t('Collection') : t('Spotlight'), other, inPad() && t('Hold: %@', t('Search'))], L.total && ['y', t('Search'), openSearch], menuHint()],
+    return [[steamOnly && ['b', t('All games'), layer.actions.b], V.viewSwitches && L.total && ['view', home === 'spotlight' ? t('Collection') : t('Spotlight'), other, inPad() && t('Hold: %@', t('Search'))], L.total && ['y', t('Search'), openSearch], menuHint()],
       [g && onTile && ['x', t('Details'), () => openDetail(g.id)], g && ['menu', t('Options'), () => openOptions(g.id)], x && ['a', g ? onTile ? primary(g)[0] : t('Select') : t('Open')], L.total && ['rs', t('Sort'), openSort, t({ recent: 'Sort: Recent', name: 'Sort: Name', added: 'Sort: Recently added', playtime: 'Sort: Playtime' }[V.sort])]]];
   };
   return layer;
@@ -486,10 +489,10 @@ const found = ({ id }) => { clearTimeout(redone); redone = setTimeout(async () =
 
 /* ---------- Rows about integrations: each as the core decides it (integrations), sent back as it was shown ---------- */
 /* The pages a row may open, each once. One the core names and this app does not have is refused. */
-const PAGES = { programs: () => openProgram(), folder: o => pickFolder(o.after), match: (o, el) => o.game ? openMatch(...o.game()) : deny(el, ''), onlineQuestion: o => askOnline(o.after), integrations: () => openSettings('integrations') };
+const PAGES = { programs: () => openProgram(), folder: o => pickFolder(o.after), match: (o, el) => o.game ? openMatch(...o.game()) : deny(el, ''), onlineQuestion: o => askOnline(o.after), integrations: () => openIntegrations() };
 /* The core's words, [key, count?, args…]; "%@" alone is shown as it is (a path, a number). */
 const wording = w => w && (w[0] === '%@' ? String(w[1]) : t(...w));
-/* o.at: the place (Settings by default); o.chevron: false where a page opens without one; o.press: A, when the place keeps
+/* o.at: the place; o.chevron: false where a page opens without one; o.press: A, when the place keeps
    the choice itself (the first steps); o.game: the match page's arguments; o.after: what the caller does on return. */
 const entryRow = (e, done, o = {}) => row(wording(e.title), [wording(e.value), e.checked != null && h('span', { cls: 'sw' }), e.open && o.chevron !== false && icon('chevron')].filter(Boolean),
   el => (o.press || askEntry)(e, el, done, o.at, o), { id: e.id, ic: e.icon, role: e.checked != null ? 'switch' : null, checked: e.checked, sub: wording(e.sub), help: e.help?.map(wording).join('. ') });
@@ -498,7 +501,89 @@ const askEntry = (e, el, done, at, o = {}) => {
   if (!e.token) return;
   // The core does it if the row is still the one shown and was not done since; else the row is drawn again.
   const run = async () => { if (e.checked != null) S.play('confirm', document.activeElement); try { done(await ask('integrations.act', { at, id: e.id, token: e.token })); } catch (x) { deny(el, ['stale', 'entry-missing'].includes(x) ? '' : because(x)); done(null); } };
-  return e.confirm ? confirm(wording(e.confirm.title), wording(e.confirm.text), wording(e.confirm.label), run) : run();
+  return run();
+};
+
+/* ---------- Integrations: one shared description, desktop effects ---------- */
+const screenWords = text => sayScreen(text, t, language);
+const openScreenQuestion = (q, run) => dialog(screenWords(q.title), screenWords(q.message),
+  q.choices.map(c => [screenWords(c.title), c.role === 'destructive' ? run : () => {}, c.role === 'destructive' ? 'danger' : '']),
+  { focus: q.focus, cancel: screenWords(q.choices.find(c => c.role === 'cancel')?.title) });
+
+const openIntegrations = async () => {
+  const under = top();
+  if (layers.some(l => l.integration)) return deny(document.activeElement);
+  try {
+    let data = await ask('integrations'), busy = false;
+    if (top() !== under) return;
+    const opened = new Map();
+    function display(updated) {
+      data = updated;
+      for (const [id, layer] of opened) {
+        const next = data.screens.find(s => s.id === id);
+        if (!next) continue;
+        layer.update(next, data.hints[id]);
+        if (layer.el.hidden) layer.needsRedraw = true;
+        else layer.redraw();
+      }
+    }
+    async function mutate(screen, node) {
+      const target = document.activeElement, token = data.tokens[screen.id]?.[node.id];
+      if (!token || busy) return deny(target);
+      busy = true;
+      const host = opened.get(screen.id);
+      host?.el.setAttribute('aria-busy', 'true');
+      try {
+        const updated = await ask('integrations.act', { screen: screen.id, id: node.id, token });
+        if (node.on != null) S.play('confirm', target);
+        display(updated);
+        await reload(updated.rescan);
+        homeLayer.redraw();
+      } catch (e) {
+        const stale = ['stale', 'entry-missing'].includes(e);
+        if (!stale) deny(target, e === 'settings-draft' ? t('Save or discard your settings changes first.') : because(e));
+        display(await ask('integrations').catch(() => data));
+      } finally {
+        busy = false;
+        host?.el.removeAttribute('aria-busy');
+      }
+    }
+    function perform({ intent, id }, { screen, node }) {
+      if (intent === 'back') { S.play('back'); return pop(); }
+      if (busy) return deny(document.activeElement);
+      if (intent === 'open') return show(`${data.screens[0].id}.${id}`);
+      if (intent === 'toggle' || intent === 'owner' && id === 'clearOnline') return mutate(screen, node);
+      if (intent === 'owner' && id === 'programs') return openProgram('', async () => display(await ask('integrations')));
+      if (intent === 'owner' && id === 'steamGames') {
+        if (layers.some(l => l.settings && l.pending())) return deny(document.activeElement, t('Save or discard your settings changes first.'));
+        steamOnly = true;
+        tab = TABS[0];
+        while (layers.length > 1) pop();
+        return reload().then(() => { selected = L.games[0]?.id ?? null; homeLayer.redraw(); });
+      }
+      return deny(document.activeElement);
+    }
+    function show(id) {
+      const screen = data.screens.find(s => s.id === id);
+      if (!screen) return deny(document.activeElement);
+      const picture = name => name === 'steam' ? h('i', { cls: 'screen-steam', 'aria-hidden': 'true' }) : null;
+      const question = (q, run) => busy ? deny(document.activeElement) : openScreenQuestion(q, run);
+      const layer = screenLayer({ screen, hints: data.hints[id], say: screenWords, perform, question, go, deny, picture });
+      layer.integration = true;
+      layer.redraw = () => {
+        if (layer.el.hidden) { layer.needsRedraw = true; return; }
+        layer.needsRedraw = false;
+        again(layer, layer.draw);
+      };
+      layer.back = () => layer.needsRedraw ? layer.redraw() : restore(layer);
+      layer.gone = () => opened.delete(id);
+      opened.set(id, layer);
+      S.play('open'); push(layer);
+    }
+    show(data.screens[0].id);
+  } catch (e) {
+    if (top() === under) deny(document.activeElement, because(e));
+  }
 };
 
 /* ---------- Rows that hold a value ---------- */
@@ -607,7 +692,10 @@ const openActivity = async () => {
   };
   await read();
   const layer = sheet(t('Activity center'), () => [h('div', {}, h('h2', {}, t('In progress')), now.length ? h('div', { cls: 'rows' }, now) : h('p', { cls: 'say' }, t('No activity'))), last.length > 0 && h('div', {}, h('h2', {}, t('Recently played')), h('div', { cls: 'rows' }, last.map(g => row(g.name, duration(g.seconds), () => openDetail(g.id), { id: g.id, ic: 'play', sub: day(g.last) }))))], { activity: true });
-  const draw = layer.refresh; layer.refresh = async () => { await read(); if (layers.includes(layer)) draw(); }; layer.back = layer.redraw = layer.refresh;
+  const draw = layer.refresh;
+  layer.refresh = async () => { await read(); if (layers.includes(layer)) draw(); };
+  layer.redraw = layer.refresh;
+  layer.back = () => { restore(layer); return layer.refresh(); };
 };
 
 /* ---------- Controls: the pad in hand, and what each button, key and gesture does ---------- */
@@ -623,7 +711,7 @@ const openControls = () => {
   sheet(t('Controls'), layer => [
     h('div', { cls: 'rows' }, chooser(t('Controller'), KINDS.map(k => [k, KIND_NAMES[k]]), kind, k => { kind = k; layer.refresh(); }, { id: 'kind', ic: 'gamepad' })),
     controlsMap(kind),
-    h('div', { cls: 'boxes' }, h('div', { tabindex: '0', cls: 'box panel', 'data-id': 'keys' }, h('h2', {}, t('Keyboard')), facts([[t('Move'), t('Arrow keys')], [t('Select'), '⏎'], [t('Back'), 'Esc'], [t('Details'), 'X, Ctrl D'], [t('Options'), 'Ctrl O, M'], [t('Search'), 'Y, Ctrl F'], [t('Control center'), 'Ctrl K, H'], [t('Settings'), 'Ctrl ,'], [t('Add game'), 'Ctrl N'], [t('Play'), 'Ctrl ⏎'], [t('Change view'), 'V'], [t('Sort'), 'F3'], [t('Interface size'), 'Ctrl +, Ctrl −, Ctrl 0'], abilities.includes('fullscreen') && [t('Fullscreen'), 'F11']].filter(Boolean))),
+    h('div', { cls: 'boxes' }, h('div', { tabindex: '0', cls: 'box panel', 'data-id': 'keys' }, h('h2', {}, t('Keyboard')), facts([[t('Move'), t('Arrow keys')], [t('Select'), '⏎'], [t('Back'), backKey()], [t('Details'), 'X, Ctrl D'], [t('Options'), 'Ctrl O, M'], [t('Search'), 'Y, Ctrl F'], [t('Control center'), 'Ctrl K, H'], [t('Settings'), 'Ctrl ,'], [t('Add game'), 'Ctrl N'], [t('Play'), 'Ctrl ⏎'], [t('Change view'), 'V'], [t('Sort'), 'F3'], [t('Interface size'), 'Ctrl +, Ctrl −, Ctrl 0'], abilities.includes('fullscreen') && [t('Fullscreen'), 'F11']].filter(Boolean))),
     h('div', { tabindex: '0', cls: 'box panel', 'data-id': 'mouse' }, h('h2', {}, t('Mouse and touch')), facts([[t('Choose a game'), t('Click, or touch it')], [t('Play'), t('Double-click, or touch it again')], [t('Options'), t('Right click, or keep a finger on it')], [t('Next or previous game'), t('Wheel, or swipe')]]))),
   ]);
 };
@@ -634,9 +722,14 @@ const openSettings = async (start = 'general') => {
   if (typeof start !== 'string') start = 'general';
   const open = layers.find(l => l.settings); if (open) return open === top() ? open.go(start) : S.play('deny');
   const icons = { general: 'settings', appearance: 'palette', sound: 'volume', controllers: 'gamepad', account: 'person', home: 'collections', library: 'image', integrations: 'puzzle', about: 'info' };
-  let integrations = await ask('integrations'), online = await ask('online'), page = await ask('settings'), folders = await ask('folders'), people = await ask('profiles'), cat = start, sub = null;
-  const layer = { el: h('section'), page: true, settings: true, pending: () => page.pending };
-  const take = async (p, redraw = true) => { page = await p; apply(page.view); if (redraw) again(layer, draw); };
+  let online = await ask('online'), page = await ask('settings'), folders = await ask('folders'), people = await ask('profiles'), cat = start, sub = null;
+  let updating = 0;
+  const layer = { el: h('section'), page: true, settings: true, pending: () => page.pending || updating > 0 };
+  const take = async (p, redraw = true) => {
+    updating++;
+    try { page = await p; apply(page.view); if (redraw) again(layer, draw); }
+    finally { updating--; }
+  };
   const set = (id, value) => take(ask('settings.set', { id, value })).catch(e => deny(document.activeElement, because(e)));
   const label = (r, v) => r.id === 'colorThemeID' ? (PALETTES.find(p => p[0] === v) || [, v])[1] : t((r.options.find(o => o.value === v) || { label: String(v) }).label);
   const draft = r => {
@@ -652,18 +745,19 @@ const openSettings = async (start = 'general') => {
     account: () => [h('div', { cls: 'rows' }, people.list.map(p => row(p.name, [p.locked && icon('lock'), p.id === people.active && icon('done')], () => p.id === people.active ? type(t('Name'), p.name, async name => { people = await ask('profiles.rename', { profile: p.id, name }); again(layer, draw); }) : choose(p), { id: 'p' + p.id, ic: 'person', help: p.id === people.active ? t('Select to rename it.') : t('Select to play as this profile.') })), row(t('New profile'), icon('add'), () => type(t('Name'), '', async name => { people = await ask('profiles.add', { name }); again(layer, draw); }), { id: 'newp' }))],
     general: () => [h('div', { cls: 'rows' }, abilities.includes('fullscreen') && row(t('Fullscreen'), h('span', { cls: 'sw' }), () => { S.play('confirm', document.activeElement); setFullscreen(!full); }, { id: 'full', ic: 'monitor', role: 'switch', checked: full, help: t('Right now. F11 does the same.') }), row(t('Guided setup'), icon('chevron'), () => openGuide(), { id: 'guide', ic: 'checklist', help: t('Reopen the guided setup without resetting your library.') }), abilities.includes('quit') && row(t('Quit Oort NX'), '', askQuit, { id: 'quit', ic: 'power' }))],
     controllers: () => [h('div', {}, controlsMap(padKind(pad?.name)), h('div', { cls: 'rows' }, row(t('Controls'), icon('chevron'), () => openControls(), { id: 'controls', ic: 'gamepad', help: t('What each button, key and gesture does.') })))],
-    integrations: () => integrations.sections.map(x => h('div', { cls: 'rows' }, x.entries.map(e => entryRow(e, acted)))),
+    integrations: () => h('section', { cls: 'screen-settings-group' },
+      h('h2', {}, t('Settings subject: sources')),
+      h('div', { cls: 'rows' }, row(t('All integrations'), t('Open'), openIntegrations,
+        { id: 'all-integrations', help: t('See what each one reads, writes and sends.') }))),
     about: () => [h('div', {}, h('div', { cls: 'rows' }, row(t('Version'), [version, icon('link')], () => link('https://github.com/sofianbll/oort-nx/releases'), { id: 'version', help: t('Opens the page of versions in your browser. Oort NX does not look by itself.') }), row(t('Logs'), icon('folder'), openLogs, { id: 'logs', help: t('What games said the last time they ran.') }), row(t('Open project docs'), icon('link'), () => link('https://github.com/sofianbll/oort-nx'), { id: 'docs' }))), h('div', {}, h('h2', {}, t('Credits')), h('div', { cls: 'rows' }, [['RecompLauncher SDK', t('The recomplauncher.json format, by Ripalda (MIT)'), 'https://github.com/elripalda/RecompLauncher-SDK'], ['Padwake', t('Following a game’s processes on Windows, by ddoinn (MIT)'), 'https://github.com/ddoinn/padwake'], ['Arcane, Selene', t('The app and the interface Oort NX comes from, by Bium23 and Matthew Silva (MIT)'), 'https://github.com/sofianbll/oort-nx']].map(([a, b, url]) => row(a, icon('link'), () => link(url), { id: a, sub: b })))), h('p', { cls: 'say' }, online.on ? t('No account, no telemetry. Only the names of your games go out, to find their information online: Integrations turns it off.') : t('Everything stays on this computer: no account, no telemetry, no data sent.'))],
   };
-  // What a row asked is done: the core's rows again, then the library (Steam's games come or go) and what About says.
-  const acted = async r => { integrations = r || await ask('integrations'); if (r) { online = await ask('online'); await reload(!!r.rescan); } again(layer, draw); };
   const choose = p => selectProfile(p, async list => { people = list; await take(ask('settings'), false); again(layer, draw); });
   layer.go = to => { cat = to; sub = null; layer.keep = 'c-' + to; again(layer, draw); layer.focus(layer); };
   layer.fullChanged = () => cat === 'general' && again(layer, draw);
   const draw = () => {
     const c = page.categories.find(x => x.id === cat), s = sub && c.subjects.find(x => x.id === sub);
     const title = s ? t(s.title) : section(cat);
-    const own = (s || c).rows, body = [own.length && h('div', { cls: 'rows' }, own.map(draft)), !s && c.subjects.length && h('div', { cls: 'rows' }, c.subjects.map(x => row(t(x.title), icon('chevron'), () => { S.play('open'); sub = x.id; layer.keep = null; again(layer, draw); layerRow()?.focus(); }, { id: 'sub-' + x.id }))), ...(!s && extra[cat] ? extra[cat]() : [])];
+    const own = (s || c).rows, body = [own.length && h('div', { cls: 'rows' }, own.map(draft)), !s && c.subjects.length && h('div', { cls: 'rows' }, c.subjects.map(x => row(t(x.title), icon('chevron'), () => { S.play('open'); sub = x.id; layer.keep = null; again(layer, draw); layerRow()?.focus(); }, { id: 'sub-' + x.id }))), !s && extra[cat]?.()];
     const foot = page.pending && h('div', { cls: 'draft panel' }, h('p', {}, t('%lld changes to save', page.changes.length)), key(t('Leave without saving'), async () => { S.play('back'); await take(ask('settings.discard'), false); pop(); }, { id: 'discard' }), key(t('Save'), () => { S.play('success'); take(ask('settings.save')); }, { id: 'save' }));
     return shellOf(null, page.categories.map(x => ({ id: 'c-' + x.id, title: section(x.id), ic: icons[x.id], group: x.group && t(x.group), on: x.id === cat, pick: () => { cat = x.id; sub = null; again(layer, draw); } })), title, body, foot);
   };
@@ -677,7 +771,7 @@ const openSettings = async (start = 'general') => {
   const baseHints = layer.hints;
   layer.hints = () => { const [l, r] = baseHints(); const c = page.categories.find(x => x.id === cat), rows = (sub && c.subjects.find(x => x.id === sub) || c).rows; return [l, [rows.some(r => r.changed) && ['x', t('Reset group'), layer.actions.x], ...r]]; };
   layer.redraw = () => again(layer, draw);
-  layer.back = () => { (async () => { [folders, integrations, online] = [await ask('folders'), await ask('integrations'), await ask('online')]; await take(ask('settings')); })(); };
+  layer.back = () => { restore(layer); (async () => { [folders, online] = await Promise.all([ask('folders'), ask('online')]); if (layers.includes(layer)) await take(ask('settings')); })(); };
   layer.gone = async () => { await reload(); TABS.includes(tab) || (tab = TABS[0]); homeLayer.redraw(); };
   layer.el.append(...draw());
   S.play('open'); push(layer);
@@ -713,7 +807,7 @@ const openSearch = () => {
   if (top().search) return;
   const input = h('input', { type: 'text', placeholder: t('Find a game'), 'aria-label': t('Find a game'), autocomplete: 'off', spellcheck: 'false', 'data-id': 'q' }), found = h('div', { cls: 'found', 'aria-live': 'polite' }), keys = h('div');
   const layer = { el: h('section', { cls: 'veil', role: 'search' }, h('div', { cls: 'find' }, h('label', { cls: 'field' }, icon('search'), input), keys, found)), over: true, search: true };
-  const open = g => { S.play('confirm'); pop(); tab = TABS[0]; selected = g.id; reload().then(() => { while (layers.length > 1) pop(); homeLayer.redraw(); }); };
+  const open = g => { S.play('confirm'); pop(); steamOnly = false; tab = TABS[0]; selected = g.id; reload().then(() => { while (layers.length > 1) pop(); homeLayer.redraw(); }); };
   let turn = 0;
   const look = async () => { const me = ++turn, q = input.value.trim(), r = q ? (await ask('library', { search: q, sort: 'name' })).games.slice(0, 12) : []; if (me !== turn) return; hints(); found.replaceChildren(...(r.length ? r.map(g => h('button', { cls: 'tile', 'data-id': g.id, onclick: () => open(g) }, face(g, 'icon'), g.name)) : q ? [h('p', { cls: 'say' }, t('No games match.'))] : [])); };
   input.addEventListener('input', look);
@@ -744,10 +838,24 @@ const type = (title, value, done, digits) => {
 };
 
 /* ---------- Dialog: precise, at most three keys, the safe one first ---------- */
-const dialog = (title, text, keys) => {
-  const layer = { el: h('section', { cls: 'veil dialog', role: 'alertdialog', 'aria-label': title }), over: true };
-  layer.el.append(h('div', {}, h('h1', {}, title), text && h('p', {}, text), h('div', { cls: 'keys' }, keys.map(([label, run, cls]) => key(label, async () => { pop(); await run(); }, { cls: cls || '' })))));
-  layer.hints = () => [[['b', t('Back'), () => act('b')]], [['a', t('Select')]]];
+const dialog = (title, text, keys, screen) => {
+  const messageID = screen && text ? 'screen-question-message' : null;
+  const layer = { el: h('section', { cls: screen ? 'veil dialog screen-question' : 'veil dialog', role: 'alertdialog',
+    'aria-label': title, 'aria-describedby': messageID }), over: true };
+  if (screen) layer.dialogHints = h('div', { cls: 'screen-dialog-hints', 'aria-hidden': 'true', onmousedown: e => e.preventDefault() });
+  layer.el.append(h('div', {}, h('h1', {}, title), text && h('p', { id: messageID }, text), h('div', { cls: 'keys' }, keys.map(([label, run, cls]) => key(label, async () => { pop(); await run(); }, { cls: cls || '' }))), layer.dialogHints));
+  if (screen) {
+    const buttons = [...layer.el.querySelectorAll('.keys button')];
+    layer.focus = () => buttons[screen.focus]?.focus({ preventScroll: true });
+    layer.move = (dir, active) => {
+      if (dir === 'left' || dir === 'right') {
+        const next = buttons[buttons.indexOf(active) + (dir === 'left' ? -1 : 1)];
+        if (next) go(next);
+      }
+      return true;
+    };
+  }
+  layer.hints = () => [[['b', screen?.cancel || t('Back'), () => act('b')]], [['a', t('Select'), screen ? () => act('a') : null]]];
   S.play('notification'); push(layer);
 };
 const confirm = (title, text, label, run) => dialog(title, text, [[t('Cancel'), () => {}], [label, run, 'danger']]);
@@ -766,26 +874,47 @@ const pickFile = ({ title, extensions = [], folders = false, files = true, done 
   push(layer); openPath('');
 };
 const pickFolder = after => pickFile({ title: t('Choose a folder of game files'), folders: true, files: false, done: path => addFolder(path, after) });
-const addFolder = async (path, after) => { try { const f = await ask('folders.add', { path }); await reload(); if (after) await after(); else { selected = L.games[0]?.id ?? null; homeLayer.redraw(); } const n = f.folders.at(-1)?.games ?? 0; if (!n) dialog(t('No games were found in this folder.'), t('Games come as folders with a recomplauncher.json inside. The folder stays in the library and is read again at each start.'), [[t('Close'), () => {}]]); } catch (e) { deny(null, because(e)); } };
+const addFolder = async (path, after) => { try { const f = await ask('folders.add', { path }); steamOnly = false; await reload(); if (after) await after(); else { selected = L.games[0]?.id ?? null; homeLayer.redraw(); } const n = f.folders.at(-1)?.games ?? 0; if (!n) dialog(t('No games were found in this folder.'), t('Games come as folders with a recomplauncher.json inside. The folder stays in the library and is read again at each start.'), [[t('Close'), () => {}]]); } catch (e) { deny(null, because(e)); } };
 /* A folder or a program dropped on the window: as if it had been chosen there. One at a time. */
 const dropped = async paths => {
   const path = paths?.[0]?.replaceAll('\\', '/');
   if (!path) return;
   if (!isPage()) return deny(null, t('Close this first, then drop it again.'));
+  const from = top(), settings = layers.find(l => l.settings);
+  if (settings?.pending()) return deny(null, t('Save or discard your settings changes first.'));
   const folder = await ask('files', { path, folders: true }).catch(() => null);
-  folder ? addFolder(path, () => { while (layers.length > 1) pop(); selected = L.games[0]?.id ?? null; homeLayer.redraw(); }) : openProgram(path);
+  if (top() !== from) return;
+  if (settings?.pending()) return deny(null, t('Save or discard your settings changes first.'));
+  if (!folder) return openProgram(path);
+  return addFolder(path, () => {
+    if (top() === from && !settings?.pending()) while (layers.length > 1) pop();
+    selected = L.games[0]?.id ?? null;
+    homeLayer.redraw();
+  });
 };
 
 /* ---------- Adding ---------- */
 const sheet = (title, draw, more = {}) => { const layer = { el: h('section'), page: true, ...more }; const body = () => h('div', { cls: 'sheet' }, h('h1', {}, title), h('div', { cls: 'list' }, draw(layer)), h('p', { cls: 'help', 'aria-live': 'polite' })); layer.refresh = () => again(layer, body); layer.redraw = layer.refresh; layer.move = layer.move || ((dir, a) => a.step && (dir === 'left' || dir === 'right') ? (a.step(dir === 'left' ? -1 : 1), true) : false); layer.el.append(body()); layer.hints = layer.hints || (() => [[['b', t('Back'), () => act('b')]], [aHint()]]); S.play('open'); return push(layer); };
 const openAdd = async () => { addable = (await ask('integrations', { at: 'add' }).catch(() => ({ entries: [] }))).entries; return sheet(t('Add game'), () => h('div', { cls: 'rows' }, addRows())); };
-const openProgram = async first => {
+const openProgram = async (first, after) => {
   if (typeof first !== 'string') first = '';
   const p = { program: first, target: '', args: '', name: '', about: first ? await ask('programs.about', { path: first }).catch(() => null) : null }, base = x => x.split(/[\\/]/).pop(), native = x => system === 'windows' ? x.replaceAll('/', '\\') : x;
-  const add = async () => { try { const r = await ask('programs.add', { program: p.program, target: p.target || null, args: p.args, name: p.name }); S.play('success'); await reload(); selected = r.added; tab = TABS[0]; while (layers.length > 1) { if (top().guide) break; pop(); } if (top().guide) top().refresh(); else homeLayer.redraw(); } catch (e) { deny(document.activeElement, because(e)); } };
+  const add = async () => {
+    try {
+      const r = await ask('programs.add', { program: p.program, target: p.target || null, args: p.args, name: p.name });
+      S.play('success'); steamOnly = false; await reload(); selected = r.added; tab = TABS[0];
+      if (after) {
+        if (top() === program) pop();
+        homeLayer.redraw();
+        return await after();
+      }
+      while (layers.length > 1 && !top().guide && !top().pending?.()) pop();
+      if (top().guide) top().refresh(); else homeLayer.redraw();
+    } catch (e) { deny(document.activeElement, because(e)); }
+  };
   // A game for this system, in what a folder holds.
   const programs = system === 'windows' ? ['exe', 'bat', 'cmd'] : [];
-  sheet(t('Add a program'), layer => h('div', { cls: 'rows' },
+  const program = sheet(t('Add a program'), layer => h('div', { cls: 'rows' },
     row(t('Program'), p.program ? base(p.program) : t('Choose'), () => pickFile({ title: t('Program'), extensions: programs, done: async x => { p.program = x; p.about = await ask('programs.about', { path: x }).catch(() => null); layer.refresh(); } }), { id: 'program', ic: 'terminal', sub: p.program && [native(p.program), p.about?.publisher, p.about?.version && t('Version %@', p.about.version)].filter(Boolean).join(', ') }),
     row(t('Game file'), p.target ? base(p.target) : t('Optional'), () => pickFile({ title: t('Game file'), done: x => { p.target = x; layer.refresh(); } }), { id: 'target', ic: 'save', sub: p.target && native(p.target), help: t('For an emulator: the game it opens. Passed to the program as its last argument.') }),
     row(t('Arguments'), p.args || t('Optional'), () => type(t('Arguments'), p.args, x => { p.args = x; layer.refresh(); }), { id: 'args', ic: 'tune', help: t('Put quotes around an argument with spaces.') }),

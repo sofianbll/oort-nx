@@ -44,6 +44,12 @@
     "screen": {"$value": {"value": 40, "unit": "px"}},
     "hero": {"$value": {"value": 62, "unit": "px"}}
   },
+  "leading": {
+    "$description": "Browser line boxes approximate the intrinsic SwiftUI line metrics while keeping the platform faces.",
+    "$type": "number",
+    "body": {"$value": 1.2},
+    "heading": {"$value": 1.17}
+  },
   "space": {
     "$description": "Selene canvas units, not fixed AppKit points.",
     "$type": "dimension",
@@ -93,6 +99,8 @@
     "thin-stroke": {"$value": {"value": 1, "unit": "px"}},
     "segment-inset": {"$value": {"value": 3, "unit": "px"}},
     "dialog-inset": {"$value": {"value": 40, "unit": "px"}},
+    "dialog-text-measure": {"$value": {"value": 560, "unit": "px"}},
+    "dialog-hints-clearance": {"$value": {"value": 72, "unit": "px"}},
     "dialog-action-gap": {"$value": {"value": 34, "unit": "px"}},
     "row-leading": {"$value": {"value": 26, "unit": "px"}},
     "field-inset": {"$value": {"value": 10, "unit": "px"}},

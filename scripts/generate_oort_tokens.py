@@ -15,7 +15,7 @@ CSS = Path("design/oort-tokens.css")
 WEIGHTS = {"regular": 400, "medium": 500, "semibold": 600}
 PALETTE_ROLES = ("focus", "on-focus", "ink", "scrim", "glass", "glyph", "success", "light")
 GROUPS = {
-    "text": "Text", "space": "Space", "radius": "Radius", "status": "Color",
+    "text": "Text", "leading": "Leading", "space": "Space", "radius": "Radius", "status": "Color",
     "alpha": "Alpha", "art": "Art", "effect": "Effect", "motion": "Motion", "distance": "Distance", "color": "Palette",
 }
 NAME = re.compile(r"[a-z]+(?:-[a-z0-9]+)*")
@@ -165,15 +165,26 @@ def palette_styles(resolved, catalog):
     def toward(start, end, good):
         return next(c for c in (mix(start, end, t / 50) for t in range(51)) if good(c))
 
+    def screen_color(start, end, ground, ratio):
+        return next((c for c in (mix(start, end, t / 20) for t in range(21)) if contrast(c, ground) >= ratio), end)
+
     for p in catalog:
         body = [f"--{role}: {color(p.get(swift_name(role), p['glyph']))}" for role in PALETTE_ROLES]
         panel = mix(p["glass"], p["ink"], resolved["effect.surface-raised"][1])
         on_focus = p["onFocus"]
         blend = resolved["effect.surface-line-strong"][1]
+        # Match SelenePalette.readable for keys in the shared screen renderer.
+        screen_focus = screen_color(p["focus"], p["ink"], p["glass"], 3)
+        screen_glyph = screen_color(p["glyph"], p["ink"], p["glass"], 3)
+        extreme = 0 if contrast(0, screen_focus) > contrast(0xFFFFFF, screen_focus) else 0xFFFFFF
+        screen_ink = screen_color(on_focus, extreme, screen_focus, 4.5)
         body += [
             f"--ring-color: {color(toward(p['focus'], p['ink'], lambda c: contrast(c, panel) >= 3))}",
             f"--mark: {color(toward(p['glyph'], p['ink'], lambda c: contrast(c, panel) >= 3))}",
             f"--key: {color(toward(p['focus'], 0 if luminance(on_focus) > 0.2 else 0xFFFFFF, lambda c: contrast(c, on_focus) >= TEXT_CONTRAST and contrast(mix(c, p['glyph'], blend), on_focus) >= TEXT_CONTRAST))}",
+            f"--screen-key: {color(screen_focus)}",
+            f"--screen-glyph: {color(screen_glyph)}",
+            f"--on-screen-key: {color(screen_ink)}",
         ]
         stops = ", ".join(f"{color(stop['color'])} {stop['location'] * 100:g}%" for stop in p["base"]["stops"])
         shape = ("radial-gradient(ellipse 120% 120% at 50% 20%" if p["base"]["kind"] == "radial"

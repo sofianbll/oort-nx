@@ -5,6 +5,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ## Unreleased
 
 - **Switch on Mac:** new builds use the updated nxnative engine. Installed game apps keep their current engine until you compile them again.
+- **Windows and Linux:** Integrations opens the same catalog as on Mac, with Link, Verify and Continue for each available service. Select an entry for its details, or use X or the switch to change its state.
 
 ## 0.6.0-alpha.1 — 2026-11-29
 
