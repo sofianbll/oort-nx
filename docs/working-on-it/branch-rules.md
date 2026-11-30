@@ -1,6 +1,6 @@
 # Branch and release rules
 
-GitHub protection for the exact-candidate workflow is **not active** at this stage. Apply it only after the staged validation below.
+GitHub enforces the exact-candidate check on `main`.
 
 ## Branches
 
@@ -21,7 +21,7 @@ Name branches after the work, not after the tool that made them.
 3. Wait for the explicit **`Oort CI / Complete`** success on that SHA in [complete CI](../../.github/workflows/ci-complete.yml). A skipped, missing or stale result does not count.
 4. Advance `main` to that commit without recreating it. Run the normal post-push confirmation.
 
-The planned protection requires that GitHub Actions check, includes administrators, and bars force-push and deletion. It must permit a fast-forward of the tested merge commit rather than requiring a new merge through GitHub.
+Protection requires that GitHub Actions check, includes administrators, and bars force-push and deletion. It permits a fast-forward of the tested merge commit.
 
 ## Tags and releases
 
