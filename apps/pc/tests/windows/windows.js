@@ -11,7 +11,7 @@ probe(async P => {
   // Keys as Windows sends them.
   const keys = [];
   addEventListener('keydown', e => {
-    if (!['h', 'f11', 'arrowright'].includes(e.key.toLowerCase())) return;
+    if (!['h', 'f11', 'arrowright'].includes(e.key.toLowerCase()) && !['KeyH', 'F11', 'ArrowRight'].includes(e.code)) return;
     keys.push({ at: new Date().toISOString(), key: e.key, code: e.code, trusted: e.isTrusted,
       ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, repeat: e.repeat, target: e.target.dataset?.id,
       pageFocus: document.hasFocus() });
