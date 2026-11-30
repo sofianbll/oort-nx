@@ -93,6 +93,21 @@ def read_release(root, release, version):
             files.append(dict(p=platform, name=asset["name"], size=asset["size"], sha=digest[1]))
     if not files:
         raise ValueError(f"{tag}: no uploaded Oort NX installers")
+    if version == "0.6.0-alpha.1" and any(f["p"] == "windows" for f in files) and not any(
+            f["p"] == "windows" and f["name"].endswith("-arm64-setup.exe") for f in files):
+        # The tagged changelog predates the decision to keep Windows ARM on the previous alpha.
+        for notes, announced, corrected in (
+            (en, "Windows x64 and ARM64, and Linux x64", "Windows x64 and Linux x64"),
+            (fr, "Windows x64 et ARM64, et Linux x64", "Windows x64 et Linux x64"),
+        ):
+            for group, lines in notes.items():
+                notes[group] = [line.replace(announced, corrected) for line in lines]
+        for notes, mention, fallback in (
+            (en, "Windows on ARM", "Windows on ARM stays on the previous Windows alpha, 0.1.0-alpha.3."),
+            (fr, "Windows sur ARM", "Windows sur ARM reste sur l'alpha Windows précédente, 0.1.0-alpha.3."),
+        ):
+            if not any(mention in line for lines in notes.values() for line in lines):
+                notes.setdefault("new", []).append(fallback)
     # Put the primary DMG and .deb before ZIP and AppImage, and x64 before the alternate architecture.
     files.sort(key=lambda f: (list(ASSETS).index(f["p"]), f["name"].endswith((".zip", ".AppImage")),
                               "arm64" in f["name"]))

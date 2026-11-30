@@ -131,8 +131,20 @@ def installer(l):
         tabs += f'<button role="tab" id="t-{p}" aria-controls="d-{p}" aria-selected="{"true" if p == "mac" else "false"}" tabindex="{0 if p == "mac" else -1}" data-p="{p}" class="{"" if r else "soon"}">{PIC[p]}<span><strong>{PN[l][p]}</strong><em>{st}</em></span></button>'
         if r:
             fs = [f for f in r['files'] if f['p'] == p]; f = fs[0]
+            name, need = PN[l][p], P[p]['need'][l]
+            windows_x64_only = p == 'windows' and all(g['name'].endswith('-x64-setup.exe') for g in fs)
+            if windows_x64_only:
+                name += ' x64'
+                need = need.split(';' if l == 'en' else ' ;', 1)[0]
             checksum = f'<button class="sha" data-sha="{f["sha"]}" data-done="{t["copied"]}">{COPY}<span>{d["sha"]}</span><code>{f["sha"][:12]}…</code></button>' if f['sha'] else ''
-            top = f'<div class="get"><div><p class="st">{e(r["v"])} · {date(l, r["date"])}</p><p class="quiet">{P[p]["need"][l]}{file_size(l, f)}</p></div><div class="acts"><a class="btn" href="{asset(r, f)}">{DL}{d["get"].format(PN[l][p])}</a><a class="btn ghost" href="#v-{r["slug"]}">{d["notes"]}</a></div>' + (f'<p class="alt">' + ' · '.join(f'<a href="{asset(r, g)}">{e(g["name"])}</a>' for g in fs[1:]) + '</p>' if fs[1:] else '') + checksum + '</div>'
+            top = f'<div class="get"><div><p class="st">{e(r["v"])} · {date(l, r["date"])}</p><p class="quiet">{need}{file_size(l, f)}</p></div><div class="acts"><a class="btn" href="{asset(r, f)}">{DL}{d["get"].format(name)}</a><a class="btn ghost" href="#v-{r["slug"]}">{d["notes"]}</a></div>' + (f'<p class="alt">' + ' · '.join(f'<a href="{asset(r, g)}">{e(g["name"])}</a>' for g in fs[1:]) + '</p>' if fs[1:] else '') + checksum + '</div>'
+            if windows_x64_only:
+                arm = next(((old, f) for old in REL for f in old['files']
+                            if f['p'] == p and f['name'].endswith('-arm64-setup.exe')), None)
+                if arm:
+                    old, fallback = arm
+                    message = {'fr': 'Windows sur ARM reste en {}.', 'en': 'Windows on ARM stays on {}.'}
+                    top += f'<p class="quiet">{message[l].format(old["v"])} <a href="{asset(old, fallback)}">Windows ARM64</a></p>'
         else: top = f'<div class="get wait"><div><p class="st">{d["soon"]}</p><p class="quiet">{P[p]["need"][l]}</p></div><p>{d["soonp"]}</p><div class="acts"><a class="btn ghost" href="{REPO}/tree/{BRANCH[p]}">{d["code"]}</a><a class="btn ghost" href="#route-{ {"windows":"windows","linux":"windows"}.get(p, "mobile") }">{ {"fr":"Sa place sur la route","en":"Its place on the route"}[l] }</a></div></div>'
         steps = '<ol class="steps">' + ''.join(f'<li><canvas aria-hidden="true"></canvas><div><h3>{a}</h3><p>{b}</p></div></li>' for a, b in P[p]['steps'][l]) + '</ol>' if r else ''
         upgrade = f'<p>{e(r["upgrade"][l])}</p>' if r and r.get('upgrade') else ''
