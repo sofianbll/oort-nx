@@ -139,10 +139,16 @@ integrations() (
   trap 'if [ -n "$pid" ]; then kill -- "-$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi' EXIT
   capture() {
     local label=$1; shift
-    local image="$out/$prefix$label.png" text
+    local image="$out/$prefix$label.png" text mode=11
+    local args=(-resize 160%)
     import -window "$window" "$image"
     [ "$(identify -format %k "$image")" -gt 200 ]
-    text=$(convert "$image" -resize 160% png:- | tesseract stdin stdout -l fra --psm 11)
+    # The sparse-page pass can omit text in a focused button; isolate the Settings label and invert the dialog.
+    case "$label" in
+      settings) mode=7; args=(-crop 340x34+425+130 +repage -colorspace Gray -resize 240%) ;;
+      question) args+=(-negate) ;;
+    esac
+    text=$(convert "$image" "${args[@]}" png:- | tesseract stdin stdout -l fra --psm "$mode")
     printf '%s\n' "$text" >"$out/$prefix$label.ocr.txt"
     for phrase do
       if ! grep -Fqi "$phrase" <<<"$text"; then echo "$label: missing '$phrase'"; return 1; fi
