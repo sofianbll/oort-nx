@@ -30,7 +30,9 @@ probe(async P => {
     await shot('steam-missing');
     return;
   }
-  await P.press('b'); await shot('settings');
+  await P.press('b');
+  P.same(document.querySelector('.list .screen-settings-group h2')?.textContent, 'Jeux', 'the Mac heading above All integrations');
+  await shot('settings');
   document.querySelector('.list [data-id="all-integrations"]').click();
   await P.until(current);
   P.same(P.id(), 'steam', 'Steam focused on the list');

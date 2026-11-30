@@ -145,7 +145,7 @@ integrations() (
     [ "$(identify -format %k "$image")" -gt 200 ]
     # The sparse-page pass can omit text in a focused button; isolate the Settings label and invert the dialog.
     case "$label" in
-      settings) mode=7; args=(-crop 340x34+425+130 +repage -colorspace Gray -resize 240%) ;;
+      settings) mode=7; args=(-crop 250x30+392+162 +repage -colorspace Gray -resize 300% -threshold 55% -negate) ;;
       question) args+=(-negate) ;;
     esac
     text=$(convert "$image" "${args[@]}" png:- | tesseract stdin stdout -l fra --psm "$mode")

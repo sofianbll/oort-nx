@@ -46,7 +46,7 @@ The Windows proof checks the first launch before reloading the page: the news di
 
 Both installed proofs capture the French Integrations catalog, details and delete confirmation in dark and light palettes. The fixture has three invented Steam games, two synthetic metadata records, no sound and no external service. Windows checks the DOM and focus against the frozen trees, whose Mac-only words are injected by `generate_pc.py --screen-bank` instead of shipped in the app. Linux checks the text of each native WebKitGTK capture before stamping it. The PNG sidecars record the exact CI commit and each image's SHA-256.
 
-On macOS, `swift apps/pc/tests/measure-integration-screens.swift <Mac> <WebView2 pictures> <WebKitGTK> [max error in px]` compares text positions in the ten French views, in both palettes, at 1440×900. Settings is reported separately because the settings shell and its rows are platform-specific.
+On macOS, `swift apps/pc/tests/measure-integration-screens.swift <Mac> <WebView2 pictures> <WebKitGTK> [max error in px]` compares the top and height of the text ink in ten French views at 1440×900, in both palettes. In Settings it measures the shared heading and shortcut, outside the platform-specific navigation rail.
 
 The PC import branch also has a source parity check against the alpha.3 tag: the same headless harness records DOM, protocol facts and 21 screenshots in both builds. The candidate also exercises integration rows, focus, and consent using `tests/integrations.js`. These checks do not replace the installed proofs.
 

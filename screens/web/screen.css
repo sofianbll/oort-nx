@@ -1,12 +1,16 @@
 :root:has(.screen-view:not([hidden])) body{background:var(--glass)}
 .screen-view{display:flex;flex-direction:column;gap:var(--space-panel);width:min(calc(100% - 2 * var(--space-stage-gutter)),var(--space-page-measure));margin-inline:auto;padding-block:var(--space-stage-header) var(--foot);color:var(--ink)}
 /* Use Selene's text roles instead of inheriting the desktop page's prose leading. */
-:is(.screen-view,.screen-question){
+:is(.screen-view,.screen-question,.screen-settings-group){
   --screen-line-text:round(up,calc(var(--s-text) * var(--leading-body)),1px);
   --screen-line-row:round(up,calc(var(--s-row) * var(--leading-body)),1px);
   --screen-line-badge:round(up,calc(var(--s-badge) * var(--leading-body)),1px);
   line-height:var(--screen-line-text);
 }
+.list:has(>.screen-settings-group){padding-top:0}
+.screen-settings-group h2{margin-bottom:var(--space-large);font-size:var(--s-text);line-height:var(--screen-line-text);font-weight:var(--weight-regular)}
+.screen-settings-group .row{min-height:var(--target);padding-block:var(--space-line);line-height:var(--screen-line-row)}
+.screen-settings-group .row>.value{line-height:var(--screen-line-text);font-weight:var(--weight-semibold)}
 .screen-view>h1,.screen-question h1{font-size:var(--s-screen);font-weight:var(--weight-semibold);line-height:round(nearest,calc(var(--s-screen) * var(--leading-heading)),1px)}
 .screen-content{display:grid;align-content:start;gap:var(--space-small);min-height:0;overflow:auto;scrollbar-width:none;margin:calc(-1 * var(--space-focus-stroke)) calc(-1 * var(--space-focus-stroke)) 0;padding:var(--space-focus-stroke) var(--space-focus-stroke) var(--space-control)}
 .screen-content p{overflow-wrap:anywhere}
