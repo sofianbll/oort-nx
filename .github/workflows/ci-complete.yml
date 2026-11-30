@@ -1,0 +1,75 @@
+name: Oort CI candidate
+
+'on':
+  push:
+    branches: ['ci/candidate/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-complete-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    uses: ./.github/workflows/ci-plan.yml
+    with:
+      complete: true
+
+  mac:
+    needs: prepare
+    uses: ./.github/workflows/ci-mac.yml
+    with:
+      catalog_batches: ${{ needs.prepare.outputs.catalog_batches }}
+
+  linux:
+    needs: prepare
+    uses: ./.github/workflows/ci-linux.yml
+    with:
+      core: true
+      desktop: ${{ needs.prepare.outputs.linux_desktop == 'true' }}
+      full: true
+
+  windows:
+    needs: prepare
+    if: needs.prepare.outputs.windows == 'true'
+    uses: ./.github/workflows/ci-windows.yml
+    with:
+      full: true
+
+  mobile:
+    needs: prepare
+    if: needs.prepare.outputs.mobile == 'true' || needs.prepare.outputs.android == 'true'
+    uses: ./.github/workflows/ci-mobile.yml
+    with:
+      ios: ${{ needs.prepare.outputs.mobile == 'true' }}
+      android: ${{ needs.prepare.outputs.android == 'true' }}
+      full: true
+
+  verdict:
+    name: Oort CI / Complete
+    needs: [prepare, mac, linux, windows, mobile]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require the exact candidate and every applicable suite
+        env:
+          RULES: ${{ needs.prepare.result }}
+          MAC: ${{ needs.mac.result }}
+          LINUX: ${{ needs.linux.result }}
+          WINDOWS: ${{ needs.windows.result }}
+          MOBILE: ${{ needs.mobile.result }}
+          WINDOWS_PRESENT: ${{ needs.prepare.outputs.windows }}
+          LINUX_DESKTOP_PRESENT: ${{ needs.prepare.outputs.linux_desktop }}
+          IOS_PRESENT: ${{ needs.prepare.outputs.mobile }}
+          ANDROID_PRESENT: ${{ needs.prepare.outputs.android }}
+        run: |
+          python3 scripts/ci_complete.py "$GITHUB_SHA" "$GITHUB_REF" \
+            --rules "$RULES" --mac "$MAC" --linux "$LINUX" --windows "$WINDOWS" --mobile "$MOBILE" \
+            --windows-present "$WINDOWS_PRESENT" --linux-desktop-present "$LINUX_DESKTOP_PRESENT" \
+            --ios-present "$IOS_PRESENT" --android-present "$ANDROID_PRESENT"

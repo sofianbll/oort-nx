@@ -10,7 +10,7 @@ Ordine di lettura per chi lavora sul codice:
 5. Il documento dell'area, se c'è (per esempio [steam.md](steam.md)).
 6. [file-map.md](../working-on-it/file-map.md): un file per riga.
 
-Il [README](../../README.md) è la guida d'uso; la [guida di sviluppo](../working-on-it/development.md) raccoglie build, runtime, CI e release.
+Il [README](../../README.md) è la guida d'uso; la [guida di sviluppo](../working-on-it/development.md) raccoglie build, runtime e release. La [CI](../working-on-it/development.md#continuous-integration) separa i risultati per piattaforma e usa gli stessi job per convalidare il commit candidato.
 
 **Engine predefinito:** le release leggono il fork e il commit da `engines/nxnative/release-pin.json` e li copiano nel plist del bundle. Lo sviluppo mantiene il ripiego `AppViewModel.defaultPinnedEngineCommit`. Il lock dell’engine fissa Metal `32023.922`, asset Apple `27B47`, con Xcode minimo `27.2`. Le revisioni dei pin sono in [upstream-upgrades](../history/engine-upgrades/README.md).
 
