@@ -473,7 +473,8 @@ export const STRINGS = {
 "Your own order of games and cards on Spotlight. Reset puts everything back in place.": "Your own order of games and cards on Spotlight. Reset puts everything back in place.",
 "Your own picture is copied into Oort NX’s folder. The file you chose is not changed.": "Your own picture is copied into Oort NX’s folder. The file you chose is not changed.",
 "Your programs now show their own icon and name. Oort NX can also show the games Steam installed, and look for covers and descriptions online if you say yes.": "Your programs now show their own icon and name. Oort NX can also show the games Steam installed, and look for covers and descriptions online if you say yes.",
-"Yours": "Yours"
+"Yours": "Yours",
+"esc": "esc"
 },
 "fr": {
 "%@ did not start": "%@ n’a pas démarré",
@@ -948,7 +949,8 @@ export const STRINGS = {
 "Your own order of games and cards on Spotlight. Reset puts everything back in place.": "Ton ordre personnalisé des jeux et des cartes dans À la une. Réinitialiser remet tout en place.",
 "Your own picture is copied into Oort NX’s folder. The file you chose is not changed.": "Ton image est copiée dans le dossier d’Oort NX. Le fichier choisi n’est pas modifié.",
 "Your programs now show their own icon and name. Oort NX can also show the games Steam installed, and look for covers and descriptions online if you say yes.": "Tes programmes affichent maintenant leur icône et leur nom. Oort NX peut aussi montrer les jeux installés par Steam, et chercher jaquettes et descriptions en ligne si tu dis oui.",
-"Yours": "La tienne"
+"Yours": "La tienne",
+"esc": "esc"
 }
 }
 export const GAME_WORDS = {

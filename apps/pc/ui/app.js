@@ -109,13 +109,17 @@ const again = (layer, draw) => { const keep = layer.el.contains(document.activeE
 
 /* ---------- Hints: the buttons in hand, and only what works now ---------- */
 let pad = null, plugged = [], prompts = {}, version = '', system = '', abilities = [], homeSeen = false;
-const keyCaps = { a: '⏎', b: 'Esc', x: 'X', y: 'Y', lb: 'Q', rb: 'E', lt: 'Home', rt: 'End', ls: 'Ctrl F', rs: 'F3', view: 'V', menu: 'Ctrl O', home: 'Ctrl K', move: '← →' };
+const keyCaps = { a: '⏎', x: 'X', y: 'Y', lb: 'Q', rb: 'E', lt: 'Home', rt: 'End', ls: 'Ctrl F', rs: 'F3', view: 'V', menu: 'Ctrl O', home: 'Ctrl K', move: '← →' };
+const backKey = () => t('esc');
 /* The last thing used: its names are on the hints, whatever else is plugged in. A finger has no buttons to name. */
 const hand = handOf(now => { root.dataset.hand = now; hints(); top()?.handChanged?.(); });
 root.dataset.hand = hand.now;
 const inPad = () => hand.now === 'pad' && pad;
 const padNames = (style, name = '') => style === 'playstation' && /dualshock|05c4|09cc/i.test(name) ? { ...prompts.playstation, view: 'Share' } : prompts[style] || {};
-const badgeText = b => inPad() ? padNames(V.buttonNames === 'automatic' ? pad.brand : V.buttonNames, pad.name)[b] : keyCaps[b];
+const badgeText = b => {
+  if (inPad()) return padNames(V.buttonNames === 'automatic' ? pad.brand : V.buttonNames, pad.name)[b];
+  return b === 'b' ? backKey() : keyCaps[b];
+};
 const badge = b => h('span', { cls: 'badge', 'aria-hidden': 'true' }, badgeText(b) || b.toUpperCase());
 /* Windows keeps an Xbox controller's Home for itself: it is named once it was seen, and + held does the same. */
 const hasHome = () => !inPad() || homeSeen || pad.brand !== 'xbox';
@@ -707,7 +711,7 @@ const openControls = () => {
   sheet(t('Controls'), layer => [
     h('div', { cls: 'rows' }, chooser(t('Controller'), KINDS.map(k => [k, KIND_NAMES[k]]), kind, k => { kind = k; layer.refresh(); }, { id: 'kind', ic: 'gamepad' })),
     controlsMap(kind),
-    h('div', { cls: 'boxes' }, h('div', { tabindex: '0', cls: 'box panel', 'data-id': 'keys' }, h('h2', {}, t('Keyboard')), facts([[t('Move'), t('Arrow keys')], [t('Select'), '⏎'], [t('Back'), 'Esc'], [t('Details'), 'X, Ctrl D'], [t('Options'), 'Ctrl O, M'], [t('Search'), 'Y, Ctrl F'], [t('Control center'), 'Ctrl K, H'], [t('Settings'), 'Ctrl ,'], [t('Add game'), 'Ctrl N'], [t('Play'), 'Ctrl ⏎'], [t('Change view'), 'V'], [t('Sort'), 'F3'], [t('Interface size'), 'Ctrl +, Ctrl −, Ctrl 0'], abilities.includes('fullscreen') && [t('Fullscreen'), 'F11']].filter(Boolean))),
+    h('div', { cls: 'boxes' }, h('div', { tabindex: '0', cls: 'box panel', 'data-id': 'keys' }, h('h2', {}, t('Keyboard')), facts([[t('Move'), t('Arrow keys')], [t('Select'), '⏎'], [t('Back'), backKey()], [t('Details'), 'X, Ctrl D'], [t('Options'), 'Ctrl O, M'], [t('Search'), 'Y, Ctrl F'], [t('Control center'), 'Ctrl K, H'], [t('Settings'), 'Ctrl ,'], [t('Add game'), 'Ctrl N'], [t('Play'), 'Ctrl ⏎'], [t('Change view'), 'V'], [t('Sort'), 'F3'], [t('Interface size'), 'Ctrl +, Ctrl −, Ctrl 0'], abilities.includes('fullscreen') && [t('Fullscreen'), 'F11']].filter(Boolean))),
     h('div', { tabindex: '0', cls: 'box panel', 'data-id': 'mouse' }, h('h2', {}, t('Mouse and touch')), facts([[t('Choose a game'), t('Click, or touch it')], [t('Play'), t('Double-click, or touch it again')], [t('Options'), t('Right click, or keep a finger on it')], [t('Next or previous game'), t('Wheel, or swipe')]]))),
   ]);
 };

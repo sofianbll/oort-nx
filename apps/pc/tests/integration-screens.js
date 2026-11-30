@@ -4,6 +4,10 @@ probe(async P => {
   const current = () => document.querySelector('.screen-view:not([hidden])');
   await P.host('move', 1, 1);
   await P.integrations();
+  const shot = (name, hints = document.querySelector('#hints')) => {
+    P.same(hints.querySelector('.hint .badge')?.textContent, 'esc', `${name}: the Mac keyboard label for Back`);
+    return P.shot(name);
+  };
   const row = id => current()?.querySelector(`[data-id="${id}"]`);
   const open = async id => {
     row(id).focus(); await P.press('a');
@@ -23,31 +27,31 @@ probe(async P => {
   if (!(await ask('steam')).found) {
     await open('steam');
     P.ok(shown(current(), 'Introuvable'), 'Steam absent in Verify');
-    await P.shot('steam-missing');
+    await shot('steam-missing');
     return;
   }
-  await P.press('b'); await P.shot('settings');
+  await P.press('b'); await shot('settings');
   document.querySelector('.list [data-id="all-integrations"]').click();
   await P.until(current);
   P.same(P.id(), 'steam', 'Steam focused on the list');
   P.ok(shown(current(), 'rien d’autre ne quitte cet ordinateur'), 'the full consent is visible before enabling');
-  await P.shot('list');
+  await shot('list');
   await open('steam');
   P.same(P.id(), 'next.browse', 'Open Steam games focused');
   P.ok(shown(current(), '3 jeux'), 'three fictional Steam games');
-  await P.shot('steam'); await P.press('b'); await P.press('x');
+  await shot('steam'); await P.press('b'); await P.press('x');
   await P.until(() => current()?.querySelector('[data-id="steam"] ~ [aria-checked=false]'), 5000, 'Steam switched off');
-  await open('steam'); await P.shot('steam-off'); await P.press('b'); await P.press('x');
+  await open('steam'); await shot('steam-off'); await P.press('b'); await P.press('x');
   await P.until(() => current()?.querySelector('[data-id="steam"] ~ [aria-checked=true]'), 5000, 'Steam switched back on');
-  await open('prog'); await P.shot('programs'); await P.press('b');
-  await open('online'); await P.shot('online-off'); await P.press('a');
+  await open('prog'); await shot('programs'); await P.press('b');
+  await open('online'); await shot('online-off'); await P.press('a');
   await P.until(() => row('link.switch')?.getAttribute('aria-checked') === 'true', 5000, 'online switched on');
-  await P.shot('online-on');
+  await shot('online-on');
   row('verify.clear').focus(); await P.press('a');
   const dialog = await P.until(() => document.querySelector('[role=alertdialog]'));
   P.same(document.activeElement.textContent, 'Annuler', 'Cancel is first and focused');
   P.ok(shown(dialog, 'Tes images restent.'), 'the whole confirmation is visible');
-  await P.shot('question');
+  await shot('question', dialog.querySelector('.screen-dialog-hints'));
   await P.press('b'); await P.press('b'); await P.press('x');
   await P.until(() => current()?.querySelector('[data-id="online"] ~ [aria-checked=false]'), 5000, 'online switched back off');
   while (oort.layers.length > 1) await P.press('b');
@@ -57,6 +61,6 @@ probe(async P => {
   activity.focus(); activity.click();
   await P.until(current);
   P.same(current().dataset.screen, 'integrations', 'Activity goes straight to Integrations');
-  await P.shot('activity');
+  await shot('activity');
   await P.press('b'); P.same(P.id(), 'steam', 'Activity restores its row');
 });

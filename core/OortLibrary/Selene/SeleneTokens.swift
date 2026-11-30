@@ -11,6 +11,11 @@ public enum SeleneTokens {
         case hero = 62
     }
 
+    public enum Leading {
+        public static let body: Double = 1.2
+        public static let heading: Double = 1.17
+    }
+
     public enum Space {
         public static let hairline: CGFloat = 4
         public static let seam: CGFloat = 2
@@ -58,6 +63,8 @@ public enum SeleneTokens {
         public static let thinStroke: CGFloat = 1
         public static let segmentInset: CGFloat = 3
         public static let dialogInset: CGFloat = 40
+        public static let dialogTextMeasure: CGFloat = 560
+        public static let dialogHintsClearance: CGFloat = 72
         public static let dialogActionGap: CGFloat = 34
         public static let rowLeading: CGFloat = 26
         public static let fieldInset: CGFloat = 10

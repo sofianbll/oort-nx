@@ -7,6 +7,8 @@
   --text-heading: calc(28 * var(--u));
   --text-screen: calc(40 * var(--u));
   --text-hero: calc(62 * var(--u));
+  --leading-body: 1.2;
+  --leading-heading: 1.17;
   --space-hairline: calc(4 * var(--u));
   --space-seam: calc(2 * var(--u));
   --space-tight: calc(6 * var(--u));
@@ -53,6 +55,8 @@
   --space-thin-stroke: calc(1 * var(--u));
   --space-segment-inset: calc(3 * var(--u));
   --space-dialog-inset: calc(40 * var(--u));
+  --space-dialog-text-measure: calc(560 * var(--u));
+  --space-dialog-hints-clearance: calc(72 * var(--u));
   --space-dialog-action-gap: calc(34 * var(--u));
   --space-row-leading: calc(26 * var(--u));
   --space-field-inset: calc(10 * var(--u));

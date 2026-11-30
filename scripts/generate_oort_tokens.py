@@ -15,7 +15,7 @@ CSS = Path("design/oort-tokens.css")
 WEIGHTS = {"regular": 400, "medium": 500, "semibold": 600}
 PALETTE_ROLES = ("focus", "on-focus", "ink", "scrim", "glass", "glyph", "success", "light")
 GROUPS = {
-    "text": "Text", "space": "Space", "radius": "Radius", "status": "Color",
+    "text": "Text", "leading": "Leading", "space": "Space", "radius": "Radius", "status": "Color",
     "alpha": "Alpha", "art": "Art", "effect": "Effect", "motion": "Motion", "distance": "Distance", "color": "Palette",
 }
 NAME = re.compile(r"[a-z]+(?:-[a-z0-9]+)*")
