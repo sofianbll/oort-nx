@@ -9,6 +9,9 @@ name: Mac
       swift_core_only:
         type: boolean
         default: false
+      packaged_release:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -76,7 +79,7 @@ jobs:
         run: python3 scripts/check app-probes "${{ matrix.batch }}"
 
   swift-release:
-    if: ${{ !inputs.swift_core_only }}
+    if: ${{ !inputs.swift_core_only && !inputs.packaged_release }}
     name: Mac / Release compilation
     runs-on: xcode-27
     timeout-minutes: 25
@@ -101,6 +104,7 @@ jobs:
       SWIFT_APP: ${{ needs.swift-app.result }}
       SWIFT_RELEASE: ${{ needs.swift-release.result }}
       SWIFT_CORE_ONLY: ${{ inputs.swift_core_only }}
+      PACKAGED_RELEASE: ${{ inputs.packaged_release }}
     steps:
       - name: Require explicit results
         shell: bash
@@ -112,4 +116,8 @@ jobs:
           echo "swift-app: $SWIFT_APP"
           if [ "$SWIFT_CORE_ONLY" = false ]; then test "$SWIFT_APP" = success; else test "$SWIFT_APP" = skipped; fi
           echo "swift-release: $SWIFT_RELEASE"
-          if [ "$SWIFT_CORE_ONLY" = false ]; then test "$SWIFT_RELEASE" = success; else test "$SWIFT_RELEASE" = skipped; fi
+          if [ "$SWIFT_CORE_ONLY" = false ] && [ "$PACKAGED_RELEASE" = false ]; then
+            test "$SWIFT_RELEASE" = success
+          else
+            test "$SWIFT_RELEASE" = skipped
+          fi

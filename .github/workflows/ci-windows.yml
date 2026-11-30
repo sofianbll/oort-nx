@@ -15,6 +15,21 @@ name: Windows
       packages_only:
         type: boolean
         default: false
+      x64_only:
+        type: boolean
+        default: false
+      x64_config:
+        type: string
+        default: >-
+          {"runner":"windows-2025","arch":"x64","swift_arch":"amd64","triple":"x86_64-pc-windows-msvc",
+          "component":"Microsoft.VisualStudio.Component.VC.14.44.17.14.x86.x64",
+          "rclone_sha":"8b4fd2737ade4e70c057ef4a49deb7cffe94b0fb9d7587c189d149823f21a1dc"}
+      arm64_config:
+        type: string
+        default: >-
+          {"runner":"windows-11-arm","arch":"arm64","swift_arch":"arm64","triple":"aarch64-pc-windows-msvc",
+          "component":"Microsoft.VisualStudio.Component.VC.14.44.17.14.ARM64",
+          "rclone_sha":"c406c8a69a5a408e50624aa990fbb0a6266b3a4e83782a94de3cb96f50f86f10"}
 
 permissions:
   contents: read
@@ -26,19 +41,7 @@ jobs:
     strategy: &windows_matrix
       fail-fast: false
       matrix:
-        include:
-          - runner: windows-2025
-            arch: x64
-            swift_arch: amd64
-            triple: x86_64-pc-windows-msvc
-            component: Microsoft.VisualStudio.Component.VC.14.44.17.14.x86.x64
-            rclone_sha: 8b4fd2737ade4e70c057ef4a49deb7cffe94b0fb9d7587c189d149823f21a1dc
-          - runner: windows-11-arm
-            arch: arm64
-            swift_arch: arm64
-            triple: aarch64-pc-windows-msvc
-            component: Microsoft.VisualStudio.Component.VC.14.44.17.14.ARM64
-            rclone_sha: c406c8a69a5a408e50624aa990fbb0a6266b3a4e83782a94de3cb96f50f86f10
+        include: ${{ fromJSON(inputs.x64_only && format('[{0}]', inputs.x64_config) || format('[{0},{1}]', inputs.x64_config, inputs.arm64_config)) }}
     runs-on: ${{ matrix.runner }}
     continue-on-error: ${{ matrix.arch == 'arm64' }}
     timeout-minutes: 90
@@ -159,12 +162,17 @@ jobs:
           }
           Write-Host "NSIS ProductVersion: $($installer[0].VersionInfo.ProductVersion)"
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item $installer[0].FullName "dist/Oort-NX-Windows-$version-${{ matrix.arch }}-setup.exe"
-          Get-ChildItem dist | Get-FileHash | Format-List Hash, Path
+          $name = "Oort-NX-Windows-$version-${{ matrix.arch }}-setup.exe"
+          Copy-Item $installer[0].FullName "dist/$name"
+          $digest = (Get-FileHash -Algorithm SHA256 "dist/$name").Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText((Join-Path $PWD "dist/packages-windows-${{ matrix.arch }}.sha256"), "$digest  $name`n")
+          Write-Host "$digest  $name"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: oort-nx-windows-${{ matrix.arch }}
-          path: apps/pc/dist/*.exe
+          path: |
+            apps/pc/dist/*.exe
+            apps/pc/dist/packages-windows-${{ matrix.arch }}.sha256
           if-no-files-found: error
           retention-days: 30
 
@@ -172,12 +180,7 @@ jobs:
     needs: windows
     if: inputs.desktop && inputs.full
     name: Windows ${{ matrix.arch }}, installed
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { runner: windows-2025, arch: x64 }
-          - { runner: windows-11-arm, arch: arm64 }
+    strategy: *windows_matrix
     runs-on: ${{ matrix.runner }}
     continue-on-error: ${{ matrix.arch == 'arm64' }}
     timeout-minutes: 75
@@ -212,7 +215,14 @@ jobs:
           $before = if (Test-Path before-setup.exe) { (Get-Item before-setup.exe).FullName } else { '' }
           $beforeAlpha2 = if (Test-Path before-alpha2.exe) { (Get-Item before-alpha2.exe).FullName } else { '' }
           $version = (Get-Content VERSION -Raw).Trim()
-          ./apps/pc/tests/windows/prove.ps1 -Installer (Get-ChildItem package/*-setup.exe).FullName -Out proof -Version $version -Before $before -BeforeAlpha2 $beforeAlpha2
+          $name = "Oort-NX-Windows-$version-${{ matrix.arch }}-setup.exe"
+          $installer = (Get-Item "package/$name").FullName
+          $digest = (Get-FileHash -Algorithm SHA256 $installer).Hash.ToLowerInvariant()
+          if ((Get-Content "package/packages-windows-${{ matrix.arch }}.sha256" -Raw).TrimEnd() -cne "$digest  $name") {
+            throw "The installer differs from the build manifest: $name"
+          }
+          Write-Host "Verified before installation: $digest  $name"
+          ./apps/pc/tests/windows/prove.ps1 -Installer $installer -Out proof -Version $version -Before $before -BeforeAlpha2 $beforeAlpha2
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
