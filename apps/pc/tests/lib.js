@@ -24,6 +24,13 @@
     at: (s, dx = 0) => { const e = typeof s === 'string' ? document.querySelector(s) : s, r = e.getBoundingClientRect(); return [r.left + r.width / 2 + dx, r.top + r.height / 2]; },
     /* Settings, as a keyboard opens them. */
     async settings() { await P.key(',', { ctrlKey: true }); await P.until(() => document.querySelector('.shell'), 5000, 'Settings'); },
+    async integrations() {
+      await P.settings();
+      document.querySelector('.side [data-id="c-integrations"]').click();
+      const entry = document.querySelector('.list [data-id="all-integrations"]');
+      entry.focus(); entry.click();
+      return P.until(() => document.querySelector('[data-screen="integrations"]:not([hidden])'), 5000, 'Integrations');
+    },
     text: s => document.querySelector(s)?.textContent.trim() ?? null,
     focus: () => document.activeElement?.textContent.trim().replace(/\s+/g, ' ').slice(0, 60),
     id: () => document.activeElement?.dataset.id ?? null,

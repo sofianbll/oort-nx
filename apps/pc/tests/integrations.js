@@ -5,7 +5,7 @@
    online (data=), in English. GUIDE=true keeps the first steps open. */
 window.GUIDE = true;
 const asked = [], heard = [];
-let wrongRoute = null, hold = null, cut = false, fake = false;
+let wrongRoute = null, hold = null, holdAction = null, holdDrop = null, cut = false, fake = false;
 (() => {
   const core = window.__TAURI__.core, real = core.invoke;
   // The transport is the real one; this only listens, once puts a page the core never sends in its reply, gives the
@@ -14,7 +14,13 @@ let wrongRoute = null, hold = null, cut = false, fake = false;
     if (name === 'online_look') return null;
     if (name === 'online_search') return { choices: [] };
     if (name === 'core') asked.push(args.method + (args.params?.at ? '@' + args.params.at : ''));
+    if (name === 'core' && args.method === 'files' && args.params?.path === '/oort-test-drop') return null;
+    if (name === 'core' && args.params?.path === '/oort-test-folder') {
+      if (args.method === 'files') { await holdDrop; return {}; }
+      if (args.method === 'folders.add') return { folders: [{ games: 1 }] };
+    }
     if (name === 'core' && args.method === 'integrations' && args.params?.at === 'guide') { if (cut) throw 'core-lost'; await hold; }
+    if (name === 'core' && args.method === 'integrations.act' && args.params?.screen) await holdAction;
     const r = await real(name, args);
     if (name === 'core' && args.method === 'guide' && r?.steam?.looking) r.steam.looking.value = ['Waiting'];
     // The question asked before information online is on, with a title the page would not choose (hello).
@@ -34,7 +40,10 @@ let wrongRoute = null, hold = null, cut = false, fake = false;
       r.entries = [{ id: 'online', title: ['Information online'], sub: ['Looking…'], value: ['%lld games', 7], icon: 'search', open: 'integrations' }, ...r.entries.filter(e => e.id !== 'online')];
       r.working = true;
     }
-    if (wrongRoute && name === 'core' && args.method === 'integrations' && !args.params?.at) r.sections.at(-1).entries[0].open = wrongRoute;
+    if (wrongRoute && name === 'core' && args.method === 'integrations' && !args.params?.at) {
+      const programs = r.screens.find(s => s.id === 'integrations.prog');
+      programs.blocks[0].items.find(n => n.id === 'link.manage').a.intent.id = wrongRoute;
+    }
     return r;
   };
 })();
@@ -42,8 +51,10 @@ probe(async P => {
   const { STRINGS } = await import('/gen/strings.js'), en = STRINGS.en, ask = oort.ask;
   const play = oort.sounds.play; oort.sounds.play = (event, el) => { heard.push(event); return play(event, el); };
   const in_ = scope => id => document.querySelector(`${scope} [data-id="${id}"]`);
-  const row = in_('.shell .list'), step = in_('.steps'), sheetRow = in_('.sheet');
-  const ids = () => [...document.querySelectorAll('.shell .list .row')].map(r => r.dataset.id);
+  const visible = () => document.querySelector('.screen-view:not([hidden])');
+  const row = id => visible()?.querySelector(`[data-id="${id}"]`), step = in_('.steps'), sheetRow = in_('.sheet');
+  const ids = () => [...visible().querySelectorAll('.screen-row')].map(r => r.dataset.id);
+  const switchFor = id => row(id)?.parentElement.querySelector('[role=switch]') ?? row(id);
   const text = (el, part) => el?.querySelector(part)?.textContent.replace(/[-]/g, '').trim() ?? null;  // without the icons' glyphs
   const ONLINE = 'Oort NX looks for each game’s cover, description, year and genres on the Steam store, Wikipedia and Wikidata. It sends the game’s name, or its Steam number, and your language. Like any site, they see your internet address. No account, no key, and nothing else leaves this computer.';
   const reads = 'Steam' + en['Reads Steam’s lists of installed games and the pictures it keeps on this computer. Changes nothing and sends nothing; Steam itself starts the games.'];
@@ -114,74 +125,94 @@ probe(async P => {
   P.same([text(sheetRow('online'), '.what'), text(sheetRow('online'), '.value'), [...document.querySelectorAll('.sheet .row')].map(r => r.dataset.id).filter(id => ['online', 'steam'].includes(id))],
     [en['Information online'] + en['Looking…'], '7 games', ['online', 'steam']], 'what is looked for online, as the core says it, before Steam');
   fake = false;
-  sheetRow('steam').click(); await P.until(() => document.querySelector('.shell'), 5000, 'Settings from the activity');
-  P.same(document.querySelector('.side [aria-current=page]')?.dataset.id, 'c-integrations', 'at Integrations');
+  sheetRow('steam').focus(); sheetRow('steam').click();
+  await P.until(() => visible()?.dataset.screen === 'integrations', 5000, 'Integrations from the activity');
+  await P.press('b'); await P.until(() => oort.layers.at(-1).activity && P.id() === 'steam', 5000, 'back to the activity row');
   while (oort.layers.length > 1) await P.press('b');
   await ask('steam.set', { on: false }); await P.wait(300);
 
   // Settings › Integrations.
-  const open = async () => { await P.settings(); [...document.querySelectorAll('.side button')].find(b => b.dataset.id === 'c-integrations').click(); await P.until(() => row('steam'), 5000, 'Integrations'); await P.wait(200); };
+  const open = () => P.integrations();
   const close = async () => { while (oort.layers.length > 1) await P.press('b'); await P.wait(200); };
+  const detail = async id => { row(id).focus(); await P.press('a'); return P.until(() => visible()?.dataset.screen === `integrations.${id}`, 5000, id); };
   await open();
-  P.ok(asked.includes('integrations'), 'the rows are the core’s');
-  P.same(ids(), ['steam', 'online', 'clear', 'prog'], 'the rows, in their order');
-  P.same([text(row('steam'), '.what'), text(row('steam'), '.value'), row('steam').dataset.help?.includes('/Steam'), row('steam').dataset.help?.includes('1 still downloading')], [reads, '2 games', true, true], 'Steam: its words, its folders, what still downloads');
-  P.same([text(row('online'), '.value'), text(row('clear'), '.value'), text(row('prog'), '.value')], ['Off', '2 games', '0'], 'the other rows say what they did before');
+  P.ok(asked.includes('integrations'), 'the screens are the core’s');
+  P.same(ids(), ['steam', 'prog', 'online'], 'the rows, in their order');
+  P.same([P.id(), [...document.querySelectorAll('#hints>div .hint')].map(x => x.textContent.slice(1).trim()).at(-1)], ['steam', 'Open'], 'initial focus and A hint');
+  await P.press('down'); P.same(P.id(), 'prog', 'Down follows the published order');
+  await P.press('down'); P.same(P.id(), 'online', 'Down crosses sections');
+  P.same(text(row('online'), '.what small'), en[ONLINE], 'the whole consent is visible before enabling');
+  const requestsBeforeDetails = asked.filter(x => x.startsWith('integrations')).length;
+  await detail('steam');
+  P.same([P.id(), [...visible().querySelectorAll('.screen-box h2')].map(x => x.textContent)], ['link.switch', ['Link', 'Verify', 'Continue']], 'Steam’s detail and its initial focus');
+  const verifies = visible().querySelectorAll('.screen-box')[1].textContent;
+  P.ok(verifies.includes('2 games') && verifies.includes('/Steam') && verifies.includes('1 still downloading'), 'the checks moved into Verify');
+  P.same(asked.filter(x => x.startsWith('integrations')).length, requestsBeforeDetails, 'opening the detail makes no request');
+  await P.press('b'); P.same(P.id(), 'steam', 'B restores the opening row');
 
-  // PC_STEAM: off and on are two rows; A asks for the other state, at once; the focus stays.
-  P.same([row('steam').getAttribute('role'), row('steam').getAttribute('aria-checked')], ['switch', 'false'], 'Steam is a switch, off');
-  row('steam').focus(); await P.press('a');
-  await P.until(() => row('steam')?.getAttribute('aria-checked') === 'true', 5000, 'drawn on');
+  P.same([switchFor('steam').getAttribute('role'), switchFor('steam').getAttribute('aria-checked')], ['switch', 'false'], 'Steam is a switch, off');
+  await P.key('x');
+  await P.until(() => switchFor('steam')?.getAttribute('aria-checked') === 'true', 5000, 'drawn on');
   P.same([(await ask('steam')).on, oort.library.games.length, P.id()], [true, 2, 'steam'], 'on: its games come in, the focus stays');
-  await P.press('a');
-  await P.until(() => row('steam')?.getAttribute('aria-checked') === 'false', 5000, 'drawn off');
+  await detail('steam');
+  P.same(P.id(), 'next.browse', 'Continue’s action is the initial focus when Steam is on');
+  row('link.switch').focus(); await P.press('a');
+  await P.until(() => row('link.switch')?.getAttribute('aria-checked') === 'false', 5000, 'drawn off in the detail');
+  await P.press('b');
   P.same([(await ask('steam')).on, oort.library.games.length, P.id()], [false, 0, 'steam'], 'off again: its games leave, the focus stays');
 
-  // Two presses on one row shown once: done once, the second refused.
-  heard.length = 0; row('steam').click(); row('steam').click();
-  await P.until(() => row('steam')?.getAttribute('aria-checked') === 'true', 5000, 'drawn on once');
+  heard.length = 0; switchFor('steam').click(); switchFor('steam').click();
+  await P.until(() => switchFor('steam')?.getAttribute('aria-checked') === 'true', 5000, 'drawn on once');
   await P.wait(400);
   P.same([(await ask('steam')).on, heard.includes('deny')], [true, true], 'one change for one look; the second press is refused');
+  let resolveAction; holdAction = new Promise(resolve => { resolveAction = resolve; });
+  switchFor('steam').click();
+  await P.press('a');
+  P.same(visible().dataset.screen, 'integrations', 'A cannot open an obsolete Steam detail while X is pending');
+  holdAction = null; resolveAction();
+  await P.until(() => switchFor('steam')?.getAttribute('aria-checked') === 'false', 5000, 'pending switch completes');
+  await P.press('x');
+  await P.until(() => switchFor('steam')?.getAttribute('aria-checked') === 'true', 5000, 'Steam comes back for the rest of the probe');
 
   // PC_ONLINE: the switch both ways; Delete asks first, Cancel has the focus and deletes nothing.
-  row('online').focus(); await P.press('a');
-  await P.until(() => row('online')?.getAttribute('aria-checked') === 'true', 5000, 'online on');
-  P.same([(await ask('online')).on, text(row('online'), '.value')], [true, '2 games known'], 'online on, two known');
-  row('clear').focus(); await P.press('a');
+  await detail('online');
+  P.same(P.id(), 'link.switch', 'the switch, never Delete, takes initial focus');
+  await P.press('a');
+  await P.until(() => row('link.switch')?.getAttribute('aria-checked') === 'true', 5000, 'online on');
+  P.ok(visible().textContent.includes('2 games known'), 'the two known games are in Verify');
+  row('verify.clear').focus(); await P.press('a');
   await P.until(() => document.querySelector('[role=alertdialog]'), 3000, 'Delete asks first');
   P.same([document.querySelector('[role=alertdialog] h1').textContent, document.activeElement.textContent], ['Delete what was found online?', 'Cancel'], 'the question, Cancel first');
   await P.press('a'); await P.wait(300);
-  P.same([(await ask('online')).known, P.id()], [2, 'clear'], 'Cancel deletes nothing and comes back to Delete');
+  P.same([(await ask('online')).known, P.id()], [2, 'verify.clear'], 'Cancel deletes nothing and comes back to Delete');
   await P.press('a'); await P.until(() => document.querySelector('[role=alertdialog]'), 3000);
   await P.press('right'); await P.press('a');
-  await P.until(() => !row('clear'), 5000, 'Delete leaves once done');
-  P.same([(await ask('online')).known, text(row('online'), '.value')], [0, '0 games known'], 'what was found online is deleted');
-  row('online').focus(); await P.press('a');
-  await P.until(() => row('online')?.getAttribute('aria-checked') === 'false', 5000, 'online off');
+  await P.until(() => !row('verify.clear'), 5000, 'Delete leaves once done');
+  P.same([(await ask('online')).known, P.id()], [0, 'link.switch'], 'Delete disappears and the focus returns to the initial control');
+  await P.press('a');
+  await P.until(() => row('link.switch')?.getAttribute('aria-checked') === 'false', 5000, 'online off');
   P.same((await ask('online')).on, false, 'and the switch goes back');
+  await P.press('b');
 
-  // Back, B and Esc: one way back, the shell's, the same three times.
-  const settings = oort.layers.at(-1), b = settings.actions.b; let backs = 0;
-  settings.actions.b = () => { backs++; b(); };
+  // Back, B and Esc: one way back, with no request.
   const ways = { esc: () => P.key('Escape'), b: () => P.press('b'), hint: async () => { [...document.querySelectorAll('#hints .hint')].find(x => x.textContent.includes('Back')).click(); await P.wait(110); } };
   for (const [name, go] of Object.entries(ways)) {
-    row('steam').focus(); const before = asked.length; await go();
-    P.same([P.id(), asked.slice(before).filter(m => m.startsWith('integrations'))], ['c-integrations', []], `${name}: back to the list of pages, nothing asked of the core`);
+    await detail('steam'); const before = asked.length; await go();
+    P.same([P.id(), asked.slice(before).filter(m => m.startsWith('integrations'))], ['steam', []], `${name}: back to the list row, nothing asked of the core`);
   }
-  P.same(backs, 3, 'the three come to the same place');
-  settings.actions.b = b;
+  await P.press('b'); P.same(P.id(), 'all-integrations', 'back to the Settings entry');
   await close();
 
   // A page the row cannot open is refused, including a match page without a game.
   for (const route of ['not-a-real-destination', 'match']) {
     wrongRoute = route; await open(); wrongRoute = null;
-    const layers = oort.layers.length; heard.length = 0;
-    row('prog').focus(); await P.press('a'); await P.wait(300);
+    await detail('prog'); const layers = oort.layers.length; heard.length = 0;
+    await P.press('a'); await P.wait(300);
     P.same([oort.layers.length, heard.includes('deny')], [layers, true], `${route} is refused here`);
     await close();
   }
   await open();
-  row('prog').focus(); await P.press('a');
+  await detail('prog'); await P.press('a');
   await P.until(() => document.querySelector('.sheet [data-id=program]'), 3000, 'Programs opens Add a program');
   await close();
 
@@ -207,11 +238,39 @@ probe(async P => {
   await close();
 
   // The same rules on the core's own transport: a row changed since it was shown, or done twice, is refused.
-  const shown = await ask('integrations'), token = shown.sections[0].entries[0].token;
+  const shown = await ask('integrations'), token = shown.tokens.integrations.steam;
   await ask('steam.set', { on: false });
-  P.same(await ask('integrations.act', { id: 'steam', token }).catch(e => e), 'stale', 'changed since it was shown');
-  const now = (await ask('integrations')).sections[0].entries[0].token;
-  await ask('integrations.act', { id: 'steam', token: now });
-  P.same(await ask('integrations.act', { id: 'steam', token: now }).catch(e => e), 'stale', 'done twice');
+  P.same(await ask('integrations.act', { screen: 'integrations', id: 'steam', token }).catch(e => e), 'stale', 'changed since it was shown');
+  const now = (await ask('integrations')).tokens.integrations.steam;
+  await ask('integrations.act', { screen: 'integrations', id: 'steam', token: now });
+  P.same(await ask('integrations.act', { screen: 'integrations', id: 'steam', token: now }).catch(e => e), 'stale', 'done twice');
   P.same((await ask('steam')).on, true, 'once');
+
+  if (window.HEADLESS) {
+    await open();
+    await P.press('b');
+    document.querySelector('[data-id=c-appearance]').click();
+    let releaseDrop;
+    holdDrop = new Promise(resolve => { releaseDrop = resolve; });
+    const beforeDrop = asked.length;
+    hear('tauri://drag-drop', { paths: ['/oort-test-folder'] });
+    await P.until(() => asked.slice(beforeDrop).includes('files'), 3000, 'reading the dropped folder');
+    document.querySelector('[data-id=interfaceZoom]').focus();
+    await P.press('right');
+    releaseDrop();
+    await P.until(() => oort.layers.at(-1).pending?.(), 3000, 'the setting change is pending');
+    await P.wait(400);
+    P.same([oort.layers.at(-1).settings, !!document.querySelector('.draft'), asked.slice(beforeDrop).includes('folders.add')],
+      [true, true, false], 'a drop cannot bypass a draft started while reading the folder');
+    if (!oort.layers.at(-1).settings) return;
+    await P.until(() => document.querySelector('.draft'), 3000, 'a settings draft');
+    document.querySelector('[data-id=c-integrations]').click();
+    document.querySelector('[data-id=all-integrations]').click();
+    await P.until(() => visible(), 3000, 'Integrations over the draft');
+    const before = asked.length;
+    hear('tauri://drag-drop', { paths: ['/oort-test-drop'] });
+    await P.wait(300);
+    P.same([visible()?.dataset.screen, asked.slice(before).includes('files')], ['integrations', false],
+      'a drop cannot bypass the settings draft from Integrations');
+  }
 });
