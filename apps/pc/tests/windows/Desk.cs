@@ -11,7 +11,7 @@ using System.Windows.Forms;
 
 static class Desk {
     [StructLayout(LayoutKind.Sequential)] struct Rect { public int l, t, r, b; }
-    [StructLayout(LayoutKind.Sequential)] struct Point { public int x, y; }
+    [StructLayout(LayoutKind.Sequential)] struct NativePoint { public int x, y; }
     delegate bool Each(IntPtr w, IntPtr p);
     [DllImport("user32.dll")] static extern bool EnumWindows(Each e, IntPtr p);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr w, out int pid);
@@ -22,10 +22,10 @@ static class Desk {
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr w);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr w, out Rect r);
     [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr w, out Rect r);
-    [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr w, ref Point point);
-    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point point);
+    [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr w, ref NativePoint point);
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(NativePoint point);
     [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr w, uint flags);
-    [DllImport("user32.dll")] static extern bool GetCursorPos(out Point point);
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out NativePoint point);
     [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
     [DllImport("user32.dll", ExactSpelling = true)] static extern IntPtr SendMessageTimeoutW(IntPtr w, uint msg, IntPtr wp, IntPtr lp, uint flags, uint ms, out IntPtr result);
@@ -64,9 +64,9 @@ static class Desk {
 
     // A real click on Oort's caption activates it when Start keeps the foreground despite Escape.
     static void ClickCaption(IntPtr w) {
-        Rect frame; Point client = new Point(), cursor, placed;
+        Rect frame; NativePoint client = new NativePoint(), cursor, placed;
         if (!GetWindowRect(w, out frame) || !ClientToScreen(w, ref client) || client.y <= frame.t) return;
-        var caption = new Point { x = (frame.l + frame.r) / 2, y = (frame.t + client.y) / 2 };
+        var caption = new NativePoint { x = (frame.l + frame.r) / 2, y = (frame.t + client.y) / 2 };
         if (GetAncestor(WindowFromPoint(caption), 2) != w) return; // GA_ROOT: the point must not hit Start.
         IntPtr hit;
         var packed = new IntPtr((caption.x & 0xffff) | (caption.y << 16));
