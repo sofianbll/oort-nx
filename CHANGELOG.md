@@ -4,7 +4,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
-- **Import games from the cloud** keeps Switch packages even if a Switch 2 NUP is in the same folder. It says when a NUP needs a local import or a cloud record, instead of saying the folder is unreadable.
+- **Import games from the cloud** counts the games added and names the ones to add from files on this Mac. Switch packages can still be imported when a Switch 2 NUP is in the same folder.
 - **Switch on Mac:** new builds use the updated nxnative engine. Installed game apps keep their current engine until you compile them again.
 - **Windows and Linux:** Integrations opens the same catalog as on Mac, with Link, Verify and Continue for each available service. Select an entry for its details, or use X or the switch to change its state.
 
