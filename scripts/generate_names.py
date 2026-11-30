@@ -21,7 +21,8 @@ SWIFT_FILE = "Settings/GeneratedNames.swift"   # inside the library module, besi
 def swift_block():
     lines = [f'let packageName = "{names.PACKAGE}"']
     for role, module in names.MODULES.items():
-        lines.append(f'let {role} = (name: "{module["name"]}", path: "{module["path"]}")')
+        product = f', product: "{module["product"]}"' if "product" in module else ""
+        lines.append(f'let {role} = (name: "{module["name"]}", path: "{module["path"]}"{product})')
     for role, test in names.TESTS.items():
         lines.append(f'let {role}Tests = (name: "{test["name"]}", path: "{test["path"]}")')
     return lines
@@ -36,11 +37,12 @@ def model():
     parents = {}
     for role, module in names.MODULES.items():
         parents.setdefault(module["model"], []).append((role, module))
-    out = [f"// {HEADER}", "// Each Swift module of Package.swift, with its layer: a module imports only lower layers.", "model {"]
+    out = [f"// {HEADER}", "// Each module of Package.swift, with its layer: a module imports only lower layers.", "model {"]
     for parent, modules in parents.items():
         out.append(f"  extend {parent} {{")
         for role, module in modules:
-            out += [f'    {role}Module = swiftModule "{module["name"]}" {{',
+            element = "cModule" if module.get("language") == "c" else "swiftModule"
+            out += [f'    {role}Module = {element} "{module["name"]}" {{',
                     "      metadata {", f'        layer "{module["layer"]}"', f'        folder "{module["path"]}"', "      }",
                     "    }"]
         out.append("  }")

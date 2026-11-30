@@ -13,11 +13,11 @@
 - **Beta.** Versions follow semantic versioning. Real Drive transfers and games have not been tried with this build.
 - **Building a game?** Open **Settings → Switch → Engine**. New builds need compatible game files you have permission to use, nxnative and its matching Xcode and Metal compiler. Games, keys and firmware are not included. You do not need the build tools to play an existing game app.
 
-For a source build, see the [development guide](docs/working-on-it/development.md). For help, see [Contributing](CONTRIBUTING.md); report vulnerabilities [privately](SECURITY.md).
+For a source build, see the [development guide](docs/working-on-it/development.md). The [engine upgrade notes](docs/history/engine-upgrades/README.md) record changes to the Mac release pin. For help, see [Contributing](CONTRIBUTING.md); report vulnerabilities [privately](SECURITY.md).
 
 ## Platform support
 
-This app runs on macOS. **Ryujinx-Nextendo** is the engine target for future Windows work; there is no Windows build or compatibility claim. Nextendo on Mac is unchanged and remains optional.
+The [Windows and Linux app](docs/working-on-it/pc.md) is built from the same source tree. It launches local programs, installed Steam games and compatible recompilations. Ryujinx-Nextendo is not bundled. Nextendo on Mac stays optional.
 
 ## Credits
 

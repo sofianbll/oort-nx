@@ -37,9 +37,7 @@ The [LikeC4 MCP server](https://likec4.dev/tooling/ai-tools/#mcp-server) queries
 
 1. **OortCore imports Foundation only.** A new Apple framework in this module fails the check.
 2. **Layer order.** A module imports only the modules below it. For example, `OortLibrary` may not import `OortMac`.
-3. **No interface framework in the core.** `OortCore` and `OortLibrary` may not import AppKit, SwiftUI, Metal, MetalKit or GameController.
-   - Two files are on the baseline, and the baseline can only shrink: `core/OortLibrary/Selene/Motion.swift` (SwiftUI) and `core/OortLibrary/Artwork/ArtworkStore.swift` (AppKit).
-   - When one of them stops importing the framework, the check reports the stale entry, and the entry is removed in the same change.
+3. **The core compiles on every system (R3).** `scripts/check_oort_core.py` parses every Swift file of `core/` and its tests, `#if` branches included: only portable modules (Foundation, FoundationNetworking, Synchronization, Observation, swift-crypto's `Crypto`), no Apple-only name, no branch on the system. `core/OortLibrary/System/` is the one place for a system's C library and its variants, including `CSystem` on Linux. CI requires `core-linux`, which builds and tests the whole core. Windows joins with the PC app (migration lot 4), and until then the manifest has no Windows exception.
 
 The check compares `swiftModule` declarations with the regular and executable targets returned by `swift package dump-package`. It reads actual source imports, not the build graph.
 
@@ -57,7 +55,7 @@ When unsure, put the code in the lowest layer that does not need a higher one. M
 
 ## Other systems
 
-- **Windows and Linux (`desktop/`).** The page is generated: change its source, then run `python3 desktop/scripts/generate.py`, and check with `--check`.
+- **Windows and Linux (`apps/pc/`).** The web shell uses shared browser pieces in `screens/web/`; `scripts/generate` stages them alongside the texts, design tokens and font.
 - **Android (`android/`).** Put core code under `core/` and screens under `ui/`. Its numbers for the cloud, sounds and pad must match the Mac's own output. `scripts/tests/AndroidChecks` (once the alpha branch joins main) and `android/tools/verify_cloud.py` hold that check.
 - **iPhone and iPad (`mobile/`).** The app target and the capture target are separate.
 

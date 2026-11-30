@@ -13,26 +13,26 @@ struct AppShellView: View {
     @ObservedObject var setup: SetupModel
     /// The Nintendo store's data (`StoreMetadataModel`): descriptions, screenshots and names shown here.
     @ObservedObject var store: StoreMetadataModel
-    @StateObject var router: AppRouter
-    @StateObject var settings: AppSettingsStore
-    @StateObject var playSessions = PlaySessionStore()
-    @ObservedObject var profiles: LocalProfileStore
+    @State var router: AppRouter
+    @State var settings: AppSettingsStore
+    @State var playSessions: PlaySessionStore
+    var profiles: LocalProfileStore
     @State var profileFlow: ProfileFlow?
     @State var profilePageFocus: ProfilePage.Focus?
     @State var steamBlocksIdlePresence = false
     @State var onlinePlayers: [String: Int] = [:]
     static let onlineCounts = NextendoOnlineCounts()
-    @StateObject var artwork = ArtworkStore()
+    @State var artwork: ArtworkStore
     @StateObject var runningGames = RunningGameMonitor()
     @StateObject var sessionCard = SessionCardPresenter()
     @StateObject var updater = AppUpdater()
     @StateObject var palette = CommandPalette()
-    @StateObject var sources: CatalogSourcesModel
+    @State var sources: CatalogSourcesModel
     private let igdb: IGDBSettings
     private let modStoreHost: ModStoreHost
     @StateObject var nativeMenus = NativeMenuCommands.shared
     @ObservedObject private var theme = ThemeStore.shared
-    @ObservedObject var localization = AppLocalization.shared
+    var localization = AppLocalization.shared
     @State var gestureKeyMonitor: Any?
     @State var cloudQuitFocus: SeleneConfirmButton = .cancel
     /// Rescans the Steam source when Steam rewrites a manifest (a download finishing, a game installed or removed).
@@ -50,13 +50,15 @@ struct AppShellView: View {
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     @MainActor init(state: AppShellState) {
-        _sources = StateObject(wrappedValue: state.sources)
-        _settings = StateObject(wrappedValue: state.settings)
+        _sources = State(initialValue: state.sources)
+        _settings = State(initialValue: state.settings)
         _viewModel = StateObject(wrappedValue: state.viewModel)
         _setup = ObservedObject(wrappedValue: state.viewModel.setup)
         _store = ObservedObject(wrappedValue: state.viewModel.store)
-        _router = StateObject(wrappedValue: state.router)
-        _profiles = ObservedObject(wrappedValue: state.profiles)
+        _router = State(initialValue: state.router)
+        _playSessions = State(initialValue: state.playSessions)
+        _artwork = State(initialValue: state.artwork)
+        profiles = state.profiles
         igdb = state.igdb
         _profileFlow = State(initialValue: state.viewModel.profileOwnsInput
             ? ProfileFlow(page: .picker, selected: state.profiles.startupSelection(state.settings.settings.profileStartup), atStartup: true) : nil)
@@ -441,7 +443,7 @@ struct AppShellView: View {
 
 /// Selene's panel and back cues for the shell's overlays and routes.
 struct SoundCueHooks: ViewModifier {
-    @ObservedObject var router: AppRouter
+    var router: AppRouter
     @ObservedObject var viewModel: AppViewModel
 
     func body(content: Content) -> some View {

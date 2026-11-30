@@ -1,4 +1,3 @@
-import Darwin
 import Foundation
 
 /// A library's files name each other by absolute path. This turns a path under the folder Oort NX used up to 0.3.0
@@ -22,18 +21,20 @@ public struct LibraryPaths {
     /// Whether the path at this place under the old folder (empty for the folder itself) moves.
     let accepts: (_ relative: String) -> Bool
 
-    /// A plain path or a `file:` URL under the old folder, moved; anything else as it is. Names are compared as macOS
-    /// does, composed or decomposed, and what follows the folder keeps its own spelling.
+    /// A plain path or a `file:` URL under the old folder, moved; anything else as it is. Compare Unicode spellings
+    /// canonically and account for Windows' drive prefix and separators. Keep the suffix's name spelling.
     func rebased(_ text: String) -> String {
         let isURL = text.hasPrefix("file:///")
-        let parts = text.dropFirst(isURL ? 7 : 0).split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        let parts = OortSystem.portablePath(String(text.dropFirst(isURL ? 7 : 0)))
+            .split(separator: "/", omittingEmptySubsequences: false).map(String.init)
         func plain(_ part: String) -> String { isURL ? part.removingPercentEncoding ?? part : part }
-        let root = old.path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        let root = OortSystem.portablePath(old.path).split(separator: "/", omittingEmptySubsequences: false).map(String.init)
         guard parts.count >= root.count, zip(root, parts).allSatisfy({ $0 == plain($1) }) else { return text }
         let tail = parts.dropFirst(root.count)
         let names = tail.map(plain).filter { !$0.isEmpty }
         // Logs are not copied, and a missing log still names the profile that produced the build.
-        guard names.first != "Logs", !names.contains(".."), accepts(names.joined(separator: "/")) else { return text }
+        guard names.first != "Logs", !names.contains(where: { $0 == ".." || OortSystem.portablePath($0).contains("/") }),
+              accepts(names.joined(separator: "/")) else { return text }
         let head = isURL ? URL(fileURLWithPath: new.path, isDirectory: false).absoluteString : new.path
         return ([head] + tail).joined(separator: "/")
     }
@@ -68,7 +69,8 @@ public struct LibraryPaths {
             while end < bytes.count, bytes[end] != quote { end += bytes[end] == escape ? 2 : 1 }
             guard end < bytes.count else { return nil }
             let literal = bytes[index...end]
-            if literal.contains(slash), let text = try? JSONDecoder().decode(String.self, from: Data(literal)) {
+            if literal.contains(slash) || literal.contains(escape),
+               let text = try? JSONDecoder().decode(String.self, from: Data(literal)) {
                 let moved = rebased(text)
                 if moved != text {
                     let encoder = JSONEncoder()
@@ -90,13 +92,9 @@ public struct LibraryPaths {
 
     /// The bytes of a regular file of a plausible size; nil for anything else, which is left alone.
     static func read(_ file: URL) throws -> Data? {
-        var status = stat()
-        if lstat(file.path, &status) != 0 {
-            if errno == ENOENT { return nil }
-            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-        }
-        guard status.st_mode & mode_t(S_IFMT) == mode_t(S_IFREG), status.st_size <= maximumBytes else { return nil }
-        return try Data(contentsOf: file)
+        guard let status = try OortSystem.observeFile(at: file),
+              status.kind == .regular, status.size <= maximumBytes else { return nil }
+        return try InstallationFileSnapshot.read(at: file, maximumBytes: maximumBytes).data
     }
 
     /// Writes aside, then swaps: the file is the old one or the new one, with the same permissions.
@@ -105,7 +103,7 @@ public struct LibraryPaths {
         let stage = try CatalogPublication.stage(data, in: file.deletingLastPathComponent())
         defer { try? FileManager.default.removeItem(at: stage) }
         try FileManager.default.setAttributes([.posixPermissions: mode ?? 0o600], ofItemAtPath: stage.path)
-        guard rename(stage.path, file.path) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        try OortSystem.renameEntry(stage, file, mode: .replace)
         try CatalogPublication.synchronize(file.deletingLastPathComponent())
     }
 
@@ -116,12 +114,11 @@ public struct LibraryPaths {
         var dead: [String] = []
         func visit(_ folder: String, depth: Int) {
             for name in (try? fm.contentsOfDirectory(atPath: root.appendingPathComponent(folder).path)) ?? [] {
-                let relative = folder + "/" + name, path = root.appendingPathComponent(relative).path
-                var status = stat()
-                guard lstat(path, &status) == 0 else { continue }
-                switch status.st_mode & mode_t(S_IFMT) {
-                case mode_t(S_IFLNK): if stat(path, &status) != 0 { dead.append(relative) }
-                case mode_t(S_IFDIR): if depth < 5 && !name.hasSuffix("_build") { visit(relative, depth: depth + 1) }
+                let relative = folder + "/" + name, file = root.appendingPathComponent(relative)
+                guard let status = try? OortSystem.observeFile(at: file) else { continue }
+                switch status.kind {
+                case .link: if (try? OortSystem.observeFile(at: file, followingLinks: true)) == nil { dead.append(relative) }
+                case .directory: if depth < 5 && !name.hasSuffix("_build") { visit(relative, depth: depth + 1) }
                 default: break
                 }
             }

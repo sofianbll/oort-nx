@@ -13,10 +13,10 @@ struct CollectionView: View {
     @ObservedObject var viewModel: AppViewModel
     /// The Nintendo store's data (`StoreMetadataModel`): descriptions, screenshots and names shown here.
     @ObservedObject var store: StoreMetadataModel
-    @ObservedObject var router: AppRouter
-    @ObservedObject var settings: AppSettingsStore
-    @ObservedObject var playSessions: PlaySessionStore
-    @ObservedObject var artwork: ArtworkStore
+    var router: AppRouter
+    var settings: AppSettingsStore
+    var playSessions: PlaySessionStore
+    let artwork: ArtworkStore
     @ObservedObject var cloud: CloudLibraryModel
 
     @Environment(\.seleneCanvas) var canvas
@@ -26,7 +26,7 @@ struct CollectionView: View {
 
     @StateObject var art = SeleneHeroArt()
     /// Art the player picks redraws the hero and logo (their task keys carry its revision).
-    @ObservedObject var picks = ArtworkPicks.shared
+    var picks = ArtworkPicks.shared
     /// Steam Play phases drive the A hint.
     @ObservedObject var steamPlayer = SteamPlayCoordinator.shared
     @State var keyMonitor: Any?
@@ -84,6 +84,8 @@ struct CollectionView: View {
     // MARK: - Body
 
     var body: some View {
+        // A chosen picture changes what every card shows: redraw on each pick (ArtworkPicks.revision).
+        let _ = picks.revision
         let games = self.games
         let record = selectedCatalogGame(in: games)
         let game = record?.nxnativeGame
@@ -485,3 +487,12 @@ struct CollectionInfoView: View {
         }
     }
 }
+
+#if DEBUG
+/// Probes only (run_cloud_shelf.py): whether the hints offer Add game, and the empty shelf's text. Release builds do not
+/// contain them.
+extension CollectionView {
+    var oortProbeShowsLocalImportHint: Bool { contextHints(nil, record: nil).contains { $0.button == .a } }
+    var oortProbeShelfKey: String? { cloudEmptyKey }
+}
+#endif

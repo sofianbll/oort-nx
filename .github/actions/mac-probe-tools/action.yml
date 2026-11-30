@@ -1,0 +1,23 @@
+name: Mac probe tools
+description: Prepare the synthetic local transport and CPU OCR used by Mac probes.
+runs:
+  using: composite
+  steps:
+    - name: Install the pinned local-transport fixture
+      shell: bash
+      run: |
+        dir="$RUNNER_TEMP/oort-rclone"
+        mkdir "$dir"
+        cd "$dir"
+        archive=rclone-v1.76.0-osx-arm64.zip
+        /usr/bin/curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+          "https://github.com/rclone/rclone/releases/download/v1.76.0/$archive"
+        echo "e72dc90b70f4947a7b72b61bde4a4fbba5777b2874fb448951ffdde67ebd0ab7  $archive" | shasum -a 256 -c
+        unzip -q "$archive"
+        echo "OORT_PROBE_RCLONE=$dir/${archive%.zip}/rclone" >> "$GITHUB_ENV"
+    - name: Install CPU OCR for AppKit captures
+      shell: bash
+      working-directory: apps/mac/Tests/CatalogAppChecks/ocr
+      run: |
+        npm ci --ignore-scripts --no-audit --no-fund
+        echo "OORT_PROBE_OCR=$PWD/read.cjs" >> "$GITHUB_ENV"

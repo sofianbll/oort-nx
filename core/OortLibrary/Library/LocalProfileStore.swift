@@ -1,6 +1,6 @@
-import Combine
-import CryptoKit
+import Crypto
 import Foundation
+import Observation
 
 public enum ProfileStartup: Codable, Equatable, Sendable {
     case ask, last, profile(UUID)
@@ -48,6 +48,10 @@ public struct LocalProfile: Codable, Equatable, Identifiable, Sendable {
         self.name = name
     }
 
+    package mutating func setFavorite(_ id: UUID, on: Bool) {
+        if on { favorites.insert(id) } else { favorites.remove(id) }
+    }
+
     public mutating func setPIN(_ pin: String?) -> Bool {
         if let pin, pin.utf8.count != Self.pinLength || !pin.utf8.allSatisfy({ (48...57).contains($0) }) { return false }
         pinDigest = pin.map(digest)
@@ -84,17 +88,18 @@ public struct LocalProfile: Codable, Equatable, Identifiable, Sendable {
 }
 
 /// The first profile inherits the existing catalog favorites and play history without rewriting either file.
-public final class LocalProfileStore: ObservableObject {
-    public static let maximumPortraitBytes = 4_000_000
+@Observable
+public final class LocalProfileStore {
+    @ObservationIgnored public static let maximumPortraitBytes = 4_000_000
     private struct Document: Codable {
         let originalID: UUID
         var activeID: UUID
         var profiles: [LocalProfile]
     }
 
-    @Published private var document: Document?
-    @Published public private(set) var guest: LocalProfile?
-    @Published public private(set) var failed = false
+    private var document: Document?
+    public private(set) var guest: LocalProfile?
+    public private(set) var failed = false
     private let url: URL
     private let selectionURL: URL
 
@@ -204,12 +209,13 @@ public final class LocalProfileStore: ObservableObject {
 
     @discardableResult public func toggleFavorite(_ gameID: UUID) -> Bool {
         if var guest {
-            if guest.favorites.remove(gameID) == nil { guest.favorites.insert(gameID) }
+            guest.setFavorite(gameID, on: !guest.favorites.contains(gameID))
             self.guest = guest
             return true
         }
         guard var next = document, let index = next.profiles.firstIndex(where: { $0.id == next.activeID }) else { return false }
-        if next.profiles[index].favorites.remove(gameID) == nil { next.profiles[index].favorites.insert(gameID) }
+        let on = !next.profiles[index].favorites.contains(gameID)
+        next.profiles[index].setFavorite(gameID, on: on)
         return save(next)
     }
 

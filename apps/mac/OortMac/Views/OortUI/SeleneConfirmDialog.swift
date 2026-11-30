@@ -223,7 +223,7 @@ struct SeleneDialogCard: ViewModifier {
             .padding(.leading, canvas.u(SeleneTokens.Space.dialogInset))
             .padding(.top, canvas.u(SeleneTokens.Space.dialogInset))
             .padding(.trailing, canvas.u(SeleneTokens.Space.dialogInset))
-            .padding(.bottom, canvas.u(hasHints ? 72 : 36))
+            .padding(.bottom, canvas.u(hasHints ? SeleneTokens.Space.dialogHintsClearance : SeleneTokens.Space.pillInset))
             .frame(width: width.map(canvas.u))
             .oortPanel(radius: canvas.u(SeleneTokens.Radius.dialog), floats: true)
             .overlay(alignment: .bottom) {
@@ -285,7 +285,7 @@ struct SeleneChoiceDialog: View {
     private var backWords: String { choices.count == 1 ? choices[0] : cancelIndex.map { choices[$0] } ?? backTitle }
 
     private var card: some View {
-        let textWidth = canvas.u(560)
+        let textWidth = canvas.u(SeleneTokens.Space.dialogTextMeasure)
         return VStack(spacing: 0) {
             Text(L10n.text(title))
                 .seleneFont(.screen, .semibold)

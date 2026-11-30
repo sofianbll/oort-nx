@@ -1,6 +1,9 @@
 import Darwin
 import Foundation
 import OortLibrary
+#if DEBUG
+import os
+#endif
 
 /// One filing proposal per physical file, independent of the build catalog's grouping and defaults.
 public enum GameInbox {
@@ -79,7 +82,14 @@ public enum GameInbox {
         }
     }
 
+    #if DEBUG
+    static let oortProbeRead = OSAllocatedUnfairLock<(@Sendable (URL) throws -> Void)?>(initialState: nil)
+    #endif
+
     public static func files(in folder: URL) throws -> [URL] {
+        #if DEBUG
+        try oortProbeRead.withLock { try $0?(folder) }
+        #endif
         guard exists(folder) else { return [] }
         guard safe(folder) else { throw Failure.changed }
         return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil,

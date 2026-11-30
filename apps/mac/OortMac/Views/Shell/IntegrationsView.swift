@@ -9,12 +9,12 @@ extension EnvironmentValues {
 /// Observe the owners directly and say what they observe as the core's facts; the same facts feed the home bar and
 /// the page.
 struct IntegrationSurface: View {
-    @ObservedObject var router: AppRouter
-    @ObservedObject var sources: CatalogSourcesModel
+    var router: AppRouter
+    var sources: CatalogSourcesModel
     @ObservedObject var app: AppViewModel
     @ObservedObject var setup: SetupModel
     @ObservedObject var cloud: CloudLibraryModel
-    @ObservedObject var settings: AppSettingsStore
+    var settings: AppSettingsStore
     @ObservedObject var igdb: IGDBSettings
     let nextendo: NextendoSettings?
     let isBar: Bool
@@ -158,7 +158,7 @@ struct IntegrationBar: View {
 /// the router, their intents done by the Mac's effects table.
 struct IntegrationsPage: View {
     let facts: IntegrationFacts
-    @ObservedObject var router: AppRouter
+    var router: AppRouter
     @ObservedObject var question: ScreenQuestion
     var showsHints = true
     /// Asks the owner for the other state of an entry's switch; false when the owner refuses (a settings draft waits).

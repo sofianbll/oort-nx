@@ -1,19 +1,35 @@
 import Foundation
-import Combine
-import Darwin
+import Observation
 
 // @unchecked: the main thread owns the snapshots and their revision, the serial `writer` owns the disk state.
-public final class AppSettingsStore: ObservableObject, @unchecked Sendable {
-    @Published public var settings: AppSettings {
+// Observed: `settings`, `draft` and `loadError`, what a screen shows; everything else is ignored.
+@Observable
+public final class AppSettingsStore: @unchecked Sendable {
+    public var settings: AppSettings {
         didSet {
             if settings.lastSelectedGameID != oldValue.lastSelectedGameID {
                 lastSelectedGameID = settings.lastSelectedGameID
             }
             save()
+            changed(.settings)
         }
     }
 
-    @Published public private(set) var draft: AppSettingsDraft?
+    public private(set) var draft: AppSettingsDraft? {
+        didSet { changed(.draft) }
+    }
+
+    /// What `observe` reports: the value when it starts, then each set of the settings, of the draft or of the error.
+    public enum Change: Sendable { case current, settings, draft, error }
+
+    /// Code that is not a view (the router, the sounds, the Settings editor) follows the store here: `handler` runs
+    /// now with `.current`, then after each set, on the thread that set it (the main thread). Keep the token.
+    public func observe(_ handler: @escaping (Change) -> Void) -> StoreObservation {
+        listeners.add(current: .current, handler)
+    }
+
+    private let listeners = StoreListeners<Change>()
+    private func changed(_ change: Change) { listeners.notify(change) }
     /// Read by the Settings screen only. Background consumers continue to read committed settings.
     public var editingSettings: AppSettings {
         get { draft?.displayed(over: settings, previewsOnly: false) ?? settings }
@@ -61,22 +77,29 @@ public final class AppSettingsStore: ObservableObject, @unchecked Sendable {
     }
 
     /// Navigation state. Publishing it as a settings change re-enters the view graph during a row move.
-    public private(set) var lastSelectedGameID: UUID?
+    @ObservationIgnored public private(set) var lastSelectedGameID: UUID?
 
     public enum ErrorKind { case reading, writing }
-    @Published public private(set) var loadError: String?
-    public private(set) var errorKind: ErrorKind?
-    public private(set) var recoveryFileURL: URL?
+    /// Set again on every failure, even with the same text: `loadErrorRevision` counts them.
+    public private(set) var loadError: String? {
+        didSet {
+            if loadError != nil { loadErrorRevision += 1 }
+            changed(.error)
+        }
+    }
+    public private(set) var loadErrorRevision = 0
+    @ObservationIgnored public private(set) var errorKind: ErrorKind?
+    @ObservationIgnored public private(set) var recoveryFileURL: URL?
     public let fileURL: URL
     private let fileManager: FileManager
-    private var isLoading = false
+    @ObservationIgnored private var isLoading = false
     // The main thread owns the snapshots and their revision. The writer serializes file replacement.
     private let writer = DispatchQueue(label: "io.github.sofianbll.oortnx.settings-write", qos: .utility)
-    private var writeRevision = 0
-    private var pendingSelectionWrite: DispatchWorkItem?
-    private var needsRecoveryCopy = false
+    @ObservationIgnored private var writeRevision = 0
+    @ObservationIgnored private var pendingSelectionWrite: DispatchWorkItem?
+    @ObservationIgnored private var needsRecoveryCopy = false
     // Only the serial writer changes this after initialization; normal writes must not trample external edits.
-    private var lastDiskBytes: Data?
+    @ObservationIgnored private var lastDiskBytes: Data?
 
     public init(fileURL: URL = AppSettingsStore.defaultURL(),
                 fileManager: FileManager = .default) {
@@ -161,13 +184,9 @@ public final class AppSettingsStore: ObservableObject, @unchecked Sendable {
 
     private func withWriteLock<T>(_ operation: () throws -> T) throws -> T {
         let folder = fileURL.deletingLastPathComponent()
-        try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+        try OortSystem.ensureDirectory(folder, files: fileManager)
         let lock = folder.appendingPathComponent(".\(fileURL.lastPathComponent).lock")
-        let descriptor = open(lock.path, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0o600)
-        guard descriptor >= 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
-        defer { close(descriptor) }
-        guard flock(descriptor, LOCK_EX) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
-        return try operation()
+        return try OortSystem.withFileLock(at: lock, operation)
     }
 
     private func replace(_ snapshot: AppSettings, ifUnchangedFrom expected: Data?) throws {
@@ -184,7 +203,7 @@ public final class AppSettingsStore: ObservableObject, @unchecked Sendable {
         if expected == nil {
             try fileManager.moveItem(at: temp, to: fileURL)
         } else {
-            guard rename(temp.path, fileURL.path) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+            try OortSystem.renameEntry(temp, fileURL, mode: .replace)
         }
         guard try readDisk() == data else { throw AppSettingsDraft.Failure.verification }
         lastDiskBytes = data

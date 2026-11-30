@@ -1,0 +1,116 @@
+name: Plan and rules
+
+'on':
+  workflow_call:
+    inputs:
+      complete:
+        type: boolean
+        default: false
+      packages_only:
+        type: boolean
+        default: false
+    outputs:
+      mac:
+        value: ${{ jobs.areas.outputs.mac }}
+      linux:
+        value: ${{ jobs.areas.outputs.linux }}
+      linux_desktop:
+        value: ${{ jobs.areas.outputs.linux_desktop }}
+      windows:
+        value: ${{ jobs.areas.outputs.windows }}
+      mobile:
+        value: ${{ jobs.areas.outputs.mobile }}
+      android:
+        value: ${{ jobs.areas.outputs.android }}
+      catalog_batches:
+        value: ${{ jobs.areas.outputs.catalog_batches }}
+      full:
+        value: ${{ jobs.areas.outputs.full }}
+      release:
+        value: ${{ jobs.areas.outputs.release }}
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  areas:
+    name: Changed areas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      mac: ${{ steps.decide.outputs.mac }}
+      linux: ${{ steps.decide.outputs.linux }}
+      linux_desktop: ${{ steps.decide.outputs.linux_desktop }}
+      windows: ${{ steps.decide.outputs.windows }}
+      catalog_batches: ${{ steps.catalog.outputs.batches }}
+      mobile: ${{ steps.decide.outputs.mobile }}
+      android: ${{ steps.decide.outputs.android }}
+      full: ${{ steps.decide.outputs.full }}
+      release: ${{ steps.decide.outputs.release }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: decide
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          FORCE_ALL: ${{ inputs.complete }}
+          HAS_FULL_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release=false
+          if [ "$FORCE_ALL" = true ] || [ "$EVENT" = workflow_dispatch ]; then
+            python3 scripts/ci_changed_areas.py --all >> "$GITHUB_OUTPUT"
+            if [ "$FORCE_ALL" = true ]; then
+              previous=$(git show HEAD^1:VERSION)
+              if [ "$previous" != "$(cat VERSION)" ]; then release=true; fi
+            fi
+          elif [ "$EVENT" = push ] && [ "$GITHUB_REF" = refs/heads/main ] &&
+               previous=$(git show "$BASE:VERSION") && [ "$previous" != "$(cat VERSION)" ] &&
+               proved=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci-complete.yml/runs" \
+                          -f "head_sha=$GITHUB_SHA" -f "branch=ci/candidate/$GITHUB_SHA" -f event=push -f status=success \
+                          --jq '.total_count') && [ "$proved" -gt 0 ]; then
+            echo "Release packages already verified on this exact commit; confirm the common rules without rebuilding."
+            python3 scripts/ci_changed_areas.py < /dev/null >> "$GITHUB_OUTPUT"
+          else
+            range=("$BASE" "$HEAD_SHA")
+            if [ "$EVENT" = pull_request ]; then range=("$BASE...$HEAD_SHA"); fi
+            if git diff --no-renames --name-only -z "${range[@]}" > "$RUNNER_TEMP/changed-paths"; then
+              python3 scripts/ci_changed_areas.py --null < "$RUNNER_TEMP/changed-paths" >> "$GITHUB_OUTPUT"
+            else
+              echo 'Cannot establish the diff; run all present areas.' >&2
+              python3 scripts/ci_changed_areas.py --all >> "$GITHUB_OUTPUT"
+            fi
+          fi
+          if [ "$EVENT" != pull_request ] || [ "$HAS_FULL_LABEL" = true ]; then
+            echo "full=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "full=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+      - id: catalog
+        if: ${{ !inputs.packages_only && steps.decide.outputs.mac == 'true' }}
+        run: |
+          batches="$(python3 scripts/ci_catalog_checks.py matrix)"
+          echo "batches=$batches" >> "$GITHUB_OUTPUT"
+
+  checks:
+    name: Rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Rules
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          swift --version
+          if [ "$EVENT" = pull_request ] || [ "${{ inputs.complete }}" = true ]; then python3 scripts/check --base HEAD^1; else python3 scripts/check; fi

@@ -1,5 +1,4 @@
-import CryptoKit
-import Darwin
+import Crypto
 import Foundation
 
 /// Oort NX used to keep its data in Arcane's folder, under Arcane's identifier. The first launch under its own
@@ -37,7 +36,14 @@ public struct LibraryMove {
         var ready: Bool
         var files: Int
     }
-    private enum Entry: Equatable { case folder, file(Int64, String), link(String) }
+    private enum Entry: Equatable {
+        case folder, file(Int64, String), link(String)
+
+        func comparingLinkTarget(_ transform: (String) -> String = { $0 }) -> Self {
+            if case .link(let target) = self { return .link(OortSystem.portablePath(transform(target))) }
+            return self
+        }
+    }
 
     private let fm: FileManager
     private let source: URL
@@ -75,12 +81,13 @@ public struct LibraryMove {
             }
             guard try !hasLibrary(destination) else { return false }
         }
-        guard try kind(source) == S_IFDIR, try hasLibrary(source) else { return false }
+        guard try kind(source) == .directory, try hasLibrary(source) else { return false }
         // Copies from 0.3.1 on hold this lease while they run; the caller refuses a running 0.3.0.
-        let lease = open(source.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-        guard lease >= 0 else { throw Failure.interrupted }
-        defer { close(lease) }
-        guard flock(lease, LOCK_EX | LOCK_NB) == 0 else { throw Failure.sourceChanged }
+        let lease: OortSystem.DirectoryLease
+        do { lease = try OortSystem.DirectoryLease(source) }
+        catch is OortSystem.FileLockBusy { throw Failure.sourceChanged }
+        catch { throw Failure.interrupted }
+        defer { withExtendedLifetime(lease) {} }
 
         let before = try snapshot(source)
         let values = carried(try preferences())
@@ -96,11 +103,12 @@ public struct LibraryMove {
                 let mode = try fm.attributesOfItem(atPath: from.path)[.posixPermissions] as? NSNumber
                 try fm.createDirectory(at: to, withIntermediateDirectories: false, attributes: [.posixPermissions: mode ?? 0o755])
             case .file: try fm.copyItem(at: from, to: to)
-            case .link(let target): try fm.createSymbolicLink(atPath: to.path, withDestinationPath: rebased(target))
+            case .link(let target): try OortSystem.copyLibraryLink(from: from, to: to, target: rebased(target), files: fm)
             }
         }
-        guard try snapshot(source) == before,
-              try snapshot(stage) == before.mapValues({ if case .link(let target) = $0 { return .link(rebased(target)) } else { return $0 } }),
+        let copied = try snapshot(stage)
+        guard try snapshot(source) == before, copied.count == before.count,
+              before.allSatisfy({ name, entry in copied[name]?.comparingLinkTarget() == entry.comparingLinkTarget(rebased) }),
               NSDictionary(dictionary: carried(try preferences())).isEqual(to: values)
         else { throw Failure.sourceChanged }
         // A path follows the copy. What was not copied (logs, scratch) keeps naming the only file there is.
@@ -126,22 +134,24 @@ public struct LibraryMove {
         // A folder without a library (logs, a launch that stopped early) is kept beside, never mixed in or deleted.
         if try kind(destination) != nil {
             let aside = parent.appendingPathComponent(destination.lastPathComponent + " (before the move) " + UUID().uuidString)
-            guard renamex_np(destination.path, aside.path, UInt32(RENAME_EXCL)) == 0 else { throw Failure.interrupted }
+            do { try OortSystem.renameEntry(destination, aside, mode: .noReplace) }
+            catch { throw Failure.interrupted }
         }
         // Never replaces a folder: a second copy starting at the same moment stops here.
-        guard renamex_np(stage.path, destination.path, UInt32(RENAME_EXCL)) == 0 else { throw Failure.interrupted }
+        do { try OortSystem.renameEntry(stage, destination, mode: .noReplace) }
+        catch { throw Failure.interrupted }
         try CatalogPublication.synchronize(parent)
         try finish(state, savePreferences: savePreferences)
         return true
     }
 
     private func hasLibrary(_ root: URL) throws -> Bool {
-        try ["catalog.json", "library.json", "settings.json"].contains { try kind(root.appendingPathComponent($0)) == S_IFREG }
+        try ["catalog.json", "library.json", "settings.json"].contains { try kind(root.appendingPathComponent($0)) == .regular }
     }
 
     private func finish(_ state: State, savePreferences: ([String: Any]) throws -> Void) throws {
         let file = destination.appendingPathComponent(Self.preferenceFile)
-        guard try kind(file) == S_IFREG,
+        guard try kind(file) == .regular,
               let values = try PropertyListSerialization.propertyList(from: Data(contentsOf: file), format: nil) as? [String: Any]
         else { throw Failure.interrupted }
         try savePreferences(values)
@@ -169,13 +179,13 @@ public struct LibraryMove {
                 let relative = folder.isEmpty ? name : folder + "/" + name
                 let url = root.appendingPathComponent(relative)
                 switch try kind(url) {
-                case S_IFDIR?:
+                case .directory?:
                     result[relative] = .folder
                     try visit(relative, depth: depth + 1)
-                case S_IFREG?:
+                case .regular?:
                     let size = (try fm.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? -1
                     result[relative] = .file(size, size > Self.hashedBytes ? "" : try digest(url))
-                case S_IFLNK?: result[relative] = .link(try fm.destinationOfSymbolicLink(atPath: url.path))
+                case .link?: result[relative] = .link(try OortSystem.portableLinkTarget(url, files: fm))
                 default: throw Failure.unsafeFile
                 }
             }
@@ -192,10 +202,7 @@ public struct LibraryMove {
         return hash.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
-    private func kind(_ url: URL) throws -> mode_t? {
-        var status = stat()
-        if lstat(url.path, &status) == 0 { return status.st_mode & mode_t(S_IFMT) }
-        if errno == ENOENT { return nil }
-        throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    private func kind(_ url: URL) throws -> OortSystem.FileKind? {
+        try OortSystem.observeFile(at: url)?.kind
     }
 }

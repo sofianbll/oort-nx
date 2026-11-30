@@ -1,5 +1,8 @@
 import Foundation
-import CryptoKit
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+import Crypto
 
 /// Bounded, source-specific enrichment. Failures preserve disk cache; no catalog
 /// writes, credentials, game-content reads or Nintendo lookups.

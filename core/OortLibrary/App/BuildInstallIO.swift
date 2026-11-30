@@ -1,5 +1,4 @@
 import Foundation
-import Darwin
 
 public enum BuildInstallError: Error, LocalizedError {
     case invalidApp(String)
@@ -12,21 +11,20 @@ public enum BuildInstallError: Error, LocalizedError {
     }
 }
 
-/// Filesystem boundary for failure and cross-volume tests.
-package struct BuildInstallIO {
-    package init() {}
-    package var sameVolume: (URL, URL) throws -> Bool = { source, parent in
-        var sourceInfo = stat(), parentInfo = stat()
-        guard stat(source.path, &sourceInfo) == 0, stat(parent.path, &parentInfo) == 0 else {
+/// Filesystem boundary for failure and cross-volume tests. Public: the engine adapter and the Mac app's update both
+/// install through it.
+public struct BuildInstallIO {
+    public init() {}
+    public var sameVolume: (URL, URL) throws -> Bool = { source, parent in
+        guard let sourceInfo = try? OortSystem.observeFile(at: source, followingLinks: true),
+              let parentInfo = try? OortSystem.observeFile(at: parent, followingLinks: true) else {
             throw BuildInstallError.replaceFailed("Could not inspect the destination volume.")
         }
-        return sourceInfo.st_dev == parentInfo.st_dev
+        return sourceInfo.volume == parentInfo.volume
     }
-    package var publish: (URL, URL, Bool) throws -> Void = { source, destination, replacing in
-        let flags = replacing ? RENAME_SWAP : RENAME_EXCL
-        guard renamex_np(source.path, destination.path, UInt32(flags)) == 0 else {
-            throw BuildInstallError.replaceFailed(String(cString: strerror(errno)))
-        }
+    public var publish: (URL, URL, Bool) throws -> Void = { source, destination, replacing in
+        do { try OortSystem.renameEntry(source, destination, mode: replacing ? .swap : .noReplace) }
+        catch { throw BuildInstallError.replaceFailed(error.localizedDescription) }
     }
-    package var afterPublish: () throws -> Void = {}
+    public var afterPublish: () throws -> Void = {}
 }

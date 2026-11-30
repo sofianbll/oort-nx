@@ -1,5 +1,5 @@
 import Foundation
-import os
+import Synchronization
 
 /// Immutable location policy. The build declares its profile; filenames and branch names do not select it.
 public struct AppDataProfile: Sendable {
@@ -63,7 +63,10 @@ public enum AppData {
         return .standard
     }
     #if DEBUG
+    static let oortProbeHome = Mutex<URL?>(nil)
+
     public static let integrationFixtureHome: URL? = {
+        if let home = oortProbeHome.withLock({ $0 }) { return home }
         let arguments = ProcessInfo.processInfo.arguments
         guard arguments.contains("--integration-fixture") || arguments.contains("--render-integration-fixture") ||
                 arguments.contains("--render-sound-fixture") || arguments.contains("--render-onboarding-fixture") ||
@@ -75,9 +78,20 @@ public enum AppData {
         return home
     }()
     // UserDefaults is thread-safe (Apple's documentation) without being Sendable; the reference never changes.
-    nonisolated(unsafe) private static let fixturePreferences = integrationFixtureHome.map {
-        UserDefaults(suiteName: $0.appendingPathComponent("preferences").path)!
-    }
+    nonisolated(unsafe) private static let fixturePreferences: UserDefaults? = {
+        let home: URL?
+        let environment = ProcessInfo.processInfo.environment
+        if environment["OORT_PROBE_PREFERENCES"] == "1" {
+            // The shared host has a private home but need not run in the app's integration-fixture mode.
+            let fixture = URL(fileURLWithPath: environment["HOME"]!, isDirectory: true)
+            precondition(fixture.lastPathComponent.hasPrefix("audit-probe-")
+                         && fixture.resolvingSymlinksInPath().path == FileManager.default.homeDirectoryForCurrentUser.resolvingSymlinksInPath().path)
+            home = fixture
+        } else {
+            home = integrationFixtureHome
+        }
+        return home.map { UserDefaults(suiteName: $0.appendingPathComponent("preferences").path)! }
+    }()
     #endif
     public static func validateBuildIdentity(_ info: [String: Any]) throws {
         let development = info["NXLibraryDevelopmentProfile"] as? Bool == true
@@ -97,8 +111,8 @@ public enum AppData {
         // Never holds the launch: the old paths still open, and a locked or unreadable file is tried again next time.
         do { try LibraryPathRepair(from: old, to: new).prepare(checks: checks, preferences: preferences, savePreferences: savePreferences) }
         catch {
-            Logger(subsystem: AppDataProfile.identifier, category: "Startup")
-                .error("Library path repair waits: \(String(describing: error), privacy: .private)")
+            OortSystem.logError(subsystem: AppDataProfile.identifier, category: "Startup",
+                                "Library path repair waits: \(String(describing: error))")
         }
     }
     /// `checks` validate the module's own files in the copy (Porting: `prepare()`).
@@ -115,7 +129,7 @@ public enum AppData {
                 UserDefaults.standard.persistentDomain(forName: profile.preferencesDomain) ?? [:]
             }, savePreferences: { values in
                 for (key, value) in values { defaults.set(value, forKey: key) }
-                guard CFPreferencesAppSynchronize(profile.preferencesDomain as CFString) else { throw LibraryMove.Failure.preferencesUnavailable }
+                guard OortSystem.synchronizePreferences(domain: profile.preferencesDomain) else { throw LibraryMove.Failure.preferencesUnavailable }
             })
         }
         // The trial's stable data copy is explicit; opening it never runs the legacy import.
@@ -126,7 +140,7 @@ public enum AppData {
             UserDefaults.standard.persistentDomain(forName: AppDataProfile.identifier) ?? [:]
         }, savePreferences: { values in
             defaults.setPersistentDomain(values, forName: profile.preferencesDomain)
-            guard CFPreferencesAppSynchronize(profile.preferencesDomain as CFString) else {
+            guard OortSystem.synchronizePreferences(domain: profile.preferencesDomain) else {
                 throw DevelopmentProfileError.preferencesUnavailable
             }
         })

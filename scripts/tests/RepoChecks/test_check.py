@@ -20,12 +20,48 @@ def load(name):
 
 
 class CheckRunnerTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "darwin", "Apple Swift optimizer and SwiftUI")
+    def test_canvas_compiles_for_a_swiftui_client_in_release(self):
+        with tempfile.TemporaryDirectory(prefix="oort-canvas-release-") as folder:
+            root = Path(folder)
+            canvas = root / "Sources/Canvas"
+            client = root / "Sources/Client"
+            canvas.mkdir(parents=True)
+            client.mkdir(parents=True)
+            (root / "Package.swift").write_text("""// swift-tools-version: 6.0
+import PackageDescription
+let package = Package(name: "CanvasRelease", platforms: [.macOS("26.0")], targets: [
+    .target(name: "Canvas", swiftSettings: [.swiftLanguageMode(.v6)]),
+    .executableTarget(name: "Client", dependencies: ["Canvas"]),
+], swiftLanguageModes: [.v5])
+""")
+            for name in ("SeleneCanvas.swift", "InputInHand.swift", "TileMotion.swift"):
+                source = ROOT / "core/OortLibrary/Selene" / name
+                (canvas / name).write_bytes(source.read_bytes())
+            (client / "main.swift").write_text("""import AppKit
+import Canvas
+import SwiftUI
+let width = Double(CommandLine.arguments[1])!
+let size = CGSize(width: width, height: 900)
+let canvas = SeleneCanvas(size: SeleneSize(width: size.width, height: size.height), zoom: 1.25)
+precondition(canvas.u(19) == 17.8125 && canvas.stageOrigin.y == 45)
+precondition(PointerAnchor.isMove(to: SelenePoint(x: width, y: 2), from: SelenePoint(x: width, y: 1)))
+let axis = TileMotion.ringAxis(at: 0)
+let layer = CAGradientLayer()
+layer.startPoint = CGPoint(x: axis.start.x, y: 1 - axis.start.y)
+layer.endPoint = CGPoint(x: axis.end.x, y: 1 - axis.end.y)
+precondition(layer.startPoint == CGPoint(x: 0, y: 0.5) && layer.endPoint == CGPoint(x: 1, y: 0.5))
+""")
+            result = subprocess.run(["swift", "run", "-c", "release", "Client", "1440"], cwd=root,
+                                    capture_output=True, text=True, timeout=120)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_the_list_names_every_rule_and_its_red_examples(self):
         result = subprocess.run([sys.executable, str(ROOT / "scripts/check"), "--list"],
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0)
         for rule in ("R1  structure", "R2  boundaries", "R4  generated", "R5  strings", "R8  docs",
-                     "R10  publication", "R13  probes"):
+                     "R9  version", "R10  publication", "R12  release", "R13  probes"):
             self.assertIn(rule, result.stdout)
         self.assertEqual(result.stdout.count("red examples:"), len(load("check").RULES))
 

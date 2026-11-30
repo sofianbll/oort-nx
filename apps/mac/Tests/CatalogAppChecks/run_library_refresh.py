@@ -79,6 +79,28 @@ import SwiftUI
         }
     }
 
+    @MainActor static func checkPlaySessionsLifetime(_ settings: AppSettingsStore, _ repository: CatalogRepository) throws {
+        let sessions = PlaySessionStore(fileURL: fake.appendingPathComponent("play-sessions.json"))
+        let originalOrder = settings.settings.spotlightOrder
+        defer {
+            sessions.onStart = nil
+            settings.settings.spotlightOrder = originalOrder
+        }
+        let gameID = UUID()
+        let key = SpotlightItem.game(gameID).key
+        settings.settings.spotlightOrder = [SpotlightItem.game(UUID()).key]
+        var app: AppViewModel? = AppViewModel(settingsStore: settings, catalog: try repository.load(),
+                                             repository: repository, registerNotifications: false)
+        weak var previous = app
+        app?.bindPlaySessions(sessions, settings: settings)
+        sessions.start(gameID: gameID, sourceID: "fixture")
+        expect(settings.settings.spotlightOrder.first == key, "a live play session still leads Spotlight")
+        app = nil
+        expect(previous == nil, "the play-session callback does not retain the library model")
+        sessions.start(gameID: UUID(), sourceID: "fixture-after-release")
+        expect(settings.settings.spotlightOrder.first == key, "a start after release leaves Spotlight alone")
+    }
+
     @MainActor static func main() async throws {
         setbuf(stdout, nil)
         assertFixtureHome()
@@ -124,6 +146,7 @@ import SwiftUI
         settings.settings.refreshLibraryAtLaunch = false
         settings.settings.interfaceSounds = false
         settings.settings.soundVolume = 0
+        try checkPlaySessionsLifetime(settings, repository)
         SoundEffectService.shared.bind(to: settings)
         let vm = AppViewModel(settingsStore: settings, catalog: try repository.load(), repository: repository)
         await vm.restoreActivity()

@@ -1,4 +1,3 @@
-import Darwin
 import Foundation
 
 extension CatalogIntegration {
@@ -31,7 +30,7 @@ public struct MacShortcutRecord: CatalogSourceRecord, Sendable {
 
     public func validateRecord(personalizationKey: String) throws {
         guard personalizationKey == key, url.isFileURL, (url.host(percentEncoded: false) ?? "").isEmpty,
-              url.path.hasPrefix("/"), url.pathExtension.lowercased() == "app",
+              OortSystem.absoluteFilePath(url.path) != nil, url.pathExtension.lowercased() == "app",
               url.standardized.path == url.path, !bundleIdentifier.isEmpty else {
             throw CatalogModelError.invalidRecord
         }
@@ -61,15 +60,9 @@ public struct MacShortcutRecord: CatalogSourceRecord, Sendable {
         url = app.url
     }
 
-    private static func canonical(_ url: URL, directory: Bool = false) -> URL? {
-        guard url.isFileURL, (url.host(percentEncoded: false) ?? "").isEmpty, let path = realpath(url.path, nil) else { return nil }
-        defer { free(path) }
-        return URL(fileURLWithPath: String(cString: path), isDirectory: directory)
-    }
-
     private static func readApplication(at chosenURL: URL) throws -> (url: URL, bundleID: String, name: String) {
-        guard let app = canonical(chosenURL, directory: true), app.pathExtension.lowercased() == "app",
-              let plist = canonical(app.appendingPathComponent("Contents/Info.plist")),
+        guard let app = OortSystem.canonicalAppFile(chosenURL, directory: true), app.pathExtension.lowercased() == "app",
+              let plist = OortSystem.canonicalAppFile(app.appendingPathComponent("Contents/Info.plist"), directory: false),
               NativeMacApplication.isWithin(plist, root: app),
               let metadata = try? InstallationFileSnapshot.read(at: plist, maximumBytes: 1024 * 1024),
               let info = (try? PropertyListSerialization.propertyList(from: metadata.data, format: nil)) as? [String: Any],
@@ -77,10 +70,13 @@ public struct MacShortcutRecord: CatalogSourceRecord, Sendable {
               let bundleID = info["CFBundleIdentifier"] as? String, !bundleID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               let executable = info["CFBundleExecutable"] as? String,
               !executable.isEmpty, executable != ".", executable != "..", !executable.contains("/"),
-              let binary = canonical(app.appendingPathComponent("Contents/MacOS").appendingPathComponent(executable)),
+              let binary = OortSystem.canonicalAppFile(app.appendingPathComponent("Contents/MacOS").appendingPathComponent(executable), directory: false),
               binary.path != app.path, NativeMacApplication.isWithin(binary, root: app),
-              (try? binary.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
-              FileManager.default.isExecutableFile(atPath: binary.path) else { throw MacShortcutError.invalidApplication }
+              (try? OortSystem.observeFile(at: binary)?.kind) == .regular else { throw MacShortcutError.invalidApplication }
+        let executableIsValid = OortSystem.checksMacExecutablePermission
+            ? FileManager.default.isExecutableFile(atPath: binary.path)
+            : (try? MacExecutableHeader.inspect(at: binary)) != nil
+        guard executableIsValid else { throw MacShortcutError.invalidApplication }
         try metadata.verifyUnchanged()
         let name = ["CFBundleDisplayName", "CFBundleName"].lazy.compactMap { info[$0] as? String }
             .first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }

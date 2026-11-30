@@ -14,6 +14,12 @@ final class GameInboxModel: ObservableObject {
     private let duplicateReviews = GameInbox.DuplicateReviews()
     private static let folderKey = "NXNative_GameInboxFolder"
 
+    #if DEBUG
+    var oortProbeReader: EnginePackageReader?
+    var oortProbeBeforeDiscovery: (@Sendable () async throws -> Void)?
+    func oortProbeEntries(_ fixture: [GameInbox.Entry]) { entries = fixture }
+    #endif
+
     static var gamesRoot: URL { AppData.profile.home.appendingPathComponent("Games/Switch/Games", isDirectory: true) }
 
     init(app: AppViewModel) {
@@ -154,12 +160,18 @@ final class GameInboxModel: ObservableObject {
         busy = true
         message = nil
         let root = Self.gamesRoot
+        #if DEBUG
+        let oortProbeBeforeDiscovery = oortProbeBeforeDiscovery
+        #endif
         Task {
             let (sorted, failures) = await Task.detached(priority: .userInitiated) {
                 var sorted = Set<URL>()
                 var failures: [String] = []
                 for entry in requested {
                     do {
+                        #if DEBUG
+                        try await oortProbeBeforeDiscovery?()
+                        #endif
                         guard !linked.contains(entry.source.resolvingSymlinksInPath().path) else {
                             throw NXLibraryError.environmentBlocked(L10n.text("This file is linked to a library game."))
                         }
@@ -205,6 +217,9 @@ final class GameInboxModel: ObservableObject {
     }
 
     private func packageReader() -> EnginePackageReader? {
+        #if DEBUG
+        if let oortProbeReader { return oortProbeReader }
+        #endif
         guard app.setup.isProdKeysValid else { return nil }
         return EnginePackageReader(repo: URL(fileURLWithPath: app.setup.nxnativePath), toolchain: app.setup.engineToolchain,
                                    keys: app.setup.managedKeysURL, developerDir: app.setup.resolvedDeveloperDir())

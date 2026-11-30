@@ -100,6 +100,9 @@ struct OortAssistantPanel<Content: View>: View {
         }
         .buttonStyle(OortPressStyle())
         .disabled(!canOpen(step.id))
+        #if DEBUG
+        .oortProbeFrame(CloudSetupAssistantFocus.Target.step(step.id))
+        #endif
         .accessibilityLabel(L10n.format("Step %d of %d: %@", [step.id + 1, steps.count, step.title], context: localization))
         .accessibilityValue(step.state == .done ? L10n.text("Done", context: localization) : "")
         .accessibilityAddTraits(step.state == .current ? .isSelected : [])

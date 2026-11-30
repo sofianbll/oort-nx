@@ -14,10 +14,10 @@ struct ProfilePage: View {
 
     let profile: LocalProfile
     @ObservedObject var viewModel: AppViewModel
-    @ObservedObject var history: PlaySessionStore
+    var history: PlaySessionStore
     let artwork: ArtworkStore
     let nextendo: NextendoSettings?
-    @ObservedObject var router: AppRouter
+    var router: AppRouter
     @Binding var focus: Focus?
     var isGuest = false
     let onSwitch: () -> Void

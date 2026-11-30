@@ -1,5 +1,4 @@
 import Foundation
-import Darwin
 
 extension CatalogStore {
     private var removalJournal: URL { directory.appendingPathComponent(LibraryPaths.removalJournal) }
@@ -17,9 +16,8 @@ extension CatalogStore {
         if try RemovalIdentity.read(archive) != nil {
             archive = root.appendingPathComponent(UUID().uuidString + "-" + LibraryPaths.inheritedRemoval)
         }
-        guard renamex_np(journal.path, archive.path, UInt32(RENAME_EXCL)) == 0 else {
-            throw CatalogRemovalRecovery(journal: journal)
-        }
+        do { try OortSystem.renameEntry(journal, archive, mode: .noReplace) }
+        catch { throw CatalogRemovalRecovery(journal: journal) }
         try CatalogPublication.synchronize(root)
     }
 
@@ -79,7 +77,8 @@ extension CatalogStore {
                     guard try RemovalIdentity.read(item.source) == item.identity else {
                         throw CatalogStoreError.staleRevision
                     }
-                    guard mkdir(item.bucket.path, 0o700) == 0 else { throw CatalogRemovalFailure.trashUnavailable }
+                    do { try OortSystem.makePrivateDirectory(item.bucket) }
+                    catch { throw CatalogRemovalFailure.trashUnavailable }
                     try CatalogPublication.synchronize(item.trashRoot)
                     guard try RemovalIdentity.read(item.source) == item.identity else {
                         throw CatalogStoreError.staleRevision
@@ -143,7 +142,7 @@ extension CatalogStore {
                     // Old plans could put the only directory entry in another item's bucket.
                     return false
                 } else { throw CatalogStoreError.staleRevision }
-                if rmdir(item.bucket.path) == 0 { try CatalogPublication.synchronize(item.trashRoot) }
+                if OortSystem.removeEmptyDirectory(item.bucket) { try CatalogPublication.synchronize(item.trashRoot) }
                 return true
             }
             let deferred = try intent.items.reversed().filter { try !undo($0, deferringAliases: true) }
@@ -185,9 +184,9 @@ private struct RemovalIntent: Codable {
     struct Item: Codable {
         let source: URL
         let target: URL
-        let identity: RemovalIdentity
-        let origin: RemovalIdentity
-        let trash: RemovalIdentity
+        let identity: OortSystem.PersistentEntryIdentity
+        let origin: OortSystem.PersistentEntryIdentity
+        let trash: OortSystem.PersistentEntryIdentity
         var bucket: URL { target.deletingLastPathComponent() }
         var trashRoot: URL { bucket.deletingLastPathComponent() }
 
@@ -200,31 +199,17 @@ private struct RemovalIntent: Codable {
         }
 
         func rename(from: URL, to: URL) throws {
-            guard renamex_np(from.path, to.path, UInt32(RENAME_EXCL)) == 0 else {
-                throw CatalogRemovalFailure.trashUnavailable
-            }
+            do { try OortSystem.renameEntry(from, to, mode: .noReplace) }
+            catch { throw CatalogRemovalFailure.trashUnavailable }
             try CatalogPublication.synchronize(bucket)
             try CatalogPublication.synchronize(source.deletingLastPathComponent())
         }
     }
 }
 
-private struct RemovalIdentity: Codable, Hashable {
-    let device: dev_t
-    let inode: ino_t
-    let type: mode_t
-    let birthSeconds: Int
-    let birthNanoseconds: Int
-    var isDirectory: Bool { type == mode_t(S_IFDIR) }
-
-    static func read(_ url: URL) throws -> Self? {
-        var status = stat()
-        if lstat(url.path, &status) != 0 {
-            if errno == ENOENT { return nil }
-            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-        }
-        return Self(device: status.st_dev, inode: status.st_ino, type: status.st_mode & mode_t(S_IFMT),
-                    birthSeconds: status.st_birthtimespec.tv_sec, birthNanoseconds: status.st_birthtimespec.tv_nsec)
+private enum RemovalIdentity {
+    static func read(_ url: URL) throws -> OortSystem.PersistentEntryIdentity? {
+        try OortSystem.persistentEntryIdentity(at: url)
     }
 }
 

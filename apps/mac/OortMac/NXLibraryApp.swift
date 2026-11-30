@@ -37,10 +37,12 @@ extension Notification.Name {
 struct NXLibraryApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @FocusedValue(\.nxMenuAvailability) private var availability
-    @ObservedObject private var localization = AppLocalization.shared
+    private var localization = AppLocalization.shared
 
-    #if DEBUG
     init() {
+        // The core's system services first: render modes and stores below use them.
+        MacPlatformServices.register()
+        #if DEBUG
         let args = CommandLine.arguments
         if let index = args.firstIndex(of: "--render-file-picker") {
             precondition(args.indices.contains(index + 1), "Pass a directory for the file picker PNGs")
@@ -69,10 +71,12 @@ struct NXLibraryApp: App {
                                                 onboardingOnly: args[index] == "--render-onboarding-fixture")
             exit(EXIT_SUCCESS)
         }
+        #endif
     }
-    #endif
 
     var body: some Scene {
+        // The window title and the menus are words of the app's language: read it so they follow a change.
+        let _ = localization.context
         Window(windowTitle, id: windowID) {
             startup
         }

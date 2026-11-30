@@ -1,7 +1,7 @@
 import Foundation
 
 /// A text of the catalog and what fills it. `key` is a key of Localizable.xcstrings (on Windows and Linux, of
-/// desktop/strings.json too); `count` picks its plural and fills its `%lld`; `args` fill its `%@`, in order.
+/// PC projections too); `count` picks its plural and fills its `%lld`; `args` fill its `%@`, in order.
 /// Each app puts it into words once, with its own lookup: nothing here is translated.
 public struct IntegrationWords: Equatable, Sendable {
     public let key: String
@@ -24,24 +24,14 @@ public enum IntegrationRequest: Equatable, Sendable {
 }
 
 /// A page an entry opens in the same app. An app that draws such entries has one way to each (Windows and Linux:
-/// `PAGES` in desktop/ui/app.js, checked by IntegrationsTests).
+/// the routes in `apps/pc/ui/app.js`).
 public enum IntegrationRoute: String, CaseIterable, Equatable, Sendable {
     case programs, integrations
+    case folder, match, onlineQuestion
 }
 
 /// How much an integration needs the player, beside its status in the overview of integrations.
 public enum IntegrationEmphasis: Equatable, Sendable { case neutral, working, attention }
-
-/// Asked before a request that cannot be taken back. Cancel has the focus.
-public struct IntegrationConfirmation: Equatable, Sendable {
-    public let title: IntegrationWords
-    public let message: IntegrationWords
-    public let confirm: IntegrationWords
-
-    public init(title: IntegrationWords, message: IntegrationWords, confirm: IntegrationWords) {
-        (self.title, self.message, self.confirm) = (title, message, confirm)
-    }
-}
 
 /// One row about an integration as the player meets it, decided once from its owner's facts: what it says, whether
 /// it is on, whether A does something and what it asks. Drawing it is each app's; doing it is the owner's.
@@ -74,14 +64,12 @@ public struct IntegrationEntry: Equatable, Sendable {
     public let control: Control
     /// Nil: the row still takes the focus, and A is refused.
     public var request: IntegrationRequest?
-    public var confirmation: IntegrationConfirmation?
 
     public init(id: String, rowID: String? = nil, title: IntegrationWords, about: IntegrationWords? = nil,
                 info: IntegrationWords? = nil, value: IntegrationWords? = nil, help: [IntegrationWords] = [],
-                icon: String? = nil, control: Control, request: IntegrationRequest?,
-                confirmation: IntegrationConfirmation? = nil) {
+                icon: String? = nil, control: Control, request: IntegrationRequest?) {
         (self.id, self.rowID, self.title, self.about, self.info) = (id, rowID ?? title.key, title, about, info)
-        (self.value, self.help, self.icon, self.control, self.request, self.confirmation) = (value, help, icon, control, request, confirmation)
+        (self.value, self.help, self.icon, self.control, self.request) = (value, help, icon, control, request)
     }
 
     public var checked: Bool? { if case .toggle(let checked) = control { checked } else { nil } }

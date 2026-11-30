@@ -1,7 +1,8 @@
-import CryptoKit
-import Darwin
+import Crypto
 import Foundation
-import Security
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// The optional Drive helper is not part of the app or of the game build runtime.
 public struct RcloneDownload: Sendable {
@@ -9,6 +10,7 @@ public struct RcloneDownload: Sendable {
     public static let host = "downloads.rclone.org"
     // SHA-256 of the executable member of the already pinned release ZIP.
     private static let executableSHA256 = "af0257730173748dc9706ad3c83288bf3a0c5d5e9768fef20235e375e9d835e1"
+    private static let partialArchive = "download.part"
 
     struct Release: Sendable {
         let url: URL
@@ -40,18 +42,23 @@ public struct RcloneDownload: Sendable {
 
     let directory: URL
     private let expectedSHA256: String
-    private var executable: URL { directory.appendingPathComponent("rclone") }
+    private var executable: URL { directory.appendingPathComponent(OortSystem.managedRcloneName) }
     private static let receipt = "oort-install"
     private static let verification = Verification()
 
-    public init(supportRoot: URL) {
-        self.init(supportRoot: supportRoot, expectedSHA256: Self.executableSHA256)
+    /// Where a downloaded executable's signature is checked before it is installed (Apple's code signing on a Mac).
+    private let verifier: (any ExecutableVerifier)?
+
+    /// `verifier` checks the downloaded executable's signature; without one, nothing is ever installed.
+    public init(supportRoot: URL, verifier: any ExecutableVerifier) {
+        self.init(supportRoot: supportRoot, expectedSHA256: Self.executableSHA256, verifier: verifier)
     }
 
-    init(supportRoot: URL, expectedSHA256: String) {
+    init(supportRoot: URL, expectedSHA256: String, verifier: (any ExecutableVerifier)?) {
         directory = supportRoot.appendingPathComponent("DriveTools", isDirectory: true)
             .appendingPathComponent("rclone-\(Self.version)", isDirectory: true)
         self.expectedSHA256 = expectedSHA256
+        self.verifier = verifier
     }
 
     private var parent: URL { directory.deletingLastPathComponent() }
@@ -61,7 +68,7 @@ public struct RcloneDownload: Sendable {
         guard Self.isDirectory(supportRoot), Self.isDirectory(parent), Self.isDirectory(directory),
               !Self.isLink(executable), RcloneStorageBackend.isExecutable(executable),
               Self.hasReceipt(in: directory),
-              (try? FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()) == [Self.receipt, "rclone"],
+              (try? FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()) == [Self.receipt, executable.lastPathComponent],
               (try? withApprovedFile { _, _ in true }) == true
         else { return nil }
         return executable
@@ -72,10 +79,10 @@ public struct RcloneDownload: Sendable {
         var last: (stamp: String, checksum: String)?
     }
 
-    private static func stamp(_ fd: Int32) throws -> String {
-        var info = stat()
-        guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { throw Failure.integrity }
-        return "\(info.st_dev):\(info.st_ino):\(info.st_size):\(info.st_mtimespec.tv_sec):\(info.st_mtimespec.tv_nsec):\(info.st_ctimespec.tv_sec):\(info.st_ctimespec.tv_nsec)"
+    private static func stamp(_ file: FileHandle) throws -> String {
+        let info = try OortSystem.observeFile(file)
+        guard info.kind == .regular else { throw Failure.integrity }
+        return "\(Int64(bitPattern: info.volume)):\(info.fileID):\(info.size):\(info.modified.seconds):\(info.modified.nanoseconds):\(info.changed.seconds):\(info.changed.nanoseconds)"
     }
 
     private static func checksum(_ file: FileHandle) throws -> String {
@@ -85,27 +92,27 @@ public struct RcloneDownload: Sendable {
     }
 
     private func withApprovedFile<T>(_ use: (FileHandle, String) throws -> T) throws -> T {
-        let fd = open(executable.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
-        guard fd >= 0 else { throw Failure.integrity }
-        let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-        if expectedSHA256 == Self.executableSHA256, lseek(fd, 0, SEEK_END) != Self.release.executableBytes {
+        guard let file = try? OortSystem.openReadOnlyNoFollow(executable) else { throw Failure.integrity }
+        defer { try? file.close() }
+        if expectedSHA256 == Self.executableSHA256, try file.seekToEnd() != UInt64(Self.release.executableBytes) {
             throw Failure.integrity
         }
         try file.seek(toOffset: 0)
-        let stamp = try Self.stamp(fd)
+        let stamp = try Self.stamp(file)
         let checksum = try Self.verification.lock.withLock {
             if let last = Self.verification.last, last.stamp == stamp { return last.checksum }
             let checksum = try Self.checksum(file)
-            guard try Self.stamp(fd) == stamp else { throw Failure.integrity }
+            guard try Self.stamp(file) == stamp else { throw Failure.integrity }
             Self.verification.last = (stamp, checksum)
             return checksum
         }
-        guard checksum == expectedSHA256, try Self.stamp(fd) == stamp else { throw Failure.integrity }
+        guard checksum == expectedSHA256, try Self.stamp(file) == stamp else { throw Failure.integrity }
         return try use(file, stamp)
     }
 
     private static func managedCopy(_ tool: URL) -> Self? {
-        let managed = Self(supportRoot: AppData.supportRoot)
+        // Only compared, never installed: no verifier.
+        let managed = Self(supportRoot: AppData.supportRoot, expectedSHA256: Self.executableSHA256, verifier: nil)
         let path = managed.executable.standardizedFileURL.path
         if tool.standardizedFileURL.path == path || tool.resolvingSymlinksInPath().path == path { return managed }
         return nil
@@ -118,10 +125,9 @@ public struct RcloneDownload: Sendable {
     package static func identity(of tool: URL) -> String? {
         let path = tool.resolvingSymlinksInPath().path
         guard RcloneStorageBackend.isExecutable(tool), (try? requireApproved(tool)) != nil else { return nil }
-        let fd = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
-        guard fd >= 0 else { return nil }
-        defer { close(fd) }
-        guard let stamp = try? stamp(fd) else { return nil }
+        guard let file = try? OortSystem.openReadOnlyNoFollow(URL(fileURLWithPath: path)) else { return nil }
+        defer { try? file.close() }
+        guard let stamp = try? stamp(file) else { return nil }
         return SHA256.hash(data: Data("\(tool.standardizedFileURL.path)\n\(path)\n\(stamp)".utf8))
             .map { String(format: "%02x", $0) }.joined()
     }
@@ -143,20 +149,21 @@ public struct RcloneDownload: Sendable {
         guard installedExecutable != nil else { throw Failure.integrity }
         return try withApprovedFile { file, approved in
             // Spawn the checked inode's private snapshot, never the replaceable installation pathname.
-            var template = FileManager.default.temporaryDirectory.appendingPathComponent("oort-drive-XXXXXX").path.utf8CString
-            guard let scratch = template.withUnsafeMutableBufferPointer({ buffer in
-                mkdtemp(buffer.baseAddress!).map { URL(fileURLWithPath: String(cString: $0), isDirectory: true) }
-            }) else { throw Failure.installation }
-            let launch = Launchable(scratch.appendingPathComponent("rclone"), scratch: scratch)
-            if fclonefileat(file.fileDescriptor, AT_FDCWD, launch.url.path, 0) != 0 {
+            let scratch = FileManager.default.temporaryDirectory
+                .appendingPathComponent("oort-drive-\(UUID())", isDirectory: true)
+            do { try OortSystem.makeCredentialDirectory(scratch) }
+            catch { throw Failure.installation }
+            let launch = Launchable(scratch.appendingPathComponent(executable.lastPathComponent), scratch: scratch)
+            if !OortSystem.clone(file, to: launch.url.path) {
                 try Data().write(to: launch.url, options: .withoutOverwriting)
                 let output = try FileHandle(forWritingTo: launch.url)
                 defer { try? output.close() }
                 try file.seek(toOffset: 0)
                 while let bytes = try file.read(upToCount: 256 * 1024), !bytes.isEmpty { try output.write(contentsOf: bytes) }
             }
-            guard try Self.stamp(file.fileDescriptor) == approved else { throw Failure.integrity }
-            guard chmod(launch.url.path, 0o500) == 0 else { throw Failure.installation }
+            guard try Self.stamp(file) == approved else { throw Failure.integrity }
+            do { try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: launch.url.path) }
+            catch { throw Failure.installation }
             return launch
         }
     }
@@ -216,24 +223,28 @@ public struct RcloneDownload: Sendable {
             let (stage, stageLease) = try await makeDownloadStage()
             defer {
                 try? files.removeItem(at: stage)
-                close(stageLease)
+                withExtendedLifetime(stageLease) {}
             }
             if let free = try available(parent), free < release.bytes + release.executableBytes { throw Failure.space }
             let archive = stage.appendingPathComponent("download.zip")
             try await Self.fetch(release, to: archive, configuration: transport, progress: progress)
             let payload = stage.appendingPathComponent("payload", isDirectory: true)
             try files.createDirectory(at: payload, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-            let candidate = payload.appendingPathComponent("rclone")
+            let candidate = payload.appendingPathComponent(executable.lastPathComponent)
             try await Self.extract(release, archive: archive, to: candidate)
-            guard Self.hasValidSignature(candidate),
-                  try Self.checksum(FileHandle(forReadingFrom: candidate)) == expectedSHA256 else { throw Failure.integrity }
+            guard verifier?.hasValidSignature(candidate) == true else { throw Failure.integrity }
+            do {
+                let file = try FileHandle(forReadingFrom: candidate)
+                defer { try? file.close() }
+                guard try Self.checksum(file) == expectedSHA256 else { throw Failure.integrity }
+            }
             try Data().write(to: payload.appendingPathComponent(Self.receipt), options: .withoutOverwriting)
             try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: candidate.path)
             try Task.checkCancellation()
-            guard renamex_np(payload.path, directory.path, UInt32(RENAME_EXCL)) == 0 else {
-                let error = errno
-                if error == EEXIST, let installedExecutable { return installedExecutable }
-                if error == ENOSPC { throw Failure.space }
+            do { try OortSystem.renameEntry(payload, directory, mode: .noReplace) }
+            catch let error as POSIXError {
+                if error.code == .EEXIST, let installedExecutable { return installedExecutable }
+                if error.code == .ENOSPC { throw Failure.space }
                 throw Failure.installation
             }
             return executable
@@ -246,47 +257,36 @@ public struct RcloneDownload: Sendable {
         }
     }
 
-    private func makeDownloadStage() async throws -> (URL, Int32) {
-        let parentFD = open(parent.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-        guard parentFD >= 0 else { throw Failure.installation }
-        defer { close(parentFD) }
+    private func makeDownloadStage() async throws -> (URL, OortSystem.DirectoryLease) {
         let clock = ContinuousClock()
         let deadline = clock.now + .seconds(2)
-        while flock(parentFD, LOCK_EX | LOCK_NB) != 0 {
-            guard errno == EWOULDBLOCK, clock.now < deadline else { throw Failure.installation }
-            try await Task.sleep(for: .milliseconds(20))
+        let parentLease: OortSystem.DirectoryLease
+        while true {
+            do { parentLease = try OortSystem.DirectoryLease(parent); break }
+            catch is OortSystem.FileLockBusy {
+                guard clock.now < deadline else { throw Failure.installation }
+                try await Task.sleep(for: .milliseconds(20))
+            }
         }
         let files = FileManager.default
         let prefix = ".download-"
         // The parent lock covers the gap between creating a staging directory and locking that directory.
         for orphan in (try? files.contentsOfDirectory(atPath: parent.path)) ?? []
             where orphan.hasPrefix(prefix) && UUID(uuidString: String(orphan.dropFirst(prefix.count))) != nil {
-            let fd = Self.lockStage(parentFD, orphan)
-            guard fd >= 0 else { continue }
-            defer { close(fd) }
+            guard let lease = try? parentLease.claimPrivateChild(orphan, in: parent) else { continue }
+            defer { withExtendedLifetime(lease) {} }
             let url = parent.appendingPathComponent(orphan, isDirectory: true)
             if let entries = try? files.contentsOfDirectory(atPath: url.path),
-               Set(entries).isSubset(of: ["download.zip", "payload"]) {
+               Set(entries).isSubset(of: [Self.partialArchive, "download.zip", "payload"]) {
                 try? files.removeItem(at: url)
             }
         }
         try Task.checkCancellation()
         let name = prefix + UUID().uuidString
         let stage = parent.appendingPathComponent(name, isDirectory: true)
-        try files.createDirectory(at: stage, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-        let fd = Self.lockStage(parentFD, name)
-        guard fd >= 0 else { try? files.removeItem(at: stage); throw Failure.installation }
-        return (stage, fd)
-    }
-
-    private static func lockStage(_ parent: Int32, _ name: String) -> Int32 {
-        let fd = openat(parent, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-        guard fd >= 0 else { return -1 }
-        var info = stat()
-        if fstat(fd, &info) == 0, info.st_uid == geteuid(), info.st_mode & 0o777 == 0o700,
-           flock(fd, LOCK_EX | LOCK_NB) == 0 { return fd }
-        close(fd)
-        return -1
+        try OortSystem.makeCredentialDirectory(stage)
+        do { return (stage, try parentLease.claimPrivateChild(name, in: parent)) }
+        catch { try? files.removeItem(at: stage); throw Failure.installation }
     }
 
     private static func fetch(_ release: Release, to archive: URL, configuration: URLSessionConfiguration,
@@ -296,43 +296,31 @@ public struct RcloneDownload: Sendable {
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
         configuration.urlCredentialStorage = nil
-        let session = URLSession(configuration: configuration, delegate: RedirectPolicy(origin: release.url), delegateQueue: nil)
-        defer { session.invalidateAndCancel() }
+        let partial = archive.deletingLastPathComponent().appendingPathComponent(partialArchive)
+        try Data().write(to: partial, options: .withoutOverwriting)
+        let output = try FileHandle(forWritingTo: partial)
+        let body = DownloadStream(release: release, output: output)
+        let session = URLSession(configuration: configuration, delegate: body, delegateQueue: nil)
+        defer {
+            body.stop()
+            session.invalidateAndCancel()
+            try? output.close()
+        }
         var request = URLRequest(url: release.url)
         request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
-        let (body, response) = try await session.bytes(for: request)
-        guard let response = response as? HTTPURLResponse,
-              RedirectPolicy.allows(response.url, origin: release.url) else { throw Failure.redirect }
-        if (300..<400).contains(response.statusCode) { throw Failure.redirect }
-        guard response.statusCode == 200,
-              response.expectedContentLength == -1 || response.expectedContentLength == Int64(release.bytes)
-        else { throw Failure.response }
-        try Data().write(to: archive, options: .withoutOverwriting)
-        let output = try FileHandle(forWritingTo: archive)
-        defer { try? output.close() }
-        var hash = SHA256(), chunk = Data(), received = 0
-        chunk.reserveCapacity(256 * 1024)
-        for try await byte in body {
-            guard received < release.bytes else { throw Failure.response }
-            received += 1
-            chunk.append(byte)
-            if chunk.count == 256 * 1024 {
-                try Task.checkCancellation()
-                try output.write(contentsOf: chunk)
-                hash.update(data: chunk)
-                chunk.removeAll(keepingCapacity: true)
-                if received.isMultiple(of: 1024 * 1024) { await progress(Double(received) / Double(release.bytes)) }
-            }
-        }
+        let task = session.dataTask(with: request)
+        try await withTaskCancellationHandler {
+            task.resume()
+            for try await fraction in body.updates { await progress(fraction) }
+        } onCancel: { task.cancel() }
         try Task.checkCancellation()
-        guard received == release.bytes else { throw Failure.response }
-        hash.update(data: chunk)
-        guard hash.finalize().map({ String(format: "%02x", $0) }).joined() == release.sha256 else {
-            throw Failure.integrity
-        }
-        try output.write(contentsOf: chunk)
         try output.close()
         await progress(1)
+        try Task.checkCancellation()
+        // Only the length- and digest-checked archive is visible to the extractor.
+        do { try OortSystem.renameEntry(partial, archive, mode: .noReplace) }
+        catch let error as POSIXError where error.code == .ENOSPC { throw Failure.space }
+        catch { throw Failure.installation }
     }
 
     private static func extract(_ release: Release, archive: URL, to candidate: URL) async throws {
@@ -341,10 +329,7 @@ public struct RcloneDownload: Sendable {
         let output = try FileHandle(forWritingTo: candidate)
         defer { try? output.close() }
         // Only the pinned member of an already verified archive is ever extracted; no archive path becomes a local path.
-        let unzip = try await SystemCommandRunner().runCancellable(URL(fileURLWithPath: "/usr/bin/unzip"),
-            ["-p", archive.path, release.member], environment: [:], output: output)
-        guard unzip.status == 0 else {
-            if unzip.status == 50 { throw Failure.space } // Info-ZIP: disk full.
+        guard try await OortSystem.readRcloneArchiveMember(release.member, from: archive, into: output) else {
             throw Failure.integrity
         }
         guard try candidate.resourceValues(forKeys: [.fileSizeKey]).fileSize == release.executableBytes else {
@@ -352,17 +337,109 @@ public struct RcloneDownload: Sendable {
         }
     }
 
-    private static func hasValidSignature(_ url: URL) -> Bool {
-        var code: SecStaticCode?
-        return SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess
-            && code.map { SecStaticCodeCheckValidity($0, SecCSFlags(rawValue: kSecCSStrictValidate), nil) == errSecSuccess } == true
-    }
-
     private static func outOfSpace(_ error: Error) -> Bool {
         let error = error as NSError
         return (error.domain == NSPOSIXErrorDomain && error.code == Int(ENOSPC))
             || (error.domain == NSCocoaErrorDomain && error.code == NSFileWriteOutOfSpaceError)
             || (error.userInfo[NSUnderlyingErrorKey] as? NSError).map(outOfSpace) == true
+    }
+
+    /// Caps the bytes written to staging. We buffer only progress; FoundationNetworking may queue body chunks
+    /// before calling the delegate, so this is not a bound on URLSession's memory.
+    final class DownloadStream: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+        private let release: Release
+        private let output: FileHandle
+        private let lock = NSLock()
+        private var accepted = false
+        private var stopped = false
+        private var received = 0
+        private var digest = SHA256()
+        let updates: AsyncThrowingStream<Double, Error>
+        private let feed: AsyncThrowingStream<Double, Error>.Continuation
+
+        init(release: Release, output: FileHandle) {
+            self.release = release
+            self.output = output
+            (updates, feed) = AsyncThrowingStream.makeStream(bufferingPolicy: .bufferingNewest(1))
+        }
+
+        /// Wait for an in-flight write before the caller closes the file.
+        func stop() { lock.withLock { stopped = true } }
+
+        private func finish(_ error: Error? = nil) {
+            stopped = true
+            feed.finish(throwing: error)
+        }
+
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+                        completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+            let allow = lock.withLock {
+                guard !stopped else { return false }
+                guard let http = response as? HTTPURLResponse,
+                      RedirectPolicy.allows(http.url, origin: release.url), !(300..<400).contains(http.statusCode) else {
+                    finish(Failure.redirect)
+                    return false
+                }
+                let length = http.value(forHTTPHeaderField: "Content-Length")
+                let matches = length.map { Int64($0.trimmingCharacters(in: .whitespaces)) == Int64(release.bytes) }
+                    ?? (http.expectedContentLength == -1 || http.expectedContentLength == Int64(release.bytes))
+                guard http.statusCode == 200, matches else {
+                    finish(Failure.response)
+                    return false
+                }
+                accepted = true
+                return true
+            }
+            completionHandler(allow ? .allow : .cancel)
+            if !allow { dataTask.cancel() } // FoundationNetworking ignores the response disposition.
+        }
+
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+            let cancel = lock.withLock {
+                guard !stopped else { return false }
+                guard accepted, data.count <= release.bytes - received else {
+                    finish(Failure.response)
+                    return true
+                }
+                do {
+                    try output.write(contentsOf: data)
+                    digest.update(data: data)
+                    let previous = received
+                    received += data.count
+                    if received < release.bytes, received / (1024 * 1024) > previous / (1024 * 1024) {
+                        feed.yield(Double(received) / Double(release.bytes))
+                    }
+                    return false
+                } catch {
+                    finish(error)
+                    return true
+                }
+            }
+            if cancel { dataTask.cancel() }
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+            lock.withLock {
+                guard !stopped else { return }
+                if let error { finish(error); return }
+                guard accepted, received == release.bytes else { finish(Failure.response); return }
+                guard digest.finalize().map({ String(format: "%02x", $0) }).joined() == release.sha256 else {
+                    finish(Failure.integrity)
+                    return
+                }
+                finish()
+            }
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+            guard RedirectPolicy.allows(request.url, origin: release.url) else {
+                lock.withLock { if !stopped { finish(Failure.redirect) } }
+                completionHandler(nil)
+                return
+            }
+            completionHandler(request)
+        }
     }
 
     final class RedirectPolicy: NSObject, URLSessionTaskDelegate, @unchecked Sendable {

@@ -3,6 +3,43 @@ import XCTest
 @testable import OortLibrary
 
 final class RcloneStorageBackendTests: XCTestCase {
+    func testLocalSourcePublicationDoesNotReplaceACompetingWriter() async throws {
+        let files = FileManager.default
+        let root = files.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try files.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? files.removeItem(at: root) }
+        let input = root.appendingPathComponent("input")
+        let published = root.appendingPathComponent("published")
+        let original = Data("a".utf8), competing = Data("other".utf8)
+        try original.write(to: input)
+        let md5 = "0cc175b9c0f1b6a831c399e269772661"
+        let backend = RcloneStorageBackend(remote: ":local:", root: root.path) { _, args, _ in
+            switch args[0] {
+            case "lsjson":
+                let output = args[1].contains("/.arcane-upload/")
+                    ? #"{"Name":"fixture","Path":"fixture","Size":1,"Hashes":{"md5":"\#(md5)"}}"# : "null"
+                return .init(status: 0, stdout: output, stderr: "")
+            case "copyto":
+                let staged = try XCTUnwrap(OortSystem.absoluteFilePath(String(args[2].dropFirst(":local:".count))))
+                try files.createDirectory(at: staged.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try original.write(to: staged)
+                try competing.write(to: published, options: .withoutOverwriting)
+                return .init(status: 0, stdout: "", stderr: "")
+            case "deletefile":
+                let staged = try XCTUnwrap(OortSystem.absoluteFilePath(String(args[1].dropFirst(":local:".count))))
+                try files.removeItem(at: staged)
+                return .init(status: 0, stdout: "", stderr: "")
+            default:
+                throw StorageBackendError.invalidConfiguration
+            }
+        }
+        await assertError(.alreadyExists) {
+            try await backend.putSource(input, as: .init(key: .init("published"), size: 1, hashes: ["md5": md5]), progress: nil)
+        }
+        XCTAssertEqual(try Data(contentsOf: published), competing)
+        XCTAssertEqual(try files.contentsOfDirectory(atPath: root.appendingPathComponent(".arcane-upload").path), [])
+    }
+
     func testSavedDriveScopeRejectsAccountAndHomonymousFolderReplacement() async throws {
         actor Drive {
             var account = "accountA", folder = "folderA"
@@ -140,7 +177,7 @@ final class RcloneStorageBackendTests: XCTestCase {
 
     func testLocalDiskFullIsNotOfflineOrDriveQuota() async throws {
         let destination = FileManager.default.temporaryDirectory
-        let volume = try XCTUnwrap(destination.resourceValues(forKeys: [.volumeLocalizedNameKey]).volumeLocalizedName)
+        let volume = try destination.resourceValues(forKeys: [.volumeLocalizedNameKey]).volumeLocalizedName
         for failure in [
             NSError(domain: NSCocoaErrorDomain, code: CocoaError.fileWriteOutOfSpace.rawValue),
             POSIXError(.ENOSPC) as NSError,
@@ -157,7 +194,16 @@ final class RcloneStorageBackendTests: XCTestCase {
                 XCTFail("A full local disk cannot complete the download")
             } catch {
                 XCTAssertEqual((error as? CloudLibraryFailure)?.action, .freeMacStorage)
-                XCTAssertTrue(error.localizedDescription.contains(volume), error.localizedDescription)
+                if let volume, !volume.isEmpty {
+                    XCTAssertEqual(error as? CloudLibraryFailure, .volumeFull(volume))
+                    XCTAssertTrue(error.localizedDescription.contains(volume), error.localizedDescription)
+                } else if case .volumeFull(let name)? = error as? CloudLibraryFailure {
+                    // Some filesystems only report the name on an ancestor, not on the destination.
+                    XCTAssertFalse(name.isEmpty)
+                    XCTAssertTrue(error.localizedDescription.contains(name), error.localizedDescription)
+                } else {
+                    XCTAssertEqual(error as? CloudLibraryFailure, .macFull)
+                }
             }
         }
         XCTAssertEqual(CloudLibraryFailure.rclone("403 storageQuotaExceeded", status: 1), .quotaFull)
@@ -174,6 +220,9 @@ final class RcloneStorageBackendTests: XCTestCase {
                         "https://drive.google.com/drive/folders/\(id)%2Fother"] {
             XCTAssertNil(CloudLibraryPreference.referenceFolderID(invalid), invalid)
         }
+        let local = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: local, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: local) }
         actor DriveSpy {
             private(set) var calls: [[String]] = []
             func record(_ args: [String]) { calls.append(args) }
@@ -189,16 +238,13 @@ final class RcloneStorageBackendTests: XCTestCase {
                 XCTAssertTrue(args.contains("--drive-shared-with-me=false"))
                 XCTAssertTrue(args.contains("--drive-skip-shortcuts"))
                 XCTAssertTrue(["copy", "lsjson"].contains(args[0]), "Reference command: \(args[0])")
-                if args[0] == "copy" { XCTAssertTrue(args[2].hasPrefix(":local,links=true:/")) }
+                if args[0] == "copy" { XCTAssertEqual(args[2], ":local,links=true:" + local.path) }
             } else { XCTAssertEqual(Array(args.prefix(2)), ["deletefile", "fixture:Games/test"]) }
             return .init(status: 0, stdout: #"[{"Name":"Games","Path":"Games","Size":0}]"#, stderr: "")
         }
         let reference = try XCTUnwrap(personal.reference(folderID: id))
         let folders = try await reference.rootDirectories()
         XCTAssertEqual(folders, ["Games"])
-        let local = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: local, withIntermediateDirectories: false)
-        defer { try? FileManager.default.removeItem(at: local) }
         let file = local.appendingPathComponent("one")
         try Data("a".utf8).write(to: file)
         let key = StorageObjectKey("test")
@@ -249,18 +295,19 @@ final class RcloneStorageBackendTests: XCTestCase {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let bundle = root.appendingPathComponent("Fixture.app")
-        let helper = bundle.appendingPathComponent("Contents/Helpers/rclone")
-        let custom = root.appendingPathComponent("custom")
-        let system = root.appendingPathComponent("system/rclone")
-        let path = root.appendingPathComponent("path/rclone")
+        let name = OortSystem.managedRcloneName
+        let helper = bundle.appendingPathComponent("Contents/Helpers/\(name)")
+        let custom = root.appendingPathComponent("custom/\(name)")
+        let system = root.appendingPathComponent("system/\(name)")
+        let path = root.appendingPathComponent("path/\(name)")
         for file in [helper, custom, system, path] {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data().write(to: file)
-            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: file.path)
+            try NativeFileFixture.makeExecutable(at: file)
         }
         func find(_ preferred: URL? = nil) -> URL? {
             RcloneStorageBackend.findExecutable(preferred: preferred,
-                path: ".:\(path.deletingLastPathComponent().path)", systemDirectories: [system.deletingLastPathComponent().path])
+                path: ".\(OortSystem.commandPathSeparator)\(path.deletingLastPathComponent().path)",
+                systemDirectories: [system.deletingLastPathComponent().path])
         }
         XCTAssertEqual(find(custom)?.path, custom.path)
         XCTAssertEqual(find()?.path, system.path)
@@ -336,7 +383,7 @@ final class RcloneStorageBackendTests: XCTestCase {
         XCTAssertEqual(backend.control.processID, pid)
         XCTAssertEqual(try fixture.commands(), ["rcd"])
 
-        XCTAssertEqual(kill(pid, SIGKILL), 0)
+        XCTAssertTrue(NativeProcessFixture.terminate(pid))
         try await waitForExit { backend.control.processID == nil }
         let afterKill = try await backend.list()
         XCTAssertEqual(afterKill, objects)
@@ -344,7 +391,7 @@ final class RcloneStorageBackendTests: XCTestCase {
         XCTAssertNotEqual(replacement, pid)
         XCTAssertEqual(try fixture.commands(), ["rcd", "rcd"])
         backend.stopRemoteControl()
-        try await waitForExit { kill(replacement, 0) == -1 && errno == ESRCH }
+        try await waitForExit { NativeProcessFixture.ended(replacement) }
     }
 
     func testRemoteControlFallsBackWhenDaemonCannotStart() async throws {
@@ -394,8 +441,8 @@ final class RcloneStorageBackendTests: XCTestCase {
         for _ in 0..<2_000 {
             guard let (folder, lease) = RcloneRemoteControl.sessionDirectory(in: temporary) else { lost += 1; continue }
             if !fm.fileExists(atPath: folder.path) { lost += 1 }
-            _ = rmdir(folder.path)
-            close(lease)
+            _ = OortSystem.removeEmptyDirectory(folder)
+            withExtendedLifetime(lease) {}
         }
         stop.set()
         sweeping.wait()
@@ -407,8 +454,8 @@ final class RcloneStorageBackendTests: XCTestCase {
         let backend = fixture.backend
         _ = try await backend.list()
         let pid = try XCTUnwrap(backend.control.processID)
-        XCTAssertEqual(kill(pid, SIGSTOP), 0)
-        defer { _ = kill(pid, SIGCONT) }
+        XCTAssertTrue(NativeProcessFixture.pause(pid, paused: true))
+        defer { _ = NativeProcessFixture.pause(pid, paused: false) }
         let request = Task { try await backend.list() }
         try await Task.sleep(nanoseconds: 150_000_000)
         request.cancel()
@@ -416,7 +463,7 @@ final class RcloneStorageBackendTests: XCTestCase {
             _ = try await request.value
             XCTFail("Expected cancellation")
         } catch is CancellationError {}
-        XCTAssertEqual(kill(pid, SIGCONT), 0)
+        XCTAssertTrue(NativeProcessFixture.pause(pid, paused: false))
         _ = try await backend.list()
         XCTAssertEqual(backend.control.processID, pid)
         XCTAssertEqual(try fixture.commands(), ["rcd"])

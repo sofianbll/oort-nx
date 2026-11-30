@@ -243,6 +243,12 @@ final class LibraryPathsTests: XCTestCase {
         XCTAssertEqual(try text("catalog.json", in: new), before)
     }
 
+    func testEncodedSeparatorsCannotEscapeTheCopiedFolder() {
+        let paths = LibraryPaths(old: old, new: new) { _ in true }
+        let input = old.absoluteString + "workspaces%2F..%2F..%2Foutside"
+        XCTAssertEqual(paths.rebased(input), input)
+    }
+
     func testEncodedAndDecomposedSpellingsAreTheSameFolder() throws {
         let name = "Pokémon Légendes"
         let composed = name.precomposedStringWithCanonicalMapping, decomposed = name.decomposedStringWithCanonicalMapping
@@ -250,11 +256,16 @@ final class LibraryPathsTests: XCTestCase {
         let spelledOld = [account.precomposedStringWithCanonicalMapping, account.decomposedStringWithCanonicalMapping]
         var catalog: [String: String] = [:]
         for (index, root) in spelledOld.enumerated() {
-            catalog["path\(index)"] = root + "/workspaces/" + (index == 0 ? decomposed : composed)
-            catalog["url\(index)"] = "file://" + catalog["path\(index)"]!.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)! + "/"
+            let path = root + "/workspaces/" + (index == 0 ? decomposed : composed)
+            catalog["path\(index)"] = path
+            catalog["url\(index)"] = NativeFileFixture.directoryURLSpelling(path)
         }
         try copiedByAnEarlierVersion(catalog)
         try put("synthetic", "workspaces/" + composed + "/game.txt", in: new)
+        // A normalization-sensitive filesystem stores these as different directory entries.
+        if !fm.fileExists(atPath: new.path + "/workspaces/" + decomposed) {
+            try put("synthetic", "workspaces/" + decomposed + "/game.txt", in: new)
+        }
         XCTAssertTrue(try repair())
         let repaired = try XCTUnwrap(values("catalog.json", in: new) as? [String: String])
         for (key, value) in repaired {
@@ -270,10 +281,9 @@ final class LibraryPathsTests: XCTestCase {
     func testALockedCatalogOrARunningCopyIsTriedAgain() throws {
         try copiedByAnEarlierVersion()
         let before = try tree(new)
-        let fd = open(new.appendingPathComponent(".catalog.lock").path, O_RDWR | O_CREAT, 0o600)
-        XCTAssertEqual(flock(fd, LOCK_EX | LOCK_NB), 0)
-        XCTAssertThrowsError(try repair()) { XCTAssertEqual($0 as? CatalogStoreError, .busy) }
-        close(fd)
+        try OortSystem.withFileLock(at: new.appendingPathComponent(".catalog.lock"), wait: false) {
+            XCTAssertThrowsError(try repair()) { XCTAssertEqual($0 as? CatalogStoreError, .busy) }
+        }
         try fm.removeItem(at: new.appendingPathComponent(".catalog.lock"))
         XCTAssertEqual(try tree(new), before)
         var lease: DowngradeCheckpoint.ProfileLease? = try DowngradeCheckpoint.ProfileLease(in: new)
@@ -368,17 +378,16 @@ final class LibraryPathsTests: XCTestCase {
     func testTheFirstLaunchCopiesThenRepairsAndNeverFailsForTheRepair() throws {
         let profile = AppDataProfile(home: home, isDevelopment: false)
         try copiedByAnEarlierVersion()
-        let fd = open(new.appendingPathComponent(".catalog.lock").path, O_RDWR | O_CREAT, 0o600)
-        XCTAssertEqual(flock(fd, LOCK_EX | LOCK_NB), 0)
         func launch() throws {
             try AppData.adoptLegacyLibrary(profile, checks: [:], legacyPreferences: { [:] }, preferences: { preferences },
                                            savePreferences: { preferences.merge($0) { $1 } })
         }
         // The marker of an earlier copy is complete.
         try put("{\"version\":1,\"ready\":true,\"files\":1}", LibraryMove.marker, in: new)
-        XCTAssertNoThrow(try launch())
-        XCTAssertEqual(try values("catalog.json", in: new)["workspacePath"] as? String, old.path + "/workspaces/0100AAAA")
-        close(fd)
+        try OortSystem.withFileLock(at: new.appendingPathComponent(".catalog.lock"), wait: false) {
+            XCTAssertNoThrow(try launch())
+            XCTAssertEqual(try values("catalog.json", in: new)["workspacePath"] as? String, old.path + "/workspaces/0100AAAA")
+        }
         try launch()
         XCTAssertEqual(try values("catalog.json", in: new)["workspacePath"] as? String, moved.path)
     }

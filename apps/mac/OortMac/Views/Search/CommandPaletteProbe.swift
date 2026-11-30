@@ -118,7 +118,7 @@ enum CommandPaletteProbe {
             let view = content
                 .frame(width: size.width, height: size.height)
                 .background { if white { Rectangle().fill(SeleneTheme.artInk) } else { Rectangle().fill(SeleneTheme.baseGradient) } }
-                .environment(\.seleneCanvas, SeleneCanvas(size: size, zoom: zoom))
+                .environment(\.seleneCanvas, SeleneCanvas(size: .init(size), zoom: zoom))
                 .environment(\.nxAppLocale, locale)
                 .environment(\.locale, locale.formatLocale)
                 .environment(\.seleneButtonNames, names)

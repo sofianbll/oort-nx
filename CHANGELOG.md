@@ -5,14 +5,25 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ## Unreleased
 
 - **Import games from the cloud** keeps Switch packages even if a Switch 2 NUP is in the same folder. It says when a NUP needs a local import or a cloud record, instead of saying the folder is unreadable.
+- **Switch on Mac:** new builds use the updated nxnative engine. Installed game apps keep their current engine until you compile them again.
+- **Windows and Linux:** Integrations opens the same catalog as on Mac, with Link, Verify and Continue for each available service. Select an entry for its details, or use X or the switch to change its state.
+
+## 0.6.0-alpha.1 — 2026-11-29
+
+- **One desktop version:** Oort NX is available on Mac, Windows x64 and ARM64, and Linux x64. This is a pre-release.
+- **Switch on Mac:** this alpha keeps the same nxnative engine as the previous Mac beta. Installed game apps are unchanged.
+- **Windows and Linux** now share the root Swift package and source tree with Mac. The source move keeps the PC library, settings and profiles in their existing locations.
+- **Windows and Linux:** Steam and online-information rows use the same decisions in first steps, Add game, Activity and Settings. A second press on the same outdated row does not repeat its action.
 - **My profile** keeps each total on one line at larger interface sizes and in every language, and shows achievement texts in full. An empty card says what to do and offers no **See all**. The buttons at the top are selected like **See all**, and the week writes the time above each day played. With a controller, ZL/ZR go to the first and last item, Right reaches Friends, and the hints show that holding Menu opens **Profile page**.
 - **Settings → Switch → Keys** no longer shows the private file’s location. Checking the keys does not change file permissions.
 - **Settings → Account → Nextendo** wraps access and verification messages across the account row instead of squeezing them next to the buttons.
 - **Play on Mac** opens the selected app rather than another copy with the same identifier. Rejoining a Switch app opened outside Oort no longer creates a play session, including when it opens at the same time as Play.
 - **Cloud library** keeps reading rclone’s output when macOS is slow to close its streams, instead of reporting a successful command as unavailable.
 - **Cloud library** keeps its single rclone when the Mac is busy: a daemon slow to start is no longer stopped for a 30-second fallback to one rclone per command, and its private folder can no longer be removed while it is being created.
+- **Cloud library** stops an oversized rclone download. It checks the archive before unpacking it and verifies the executable before installing it.
+- **Library refresh** can stop waiting for a source scan without cancelling a separate scan that is still needed. A Steam scan that finishes after the watcher stops no longer restarts it.
 
-## 0.5.0-beta.4 — unreleased
+## 0.5.0-beta.4
 
 ### Added
 

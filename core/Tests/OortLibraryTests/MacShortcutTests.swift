@@ -58,15 +58,9 @@ final class MacShortcutTests: XCTestCase {
             .appendingPathComponent("oort-mac-shortcut-\(UUID())", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        let source = folder.appendingPathComponent("fixture.c")
-        try Data("int main(void) { return 0; }\n".utf8).write(to: source)
         let binary = folder.appendingPathComponent("Fixture")
-        let compiler = Process()
-        compiler.executableURL = URL(fileURLWithPath: "/usr/bin/clang")
-        compiler.arguments = [source.path, "-o", binary.path]
-        try compiler.run()
-        compiler.waitUntilExit()
-        guard compiler.terminationStatus == 0 else { throw CocoaError(.executableLoad) }
+        try SteamTestFixture.machHeader(cpu: 0x0100000c).write(to: binary)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: binary.path)
         try check(folder, makeApp(in: folder, name: "Fixture.app", binary: binary), binary)
     }
 

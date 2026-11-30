@@ -1,5 +1,4 @@
 import XCTest
-import Darwin
 @testable import OortLibrary
 
 final class SteamPlaytimeReaderTests: XCTestCase {
@@ -176,20 +175,17 @@ final class SteamPlaytimeReaderTests: XCTestCase {
     func testConfigFIFOIsRejectedWithoutWaitingForAWriter() throws {
         let fixture = try SteamTestFixture.temporary(in: self)
         let fifo = fixture.root.appendingPathComponent("config.vdf")
-        XCTAssertEqual(mkfifo(fifo.path, 0o600), 0)
-        let finished = expectation(description: "Playtime rejects a FIFO without blocking")
+        try NativeFileFixture.makeNonregularFile(at: fifo)
+        let finished = expectation(description: "Playtime rejects a nonregular file without blocking")
         DispatchQueue.global().async {
             do {
                 _ = try SteamPlaytimeReader.read(config: fifo, account: 42)
-                XCTFail("A FIFO is not playtime data")
+                XCTFail("A nonregular file is not playtime data")
             } catch {}
             finished.fulfill()
         }
         let result = XCTWaiter.wait(for: [finished], timeout: 1)
-        if result != .completed {
-            let writer = Darwin.open(fifo.path, O_WRONLY | O_NONBLOCK)
-            if writer >= 0 { Darwin.close(writer) }
-        }
+        if result != .completed { NativeFileFixture.releaseBlockedReader(at: fifo) }
         XCTAssertEqual(result, .completed)
     }
 

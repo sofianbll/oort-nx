@@ -11,7 +11,7 @@ model {
   repo = repository "oort-nx" {
     summary "What main holds today"
     metadata {
-      files "AGENTS.md CHANGELOG.md CODE_OF_CONDUCT.md CONTRIBUTING.md DESIGN.md GLOSSARY.md LICENSE NOTICE PLAYER-GUIDE.fr.md PLAYER-GUIDE.md PRODUCT.md Package.swift README.fr.md README.md SECURITY.md VERSION .gitattributes .gitignore"
+      files "AGENTS.md CHANGELOG.md CODE_OF_CONDUCT.md CONTRIBUTING.md DESIGN.md GLOSSARY.md LICENSE NOTICE PLAYER-GUIDE.fr.md PLAYER-GUIDE.md PRODUCT.md Package.resolved Package.swift README.fr.md README.md SECURITY.md VERSION .gitattributes .gitignore"
       markdown "yes"
     }
 
@@ -20,6 +20,7 @@ model {
       summary "The core: states, rules and screen descriptions, in Swift"
       metadata { path "core" }
       coreOortCore = folder "OortCore/" { metadata { path "core/OortCore" } }
+      coreCInterop = folder "CSystem/" { metadata { path "core/CSystem" } }
       coreLibrary = folder "OortLibrary/" { metadata { path "core/OortLibrary" } }
       coreTests = folder "Tests/" { metadata { path "core/Tests" } }
     }
@@ -34,9 +35,14 @@ model {
       summary "The apps: the shell of each system"
       metadata { path "apps" }
       appMac = folder "mac/" { metadata { path "apps/mac" } }
+      appPc = folder "pc/" { metadata { path "apps/pc" } }
     }
 
-
+    screens = folder "screens/" {
+      summary "Shared renderers by toolkit"
+      metadata { path "screens" }
+      webRenderer = folder "web/" { metadata { path "screens/web" } }
+    }
 
     design = folder "design/" {
       summary "Shared design sources: tokens, vocabulary, credits, brands, Selene media, sounds, icons, licences"
@@ -75,6 +81,7 @@ model {
     scripts = folder "scripts/" {
       summary "check, generate and the scripts they run"
       metadata { path "scripts" }
+      scriptCI = folder "ci/" { metadata { path "scripts/ci" } }
       scriptTests = folder "tests/" { metadata { path "scripts/tests" } }
     }
 
@@ -85,6 +92,7 @@ model {
         markdown "yes"
       }
       ghTemplates = folder "ISSUE_TEMPLATE/" { metadata { path ".github/ISSUE_TEMPLATE" } }
+      ghActions = folder "actions/" { metadata { path ".github/actions" } }
       ghWorkflows = folder "workflows/" { metadata { path ".github/workflows" } }
     }
 
