@@ -159,6 +159,7 @@ integrations() (
     done
     [ -n "$window" ]; xdotool windowfocus "$window"; sleep 3
     keys F11 ctrl+comma Down Down Down Down Down Down Down Right
+    xdotool mousemove --window "$window" 1 1
   }
   stop() {
     xdotool windowclose "$window" 2>/dev/null || true

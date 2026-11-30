@@ -1,9 +1,8 @@
 /* The reviewed Mac tree, checked against the real DOM renderer and the same frozen Screen fixtures. */
 probe(async P => {
-  const { screenLayer, screenWords } = await import('/gen/screen.js');
-  const { t } = await import('/app.js');
-  const { screens, fr } = window.screenBank;
-  const say = text => screenWords(text, t, 'fr');
+  const { screenLayer, screenWords, translate } = await import('/gen/screen.js');
+  const { screens, fr, words } = window.screenBank;
+  const say = text => screenWords(text, (key, ...args) => translate(words, 'fr', key, ...args), 'fr');
   const plain = text => text.replaceAll('\u00a0', ' ');
   const equal = (got, expected, path) => {
     if (typeof expected === 'string') return plain(got || '') === plain(expected) ? [] : [path];

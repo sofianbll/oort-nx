@@ -91,8 +91,7 @@ await send('Emulation.setFocusEmulationEnabled', { enabled: true });
 await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: +(o.zoom || 1), mobile: false });
 if (o.touch) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 // Tauri's own names, answered by the stand-in. No sound is made.
-const bank = o.screenBank ? Object.fromEntries(['integrations.screens.json', 'integrations.fr.tree.json'].map(
-  file => [file.split('.')[1], JSON.parse(readFileSync(path.join(o.screenBank, file), 'utf8'))])) : null;
+const bank = o.screenBank ? JSON.parse(readFileSync(o.screenBank, 'utf8')) : null;
 const tauri = `window.OUT=${JSON.stringify(out)};window.RUN=${JSON.stringify(o.run || '')};window.TAG=${JSON.stringify(o.tag || '')};window.HEADLESS=true;window.TOUCH=${!!o.touch};window.screenBank=${JSON.stringify(bank)};
 (() => { const heard = new Map(); window.hear = (name, payload) => (heard.get(name) || []).forEach(f => f({ payload }));
 window.__TAURI__ = { core: { convertFileSrc: p => '/art/' + encodeURIComponent(p), invoke: async (name, args) => { const r = await (await fetch('/invoke', { method: 'POST', body: JSON.stringify({ name, args }) })).json(); if ('error' in r) throw r.error; return r.result; } }, event: { listen: async (name, f) => { heard.set(name, [...(heard.get(name) || []), f]); return () => {}; } } }; })();\n`;

@@ -96,8 +96,7 @@ if (firstStartSelector) {
 if (o.size) { desk('size', child.pid, ...o.size.split('x')); await wait(400); }
 try { const said = desk('front', child.pid); if (said) console.log(said); } catch (e) { console.log(String(e.stdout || '').trim()); console.log('Windows kept another window in front'); }
 console.log('window', JSON.stringify(commands.state()));
-const bank = o.screenBank ? Object.fromEntries(['integrations.screens.json', 'integrations.fr.tree.json'].map(
-  file => [file.split('.')[1], JSON.parse(readFileSync(path.join(o.screenBank, file), 'utf8'))])) : null;
+const bank = o.screenBank ? JSON.parse(readFileSync(o.screenBank, 'utf8')) : null;
 const first = `window.OUT=${JSON.stringify(slash(out))};window.RUN=${JSON.stringify(slash(o.run || ''))};window.TAG=${JSON.stringify(o.tag || '')};window.SYSTEM='windows';window.screenBank=${JSON.stringify(bank)};\n`;
 await send('Page.addScriptToEvaluateOnNewDocument', { source: first + readFileSync(path.join(here, '..', 'lib.js'), 'utf8') + readFileSync(script, 'utf8') });
 await send('Page.reload');

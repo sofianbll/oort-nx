@@ -5,7 +5,7 @@ import OortLibrary
 extension Companion {
     /// Where the page shows a row. Steam's switch is the same everywhere (SteamSourceEntries.sourceSwitch); what A does
     /// with it is the place's: at once in Settings, kept for later in the first steps.
-    enum IntegrationPlace: String { case settings, guide, add, activity }
+    private enum IntegrationPlace: String { case guide, add, activity }
 
     func runIntegrations(_ method: String, _ p: CatalogJSON) throws -> CatalogJSON? {
         switch method {
@@ -16,8 +16,8 @@ extension Companion {
         }
     }
 
-    private func place(_ p: CatalogJSON) throws -> IntegrationPlace {
-        guard let at = p["at"] else { return .settings }
+    private func place(_ p: CatalogJSON) throws -> IntegrationPlace? {
+        guard let at = p["at"], at.stringValue != "settings" else { return nil }
         guard let place = at.stringValue.flatMap(IntegrationPlace.init(rawValue:)) else { throw Manifest.Failure(code: "place-missing") }
         return place
     }
@@ -37,7 +37,8 @@ extension Companion {
     }
 
     private func integrationEntries(at place: IntegrationPlace) -> [IntegrationEntry] {
-        [place == .activity ? onlineWaiting() : nil, steamEntry(at: place)].compactMap { $0 }
+        let counts = place == .activity && choices.steam != true ? nil : steamSeen()?.counts
+        return [place == .activity ? onlineWaiting() : nil, steamEntry(at: place, counts: counts)].compactMap { $0 }
     }
 
     /// Games whose information is still looked for online, while it is on: what the activity center shows and the
@@ -88,12 +89,6 @@ extension Companion {
         return .array(entries.map { json($0, token: nil) })
     }
 
-    /// Steam on this computer, as each place says it. The activity center reads nothing while Steam is off.
-    func steamEntry(at place: IntegrationPlace) -> IntegrationEntry? {
-        if place == .activity, choices.steam != true { return nil }
-        return steamEntry(at: place, counts: steamSeen()?.counts)
-    }
-
     /// Steam's row of the first steps before it is read: while it is looked for, and if the core does not answer, as
     /// where Steam is not found. Sent with the steps (guide), which the page has before it asks for the row.
     func steamBeforeReading() -> CatalogJSON {
@@ -106,7 +101,6 @@ extension Companion {
         let reads: IntegrationWords = .init("Reads Steam’s lists of installed games and the pictures it keeps on this computer. Changes nothing and sends nothing; Steam itself starts the games.")
         let missing: IntegrationWords = .init("Steam was not found on this computer. It is looked for again each time.")
         switch place {
-        case .settings: return nil
         case .guide:
             guard let counts else {
                 return IntegrationEntry(id: "steam", title: .init("Steam"), about: missing, value: .init("Not found"), icon: "gamepad",
@@ -131,8 +125,8 @@ extension Companion {
         }
     }
 
-    private func integrationsPage(at place: IntegrationPlace, rescan: Bool = false) throws -> CatalogJSON {
-        if place == .settings {
+    private func integrationsPage(at place: IntegrationPlace?, rescan: Bool = false) throws -> CatalogJSON {
+        guard let place else {
             let screens = integrationScreens()
             let tokens = screens.map { screen in
                 (screen.id, Dictionary(uniqueKeysWithValues: screen.focusOrder.compactMap { id in
@@ -171,20 +165,20 @@ extension Companion {
     func actIntegration(_ p: CatalogJSON) throws -> CatalogJSON {
         let place = try place(p)
         let request: IntegrationRequest, expected: String
-        if place == .settings {
-            guard let screen = integrationScreens().first(where: { $0.id == p["screen"]?.stringValue }),
-                  let node = screen.node(p["id"]?.stringValue) else { throw Manifest.Failure(code: "entry-missing") }
-            guard let target = screenRequest(node) else { throw Manifest.Failure(code: "not-a-request") }
-            (request, expected) = (target.request, target.token)
-        } else {
+        if let place {
             guard let entry = integrationEntries(at: place).first(where: { $0.id == p["id"]?.stringValue }) else {
                 throw Manifest.Failure(code: "entry-missing")
             }
             guard place == .add, let action = entry.request else { throw Manifest.Failure(code: "not-a-request") }
             (request, expected) = (action, token(entry.id, action, entry.checked))
+        } else {
+            guard let screen = integrationScreens().first(where: { $0.id == p["screen"]?.stringValue }),
+                  let node = screen.node(p["id"]?.stringValue) else { throw Manifest.Failure(code: "entry-missing") }
+            guard let target = screenRequest(node) else { throw Manifest.Failure(code: "not-a-request") }
+            (request, expected) = (target.request, target.token)
         }
         guard p["token"]?.stringValue == expected else { throw Manifest.Failure(code: "stale") }
-        if place == .settings, draft.hasChanges { throw Manifest.Failure(code: "settings-draft") }
+        if place == nil, draft.hasChanges { throw Manifest.Failure(code: "settings-draft") }
         integrationTurn += 1  // Even a failed write can change what the owner observed.
         switch request {
         case .steam(let enabled): try setSteam(enabled)

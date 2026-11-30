@@ -2,6 +2,7 @@
 probe(async P => {
   const ask = oort.ask;
   const current = () => document.querySelector('.screen-view:not([hidden])');
+  await P.host('move', 1, 1);
   await P.integrations();
   const row = id => current()?.querySelector(`[data-id="${id}"]`);
   const open = async id => {

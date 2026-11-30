@@ -2,6 +2,12 @@ import { controls, dot, h, icon } from './pieces.js';
 
 const selector = id => `[data-id="${CSS.escape(id)}"]`;
 
+export function translate(catalog, language, key, ...args) {
+  let s = catalog[language]?.[key] ?? catalog.en[key] ?? key;
+  if (typeof s === 'object') s = s[new Intl.PluralRules(language).select(args[0])] ?? s.other;
+  return s.replace(/%(?:\d+\$)?(?:lld|@|d)/g, () => args.shift() ?? '').replace(/ {2,}/g, ' ');
+}
+
 export function screenWords(text, t, locale) {
   if (!text) return '';
   const args = [...(text.words ?? []).map(word => screenWords(word, t, locale)), ...(text.args ?? [])];

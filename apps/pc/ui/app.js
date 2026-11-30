@@ -10,7 +10,7 @@ import { KINDS, KIND_NAMES, padKind, kindNames, liveOf } from './pads.js';
 import { padMap } from './padview.js';
 import { gameWord } from './gen/words.js';
 import { controls as pieces, dot, fill, glyph, h, icon, shown } from './gen/pieces.js';
-import { screenLayer, screenWords as sayScreen } from './gen/screen.js';
+import { screenLayer, screenWords as sayScreen, translate } from './gen/screen.js';
 
 const T = window.__TAURI__, root = document.documentElement, $ = (s, r = document) => r.querySelector(s);
 const invoke = (name, args) => T.core.invoke(name, args);
@@ -20,11 +20,7 @@ export const ask = (method, params = {}) => method === 'sound' ? invoke('core', 
 
 /* ---------- Texts ---------- */
 let V = {}, language = 'en';
-export const t = (key, ...args) => {
-  let s = (STRINGS[language] || STRINGS.en)[key] ?? STRINGS.en[key] ?? key;
-  if (typeof s === 'object') s = s[new Intl.PluralRules(language).select(args[0])] ?? s.other;
-  return s.replace(/%(?:\d+\$)?(?:lld|@|d)/g, () => args.shift() ?? '').replace(/ {2,}/g, ' ');
-};
+const t = (key, ...args) => translate(STRINGS, language, key, ...args);
 /* A name a game's manifest gives one of its settings: in the player's language when it is a known one, else as it is. */
 const word = text => gameWord(GAME_WORDS[language], text);
 const duration = s => {

@@ -44,7 +44,7 @@ The Windows proof checks the first launch before reloading the page: the news di
 
 `tests/headless.mjs` runs the same scripts, and `input.js` (mouse, keyboard, controller, finger, the menu, the controls), without any window: Chromium's headless shell, the real `oort-core`, and a stand-in for the host. What the host itself does (games, the window, the network) stays with the proofs above.
 
-Both installed proofs capture the French Integrations catalog, details and delete confirmation in dark and light palettes. The fixture has three invented Steam games, two synthetic metadata records, no sound and no external service. Windows checks the DOM and focus, including the reviewed frozen screen tree; Linux checks the text of each native WebKitGTK capture before stamping it. The PNG sidecars record the exact CI commit and each image's SHA-256.
+Both installed proofs capture the French Integrations catalog, details and delete confirmation in dark and light palettes. The fixture has three invented Steam games, two synthetic metadata records, no sound and no external service. Windows checks the DOM and focus against the frozen trees, whose Mac-only words are injected by `generate_pc.py --screen-bank` instead of shipped in the app. Linux checks the text of each native WebKitGTK capture before stamping it. The PNG sidecars record the exact CI commit and each image's SHA-256.
 
 The PC import branch also has a source parity check against the alpha.3 tag: the same headless harness records DOM, protocol facts and 21 screenshots in both builds. The candidate also exercises integration rows, focus, and consent using `tests/integrations.js`. These checks do not replace the installed proofs.
 

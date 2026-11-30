@@ -380,7 +380,8 @@ final class IntegrationsTests: XCTestCase {
         var pages = try ["settings", "guide", "add"].map { try ask(c, "integrations", ["at": .string($0)]) }
         _ = try ask(c, "steam.set", ["on": true])
         _ = try ask(c, "online.set", ["on": true])
-        pages += [try ask(c, "integrations", ["at": "activity"]), try ask(try companion(), "integrations"), try ask(try companion(), "integrations", ["at": "guide"])]
+        pages += [try ask(c, "integrations"), try ask(c, "integrations", ["at": "activity"]),
+                  try ask(try companion(), "integrations"), try ask(try companion(), "integrations", ["at": "guide"])]
         let before = try ask(c, "guide")["steam"]
         let hello = try ask(c, "hello", ["languages": ["fr-FR"]])
         pages.append(["entries": .array([before?["looking"] ?? .null, before?["unanswered"] ?? .null] + hello["gameSources"].items)])
@@ -393,17 +394,16 @@ final class IntegrationsTests: XCTestCase {
             func collect(_ value: CatalogJSON) {
                 switch value {
                 case .object(let fields):
-                    if let key = fields["key"]?.stringValue { keys.insert(key) }
+                    if let key = fields["key"]?.stringValue, fields["gesture"] == nil { keys.insert(key) }
                     fields.values.forEach(collect)
                 case .array(let items): items.forEach(collect)
                 default: break
                 }
             }
-            if let screens = page["screens"] { collect(screens) }
+            if page["screens"] != nil { collect(page) }
             for e in entries(page) {
                 for field in ["title", "value", "sub"] { if let key = e[field].items.first?.stringValue { keys.insert(key) } }
                 for words in e["help"].items { if let key = Optional(words).items.first?.stringValue { keys.insert(key) } }
-                for words in [e["confirm"]?["title"], e["confirm"]?["text"], e["confirm"]?["label"]] { if let key = words.items.first?.stringValue { keys.insert(key) } }
             }
         }
         let question = hello["onlineQuestion"]

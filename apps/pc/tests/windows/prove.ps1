@@ -216,7 +216,9 @@ foreach ($palette in @('oort', 'catppuccin-latte')) {
   New-ItemProperty 'HKCU:\Software\Valve\Steam' -Name SteamPath -Value ("$fixture\Steam".Replace('\', '/')) -Force | Out-Null
   Drive "$desktop\tests\integration-screens.js" @("data=$fixture-present", "tag=$prefix", 'language=fr', 'size=1440x900', 'online=http://127.0.0.1:9')
   if ($palette -eq 'oort') {
-    $bank = (Resolve-Path "$desktop\..\..\core\Tests\OortLibraryTests\Screens").Path
+    $bank = "$run\screen-bank.json"
+    & $python "$desktop\..\..\scripts\generate_pc.py" --screen-bank $bank
+    if ($LASTEXITCODE) { throw 'screen bank' }
     Drive "$desktop\tests\screen-tree.js" @("data=$fixture-present", "screenBank=$bank", 'language=fr', 'size=1440x900', 'online=http://127.0.0.1:9')
   }
   Steam $false
