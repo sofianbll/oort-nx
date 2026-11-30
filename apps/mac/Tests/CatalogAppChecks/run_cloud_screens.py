@@ -539,7 +539,8 @@ extension CloudScreenProbe {
                 let names = scope ? ["Aube [0100000000007000]"] : [folderName, "Dossier ambigu", "Sans identifiant"]
                 return .init(status: 0, stdout: entries(names, dir: true), stderr: "")
             case ("lsjson", anchor), ("lsjson", "fixture:GameFiles/Aube [0100000000007000]"):
-                return .init(status: 0, stdout: "[\(node)]", stderr: "")
+                let extra = entries(["Lunar [0400000000006000].nup"], dir: false)
+                return .init(status: 0, stdout: scope ? "[\(node)]" : "[\(node),\(extra.dropFirst())", stderr: "")
             case ("lsjson", "fixture:Games/GameFiles/Dossier ambigu"):
                 return .init(status: 0, stdout: entries(["Two [0100000000008000].nsp", "One [0100000000009000].nsp"], dir: false), stderr: "")
             case ("lsjson", "fixture:Games/GameFiles/Sans identifiant"):
@@ -589,6 +590,7 @@ extension CloudScreenProbe {
         precondition(!GameResourceState.sourcesAvailable(for: game))
         precondition(vm.settingsNotice?.message.contains("Dossier ambigu") == true)
         precondition(vm.settingsNotice?.message.contains("Sans identifiant") == true)
+        precondition(vm.settingsNotice?.message.hasPrefix("1 jeu ajouté.\nAjoute Lunar depuis les fichiers de ce Mac.") == true)
         precondition(vm.cloudLibrary.lastCompleteCheck == nil && vm.cloudLibrary.connectionCheck?.failure == .incomplete)
         vm.checkPartialCloudReview(game)
         try renderNotice("cloud-only-import-fr", output, vm.settingsNotice!, width: 1120)
@@ -1997,7 +1999,7 @@ extension AppViewModel {
             cloudLibrary.installScreenArchives(fixture)
             cloudLibrary.installScreenReference(fixture.reference(folderID: reference)!, sourceRoot: "GameFiles")
             let result = await importCloudReference(archive: cloudLibrary.archive!)
-            guard !result.added, !result.warnings.isEmpty, cloudLibrary.referenceCheck?.count == 0,
+            guard result.added == 0, !result.warnings.isEmpty, cloudLibrary.referenceCheck?.count == 0,
                   cloudLibrary.referenceCheck?.incomplete == true else { return false }
         }
         let settings = AppSettingsStore(fileURL: AppData.supportRoot.appendingPathComponent("reference-settings-fixture.json"))

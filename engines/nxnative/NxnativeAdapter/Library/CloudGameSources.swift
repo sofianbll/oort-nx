@@ -60,6 +60,7 @@ public final class CloudGameSources: @unchecked Sendable {
         package var games: [DiscoveredGame] = []
         package var ambiguous: [String] = []
         package var unreadable: [String] = []
+        package var unselectedContainers: [String] = []
         package var failedDirectories: Set<String> = []
     }
 
@@ -194,7 +195,8 @@ public final class CloudGameSources: @unchecked Sendable {
             case .ambiguous: return .init(ambiguous: [root])
             case .present: result = try await discover(in: root)
             }
-            if !result.games.isEmpty || !result.ambiguous.isEmpty || !result.unreadable.isEmpty { break }
+            if !result.games.isEmpty || !result.ambiguous.isEmpty || !result.unreadable.isEmpty
+                || !result.unselectedContainers.isEmpty { break }
         }
         return result
     }
@@ -239,6 +241,9 @@ public final class CloudGameSources: @unchecked Sendable {
         func supported(_ entry: Entry) -> Bool {
             !entry.isDirectory && Self.fileExtensions.contains((entry.name as NSString).pathExtension.lowercased())
         }
+        func isContainer(_ entry: Entry) -> Bool {
+            !entry.isDirectory && (entry.name as NSString).pathExtension.lowercased() == "nup"
+        }
         let normalized = Self.normalizedName
         func ids(_ name: String) -> Set<UInt64> {
             if SaveLocation.validID(name), let id = UInt64(name, radix: 16) { return [id] }
@@ -261,6 +266,13 @@ public final class CloudGameSources: @unchecked Sendable {
         var result = Discovery()
         var hasUnidentifiedFailure = false
         var candidates: [(String, DiscoveredGame)] = []
+        func noteContainer(_ entry: Entry) {
+            if Selection.safeName(entry.name), entry.object.size > 0 {
+                result.unselectedContainers.append(entry.name)
+            } else {
+                result.unreadable.append(entry.name)
+            }
+        }
         func add(_ packages: [Entry], at directory: String, folder: String?, label: String,
                  entries: [String: [Entry]]) {
             let folderIDs = folder.map(ids) ?? []
@@ -272,7 +284,7 @@ public final class CloudGameSources: @unchecked Sendable {
             guard let base = gameIDs.first, SourceCatalog.classify(titleId: base) == .base,
                   !packages.isEmpty, packages.count <= 512,
                   packages.allSatisfy({ Selection.safeName($0.name) && $0.object.size > 0
-                      && $0.object.size <= Int64.max / 512 && ($0.name as NSString).pathExtension.lowercased() != "nup" }),
+                      && $0.object.size <= Int64.max / 512 }),
                   packages.filter({ packageIDs($0.name).isEmpty }).count <= 1,
                   packages.allSatisfy({ !packageIDs($0.name).isEmpty || !folderIDs.isEmpty })
             else { result.unreadable.append(label); return }
@@ -300,7 +312,9 @@ public final class CloudGameSources: @unchecked Sendable {
         var loose: [UInt64: [Entry]] = [:]
         for entry in entries {
             try Task.checkCancellation()
-            if supported(entry) {
+            if isContainer(entry) {
+                noteContainer(entry)
+            } else if supported(entry) {
                 guard Selection.safeName(entry.name) else { result.unreadable.append(entry.name); continue }
                 let matches = packageIDs(entry.name)
                 if matches.count > 1 { result.ambiguous.append(entry.name) }
@@ -314,8 +328,11 @@ public final class CloudGameSources: @unchecked Sendable {
                 let directory = CloudDriveFolders.joining(root, entry.name)
                 do {
                     let children = try await library.directoryEntries(in: directory)
-                    let packages = children.filter(supported)
-                    if !packages.isEmpty || !ids(entry.name).isEmpty {
+                    // A NUP needs a program selection. It cannot supply or invalidate the separate Switch packages.
+                    let containers = children.filter(isContainer)
+                    containers.forEach(noteContainer)
+                    let packages = children.filter { supported($0) && !isContainer($0) }
+                    if !packages.isEmpty || (containers.isEmpty && !ids(entry.name).isEmpty) {
                         add(packages, at: directory, folder: entry.name, label: entry.name,
                             entries: Dictionary(grouping: children, by: { normalized($0.name) }))
                     }
@@ -341,6 +358,7 @@ public final class CloudGameSources: @unchecked Sendable {
         result.games.sort { $0.titleID < $1.titleID }
         result.ambiguous = Array(Set(result.ambiguous)).sorted()
         result.unreadable = Array(Set(result.unreadable)).sorted()
+        result.unselectedContainers = Array(Set(result.unselectedContainers)).sorted()
         return result
     }
 
