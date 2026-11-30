@@ -1,32 +1,32 @@
-# Branch and release rules (proposal)
+# Branch and release rules
 
-Status: **proposal**. Nothing on GitHub has been changed. The maintainer applies these rules in the repository settings after reading this page. Each rule says what it protects.
+GitHub protection for the exact-candidate workflow is **not active** at this stage. Apply it only after the staged validation below.
 
 ## Branches
 
 | Branch | Use | Rule |
 |---|---|---|
-| `main` | The product, as released or about to be | Protected: see below |
+| `main` | The product, as released or about to be | Exact-candidate procedure below |
 | `alpha/android`, `alpha/ios` | Alpha work for one system | Not merged through a pull request until it lands on `main`. No force-push, no deletion |
 | `feat/*`, `fix/*`, `chore/*`, `docs/*` | Short work branches | Named by topic, never after an agent or a tool. Deleted after merge |
 | `release/*` | A release line when two versions must be kept | No force-push |
+| `ci/candidate/<SHA>` | Complete CI for a single commit | Name the full commit SHA; never move a candidate ref |
 
 Name branches after the work, not after the tool that made them.
 
 ## `main`
 
-- A pull request is required to change `main`. Direct pushes are refused, including by the maintainer.
-- Required status check: **`Checks`**, the single verdict of `.github/workflows/ci.yml` (the rules, and every Mac job when Swift changed). The old names `Mac / tests`, `Mac / checks` and `Mac / Swift tests` no longer exist.
-- A job skipped by its path filter counts as passing for a required check in GitHub. `Checks` always runs (`if: always()`), so it is never skipped.
-- Review: the code owners in `.github/CODEOWNERS` are the maintainer. The maintainer cannot approve their own pull request, so the approval count stays at **0** while the maintainer is the only reviewer. Raise it to 1 when a second reviewer exists.
-- Conversations must be resolved before merging.
-- Force-push and deletion are blocked.
-- Merge commits stay allowed: the existing history uses them, and rewriting it is not needed.
+1. Review the change and wait for its targeted checks to pass.
+2. Prepare the merge commit with the current `main` as first parent and the approved branch head as second parent. Push that commit once to `ci/candidate/<SHA>`. If either parent changes, prepare and test a new candidate.
+3. Wait for the explicit **`Oort CI / Complete`** success on that SHA in [complete CI](../../.github/workflows/ci-complete.yml). A skipped, missing or stale result does not count.
+4. Advance `main` to that commit without recreating it. Run the normal post-push confirmation.
+
+The planned protection requires that GitHub Actions check, includes administrators, and bars force-push and deletion. It must permit a fast-forward of the tested merge commit rather than requiring a new merge through GitHub.
 
 ## Tags and releases
 
 - Protect tags matching `v*` and `*-v*`, for example `v0.5.0` and `windows-v0.1.0-alpha.1`. Only the maintainer creates them.
-- `scripts/release` only builds local packages. The release workflow checks the tag and builds CI artifacts; only that workflow may create a draft release. See [development](development.md#release-packaging).
+- `scripts/release` only builds local packages. CI builds and verifies the packages; the maintainer promotes the verified artifacts. See [development](development.md#release-packaging).
 - A release tag never moves. A fix is a new version.
 
 ## Commits and identity
@@ -34,11 +34,6 @@ Name branches after the work, not after the tool that made them.
 - Commits are made with the project identity. Keep the authors of imported commits unchanged, as [CONTRIBUTING](../../CONTRIBUTING.md) explains.
 - Signed commits are **not** required now. Requiring them is a later choice, once the maintainer's signing key is set up outside the repository.
 
-## Decisions to take before applying
+## Verification before applying
 
-1. Accept the single required check `Checks`.
-2. Confirm that a skipped job satisfies the required check, on a test pull request.
-3. Choose the approval count: 0 while the maintainer is alone.
-4. Decide whether administrators are bound by the rules. The recommendation is yes, so that no rule can be bypassed silently.
-
-State read on 25 November 2026, read-only: no repository ruleset, and `main` has no branch protection (the API answers 404). Tags exist for the releases already published, for example `v0.5.0-beta.3`, `windows-v0.1.0-alpha.1` and `ios-v0.1.0-alpha.1`. Read the state again before applying anything.
+Compare the old and new check inventory on the same source checkout, confirm that a Windows-only change runs only Windows, and show that an absent or stale candidate cannot advance `main`. After applying protection, read it back through the API and verify that it rejects untested commits without rejecting the exact green candidate.
