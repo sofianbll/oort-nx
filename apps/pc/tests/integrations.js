@@ -14,6 +14,7 @@ let wrongRoute = null, hold = null, holdAction = null, cut = false, fake = false
     if (name === 'online_look') return null;
     if (name === 'online_search') return { choices: [] };
     if (name === 'core') asked.push(args.method + (args.params?.at ? '@' + args.params.at : ''));
+    if (name === 'core' && args.method === 'files' && args.params?.path === '/oort-test-drop') return null;
     if (name === 'core' && args.method === 'integrations' && args.params?.at === 'guide') { if (cut) throw 'core-lost'; await hold; }
     if (name === 'core' && args.method === 'integrations.act' && args.params?.screen) await holdAction;
     const r = await real(name, args);
@@ -240,4 +241,21 @@ probe(async P => {
   await ask('integrations.act', { screen: 'integrations', id: 'steam', token: now });
   P.same(await ask('integrations.act', { screen: 'integrations', id: 'steam', token: now }).catch(e => e), 'stale', 'done twice');
   P.same((await ask('steam')).on, true, 'once');
+
+  if (window.HEADLESS) {
+    await open();
+    await P.press('b');
+    document.querySelector('[data-id=c-appearance]').click();
+    document.querySelector('[data-id=interfaceZoom]').focus();
+    await P.press('right');
+    await P.until(() => document.querySelector('.draft'), 3000, 'a settings draft');
+    document.querySelector('[data-id=c-integrations]').click();
+    document.querySelector('[data-id=all-integrations]').click();
+    await P.until(() => visible(), 3000, 'Integrations over the draft');
+    const before = asked.length;
+    hear('tauri://drag-drop', { paths: ['/oort-test-drop'] });
+    await P.wait(300);
+    P.same([visible()?.dataset.screen, asked.slice(before).includes('files')], ['integrations', false],
+      'a drop cannot bypass the settings draft from Integrations');
+  }
 });

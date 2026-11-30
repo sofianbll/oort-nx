@@ -873,7 +873,11 @@ const dropped = async paths => {
   const path = paths?.[0]?.replaceAll('\\', '/');
   if (!path) return;
   if (!isPage()) return deny(null, t('Close this first, then drop it again.'));
+  const from = top(), settings = layers.find(l => l.settings);
+  if (settings?.pending()) return deny(null, t('Save or discard your settings changes first.'));
   const folder = await ask('files', { path, folders: true }).catch(() => null);
+  if (top() !== from) return;
+  if (settings?.pending()) return deny(null, t('Save or discard your settings changes first.'));
   folder ? addFolder(path, () => { while (layers.length > 1) pop(); selected = L.games[0]?.id ?? null; homeLayer.redraw(); }) : openProgram(path);
 };
 
