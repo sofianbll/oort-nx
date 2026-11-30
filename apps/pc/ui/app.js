@@ -1,6 +1,6 @@
 /* Oort NX for Windows and Linux: the screens. What the app knows and decides is in oort-core; this file draws it. */
 import { STRINGS, GAME_WORDS } from './gen/strings.js';
-import { ICONS, PALETTES } from './gen/names.js';
+import { PALETTES } from './gen/names.js';
 import { cloud as makeCloud } from './cloud.js';
 import { sounds as makeSounds } from './sound.js';
 import { still, focusable, nearest, controller, padName } from './gen/nav.js';
@@ -9,6 +9,7 @@ import { menuOf } from './menu.js';
 import { KINDS, KIND_NAMES, padKind, kindNames, liveOf } from './pads.js';
 import { padMap } from './padview.js';
 import { gameWord } from './gen/words.js';
+import { controls as pieces, dot, fill, glyph, h, icon, shown } from './gen/pieces.js';
 
 const T = window.__TAURI__, root = document.documentElement, $ = (s, r = document) => r.querySelector(s);
 const invoke = (name, args) => T.core.invoke(name, args);
@@ -48,24 +49,9 @@ const reasons = {
 const because = e => (reasons[String(e)] || (() => t('Something went wrong: %@', String(e))))();
 
 /* ---------- Small pieces ---------- */
-const shown = kids => kids.flat(3).filter(x => x != null && x !== false && x !== 0);
-const fill = (e, ...kids) => e.replaceChildren(...shown(kids));
-const h = (tag, props = {}, ...kids) => {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v == null || v === false && !k.startsWith('aria-')) continue;
-    if (k.startsWith('aria-')) e.setAttribute(k, String(v)); else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'style') e.style.cssText = v; else e.setAttribute(k === 'cls' ? 'class' : k, v === true ? '' : v);
-  }
-  e.append(...shown(kids));
-  return e;
-};
-const icon = name => h('i', { cls: 'icon', 'aria-hidden': 'true' }, String.fromCodePoint(parseInt(ICONS[name] || 'E88E', 16)));
-const glyph = char => h('i', { cls: 'icon', 'aria-hidden': 'true' }, char);
-const key = (label, act, { ic, cls = '', off, id, aria, pressed } = {}) => h('button', { cls: 'key ' + cls, 'aria-disabled': off ? true : null, 'aria-pressed': pressed, 'data-id': id, 'aria-label': aria, onclick: e => off ? deny(e.currentTarget, off) : act(e) }, ic && icon(ic), label && h('span', {}, label));
-const row = (what, value, act, o = {}) => h('button', { cls: 'row ' + (o.cls || ''), 'data-id': o.id, 'data-help': o.help, 'data-idle': !act && !o.slides, 'data-pick': o.pick, role: o.role, 'aria-checked': o.checked, 'aria-disabled': o.off ? true : null, 'aria-label': o.aria, onclick: e => o.off ? deny(e.currentTarget, o.off === true ? '' : o.off) : act && act(e.currentTarget) }, o.ic && icon(o.ic), h('span', { cls: 'what' }, what, o.sub && h('small', {}, o.sub)), value && h('span', { cls: 'value' }, value));
-const dot = cls => h('i', { cls: 'dot ' + cls, 'aria-hidden': 'true' });
 const artURL = (g, kind) => T.core.convertFileSrc(`${g.id}/${kind}`, 'oort-art').replace(/%2F/gi, '/') + '?' + (g.art || 0);
 const deny = (el, why) => { S.play('deny', el); if (why) notice(why); };
+const { key, row } = pieces(deny);
 let noticed = 0;
 const notice = text => { clearTimeout(noticed); helpText(text); noticed = setTimeout(() => helpText(null), 6000); };
 const helpText = text => { const p = $('.help', top()?.el); if (p) p.textContent = text ?? document.activeElement?.dataset?.help ?? ''; else if (text) card(text); };

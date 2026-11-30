@@ -39,7 +39,7 @@ Il [README](../../README.md) è la guida d'uso; la [guida di sviluppo](../workin
 
 ## Struttura e dipendenze
 
-Il [modello LikeC4](../../architecture/model.c4) descrive i sistemi, i confini di dominio e i livelli di importazione verificati in CI. Qui sono descritti i dettagli dell’app Mac. On Windows and Linux, the Tauri shell launches the Swift companion and exchanges [JSON lines](pc-protocol.md); its library queries, settings and other shared rules come from the root Swift package. The shell owns input, the window and launching games.
+Il [modello LikeC4](../../architecture/model.c4) descrive i sistemi, i confini di dominio e i livelli di importazione verificati in CI. Qui sono descritti i dettagli dell’app Mac. On Windows and Linux, the Tauri shell launches the Swift companion and exchanges [JSON lines](pc-protocol.md); its library queries, settings and other shared rules come from the root Swift package. The shell owns input, the window and launching games. `screens/web/pieces.js` holds the shared DOM controls; generation stages them with the other assets served by Tauri.
 
 [Package.swift](../../Package.swift) declares the core, its tests and the PC companion on all systems. Targets for the Mac app and its engine adapter are only declared on Mac. `OortLibrary` uses a pinned version of swift-crypto: CryptoKit on Mac, the same API on BoringSSL elsewhere. La toolchain dell'app Mac è quella di Xcode, con deployment minimo macOS 26 (`LSMinimumSystemVersion` 26.0 nell'app). *Perché:* è la versione più vecchia che il maintainer prova, e il porting chiede comunque macOS 26.6 per Xcode 27.2.
 
