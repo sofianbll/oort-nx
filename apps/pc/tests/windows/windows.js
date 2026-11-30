@@ -46,6 +46,7 @@ probe(async P => {
   await host('desktop', '41-before'); await P.press('a'); await P.until(async () => (await host('state')).minimized, 6000, 'Oort steps aside'); P.say('ok Oort steps aside');
   await P.wait(700); const during = await host('state'); P.same(during.frontTitle, 'Invented game', 'the game is in front'); await host('desktop', '42-the-game');
   await P.until(() => ends.length, 15000, 'the game ends'); await P.wait(900); const after = await host('state'); P.same([after.minimized, after.front], [false, true], 'Oort is back in front'); await host('desktop', '43-back'); await P.shot('43-back-page');
+  P.say('[DEBUG-arm64] after Winter Lantern', after);
   P.ok(ends[0].seconds >= 4 && ends[0].seconds <= 8, 'played ' + ends[0].seconds + ' s'); P.ok(document.querySelector('#card.on')?.textContent.includes('Winter Lantern'), 'the session card names it');
   const run = (await host('read', RUN + '/games/Île d’Été (1)/recompdata/last-run.txt') || '').split(/\r?\n/);
   P.ok(run[0].endsWith('\\Île d’Été (1)\\run.exe'), 'a folder with accents: ' + run[0]); P.same(run.slice(1, 4), ['--name', 'Forêt & « neige »', '100%'], 'arguments arrive whole');

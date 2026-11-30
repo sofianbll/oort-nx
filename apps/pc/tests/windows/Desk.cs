@@ -100,16 +100,18 @@ static class Desk {
                 for (int i = 0; i < 6 && Pid(GetForegroundWindow()) != int.Parse(a[1]); i++) {
                     if (i > 0) {
                         IntPtr f = GetForegroundWindow();
+                        bool startMenu = false;
                         try {
                             var blocker = Process.GetProcessById(Pid(f));
                             Console.WriteLine(blocker.ProcessName + " keeps the front");
-                            if (blocker.ProcessName == "StartMenuExperienceHost" || blocker.ProcessName == "SearchHost" || Title(f) == "Microsoft account") {
+                            startMenu = blocker.ProcessName == "StartMenuExperienceHost";
+                            if (startMenu || blocker.ProcessName == "SearchHost" || Title(f) == "Microsoft account") {
                                 keybd_event(0x1B, 0, 0, UIntPtr.Zero); keybd_event(0x1B, 0, 2, UIntPtr.Zero); Thread.Sleep(200);
-                                if (blocker.ProcessName == "StartMenuExperienceHost") continue;
-                                if (GetForegroundWindow() == f) { blocker.Kill(); Thread.Sleep(600); }
+                                if (!startMenu && GetForegroundWindow() == f) { blocker.Kill(); Thread.Sleep(600); }
                             }
                         } catch { }
-                        ShowWindow(f, 6);
+                        // Retry activating Oort even if Escape did not dismiss Start. Do not minimize Start itself.
+                        if (!startMenu && GetForegroundWindow() == f) ShowWindow(f, 6);
                     }
                     keybd_event(0x87, 0, 0, UIntPtr.Zero); keybd_event(0x87, 0, 2, UIntPtr.Zero);
                     SetForegroundWindow(w); Thread.Sleep(300);

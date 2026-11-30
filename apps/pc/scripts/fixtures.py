@@ -182,7 +182,8 @@ def main(root, fake=None):
                      {"id": "sens", "label": "Stick sensitivity", "help": "How fast the view turns.", "group": "Controls", "in": "args", "slider": {"min": 0.5, "max": 2, "step": 0.1, "format": "%.1f", "args": ["--sens", "{value}"]}},
                      {"id": "keys", "label": "Keyboard", "group": "Controls", "bindings": {"actions": [{"label": "A", "key": "a"}]}}],
         "folders": {"logs": [{"path": "{install}"}]}, "actions": [{"id": "logs", "label": "Logs", "help": "What the game wrote.", "open": "logs"}],
-        "exit_codes": {"3": "It could not read your copy of the game. Choose it again."}}, {"run": {"log": 1, "seconds": 3, "window": 1}}, hero=True)
+        # This duration probe uses process lifetime; Winter Lantern tests the real window and focus on Windows.
+        "exit_codes": {"3": "It could not read your copy of the game. Choose it again."}}, {"run": {"log": 1, "seconds": 3}}, hero=True)
     game("CoastRunner", {"name": "Coast Runner", "repo": "example/coast-runner", "start": {"program": ["launcher"]}}, {"launcher": {"start": "game"}, "game": {"seconds": 4}}, hero=True)
     game("TidalWorks", {"name": "Tidal Works", "repo": "example/tidal-works", "prepare": {"program": ["setup"], "args": ["--out", "{data}/built.pak"], "label": "Builds the game from what it ships with", "done": ["{data}/built.pak"], "options": [{"id": "hd", "label": "Sharper textures", "note": "Takes a little longer.", "args": ["--hd"]}]}, "start": {"program": ["run"]}}, {"setup": {"steps": 8, "out": 1}, "run": {"log": 1, "seconds": 2}})
     game("Crash", {"name": "Broken Compass", "repo": "example/broken-compass", "start": {"program": ["run"]}, "exit_codes": {"3": "This copy is the wrong edition. Choose the other one."}}, {"run": {"seconds": 1, "code": 3}})
