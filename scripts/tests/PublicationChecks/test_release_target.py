@@ -1,4 +1,5 @@
 """Preserve the old publication safeguards on CI artifact promotion, without writing remotely."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -44,10 +45,23 @@ class ReleasePromotion(unittest.TestCase):
         self.local_tag = self.remote_tag = self.peeled = ""
         self.canonical = self.repo
         self.existing = ""
+        self.draft = None
         self.release_list_ok = True
         self.dirty = ""
-        self.proof = {"headSha": self.commit, "conclusion": "success",
-                      "jobs": [{"name": "Verify the six desktop packages", "conclusion": "success"}]}
+        self.proof = {"head_sha": self.commit, "head_branch": f"ci/candidate/{self.commit}", "event": "push",
+                      "conclusion": "success", "path": ".github/workflows/ci-complete.yml"}
+        self.jobs = [{"name": name, "head_sha": self.commit, "conclusion": "success"} for name in (
+            "Oort CI / Complete", "desktop-packages / Verify the six desktop packages",
+            "release-mac / Mac / signed DMG and update ZIP", "windows / Windows x64, installed",
+            "linux / Linux x64, installed")]
+        self.packages = self.root / "work" / "packages"
+        self.packages.mkdir(parents=True)
+        v = self.tag[1:]
+        self.arm_name = f"Oort-NX-Windows-{v}-arm64-setup.exe"
+        self.names = [f"Oort-NX-{v}.dmg", f"Oort-NX-{v}.zip", f"Oort-NX-Windows-{v}-x64-setup.exe",
+                      f"Oort-NX-Linux-{v}-x64.AppImage", f"Oort-NX-Linux-{v}-x64.deb"]
+        for name in self.names:
+            (self.packages / name).write_text(name)
         proc = patch.object(promotion, "output", side_effect=self.command)
         proc.start()
         self.addCleanup(proc.stop)
@@ -88,13 +102,23 @@ class ReleasePromotion(unittest.TestCase):
             if not self.release_list_ok:
                 raise ValueError("could not verify releases")
             return self.existing
-        if args == ("gh", "run", "view", "42", "--repo", f"github.com/{self.repo}", "--json",
-                    "headSha,conclusion,jobs"):
+        if args == ("gh", "api", "--hostname", "github.com", f"repos/{self.repo}/releases",
+                    "--paginate", "--jq", f'.[] | select(.tag_name == "{self.tag}")'):
+            return json.dumps(self.draft)
+        run = ("gh", "api", "--hostname", "github.com", f"repos/{self.repo}/actions/runs/42")
+        if args == run:
             return json.dumps(self.proof)
+        if args == (*run[:-1], f"{run[-1]}/jobs?filter=latest&per_page=100"):
+            return json.dumps({"total_count": len(self.jobs), "jobs": self.jobs})
+        if args[:-1] == ("gh", "run", "download", "42", "--repo", f"github.com/{self.repo}",
+                         "--name", "oort-nx-certified-manifest", "--dir"):
+            (Path(args[-1]) / "RELEASE-SHA256SUMS").write_text(
+                "\n".join(f"{hashlib.sha256(name.encode()).hexdigest()}  {name}" for name in [*self.names, self.arm_name]))
+            return ""
         self.fail(f"unexpected external command: {args}")
 
-    def check(self, **env):
-        return promotion.check_promotion(self.root, self.tag, self.commit, "42", env)
+    def check(self, *, draft=False, **env):
+        return promotion.check_promotion(self.root, self.tag, self.commit, "42", env, self.packages, draft=draft)
 
     def test_rejects_another_push_repository_even_when_both_have_the_candidate(self):
         self.push = "git@github.com:fixture/other.git"
@@ -195,11 +219,34 @@ class ReleasePromotion(unittest.TestCase):
     def test_only_exact_verified_artifacts_and_no_tag_or_release_writes(self):
         self.main = "4" * 40  # a merge commit with the candidate's tree
         self.assertEqual(self.check(), self.repo)
-        for bad in ({"headSha": self.main}, {"conclusion": "failure"}, {"jobs": []}):
+        for bad in ({"head_sha": self.main}, {"conclusion": "failure"}, {"event": "workflow_dispatch"}):
             with self.subTest(bad=bad), patch.object(self, "proof", self.proof | bad):
-                with self.assertRaisesRegex(ValueError, "six packages were not verified"):
+                with self.assertRaisesRegex(ValueError, "successful complete CI"):
                     self.check()
         self.assertFalse(any(args[:2] in {("git", "tag"), ("git", "push"), ("gh", "release")} for args in self.calls))
+
+    def test_rejects_rebuilt_bytes_and_requires_real_green_for_selected_arm64(self):
+        arm = self.packages / self.arm_name
+        arm.write_text(self.arm_name)
+        self.jobs.append({"name": "windows / Windows arm64, installed", "head_sha": self.commit, "conclusion": "failure"})
+        with self.assertRaisesRegex(ValueError, "Windows arm64, installed"):
+            self.check()
+        self.jobs[-1]["conclusion"] = "success"
+        self.assertEqual(self.check(), self.repo)
+        arm.write_text("A different build at the same SHA")
+        with self.assertRaisesRegex(ValueError, "differs from the verified CI bytes"):
+            self.check()
+
+    def test_checks_the_uploaded_draft_bytes_without_writing(self):
+        self.local_tag = self.remote_tag = self.commit
+        self.existing = self.tag
+        self.draft = {"draft": True, "assets": [
+            {"name": name, "digest": "sha256:" + hashlib.sha256(name.encode()).hexdigest()} for name in self.names
+        ]}
+        self.assertEqual(self.check(draft=True), self.repo)
+        self.draft["assets"][0]["digest"] = "sha256:" + "0" * 64
+        with self.assertRaisesRegex(ValueError, "draft assets do not match"):
+            self.check(draft=True)
 
 
 class ReleasePackaging(unittest.TestCase):

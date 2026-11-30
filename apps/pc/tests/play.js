@@ -27,6 +27,7 @@ probe(async P => {
   P.same(ends.length, 1, 'the end is announced once'); P.ok(ends[0].seconds >= 2 && ends[0].seconds <= 6, 'played ' + ends[0].seconds + ' s'); P.same(ends[0].crashed, false, 'no crash');
   await P.shot('23-session-card'); P.ok(document.querySelector('#card.on'), 'the session card shows');
   P.ok((await ask('game', { id: lunar.id })).seconds >= 2, 'the time is kept');
+  if (window.SYSTEM === 'windows' && window.oortHost) await P.host('lunar_timing', lunar.id);
   while (oort.layers.length > 1) await P.press('b');
   P.same(oort.library.games.find(g => g.id === lunar.id).last > 1e9, true, 'last played');
   // A stub that leaves at once: the session is the game's.
