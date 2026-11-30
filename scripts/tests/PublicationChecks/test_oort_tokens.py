@@ -59,6 +59,14 @@ class OortTokenTests(unittest.TestCase):
         replacement = GEN.palettes(GEN.tokens(source), actual)
         self.assertEqual(json.loads(actual)[1:], json.loads(replacement)[1:])
 
+    def test_shared_screen_key_uses_mac_palette_contrast(self):
+        resolved = GEN.tokens(json.loads((ROOT / GEN.SOURCE).read_text()))
+        catalog = json.loads((ROOT / GEN.PALETTES).read_text())
+        colors = dict(zip((p["id"] for p in catalog), GEN.palette_styles(resolved, catalog)))
+        self.assertIn("--screen-key: #286DF5;", colors["catppuccin-latte"])
+        self.assertIn("--on-screen-key: #000000;", colors["catppuccin-latte"])
+        self.assertIn("--key: #1D62EB;", colors["catppuccin-latte"])
+
 
 if __name__ == "__main__":
     unittest.main()

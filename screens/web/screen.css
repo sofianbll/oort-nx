@@ -25,6 +25,8 @@
 .screen-item:has(.screen-flip) .screen-switch-space{visibility:hidden}
 .screen-flip{position:absolute;inset-block:0;inset-inline-end:calc(var(--space-large) + var(--space-small) + max(var(--s-heading), var(--space-large)));display:grid;place-items:center}
 .screen-view .screen-pill{justify-self:start;min-width:0;min-height:var(--space-compact-pill-height);padding-inline:var(--space-medium);white-space:normal}
+:is(.screen-view,.screen-question) .key{--key:var(--screen-key);--glyph:var(--screen-glyph);--on-focus:var(--on-screen-key)}
+:is(.screen-view,.screen-question) .key.danger:focus::before{opacity:0}
 .screen-view .screen-pill.danger,.screen-question .key.danger{color:var(--status-danger-text)}
 .screen-question>div{width:min(calc(100% - 2 * var(--edge)),var(--space-side-panel));text-align:center}
 .screen-question .keys{justify-content:space-between}
