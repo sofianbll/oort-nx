@@ -48,6 +48,16 @@ final class SteamLibrarySourceTests: XCTestCase {
         XCTAssertFalse(partial.libraries[0].isComplete)
     }
 
+    func testRelativeLibraryPathsAreRejected() throws {
+        let f = try SteamTestFixture.temporary(in: self)
+        let root = try f.library()
+        let index = root.appendingPathComponent("steamapps/libraryfolders.vdf")
+        try Data(#"libraryfolders { 1 "Other" 2 "C:Other" }"#.utf8).write(to: index)
+        let result = try SteamLibrarySource(root: root).scan()
+        XCTAssertEqual(result.libraries.count, 1)
+        XCTAssertEqual(result.issues.map(\.reason), [.unsafePath, .unsafePath])
+    }
+
     func testLinkedCommonReportsPartialScanAndLetsOtherLibrariesPublish() throws {
         let f = try SteamTestFixture.temporary(in: self)
         let root = try f.library(), linked = try f.library("Linked library")
@@ -65,7 +75,8 @@ final class SteamLibrarySourceTests: XCTestCase {
         let published = try SteamCatalogReconciler.applying(snapshot, ticket: document.steamScanTicket(), to: document)
         XCTAssertEqual(published.games.compactMap { $0.steamGame?.appID }, [10])
         XCTAssertTrue(snapshot.issues.contains { $0.reason == .unsafePath && $0.appID == 20 })
-        XCTAssertFalse(try XCTUnwrap(snapshot.libraries.first { $0.root.path == linked.path }).isComplete)
+        let linkedPath = linked.resolvingSymlinksInPath().standardizedFileURL.path
+        XCTAssertFalse(try XCTUnwrap(snapshot.libraries.first { $0.root.path == linkedPath }).isComplete)
     }
 
     func testUnavailableExternalLibraryIsNotASuccessfulEmptyScan() throws {
@@ -74,7 +85,8 @@ final class SteamLibrarySourceTests: XCTestCase {
         let index = "libraryfolders { 1 { path \(SteamTestFixture.quote(absent.path)) } }"
         try Data(index.utf8).write(to: root.appendingPathComponent("steamapps/libraryfolders.vdf"))
         let result = try SteamLibrarySource(root: root).scan()
-        let observation = try XCTUnwrap(result.libraries.first { $0.root.path == absent.path })
+        let absentPath = absent.resolvingSymlinksInPath().standardizedFileURL.path
+        let observation = try XCTUnwrap(result.libraries.first { $0.root.path == absentPath })
         XCTAssertFalse(observation.isReadable)
         XCTAssertFalse(observation.isComplete)
         XCTAssertTrue(result.issues.contains { $0.reason == .unavailableLibrary })

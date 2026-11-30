@@ -9,10 +9,13 @@ let core = (name: "OortCore", path: "core/OortCore")
 let library = (name: "OortLibrary", path: "core/OortLibrary")
 let nxnative = (name: "NxnativeAdapter", path: "engines/nxnative/NxnativeAdapter")
 let mac = (name: "OortMac", path: "apps/mac/OortMac")
+let companion = (name: "OortCompanion", path: "apps/pc/companion")
+let pcCommand = (name: "OortPCCommand", path: "apps/pc/cli", product: "oort-core")
 let coreTests = (name: "OortCoreTests", path: "core/Tests/OortCoreTests")
 let libraryTests = (name: "OortLibraryTests", path: "core/Tests/OortLibraryTests")
 let nxnativeTests = (name: "NxnativeAdapterTests", path: "engines/nxnative/Tests/NxnativeAdapterTests")
 let macTests = (name: "OortMacTests", path: "apps/mac/Tests/OortMacTests")
+let companionTests = (name: "OortCompanionTests", path: "apps/pc/tests/companion")
 // END GENERATED NAMES
 
 // Linux builds and tests the core from this manifest (R3). The Mac's targets are declared on a Mac only.
@@ -32,6 +35,17 @@ let coreTargets: [Target] = [
     .testTarget(name: libraryTests.name, dependencies: [.byName(name: library.name)], path: libraryTests.path,
                 exclude: ["Screens"]),
     .testTarget(name: coreTests.name, dependencies: [.byName(name: core.name)], path: coreTests.path),
+]
+
+let pcTargets: [Target] = [
+    .target(name: companion.name,
+            dependencies: [.byName(name: core.name), .byName(name: library.name),
+                           .product(name: "Crypto", package: "swift-crypto")],
+            path: companion.path, swiftSettings: [.swiftLanguageMode(.v6)]),
+    .executableTarget(name: pcCommand.name, dependencies: [.byName(name: companion.name)],
+                      path: pcCommand.path, swiftSettings: [.swiftLanguageMode(.v6)]),
+    .testTarget(name: companionTests.name, dependencies: [.byName(name: companion.name), .byName(name: library.name)],
+                path: companionTests.path, swiftSettings: [.swiftLanguageMode(.v6)]),
 ]
 
 #if os(macOS)
@@ -64,9 +78,10 @@ let package = Package(
     name: packageName,
     defaultLocalization: "en",
     platforms: [.macOS("26.0")],
-    products: [.library(name: library.name, targets: [library.name])] + macProducts,
+    products: [.library(name: library.name, targets: [library.name]),
+               .executable(name: pcCommand.product, targets: [pcCommand.name])] + macProducts,
     // On Apple systems Crypto is CryptoKit; elsewhere it is the same API on BoringSSL.
     dependencies: [.package(url: "https://github.com/apple/swift-crypto.git", exact: "3.15.1")],
-    targets: coreTargets + macTargets,
+    targets: coreTargets + pcTargets + macTargets,
     swiftLanguageModes: [.v5]
 )

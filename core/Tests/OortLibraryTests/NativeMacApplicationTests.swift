@@ -6,7 +6,7 @@ final class NativeMacApplicationTests: XCTestCase {
         let fixture = try SteamTestFixture.temporary(in: self)
         let app = try fixture.app()
         let result = try NativeMacApplication.inspect(at: app, within: fixture.root)
-        XCTAssertEqual(result.url.path, app.path)
+        XCTAssertEqual(result.url.path, app.resolvingSymlinksInPath().standardizedFileURL.path)
         XCTAssertEqual(result.bundleIdentifier, "test.game")
         XCTAssertEqual(result.name, "Fixture game")
         XCTAssertEqual(result.architectures, [.arm64])
@@ -85,21 +85,18 @@ final class NativeMacApplicationTests: XCTestCase {
         let app = try fixture.app()
         let plist = app.appendingPathComponent("Contents/Info.plist")
         try FileManager.default.removeItem(at: plist)
-        XCTAssertEqual(mkfifo(plist.path, 0o600), 0)
-        let finished = expectation(description: "Inspection rejects a FIFO without blocking")
+        try NativeFileFixture.makeNonregularFile(at: plist)
+        let finished = expectation(description: "Inspection rejects a nonregular file without blocking")
         DispatchQueue.global().async {
             do {
                 _ = try NativeMacApplication.inspect(at: app, within: fixture.root)
-                XCTFail("A FIFO is not app metadata")
+                XCTFail("A nonregular file is not app metadata")
             } catch {}
             finished.fulfill()
         }
         let result = XCTWaiter.wait(for: [finished], timeout: 1)
         // Release an old blocking implementation so a failed test leaves no blocked worker behind.
-        if result != .completed {
-            let writer = OortSystem.open(plist.path, O_WRONLY | O_NONBLOCK)
-            if writer >= 0 { OortSystem.close(writer) }
-        }
+        if result != .completed { NativeFileFixture.releaseBlockedReader(at: plist) }
         XCTAssertEqual(result, .completed)
     }
 }

@@ -3,10 +3,10 @@
 
 Reads changed paths on stdin, one per line, and prints `name=true|false` lines
 for GITHUB_OUTPUT. An area is switched off when its folder is absent from the
-checkout (for example `desktop/` on main before the alpha branch is merged).
+checkout (for example `mobile/` before the iPhone app is merged).
 
 Usage:
-  git diff --name-only --no-renames -z BASE HEAD | python3 scripts/ci_changed_areas.py --root . --null
+  git diff --no-renames --name-only -z BASE HEAD | python3 scripts/ci_changed_areas.py --null
   python3 scripts/ci_changed_areas.py --root . --all
 """
 
@@ -15,33 +15,31 @@ from pathlib import Path
 import sys
 
 # Prefixes end with "/"; "folder/*" is only the files directly in folder; other entries are exact file names.
-SWIFT = ("core/", "scripts/", "Package.swift", "Package.resolved", "VERSION")
-DESKTOP = ("desktop/", "apps/pc/", "core/", "scripts/", "Package.swift", "Package.resolved", "VERSION",
-           "design/*", "design/Selene/palettes.json")
+SWIFT = ("core/", "apps/pc/companion/", "apps/pc/cli/", "apps/pc/tests/companion/",
+         "scripts/", "Package.swift", "Package.resolved", "VERSION", "architecture/names.json")
+PC = ("apps/pc/", "screens/web/", "core/", "Package.swift", "Package.resolved", "VERSION", "architecture/names.json",
+      "design/*", "design/Selene/palettes.json", "design/Selene/Fonts/", "design/Brands/Credits/", "scripts/generate",
+      "scripts/generate_pc.py", "scripts/generate_oort_tokens.py", "scripts/generate_credits.py",
+      "scripts/ci/install_swift.ps1")
+WINDOWS_ONLY = ("apps/pc/src-tauri/windows/", "apps/pc/src-tauri/src/session_windows.rs",
+                "apps/pc/scripts/runtime_windows.py", "apps/pc/tests/windows/", "scripts/ci/install_swift.ps1")
+LINUX_ONLY = ("apps/pc/scripts/licenses_linux.py", "apps/pc/tests/linux/")
 AREAS = {
-    "mac": SWIFT + ("engines/", "apps/mac/", "apps/pc/companion/", "design/Brands/", "design/Selene/",
+    "mac": SWIFT + ("engines/", "apps/mac/", "design/Brands/", "design/Selene/",
                     "design/SoundPacks/", "design/ThirdPartyLicenses/", "design/Icons/"),
-    "linux": SWIFT + ("apps/pc/cli/", "apps/pc/companion/"),
-    "linux_desktop": DESKTOP,
-    "windows": DESKTOP,
+    "linux": SWIFT,
+    "linux_desktop": PC,
+    "windows": PC,
     "mobile": ("mobile/", "core/OortCore/", "Package.swift"),
     "android": ("android/", "scripts/tests/AndroidChecks/", "scripts/generate_oort_android_tokens.py",
                 # The tokens and the app mark Android is drawn from.
                 "design/*", "design/Icons/AppIcon.icon/"),
 }
 # An area needs its folder in the checkout; without it the area stays off.
-FOLDERS = {
-    "linux_desktop": ("desktop", "apps/pc"), "windows": ("desktop", "apps/pc"),
-    "mobile": ("mobile",), "android": ("android",),
-}
+FOLDER = {"linux_desktop": "apps/pc", "windows": "apps/pc", "mobile": "mobile", "android": "android"}
+EXCLUDE = {"mac": WINDOWS_ONLY, "linux": WINDOWS_ONLY, "linux_desktop": WINDOWS_ONLY, "windows": LINUX_ONLY}
 # A change to the workflows themselves exercises every area.
 EVERYTHING = (".github/",)
-WINDOWS_ONLY = tuple(f"{root}/{path}" for root in ("desktop", "apps/pc") for path in (
-    "src-tauri/windows/", "src-tauri/src/session_windows.rs", "scripts/runtime_windows.py", "tests/windows/",
-))
-LINUX_ONLY = tuple(f"{root}/{path}" for root in ("desktop", "apps/pc") for path in (
-    "scripts/licenses_linux.py", "tests/linux/",
-))
 
 
 def matches(path, rules):
@@ -56,9 +54,9 @@ def decide(paths, root, everything=False):
     paths = [path for path in paths if path]
     result = {}
     for area, rules in AREAS.items():
-        exclude = WINDOWS_ONLY if area == "linux_desktop" else LINUX_ONLY if area == "windows" else ()
-        on = everything or any(matches(path, rules + EVERYTHING) and not matches(path, exclude) for path in paths)
-        if area in FOLDERS and not any((Path(root) / folder).is_dir() for folder in FOLDERS[area]):
+        on = everything or any(matches(path, rules + EVERYTHING) and not matches(path, EXCLUDE.get(area, ()))
+                               for path in paths)
+        if area in FOLDER and not (Path(root) / FOLDER[area]).is_dir():
             on = False
         result[area] = on
     return result

@@ -5,15 +5,17 @@ name: Mac
     inputs:
       catalog_batches:
         type: string
-        required: true
+        default: '[]'
+      swift_core_only:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
-  # The Swift tests build the Debug app; the shared probes use that same build.
   swift-debug:
-    name: Mac / Swift tests and shared probes
+    name: ${{ inputs.swift_core_only && 'Mac / Swift tests only' || 'Mac / Swift tests and shared probes' }}
     runs-on: xcode-27
     timeout-minutes: 40
     env:
@@ -33,17 +35,20 @@ jobs:
           echo "e72dc90b70f4947a7b72b61bde4a4fbba5777b2874fb448951ffdde67ebd0ab7  $archive" | shasum -a 256 -c
           unzip -q "$archive"
           echo "OORT_PROBE_RCLONE=$dir/${archive%.zip}/rclone" >> "$GITHUB_ENV"
-      - name: Python tests on the Mac (release.sh needs macOS)
+      - name: Python tests on the Mac
+        if: ${{ !inputs.swift_core_only }}
         run: python3 scripts/check python
       - name: Swift tests
         run: python3 scripts/check swift
       - name: The shared Debug app
+        if: ${{ !inputs.swift_core_only }}
         run: python3 scripts/check app-build
       - name: Application regressions without UI
+        if: ${{ !inputs.swift_core_only }}
         run: python3 scripts/check app-probes debug
 
-  # Queue Debug and Release first on the five-runner Mac quota.
   probe-order:
+    if: ${{ !inputs.swift_core_only }}
     name: Standalone probes, after Debug and Release
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -51,8 +56,9 @@ jobs:
       - run: echo "The Debug and Release jobs are queued first."
 
   swift-app:
-    name: Mac / standalone app probes (${{ matrix.batch }})
     needs: probe-order
+    if: ${{ !inputs.swift_core_only }}
+    name: Mac / standalone app probes (${{ matrix.batch }})
     runs-on: xcode-27
     timeout-minutes: 25
     env:
@@ -65,26 +71,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install the pinned local-transport fixture
-        run: |
-          dir="$RUNNER_TEMP/oort-rclone"
-          mkdir "$dir"
-          cd "$dir"
-          archive=rclone-v1.76.0-osx-arm64.zip
-          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
-            "https://github.com/rclone/rclone/releases/download/v1.76.0/$archive"
-          echo "e72dc90b70f4947a7b72b61bde4a4fbba5777b2874fb448951ffdde67ebd0ab7  $archive" | shasum -a 256 -c
-          unzip -q "$archive"
-          echo "OORT_PROBE_RCLONE=$dir/${archive%.zip}/rclone" >> "$GITHUB_ENV"
-      - name: Install CPU OCR for AppKit captures
-        working-directory: apps/mac/Tests/CatalogAppChecks/ocr
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          echo "OORT_PROBE_OCR=$PWD/read.cjs" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/mac-probe-tools
       - name: Application regressions without UI
         run: python3 scripts/check app-probes "${{ matrix.batch }}"
 
   swift-release:
+    if: ${{ !inputs.swift_core_only }}
     name: Mac / Release compilation
     runs-on: xcode-27
     timeout-minutes: 25
@@ -98,7 +90,7 @@ jobs:
         run: python3 scripts/check release-build
 
   verdict:
-    name: Verdict
+    name: Mac verdict
     needs: [swift-debug, probe-order, swift-app, swift-release]
     if: always()
     runs-on: ubuntu-24.04
@@ -108,6 +100,7 @@ jobs:
       PROBE_ORDER: ${{ needs.probe-order.result }}
       SWIFT_APP: ${{ needs.swift-app.result }}
       SWIFT_RELEASE: ${{ needs.swift-release.result }}
+      SWIFT_CORE_ONLY: ${{ inputs.swift_core_only }}
     steps:
       - name: Require explicit results
         shell: bash
@@ -115,8 +108,8 @@ jobs:
           echo "swift-debug: $SWIFT_DEBUG"
           test "$SWIFT_DEBUG" = success
           echo "probe-order: $PROBE_ORDER"
-          test "$PROBE_ORDER" = success
+          if [ "$SWIFT_CORE_ONLY" = false ]; then test "$PROBE_ORDER" = success; else test "$PROBE_ORDER" = skipped; fi
           echo "swift-app: $SWIFT_APP"
-          test "$SWIFT_APP" = success
+          if [ "$SWIFT_CORE_ONLY" = false ]; then test "$SWIFT_APP" = success; else test "$SWIFT_APP" = skipped; fi
           echo "swift-release: $SWIFT_RELEASE"
-          test "$SWIFT_RELEASE" = success
+          if [ "$SWIFT_CORE_ONLY" = false ]; then test "$SWIFT_RELEASE" = success; else test "$SWIFT_RELEASE" = skipped; fi

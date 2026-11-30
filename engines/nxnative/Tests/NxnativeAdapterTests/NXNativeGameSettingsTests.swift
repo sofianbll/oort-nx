@@ -82,7 +82,7 @@ final class NXNativeGameSettingsTests: XCTestCase {
     }
 
     func testFilteredAmbientNeverShadowsAnyMacRuntimeChoice() throws {
-        // Player controls from dm/games/settings.tsv (engine 46612553). Network/VPN have a separate launch path.
+        // Player controls from dm/games/settings.tsv. Network/VPN have a separate launch path.
         let controls = ["DM_FPS_TARGET": "120", "DM_DYNAMIC_RESOLUTION": "1", "DM_RENDER_SCALE": "0.75",
                         "DM_ZA_SHADOW_CASCADES": "1", "DM_OPMODE": "0", "DM_PRESENT_UPSCALE": "metalfx",
                         "DM_UPSCALER": "metalfx", "DM_LANG": "fr", "DM_FULLSCREEN": "1", "DM_SHOW_FPS": "1",

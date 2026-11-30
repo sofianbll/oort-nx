@@ -184,13 +184,9 @@ public final class AppSettingsStore: @unchecked Sendable {
 
     private func withWriteLock<T>(_ operation: () throws -> T) throws -> T {
         let folder = fileURL.deletingLastPathComponent()
-        try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+        try OortSystem.ensureDirectory(folder, files: fileManager)
         let lock = folder.appendingPathComponent(".\(fileURL.lastPathComponent).lock")
-        let descriptor = open(lock.path, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0o600)
-        guard descriptor >= 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
-        defer { close(descriptor) }
-        guard flock(descriptor, LOCK_EX) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
-        return try operation()
+        return try OortSystem.withFileLock(at: lock, operation)
     }
 
     private func replace(_ snapshot: AppSettings, ifUnchangedFrom expected: Data?) throws {
@@ -207,7 +203,7 @@ public final class AppSettingsStore: @unchecked Sendable {
         if expected == nil {
             try fileManager.moveItem(at: temp, to: fileURL)
         } else {
-            guard rename(temp.path, fileURL.path) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+            try OortSystem.renameEntry(temp, fileURL, mode: .replace)
         }
         guard try readDisk() == data else { throw AppSettingsDraft.Failure.verification }
         lastDiskBytes = data

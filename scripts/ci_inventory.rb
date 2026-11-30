@@ -20,7 +20,7 @@ def workload(jobs)
     # Routing moves to the callers. Intra-suite ordering and all executable fields still count.
     job.delete('if')
     needs = Array(job.delete('needs')) - %w[areas checks]
-    job['needs'] = needs.sort unless needs.empty?
+    job['needs'] = needs.sort unless needs.empty? || job.key?('uses')
     if job['strategy']
       job['strategy'] = YAML.safe_load(YAML.dump(job['strategy']).gsub('inputs.catalog_batches', 'needs.areas.outputs.catalog_batches'))
     end
@@ -36,14 +36,18 @@ end
 
 abort 'Usage: ruby scripts/ci_inventory.rb OLD_REF [NEW_REF]' unless (1..2).cover?(ARGV.size)
 old_ref, new_ref = ARGV
-before = workload(jobs(git('show', "#{old_ref}:.github/workflows/ci.yml")))
+old_entry = jobs(git('show', "#{old_ref}:.github/workflows/ci.yml"))
+before = workload(old_entry)
 read_workflow = ->(file) { jobs(new_ref ? git('show', "#{new_ref}:#{file}") : File.read(file)) }
-callers = %w[ci.yml ci-complete.yml].map do |name|
-  read_workflow.call(".github/workflows/#{name}").values.map { |job| job['uses'] }.compact.sort
+targeted = read_workflow.call('.github/workflows/ci.yml')
+complete = read_workflow.call('.github/workflows/ci-complete.yml')
+if old_entry.key?('release-mac')
+  abort 'The Mac package workflow changed' unless targeted.dig('release-mac', 'uses') == old_entry.dig('release-mac', 'uses')
 end
+callers = [targeted, complete].map { |entry| entry.except('release-mac').values.map { |job| job['uses'] }.compact.sort }
 abort 'The targeted and complete runs must call the same suites' unless callers[0] == callers[1]
 
-after = {}
+after = workload(targeted)
 callers[1].each do |file|
   abort "Expected an in-repo reusable workflow, got #{file}" unless file.match?(%r{\A\./\.github/workflows/[\w-]+\.yml\z})
 

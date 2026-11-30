@@ -6,6 +6,9 @@ import Glibc
 import CSystem
 #elseif canImport(Musl)
 import Musl
+#elseif os(Windows)
+import WinSDK
+import ucrt
 #endif
 import Foundation
 import Synchronization
@@ -14,6 +17,21 @@ import Synchronization
 /// library and a branch on the system only in this folder). The Mac's variant is the code the app has always run;
 /// the others give the same answer, or throw `Unsupported` where the system has no equivalent yet.
 public enum OortSystem {
+    static func commandEnvironment(_ environment: [String: String]?) throws -> [String: String]? {
+        #if os(Windows)
+        guard let environment else { return nil }
+        // Winsock needs the Windows directory even when the caller requests an otherwise empty environment.
+        var path = [WCHAR](repeating: 0, count: Int(MAX_PATH))
+        let count = path.withUnsafeMutableBufferPointer { GetWindowsDirectoryW($0.baseAddress, UINT($0.count)) }
+        guard count > 0, Int(count) < path.count else { throw POSIXError(.EIO) }
+        var explicit = environment.filter { $0.key.uppercased() != "SYSTEMROOT" }
+        explicit["SystemRoot"] = String(decoding: path.prefix(Int(count)), as: UTF16.self)
+        return explicit
+        #else
+        return environment
+        #endif
+    }
+
     /// Resolve only the Mac's system aliases, not symlinks supplied by the user.
     static func physicalSystemPath(_ path: String) -> String {
         #if canImport(Darwin)
@@ -32,6 +50,62 @@ public enum OortSystem {
         #endif
     }
 
+    /// Compare paths without treating a Unix filename's backslash as a separator.
+    static func portablePath(_ path: String) -> String {
+        #if os(Windows)
+        let path = path.replacingOccurrences(of: "\\", with: "/")
+        if path.hasPrefix("/"), path.dropFirst().first?.isASCII == true, path.dropFirst().first?.isLetter == true,
+           path.dropFirst(2).hasPrefix(":/") { return String(path.dropFirst()) }
+        return path
+        #else
+        return path
+        #endif
+    }
+
+    static func canonicalAppFile(_ url: URL, directory: Bool) -> URL? {
+        #if os(Windows)
+        // Resolve an explicitly selected alias first; the normal observation still checks the resolved path.
+        guard url.isFileURL, (url.host(percentEncoded: false) ?? "").isEmpty else { return nil }
+        return canonicalLocalFile(url.resolvingSymlinksInPath(), directory: directory)
+        #else
+        return canonicalLocalFile(url, directory: directory)
+        #endif
+    }
+
+    static func copyLibraryLink(from source: URL, to destination: URL, target: String, files: FileManager) throws {
+        #if os(Windows)
+        let attributes = try withWindowsParents(of: source) { path in
+            try path.withCString(encodedAs: UTF16.self) {
+                let attributes = GetFileAttributesW($0)
+                guard attributes != DWORD(INVALID_FILE_ATTRIBUTES) else { throw windowsError() }
+                return attributes
+            }
+        }
+        // Foundation infers the link type from the target, which may not exist until the staged copy is published.
+        var flags = DWORD(SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE)
+        if attributes & DWORD(FILE_ATTRIBUTE_DIRECTORY) != 0 { flags |= DWORD(SYMBOLIC_LINK_FLAG_DIRECTORY) }
+        let nativeTarget = portablePath(target).replacingOccurrences(of: "/", with: "\\")
+        try withWindowsParents(of: destination) { path in
+            try path.withCString(encodedAs: UTF16.self) { link in
+                try nativeTarget.withCString(encodedAs: UTF16.self) { targetName in
+                    guard CreateSymbolicLinkW(link, targetName, flags) != 0 else { throw windowsError() }
+                }
+            }
+        }
+        #else
+        try files.createSymbolicLink(atPath: destination.path, withDestinationPath: target)
+        #endif
+    }
+
+    /// Windows' executable check recognizes Windows binaries, not Unix execute permissions.
+    static var checksMacExecutablePermission: Bool {
+        #if os(Windows)
+        false
+        #else
+        true
+        #endif
+    }
+
     /// The system has no equivalent of this operation yet.
     public struct Unsupported: Error, Equatable, Sendable {
         public let operation: String
@@ -44,6 +118,11 @@ public enum OortSystem {
         Darwin.open(path, flags)
         #elseif canImport(Glibc)
         Glibc.open(path, flags)
+        #elseif os(Windows)
+        var fd: Int32 = -1
+        let error = path.withCString(encodedAs: UTF16.self) { ucrt._wsopen_s(&fd, $0, flags, _SH_DENYNO, 0) }
+        if error != 0 { errno = error }
+        return fd
         #else
         Musl.open(path, flags)
         #endif
@@ -55,6 +134,8 @@ public enum OortSystem {
         Darwin.close(descriptor)
         #elseif canImport(Glibc)
         Glibc.close(descriptor)
+        #elseif os(Windows)
+        ucrt._close(descriptor)
         #else
         Musl.close(descriptor)
         #endif
@@ -65,6 +146,8 @@ public enum OortSystem {
         Darwin.read(descriptor, buffer, count)
         #elseif canImport(Glibc)
         Glibc.read(descriptor, buffer, count)
+        #elseif os(Windows)
+        Int(ucrt._read(descriptor, buffer, UInt32(clamping: count)))
         #else
         Musl.read(descriptor, buffer, count)
         #endif
@@ -78,6 +161,7 @@ public enum OortSystem {
         public let nanoseconds: Int
     }
 
+    #if !os(Windows)
     public static func modified(_ status: stat) -> FileTime {
         #if canImport(Darwin)
         FileTime(seconds: Int(status.st_mtimespec.tv_sec), nanoseconds: Int(status.st_mtimespec.tv_nsec))
@@ -115,6 +199,7 @@ public enum OortSystem {
         withUnsafeBytes(of: &entry.pointee.d_name) { $0.firstIndex(of: 0) ?? $0.count }
         #endif
     }
+    #endif
 
     // MARK: - Files
 
@@ -122,18 +207,29 @@ public enum OortSystem {
     public enum RenameMode: Sendable {
         /// Fail with `EEXIST` rather than replace it.
         case noReplace
+        /// Replace the destination in one operation.
+        case replace
         /// Exchange the two, atomically.
         case swap
     }
 
-    /// Renames `from` to `to` atomically, never replacing what is there unless the two are swapped. Returns 0, or -1
-    /// with `errno` set, like `rename(2)`; a system that cannot do it atomically refuses with `ENOSYS` and never falls
-    /// back to a rename that replaces.
+    /// Renames `from` to `to` atomically in the requested mode. Returns 0, or -1 with `errno` set,
+    /// like `rename(2)`. A system that cannot perform the requested operation refuses with `ENOSYS`.
     public static func rename(_ from: String, _ to: String, _ mode: RenameMode) -> Int32 {
+        // Swift code outside System uses the typed renameEntry boundary instead of errno.
+        if mode == .replace {
+            #if canImport(Darwin)
+            return Darwin.rename(from, to)
+            #elseif canImport(Glibc)
+            return Glibc.rename(from, to)
+            #elseif canImport(Musl)
+            return Musl.rename(from, to)
+            #endif
+        }
         #if canImport(Darwin)
-        renamex_np(from, to, UInt32(mode == .swap ? RENAME_SWAP : RENAME_EXCL))
+        return renamex_np(from, to, UInt32(mode == .swap ? RENAME_SWAP : RENAME_EXCL))
         #elseif canImport(Glibc)
-        mode == .swap ? oort_rename_exchange(from, to) : oort_rename_noreplace(from, to)
+        return mode == .swap ? oort_rename_exchange(from, to) : oort_rename_noreplace(from, to)
         #else
         errno = ENOSYS
         return -1
@@ -144,6 +240,14 @@ public enum OortSystem {
     public static func clone(_ descriptor: Int32, to path: String) -> Bool {
         #if canImport(Darwin)
         fclonefileat(descriptor, AT_FDCWD, path, 0) == 0
+        #else
+        false
+        #endif
+    }
+
+    static func clone(_ file: FileHandle, to path: String) -> Bool {
+        #if canImport(Darwin)
+        clone(file.fileDescriptor, to: path)
         #else
         false
         #endif
@@ -200,7 +304,7 @@ public enum OortSystem {
         }
     }
 
-    /// Whether this system has a Trash of its own.
+    /// Whether this adapter supports the system Trash without a permanent-delete fallback.
     public static var hasTrash: Bool {
         #if canImport(Darwin)
         true
@@ -233,8 +337,13 @@ public enum OortSystem {
     /// A runner must give us an existing directory beneath the system's temporary directory.
     /// Check the resolved path so a link outside that tree is not accepted.
     static func fixtureTrashRoot(_ path: String, in temporary: URL) -> URL? {
+        #if os(Windows)
+        guard let url = absoluteFilePath(path), (try? observeFile(at: url)?.kind) == .directory else { return nil }
+        #else
         guard (path as NSString).isAbsolutePath else { return nil }
-        let root = URL(fileURLWithPath: path, isDirectory: true).resolvingSymlinksInPath().standardizedFileURL
+        let url = URL(fileURLWithPath: path, isDirectory: true)
+        #endif
+        let root = url.resolvingSymlinksInPath().standardizedFileURL
         let parent = temporary.resolvingSymlinksInPath().standardizedFileURL.path
         guard root.path.hasPrefix(parent + "/"),
               !root.pathComponents.contains(where: { [".trash", ".trashes"].contains($0.lowercased()) }),
@@ -308,6 +417,16 @@ public enum OortSystem {
             }
         }
         return total
+        #elseif os(Windows)
+        let url = URL(fileURLWithPath: path)
+        guard let status = try? observeFile(at: url) else { return 0 }
+        if status.kind == .regular { return status.size }
+        guard status.kind == .directory,
+              let entries = try? listDirectory(url, atMost: Int.max, cancelled: { false }) else { return 0 }
+        return entries.names.reduce(0) { sum, name in
+            if !includingHidden && name.hasPrefix(".") { return sum }
+            return sum + regularFileBytes(at: url.appendingPathComponent(name).path, includingHidden: includingHidden)
+        }
         #else
         var status = stat()
         guard lstat(path, &status) == 0 else { return 0 }

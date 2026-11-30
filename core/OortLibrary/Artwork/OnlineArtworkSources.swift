@@ -68,11 +68,11 @@ public enum SteamStoreArt {
         return OnlineArtwork.screenshots(shots.map(\.path_full), source: "Steam screenshot", stripQuery: true)
     }
 
-    static func url(_ appID: Int, _ file: String) -> URL {
+    package static func url(_ appID: Int, _ file: String) -> URL {
         URL(string: "\(assets)/\(appID)/\(file)")!
     }
 
-    static func plain(_ name: String) -> String {
+    package static func plain(_ name: String) -> String {
         var text = name
         for mark in ["™", "®", "©"] { text = text.replacingOccurrences(of: mark, with: "") }
         return text.split(separator: " ").joined(separator: " ")

@@ -35,4 +35,18 @@ model {
       }
     }
   }
+  extend oort.desktop {
+    companionModule = swiftModule "OortCompanion" {
+      metadata {
+        layer "3"
+        folder "apps/pc/companion"
+      }
+    }
+    pcCommandModule = swiftModule "OortPCCommand" {
+      metadata {
+        layer "4"
+        folder "apps/pc/cli"
+      }
+    }
+  }
 }

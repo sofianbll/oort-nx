@@ -1,7 +1,7 @@
 import Foundation
 
 /// A text of the catalog and what fills it. `key` is a key of Localizable.xcstrings (on Windows and Linux, of
-/// desktop/strings.json too); `count` picks its plural and fills its `%lld`; `args` fill its `%@`, in order.
+/// PC projections too); `count` picks its plural and fills its `%lld`; `args` fill its `%@`, in order.
 /// Each app puts it into words once, with its own lookup: nothing here is translated.
 public struct IntegrationWords: Equatable, Sendable {
     public let key: String
@@ -24,9 +24,10 @@ public enum IntegrationRequest: Equatable, Sendable {
 }
 
 /// A page an entry opens in the same app. An app that draws such entries has one way to each (Windows and Linux:
-/// `PAGES` in desktop/ui/app.js, checked by IntegrationsTests).
+/// the routes in `apps/pc/ui/app.js`).
 public enum IntegrationRoute: String, CaseIterable, Equatable, Sendable {
     case programs, integrations
+    case folder, match, onlineQuestion
 }
 
 /// How much an integration needs the player, beside its status in the overview of integrations.

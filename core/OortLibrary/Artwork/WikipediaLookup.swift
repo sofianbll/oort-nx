@@ -61,6 +61,7 @@ public enum WikipediaDescriptions {
         return WikipediaDescription(text: text, pageURL: link)
     }
 
+    package static var allowedHosts: Set<String> { Set(allowedEditions.map { $0 + ".wikipedia.org" }) }
+
     static let allowedEditions: Set<String> = ["en", "it", "fr", "de", "es", "pt", "zh"]
 }
-

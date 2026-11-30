@@ -7,28 +7,32 @@ final class SteamDiscoveryConsistencyTests: XCTestCase {
         let root = try f.library()
         try f.manifest(in: root)
         try f.app(at: "Steam/steamapps/common/First/Game.app")
+        let inventory = root.appendingPathComponent("steamapps").resolvingSymlinksInPath().standardizedFileURL.path
         let source = SteamLibrarySource(root: root, directoryReader: { url, limit, cancelled in
             let read = try InstallationDirectorySnapshot.read(at: url, maximumEntries: limit, cancelled: cancelled)
-            if url.path == root.appendingPathComponent("steamapps").path {
+            if url.path == inventory {
                 try f.manifest(in: root, id: "20", directory: "Second")
                 try f.app(at: "Steam/steamapps/common/Second/Game.app")
             }
             return read
         })
         XCTAssertThrowsError(try source.scan()) { XCTAssertEqual($0 as? SteamSourceError, .sourceChanged) }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent("steamapps/appmanifest_20.acf").path))
     }
 
     func testPreviouslyAbsentIndexAppearingBeforeInventoryIsDetected() throws {
         let f = try SteamTestFixture.temporary(in: self)
         let root = try f.library(), external = try f.library("External")
+        let inventory = root.appendingPathComponent("steamapps").resolvingSymlinksInPath().standardizedFileURL.path
+        let index = root.appendingPathComponent("steamapps/libraryfolders.vdf")
         let source = SteamLibrarySource(root: root, directoryReader: { url, limit, cancelled in
-            if url.path == root.appendingPathComponent("steamapps").path {
-                try Data("libraryfolders { 1 \(SteamTestFixture.quote(external.path)) }".utf8)
-                    .write(to: root.appendingPathComponent("steamapps/libraryfolders.vdf"))
+            if url.path == inventory {
+                try Data("libraryfolders { 1 \(SteamTestFixture.quote(external.path)) }".utf8).write(to: index)
             }
             return try InstallationDirectorySnapshot.read(at: url, maximumEntries: limit, cancelled: cancelled)
         })
         XCTAssertThrowsError(try source.scan()) { XCTAssertEqual($0 as? SteamSourceError, .sourceChanged) }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: index.path))
     }
 
     func testNativeMetadataAndExecutableAreRecheckedAfterOtherGamesAreRead() throws {
@@ -39,22 +43,26 @@ final class SteamDiscoveryConsistencyTests: XCTestCase {
             try f.manifest(in: root, id: "20", directory: "Second")
             let first = try f.app(at: "Steam/steamapps/common/First/Game.app")
             try f.app(at: "Steam/steamapps/common/Second/Game.app")
-            let second = root.appendingPathComponent("steamapps/common/Second")
+            let second = root.appendingPathComponent("steamapps/common/Second").resolvingSymlinksInPath().standardizedFileURL.path
+            let binary = first.appendingPathComponent("Contents/MacOS/fixture")
+            let metadata = first.appendingPathComponent("Contents/Info.plist")
+            let original = try Data(contentsOf: metadata)
             let source = SteamLibrarySource(root: root, directoryReader: { url, limit, cancelled in
                 let read = try InstallationDirectorySnapshot.read(at: url, maximumEntries: limit, cancelled: cancelled)
-                if url.path == second.path {
+                if url.path == second {
                     if removeExecutable {
-                        try FileManager.default.removeItem(at: first.appendingPathComponent("Contents/MacOS/fixture"))
+                        try FileManager.default.removeItem(at: binary)
                     } else {
-                        let file = first.appendingPathComponent("Contents/Info.plist")
-                        var info = try XCTUnwrap(PropertyListSerialization.propertyList(from: Data(contentsOf: file), format: nil) as? [String: Any])
+                        var info = try XCTUnwrap(PropertyListSerialization.propertyList(from: original, format: nil) as? [String: Any])
                         info["LSApplicationCategoryType"] = "public.app-category.developer-tools"
-                        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: file)
+                        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: metadata)
                     }
                 }
                 return read
             })
             XCTAssertThrowsError(try source.scan()) { XCTAssertEqual($0 as? SteamSourceError, .sourceChanged) }
+            if removeExecutable { XCTAssertFalse(FileManager.default.fileExists(atPath: binary.path)) }
+            else { XCTAssertNotEqual(try Data(contentsOf: metadata), original) }
         }
     }
 

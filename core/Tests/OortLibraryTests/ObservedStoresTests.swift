@@ -37,7 +37,7 @@ final class ObservedStoresTests: XCTestCase {
         let model = CatalogSourcesModel(repository: repo, initialConfiguration: source, scanner: { _, _ in
             started.fulfill()
             _ = gate.wait(timeout: .now() + 5)
-            throw POSIXError(.ECANCELED)
+            throw CancellationError()
         }) { _ in }
         model.refresh()
         await fulfillment(of: [started], timeout: 2)

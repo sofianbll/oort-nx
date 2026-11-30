@@ -2,6 +2,8 @@
 
 Ogni flusso segue un'azione dall'input all'effetto, nominando i tipi che se ne occupano. I dettagli e le regole di ogni passo sono nella sezione dell'area in [architecture.md](architecture.md); come costruire un pezzo nuovo è in [conventions.md](../working-on-it/conventions.md). Se un flusso cambia, il suo schema si aggiorna nello stesso commit.
 
+These flows describe the Mac. On PC, the [companion protocol](pc-protocol.md) follows the steps from the Tauri window through library queries and launch plans. The Rust host, not the companion, starts and observes the game.
+
 - [1. Avvio dell'app](#1-avvio-dellapp)
 - [2. Dal disco alla libreria](#2-dal-disco-alla-libreria)
 - [3. Play di un gioco Switch (nxnative)](#3-play-di-un-gioco-switch-nxnative)
@@ -422,4 +424,4 @@ Dopo il riavvio, Setup confronta l'engine locale con il pin della nuova app. Se 
 
 ## 10. Preparare il DMG
 
-`release.sh` passa il bundle firmato a `build_dmg.sh`, che copia `Oort NX.app` senza risorse Finder e aggiunge il collegamento ad Applicazioni. Senza il ripiego esplicito `--plain-dmg`, aggiunge il layout, lo sfondo e l'icona al volume, non all'app. Crea il DMG UDZO, lo monta senza Finder in sola lettura, verifica firma e contenuto e lo smonta. Solo dopo questi controlli `release.sh` conserva il file come `NXLibrary-<version>.dmg`. Lo ZIP usato dall'updater è indipendente da questo layout.
+`scripts/release` passa il bundle firmato a `build_dmg.sh`, che copia `Oort NX.app` senza risorse Finder e aggiunge il collegamento ad Applicazioni. Senza il ripiego esplicito `--plain-dmg`, aggiunge layout, sfondo e icona al volume, non all'app. Monta il DMG UDZO in sola lettura, verifica firma, plist e contenuto e smonta. Solo dopo questi controlli `scripts/release` conserva `Oort-NX-<version>.dmg`. Lo ZIP usato dall'updater è indipendente dal layout; il workflow carica entrambi come artefatti di CI.

@@ -5,21 +5,21 @@ name: Mobile
     inputs:
       ios:
         type: boolean
-        required: true
+        default: false
       android:
         type: boolean
-        required: true
+        default: false
       full:
         type: boolean
-        required: true
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   mobile:
-    name: iPhone and iPad / tests and unsigned IPA
     if: inputs.ios
+    name: iPhone and iPad / tests and unsigned IPA
     runs-on: xcode-27
     timeout-minutes: 45
     env:
@@ -58,9 +58,9 @@ jobs:
           if-no-files-found: error
 
   simulator:
-    name: ${{ matrix.name }}
     needs: mobile
     if: inputs.ios && inputs.full
+    name: ${{ matrix.name }}
     runs-on: xcode-27
     timeout-minutes: 75
     strategy:
@@ -89,8 +89,8 @@ jobs:
           path: ${{ runner.temp }}/out
 
   android-checks:
-    name: Android / checks that need no SDK
     if: inputs.android
+    name: Android / checks that need no SDK
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -107,8 +107,8 @@ jobs:
         run: python3 -I android/tools/verify_cloud.py
 
   android-apk:
-    name: Android / unit tests and APK
     needs: android-checks
+    name: Android / unit tests and APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -170,9 +170,9 @@ jobs:
             android/app/build/reports/tests/
 
   android-emulator:
-    name: Android / emulator, API ${{ matrix.api }}
     needs: android-apk
     if: inputs.android && inputs.full
+    name: Android / emulator, API ${{ matrix.api }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
@@ -214,7 +214,7 @@ jobs:
           path: captures/
 
   verdict:
-    name: Verdict
+    name: Mobile verdict
     needs: [mobile, simulator, android-checks, android-apk, android-emulator]
     if: always()
     runs-on: ubuntu-24.04

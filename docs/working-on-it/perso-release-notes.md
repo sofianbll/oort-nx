@@ -8,8 +8,8 @@ Basé sur Arcane <version amont>.
 - Commit : `<SHA complet>`
 - Tag moteur : `oort-v<version>`
 
-<!-- À la publication, le script ajoute le dépôt et le commit de la build.
-Retirer les deux lignes du modèle et ce commentaire avant publication ; garder le tag. -->
+<!-- Remplacer les exemples par les valeurs du paquet et joindre le marqueur généré
+dans requirements.md au brouillon. Retirer ce commentaire, garder le tag. -->
 
 ## Jeux à recompiler
 

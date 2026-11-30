@@ -21,7 +21,8 @@ SWIFT_FILE = "Settings/GeneratedNames.swift"   # inside the library module, besi
 def swift_block():
     lines = [f'let packageName = "{names.PACKAGE}"']
     for role, module in names.MODULES.items():
-        lines.append(f'let {role} = (name: "{module["name"]}", path: "{module["path"]}")')
+        product = f', product: "{module["product"]}"' if "product" in module else ""
+        lines.append(f'let {role} = (name: "{module["name"]}", path: "{module["path"]}"{product})')
     for role, test in names.TESTS.items():
         lines.append(f'let {role}Tests = (name: "{test["name"]}", path: "{test["path"]}")')
     return lines

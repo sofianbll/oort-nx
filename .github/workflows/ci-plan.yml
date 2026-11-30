@@ -6,6 +6,9 @@ name: Plan and rules
       complete:
         type: boolean
         default: false
+      packages_only:
+        type: boolean
+        default: false
     outputs:
       mac:
         value: ${{ jobs.areas.outputs.mac }}
@@ -55,11 +58,6 @@ jobs:
           FORCE_ALL: ${{ inputs.complete }}
           HAS_FULL_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
         run: |
-          # This checkout has only the legacy desktop jobs. The new PC layout needs its native jobs.
-          if [ -d apps/pc ]; then
-            echo 'The apps/pc layout requires the native PC workflows.' >&2
-            exit 1
-          fi
           if [ "$FORCE_ALL" = true ] || [ "$EVENT" = workflow_dispatch ]; then
             python3 scripts/ci_changed_areas.py --all >> "$GITHUB_OUTPUT"
           else
@@ -78,7 +76,7 @@ jobs:
             echo "full=false" >> "$GITHUB_OUTPUT"
           fi
       - id: catalog
-        if: steps.decide.outputs.mac == 'true'
+        if: ${{ !inputs.packages_only && steps.decide.outputs.mac == 'true' }}
         run: |
           batches="$(python3 scripts/ci_catalog_checks.py matrix)"
           echo "batches=$batches" >> "$GITHUB_OUTPUT"

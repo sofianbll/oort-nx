@@ -27,11 +27,13 @@ import sys
 from pathlib import Path
 from xml.etree import ElementTree
 
+from check_localizations import PC_ONLY
+
 ROOT = Path(__file__).resolve().parents[1]
 VOCABULARY = ROOT / "design/vocabulary.json"
 DEBT = ROOT / "design/vocabulary-debt.json"
 MAC = "core/OortLibrary/Resources/Localizable.xcstrings"
-DESKTOP = "desktop/ui/gen/strings.js"
+DESKTOP = "apps/pc/ui/gen/strings.js"
 ANDROID = "android/app/src/main/res"
 IOS = re.compile(r"mobile/Sources/([^/]+)/Resources/Localizable\.xcstrings")
 SYSTEMS = ("mac", "desktop", "android", "ios", "site")
@@ -76,6 +78,8 @@ def units(entry):
 def xcstrings(text):
     out = {}
     for key, item in json.loads(text).get("strings", {}).items():
+        if key.startswith(PC_ONLY):
+            continue
         languages = item.get("localizations", {})
         out[key] = (units(languages.get("en", {})) or [key], units(languages.get("fr", {})))
     return out
@@ -126,8 +130,8 @@ def catalogues(tree, wanted):
                 mobile[f"{match[1]}:{key}"] = value
     if mobile:
         found["ios"] = mobile
-    # A platform branch carries the shared Mac catalogue as its reference: it is checked as Mac only on request.
-    if reference and (not found or "mac" in wanted):
+    # The PC now shares the tree with the Mac; do not drop either check.
+    if reference and (DESKTOP in files or not found or "mac" in wanted):
         found["mac"] = reference
     if "site" in wanted:
         pages = {}

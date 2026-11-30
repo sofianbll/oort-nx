@@ -10,7 +10,7 @@ model {
     android = app "Android" { icon tech:kotlin; summary "Kotlin · alpha"; style { shape mobile } }
     desktop = app "Windows / Linux" {
       icon tech:tauri
-      summary "Tauri · alpha"
+      summary "Tauri and the Swift companion"
       ryuAdapter = seam "Adapter Ryujinx" {
         summary "Prévu · non intégré"
         link ../docs/adr/0001-oort-independant-du-moteur.md "ADR 0001"
@@ -55,8 +55,9 @@ model {
   }
 
   oort.mobile -> oort.coreModule "Réutilise la logique"
-  oort.desktop -> oort.coreModule "Réutilise la logique"
-  oort.desktop -> oort.libraryModule "Réutilise une partie"
+  oort.desktop.pcCommandModule -> oort.desktop.companionModule "Échange une ligne JSON par requête"
+  oort.desktop.companionModule -> oort.coreModule "Réutilise la logique"
+  oort.desktop.companionModule -> oort.libraryModule "Réutilise les règles"
   oort.mac.macModule -> oort.libraryModule "Lit les données"
   oort.mac.macModule -> oort.mac.nxnativeModule "Prépare et lance"
   oort.mac.nxnativeModule -> oort.libraryModule "Réutilise les règles"

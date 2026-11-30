@@ -7,7 +7,7 @@ GitHub protection for the exact-candidate workflow is **not active** at this sta
 | Branch | Use | Rule |
 |---|---|---|
 | `main` | The product, as released or about to be | Exact-candidate procedure below |
-| `alpha/windows`, `alpha/android`, `alpha/ios` | Alpha work for one system | Not merged through a pull request until it lands on `main`. No force-push, no deletion |
+| `alpha/android`, `alpha/ios` | Alpha work for one system | Not merged through a pull request until it lands on `main`. No force-push, no deletion |
 | `feat/*`, `fix/*`, `chore/*`, `docs/*` | Short work branches | Named by topic, never after an agent or a tool. Deleted after merge |
 | `release/*` | A release line when two versions must be kept | No force-push |
 | `ci/candidate/<SHA>` | Complete CI for a single commit | Name the full commit SHA; never move a candidate ref |
@@ -26,7 +26,7 @@ The planned protection requires that GitHub Actions check, includes administrato
 ## Tags and releases
 
 - Protect tags matching `v*` and `*-v*`, for example `v0.5.0` and `windows-v0.1.0-alpha.1`. Only the maintainer creates them.
-- A release is created by `scripts/release.sh`, run by the maintainer. CI checks the code and does not publish anything. See the release section of [development](development.md#release-packaging).
+- `scripts/release` only builds local packages. CI builds and verifies the packages; the maintainer promotes the verified artifacts. See [development](development.md#release-packaging).
 - A release tag never moves. A fix is a new version.
 
 ## Commits and identity
