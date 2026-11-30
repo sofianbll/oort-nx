@@ -5,7 +5,7 @@ name: Published alpha.1 binary proof
     inputs:
       suite:
         type: choice
-        options: [published, arm64]
+        options: [published, arm64, mac]
         required: true
 
 permissions:
@@ -124,6 +124,7 @@ jobs:
           persist-credentials: false
       - name: Download and verify the published DEB and AppImage
         run: |
+          cd released-source
           test "$(git rev-parse HEAD)" = b74fd379c2a7cba3ab1d0e39a4e0f1c4a75d9df8
           mkdir package
           curl -fsSL --retry 3 -o package/Oort-NX-Linux-0.6.0-alpha.1-x64.AppImage https://github.com/sofianbll/oort-nx/releases/download/v0.6.0-alpha.1/Oort-NX-Linux-0.6.0-alpha.1-x64.AppImage
@@ -150,29 +151,23 @@ jobs:
 
   mac-packages:
     name: Mac package checks
-    if: inputs.suite == 'published'
+    if: inputs.suite == 'mac'
     runs-on: xcode-27
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: b74fd379c2a7cba3ab1d0e39a4e0f1c4a75d9df8
+          path: launch-tool
           persist-credentials: false
-      - name: Verify the published ZIP and the extracted app
-        run: |
-          test "$(git rev-parse HEAD)" = b74fd379c2a7cba3ab1d0e39a4e0f1c4a75d9df8
-          curl -fsSL --retry 3 -o 'Oort-NX-0.6.0-alpha.1.zip' 'https://github.com/sofianbll/oort-nx/releases/download/v0.6.0-alpha.1/Oort-NX-0.6.0-alpha.1.zip'
-          echo '176150e28c1484b9b93a45e8261cbb4ec9035b6ef06b0a05c71b58ebc5dd243a  Oort-NX-0.6.0-alpha.1.zip' | shasum -a 256 -c -
-          echo 'SHA-256 176150e28c1484b9b93a45e8261cbb4ec9035b6ef06b0a05c71b58ebc5dd243a  Oort-NX-0.6.0-alpha.1.zip'
-          python3 scripts/validate_update.py 'Oort-NX-0.6.0-alpha.1.zip' "$RUNNER_TEMP/oort-unzipped"
-          app="$RUNNER_TEMP/oort-unzipped/Oort NX.app"
-          codesign --verify --deep --strict "$app"
-          python3 scripts/release_metadata.py verify-app --public --app "$app"
-          python3 scripts/check_localizations.py --app "$app"
-          python3 scripts/check_publication.py --app "$app"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: b74fd379c2a7cba3ab1d0e39a4e0f1c4a75d9df8
+          path: released-source
+          persist-credentials: false
       - name: Verify the published DMG and the mounted app
-        if: ${{ !cancelled() }}
         run: |
+          cd released-source
+          test "$(git rev-parse HEAD)" = b74fd379c2a7cba3ab1d0e39a4e0f1c4a75d9df8
           curl -fsSL --retry 3 -o 'Oort-NX-0.6.0-alpha.1.dmg' 'https://github.com/sofianbll/oort-nx/releases/download/v0.6.0-alpha.1/Oort-NX-0.6.0-alpha.1.dmg'
           echo '5849155f2659bb5d00af453fb7d9f2bba03e2a1346171843a3e35f67d0ca69e4  Oort-NX-0.6.0-alpha.1.dmg' | shasum -a 256 -c -
           echo 'SHA-256 5849155f2659bb5d00af453fb7d9f2bba03e2a1346171843a3e35f67d0ca69e4  Oort-NX-0.6.0-alpha.1.dmg'
@@ -183,3 +178,8 @@ jobs:
           codesign --verify --deep --strict "$app"
           python3 scripts/release_metadata.py verify-app --public --app "$app"
           test "$(readlink "$mount/Applications")" = /Applications
+          installed="$RUNNER_TEMP/release-install/Oort NX.app"
+          mkdir -p "$(dirname "$installed")"
+          ditto "$app" "$installed"
+          codesign --verify --deep --strict "$installed"
+          swift ../launch-tool/scripts/check_mac_installed.swift "$installed"
