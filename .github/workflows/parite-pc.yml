@@ -89,7 +89,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/$name.zip" -d "$RUNNER_TEMP"
           OORT_TEST_RCLONE="$RUNNER_TEMP/$name/rclone" python3 scripts/trash_guard.py -- \
             swift test --build-system native --skip-build --filter OortSystemTests.testRCConfigMutationTransfersParametersOverStdinToLocalFixture
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: pc-parity-${{ github.sha }}
@@ -115,7 +115,7 @@ jobs:
           persist-credentials: false
       - name: Compare the same screen bank and verify Trash isolation
         run: bash candidate/scripts/ci/pc-parity/mac.sh "$GITHUB_WORKSPACE/reference" "$GITHUB_WORKSPACE/candidate" "$RUNNER_TEMP/mac-proof"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: mac-parity-${{ github.sha }}
