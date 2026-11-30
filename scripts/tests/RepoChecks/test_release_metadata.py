@@ -144,6 +144,16 @@ class ReleaseMetadataTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     metadata.verify_app(self.root, app, public=True)
 
+        plist.write_bytes(plistlib.dumps(valid))
+        newer = "b" * 40
+        self.write(metadata.ENGINE_PIN, json.dumps({"commit": newer, "repository": self.repo}))
+        with self.assertRaisesRegex(ValueError, "NXLibraryEngineCommit"):
+            metadata.verify_app(self.root, app, public=True)
+        plist.write_bytes(plistlib.dumps(valid | {"NXLibraryEngineCommit": newer}))
+        with contextlib.redirect_stdout(io.StringIO()) as proof:
+            metadata.verify_app(self.root, app, public=True)
+        self.assertIn("1.2.3 / " + newer, proof.getvalue())
+
     def test_local_release_has_no_publish_argument_and_refuses_dirty_tree(self):
         script = self.write("scripts/release", (ROOT / "scripts/release").read_text())
         result = subprocess.run(["bash", str(script), "--publish"], capture_output=True, text=True)

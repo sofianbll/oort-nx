@@ -4,6 +4,8 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+- **Switch on Mac:** new builds use the updated nxnative engine. Installed game apps keep their current engine until you compile them again.
+
 ## 0.6.0-alpha.1 — 2026-11-29
 
 - **One desktop version:** Oort NX is available on Mac, Windows x64 and ARM64, and Linux x64. This is a pre-release.

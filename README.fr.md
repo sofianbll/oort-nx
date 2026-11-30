@@ -13,7 +13,7 @@
 - **Bêta.** Les numéros suivent le versionnage sémantique. Ni vrai transfert Drive ni vrai jeu n’ont été essayés avec cette version.
 - **Tu veux compiler un jeu ?** Ouvre **Réglages → Switch → Moteur**. Il te faut des fichiers compatibles que tu as le droit d’utiliser, nxnative et les versions de Xcode et de Metal qu’il demande. Aucun jeu, clé ou firmware n’est fourni. Tu n’as pas besoin des outils de compilation pour jouer à une app de jeu déjà installée.
 
-Pour compiler Oort NX, suis le [guide de développement](docs/working-on-it/development.md). Pour obtenir de l’aide, voir [Contribuer](CONTRIBUTING.md) ; signale les failles [en privé](SECURITY.md).
+Pour compiler Oort NX, suis le [guide de développement](docs/working-on-it/development.md). L’[historique du moteur](docs/history/engine-upgrades/README.md) détaille les changements de version du moteur des éditions Mac. Pour obtenir de l’aide, voir [Contribuer](CONTRIBUTING.md) ; signale les failles [en privé](SECURITY.md).
 
 ## Plateformes
 

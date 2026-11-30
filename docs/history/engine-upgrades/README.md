@@ -46,7 +46,7 @@ This directory records the review that must happen before the pin changes, plus 
    - compatibility gate green (or an explicit recorded override);
    - one real certified build, including the pipeline archive stage;
    - smoke launch to a visible screen.
-8. **Re-pin** `AppViewModel.defaultPinnedEngineCommit`, update `README.md` and the design spec, and write the dated note. The cached upstream status is reused only for the same pin.
+8. **Re-pin** `engines/nxnative/release-pin.json` for the Mac release, or `AppViewModel.defaultPinnedEngineCommit` when changing the Dev fallback to a revision of upstream. Update the linked docs and write the dated note. The cached upstream status is reused only for the same pin.
 9. **Record** the old and new commit hashes, the reason for the upgrade, what was not adopted, and the verification evidence.
 
 ## Dated notes
@@ -66,7 +66,7 @@ This directory records the review that must happen before the pin changes, plus 
 ## Guardrails
 
 - Never patch the engine checkout.
-- Never re-pin a commit that has not passed the gate and a real build on this Mac.
+- Record the compatibility evidence for the exact revision. If the maintainer explicitly adopts without a real build and launch, record the exception and do not claim gameplay verification.
 - Never expose a diagnostic `DM_*` switch in the main UI just because the engine added it.
 - A newer commit is not automatically a tested commit. `4f24ce6` was chosen over `e09ff95` because the latter was a brand-new RomFS streaming feature without SMO validation.
 
@@ -79,6 +79,7 @@ This directory records the review that must happen before the pin changes, plus 
 
 ## Maintainer-directed adoption
 
+- [2026-11-30 — 46612553 → 29f84a30](2026-11-30-mac-release-pin.md) (Mac release engine; adopted without a real-game pilot at the maintainer's explicit request).
 - [2026-11-09 — bd979ced → 79741184](2026-11-09-bd979ced-79741184-review.md) (0.1.4.2: 71 commits; adopted at the maintainer's explicit request after automated review/gate checks; exact-hash real game build/launch remains unconfirmed).
 - [2026-11-12 — 79741184 → 8a5c5e7e](2026-11-12-79741184-8a5c5e7e-review.md) (0.1.4.3: 152 commits; adopted at the maintainer's explicit request; builds need no .NET; build stop and package probe adapted; real build/launch awaiting the maintainer)
 - [2026-11-18 — 8a5c5e7e → 461a5f9f](2026-11-18-8a5c5e7e-461a5f9f-review.md) (0.2.0: 383 commits; adopted at the maintainer's explicit request after the certified gate and automated checks)
