@@ -11,6 +11,7 @@ using System.Windows.Forms;
 
 static class Desk {
     [StructLayout(LayoutKind.Sequential)] struct Rect { public int l, t, r, b; }
+    [StructLayout(LayoutKind.Sequential)] struct Point { public int x, y; }
     delegate bool Each(IntPtr w, IntPtr p);
     [DllImport("user32.dll")] static extern bool EnumWindows(Each e, IntPtr p);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr w, out int pid);
@@ -21,6 +22,13 @@ static class Desk {
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr w);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr w, out Rect r);
     [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr w, out Rect r);
+    [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr w, ref Point point);
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point point);
+    [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr w, uint flags);
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out Point point);
+    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
+    [DllImport("user32.dll", ExactSpelling = true)] static extern IntPtr SendMessageTimeoutW(IntPtr w, uint msg, IntPtr wp, IntPtr lp, uint flags, uint ms, out IntPtr result);
     [DllImport("user32.dll")] static extern bool MoveWindow(IntPtr w, int x, int y, int wd, int h, bool paint);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr w, int how);
     [DllImport("user32.dll")] static extern int GetWindowLongW(IntPtr w, int index);
@@ -53,6 +61,24 @@ static class Desk {
     }
     static string Title(IntPtr w) { var s = new StringBuilder(200); GetWindowTextW(w, s, 200); return s.ToString(); }
     static int Pid(IntPtr w) { int p; GetWindowThreadProcessId(w, out p); return p; }
+
+    // A real click on Oort's caption activates it when Start keeps the foreground despite Escape.
+    static void ClickCaption(IntPtr w) {
+        Rect frame; Point client = new Point(), cursor, placed;
+        if (!GetWindowRect(w, out frame) || !ClientToScreen(w, ref client) || client.y <= frame.t) return;
+        var caption = new Point { x = (frame.l + frame.r) / 2, y = (frame.t + client.y) / 2 };
+        if (GetAncestor(WindowFromPoint(caption), 2) != w) return; // GA_ROOT: the point must not hit Start.
+        IntPtr hit;
+        var packed = new IntPtr((caption.x & 0xffff) | (caption.y << 16));
+        if (SendMessageTimeoutW(w, 0x84, IntPtr.Zero, packed, 2, 250, out hit) == IntPtr.Zero || hit.ToInt32() != 2) return; // WM_NCHITTEST / HTCAPTION
+        if (!GetCursorPos(out cursor) || !SetCursorPos(caption.x, caption.y)) return;
+        if (GetCursorPos(out placed) && placed.x == caption.x && placed.y == caption.y && GetAncestor(WindowFromPoint(placed), 2) == w) {
+            mouse_event(2, 0, 0, 0, UIntPtr.Zero); mouse_event(4, 0, 0, 0, UIntPtr.Zero);
+            Thread.Sleep(60);
+            Console.WriteLine("Clicked the visible Oort caption; foreground pid {0}", Pid(GetForegroundWindow()));
+        }
+        SetCursorPos(cursor.x, cursor.y);
+    }
 
     static int Main(string[] a) {
         SetProcessDPIAware();
@@ -107,6 +133,8 @@ static class Desk {
                             startMenu = blocker.ProcessName == "StartMenuExperienceHost";
                             if (startMenu || blocker.ProcessName == "SearchHost" || Title(f) == "Microsoft account") {
                                 keybd_event(0x1B, 0, 0, UIntPtr.Zero); keybd_event(0x1B, 0, 2, UIntPtr.Zero); Thread.Sleep(200);
+                                if (startMenu && GetForegroundWindow() == f && Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") == "github-hosted")
+                                    ClickCaption(w);
                                 if (!startMenu && GetForegroundWindow() == f) { blocker.Kill(); Thread.Sleep(600); }
                             }
                         } catch { }
@@ -123,6 +151,10 @@ static class Desk {
                 uint extended = k >= 0x21 && k <= 0x2E ? 1u : 0u;
                 int before = Pid(GetForegroundWindow());
                 DateTime pressed = DateTime.UtcNow;
+                if (before != int.Parse(a[2])) {
+                    Console.WriteLine("[DEBUG-arm64] skipped native key 0x{0:X2}: app={1} foreground={2}", k, a[2], before);
+                    return 0;
+                }
                 keybd_event(k, 0, extended, UIntPtr.Zero); Thread.Sleep(60); keybd_event(k, 0, extended | 2, UIntPtr.Zero);
                 int after = Pid(GetForegroundWindow());
                 Console.WriteLine("[DEBUG-arm64] native key 0x{0:X2} at={1:O} app={2} foregroundBefore={3} foregroundAfter={4}", k, pressed, a[2], before, after);
