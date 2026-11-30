@@ -26,9 +26,12 @@ name: Plan and rules
         value: ${{ jobs.areas.outputs.catalog_batches }}
       full:
         value: ${{ jobs.areas.outputs.full }}
+      release:
+        value: ${{ jobs.areas.outputs.release }}
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   areas:
@@ -44,6 +47,7 @@ jobs:
       mobile: ${{ steps.decide.outputs.mobile }}
       android: ${{ steps.decide.outputs.android }}
       full: ${{ steps.decide.outputs.full }}
+      release: ${{ steps.decide.outputs.release }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -57,9 +61,22 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           FORCE_ALL: ${{ inputs.complete }}
           HAS_FULL_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          release=false
           if [ "$FORCE_ALL" = true ] || [ "$EVENT" = workflow_dispatch ]; then
             python3 scripts/ci_changed_areas.py --all >> "$GITHUB_OUTPUT"
+            if [ "$FORCE_ALL" = true ]; then
+              previous=$(git show HEAD^1:VERSION)
+              if [ "$previous" != "$(cat VERSION)" ]; then release=true; fi
+            fi
+          elif [ "$EVENT" = push ] && [ "$GITHUB_REF" = refs/heads/main ] &&
+               previous=$(git show "$BASE:VERSION") && [ "$previous" != "$(cat VERSION)" ] &&
+               proved=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci-complete.yml/runs" \
+                          -f "head_sha=$GITHUB_SHA" -f "branch=ci/candidate/$GITHUB_SHA" -f event=push -f status=success \
+                          --jq '.total_count') && [ "$proved" -gt 0 ]; then
+            echo "Release packages already verified on this exact commit; confirm the common rules without rebuilding."
+            python3 scripts/ci_changed_areas.py < /dev/null >> "$GITHUB_OUTPUT"
           else
             range=("$BASE" "$HEAD_SHA")
             if [ "$EVENT" = pull_request ]; then range=("$BASE...$HEAD_SHA"); fi
@@ -75,6 +92,7 @@ jobs:
           else
             echo "full=false" >> "$GITHUB_OUTPUT"
           fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
       - id: catalog
         if: ${{ !inputs.packages_only && steps.decide.outputs.mac == 'true' }}
         run: |

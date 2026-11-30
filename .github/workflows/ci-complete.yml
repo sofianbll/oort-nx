@@ -6,6 +6,7 @@ name: Oort CI candidate
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ci-complete-${{ github.ref }}
@@ -22,6 +23,7 @@ jobs:
     uses: ./.github/workflows/ci-mac.yml
     with:
       catalog_batches: ${{ needs.prepare.outputs.catalog_batches }}
+      packaged_release: ${{ needs.prepare.outputs.release == 'true' }}
 
   linux:
     needs: prepare
@@ -47,9 +49,21 @@ jobs:
       android: ${{ needs.prepare.outputs.android == 'true' }}
       full: true
 
+  release-mac:
+    needs: prepare
+    if: needs.prepare.outputs.release == 'true'
+    uses: ./.github/workflows/release.yml
+
+  desktop-packages:
+    needs: [prepare, release-mac, linux, windows]
+    if: needs.prepare.outputs.release == 'true'
+    uses: ./.github/workflows/ci-packages.yml
+    with:
+      certify: true
+
   verdict:
     name: Oort CI / Complete
-    needs: [prepare, mac, linux, windows, mobile]
+    needs: [prepare, mac, linux, windows, mobile, desktop-packages]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -64,6 +78,8 @@ jobs:
           LINUX: ${{ needs.linux.result }}
           WINDOWS: ${{ needs.windows.result }}
           MOBILE: ${{ needs.mobile.result }}
+          PACKAGES: ${{ needs.desktop-packages.result }}
+          RELEASE: ${{ needs.prepare.outputs.release }}
           WINDOWS_PRESENT: ${{ needs.prepare.outputs.windows }}
           LINUX_DESKTOP_PRESENT: ${{ needs.prepare.outputs.linux_desktop }}
           IOS_PRESENT: ${{ needs.prepare.outputs.mobile }}
@@ -71,5 +87,6 @@ jobs:
         run: |
           python3 scripts/ci_complete.py "$GITHUB_SHA" "$GITHUB_REF" \
             --rules "$RULES" --mac "$MAC" --linux "$LINUX" --windows "$WINDOWS" --mobile "$MOBILE" \
+            --packages "$PACKAGES" --release "$RELEASE" \
             --windows-present "$WINDOWS_PRESENT" --linux-desktop-present "$LINUX_DESKTOP_PRESENT" \
             --ios-present "$IOS_PRESENT" --android-present "$ANDROID_PRESENT"

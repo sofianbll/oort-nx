@@ -11,15 +11,20 @@ REF = f"refs/heads/ci/candidate/{COMMIT}"
 
 
 class CompleteCITests(unittest.TestCase):
-    def gate(self, ref=REF, presence=None, **override):
+    def gate(self, ref=REF, presence=None, release="false", **override):
         presence = dict.fromkeys(("windows", "linux-desktop", "ios", "android"), "true") if presence is None else presence
-        results = dict.fromkeys(("rules", "mac", "linux", "windows", "mobile"), "success") | override
+        results = dict.fromkeys(("rules", "mac", "linux", "windows", "mobile"), "success")
+        results |= {"release": release, "packages": "skipped"} | override
         flags = [value for name, result in (results | {f"{name}-present": flag for name, flag in presence.items()}).items()
                  for value in (f"--{name}", result)]
         return subprocess.run([sys.executable, SCRIPT, COMMIT, ref, *flags], capture_output=True, text=True)
 
     def test_exact_and_complete(self):
         self.assertEqual(self.gate().returncode, 0)
+
+    def test_release_cannot_skip_package_certification(self):
+        self.assertEqual(self.gate(release="true", packages="success").returncode, 0)
+        self.assertEqual(self.gate(release="true").returncode, 1)
 
     def test_wrong_ref_never_qualifies(self):
         for ref in ("refs/heads/main", "refs/heads/chore/ci-platforms", REF[:-1] + "b"):

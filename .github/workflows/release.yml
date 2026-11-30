@@ -3,7 +3,7 @@ name: Release packages
 'on':
   workflow_call:
 
-# Checks calls this job for the exact candidate SHA. Tagging never rebuilds these packages.
+# Complete CI calls this job for the exact release candidate SHA. Tagging does not rebuild.
 # Publish the verified artifacts with the maintainer's account or an authorized App, not GITHUB_TOKEN.
 permissions:
   contents: read
@@ -56,8 +56,23 @@ jobs:
         # Do not rerun the full Mac probe matrix in this packaging workflow.
         run: |
           scripts/release --ci-artifact
-          scripts/check release-build
+          python3 scripts/check_oort_core.py --compiled
           /usr/bin/plutil -extract DMNextendoClientID raw -o - "work/release/Oort NX.app/Contents/Info.plist" >/dev/null
+      - name: Verify and launch the exact packaged app
+        run: |
+          version=$(cat VERSION)
+          folder="$RUNNER_TEMP/oort-release-proof"
+          mkdir -p "$folder/mount" "$folder/installed"
+          cd work/release
+          shasum -a 256 -c SHA256SUMS
+          hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$folder/mount" "Oort-NX-$version.dmg" >/dev/null
+          trap 'hdiutil detach "$folder/mount" >/dev/null' EXIT
+          installed="$folder/installed/Oort NX.app"
+          ditto "$folder/mount/Oort NX.app" "$installed"
+          codesign --verify --deep --strict "$installed"
+          executable=$(/usr/bin/plutil -extract CFBundleExecutable raw -o - "$installed/Contents/Info.plist")
+          python3 "$GITHUB_WORKSPACE/scripts/check_probe_hooks.py" "$installed/Contents/MacOS/$executable"
+          swift "$GITHUB_WORKSPACE/scripts/check_mac_installed.swift" "$installed"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: oort-nx-mac
