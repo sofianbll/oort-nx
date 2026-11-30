@@ -10,7 +10,7 @@ import { KINDS, KIND_NAMES, padKind, kindNames, liveOf } from './pads.js';
 import { padMap } from './padview.js';
 import { gameWord } from './gen/words.js';
 import { controls as pieces, dot, fill, glyph, h, icon, shown } from './gen/pieces.js';
-import { screenLayer } from './gen/screen.js';
+import { screenLayer, screenWords as sayScreen } from './gen/screen.js';
 
 const T = window.__TAURI__, root = document.documentElement, $ = (s, r = document) => r.querySelector(s);
 const invoke = (name, args) => T.core.invoke(name, args);
@@ -89,7 +89,13 @@ const pop = () => {
   const now = top(); now.el.inert = false; now.el.hidden = false; now.back ? now.back() : restore(now); settle();
 };
 const first = layer => (focusable(layer.el)[0])?.focus({ preventScroll: true });
-const restore = layer => { const same = layer.keep && layer.el.querySelector(`[data-id="${CSS.escape(layer.keep)}"]`); const e = same || (layer.kept?.isConnected ? layer.kept : null); e ? e.focus({ preventScroll: true }) : (layer.focus || first)(layer); };
+const restore = layer => {
+  const same = layer.keep && layer.el.querySelector(`[data-id="${CSS.escape(layer.keep)}"]`);
+  const e = same || (layer.kept?.isConnected ? layer.kept : null);
+  if (!e) return (layer.focus || first)(layer);
+  e.focus({ preventScroll: true });
+  if (layer.integration) e.scrollIntoView({ block: 'nearest' });
+};
 const settle = () => {
   const layer = top(), page = layers.some(l => l.page);
   root.classList.toggle('page', page);
@@ -274,7 +280,7 @@ const favorite = async g => { const n = await ask('game.favorite', { id: g.id, o
 const remember = p => ask('settings.remember', p).catch(() => {});
 
 const topBar = () => {
-  const bar = h('div', { cls: 'tabs panel', role: 'tablist', 'aria-label': steamOnly ? t('Steam') : t('Library') }, h('span', { cls: 'pill' }), TABS.map(x => h('button', { role: 'tab', tabindex: '-1', 'aria-selected': x === tab, onclick: () => setTab(x) }, t(x))));
+  const bar = h('div', { cls: 'tabs panel', role: 'tablist', 'aria-label': t('Library') }, h('span', { cls: 'pill' }), TABS.map(x => h('button', { role: 'tab', tabindex: '-1', 'aria-selected': x === tab, onclick: () => setTab(x) }, t(steamOnly && x === TABS[0] ? 'Steam' : x))));
   requestAnimationFrame(() => pill(bar));
   return h('div', { cls: 'top' }, padLabel(), h('div', { cls: 'mid' }, h('span', { cls: 'badge', 'data-badge': 'lb', 'aria-hidden': 'true' }), bar, h('span', { cls: 'badge', 'data-badge': 'rb', 'aria-hidden': 'true' })), V.clock && h('time', { cls: 'clock num' }, clockText()));
 };
@@ -375,7 +381,7 @@ const homeLayer = (() => {
   };
   const other = () => { home = home === 'spotlight' ? 'collection' : 'spotlight'; S.play('open'); remember({ home }); if (!game(selected) && home === 'collection') selected = L.games[0]?.id ?? null; layer.redraw(); };
   layer.actions = {
-    b: () => { if (row && !row.has(document.activeElement)) { S.play('back'); row.focus(); } },
+    b: () => { if (steamOnly) { S.play('back'); return setTab(TABS[0]); } if (row && !row.has(document.activeElement)) { S.play('back'); row.focus(); } },
     x: () => { const x = current(); if (x && !x.run) openDetail(x.id); }, y: () => openSearch(), ls: () => openSearch(), menu: () => { const x = current(); x && !x.run ? openOptions(x.id) : S.play('deny', document.activeElement); }, view: () => V.viewSwitches && other(), rs: () => openSort(),
     lb: () => shiftTab(-1), rb: () => shiftTab(1), lt: () => row ? row.end(-1) : edge(-1), rt: () => row ? row.end(1) : edge(1),
   };
@@ -387,7 +393,7 @@ const homeLayer = (() => {
   layer.context = e => { const id = e.closest('.tile')?.dataset.id ?? (e.closest('.key') || e === document.body ? current()?.id : null), g = id && game(id); if (!g) return; if (row) { const i = row.find(id); if (i >= 0) row.set(i); } else if (grid) grid.querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); openOptions(id); };
   layer.hints = () => {
     const x = current(), g = x && !x.run ? x : null, onTile = !document.activeElement?.classList.contains('key');
-    return [[V.viewSwitches && L.total && ['view', home === 'spotlight' ? t('Collection') : t('Spotlight'), other, inPad() && t('Hold: %@', t('Search'))], L.total && ['y', t('Search'), openSearch], menuHint()],
+    return [[steamOnly && ['b', t('All games'), layer.actions.b], V.viewSwitches && L.total && ['view', home === 'spotlight' ? t('Collection') : t('Spotlight'), other, inPad() && t('Hold: %@', t('Search'))], L.total && ['y', t('Search'), openSearch], menuHint()],
       [g && onTile && ['x', t('Details'), () => openDetail(g.id)], g && ['menu', t('Options'), () => openOptions(g.id)], x && ['a', g ? onTile ? primary(g)[0] : t('Select') : t('Open')], L.total && ['rs', t('Sort'), openSort, t({ recent: 'Sort: Recent', name: 'Sort: Name', added: 'Sort: Recently added', playtime: 'Sort: Playtime' }[V.sort])]]];
   };
   return layer;
@@ -499,16 +505,7 @@ const askEntry = (e, el, done, at, o = {}) => {
 };
 
 /* ---------- Integrations: one shared description, desktop effects ---------- */
-const screenWords = text => {
-  if (!text) return '';
-  const args = [...(text.words ?? []).map(screenWords), ...(text.args ?? [])];
-  if (text.date != null) {
-    const date = typeof text.date === 'string' ? new Date(text.date) : new Date(Date.UTC(2001, 0, 1) + 1000 * text.date);
-    args.push(new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(date));
-  }
-  if (text.count != null) args.unshift(text.count);
-  return text.key === '%@' ? args[0] : t(text.key, ...args);
-};
+const screenWords = text => sayScreen(text, t, language);
 const openScreenQuestion = (q, run) => dialog(screenWords(q.title), screenWords(q.message),
   q.choices.map(c => [screenWords(c.title), c.role === 'destructive' ? run : () => {}, c.role === 'destructive' ? 'danger' : '']),
   { focus: q.focus, cancel: screenWords(q.choices.find(c => c.role === 'cancel')?.title) });
@@ -520,6 +517,16 @@ const openIntegrations = async () => {
     let data = await ask('integrations'), busy = false;
     if (top() !== under) return;
     const opened = new Map();
+    function display(updated) {
+      data = updated;
+      for (const [id, layer] of opened) {
+        const next = data.screens.find(s => s.id === id);
+        if (!next) continue;
+        layer.update(next, data.hints[id]);
+        if (layer.el.hidden) layer.needsRedraw = true;
+        else layer.redraw();
+      }
+    }
     async function mutate(screen, node) {
       const target = document.activeElement, token = data.tokens[screen.id]?.[node.id];
       if (!token || busy) return deny(target);
@@ -527,27 +534,26 @@ const openIntegrations = async () => {
       const host = opened.get(screen.id);
       host?.el.setAttribute('aria-busy', 'true');
       try {
-        data = await ask('integrations.act', { screen: screen.id, id: node.id, token });
-        await reload(data.rescan);
+        const updated = await ask('integrations.act', { screen: screen.id, id: node.id, token });
+        if (node.on != null) S.play('confirm', target);
+        display(updated);
+        await reload(updated.rescan);
         homeLayer.redraw();
       } catch (e) {
         const stale = ['stale', 'entry-missing'].includes(e);
         if (!stale) deny(target, e === 'settings-draft' ? t('Save or discard your settings changes first.') : because(e));
-        data = await ask('integrations').catch(() => data);
+        display(await ask('integrations').catch(() => data));
       } finally {
         busy = false;
         host?.el.removeAttribute('aria-busy');
-        for (const [id, layer] of opened) {
-          const next = data.screens.find(s => s.id === id);
-          if (next) { layer.update(next, data.hints[id]); layer.redraw(); }
-        }
       }
     }
     function perform({ intent, id }, { screen, node }) {
       if (intent === 'back') { S.play('back'); return pop(); }
+      if (busy) return deny(document.activeElement);
       if (intent === 'open') return show(`${data.screens[0].id}.${id}`);
       if (intent === 'toggle' || intent === 'owner' && id === 'clearOnline') return mutate(screen, node);
-      if (intent === 'owner' && id === 'programs') return openProgram();
+      if (intent === 'owner' && id === 'programs') return openProgram('', async () => display(await ask('integrations')));
       if (intent === 'owner' && id === 'steamGames') {
         if (layers.some(l => l.settings && l.pending())) return deny(document.activeElement, t('Save or discard your settings changes first.'));
         steamOnly = true;
@@ -564,7 +570,12 @@ const openIntegrations = async () => {
       const question = (q, run) => busy ? deny(document.activeElement) : openScreenQuestion(q, run);
       const layer = screenLayer({ screen, hints: data.hints[id], say: screenWords, perform, question, go, deny, picture });
       layer.integration = true;
-      layer.redraw = () => again(layer, layer.draw);
+      layer.redraw = () => {
+        if (layer.el.hidden) { layer.needsRedraw = true; return; }
+        layer.needsRedraw = false;
+        again(layer, layer.draw);
+      };
+      layer.back = () => layer.needsRedraw ? layer.redraw() : restore(layer);
       layer.gone = () => opened.delete(id);
       opened.set(id, layer);
       S.play('open'); push(layer);
@@ -681,7 +692,10 @@ const openActivity = async () => {
   };
   await read();
   const layer = sheet(t('Activity center'), () => [h('div', {}, h('h2', {}, t('In progress')), now.length ? h('div', { cls: 'rows' }, now) : h('p', { cls: 'say' }, t('No activity'))), last.length > 0 && h('div', {}, h('h2', {}, t('Recently played')), h('div', { cls: 'rows' }, last.map(g => row(g.name, duration(g.seconds), () => openDetail(g.id), { id: g.id, ic: 'play', sub: day(g.last) }))))], { activity: true });
-  const draw = layer.refresh; layer.refresh = async () => { await read(); if (layers.includes(layer)) draw(); }; layer.back = layer.redraw = layer.refresh;
+  const draw = layer.refresh;
+  layer.refresh = async () => { await read(); if (layers.includes(layer)) draw(); };
+  layer.redraw = layer.refresh;
+  layer.back = () => { restore(layer); return layer.refresh(); };
 };
 
 /* ---------- Controls: the pad in hand, and what each button, key and gesture does ---------- */
@@ -818,9 +832,11 @@ const type = (title, value, done, digits) => {
 
 /* ---------- Dialog: precise, at most three keys, the safe one first ---------- */
 const dialog = (title, text, keys, screen) => {
-  const layer = { el: h('section', { cls: screen ? 'veil dialog screen-question' : 'veil dialog', role: 'alertdialog', 'aria-label': title }), over: true };
+  const messageID = screen && text ? 'screen-question-message' : null;
+  const layer = { el: h('section', { cls: screen ? 'veil dialog screen-question' : 'veil dialog', role: 'alertdialog',
+    'aria-label': title, 'aria-describedby': messageID }), over: true };
   if (screen) layer.dialogHints = h('div', { cls: 'screen-dialog-hints', 'aria-hidden': 'true', onmousedown: e => e.preventDefault() });
-  layer.el.append(h('div', {}, h('h1', {}, title), text && h('p', {}, text), h('div', { cls: 'keys' }, keys.map(([label, run, cls]) => key(label, async () => { pop(); await run(); }, { cls: cls || '' }))), layer.dialogHints));
+  layer.el.append(h('div', {}, h('h1', {}, title), text && h('p', { id: messageID }, text), h('div', { cls: 'keys' }, keys.map(([label, run, cls]) => key(label, async () => { pop(); await run(); }, { cls: cls || '' }))), layer.dialogHints));
   if (screen) {
     const buttons = [...layer.el.querySelectorAll('.keys button')];
     layer.focus = () => buttons[screen.focus]?.focus({ preventScroll: true });
@@ -851,7 +867,7 @@ const pickFile = ({ title, extensions = [], folders = false, files = true, done 
   push(layer); openPath('');
 };
 const pickFolder = after => pickFile({ title: t('Choose a folder of game files'), folders: true, files: false, done: path => addFolder(path, after) });
-const addFolder = async (path, after) => { try { const f = await ask('folders.add', { path }); await reload(); if (after) await after(); else { selected = L.games[0]?.id ?? null; homeLayer.redraw(); } const n = f.folders.at(-1)?.games ?? 0; if (!n) dialog(t('No games were found in this folder.'), t('Games come as folders with a recomplauncher.json inside. The folder stays in the library and is read again at each start.'), [[t('Close'), () => {}]]); } catch (e) { deny(null, because(e)); } };
+const addFolder = async (path, after) => { try { const f = await ask('folders.add', { path }); steamOnly = false; await reload(); if (after) await after(); else { selected = L.games[0]?.id ?? null; homeLayer.redraw(); } const n = f.folders.at(-1)?.games ?? 0; if (!n) dialog(t('No games were found in this folder.'), t('Games come as folders with a recomplauncher.json inside. The folder stays in the library and is read again at each start.'), [[t('Close'), () => {}]]); } catch (e) { deny(null, because(e)); } };
 /* A folder or a program dropped on the window: as if it had been chosen there. One at a time. */
 const dropped = async paths => {
   const path = paths?.[0]?.replaceAll('\\', '/');
@@ -864,13 +880,25 @@ const dropped = async paths => {
 /* ---------- Adding ---------- */
 const sheet = (title, draw, more = {}) => { const layer = { el: h('section'), page: true, ...more }; const body = () => h('div', { cls: 'sheet' }, h('h1', {}, title), h('div', { cls: 'list' }, draw(layer)), h('p', { cls: 'help', 'aria-live': 'polite' })); layer.refresh = () => again(layer, body); layer.redraw = layer.refresh; layer.move = layer.move || ((dir, a) => a.step && (dir === 'left' || dir === 'right') ? (a.step(dir === 'left' ? -1 : 1), true) : false); layer.el.append(body()); layer.hints = layer.hints || (() => [[['b', t('Back'), () => act('b')]], [aHint()]]); S.play('open'); return push(layer); };
 const openAdd = async () => { addable = (await ask('integrations', { at: 'add' }).catch(() => ({ entries: [] }))).entries; return sheet(t('Add game'), () => h('div', { cls: 'rows' }, addRows())); };
-const openProgram = async first => {
+const openProgram = async (first, after) => {
   if (typeof first !== 'string') first = '';
   const p = { program: first, target: '', args: '', name: '', about: first ? await ask('programs.about', { path: first }).catch(() => null) : null }, base = x => x.split(/[\\/]/).pop(), native = x => system === 'windows' ? x.replaceAll('/', '\\') : x;
-  const add = async () => { try { const r = await ask('programs.add', { program: p.program, target: p.target || null, args: p.args, name: p.name }); S.play('success'); steamOnly = false; await reload(); selected = r.added; tab = TABS[0]; while (layers.length > 1) { if (top().guide) break; pop(); } if (top().guide) top().refresh(); else homeLayer.redraw(); } catch (e) { deny(document.activeElement, because(e)); } };
+  const add = async () => {
+    try {
+      const r = await ask('programs.add', { program: p.program, target: p.target || null, args: p.args, name: p.name });
+      S.play('success'); steamOnly = false; await reload(); selected = r.added; tab = TABS[0];
+      if (after) {
+        if (top() === program) pop();
+        homeLayer.redraw();
+        return await after();
+      }
+      while (layers.length > 1) { if (top().guide) break; pop(); }
+      if (top().guide) top().refresh(); else homeLayer.redraw();
+    } catch (e) { deny(document.activeElement, because(e)); }
+  };
   // A game for this system, in what a folder holds.
   const programs = system === 'windows' ? ['exe', 'bat', 'cmd'] : [];
-  sheet(t('Add a program'), layer => h('div', { cls: 'rows' },
+  const program = sheet(t('Add a program'), layer => h('div', { cls: 'rows' },
     row(t('Program'), p.program ? base(p.program) : t('Choose'), () => pickFile({ title: t('Program'), extensions: programs, done: async x => { p.program = x; p.about = await ask('programs.about', { path: x }).catch(() => null); layer.refresh(); } }), { id: 'program', ic: 'terminal', sub: p.program && [native(p.program), p.about?.publisher, p.about?.version && t('Version %@', p.about.version)].filter(Boolean).join(', ') }),
     row(t('Game file'), p.target ? base(p.target) : t('Optional'), () => pickFile({ title: t('Game file'), done: x => { p.target = x; layer.refresh(); } }), { id: 'target', ic: 'save', sub: p.target && native(p.target), help: t('For an emulator: the game it opens. Passed to the program as its last argument.') }),
     row(t('Arguments'), p.args || t('Optional'), () => type(t('Arguments'), p.args, x => { p.args = x; layer.refresh(); }), { id: 'args', ic: 'tune', help: t('Put quotes around an argument with spaces.') }),

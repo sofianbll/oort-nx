@@ -131,13 +131,21 @@ PY
 first
 
 # The same French screen sequence, in the installed WebKitGTK rather than in Chromium.
+sudo apt-get install -y --no-install-recommends tesseract-ocr-fra || exit 1
 integrations() (
   set -e
   palette=$1; prefix="integrations-$palette-"; fixture="$run/$prefix"; pid=""
   trap 'if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; fi' EXIT
   capture() {
-    import -window "$window" "$out/$prefix$1.png"
-    [ "$(identify -format %k "$out/$prefix$1.png")" -gt 200 ]
+    local label=$1; shift
+    local image="$out/$prefix$label.png" text
+    import -window "$window" "$image"
+    [ "$(identify -format %k "$image")" -gt 200 ]
+    text=$(convert "$image" -resize 160% png:- | tesseract stdin stdout -l fra --psm 11)
+    printf '%s\n' "$text" >"$out/$prefix$label.ocr.txt"
+    for phrase do
+      if ! grep -Fqi "$phrase" <<<"$text"; then echo "$label: missing '$phrase'"; return 1; fi
+    done
   }
   start() {
     local kind=$1
@@ -161,16 +169,19 @@ integrations() (
   tool="$here/../integration_screens_fixture.py"
   python3 "$tool" "$fixture-present-data" --palette "$palette" --steam "$fixture-present-home/.local/share/Steam"
   start present
-  capture settings; keys Return; capture list
-  keys Return; capture steam; keys Escape x Return; capture steam-off
-  keys Escape x Down Return; capture programs; keys Escape Down Return; capture online-off
-  keys Return; capture online-on; keys Down Return; capture question
+  capture settings 'Toutes les intégrations'; keys Return; capture list Sources Services
+  keys Return; capture steam '3 jeux' 'Ouvrir les jeux Steam'
+  keys Escape x Return; capture steam-off 'Vérifier' 'Désactivé'
+  keys Escape x Down Return; capture programs 'Ouvrir les programmes' Continuer
+  keys Escape Down Return; capture online-off 'Informations en ligne' 'ne quitte'
+  keys Return; capture online-on '2 jeux connus' 'Supprimer ce qui'
+  keys Down Return; capture question Annuler 'Tes images restent'
   keys Escape Escape x Escape Escape Escape
-  keys ctrl+k Right Return Return; capture activity
+  keys ctrl+k Right Return Return; capture activity Sources Services
   stop
   mkdir -p "$fixture-absent-home"
   python3 "$tool" "$fixture-absent-data" --palette "$palette"
-  start absent; keys Return Return; capture steam-missing; stop
+  start absent; keys Return Return; capture steam-missing Introuvable; stop
   python3 "$tool" "$out" --stamp 'Linux / installed WebKitGTK / prove.sh' --prefix "$prefix"
 )
 for palette in oort catppuccin-latte; do

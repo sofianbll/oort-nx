@@ -148,6 +148,8 @@ public struct IntegrationFacts: Equatable, Sendable {
                 if !inventory.folders.isEmpty { checks.append(.verbatim(inventory.folders.joined(separator: ", "))) }
                 if inventory.downloading > 0 { checks.append(.init("%lld still downloading, left out", count: inventory.downloading)) }
                 if inventory.extras > 0 { checks.append(.init("%lld tools and extras, left out", count: inventory.extras)) }
+            } else if listsInstalls, missing {
+                checks.append(.init("Steam was not found on this computer. It is looked for again each time."))
             }
             return .init(id: id, purpose: listsInstalls ? "Find installed games and open them in Steam." : "Find installed Mac games and open them in Steam.",
                           status: status, emphasis: missing ? .neutral : state.emphasis, action: "Open Steam source settings",

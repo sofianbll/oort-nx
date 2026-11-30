@@ -5,7 +5,7 @@
    online (data=), in English. GUIDE=true keeps the first steps open. */
 window.GUIDE = true;
 const asked = [], heard = [];
-let wrongRoute = null, hold = null, cut = false, fake = false;
+let wrongRoute = null, hold = null, holdAction = null, cut = false, fake = false;
 (() => {
   const core = window.__TAURI__.core, real = core.invoke;
   // The transport is the real one; this only listens, once puts a page the core never sends in its reply, gives the
@@ -15,6 +15,7 @@ let wrongRoute = null, hold = null, cut = false, fake = false;
     if (name === 'online_search') return { choices: [] };
     if (name === 'core') asked.push(args.method + (args.params?.at ? '@' + args.params.at : ''));
     if (name === 'core' && args.method === 'integrations' && args.params?.at === 'guide') { if (cut) throw 'core-lost'; await hold; }
+    if (name === 'core' && args.method === 'integrations.act' && args.params?.screen) await holdAction;
     const r = await real(name, args);
     if (name === 'core' && args.method === 'guide' && r?.steam?.looking) r.steam.looking.value = ['Waiting'];
     // The question asked before information online is on, with a title the page would not choose (hello).
@@ -159,6 +160,14 @@ probe(async P => {
   await P.until(() => switchFor('steam')?.getAttribute('aria-checked') === 'true', 5000, 'drawn on once');
   await P.wait(400);
   P.same([(await ask('steam')).on, heard.includes('deny')], [true, true], 'one change for one look; the second press is refused');
+  let resolveAction; holdAction = new Promise(resolve => { resolveAction = resolve; });
+  switchFor('steam').click();
+  await P.press('a');
+  P.same(visible().dataset.screen, 'integrations', 'A cannot open an obsolete Steam detail while X is pending');
+  holdAction = null; resolveAction();
+  await P.until(() => switchFor('steam')?.getAttribute('aria-checked') === 'false', 5000, 'pending switch completes');
+  await P.press('x');
+  await P.until(() => switchFor('steam')?.getAttribute('aria-checked') === 'true', 5000, 'Steam comes back for the rest of the probe');
 
   // PC_ONLINE: the switch both ways; Delete asks first, Cancel has the focus and deletes nothing.
   await detail('online');

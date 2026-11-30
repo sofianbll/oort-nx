@@ -2,6 +2,17 @@ import { controls, dot, h, icon } from './pieces.js';
 
 const selector = id => `[data-id="${CSS.escape(id)}"]`;
 
+export function screenWords(text, t, locale) {
+  if (!text) return '';
+  const args = [...(text.words ?? []).map(word => screenWords(word, t, locale)), ...(text.args ?? [])];
+  if (text.date != null) {
+    const date = typeof text.date === 'string' ? new Date(text.date) : new Date(Date.UTC(2001, 0, 1) + 1000 * text.date);
+    args.push(new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date));
+  }
+  if (text.count != null) args.unshift(text.count);
+  return text.key === '%@' ? args[0] : t(text.key, ...args);
+}
+
 /** Render Screen nodes and the ordered hints supplied by the core. The host owns the effects and stack. */
 export function screenLayer({ screen: initial, hints: initialHints, say, perform, question, go, deny, picture = icon }) {
   const { key, row } = controls(deny);
