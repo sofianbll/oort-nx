@@ -1,6 +1,7 @@
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -10,9 +11,37 @@ import unittest
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "site/source"))
 from releases import read_releases
+import contenu
 
 
 class SiteTests(unittest.TestCase):
+    def test_installer_pairs_each_download_with_its_metadata(self):
+        packages = [("mac", ".dmg"), ("mac", ".zip"), ("windows", "-x64-setup.exe"),
+                    ("windows", "-arm64-setup.exe"), ("linux", "-x64.deb"), ("linux", "-x64.AppImage")]
+        files = [dict(p=platform, name=f"Oort-NX-0.6.0{suffix}", size=n * 1_000_000, sha=f"{n:064x}")
+                 for n, (platform, suffix) in enumerate(packages, start=1)]
+        release = dict(v="0.6.0", slug="0.6.0", date="2026-11-30", tag="v0.6.0", repo="sofianbll/oort-nx",
+                       platforms=["mac", "windows", "linux"], files=files)
+        try:
+            contenu.load_releases([release])
+            for lang in ("fr", "en"):
+                html = contenu.installer(lang)
+                for file in files:
+                    with self.subTest(lang=lang, name=file["name"]):
+                        panel = html.split(f'id="d-{file["p"]}"', 1)[1].split('role="tabpanel"', 1)[0]
+                        rows = [item for item in re.findall(r"<li>(.*?)</li>", panel)
+                                if contenu.asset(release, file) in item]
+                        self.assertEqual(len(rows), 1, "Each download needs a row with its own metadata")
+                        [row] = rows
+                        self.assertIn(file["name"], row)
+                        self.assertIn(f'data-size="{file["size"]}"', row)
+                        self.assertIn(f'data-sha="{file["sha"]}"', row)
+                        self.assertIn(f'<code>{file["sha"]}</code>', row)
+                self.assertIn("Windows x64", html)
+                self.assertIn("Windows ARM64", html)
+        finally:
+            contenu.load_releases([])
+
     def test_render_and_check_from_clean_sources(self):
         with TemporaryDirectory() as scratch:
             out = Path(scratch) / "site"

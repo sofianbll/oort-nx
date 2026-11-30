@@ -55,12 +55,33 @@ def asset(r, f): return f"https://github.com/{r['repo']}/releases/download/{r['t
 def plats(l, r): return ''.join(f'<span class="plat">{PIC[p]}{PN[l][p]}</span>' for p in r['platforms'])
 def emblem(r): return f'<canvas class="emb" data-n="{",".join(str(len(groups("en", r).get(g, []))) for g in ("new", "better", "fixed"))}" aria-hidden="true"></canvas>'
 
-def files(l, r):
+def download_target(l, f):
+    platform, name = f['p'], f['name']
+    if platform == 'windows' and name.endswith(('-x64-setup.exe', '-arm64-setup.exe')):
+        return f'{PN[l][platform]} {name.split("-")[-2].replace("arm64", "ARM64")}'
+    if platform in ('mac', 'linux'):
+        return f'{PN[l][platform]} · {name.rsplit(".", 1)[-1]}'
+    return PN[l][platform]
+
+def files(l, r, *, installer=False):
     t = T[l]
     if not r['files']: return ''
-    return f'<div class="files"><ul>' + ''.join(f'<li><a class="file" href="{asset(r, f)}">{DL}<span><strong>{PN[l][f["p"]]}</strong><span>{e(f["name"])}{file_size(l, f)}</span></span></a>'
-      + (f'<button class="sha" data-sha="{f["sha"]}" data-done="{t["copied"]}">{COPY}<span>{t["copy"]}</span></button>' if f['sha'] else '')
-      + '</li>' for f in r['files']) + '</ul></div>'
+    rows = []
+    for f in r['files']:
+        label = DT[l]['get'].format(download_target(l, f)) if installer else PN[l][f['p']]
+        digest = f'<code>{f["sha"]}</code>' if installer else ''
+        checksum = (f'<button class="sha" data-sha="{f["sha"]}" data-done="{t["copied"]}">{COPY}<span>{t["copy"]}</span>{digest}</button>'
+                    if f['sha'] else '')
+        metadata = e(f['name']) + file_size(l, f)
+        if installer and f['size'] is not None:
+            amount = f'{f["size"] / 1e6:.2f}'
+            unit = 'MB'
+            if l == 'fr':
+                amount, unit = amount.replace('.', ','), 'Mo'
+            metadata = f'{e(f["name"])} · <small data-size="{f["size"]}">{amount} {unit}</small>'
+        rows.append(f'<li><a class="file" href="{asset(r, f)}">{DL}<span><strong>{label}</strong><span>{metadata}</span></span></a>{checksum}</li>')
+    cls = 'files install-files' if installer else 'files'
+    return f'<div class="{cls}"><ul>{"".join(rows)}</ul></div>'
 
 def details(l, r):
     for k in ('know', 'migrate', 'nottried', 'install'):
@@ -125,33 +146,31 @@ BRANCH = dict(windows='alpha/windows', linux='alpha/windows', android='alpha/and
 def newest(p):
     for r in sorted((r for r in REL if p in r['platforms'] and any(f['p'] == p for f in r['files'])), key=lambda r: key(r['v']), reverse=True): return r
 def installer(l):
-    t, d = T[l], DT[l]; tabs = panels = ''
+    d = DT[l]; tabs = panels = ''
     for p in ORDER:
         r = newest(p); st = f'{r["v"]}' if r else d['soon']
         tabs += f'<button role="tab" id="t-{p}" aria-controls="d-{p}" aria-selected="{"true" if p == "mac" else "false"}" tabindex="{0 if p == "mac" else -1}" data-p="{p}" class="{"" if r else "soon"}">{PIC[p]}<span><strong>{PN[l][p]}</strong><em>{st}</em></span></button>'
         if r:
-            fs = [f for f in r['files'] if f['p'] == p]; f = fs[0]
-            name, need = PN[l][p], P[p]['need'][l]
+            fs = [f for f in r['files'] if f['p'] == p]
+            need = P[p]['need'][l]
             windows_x64_only = p == 'windows' and all(g['name'].endswith('-x64-setup.exe') for g in fs)
             if windows_x64_only:
-                name += ' x64'
                 need = need.split(';' if l == 'en' else ' ;', 1)[0]
-            checksum = f'<button class="sha" data-sha="{f["sha"]}" data-done="{t["copied"]}">{COPY}<span>{d["sha"]}</span><code>{f["sha"][:12]}…</code></button>' if f['sha'] else ''
-            top = f'<div class="get"><div><p class="st">{e(r["v"])} · {date(l, r["date"])}</p><p class="quiet">{need}{file_size(l, f)}</p></div><div class="acts"><a class="btn" href="{asset(r, f)}">{DL}{d["get"].format(name)}</a><a class="btn ghost" href="#v-{r["slug"]}">{d["notes"]}</a></div>' + (f'<p class="alt">' + ' · '.join(f'<a href="{asset(r, g)}">{e(g["name"])}</a>' for g in fs[1:]) + '</p>' if fs[1:] else '') + checksum + '</div>'
+            top = f'<div class="get"><div><p class="st">{e(r["v"])} · {date(l, r["date"])}</p><p class="quiet">{need}</p></div><div class="acts"><a class="btn ghost" href="#v-{r["slug"]}">{d["notes"]}</a></div>{files(l, {**r, "files": fs}, installer=True)}</div>'
             if windows_x64_only:
                 arm = next(((old, f) for old in REL for f in old['files']
                             if f['p'] == p and f['name'].endswith('-arm64-setup.exe')), None)
                 if arm:
                     old, fallback = arm
                     message = {'fr': 'Windows sur ARM reste en {}.', 'en': 'Windows on ARM stays on {}.'}
-                    top += f'<p class="quiet">{message[l].format(old["v"])} <a href="{asset(old, fallback)}">Windows ARM64</a></p>'
+                    top += f'<p class="quiet">{message[l].format(old["v"])}</p>{files(l, {**old, "files": [fallback]}, installer=True)}'
         else: top = f'<div class="get wait"><div><p class="st">{d["soon"]}</p><p class="quiet">{P[p]["need"][l]}</p></div><p>{d["soonp"]}</p><div class="acts"><a class="btn ghost" href="{REPO}/tree/{BRANCH[p]}">{d["code"]}</a><a class="btn ghost" href="#route-{ {"windows":"windows","linux":"windows"}.get(p, "mobile") }">{ {"fr":"Sa place sur la route","en":"Its place on the route"}[l] }</a></div></div>'
         steps = '<ol class="steps">' + ''.join(f'<li><canvas aria-hidden="true"></canvas><div><h3>{a}</h3><p>{b}</p></div></li>' for a, b in P[p]['steps'][l]) + '</ol>' if r else ''
         upgrade = f'<p>{e(r["upgrade"][l])}</p>' if r and r.get('upgrade') else ''
         g = P[p]['gate']; gate = f'<div class="gate"><h3>{g[l][0]}</h3><div>{"".join(f"<p>{x}</p>" for x in g[l][1])}</div></div>' if g and r else ''
         panels += f'<div class="dpanel" role="tabpanel" id="d-{p}" aria-labelledby="t-{p}" data-p="{p}"{"" if p == "mac" else " hidden"}>{top}{upgrade}{steps}{gate}</div>'
     return f'<section class="sec" id="installer" data-v="installer"><div class="say"><h2>{d["h"]}</h2><p class="lead">{d["lead"]}</p></div><div class="picker" role="tablist" aria-label="{d["pick"]}" data-here="{d["here"]}">{tabs}</div>{panels}</section>'
-def offers(l): return {p: dict(u=asset(newest(p), next(f for f in newest(p)['files'] if f['p'] == p)), t=DT[l]['get'].format(PN[l][p]), c=f"{newest(p)['v']} · { {'fr':'gratuit, code ouvert','en':'free, open source'}[l] } · {P[p]['need'][l]}") for p in ORDER if newest(p)}
+def offers(l): return {p: dict(u=asset(r, f), t=DT[l]['get'].format(download_target(l, f)), c=f"{r['v']} · { {'fr':'gratuit, code ouvert','en':'free, open source'}[l] } · {P[p]['need'][l]}") for p in ORDER if (r := newest(p)) and (f := next(f for f in r['files'] if f['p'] == p))}
 
 # ---------------------------------------------------------------- the route
 # (id, platforms, words, steps). A step: 'ok' done, 'now' under way, 'next' later, 'idea'.
