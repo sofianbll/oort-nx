@@ -286,6 +286,28 @@ final class IntegrationScreenTests: XCTestCase {
     static let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Screens")
     static let french = AppLocale(language: .french, region: "FR")
 
+    /// Only the observations are synthetic. Export the same list, detail and ordered gestures
+    /// that the two hosts consume, including the first build where the settings button changes box.
+    func testEngineRouteFixture() throws {
+        struct Page: Encodable {
+            let screens: [Screen]
+            let hints: [String: [String: Screen.Hints]]
+        }
+        var routes: [String: [Page]] = [:]
+        for built in [false, true] {
+            routes[built ? "withGame" : "firstBuild"] = Self.engineStages.map { _, sample in
+                var facts = sample
+                facts.offers = [.switchGames]
+                facts.hasSwitchGames = built
+                let screens = IntegrationScreen.all(facts)
+                return Page(screens: screens, hints: Dictionary(uniqueKeysWithValues: screens.map { screen in
+                    (screen.id, Dictionary(uniqueKeysWithValues: ([""] + screen.focusOrder).map { ($0, screen.hints(at: $0)) }))
+                }))
+            }
+        }
+        try assertFrozen(routes, "engine-route.json")
+    }
+
     private static func encoded<T: Encodable>(_ value: T) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
