@@ -536,13 +536,13 @@ const openIntegrations = async () => {
       try {
         const updated = await ask('integrations.act', { screen: screen.id, id: node.id, token });
         if (node.on != null) S.play('confirm', target);
-        display(updated);
+        catalog.receive(updated);
         await reload(updated.rescan);
         homeLayer.redraw();
       } catch (e) {
         const stale = ['stale', 'entry-missing'].includes(e);
         if (!stale) deny(target, e === 'settings-draft' ? t('Save or discard your settings changes first.') : because(e));
-        display(await ask('integrations').catch(() => data));
+        catalog.receive(await ask('integrations').catch(() => data));
       } finally {
         busy = false;
         host?.el.removeAttribute('aria-busy');
@@ -553,7 +553,7 @@ const openIntegrations = async () => {
       if (busy) return deny(document.activeElement);
       if (intent === 'open') return show(`${data.screens[0].id}.${id}`);
       if (intent === 'toggle' || intent === 'owner' && id === 'clearOnline') return mutate(screen, node);
-      if (intent === 'owner' && id === 'programs') return openProgram('', async () => display(await ask('integrations')));
+      if (intent === 'owner' && id === 'programs') return openProgram('', async () => catalog.receive(await ask('integrations')));
       if (intent === 'owner' && id === 'steamGames') {
         if (layers.some(l => l.settings && l.pending())) return deny(document.activeElement, t('Save or discard your settings changes first.'));
         steamOnly = true;
@@ -578,9 +578,10 @@ const openIntegrations = async () => {
       layer.back = () => layer.needsRedraw ? layer.redraw() : restore(layer);
       layer.gone = () => opened.delete(id);
       opened.set(id, layer);
-      S.play('open'); push(layer);
+      S.play('open'); return push(layer);
     }
-    show(data.screens[0].id);
+    const catalog = show(data.screens[0].id);
+    catalog.receive = display;
   } catch (e) {
     if (top() === under) deny(document.activeElement, because(e));
   }

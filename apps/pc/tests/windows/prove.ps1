@@ -1,7 +1,8 @@
 # Proves a Windows installer on a machine that has neither Swift nor Rust in its PATH: silent install, the installed app
 # driven through its scenarios with invented games, a second install over it, then an uninstall that leaves the player's
 # files. Optional previous installers prove both published upgrade paths.
-param([string]$Before, [string]$BeforeAlpha2, [Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Out, [Parameter(Mandatory)][string]$Version)
+param([string]$Before, [string]$BeforeAlpha2, [Parameter(Mandatory)][string]$Installer, [Parameter(Mandatory)][string]$Out,
+      [Parameter(Mandatory)][string]$Version, [ValidateSet('all', 'installed', 'integrations')][string]$Suite = 'all')
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $desktop = (Resolve-Path "$here/../..").Path
@@ -170,6 +171,7 @@ Check ("$reply" -match '"system":"windows"') 'the installed core answers'
 Check (($reply | ConvertFrom-Json).result.version -ceq $Version) "the installed core reports VERSION $Version"
 $env:PATH = $path
 
+if ($Suite -ne 'integrations') {
 # --- A first start, with the app's own folder
 Check (-not (Test-Path "$own\library.json")) 'nothing of an earlier install'
 Drive "$desktop\tests\first.js" @('tag=first-', 'language=fr')
@@ -205,7 +207,9 @@ foreach ($one in @(
   Drive "$desktop\tests\$($one[0]).js" @("data=$env:RUNNER_TEMP\data-$tag", "tag=$tag", "size=$($one[1])", "language=$($one[2])", 'limit=420')
 }
 Drive "$here\windows.js" @("data=$env:RUNNER_TEMP\data-play-1440x900-fr-", 'tag=windows-', 'size=1440x900', 'language=fr')
+}
 
+if ($Suite -ne 'installed') {
 # --- The first steps, Steam and information online: an invented Steam, invented services on this computer
 $service = Start-Process $node -ArgumentList "`"$desktop\tests\online.mjs`"", '9555', "`"$run\online-log.txt`"" -PassThru -WindowStyle Hidden
 Steam $true
@@ -236,6 +240,9 @@ foreach ($palette in @('oort', 'catppuccin-latte')) {
     & $python "$desktop\..\..\scripts\generate_pc.py" --screen-bank $bank
     if ($LASTEXITCODE) { throw 'screen bank' }
     Drive "$desktop\tests\screen-tree.js" @("data=$fixture-present", "screenBank=$bank", 'language=fr', 'size=1440x900', 'online=http://127.0.0.1:9')
+    Drive "$desktop\tests\engine-route.js" @("data=$fixture-present", "screenBank=$bank", 'language=en', 'size=1440x900', 'online=http://127.0.0.1:9')
+    & $python "$desktop\tests\integration_screens_fixture.py" "$Out\pictures" --stamp 'Windows / WebView2 / synthetic engine-route' --engine
+    Check ($LASTEXITCODE -eq 0) 'both engine routes captured'
   }
   Steam $false
   & $python "$desktop\tests\integration_screens_fixture.py" "$fixture-absent" --palette $palette
@@ -244,10 +251,13 @@ foreach ($palette in @('oort', 'catppuccin-latte')) {
   & $python "$desktop\tests\integration_screens_fixture.py" "$Out\pictures" --stamp 'Windows / installed WebView2 / integration-screens.js' --prefix $prefix
   Check ($LASTEXITCODE -eq 0) "every $palette Integrations capture is stamped"
 }
+}
 
 # --- A second install over the first keeps everything
-Install
-Drive "$desktop\tests\again.js" @('tag=again-', 'language=fr')
+if ($Suite -ne 'integrations') {
+  Install
+  Drive "$desktop\tests\again.js" @('tag=again-', 'language=fr')
+}
 
 # --- Uninstall
 $before = (Get-ChildItem $run -Recurse -File).Count
@@ -256,7 +266,7 @@ if (Test-Path $folder) { Get-ChildItem $folder -Recurse | ForEach-Object { Write
 Check ($null -eq (& $entry)) 'it is out of the list of installed apps'
 $shortcuts = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu", "$env:USERPROFILE\Desktop" -Recurse -Filter 'Oort NX*.lnk' -ErrorAction SilentlyContinue
 Check (@($shortcuts).Count -eq 0) 'no shortcut is left'
-Check (Test-Path "$own\library.json") 'the library of the player is left'
+if ($Suite -ne 'integrations') { Check (Test-Path "$own\library.json") 'the library of the player is left' }
 Check ((Get-ChildItem $run -Recurse -File).Count -eq $before) 'the games are untouched'
 subst S: /D
 Write-Host "`n$script:failures failures"

@@ -308,6 +308,8 @@ contenere anche i titoli e i messaggi su più righe.
 
 **Integrations.** `IntegrationScreen` describes the list, details, words, focus and gestures. The Mac supplies observations through `IntegrationSurface`, draws the nodes with `ScreenView`, and handles intents in `IntegrationsPage`. Windows and Linux supply observations through the companion, draw the same nodes with `screens/web/screen.js`, and handle intents in their shell. The companion publishes the screens, ordered hints and a separate token per request. The Mac library bar uses the same rows. Each detail shows Link, Verify and Continue and describes what it reads, writes and sends.
 
+The engine route fixture exercises a change of focus within an open detail: when a folder is found and there is no built game, the settings button moves to Continue, even if a prerequisite is missing. With an existing game, Continue remains the library action. PC probes feed these generated descriptions to the open catalog after checking its actual offers. The PC companion does not offer the Mac engine or its settings.
+
 The web renderer uses Selene's spacing and line metrics without changing its font face. In Settings, the shared Games heading precedes All integrations. The keyboard's Back hint uses the same catalog key (`esc`) as SwiftUI; the input binding remains Escape.
 
 Steam e informazioni online mostrano l’interruttore sulla riga e in Link. A apre il dettaglio; X o un clic chiede l’altro stato. Su Mac la scelta Steam coincide con Settings → Sources e non viene salvata se il catalogo è cambiato, la scrittura fallisce o attende una bozza. Una voce che invia appena accesa spiega cosa invia prima dell’attivazione.

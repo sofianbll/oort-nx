@@ -39,6 +39,8 @@ probe(async P => {
   await P.shot('89-settings'); online.querySelector('[data-id="verify.clear"]').click();
   await P.until(() => document.querySelector('.dialog')); await P.press('right'); await P.press('a');
   await P.until(() => !online.querySelector('[data-id="verify.clear"]'), 5000, 'cleared');
+  await P.say('busy when clear disappears:', online.hasAttribute('aria-busy'));
+  await P.until(() => !online.hasAttribute('aria-busy'), 5000, 'clear completed; next action available');
   online.querySelector('[data-id="link.switch"]').click();
   await P.until(async () => !(await ask('online')).on, 5000, 'off');
   while (oort.layers.length > 1) await P.press('b'); await P.wait(800);

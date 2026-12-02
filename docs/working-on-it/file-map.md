@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 30 novembre 2026. Il repository versiona **1891 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 2 dicembre 2026. Il repository versiona **1895 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -155,6 +155,9 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/tests/measure-integration-screens.swift` | Measure vertical landmarks in the French SwiftUI, WebView2 and WebKitGTK captures. |
 | `apps/pc/tests/integration_screens_fixture.py` | Prepare a silent synthetic library and stamp each expected installed-app screenshot with the CI SHA. |
 | `apps/pc/tests/screen-tree.js` | Compare the web renderer's DOM and forwarded gestures with every reviewed French reference tree. |
+| `core/Tests/OortLibraryTests/Screens/engine-route.json` | Freeze the engine list and detail from the shared generator with and without a built game. |
+| `apps/pc/tests/engine-route.js` | Follow both synthetic routes in the installed PC shell and check the refusal of Mac-only actions. |
+| `apps/pc/tests/linux/engine_route.py` | Run the same route through the installed window's WebKitGTK driver and capture each stage. |
 | `scripts/generate_pc.py` | Project shared and companion catalogues; stage the Web renderer, style, fonts and marks. |
 | `scripts/ci/install_swift.ps1` | Install the pinned, verified Swift toolchain in Windows CI. |
 | `.github/workflows/parite-pc.yml` | Run the PC alpha.3 source parity check and unchanged Mac screen check on the import branch. |
@@ -1502,6 +1505,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [run_beta4_input_screens.py](../../apps/mac/Tests/CatalogAppChecks/run_beta4_input_screens.py) | Esegue le sonde schermate e cattura il pulsante di chiusura del lancio inattivo. |
 | [run_beta4_input_routing.py](../../apps/mac/Tests/CatalogAppChecks/run_beta4_input_routing.py) | Verifica i tasti della shell e il riavvio di prova con monitor e processo fittizi. |
 | [run_integration_screens.py](../../apps/mac/Tests/CatalogAppChecks/run_integration_screens.py) | Disegna con `ScreenView` ogni schermo congelato di Integrations (`IntegrationScreenProbe.swift`): pezzi, focus, gesti e barra uguali all’albero di riferimento, testi disegnati e visibili; due scarti voluti devono fallire. |
+| [EngineRouteProbe.swift](../../apps/mac/Tests/CatalogAppChecks/EngineRouteProbe.swift) | Attiva la voce in Impostazioni e mantiene aperta la scheda SwiftUI mentre cambiano le osservazioni sintetiche del Setup. |
 | [SteamCatalogReconcilerTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SteamCatalogReconcilerTests.swift) | Identità, aggiornamenti, installazioni ambigue, fonti assenti e scansioni obsolete/parziali. |
 | [CatalogTestSupport.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/CatalogTestSupport.swift) | Record legacy sintetico completo e scrittura di fixture; nessun contenuto di gioco. |
 | [CatalogRepositoryTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/CatalogRepositoryTests.swift) | Modifiche concorrenti, confini per integrazione, campi build, conservazione Steam/legacy e import cloud del programma NUP esatto. |

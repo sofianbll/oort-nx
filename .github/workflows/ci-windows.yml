@@ -43,7 +43,7 @@ jobs:
       matrix:
         include: ${{ fromJSON(inputs.x64_only && format('[{0}]', inputs.x64_config) || format('[{0},{1}]', inputs.x64_config, inputs.arm64_config)) }}
     runs-on: ${{ matrix.runner }}
-    continue-on-error: ${{ matrix.arch == 'arm64' }}
+    continue-on-error: ${{ matrix.arch == 'arm64' && !(inputs.full && github.event_name == 'workflow_dispatch') }}
     timeout-minutes: 90
     defaults:
       run:
@@ -93,7 +93,7 @@ jobs:
     name: Windows ${{ matrix.arch }}
     strategy: *windows_matrix
     runs-on: ${{ matrix.runner }}
-    continue-on-error: ${{ matrix.arch == 'arm64' && !inputs.packages_only }}
+    continue-on-error: ${{ matrix.arch == 'arm64' && !inputs.packages_only && !(inputs.full && github.event_name == 'workflow_dispatch') }}
     timeout-minutes: 90
     defaults:
       run:
@@ -179,10 +179,14 @@ jobs:
   windows-proof:
     needs: windows
     if: inputs.desktop && inputs.full
-    name: Windows ${{ matrix.arch }}, installed
-    strategy: *windows_matrix
-    runs-on: ${{ matrix.runner }}
-    continue-on-error: ${{ matrix.arch == 'arm64' }}
+    name: Windows ${{ matrix.machine.arch }}, ${{ matrix.suite == 'all' && 'installed' || matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: ${{ fromJSON(inputs.x64_only && format('[{0}]', inputs.x64_config) || format('[{0},{1}]', inputs.x64_config, inputs.arm64_config)) }}
+        suite: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["installed","integrations"]' || '["all"]') }}
+    runs-on: ${{ matrix.machine.runner }}
+    continue-on-error: ${{ matrix.machine.arch == 'arm64' && github.event_name != 'workflow_dispatch' }}
     timeout-minutes: 75
     defaults:
       run:
@@ -195,17 +199,18 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          name: oort-nx-windows-${{ matrix.arch }}
+          name: oort-nx-windows-${{ matrix.machine.arch }}
           path: package
       # The version players have, as published, by its digest.
       - name: The published alpha.3
+        if: matrix.suite != 'integrations'
         run: |
-          curl.exe -fsSL --retry 3 -o before-setup.exe "https://github.com/sofianbll/oort-nx/releases/download/windows-v0.1.0-alpha.3/Oort-NX-Windows-0.1.0-alpha.3-${{ matrix.arch }}-setup.exe"
+          curl.exe -fsSL --retry 3 -o before-setup.exe "https://github.com/sofianbll/oort-nx/releases/download/windows-v0.1.0-alpha.3/Oort-NX-Windows-0.1.0-alpha.3-${{ matrix.machine.arch }}-setup.exe"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $digest = @{ x64 = 'e1efe9722ec185c7b3671727c457ab3f2fd1e7cc8ee2e3f15bf27242ea933e9a'; arm64 = '67b8d897afb5fd6e866dfc1b5323d01dd45211397746584d0507ca7034f71193' }
-          if ((Get-FileHash before-setup.exe).Hash -ne $digest['${{ matrix.arch }}']) { throw 'not the published file' }
+          if ((Get-FileHash before-setup.exe).Hash -ne $digest['${{ matrix.machine.arch }}']) { throw 'not the published file' }
       - name: The published alpha.2
-        if: matrix.arch == 'x64'
+        if: matrix.machine.arch == 'x64' && matrix.suite != 'integrations'
         run: |
           curl.exe -fsSL --retry 3 -o before-alpha2.exe https://github.com/sofianbll/oort-nx/releases/download/windows-v0.1.0-alpha.2/Oort-NX-Windows-0.1.0-alpha.2-x64-setup.exe
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -215,18 +220,18 @@ jobs:
           $before = if (Test-Path before-setup.exe) { (Get-Item before-setup.exe).FullName } else { '' }
           $beforeAlpha2 = if (Test-Path before-alpha2.exe) { (Get-Item before-alpha2.exe).FullName } else { '' }
           $version = (Get-Content VERSION -Raw).Trim()
-          $name = "Oort-NX-Windows-$version-${{ matrix.arch }}-setup.exe"
+          $name = "Oort-NX-Windows-$version-${{ matrix.machine.arch }}-setup.exe"
           $installer = (Get-Item "package/$name").FullName
           $digest = (Get-FileHash -Algorithm SHA256 $installer).Hash.ToLowerInvariant()
-          if ((Get-Content "package/packages-windows-${{ matrix.arch }}.sha256" -Raw).TrimEnd() -cne "$digest  $name") {
+          if ((Get-Content "package/packages-windows-${{ matrix.machine.arch }}.sha256" -Raw).TrimEnd() -cne "$digest  $name") {
             throw "The installer differs from the build manifest: $name"
           }
           Write-Host "Verified before installation: $digest  $name"
-          ./apps/pc/tests/windows/prove.ps1 -Installer $installer -Out proof -Version $version -Before $before -BeforeAlpha2 $beforeAlpha2
+          ./apps/pc/tests/windows/prove.ps1 -Suite '${{ matrix.suite }}' -Installer $installer -Out proof -Version $version -Before $before -BeforeAlpha2 $beforeAlpha2
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
-          name: proof-windows-${{ matrix.arch }}
+          name: proof-windows-${{ matrix.machine.arch }}${{ matrix.suite == 'integrations' && '-integrations' || '' }}
           path: proof
           retention-days: 30
 

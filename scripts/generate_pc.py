@@ -130,7 +130,8 @@ def screen_bank(path):
             for item in value:
                 yield from keys(item)
     tree = json.loads((root / "integrations.fr.tree.json").read_text(encoding="utf-8"))
-    path.write_text(json.dumps({"screens": screens, "fr": tree, "words": translations(keys(screens))}, ensure_ascii=False),
+    engine = json.loads((root / "engine-route.json").read_text(encoding="utf-8"))
+    path.write_text(json.dumps({"screens": screens, "fr": tree, "engine": engine, "words": translations(keys(screens))}, ensure_ascii=False),
                     encoding="utf-8")
 
 

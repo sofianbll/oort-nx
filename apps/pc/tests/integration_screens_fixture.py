@@ -44,11 +44,15 @@ if __name__ == "__main__":
     parser.add_argument("--palette", default="oort")
     parser.add_argument("--steam", type=Path)
     parser.add_argument("--stamp", help="Name of the native renderer")
+    parser.add_argument("--engine", action="store_true", help="Stamp the synthetic engine route")
     parser.add_argument("--prefix", default="")
     args = parser.parse_args()
     if args.stamp:
-        stamp(args.root, {args.stamp: ("settings", "list", "steam", "steam-off", "steam-missing",
-                                      "programs", "online-off", "online-on", "question", "activity")}, args.prefix)
+        names = [f"engine-{route}-{stage}" for route in ("firstBuild", "withGame")
+                 for stage in ("absent", "detected", "missing", "checking", "ready")] if args.engine else (
+                     "settings", "list", "steam", "steam-off", "steam-missing",
+                     "programs", "online-off", "online-on", "question", "activity")
+        stamp(args.root, {args.stamp: names}, args.prefix)
     else:
         fixture(args.root, args.palette)
         if args.steam:

@@ -38,7 +38,7 @@ struct ScreenView: View {
     private func say(_ text: Screen.Text?) -> String { text.map { L10n.say($0, context: locale) } ?? "" }
 
     var body: some View {
-        OortPage(title: say(screen.title), scrollFocus: focus, initialFocus: screen.initialFocus, restoreScroll: restoreScroll,
+        OortPage(title: say(screen.title), scrollFocus: focus == nil ? nil : focused, initialFocus: screen.initialFocus, restoreScroll: restoreScroll,
                  back: hint(.b), confirm: hint(.a), extra: hint(.x)) {
             if let lead = screen.lead { OortReadout(text: say(lead), preset: .lead) }
             ForEach(Array(screen.blocks.enumerated()), id: \.offset) { _, block in node(block) }
@@ -47,7 +47,7 @@ struct ScreenView: View {
         .id(screen.id)
         .overlay { if let asking = question.asking { dialog(asking) } }
         .onChange(of: screen.id, initial: true) { accessibilityFocus = focused }
-        .onChange(of: focus) { accessibilityFocus = focused }
+        .onChange(of: focused) { accessibilityFocus = focused }
     }
 
     // MARK: Input: the real entry of the keyboard, the controller and the hints

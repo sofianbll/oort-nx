@@ -2,6 +2,7 @@
 """Run the CatalogAppChecks glob in bounded CI batches."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -121,7 +122,7 @@ def run(paths, temp, preferences):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("batch", help="matrix, debug, all, or a numbered standalone batch")
+    parser.add_argument("batch", help="matrix, debug, debug-parallel, all, or a numbered standalone batch")
     batch = parser.parse_args().batch
     debug, standalone = partition(sorted((ROOT / "apps/mac/Tests/CatalogAppChecks").glob("run_*.py")))
     if not debug or not standalone:
@@ -129,6 +130,17 @@ def main():
     if batch == "matrix":
         print(json.dumps(list(range(1, len(standalone) + 1))))
         return 0
+    preferences = Path(pwd.getpwuid(os.getuid()).pw_dir) / "Library/Preferences"
+    temp = os.environ.get("RUNNER_TEMP")
+    if batch == "debug-parallel":
+        # The screen bank only reads the Debug products. Give its slow renders their own lane.
+        screens = [p for p in debug if p.name == "run_integration_screens.py"]
+        if len(screens) != 1:
+            parser.error("expected the integration screen bank in the shared Debug build")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            render = pool.submit(run, screens, temp, preferences)
+            others = run([p for p in debug if p not in screens], temp, preferences)
+            return max(others, render.result())
     if batch == "debug":
         paths = debug
     elif batch == "all":
@@ -137,8 +149,7 @@ def main():
         paths = standalone[int(batch) - 1]
     else:
         parser.error("unknown batch")
-    account_home = Path(pwd.getpwuid(os.getuid()).pw_dir)
-    return run(paths, os.environ.get("RUNNER_TEMP"), account_home / "Library/Preferences")
+    return run(paths, temp, preferences)
 
 
 if __name__ == "__main__":

@@ -171,6 +171,8 @@ The Mac jobs use GitHub-hosted `xcode-27`, at most five at a time per account. `
 
 Standalone probes still copy and patch the app where needed, at most two package builds per runner. The build helper uses the runner home for Xcode mounts; probes run with their isolated fixture home. Every `run_*.py` still reports its timing.
 
+On a full manual run, Windows verifies each installer's digest on two clean runners of its architecture: one for installation, upgrades and input, the other for the guide, Steam, online and Integrations. Either lane failing on x64 or ARM64 fails that run. Complete release-candidate CI keeps its existing single installed proof per architecture. On the Mac the Integrations screen renders run alongside the remaining shared probes, in separate fixture homes against the same Debug build.
+
 Checkout is pinned and does not retain credentials. Checks use read-only permissions and no secrets. CI does not run real games or certify the engine. See the [runner measurements](../history/reviews/2026-11-26-mac-ci.md).
 
 The Checks workflow uses SHA-256-verified rclone for the synthetic local transport and CPU-only Tesseract for hidden AppKit windows. SwiftUI-only text checks read a companion PDF from the offscreen renderer and prove each expected text visible from its pixels (`assertVisible`). The OCR package lock and language files are test dependencies, not application dependencies (Tesseract and its language data: Apache-2.0; see the [npm wrapper](https://github.com/naptha/tesseract.js)). `workflow_dispatch` can exercise all jobs on an authorized fix branch without changing `main`.

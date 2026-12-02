@@ -57,7 +57,7 @@ class IntegrationContract(unittest.TestCase):
     def test_navigating_up_can_scroll_back_to_the_first_integration(self):
         # Every screen of the core is drawn by ScreenView: the stored focus scrolls, the screen's initial focus guards it.
         page = (VIEWS / "OortUI/ScreenView.swift").read_text()
-        self.assertRegex(page, r"scrollFocus: focus, initialFocus: screen\.initialFocus")
+        self.assertRegex(page, r"scrollFocus: focus == nil \? nil : focused, initialFocus: screen\.initialFocus")
         shared = (VIEWS / "OortUI/OortPage.swift").read_text()
         self.assertRegex(shared, r"guard let id, old != id \|\| id != initialFocus \|\| restoreScroll")
 

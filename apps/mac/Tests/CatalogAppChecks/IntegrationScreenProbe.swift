@@ -230,6 +230,7 @@ func words(_ text: String) -> String { text.split(whereSeparator: \.isWhitespace
         L10n.setContext(AppLocale(language: .french, region: "FR"))
         // A copy outside the home, which the probe sandbox does not read (CI checks out under it).
         let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["OORT_SCREENS_DIR"]!)
+        try engineRouteProbe(bank: folder.appendingPathComponent("engine-route.json"), output: output)
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         let screens = try decoder.decode([String: [Screen]].self, from: Data(contentsOf: folder.appendingPathComponent("integrations.screens.json")))

@@ -1,0 +1,3480 @@
+{
+  "firstBuild" : [
+    {
+      "hints" : {
+        "integrations" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "switchGames" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        },
+        "integrations.switchGames" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "settings",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "link.manage" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "settings",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        }
+      },
+      "screens" : [
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "sources",
+              "items" : [
+
+              ],
+              "kind" : "section",
+              "note" : {
+                "args" : [
+                  "Epic Games · GOG · Minecraft · CrossOver"
+                ],
+                "key" : "Coming later: %@"
+              },
+              "title" : {
+                "key" : "Sources"
+              }
+            },
+            {
+              "id" : "engines",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "switchGames",
+                      "intent" : "open"
+                    },
+                    "title" : {
+                      "key" : "Open"
+                    }
+                  },
+                  "about" : {
+                    "key" : "Build, play and keep saves"
+                  },
+                  "icon" : "switchGames",
+                  "id" : "switchGames",
+                  "kind" : "row",
+                  "status" : {
+                    "text" : {
+                      "key" : "Engine not detected"
+                    },
+                    "tone" : "neutral"
+                  },
+                  "title" : {
+                    "key" : "nxnative"
+                  }
+                }
+              ],
+              "kind" : "section",
+              "title" : {
+                "key" : "Engines"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "switchGames"
+          ],
+          "id" : "integrations",
+          "initialFocus" : "switchGames",
+          "title" : {
+            "key" : "Integrations"
+          }
+        },
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "link",
+              "items" : [
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Choose the engine folder to begin."
+                  }
+                },
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "settings",
+                      "intent" : "owner"
+                    },
+                    "title" : {
+                      "key" : "Open engine settings"
+                    }
+                  },
+                  "id" : "link.manage",
+                  "kind" : "button",
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Link"
+              }
+            },
+            {
+              "id" : "verify",
+              "items" : [
+                {
+                  "kind" : "status",
+                  "status" : {
+                    "text" : {
+                      "key" : "Engine not detected"
+                    },
+                    "tone" : "neutral"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Switch keys missing"
+                  }
+                },
+                {
+                  "kind" : "facts",
+                  "texts" : [
+                    {
+                      "key" : "Reads: %@",
+                      "words" : [
+                        {
+                          "key" : "The game files you choose, your Switch keys and the games already built."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Writes: %@",
+                      "words" : [
+                        {
+                          "key" : "The games it builds, its working files and a private copy of your keys. The games write their own saves."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Sends: %@",
+                      "words" : [
+                        {
+                          "key" : "Never your games or your keys. It only downloads its updates from GitHub and Apple’s tools from Apple."
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Verify"
+              }
+            },
+            {
+              "id" : "next",
+              "items" : [
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Link it first to continue."
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Continue"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "link.manage"
+          ],
+          "id" : "integrations.switchGames",
+          "initialFocus" : "link.manage",
+          "lead" : {
+            "key" : "Build compatible Switch games for Mac and open games already built."
+          },
+          "title" : {
+            "key" : "nxnative"
+          }
+        }
+      ]
+    },
+    {
+      "hints" : {
+        "integrations" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "switchGames" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        },
+        "integrations.switchGames" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "settings",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "next.manage" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "settings",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        }
+      },
+      "screens" : [
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "sources",
+              "items" : [
+
+              ],
+              "kind" : "section",
+              "note" : {
+                "args" : [
+                  "Epic Games · GOG · Minecraft · CrossOver"
+                ],
+                "key" : "Coming later: %@"
+              },
+              "title" : {
+                "key" : "Sources"
+              }
+            },
+            {
+              "id" : "engines",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "switchGames",
+                      "intent" : "open"
+                    },
+                    "title" : {
+                      "key" : "Open"
+                    }
+                  },
+                  "about" : {
+                    "key" : "Build, play and keep saves"
+                  },
+                  "icon" : "switchGames",
+                  "id" : "switchGames",
+                  "kind" : "row",
+                  "status" : {
+                    "text" : {
+                      "key" : "Engine folder found"
+                    },
+                    "tone" : "neutral"
+                  },
+                  "title" : {
+                    "key" : "nxnative"
+                  }
+                }
+              ],
+              "kind" : "section",
+              "title" : {
+                "key" : "Engines"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "switchGames"
+          ],
+          "id" : "integrations",
+          "initialFocus" : "switchGames",
+          "title" : {
+            "key" : "Integrations"
+          }
+        },
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "link",
+              "items" : [
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Linked to the nxnative engine on this computer."
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Link"
+              }
+            },
+            {
+              "id" : "verify",
+              "items" : [
+                {
+                  "kind" : "status",
+                  "status" : {
+                    "text" : {
+                      "key" : "Engine folder found"
+                    },
+                    "tone" : "neutral"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Engine up to date"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Switch keys missing"
+                  }
+                },
+                {
+                  "kind" : "facts",
+                  "texts" : [
+                    {
+                      "key" : "Reads: %@",
+                      "words" : [
+                        {
+                          "key" : "The game files you choose, your Switch keys and the games already built."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Writes: %@",
+                      "words" : [
+                        {
+                          "key" : "The games it builds, its working files and a private copy of your keys. The games write their own saves."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Sends: %@",
+                      "words" : [
+                        {
+                          "key" : "Never your games or your keys. It only downloads its updates from GitHub and Apple’s tools from Apple."
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Verify"
+              }
+            },
+            {
+              "id" : "next",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "settings",
+                      "intent" : "owner"
+                    },
+                    "title" : {
+                      "key" : "Open engine settings"
+                    }
+                  },
+                  "id" : "next.manage",
+                  "kind" : "button",
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Continue"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "next.manage"
+          ],
+          "id" : "integrations.switchGames",
+          "initialFocus" : "next.manage",
+          "lead" : {
+            "key" : "Build compatible Switch games for Mac and open games already built."
+          },
+          "title" : {
+            "key" : "nxnative"
+          }
+        }
+      ]
+    },
+    {
+      "hints" : {
+        "integrations" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "switchGames" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        },
+        "integrations.switchGames" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "settings",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "next.manage" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "settings",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        }
+      },
+      "screens" : [
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "sources",
+              "items" : [
+
+              ],
+              "kind" : "section",
+              "note" : {
+                "args" : [
+                  "Epic Games · GOG · Minecraft · CrossOver"
+                ],
+                "key" : "Coming later: %@"
+              },
+              "title" : {
+                "key" : "Sources"
+              }
+            },
+            {
+              "id" : "engines",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "switchGames",
+                      "intent" : "open"
+                    },
+                    "title" : {
+                      "key" : "Open"
+                    }
+                  },
+                  "about" : {
+                    "key" : "Build, play and keep saves"
+                  },
+                  "icon" : "switchGames",
+                  "id" : "switchGames",
+                  "kind" : "row",
+                  "status" : {
+                    "text" : {
+                      "key" : "New builds blocked"
+                    },
+                    "tone" : "attention"
+                  },
+                  "title" : {
+                    "key" : "nxnative"
+                  }
+                }
+              ],
+              "kind" : "section",
+              "title" : {
+                "key" : "Engines"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "switchGames"
+          ],
+          "id" : "integrations",
+          "initialFocus" : "switchGames",
+          "title" : {
+            "key" : "Integrations"
+          }
+        },
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "link",
+              "items" : [
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Linked to the nxnative engine on this computer."
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Link"
+              }
+            },
+            {
+              "id" : "verify",
+              "items" : [
+                {
+                  "kind" : "status",
+                  "status" : {
+                    "text" : {
+                      "key" : "New builds blocked"
+                    },
+                    "tone" : "attention"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Engine up to date"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Switch keys missing"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Apple tools ready"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Build tools incomplete"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "The details are in the engine settings."
+                  }
+                },
+                {
+                  "kind" : "facts",
+                  "texts" : [
+                    {
+                      "key" : "Reads: %@",
+                      "words" : [
+                        {
+                          "key" : "The game files you choose, your Switch keys and the games already built."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Writes: %@",
+                      "words" : [
+                        {
+                          "key" : "The games it builds, its working files and a private copy of your keys. The games write their own saves."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Sends: %@",
+                      "words" : [
+                        {
+                          "key" : "Never your games or your keys. It only downloads its updates from GitHub and Apple’s tools from Apple."
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Verify"
+              }
+            },
+            {
+              "id" : "next",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "settings",
+                      "intent" : "owner"
+                    },
+                    "title" : {
+                      "key" : "Open engine settings"
+                    }
+                  },
+                  "id" : "next.manage",
+                  "kind" : "button",
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Continue"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "next.manage"
+          ],
+          "id" : "integrations.switchGames",
+          "initialFocus" : "next.manage",
+          "lead" : {
+            "key" : "Build compatible Switch games for Mac and open games already built."
+          },
+          "title" : {
+            "key" : "nxnative"
+          }
+        }
+      ]
+    },
+    {
+      "hints" : {
+        "integrations" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "switchGames" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        },
+        "integrations.switchGames" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "settings",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "next.manage" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "settings",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        }
+      },
+      "screens" : [
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "sources",
+              "items" : [
+
+              ],
+              "kind" : "section",
+              "note" : {
+                "args" : [
+                  "Epic Games · GOG · Minecraft · CrossOver"
+                ],
+                "key" : "Coming later: %@"
+              },
+              "title" : {
+                "key" : "Sources"
+              }
+            },
+            {
+              "id" : "engines",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "switchGames",
+                      "intent" : "open"
+                    },
+                    "title" : {
+                      "key" : "Open"
+                    }
+                  },
+                  "about" : {
+                    "key" : "Build, play and keep saves"
+                  },
+                  "icon" : "switchGames",
+                  "id" : "switchGames",
+                  "kind" : "row",
+                  "status" : {
+                    "text" : {
+                      "key" : "Checking the build environment…"
+                    },
+                    "tone" : "working"
+                  },
+                  "title" : {
+                    "key" : "nxnative"
+                  }
+                }
+              ],
+              "kind" : "section",
+              "title" : {
+                "key" : "Engines"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "switchGames"
+          ],
+          "id" : "integrations",
+          "initialFocus" : "switchGames",
+          "title" : {
+            "key" : "Integrations"
+          }
+        },
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "link",
+              "items" : [
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Linked to the nxnative engine on this computer."
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Link"
+              }
+            },
+            {
+              "id" : "verify",
+              "items" : [
+                {
+                  "kind" : "status",
+                  "status" : {
+                    "text" : {
+                      "key" : "Checking the build environment…"
+                    },
+                    "tone" : "working"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Engine up to date"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Switch keys selected"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Apple tools ready"
+                  }
+                },
+                {
+                  "kind" : "facts",
+                  "texts" : [
+                    {
+                      "key" : "Reads: %@",
+                      "words" : [
+                        {
+                          "key" : "The game files you choose, your Switch keys and the games already built."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Writes: %@",
+                      "words" : [
+                        {
+                          "key" : "The games it builds, its working files and a private copy of your keys. The games write their own saves."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Sends: %@",
+                      "words" : [
+                        {
+                          "key" : "Never your games or your keys. It only downloads its updates from GitHub and Apple’s tools from Apple."
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Verify"
+              }
+            },
+            {
+              "id" : "next",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "settings",
+                      "intent" : "owner"
+                    },
+                    "title" : {
+                      "key" : "Open engine settings"
+                    }
+                  },
+                  "id" : "next.manage",
+                  "kind" : "button",
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Continue"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "next.manage"
+          ],
+          "id" : "integrations.switchGames",
+          "initialFocus" : "next.manage",
+          "lead" : {
+            "key" : "Build compatible Switch games for Mac and open games already built."
+          },
+          "title" : {
+            "key" : "nxnative"
+          }
+        }
+      ]
+    },
+    {
+      "hints" : {
+        "integrations" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "switchGames" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        },
+        "integrations.switchGames" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "settings",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "next.manage" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "settings",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        }
+      },
+      "screens" : [
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "sources",
+              "items" : [
+
+              ],
+              "kind" : "section",
+              "note" : {
+                "args" : [
+                  "Epic Games · GOG · Minecraft · CrossOver"
+                ],
+                "key" : "Coming later: %@"
+              },
+              "title" : {
+                "key" : "Sources"
+              }
+            },
+            {
+              "id" : "engines",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "switchGames",
+                      "intent" : "open"
+                    },
+                    "title" : {
+                      "key" : "Open"
+                    }
+                  },
+                  "about" : {
+                    "key" : "Build, play and keep saves"
+                  },
+                  "icon" : "switchGames",
+                  "id" : "switchGames",
+                  "kind" : "row",
+                  "status" : {
+                    "text" : {
+                      "key" : "Engine folder found"
+                    },
+                    "tone" : "neutral"
+                  },
+                  "title" : {
+                    "key" : "nxnative"
+                  }
+                }
+              ],
+              "kind" : "section",
+              "title" : {
+                "key" : "Engines"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "switchGames"
+          ],
+          "id" : "integrations",
+          "initialFocus" : "switchGames",
+          "title" : {
+            "key" : "Integrations"
+          }
+        },
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "link",
+              "items" : [
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Linked to the nxnative engine on this computer."
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Link"
+              }
+            },
+            {
+              "id" : "verify",
+              "items" : [
+                {
+                  "kind" : "status",
+                  "status" : {
+                    "text" : {
+                      "key" : "Engine folder found"
+                    },
+                    "tone" : "neutral"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Engine up to date"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Switch keys selected"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Apple tools ready"
+                  }
+                },
+                {
+                  "kind" : "facts",
+                  "texts" : [
+                    {
+                      "key" : "Reads: %@",
+                      "words" : [
+                        {
+                          "key" : "The game files you choose, your Switch keys and the games already built."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Writes: %@",
+                      "words" : [
+                        {
+                          "key" : "The games it builds, its working files and a private copy of your keys. The games write their own saves."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Sends: %@",
+                      "words" : [
+                        {
+                          "key" : "Never your games or your keys. It only downloads its updates from GitHub and Apple’s tools from Apple."
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Verify"
+              }
+            },
+            {
+              "id" : "next",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "settings",
+                      "intent" : "owner"
+                    },
+                    "title" : {
+                      "key" : "Open engine settings"
+                    }
+                  },
+                  "id" : "next.manage",
+                  "kind" : "button",
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Continue"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "next.manage"
+          ],
+          "id" : "integrations.switchGames",
+          "initialFocus" : "next.manage",
+          "lead" : {
+            "key" : "Build compatible Switch games for Mac and open games already built."
+          },
+          "title" : {
+            "key" : "nxnative"
+          }
+        }
+      ]
+    }
+  ],
+  "withGame" : [
+    {
+      "hints" : {
+        "integrations" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "switchGames" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        },
+        "integrations.switchGames" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open Switch games"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "link.manage" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "settings",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "next.browse" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open Switch games"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        }
+      },
+      "screens" : [
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "sources",
+              "items" : [
+
+              ],
+              "kind" : "section",
+              "note" : {
+                "args" : [
+                  "Epic Games · GOG · Minecraft · CrossOver"
+                ],
+                "key" : "Coming later: %@"
+              },
+              "title" : {
+                "key" : "Sources"
+              }
+            },
+            {
+              "id" : "engines",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "switchGames",
+                      "intent" : "open"
+                    },
+                    "title" : {
+                      "key" : "Open"
+                    }
+                  },
+                  "about" : {
+                    "key" : "Build, play and keep saves"
+                  },
+                  "icon" : "switchGames",
+                  "id" : "switchGames",
+                  "kind" : "row",
+                  "status" : {
+                    "text" : {
+                      "key" : "Engine not detected"
+                    },
+                    "tone" : "neutral"
+                  },
+                  "title" : {
+                    "key" : "nxnative"
+                  }
+                }
+              ],
+              "kind" : "section",
+              "title" : {
+                "key" : "Engines"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "switchGames"
+          ],
+          "id" : "integrations",
+          "initialFocus" : "switchGames",
+          "title" : {
+            "key" : "Integrations"
+          }
+        },
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "link",
+              "items" : [
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Choose the engine folder to begin."
+                  }
+                },
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "settings",
+                      "intent" : "owner"
+                    },
+                    "title" : {
+                      "key" : "Open engine settings"
+                    }
+                  },
+                  "id" : "link.manage",
+                  "kind" : "button",
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Link"
+              }
+            },
+            {
+              "id" : "verify",
+              "items" : [
+                {
+                  "kind" : "status",
+                  "status" : {
+                    "text" : {
+                      "key" : "Engine not detected"
+                    },
+                    "tone" : "neutral"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Switch keys missing"
+                  }
+                },
+                {
+                  "kind" : "facts",
+                  "texts" : [
+                    {
+                      "key" : "Reads: %@",
+                      "words" : [
+                        {
+                          "key" : "The game files you choose, your Switch keys and the games already built."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Writes: %@",
+                      "words" : [
+                        {
+                          "key" : "The games it builds, its working files and a private copy of your keys. The games write their own saves."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Sends: %@",
+                      "words" : [
+                        {
+                          "key" : "Never your games or your keys. It only downloads its updates from GitHub and Apple’s tools from Apple."
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Verify"
+              }
+            },
+            {
+              "id" : "next",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "switchGames",
+                      "intent" : "owner"
+                    },
+                    "title" : {
+                      "key" : "Open Switch games"
+                    }
+                  },
+                  "id" : "next.browse",
+                  "kind" : "button",
+                  "title" : {
+                    "key" : "Open Switch games"
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Continue"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "link.manage",
+            "next.browse"
+          ],
+          "id" : "integrations.switchGames",
+          "initialFocus" : "next.browse",
+          "lead" : {
+            "key" : "Build compatible Switch games for Mac and open games already built."
+          },
+          "title" : {
+            "key" : "nxnative"
+          }
+        }
+      ]
+    },
+    {
+      "hints" : {
+        "integrations" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "switchGames" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        },
+        "integrations.switchGames" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open Switch games"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "link.manage" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "settings",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "next.browse" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open Switch games"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        }
+      },
+      "screens" : [
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "sources",
+              "items" : [
+
+              ],
+              "kind" : "section",
+              "note" : {
+                "args" : [
+                  "Epic Games · GOG · Minecraft · CrossOver"
+                ],
+                "key" : "Coming later: %@"
+              },
+              "title" : {
+                "key" : "Sources"
+              }
+            },
+            {
+              "id" : "engines",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "switchGames",
+                      "intent" : "open"
+                    },
+                    "title" : {
+                      "key" : "Open"
+                    }
+                  },
+                  "about" : {
+                    "key" : "Build, play and keep saves"
+                  },
+                  "icon" : "switchGames",
+                  "id" : "switchGames",
+                  "kind" : "row",
+                  "status" : {
+                    "text" : {
+                      "key" : "Engine folder found"
+                    },
+                    "tone" : "neutral"
+                  },
+                  "title" : {
+                    "key" : "nxnative"
+                  }
+                }
+              ],
+              "kind" : "section",
+              "title" : {
+                "key" : "Engines"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "switchGames"
+          ],
+          "id" : "integrations",
+          "initialFocus" : "switchGames",
+          "title" : {
+            "key" : "Integrations"
+          }
+        },
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "link",
+              "items" : [
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Linked to the nxnative engine on this computer."
+                  }
+                },
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "settings",
+                      "intent" : "owner"
+                    },
+                    "title" : {
+                      "key" : "Open engine settings"
+                    }
+                  },
+                  "id" : "link.manage",
+                  "kind" : "button",
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Link"
+              }
+            },
+            {
+              "id" : "verify",
+              "items" : [
+                {
+                  "kind" : "status",
+                  "status" : {
+                    "text" : {
+                      "key" : "Engine folder found"
+                    },
+                    "tone" : "neutral"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Engine up to date"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Switch keys missing"
+                  }
+                },
+                {
+                  "kind" : "facts",
+                  "texts" : [
+                    {
+                      "key" : "Reads: %@",
+                      "words" : [
+                        {
+                          "key" : "The game files you choose, your Switch keys and the games already built."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Writes: %@",
+                      "words" : [
+                        {
+                          "key" : "The games it builds, its working files and a private copy of your keys. The games write their own saves."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Sends: %@",
+                      "words" : [
+                        {
+                          "key" : "Never your games or your keys. It only downloads its updates from GitHub and Apple’s tools from Apple."
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Verify"
+              }
+            },
+            {
+              "id" : "next",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "switchGames",
+                      "intent" : "owner"
+                    },
+                    "title" : {
+                      "key" : "Open Switch games"
+                    }
+                  },
+                  "id" : "next.browse",
+                  "kind" : "button",
+                  "title" : {
+                    "key" : "Open Switch games"
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Continue"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "link.manage",
+            "next.browse"
+          ],
+          "id" : "integrations.switchGames",
+          "initialFocus" : "next.browse",
+          "lead" : {
+            "key" : "Build compatible Switch games for Mac and open games already built."
+          },
+          "title" : {
+            "key" : "nxnative"
+          }
+        }
+      ]
+    },
+    {
+      "hints" : {
+        "integrations" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "switchGames" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        },
+        "integrations.switchGames" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open Switch games"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "link.manage" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "settings",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "next.browse" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open Switch games"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        }
+      },
+      "screens" : [
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "sources",
+              "items" : [
+
+              ],
+              "kind" : "section",
+              "note" : {
+                "args" : [
+                  "Epic Games · GOG · Minecraft · CrossOver"
+                ],
+                "key" : "Coming later: %@"
+              },
+              "title" : {
+                "key" : "Sources"
+              }
+            },
+            {
+              "id" : "engines",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "switchGames",
+                      "intent" : "open"
+                    },
+                    "title" : {
+                      "key" : "Open"
+                    }
+                  },
+                  "about" : {
+                    "key" : "Build, play and keep saves"
+                  },
+                  "icon" : "switchGames",
+                  "id" : "switchGames",
+                  "kind" : "row",
+                  "status" : {
+                    "text" : {
+                      "key" : "New builds blocked"
+                    },
+                    "tone" : "attention"
+                  },
+                  "title" : {
+                    "key" : "nxnative"
+                  }
+                }
+              ],
+              "kind" : "section",
+              "title" : {
+                "key" : "Engines"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "switchGames"
+          ],
+          "id" : "integrations",
+          "initialFocus" : "switchGames",
+          "title" : {
+            "key" : "Integrations"
+          }
+        },
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "link",
+              "items" : [
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Linked to the nxnative engine on this computer."
+                  }
+                },
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "settings",
+                      "intent" : "owner"
+                    },
+                    "title" : {
+                      "key" : "Open engine settings"
+                    }
+                  },
+                  "id" : "link.manage",
+                  "kind" : "button",
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Link"
+              }
+            },
+            {
+              "id" : "verify",
+              "items" : [
+                {
+                  "kind" : "status",
+                  "status" : {
+                    "text" : {
+                      "key" : "New builds blocked"
+                    },
+                    "tone" : "attention"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Engine up to date"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Switch keys missing"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Apple tools ready"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Build tools incomplete"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "The details are in the engine settings."
+                  }
+                },
+                {
+                  "kind" : "facts",
+                  "texts" : [
+                    {
+                      "key" : "Reads: %@",
+                      "words" : [
+                        {
+                          "key" : "The game files you choose, your Switch keys and the games already built."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Writes: %@",
+                      "words" : [
+                        {
+                          "key" : "The games it builds, its working files and a private copy of your keys. The games write their own saves."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Sends: %@",
+                      "words" : [
+                        {
+                          "key" : "Never your games or your keys. It only downloads its updates from GitHub and Apple’s tools from Apple."
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Verify"
+              }
+            },
+            {
+              "id" : "next",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "switchGames",
+                      "intent" : "owner"
+                    },
+                    "title" : {
+                      "key" : "Open Switch games"
+                    }
+                  },
+                  "id" : "next.browse",
+                  "kind" : "button",
+                  "title" : {
+                    "key" : "Open Switch games"
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Continue"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "link.manage",
+            "next.browse"
+          ],
+          "id" : "integrations.switchGames",
+          "initialFocus" : "next.browse",
+          "lead" : {
+            "key" : "Build compatible Switch games for Mac and open games already built."
+          },
+          "title" : {
+            "key" : "nxnative"
+          }
+        }
+      ]
+    },
+    {
+      "hints" : {
+        "integrations" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "switchGames" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        },
+        "integrations.switchGames" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open Switch games"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "link.manage" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "settings",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "next.browse" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open Switch games"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        }
+      },
+      "screens" : [
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "sources",
+              "items" : [
+
+              ],
+              "kind" : "section",
+              "note" : {
+                "args" : [
+                  "Epic Games · GOG · Minecraft · CrossOver"
+                ],
+                "key" : "Coming later: %@"
+              },
+              "title" : {
+                "key" : "Sources"
+              }
+            },
+            {
+              "id" : "engines",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "switchGames",
+                      "intent" : "open"
+                    },
+                    "title" : {
+                      "key" : "Open"
+                    }
+                  },
+                  "about" : {
+                    "key" : "Build, play and keep saves"
+                  },
+                  "icon" : "switchGames",
+                  "id" : "switchGames",
+                  "kind" : "row",
+                  "status" : {
+                    "text" : {
+                      "key" : "Checking the build environment…"
+                    },
+                    "tone" : "working"
+                  },
+                  "title" : {
+                    "key" : "nxnative"
+                  }
+                }
+              ],
+              "kind" : "section",
+              "title" : {
+                "key" : "Engines"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "switchGames"
+          ],
+          "id" : "integrations",
+          "initialFocus" : "switchGames",
+          "title" : {
+            "key" : "Integrations"
+          }
+        },
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "link",
+              "items" : [
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Linked to the nxnative engine on this computer."
+                  }
+                },
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "settings",
+                      "intent" : "owner"
+                    },
+                    "title" : {
+                      "key" : "Open engine settings"
+                    }
+                  },
+                  "id" : "link.manage",
+                  "kind" : "button",
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Link"
+              }
+            },
+            {
+              "id" : "verify",
+              "items" : [
+                {
+                  "kind" : "status",
+                  "status" : {
+                    "text" : {
+                      "key" : "Checking the build environment…"
+                    },
+                    "tone" : "working"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Engine up to date"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Switch keys selected"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Apple tools ready"
+                  }
+                },
+                {
+                  "kind" : "facts",
+                  "texts" : [
+                    {
+                      "key" : "Reads: %@",
+                      "words" : [
+                        {
+                          "key" : "The game files you choose, your Switch keys and the games already built."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Writes: %@",
+                      "words" : [
+                        {
+                          "key" : "The games it builds, its working files and a private copy of your keys. The games write their own saves."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Sends: %@",
+                      "words" : [
+                        {
+                          "key" : "Never your games or your keys. It only downloads its updates from GitHub and Apple’s tools from Apple."
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Verify"
+              }
+            },
+            {
+              "id" : "next",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "switchGames",
+                      "intent" : "owner"
+                    },
+                    "title" : {
+                      "key" : "Open Switch games"
+                    }
+                  },
+                  "id" : "next.browse",
+                  "kind" : "button",
+                  "title" : {
+                    "key" : "Open Switch games"
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Continue"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "link.manage",
+            "next.browse"
+          ],
+          "id" : "integrations.switchGames",
+          "initialFocus" : "next.browse",
+          "lead" : {
+            "key" : "Build compatible Switch games for Mac and open games already built."
+          },
+          "title" : {
+            "key" : "nxnative"
+          }
+        }
+      ]
+    },
+    {
+      "hints" : {
+        "integrations" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "switchGames" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "open"
+                  },
+                  "title" : {
+                    "key" : "Open"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        },
+        "integrations.switchGames" : {
+          "" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open Switch games"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "link.manage" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "settings",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          },
+          "next.browse" : {
+            "left" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "intent" : "back"
+                  },
+                  "title" : {
+                    "key" : "Back"
+                  }
+                },
+                "key" : "b"
+              }
+            ],
+            "right" : [
+              {
+                "gesture" : {
+                  "intent" : {
+                    "id" : "switchGames",
+                    "intent" : "owner"
+                  },
+                  "title" : {
+                    "key" : "Open Switch games"
+                  }
+                },
+                "key" : "a"
+              }
+            ]
+          }
+        }
+      },
+      "screens" : [
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "sources",
+              "items" : [
+
+              ],
+              "kind" : "section",
+              "note" : {
+                "args" : [
+                  "Epic Games · GOG · Minecraft · CrossOver"
+                ],
+                "key" : "Coming later: %@"
+              },
+              "title" : {
+                "key" : "Sources"
+              }
+            },
+            {
+              "id" : "engines",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "switchGames",
+                      "intent" : "open"
+                    },
+                    "title" : {
+                      "key" : "Open"
+                    }
+                  },
+                  "about" : {
+                    "key" : "Build, play and keep saves"
+                  },
+                  "icon" : "switchGames",
+                  "id" : "switchGames",
+                  "kind" : "row",
+                  "status" : {
+                    "text" : {
+                      "key" : "Engine folder found"
+                    },
+                    "tone" : "neutral"
+                  },
+                  "title" : {
+                    "key" : "nxnative"
+                  }
+                }
+              ],
+              "kind" : "section",
+              "title" : {
+                "key" : "Engines"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "switchGames"
+          ],
+          "id" : "integrations",
+          "initialFocus" : "switchGames",
+          "title" : {
+            "key" : "Integrations"
+          }
+        },
+        {
+          "back" : {
+            "intent" : {
+              "intent" : "back"
+            },
+            "title" : {
+              "key" : "Back"
+            }
+          },
+          "blocks" : [
+            {
+              "id" : "link",
+              "items" : [
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Linked to the nxnative engine on this computer."
+                  }
+                },
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "settings",
+                      "intent" : "owner"
+                    },
+                    "title" : {
+                      "key" : "Open engine settings"
+                    }
+                  },
+                  "id" : "link.manage",
+                  "kind" : "button",
+                  "title" : {
+                    "key" : "Open engine settings"
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Link"
+              }
+            },
+            {
+              "id" : "verify",
+              "items" : [
+                {
+                  "kind" : "status",
+                  "status" : {
+                    "text" : {
+                      "key" : "Engine folder found"
+                    },
+                    "tone" : "neutral"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Engine up to date"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Switch keys selected"
+                  }
+                },
+                {
+                  "kind" : "text",
+                  "text" : {
+                    "key" : "Apple tools ready"
+                  }
+                },
+                {
+                  "kind" : "facts",
+                  "texts" : [
+                    {
+                      "key" : "Reads: %@",
+                      "words" : [
+                        {
+                          "key" : "The game files you choose, your Switch keys and the games already built."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Writes: %@",
+                      "words" : [
+                        {
+                          "key" : "The games it builds, its working files and a private copy of your keys. The games write their own saves."
+                        }
+                      ]
+                    },
+                    {
+                      "key" : "Sends: %@",
+                      "words" : [
+                        {
+                          "key" : "Never your games or your keys. It only downloads its updates from GitHub and Apple’s tools from Apple."
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Verify"
+              }
+            },
+            {
+              "id" : "next",
+              "items" : [
+                {
+                  "a" : {
+                    "intent" : {
+                      "id" : "switchGames",
+                      "intent" : "owner"
+                    },
+                    "title" : {
+                      "key" : "Open Switch games"
+                    }
+                  },
+                  "id" : "next.browse",
+                  "kind" : "button",
+                  "title" : {
+                    "key" : "Open Switch games"
+                  }
+                }
+              ],
+              "kind" : "box",
+              "title" : {
+                "key" : "Continue"
+              }
+            }
+          ],
+          "focusOrder" : [
+            "link.manage",
+            "next.browse"
+          ],
+          "id" : "integrations.switchGames",
+          "initialFocus" : "next.browse",
+          "lead" : {
+            "key" : "Build compatible Switch games for Mac and open games already built."
+          },
+          "title" : {
+            "key" : "nxnative"
+          }
+        }
+      ]
+    }
+  ]
+}

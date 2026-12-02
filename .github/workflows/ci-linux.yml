@@ -140,7 +140,7 @@ jobs:
       - name: Open, play
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb xdotool imagemagick openbox dbus-x11 x11-utils
+          sudo apt-get install -y --no-install-recommends xvfb xdotool imagemagick openbox dbus-x11 x11-utils webkit2gtk-driver
           curl -fsSL --retry 3 -o /tmp/oort-before-alpha2.deb https://github.com/sofianbll/oort-nx/releases/download/windows-v0.1.0-alpha.2/Oort-NX-Linux-0.1.0-alpha.2-x64.deb
           echo '802a139ecedc3b44c18c0f4e4d6d2d9004b2812af813742433e2c9383e24fe3a  /tmp/oort-before-alpha2.deb' | sha256sum -c -
           curl -fsSL --retry 3 -o /tmp/oort-before.deb https://github.com/sofianbll/oort-nx/releases/download/windows-v0.1.0-alpha.3/Oort-NX-Linux-0.1.0-alpha.3-x64.deb

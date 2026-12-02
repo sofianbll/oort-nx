@@ -46,11 +46,19 @@ jobs:
         run: python3 scripts/check app-build
       - name: Application regressions without UI
         if: ${{ !inputs.swift_core_only }}
-        run: python3 scripts/check app-probes debug
+        env:
+          OORT_ENGINE_CAPTURES: ${{ runner.temp }}/engine-route
+        run: python3 scripts/check app-probes debug-parallel
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: ${{ !inputs.swift_core_only && !cancelled() }}
+        with:
+          name: proof-mac-engine-route
+          path: ${{ runner.temp }}/engine-route
+          if-no-files-found: error
 
   probe-order:
     if: ${{ !inputs.swift_core_only }}
-    name: Standalone probes, after Debug and Release
+    name: Queue standalone probes
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

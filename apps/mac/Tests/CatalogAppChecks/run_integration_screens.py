@@ -7,6 +7,7 @@ sound plays (OORT_HEADLESS_INPUT), no real data is read. Exit 1 on any differenc
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -27,8 +28,16 @@ def main():
         shutil.copytree(names.ROOT / names.test_path("library") / "Screens", screens)
         # OORT_SCREENS_OUTPUT keeps the PNG and PDF of each screen, for a reader.
         keep = os.environ.get("OORT_SCREENS_OUTPUT")
-        run_host((HERE / "IntegrationScreenProbe.swift").read_text(), helper, save_model=True, capture=Path(keep or output),
+        host = (HERE / "IntegrationScreenProbe.swift").read_text() + "\n" + (HERE / "EngineRouteProbe.swift").read_text()
+        run_host(host, helper, save_model=True, capture=Path(keep or output),
                  environment={"OORT_SCREENS_DIR": str(screens)})
+        if destination := os.environ.get("OORT_ENGINE_CAPTURES"):
+            target = Path(destination)
+            target.mkdir(parents=True, exist_ok=True)
+            for png in Path(keep or output).glob("engine-*.png"):
+                shutil.copy2(png, target)
+            subprocess.run([sys.executable, names.ROOT / "apps/pc/tests/integration_screens_fixture.py", target,
+                            "--engine", "--stamp", "Mac / SwiftUI / synthetic engine-route"], check=True)
 
 
 if __name__ == "__main__":

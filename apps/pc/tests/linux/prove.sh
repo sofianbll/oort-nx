@@ -195,6 +195,17 @@ integrations() (
 for palette in oort catppuccin-latte; do
   integrations "$palette"; check $? "$palette Integrations screenshots in the installed .deb"
 done
+engine_route() (
+  set -e
+  local tool="$here/../integration_screens_fixture.py"
+  mkdir "$run/engine-home"
+  python3 "$tool" "$run/engine-data"
+  python3 "$here/../../../../scripts/generate_pc.py" --screen-bank "$run/engine-bank.json"
+  env -i PATH=/usr/bin:/bin DISPLAY="$DISPLAY" HOME="$run/engine-home" OORT_DATA="$run/engine-data" OORT_LANGUAGE=en OORT_ONLINE=http://127.0.0.1:9 \
+    dbus-run-session -- python3 "$here/engine_route.py" "$app" "$run/engine-bank.json" "$out"
+  python3 "$tool" "$out" --engine --stamp 'Linux / WebKitGTK / synthetic engine-route'
+)
+engine_route; check $? 'same synthetic engine detail and focus in the installed WebKitGTK'
 try deb $app
 chmod +x "$image"; try appimage "$image"
 sudo apt-get remove -y oort-nx > /dev/null; test ! -e $app; check $? "the .deb is removed"
