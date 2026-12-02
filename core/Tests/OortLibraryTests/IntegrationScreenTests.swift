@@ -293,9 +293,14 @@ final class IntegrationScreenTests: XCTestCase {
             let screens: [Screen]
             let hints: [String: [String: Screen.Hints]]
         }
+        var stages = Self.engineStages
+        var detected = stages[0].1
+        detected.engine = .detected
+        detected.engineCommit = detected.expectedEngineCommit
+        stages.insert(("detected", detected), at: 1)
         var routes: [String: [Page]] = [:]
         for built in [false, true] {
-            routes[built ? "withGame" : "firstBuild"] = Self.engineStages.map { _, sample in
+            routes[built ? "withGame" : "firstBuild"] = stages.map { _, sample in
                 var facts = sample
                 facts.offers = [.switchGames]
                 facts.hasSwitchGames = built

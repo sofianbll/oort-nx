@@ -2,7 +2,7 @@ name: Generate engine fixture
 on:
   push:
     branches: [ci/parallel-integration-checks]
-    paths: [.github/workflows/engine-bank.yml]
+    paths: [.github/workflows/engine-bank.yml, core/Tests/OortLibraryTests/IntegrationScreenTests.swift]
 permissions:
   contents: read
 jobs:
