@@ -162,6 +162,95 @@ final class IntegrationScreenTests: XCTestCase {
         XCTAssertNil(try detail(.steam, facts).node("link.manage"), "no settings row here")
     }
 
+    // MARK: One engine entry, open while its prerequisites are fixed
+
+    /// The Mac's engine entry at four moments of one story, with a game already built (it stays playable throughout):
+    /// no engine, a prerequisite missing, the build environment rechecked after the fix, ready. The facts are the ones
+    /// IntegrationSurface fills on the Mac. They are not in the frozen bank: adding them there needs the bank regenerated and
+    /// the Mac probe and the PC page test (which read that bank) run on it.
+    static var engineStages: [(String, IntegrationFacts)] {
+        var base = mac
+        base.hasSwitchGames = true
+        base.expectedEngineCommit = "f1c7100f"
+        var absent = base
+        absent.keys = .missing
+        var missing = base
+        (missing.engine, missing.engineCommit, missing.keys) = (.blocked, "f1c7100f", .missing)
+        (missing.xcodeVersion, missing.metalVersion, missing.appleToolsTested) = ("Xcode 27", "33000.1", true)
+        missing.buildBlock = .buildTools
+        var fixing = missing
+        (fixing.engine, fixing.keys, fixing.buildBlock) = (.checking, .selected, nil)
+        var ready = fixing
+        ready.engine = .detected
+        return [("engine-absent", absent), ("prerequisite-missing", missing), ("fixing", fixing), ("ready", ready)]
+    }
+
+    /// The same entry stays open from the first moment to the last, as IntegrationsPage keeps it (the router's detail,
+    /// then IntegrationScreen.detail of the new facts): same screen, same focusable nodes, same initial focus, same
+    /// controls and gestures in the reference tree. Only what the facts decide changes: status and tone, checks, link.
+    func testTheEngineEntryStaysTheSameOpenScreenWhilePrerequisitesAreFixed() throws {
+        let router = AppRouter()
+        router.openIntegrations()
+        router.showIntegrationDetail(.switchGames)
+        router.integrationAction = "next.browse"
+        var trees: [String: [ScreenTree]] = [:]
+        var rows: [String: IntegrationRow] = [:]
+        for (name, facts) in Self.engineStages {
+            let screen = try XCTUnwrap(router.integrationDetail.flatMap { IntegrationScreen.detail($0, facts) }, name)
+            XCTAssertEqual(router.route, .integrations, name)
+            XCTAssertEqual(screen.id, "integrations.switchGames", name)
+            XCTAssertEqual(screen.blocks.map(\.id), ["link", "verify", "next"], name)
+            XCTAssertEqual(screen.focusOrder, ["link.manage", "next.browse"], name)
+            XCTAssertEqual(screen.initialFocus, "next.browse", name)
+            XCTAssertTrue(screen.focusOrder.contains(router.integrationAction ?? ""), "\(name): the router's focus is still on the screen")
+            XCTAssertEqual(IntegrationScreen.all(facts).filter { $0.id == screen.id }.count, 1, name)
+            let row = try XCTUnwrap(facts.row(.switchGames), name)
+            rows[name] = row
+            // The list's row says what the detail's status says.
+            XCTAssertEqual(IntegrationScreen.list(facts).nodes.first { $0.id == "switchGames" }?.status?.text.key, row.status, name)
+            trees[name] = IntegrationScreen.all(facts).map { ScreenTree($0) { L10n.say($0, context: Self.french) } }
+        }
+        XCTAssertEqual(router.integrationDetail, .switchGames, "never left")
+
+        XCTAssertEqual(Self.engineStages.map { rows[$0.0]?.status }, [
+            "Engine not detected", "New builds blocked", "Checking the build environment…", "Engine folder found",
+        ])
+        XCTAssertEqual(Self.engineStages.map { rows[$0.0]?.emphasis }, [.neutral, .attention, .working, .neutral])
+        XCTAssertEqual(Self.engineStages.map { rows[$0.0]?.settingID }, ["engineFolder", "engineStatus", "engineFolder", "engineFolder"])
+        XCTAssertEqual(rows["engine-absent"]?.checks.map(\.key), ["Switch keys missing"])
+        XCTAssertEqual(rows["prerequisite-missing"]?.checks.map(\.key), [
+            "Engine up to date", "Switch keys missing", "Apple tools ready", "Build tools incomplete", "The details are in the engine settings.",
+        ])
+        XCTAssertEqual(rows["fixing"]?.checks.map(\.key), ["Engine up to date", "Switch keys selected", "Apple tools ready"])
+        XCTAssertEqual(rows["ready"]?.checks.map(\.key), rows["fixing"]?.checks.map(\.key))
+        XCTAssertEqual(rows["engine-absent"]?.needsLink, true)
+        XCTAssertEqual(rows["ready"]?.needsLink, false)
+
+        // What a renderer draws and asks, from the reference tree in French: the same controls and gestures at each
+        // moment, and the dot's tone is the only piece that moves with the status.
+        let engine = try Self.engineStages.map { name, _ in try XCTUnwrap(trees[name]?.first { $0.screen == "integrations.switchGames" }, name) }
+        XCTAssertEqual(Set(engine.map { $0.structure.pieces.map(\.piece) }).count, 1)
+        XCTAssertEqual(Set(engine.map { $0.structure.focus.map { [$0.a?.intent, $0.x?.intent] } }).count, 1)
+        XCTAssertEqual(Set(engine.map { $0.structure.initialFocus }).count, 1)
+        XCTAssertEqual(engine.map { $0.structure.pieces.filter { $0.piece == .dot }.map(\.tone) }, [[.neutral], [.attention], [.working], [.neutral]])
+        let statuses = engine.map { $0.structure.texts.filter { $0.role == .status }.map(\.text) }
+        XCTAssertTrue(statuses.allSatisfy { $0.count == 1 && $0[0].isEmpty == false })
+        XCTAssertEqual(Set(statuses.map { $0[0] }).count, 4, "each moment says its own status")
+        XCTAssertNotEqual(trees["engine-absent"], trees["ready"])
+        // The frozen bank's rules (dot, hints bar, focus, question) hold at every moment too.
+        XCTAssertEqual(Self.violations(trees), [])
+    }
+
+    /// Characterisation, not a wish: with no game built the settings button moves from Link to Continue once the engine
+    /// is found, so a focus kept on `link.manage` is no longer on the screen. The stage test above keeps a built game.
+    func testWithoutABuiltGameTheEngineSettingsButtonChangesBox() throws {
+        var absent = Self.engineStages[0].1, ready = Self.engineStages[3].1
+        absent.hasSwitchGames = false
+        ready.hasSwitchGames = false
+        XCTAssertEqual(try detail(.switchGames, absent).focusOrder, ["link.manage"])
+        XCTAssertEqual(try detail(.switchGames, ready).focusOrder, ["next.manage"])
+    }
+
     // MARK: Frozen scenarios and the reviewed reference tree
 
     /// Four scenarios, each with a working and an attention tone: Steam off, Steam on with 3 games, Steam not found,

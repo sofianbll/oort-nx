@@ -137,6 +137,66 @@ final class IntegrationOverviewTests: XCTestCase {
     }
 }
 
+/// From the engine's own observations to the core's facts, through the Mac's public mappers only: the keys, the blocking
+/// checks and the engine's settings row. The engine's state itself (absent, checking, found, blocked) is derived inline
+/// in the private IntegrationSurface.facts from SetupModel, so it is set here by hand: that link is not covered.
+final class IntegrationEngineObservationTests: XCTestCase {
+    private func report(_ blocking: [String], metal: MetalStanding = .same) -> CompatibilityReport {
+        .init(ok: blocking.isEmpty, checks: ["commit", "tree", "metal", "python", "cli"].map {
+            .init(id: $0, title: $0, status: blocking.contains($0) ? .block : .pass, detail: "")
+        }, metal: metal)
+    }
+
+    /// One entry, opened once, through an absent engine, a missing prerequisite and the fix: the router keeps it open,
+    /// its settings row follows the facts, and coming back from that row lands on the same open entry.
+    func testTheSameEngineEntryStaysOpenAndItsSettingsFollowTheObservedEngine() {
+        let router = AppRouter()
+        router.showsIntegrationBar = true
+        router.openIntegrations()
+        router.showIntegrationDetail(.switchGames)
+
+        var facts = IntegrationOverview.mac
+        facts.hasSwitchGames = true
+        // 1. No engine, no keys.
+        facts.engine = .notDetected
+        facts.keys = IntegrationOverview.keys(.required)
+        XCTAssertEqual(facts.row(.switchGames)?.status, "Engine not detected")
+        XCTAssertEqual(facts.row(.switchGames)?.checks.map(\.key), ["Switch keys missing"])
+        XCTAssertEqual(facts.row(.switchGames)?.needsLink, true)
+        // 2. Engine found, Metal not the tested compiler: new builds are blocked and say why.
+        facts.engine = .blocked
+        facts.keys = IntegrationOverview.keys(.invalid(.missingHeaderKey))
+        let blocked = report(["metal"], metal: .older(installed: "1", required: "2"))
+        facts.buildBlock = IntegrationOverview.buildBlock(blocked, canPass: false, canBuild: false)
+        facts.appleToolsTested = blocked.metal == .same
+        XCTAssertEqual(facts.buildBlock, .appleTools)
+        XCTAssertEqual(facts.row(.switchGames)?.status, "New builds blocked")
+        XCTAssertEqual(facts.row(.switchGames)?.checks.first, .verbatim(KeyIssue.missingHeaderKey.message), "the player's words for the key problem")
+        XCTAssertEqual(facts.row(.switchGames)?.checks.map(\.key).suffix(2), ["Apple tools not the tested version", "The details are in the engine settings."])
+        XCTAssertTrue(IntegrationOverview.open(.switchGames, facts, in: router))
+        XCTAssertEqual(router.route, .settings(.engine))
+        XCTAssertEqual(router.settingsRowID, "engineStatus")
+        router.back()
+        XCTAssertEqual(router.route, .integrations)
+        XCTAssertEqual(router.integrationDetail, .switchGames, "back from Settings lands on the same open entry")
+        // 3. Fixed: keys given, the gate passes.
+        let fixed = report([])
+        facts.engine = .detected
+        facts.keys = IntegrationOverview.keys(.available(applicationGenerations: 3))
+        facts.buildBlock = IntegrationOverview.buildBlock(fixed, canPass: true, canBuild: true)
+        facts.appleToolsTested = fixed.metal == .same
+        XCTAssertNil(facts.buildBlock)
+        XCTAssertEqual(facts.row(.switchGames)?.status, "Engine folder found")
+        XCTAssertEqual(facts.row(.switchGames)?.checks.map(\.key), ["Switch keys selected"])
+        XCTAssertEqual(facts.row(.switchGames)?.needsLink, false)
+        XCTAssertTrue(IntegrationOverview.open(.switchGames, facts, in: router))
+        XCTAssertEqual(router.settingsRowID, "engineFolder")
+        router.back()
+        XCTAssertEqual(router.integrationDetail, .switchGames)
+        XCTAssertEqual(IntegrationScreen.detail(.switchGames, facts)?.id, "integrations.switchGames")
+    }
+}
+
 /// From the real observation to the core's facts: a Steam read by its source, with three fictive games.
 @MainActor
 final class IntegrationSteamObservationTests: XCTestCase {
