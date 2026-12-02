@@ -39,9 +39,6 @@ jobs:
           echo "e72dc90b70f4947a7b72b61bde4a4fbba5777b2874fb448951ffdde67ebd0ab7  $archive" | shasum -a 256 -c
           unzip -q "$archive"
           echo "OORT_PROBE_RCLONE=$dir/${archive%.zip}/rclone" >> "$GITHUB_ENV"
-      - name: Python tests on the Mac
-        if: ${{ !inputs.swift_core_only }}
-        run: python3 scripts/check python
       - name: Swift tests
         run: python3 scripts/check swift
       - name: The shared Debug app
@@ -76,6 +73,10 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/mac-probe-tools
+      # Batch 1 has room for Python while swift-debug builds and runs the shared app.
+      - name: Python tests on the Mac
+        if: matrix.batch == 1
+        run: python3 scripts/check python
       - name: Application regressions without UI
         run: python3 scripts/check app-probes "${{ matrix.batch }}"
 

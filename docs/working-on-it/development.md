@@ -167,7 +167,7 @@ The [targeted workflow](../../.github/workflows/ci.yml) runs for pull requests a
 
 Manual diagnostic runs retain `windows_core_only`, `swift_core_only` and `linux_installed`. A `platform=mac`, `platform=linux` or `platform=windows` dispatch runs only that platform and the common rules. `platform=windows-x64` runs the Windows core, package and installed proof only on x64. A diagnostic run never supplies `Oort CI / Complete`. Compare job commands, matrices and proofs before altering CI with `ruby scripts/ci_inventory.rb <previous-ref> [new-ref]`; verify routing and runtime evidence separately.
 
-The Mac jobs use GitHub-hosted `xcode-27`, at most five at a time per account. `swift test` already builds the Debug app, so the shared probes run on that build after the Mac Python tests. The `oortProbe…` hooks are inside `#if DEBUG` and inert until a probe calls them. `scripts/check release-build` verifies that the binary contains no probe hook and checks the compiled core symbol graph.
+The Mac jobs use GitHub-hosted `xcode-27`, at most five at a time per account. `swift test` already builds the Debug app, so the shared probes reuse that build. The first standalone probe batch also runs the Mac Python tests, in parallel with the shared build and without another runner. The `oortProbe…` hooks are inside `#if DEBUG` and inert until a probe calls them. `scripts/check release-build` verifies that the binary contains no probe hook and checks the compiled core symbol graph.
 
 Standalone probes still copy and patch the app where needed, at most two package builds per runner. The build helper uses the runner home for Xcode mounts; probes run with their isolated fixture home. Every `run_*.py` still reports its timing.
 
