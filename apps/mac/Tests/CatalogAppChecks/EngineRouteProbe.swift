@@ -69,6 +69,26 @@ import OortLibrary
         key(126) // Store link.manage, including when it is the only control.
         precondition(router.integrationAction == "link.manage")
         let folder = root.appendingPathComponent("engine")
+        let keys = KeyStore(directory: root)
+        func checkKeysDestination() {
+            key(36)
+            precondition(router.route == .settings(.keys) && router.settingsRowID == "keys")
+            let destination = SettingsView(initialSection: .keys, viewModel: app, settings: settings,
+                                          router: router, artwork: ArtworkStore()).environment(sources)
+            window.contentView = NSHostingView(rootView: destination)
+            settle()
+            precondition(router.settingsRowID == nil, "Settings must consume the requested key row")
+            precondition(!OortFilePickerPresentation.shared.isOpen && window.attachedSheet == nil)
+            for _ in 0..<3 where router.route == .settings(.keys) {
+                NotificationCenter.default.post(name: .nxSettingsGamepadAction, object: GamepadAction.cancel)
+                settle()
+            }
+            precondition(router.route == .integrations)
+            window.contentView = host
+            settle()
+            precondition(router.integrationDetail == .switchGames)
+            precondition(trace.pieces.contains { $0.kind == .pill && $0.focused == true && $0.text == "Open key settings" })
+        }
         let pages = routes[route]!
         precondition(pages.count == 5)
         for (index, stage) in ["absent", "detected", "missing", "checking", "ready"].enumerated() {
@@ -79,6 +99,8 @@ import OortLibrary
                 try Data().write(to: folder.appendingPathComponent("scripts/build_ipa_from_nsp.py"))
                 setup.isNxnativeValid = EngineLocation.isEngine(folder)
                 setup.observedEngine = .verified(setup.versions.expected)
+                setup.localKeyStatus = keys.readStatus()
+                precondition(setup.localKeyStatus == .required)
             case "missing":
                 setup.environmentStatus = .init(repoURL: folder, metalVersion: "33000.1", xcodeVersion: "Xcode 27",
                                                 tools: [], issues: ["missing fixture build tool"])
@@ -99,11 +121,23 @@ import OortLibrary
             for node in screen.blocks[1].items ?? [] where node.kind == .text {
                 precondition(trace.pieces.contains { $0.text == node.text?.key }, "\(stage): \(node.text!.key)")
             }
-            precondition(trace.pieces.filter { $0.kind == .pill && $0.focused == true }.map(\.text) == ["Open engine settings"], stage)
+            let action = stage == "detected" ? "Open key settings" : "Open engine settings"
+            precondition(trace.pieces.filter { $0.kind == .pill && $0.focused == true }.map(\.text) == [action], stage)
             guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw CocoaError(.fileWriteUnknown) }
             host.cacheDisplay(in: host.bounds, to: bitmap)
             guard let png = bitmap.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
             try png.write(to: output.appendingPathComponent("engine-\(route)-\(stage).png"))
+            if stage == "detected" {
+                checkKeysDestination()
+                try Data("# synthetic\n".utf8).write(to: keys.keyURL)
+                setup.localKeyStatus = keys.readStatus()
+                precondition(setup.localKeyStatus == .invalid(.missingHeaderKey))
+                settle()
+                precondition(trace.pieces.contains { $0.text == KeyIssue.missingHeaderKey.message })
+                checkKeysDestination()
+                try FileManager.default.removeItem(at: keys.keyURL)
+                setup.localKeyStatus = keys.readStatus()
+            }
             if stage == "missing" || stage == "ready" {
                 key(36)
                 precondition(router.route == .settings(.engine) && router.settingsRowID == (stage == "missing" ? "engineStatus" : "engineFolder"))

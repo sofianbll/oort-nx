@@ -404,7 +404,7 @@
                     "intent" : "owner"
                   },
                   "title" : {
-                    "key" : "Open engine settings"
+                    "key" : "Open key settings"
                   }
                 },
                 "key" : "a"
@@ -433,7 +433,7 @@
                     "intent" : "owner"
                   },
                   "title" : {
-                    "key" : "Open engine settings"
+                    "key" : "Open key settings"
                   }
                 },
                 "key" : "a"
@@ -608,13 +608,13 @@
                       "intent" : "owner"
                     },
                     "title" : {
-                      "key" : "Open engine settings"
+                      "key" : "Open key settings"
                     }
                   },
                   "id" : "next.manage",
                   "kind" : "button",
                   "title" : {
-                    "key" : "Open engine settings"
+                    "key" : "Open key settings"
                   }
                 }
               ],
@@ -2100,7 +2100,7 @@
                     "intent" : "owner"
                   },
                   "title" : {
-                    "key" : "Open engine settings"
+                    "key" : "Open key settings"
                   }
                 },
                 "key" : "a"
@@ -2236,13 +2236,13 @@
                       "intent" : "owner"
                     },
                     "title" : {
-                      "key" : "Open engine settings"
+                      "key" : "Open key settings"
                     }
                   },
                   "id" : "link.manage",
                   "kind" : "button",
                   "title" : {
-                    "key" : "Open engine settings"
+                    "key" : "Open key settings"
                   }
                 }
               ],
