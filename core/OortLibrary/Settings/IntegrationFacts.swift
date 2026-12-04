@@ -128,12 +128,18 @@ public struct IntegrationFacts: Equatable, Sendable {
             case .detected: ("Engine folder found", .neutral)
             case .blocked: ("New builds blocked", .attention)
             }
+            // The button opens the first thing to fix: the engine folder, then what blocks new builds, then the keys.
+            let keysToFix = switch keys { case .missing?, .invalid?: true; default: false }
+            let setting: (id: String, action: String) =
+                engine == .blocked ? ("engineStatus", "Open engine settings")
+                : engine == .detected && buildBlock == nil && keysToFix ? ("keys", "Open key settings")
+                : ("engineFolder", "Open engine settings")
             return .init(id: id, purpose: "Build compatible Switch games for Mac and open games already built.",
-                         status: state.0, emphasis: state.1, action: "Open engine settings",
+                         status: state.0, emphasis: state.1, action: setting.action,
                          reads: "The game files you choose, your Switch keys and the games already built.",
                          writes: "The games it builds, its working files and a private copy of your keys. The games write their own saves.",
                          sends: "Never your games or your keys. It only downloads its updates from GitHub and Apple’s tools from Apple.",
-                         settingID: engine == .blocked ? "engineStatus" : "engineFolder", link: engine == .notDetected,
+                         settingID: setting.id, link: engine == .notDetected,
                          checks: engineChecks, browse: hasSwitchGames ? .init("Open Switch games", .switchGames) : nil)
         case .steam:
             // The same state as Settings › Sources shows, said for the overview (OortLibrary/Steam/SteamSourceEntries.swift).
