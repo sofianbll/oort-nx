@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import vm from 'node:vm';
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 const { nearest, repeater, brand, readPad, padName, reader } = await import('../ui/gen/nav.js');
 const { handOf, stepper, swiper } = await import('../ui/gen/input.js');
@@ -184,4 +185,33 @@ test('French speaks to one player, as the rest of Oort', () => {
   const used = [...page.matchAll(/\bt\((['"])((?:(?!\1)[^\\]|\\.)+)\1/g)].map(m => m[2].replace(/\\'/g, "'"));
   const own = Object.keys(STRINGS.fr);
   for (const key of [...used, ...own]) for (const text of [STRINGS.fr[key]].flatMap(v => typeof v === 'object' ? Object.values(v) : [v])) assert.ok(!/\b(vous|votre|vos)\b|(^|[\s(])(?!assez\b|chez\b)[A-Za-zéèê]+ez\b/i.test(text ?? ''), `${key}: ${text}`);
+});
+
+test('a Steam session counts the game, to the look, and never the wait before it', () => {
+  // steam.js's own check, read without a window (its probe does not run here).
+  const page = { probe() {} };
+  vm.runInNewContext(readFileSync(new URL('./steam.js', import.meta.url), 'utf8'), page);
+  const at = Date.parse, game = (pid, created, left) => `${created} game pid=${pid} created=${created} main=${created}\n${left} game pid=${pid} leaving\n`;
+  // Three first sessions measured on CI runners (run 47379375027): x64, then ARM64 with the game slow to start, then fast.
+  const earlier = game(1, '2026-12-04T17:00:00.0000000Z', '2026-12-04T17:00:05.0000000Z');
+  const runs = [
+    { asked: '2026-12-04T17:10:36.038Z', playing: '2026-12-04T17:10:38.174Z', seconds: 4,
+      trace: earlier + game(6952, '2026-12-04T17:10:37.3481917Z', '2026-12-04T17:10:42.6751860Z') },
+    { asked: '2026-12-04T17:11:24.655Z', playing: '2026-12-04T17:11:32.105Z', seconds: 26,
+      trace: earlier + game(9332, '2026-12-04T17:11:31.8173615Z', '2026-12-04T17:11:58.3642599Z') },
+    { asked: '2026-12-04T17:22:36.954Z', playing: '2026-12-04T17:22:39.390Z', seconds: 6,
+      trace: earlier + game(1192, '2026-12-04T17:22:38.9906424Z', '2026-12-04T17:22:45.4632813Z') },
+  ];
+  for (const r of runs) {
+    assert.equal(page.playTime(r.trace, at(r.asked), at(r.playing), r.seconds).ok, true, r.asked);
+    // Counted from the request instead, as if the wait were play time: refused.
+    const left = at(/(\S+) game pid=\d+ leaving\n$/.exec(r.trace)[1]);
+    assert.equal(page.playTime(r.trace, at(r.asked), at(r.playing), Math.round((left - at(r.asked)) / 1000)).ok, false, r.asked);
+    // Playing said before the game existed, or a second more than it lived: refused.
+    assert.equal(page.playTime(r.trace, at(r.asked), at(r.asked), r.seconds).ok, false, r.asked);
+    assert.equal(page.playTime(r.trace, at(r.asked), at(r.playing), Math.ceil((left - at(r.playing)) / 1000) + 2).ok, false, r.asked);
+  }
+  // The old bounds (3 to 9 s) refused the slow start the game itself took; the life it lived is what counts.
+  assert.deepEqual({ ...page.playTime(runs[1].trace, at(runs[1].asked), at(runs[1].playing), 26) }, { ok: true, seconds: 26, life: 26.5, wait: 7.2 });
+  assert.equal(page.playTime(earlier, at(runs[0].asked), at(runs[0].playing), 4).ok, false, 'no game after the request');
 });
