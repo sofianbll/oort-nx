@@ -214,6 +214,7 @@ foreach ($one in @(@('guide', '1440x900', 'fr'), @('guide', '760x480', 'fr'), @(
   Drive "$desktop\tests\guide.js" @("data=$env:RUNNER_TEMP\data-$tag", "tag=$tag", "size=$($one[1])", "language=$($one[2])", 'online=http://127.0.0.1:9555', 'limit=300')
 }
 Drive "$desktop\tests\steam.js" @("data=$env:RUNNER_TEMP\data-steam-", 'tag=steam-', 'size=1440x900', 'language=fr', 'limit=400')
+foreach ($trace in 'trace.txt', 'trace-game.txt') { Write-Host "--- $trace (UTC)"; Get-Content "$run\Steam\$trace" -ErrorAction SilentlyContinue | Write-Host }
 Check ((Get-Content "$run\Steam\asked.txt" | Where-Object { $_ -notmatch '^steam://rungameid/[0-9]+/?$' }).Count -eq 0) 'Steam was given numbers, nothing else'
 Set-Content "$run\online-log.txt" ''
 Drive "$desktop\tests\online.js" @("data=$env:RUNNER_TEMP\data-online-", 'tag=online-', 'size=1440x900', 'language=fr', 'online=http://127.0.0.1:9555', 'limit=420')
