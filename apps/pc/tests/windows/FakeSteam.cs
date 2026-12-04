@@ -13,6 +13,10 @@ static class FakeSteam {
         string here = Path.GetDirectoryName(Process.GetCurrentProcess().MainModule.FileName);
         var link = Regex.Match(string.Join(" ", args), "^steam://rungameid/([0-9]+)/?$");
         File.AppendAllText(Path.Combine(here, "asked.txt"), string.Join(" ", args) + "\n");
+        // Times for the proof: when Steam was asked and gave the game its start; the game adds its own (FakeGame.cs).
+        string trace = Path.Combine(here, "trace.txt");
+        Action<string> mark = what => { try { File.AppendAllText(trace, DateTime.UtcNow.ToString("o") + " steam " + what + "\n"); } catch (IOException) { } };
+        mark("asked " + string.Join(" ", args));
         if (!link.Success) return 2;
         string number = link.Groups[1].Value, manifest = null;
         foreach (Match m in Regex.Matches(File.ReadAllText(Path.Combine(here, "steamapps", "libraryfolders.vdf")), "\"path\"\\s*\"([^\"]+)\"")) {
@@ -30,8 +34,11 @@ static class FakeSteam {
         if (does.ContainsKey("nothing")) return 0;
         if (does.ContainsKey("update")) { state("1026"); Thread.Sleep(does["update"] * 1000); state("4"); }
         var start = new ProcessStartInfo(game) { WorkingDirectory = folder, UseShellExecute = false };
+        start.EnvironmentVariables["OORT_FAKE_TRACE"] = Path.Combine(here, "trace-game.txt");
         if (does.ContainsKey("again")) { var first = Process.Start(start); Thread.Sleep(1000); first.Kill(); Thread.Sleep(does["again"] * 1000); }
-        Process.Start(start);
+        mark("start " + name);
+        var started = Process.Start(start);
+        mark("started " + name + " pid=" + started.Id);
         return 0;
     }
 }
