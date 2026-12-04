@@ -103,6 +103,58 @@ final class IntegrationScreenTests: XCTestCase {
         XCTAssertTrue(try checks(facts).contains("Apple tools not the tested version"))
     }
 
+    /// The engine's settings button opens the first thing to fix: the folder, then what blocks new builds, then the
+    /// Switch keys. The games already built stay one press away, and the same button keeps its place in the detail.
+    func testTheEngineButtonOpensTheFirstThingToFix() throws {
+        let engineFolder = ("engineFolder", "Open engine settings")
+        let keyRow = ("keys", "Open key settings")
+        let cases: [(IntegrationFacts.Engine, IntegrationFacts.BuildBlock?, IntegrationFacts.Keys?, (String, String))] = [
+            // No folder: the folder first, whatever the keys say.
+            (.notDetected, nil, nil, engineFolder), (.notDetected, nil, .missing, engineFolder),
+            (.notDetected, nil, .invalid("The keys file has no header key."), engineFolder),
+            // Still checking: nothing is known to be the one to fix.
+            (.checking, nil, .missing, engineFolder), (.checking, nil, .invalid("The keys file has no header key."), engineFolder),
+            // Blocked builds come before the keys, alone or with the keys missing too.
+            (.blocked, .appleTools, .selected, ("engineStatus", "Open engine settings")),
+            (.blocked, .appleTools, .missing, ("engineStatus", "Open engine settings")),
+            (.blocked, .buildTools, .invalid("The keys file has no header key."), ("engineStatus", "Open engine settings")),
+            (.blocked, .engineVersion, .missing, ("engineStatus", "Open engine settings")),
+            // Folder found, nothing blocked: the keys row when they are missing or refused.
+            (.detected, nil, .missing, keyRow), (.detected, nil, .invalid("The keys file has no header key."), keyRow),
+            (.detected, nil, .selected, engineFolder), (.detected, nil, nil, engineFolder),
+            // A block said without the engine's own state still comes before the keys.
+            (.detected, .buildTools, .missing, engineFolder),
+        ]
+        for (engine, block, keys, (settingID, action)) in cases {
+            for built in [false, true] {
+                var facts = Self.mac
+                facts.engine = engine
+                facts.buildBlock = block
+                facts.keys = keys
+                facts.hasSwitchGames = built
+                let at = "\(engine) \(String(describing: block)) \(String(describing: keys)) built: \(built)"
+                let row = try XCTUnwrap(facts.row(.switchGames), at)
+                XCTAssertEqual(row.settingID, settingID, at)
+                XCTAssertEqual(row.manage?.title, action, at)
+                XCTAssertEqual(row.manage?.target, .settings, at)
+                XCTAssertEqual(row.needsLink, engine == .notDetected, at)
+                XCTAssertEqual(row.browse?.title, built ? "Open Switch games" : nil, at)
+                XCTAssertEqual(row.browse?.target, built ? .switchGames : nil, at)
+                let screen = try detail(.switchGames, facts)
+                let manage = try XCTUnwrap(screen.node(screen.focusOrder[0]), at)
+                XCTAssertEqual([manage.title?.key, manage.a?.title.key], [action, action], at)
+                XCTAssertEqual(screen.focusOrder.compactMap { screen.node($0)?.a?.intent },
+                               built ? [.owner("settings"), .owner("switchGames")] : [.owner("settings")], at)
+                XCTAssertEqual(screen.initialFocus, screen.focusOrder.last, at)
+            }
+        }
+        // The keys' own words stay in Verify; the button only says where to fix them.
+        var facts = Self.mac
+        facts.engine = .detected
+        facts.keys = .invalid("The keys file has no header key.")
+        XCTAssertTrue(try XCTUnwrap(facts.row(.switchGames)).checks.contains { $0.args == ["The keys file has no header key."] })
+    }
+
     /// The switches are exactly the offered entries the core gives one, said as the owner's choice in force.
     func testSwitchesComingEntriesAndLinkFacts() throws {
         var facts = Self.mac

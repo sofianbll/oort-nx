@@ -84,6 +84,50 @@ final class IntegrationOverviewTests: XCTestCase {
         XCTAssertNil(router.takeIntegrationLibraryPlatform())
     }
 
+    /// The key store's own diagnosis (none, then a synthetic file it refuses) opens Settings › Keys on its prod.keys
+    /// row once the engine folder is found and nothing blocks; Back returns to the same detail. Before that, the folder
+    /// or the blocked builds keep their row; the games already built stay reachable.
+    func testTheKeyDiagnosisOpensTheKeysRowAndBackReturnsToTheDetail() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = KeyStore(directory: directory)
+        let missing = store.readStatus()
+        try Data("# synthetic, no header key\n".utf8).write(to: store.keyURL)
+        let invalid = store.readStatus()
+        XCTAssertEqual(missing, .required)
+        XCTAssertEqual(invalid, .invalid(.missingHeaderKey))
+
+        for diagnosis in [missing, invalid] {
+            for built in [false, true] {
+                var facts = IntegrationOverview.mac
+                facts.keys = IntegrationOverview.keys(diagnosis)
+                facts.hasSwitchGames = built
+                for (engine, block, section, row) in [
+                    (IntegrationFacts.Engine.notDetected, IntegrationFacts.BuildBlock?.none, SettingsSection.engine, "engineFolder"),
+                    (.checking, nil, .engine, "engineFolder"),
+                    (.blocked, .appleTools, .engine, "engineStatus"),
+                    (.detected, nil, .keys, "keys"),
+                ] {
+                    facts.engine = engine
+                    facts.buildBlock = block
+                    let at = "\(diagnosis) \(engine) built: \(built)"
+                    let router = AppRouter()
+                    router.openIntegrations()
+                    router.showIntegrationDetail(.switchGames)
+                    XCTAssertTrue(IntegrationOverview.open(.switchGames, facts, in: router), at)
+                    XCTAssertEqual(router.route, .settings(section), at)
+                    XCTAssertEqual(router.settingsRowID, row, at)
+                    router.back()
+                    XCTAssertEqual(router.route, .integrations, at)
+                    XCTAssertEqual(router.integrationDetail, .switchGames, at)
+                    XCTAssertEqual(router.integrationFocus, .switchGames, at)
+                    XCTAssertEqual(facts.row(.switchGames)?.browse?.target, built ? .switchGames : nil, at)
+                }
+            }
+        }
+    }
+
     /// Which check blocks says what is blamed: Metal is Apple's tools, a commit alone the engine's version.
     func testBuildBlockNamesTheRealCause() {
         func report(_ blocking: [String]) -> CompatibilityReport {
