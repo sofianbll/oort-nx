@@ -7,7 +7,8 @@ probe(async P => {
   P.ok(hint().includes('⏎'), 'without a controller the hints are the keys of the keyboard');
   P.pad(); await P.wait(400); P.ok(hint().includes('⏎'), 'a controller at rest changes nothing'); await P.button(11); await P.until(() => document.querySelector('.dialog')); await P.button(1); await P.until(() => hint().includes('A') && !hint().includes('⏎'), 3000, 'hints follow the controller'); P.say('ok hints follow the controller');
   const a = P.id(); await P.button(15); P.ok(P.id() !== a, 'the cross moves'); await P.button(14); P.same(P.id(), a, 'and back');
-  PAD.axes[0] = 1; await P.wait(900); PAD.axes[0] = 0; await P.wait(200); const i = +document.activeElement.dataset.i; P.ok(i >= 5, 'a held stick repeats: tile ' + i);
+  // The page reads a controller only while its window is in front (screens/web/nav.js): a held stick too.
+  await P.foreground(); PAD.axes[0] = 1; await P.wait(900); PAD.axes[0] = 0; await P.wait(200); const i = +document.activeElement.dataset.i; P.ok(i >= 5, 'a held stick repeats: tile ' + i);
   await P.button(13); P.same(P.id(), 'primary', 'down'); await P.button(1); P.ok(document.activeElement.matches('.tile'), 'B (Xbox) goes back');
   await P.button(5); await P.wait(400); P.same(document.querySelector('[role=tab][aria-selected=true]').textContent, document.querySelectorAll('[role=tab]')[1].textContent, 'RB turns the tab'); await P.button(4); await P.wait(400);
   await P.button(8); await P.until(() => document.querySelector('.grid')); P.say('ok View shows the grid'); await P.button(8); await P.wait(200);

@@ -10,7 +10,8 @@ probe(async P => {
   while ((await ask('settings')).categories.flatMap(c => c.rows).find(r => r.id === 'appLanguage').value !== 'auto') { await P.press('right'); await P.wait(250); }
   await P.until(() => title() === before, 4000, 'and back'); P.same(P.id(), 'appLanguage', 'the focus stays'); await P.press('down'); P.same(P.id(), 'continue', 'down, to Continue'); await P.press('a');
   await step(2, 'the controller'); await P.shot('52-controller'); fits('controller');
-  P.pad(); await P.until(() => document.querySelector('[data-id=pad]').textContent.includes('Xbox'), 4000, 'a controller is seen'); await P.until(() => document.querySelector('[data-id=pad] .dot'), 3000); await P.shot('53-controller-found'); P.same(P.id(), 'continue', 'the focus stays on Continue');
+  await P.foreground(); P.pad();
+  await P.until(() => document.querySelector('.steps [data-id=pad]').textContent.includes('Xbox'), 4000, 'a controller is seen'); await P.until(() => document.querySelector('.steps [data-id=pad] .dot'), 3000); await P.shot('53-controller-found'); P.same(P.id(), 'continue', 'the focus stays on Continue');
   await P.button(0); await step(3, 'A on the controller goes on'); await P.until(() => document.querySelector('.steps [data-id=steam] .sw'), 8000, 'Steam is found'); P.same(P.id(), 'continue', 'Continue has the focus there too'); await P.shot('54-games'); fits('games');
   P.ok(document.querySelector('.steps [data-id=steam]').textContent.includes('5'), 'five games: ' + document.querySelector('.steps [data-id=steam] .value').textContent); P.same((await ask('library')).total, 0, 'nothing is read before the player goes on');
   // A program, with the controller, from the steps.
