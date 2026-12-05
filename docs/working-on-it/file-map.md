@@ -118,7 +118,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/companion/Companion+Integrations.swift` | Supply facts, shared screens and single-use requests for Integrations; keep Steam and online-information rows in the other flows. |
 | `apps/pc/companion/GameFile.swift` | Game inputs and file checks. |
 | `apps/pc/companion/JSON.swift` | Protocol JSON helpers. |
-| `apps/pc/companion/Launch.swift` | Launch and preparation plans; never starts the game. |
+| `apps/pc/companion/Launch.swift` | Launch and preparation plans, and the files a game needs on the disk; never starts the game. |
 | `apps/pc/companion/Library.swift` | Discover manifests and programs and project them into the library. |
 | `apps/pc/companion/Manifest.swift` | Decode and validate `recomplauncher.json`. |
 | `apps/pc/companion/Online.swift` | Describe bounded lookups after consent. |
@@ -128,7 +128,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/companion/SteamShelf.swift` | Read Steam libraries and installed-game facts. |
 | `apps/pc/companion/Store.swift` | The PC library's on-disk JSON, with locked atomic writes that refuse a stale copy. |
 | `apps/pc/src-tauri/src/companion.rs` | Sidecar lifecycle and JSON transport. |
-| `apps/pc/src-tauri/src/lib.rs` | Window, commands and native permissions. |
+| `apps/pc/src-tauri/src/lib.rs` | Window, commands, native permissions and the one-Oort-per-library lock. |
 | `apps/pc/src-tauri/src/main.rs` | Start the host. |
 | `apps/pc/src-tauri/src/online.rs` | Execute allow-listed lookups for the companion. |
 | `apps/pc/src-tauri/src/pad.rs` | Read controllers. |
