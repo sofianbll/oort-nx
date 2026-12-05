@@ -435,23 +435,14 @@ extension SpotlightView {
         }
     }
 
-    /// Play, or Build for a game not built yet (as on the Details page); the page has no build button any more.
+    /// Play, or the step that makes the game playable (Build or Attach sources), as on Details and Collection.
     private func play(_ game: PortedGame) {
         if downloadItem(game) != nil {
             viewModel.downloadCloudGame(game)
-            return
-        }
-        let step = GamePrimaryStep.decide(unavailable: viewModel.portingPills(game).unavailableReason != nil,
-                                          playable: game.isPlayableLocally,
-                                          sourcesAvailable: GameResourceState.sourcesAvailable(for: game)
-                                              || viewModel.canCheckCloudSources(for: game))
-        switch step {
-        case .play:
+        } else if viewModel.primaryStep(for: game) == .play {
             viewModel.launchGame(game)
-        case .build:
-            viewModel.porting.startBuild(for: game) { router.openAddGame() }
-        case .refuse:
-            SoundEffectService.shared.play(.error)
+        } else {
+            viewModel.runPrimaryRepair(game) { router.openAddGame() }
         }
     }
 

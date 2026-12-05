@@ -124,7 +124,7 @@ Play applica la scelta per gioco o il default globale. In Local usa l'adattatore
 Dopo lo scambio dell’app, la firma dell’icona o la conferma VPN, Play continua solo se il profilo iniziale è ancora attivo e sbloccato. Controlla l’installazione attuale e restituisce l’esito all’osservatore iniziale.
 Se l’installazione cloud fallisce, viene annullata o torna in coda, Play è rifiutato senza aprire l’app precedente.
 
-Se l’app non c’è più al momento di Play, la voce passa ad app mancante e l’avviso dice il passo successivo: con i file del gioco sul Mac, compilarla di nuovo; senza, rimetterla nella sua cartella o ritrovare i file in Options → Edit details. Da quel momento il pulsante principale è Build se i file sono qui, Download app se l’app è nel cloud, Unavailable solo senza nessuna delle due.
+Se l’app non c’è più al momento di Play, la voce passa ad app mancante e l’avviso dice il passo successivo: con i file del gioco sul Mac, compilarla di nuovo; senza, rimetterla nella sua cartella o ritrovare i file in Options → Edit details. Da quel momento il pulsante principale è Build se i file sono qui, Download app se l’app è nel cloud, e Attach sources quando nulla permette di giocare. Lo stesso passo vale per A su Spotlight, Details e Collection; con il gate Metal che rifiuta le build, Build apre Settings → Engine.
 
 Per Switch e Steam, un errore di lettura dello storico o dei suoi totali non impedisce di giocare. Le sessioni nuove restano in memoria, senza sostituire i file su disco. Il salvataggio pubblica insieme le sessioni recenti e i totali archiviati; i vecchi file separati restano intatti.
 

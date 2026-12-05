@@ -65,10 +65,7 @@ extension AppViewModel {
         }
         if !FileManager.default.fileExists(atPath: game.url.path),
            game.isPlayableLocally || game.status == .appMissing {
-            let reason = GameUnavailableReason.appMissing
-            let next = GameResourceState.sourcesAvailable(for: game)
-                ? L10n.text("Build it again from the game files on this Mac.") : reason.detail
-            lastError = reason.title + ". " + next
+            lastError = GameResourceState.missingAppAlert(for: game)
             alertMessage = lastError
             updateStoredStatus(.appMissing, for: game)
             SoundEffectService.shared.play(.error)

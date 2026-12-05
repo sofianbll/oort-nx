@@ -8,9 +8,10 @@ func checkNextStepText(_ output: URL) throws {
         ("offline-app", ["dernier emplacement connu", "app dans ton cloud"], []),
         ("reference-files", ["bibliotheque suivie", "telecharger les fichiers du jeu", "compile apres le telechargement"], []),
         ("local-files", ["fichiers du jeu sur ce mac", "compiler"], []),
-        ("engine-blocked", ["verifie le moteur avant de compiler"], []),
+        // Build stays pressable: it opens Settings → Engine. The PDF splits the line's last word from the rest.
+        ("engine-blocked", ["verifie le moteur avant de", "compiler"], []),
         ("offline-cache", ["cloud indisponible"], ["telecharger", "jouer", "localise"]),
-        ("cache-only", ["localise tes fichiers"], ["telecharger", "jouer"]),
+        ("cache-only", ["associer les sources", "associe ses sources"], ["telecharger", "jouer", "localise"]),
         ("unchecked", ["cloud non verifie"], ["telecharger", "localise"]),
         ("running", ["telechargement de l'app", "42"], ["telecharger"]),
         ("verifying", ["verification de l'app"], ["telecharger"]),
@@ -21,10 +22,16 @@ func checkNextStepText(_ output: URL) throws {
         // A missing app with its game files here builds again; Unavailable only when nothing can play.
         ("app-missing-files", ["app introuvable", "fichiers du jeu", "compiler"], ["indisponible", "compile depuis"]),
         ("app-missing-cloud", ["app dans ton cloud", "telecharger l'app"], ["indisponible"]),
-        ("app-missing-nothing", ["indisponible", "localise tes fichiers"], ["compiler", "telecharger"]),
+        ("app-missing-nothing", ["associer les sources", "app et fichiers du jeu introuvables"], ["indisponible", "telecharger"]),
+        ("app-missing-failed", ["echec de la compilation", "reessayer", "ouvrir le journal"], ["indisponible"]),
         ("spotlight-app-missing-files", ["app introuvable", "fichiers du jeu", "compiler"], ["indisponible"]),
         ("spotlight-app-missing-cloud", ["telecharger"], ["indisponible"]),
-        ("spotlight-app-missing-nothing", ["app introuvable", "indisponible", "remets l'app dans son dossier"], ["compiler"]),
+        ("spotlight-app-missing-nothing", ["app et fichiers du jeu introuvables", "associer les sources",
+                                           "remets l'app dans son dossier"], ["indisponible"]),
+        ("spotlight-app-missing-failed", ["echec de la compilation", "reessayer"], ["indisponible"]),
+        ("collection-app-missing-files", ["app introuvable", "fichiers du jeu"], ["indisponible"]),
+        ("collection-app-missing-nothing", ["app et fichiers du jeu introuvables", "remets l'app dans son dossier"], []),
+        ("collection-app-missing-failed", ["echec de la compilation"], ["pas encore compile"]),
     ]
     for (state, expected, unexpected) in cases {
         let screen = try readProbeText(output, name: state + "-1120")

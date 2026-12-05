@@ -59,7 +59,7 @@ struct DetailsTopBlock: View {
                     .padding(.top, canvas.u(SeleneTokens.Space.medium))
             }
             if case .failed(let failure) = pillSet {
-                Text(failure == .cancelled ? L10n.text("Porting cancelled") : L10n.text("Porting failed"))
+                Text(text(failure == .cancelled ? "Porting cancelled" : "Porting failed"))
                     .seleneFont(.text, .semibold)
                     .foregroundColor(PortingPillCopy.softRed)
                     .padding(.leading, canvas.u(SeleneTokens.Space.hairline))
@@ -218,7 +218,6 @@ struct DetailsTopBlock: View {
                 } else {
                     SelenePillButton(title: primaryTitle, minWidth: 200, height: 52,
                                      horizontalPadding: 36, focused: focusedPill == 0,
-                                     enabled: isRunning || downloadItem != nil || (primaryEnabled && pillSet.unavailableReason == nil),
                                      action: onPrimary)
                 }
             }
@@ -247,9 +246,10 @@ struct DetailsTopBlock: View {
     private var primaryTitle: String {
         if isRunning { return "Resume" }
         if let downloadItem { return downloadItem == .app ? "Download app" : downloadItem.primaryDownloadTitle }
-        if pillSet.unavailableReason != nil ||
-            (!primaryEnabled && !presentation.canRebuild && !canCheckCloudSources) { return "Unavailable" }
-        return presentation.canPlay ? "Play" : "Build"
+        if presentation.canPlay { return "Play" }
+        // Nothing can make it playable: the button attaches the sources, the line says what is missing.
+        if pillSet.unavailableReason != nil || (!presentation.canRebuild && !canCheckCloudSources) { return "Attach sources…" }
+        return "Build"
     }
 
     private var downloadItem: CloudLibraryItem? {
@@ -322,7 +322,8 @@ struct DetailsTopBlock: View {
         }
         if cloud.archive != nil && !cloud.catalogChecked { return text("Cloud not verified") }
         if canCheckCloudSources { return nil }
-        return L10n.format("Find your game files in %@ → %@", [text("Options"), text("Edit details")], context: localization)
+        guard let reason = pillSet.unavailableReason else { return GameUnavailableReason.sourcesMissing.detail(in: localization) }
+        return reason.title(in: localization) + " · " + reason.detail(in: localization)
     }
 
     // MARK: - Stats

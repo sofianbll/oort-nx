@@ -442,6 +442,18 @@ struct CollectionInfoView: View {
                     .seleneFont(.text)
                     .foregroundColor(SeleneTheme.ink60)
                     .padding(.top, canvas.u(SeleneTokens.Space.tight))
+            } else if !cloudOnly, !game.isPlayableLocally, let failure = game.portingFailure, game.status != .building {
+                // The failure shows here too, as on Spotlight: Try again and the log are on the game's page.
+                Text(failure == .cancelled ? L10n.text("Porting cancelled") : L10n.text("Porting failed"))
+                    .seleneFont(.text, .semibold)
+                    .foregroundColor(PortingPillCopy.softRed)
+                    .padding(.top, canvas.u(SeleneTokens.Space.panel))
+                if failure == .failed, let reason = game.portingFailureReason {
+                    Text(reason.title)
+                        .seleneFont(.text)
+                        .foregroundColor(SeleneTheme.ink60)
+                        .padding(.top, canvas.u(SeleneTokens.Space.tight))
+                }
             } else if !cloudOnly, let note = GameResourceState.missingAppNote(for: game) {
                 Text(note)
                     .seleneFont(.text)
@@ -476,8 +488,16 @@ struct CollectionInfoView: View {
     static let slide = SeleneTheme.cubicOut(0.3).delay(0.12)
     static let slideDistance: CGFloat = -24
 
+    #if DEBUG
+    /// Offscreen probes only: ImageRenderer runs onAppear; a probe renders the column at rest, without the reveal.
+    @MainActor static var oortProbeAtRest = false
+    #endif
+
     /// The fade always runs; the slide is movement and drops under reduce motion.
     private func reveal() {
+        #if DEBUG
+        if Self.oortProbeAtRest { return }
+        #endif
         var reset = Transaction()
         reset.disablesAnimations = true
         withTransaction(reset) {
