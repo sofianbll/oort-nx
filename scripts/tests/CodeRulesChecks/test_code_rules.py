@@ -5,12 +5,14 @@ The trees are synthetic; the real tree is checked by `scripts/check code-rules` 
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -24,6 +26,10 @@ class Case(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp(prefix="oort-code-rules-"))
         self.addCleanup(shutil.rmtree, self.root)
+        patched = mock.patch.dict(os.environ)
+        patched.start()
+        self.addCleanup(patched.stop)
+        os.environ.pop("GITHUB_ACTIONS", None)  # the annotation format of CI is not what these tests read
         self.debt({})
 
     def debt(self, files, level="warning", zero=()):
@@ -246,11 +252,6 @@ class RealRepository(unittest.TestCase):
         self.assertIn(data["level"], rules.LEVELS)
         self.assertTrue(set(data["files"]) <= set(rules.COUNTED) | {"class-not-final"})
         self.assertIn(data["level"], (ROOT / "docs/working-on-it/code-rules.md").read_text(encoding="utf-8"))
-
-    def test_the_real_tree_holds_no_new_occurrence_and_no_gone_debt(self):
-        found, _, _ = rules.scan(ROOT)
-        new, stale = rules.judge(found, rules.load_debt(ROOT))
-        self.assertEqual((new, stale), ([], []))
 
 
 if __name__ == "__main__":
