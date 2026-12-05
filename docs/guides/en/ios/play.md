@@ -10,19 +10,19 @@ captures: game, in-game, back
 ---
 
 ## Start
-<!-- step play checked e3cd6df1:mobile/UITests/OortUITests.swift -->
+<!-- step play checked beb81a9b:mobile/UITests/OortUITests.swift -->
 Tap **Play** on the game page.
 
 ![An invented game’s page](../../media/ios/game.en.webp)
 
 ## While playing
-<!-- step in-game checked e3cd6df1:mobile/UITests/OortUITests.swift -->
+<!-- step in-game checked beb81a9b:mobile/UITests/OortUITests.swift -->
 Checked with an invented game only. Coming back from a real game waits for the engine.
 
 ![An invented game](../../media/ios/in-game.en.webp)
 
 ## Come back
-<!-- step back checked e3cd6df1:mobile/UITests/OortUITests.swift e3cd6df1:mobile/Sources/OortMobile/SettingsScreens.swift -->
+<!-- step back checked beb81a9b:mobile/UITests/OortUITests.swift beb81a9b:mobile/Sources/OortMobile/SettingsScreens.swift -->
 Play time is counted on this device, in **Settings › Play time**.
 
 ![Oort after the game](../../media/ios/back.en.webp)

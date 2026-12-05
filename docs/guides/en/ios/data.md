@@ -10,19 +10,19 @@ captures: picker, settings, settings
 ---
 
 ## Reads
-<!-- step reads code e3cd6df1:mobile/Sources/OortMobile/FrameworkImport.swift e3cd6df1:mobile/PROVENANCE.md -->
+<!-- step reads code beb81a9b:mobile/Sources/OortMobile/FrameworkImport.swift beb81a9b:mobile/PROVENANCE.md -->
 The games you add, and the folders in Files you choose.
 
 ![Apple’s Files](../../media/ios/picker.en.webp)
 
 ## Writes
-<!-- step writes code e3cd6df1:mobile/Sources/OortMobile/FrameworkImport.swift e3cd6df1:mobile/Sources/ShellHost/PlayHistoryStore.swift -->
-Its own folder, visible in Files: games, saves, settings and play time. Plus the save folder you chose.
+<!-- step writes code beb81a9b:mobile/Sources/OortMobile/FrameworkImport.swift beb81a9b:mobile/Sources/ShellHost/PlayHistoryStore.swift -->
+Its own folder, visible in Files: games, saves, settings and play time. In **Settings**, **Data and saves**, you can choose a **Folder for every game’s data** and a **Folder the saves follow**.
 
 ![The Settings page](../../media/ios/settings.en.webp)
 
 ## Sends
-<!-- step sends code e3cd6df1:mobile/PROVENANCE.md e3cd6df1:mobile/Sources/OortMobile/Resources/Localizable.xcstrings -->
+<!-- step sends code beb81a9b:mobile/PROVENANCE.md beb81a9b:mobile/Sources/OortMobile/Resources/Localizable.xcstrings -->
 Nothing: no network request, no account. The tool that signs the app does talk to Apple with your account.
 
 ![The Settings page](../../media/ios/settings.en.webp)

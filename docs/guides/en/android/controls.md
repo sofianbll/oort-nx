@@ -10,25 +10,29 @@ captures: home, pad-home, pad-held, controllers
 ---
 
 ## By touch
-<!-- step touch checked 1aaff5c0:android/tools/emulator_check.py -->
+<!-- step touch checked 2db1c5ac:android/tools/emulator_check.py -->
 Everything works by touch. Every target is at least 48 dp.
 
 ![The home screen with invented games](../../media/android/home.en.webp)
 
 ## With a controller
-<!-- step pad checked 1aaff5c0:android/tools/emulator_check.py 1aaff5c0:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/PadKeys.kt -->
-D-pad or sticks to move. A confirms, B goes back, X sorts or opens the page, Y opens the controllers. Start opens the settings, L1 and R1 change tab.
+<!-- step pad checked 2db1c5ac:android/tools/emulator_check.py 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/PadKeys.kt -->
+D-pad or sticks to move; L1 and R1 change tab.
+- A confirms, B goes back
+- X opens the game page, Y searches
+- R3 (the right stick click) changes the sort
+- Start opens the selected game’s options, or the **Settings** when there is no game
 
 ![The home screen with a controller](../../media/android/pad-home.en.webp)
 
 ## Try your buttons
-<!-- step test checked 1aaff5c0:android/tools/emulator_check.py 1aaff5c0:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/PadMonitor.kt -->
+<!-- step test checked 2db1c5ac:android/tools/emulator_check.py 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/PadMonitor.kt -->
 **Controllers › Try the buttons**: each button lights up. Hold A or B to close. Checked with a simulated controller, not a real one.
 
 ![Lit buttons on the controller in dots](../../media/android/pad-held.en.webp)
 
 ## Swap A and B
-<!-- step swap checked 1aaff5c0:android/tools/emulator_check.py 1aaff5c0:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/Prefs.kt -->
+<!-- step swap checked 2db1c5ac:android/tools/emulator_check.py 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/Prefs.kt -->
 For a controller with the Switch layout: **Controllers › Swap A and B**.
 
 ![The Controllers page](../../media/android/controllers.en.webp)

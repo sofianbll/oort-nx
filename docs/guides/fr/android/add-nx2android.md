@@ -16,13 +16,13 @@ Sur un ordinateur, [nx2android](https://github.com/shirai91/nx2android) transfor
 ![La page Les jeux qu’Oort trouve](../../media/android/which-games.fr.webp)
 
 ## Installe l’app du jeu
-<!-- step install code 1aaff5c0:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameScanner.kt 1aaff5c0:android/tools/emulator_check.py -->
+<!-- step install code 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameScanner.kt 2db1c5ac:android/tools/emulator_check.py -->
 Comme n’importe quel APK. Oort garde les apps dont le paquet commence par `org.nx2a.`.
 
 <!-- missing game-apk: Android pendant l’installation d’un jeu inventé. -->
 
 ## Reviens dans Oort
-<!-- step found checked 1aaff5c0:android/tools/emulator_check.py -->
-Le jeu apparaît tout seul, avec son icône. Sinon : **Réglages › Chercher à nouveau**.
+<!-- step found checked 2db1c5ac:android/tools/emulator_check.py -->
+Le jeu apparaît tout seul, avec son icône. Sinon, ouvre **Réglages** et touche **Actualiser la bibliothèque**.
 
 ![La bibliothèque avec des jeux inventés](../../media/android/library.fr.webp)
