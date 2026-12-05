@@ -10,13 +10,13 @@ captures: settings-about, whats-new
 ---
 
 ## See your version
-<!-- step check code f18e2119:desktop/README.md https://github.com/sofianbll/oort-nx/releases/tag/windows-v0.1.0-alpha.2 -->
-It is in **Settings › About**. Oort does not look for updates by itself on this system.
+<!-- step check code 7b5fad9f:apps/pc/ui/app.js https://github.com/sofianbll/oort-nx/releases/tag/windows-v0.1.0-alpha.2 -->
+It is in **Settings › About**, on the **Version** row, which opens the page of versions in your browser. Oort does not look for updates by itself on this system.
 
 ![Settings › About (captured on Windows)](../../media/windows/settings-about.en.webp)
 
 ## Install over it
-<!-- step over code f18e2119:desktop/tests/linux/prove.sh -->
-Install the new .deb over it. Your library is in another folder; this move was not tried.
+<!-- step over checked 7b5fad9f:apps/pc/tests/linux/prove.sh -->
+Install the new .deb over it. Your library, favourites and play time stay: they are in another folder.
 
 ![What’s new, at the first start after the update (picture in French) (captured on Windows)](../../media/windows/whats-new.fr.webp)

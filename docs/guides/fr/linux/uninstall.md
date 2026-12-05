@@ -10,13 +10,13 @@ captures: missing:uninstall, missing:data-folder
 ---
 
 ## Retire l’app
-<!-- step remove checked f18e2119:desktop/tests/linux/prove.sh -->
+<!-- step remove checked 7b5fad9f:apps/pc/tests/linux/prove.sh -->
 `sudo apt remove oort-nx`. Tes jeux ne sont pas touchés.
 
 <!-- missing uninstall: La page ou le terminal de désinstallation. -->
 
 ## Efface ta bibliothèque si tu veux
-<!-- step library checked f18e2119:desktop/tests/linux/prove.sh f18e2119:desktop/src-tauri/src/lib.rs -->
+<!-- step library checked 7b5fad9f:apps/pc/tests/linux/prove.sh 7b5fad9f:apps/pc/src-tauri/src/lib.rs -->
 Elle reste dans `~/.local/share/io.github.sofianbll.oort-nx.desktop`. Supprime ce dossier pour oublier tes réglages et ton temps de jeu.
 
 <!-- missing data-folder: Le dossier de données, avec une bibliothèque inventée. -->
