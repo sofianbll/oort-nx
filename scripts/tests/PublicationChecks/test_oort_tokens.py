@@ -68,7 +68,7 @@ class OortTokenTests(unittest.TestCase):
     def test_a_bad_typeface_weight_or_feature_is_refused(self):
         for group, name, value, message in (("font", "sans", [], "font family names"), ("font", "sans", ["Geist;"], "font family names"),
                                            ("weight", "regular", 0, "font weight"), ("weight", "regular", "bold", "font weight"),
-                                           ("feature", "capitals", "caseless", "OpenType feature tag")):
+                                           ("feature", "fractions", "fraction", "OpenType feature tag")):
             data = json.loads((ROOT / GEN.SOURCE).read_text())
             data[group][name] = {"$value": value}
             with self.assertRaisesRegex(ValueError, message):

@@ -66,13 +66,10 @@
     "semibold": {"$value": 600}
   },
   "feature": {
-    "$description": "OpenType features of Geist, named by purpose. A page turns one on with font-feature-settings: var(--feature-...).",
+    "$description": "OpenType features of Geist that change the text in a way a reader sees, named by purpose. A page turns one on with font-feature-settings: var(--feature-...). The stylistic sets that only restyle a few letters stay unused until the brand chooses them.",
     "$type": "string",
     "figures-tabular": {"$value": "tnum"},
     "figures-proportional": {"$value": "pnum"},
-    "capitals": {"$value": "case"},
-    "dots-rounded": {"$value": "ss08"},
-    "arrows": {"$value": "ss07"},
     "fractions": {"$value": "frac"},
     "superscripts": {"$value": "sups"},
     "subscripts": {"$value": "subs"}

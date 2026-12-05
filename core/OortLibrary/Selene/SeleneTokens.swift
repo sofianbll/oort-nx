@@ -32,9 +32,6 @@ public enum SeleneTokens {
     public enum Feature {
         public static let figuresTabular: String = "tnum"
         public static let figuresProportional: String = "pnum"
-        public static let capitals: String = "case"
-        public static let dotsRounded: String = "ss08"
-        public static let arrows: String = "ss07"
         public static let fractions: String = "frac"
         public static let superscripts: String = "sups"
         public static let subscripts: String = "subs"
