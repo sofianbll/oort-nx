@@ -309,6 +309,27 @@ final class NXNativeGameSettingsTests: XCTestCase {
         XCTAssertThrowsError(try settings(fixture(vpn: true, online: false)).setMultiplayerMode(.online))
     }
 
+    /// An app built while Nextendo did not answer has no Online mode: a game left on Online plays offline, with no check.
+    func testAppWithoutNextendoModePlaysOfflineWithoutACheck() async throws {
+        let f = try fixture(vpn: true, online: false)
+        let s = try settings(f)
+        try f.store.set("nextendo", "DM_NETWORK", domain: domain)
+        var app = AppSettings()
+        app.multiplayerDefault = .online
+        XCTAssertEqual(s.multiplayerMode(default: .online), .offline)
+        let launch = s.multiplayerLaunch(settings: app, adapters: .init(), environment: [:])
+        XCTAssertEqual(launch.environment["DM_NETWORK"], "offline")
+        XCTAssertNil(launch.warning)
+        let setting = NextendoLaunch.networkSetting(in: s.settings)
+        XCTAssertFalse(NextendoLaunch.requiresSignIn(setting: setting, mode: launch.environment["DM_NETWORK"]))
+        XCTAssertFalse(NextendoLaunch.requiresSignIn(setting: setting, mode: "nextendo"), "even a saved Online choice is not checked")
+        let environment = try await NextendoLaunch.environment(setting: setting, mode: "nextendo", clientID: "sample-client") { _ in
+            XCTFail("An app without Nextendo mode never contacts Nextendo")
+            return false
+        }
+        XCTAssertEqual(environment, [:])
+    }
+
     func testRemotePlayLaunchRequiresLocalModeAndPreservesExplicitChoices() throws {
         let f = try fixture(vpn: true, online: false)
         let s = try settings(f)

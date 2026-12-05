@@ -133,52 +133,34 @@ extension AppViewModel {
             let tokenStore = NextendoLaunch.tokenStore(profileID: profile.id, originalID: localProfiles?.originalID)
             let localProfile = localProfiles?.active
             let clientID = settingsStore?.settings.nextendoClientID ?? NextendoLaunch.buildClientID
+            let appURL = game.url
             Task { @MainActor [weak self] in
+                // Nextendo is never needed to play: a failed or late check starts the game offline, with one line in Activity.
+                let checked = await NextendoLaunch.check(profile: localProfile, app: appURL, scoped: scoped, setting: setting,
+                                                         mode: mode, clientID: clientID, tokenStore: tokenStore)
                 guard let self else { return }
-                do {
-                    let presence = try await Task.detached(priority: .userInitiated) {
-                        try NextendoLaunch.presenceEnvironment(profile: localProfile, in: game.url)
-                    }.value
-                    // Validate access under the engine's lock, including credentials written by other frontends.
-                    if scoped {
-                        let supported = await Task.detached(priority: .userInitiated) {
-                            NextendoLaunch.supportsProfileLogin(in: game.url)
-                        }.value
-                        guard supported else { throw NextendoError.profileHost }
+                var checkedOverlay = overlayData
+                let network: [String: String]
+                switch checked {
+                case .success(let online):
+                    network = online.environment
+                    if let username = online.account, checkedOverlay.snapshot.nextendoName != username {
+                        checkedOverlay.snapshot.nextendoName = username
+                        checkedOverlay.snapshot.presence = nil
+                        checkedOverlay.snapshot.friends = nil
                     }
-                    var checkedOverlay = overlayData
-                    let environment = try await NextendoLaunch.environment(setting: setting, mode: mode, clientID: clientID,
-                                                                           tokenStore: tokenStore) { client in
-                        guard let username = try await NextendoOAuth(store: tokenStore).accountName(clientID: client) else { return false }
-                        if checkedOverlay.snapshot.nextendoName != username {
-                            checkedOverlay.snapshot.nextendoName = username
-                            checkedOverlay.snapshot.presence = nil
-                            checkedOverlay.snapshot.friends = nil
-                        }
-                        return true
-                    }
-                    let result = self.startGame(game, native: native, profile: profile,
-                                                titleId: titleId, token: saveLaunchToken, gameSettings: gameSettings,
-                                                overlayData: checkedOverlay,
-                                                environment: multiplayerEnvironment.merging(environment) { _, online in online }
-                                                    .merging(presence) { _, policy in policy }, gesture: gesture)
-                    if case .refused = result { gesture.emit(.result(result)) }
-                } catch {
-                    self.resetPlay(game, titleId: titleId, token: saveLaunchToken)
-                    let problem = error as? NextendoError ?? .service
-                    let hint = problem.localizedDescription
-                    SoundEffectService.shared.play(.error)
-                    if [.clientID, .signedOut, .expired, .authorization].contains(problem) {
-                        self.showSettingsNotice(title: "Nextendo", message: hint, actionTitle: "Nextendo settings", primaryFirst: true) { [weak self] in
-                            guard let self else { return }
-                            self.gameForSettingsSheet = nil
-                            self.router?.openSettings(.profileNextendo)
-                        }
-                    } else {
-                        self.showSettingsNotice(title: "Nextendo", message: hint)
-                    }
-                    gesture.emit(.result(.refused(.preparationFailed)))
+                case .failure(let problem):
+                    network = NextendoLaunch.offlineEnvironment
+                    checkedOverlay.snapshot.presence = nil
+                    self.logs.append(LogEntry(level: .warning, message: L10n.format("Nextendo unavailable: playing offline. %@",
+                                                                                    [problem.localizedDescription])))
                 }
+                let result = self.startGame(game, native: native, profile: profile,
+                                            titleId: titleId, token: saveLaunchToken, gameSettings: gameSettings,
+                                            overlayData: checkedOverlay,
+                                            environment: multiplayerEnvironment.merging(network) { _, checked in checked },
+                                            gesture: gesture)
+                if case .refused = result { gesture.emit(.result(result)) }
             }
             return .accepted(.pending)
         }
