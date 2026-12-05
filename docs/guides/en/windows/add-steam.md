@@ -11,7 +11,7 @@ captures: setup-games, steam-shelf, steam-waiting, steam-back
 
 ## Turn Steam on
 <!-- step on checked 7b5fad9f:apps/pc/tests/steam.js 7b5fad9f:apps/pc/tests/windows/prove.ps1 7b5fad9f:apps/pc/companion/SteamShelf.swift -->
-In the guided setup, the **+** tile or **Settings › Integrations › Steam**. Oort reads the installed games, on every drive, and writes nothing in Steam.
+In the guided setup, on **Where are your games?**, keep **Steam** on. Later, choose **Add game** (the **+** tile), then **Steam** if it is listed, or open **Settings › Integrations › All integrations › Steam**. Oort reads the installed games, on every drive, and writes nothing in Steam.
 
 ![Steam, with five invented games](../../media/windows/setup-games.en.webp)
 
@@ -23,7 +23,7 @@ Their pictures are the ones Steam already keeps on your computer. Tools and soun
 
 ## Play
 <!-- step play checked 7b5fad9f:apps/pc/tests/steam.js 7b5fad9f:apps/pc/tests/windows/prove.ps1 7b5fad9f:apps/pc/src-tauri/src/steam.rs -->
-**Play** asks Steam for the game, and Steam starts it. If it updates it first, Oort waits; **Cancel** stops waiting.
+**Play** asks Steam for the game, and Steam starts it. If it updates it first, Oort waits, and after a few seconds **Cancel** appears to stop waiting.
 
 ![Waiting for Steam to start the game (picture in French)](../../media/windows/steam-waiting.fr.webp)
 

@@ -11,7 +11,7 @@ captures: setup-games, steam-shelf, steam-waiting, steam-back
 
 ## Active Steam
 <!-- step on checked 7b5fad9f:apps/pc/tests/steam.js 7b5fad9f:apps/pc/tests/windows/prove.ps1 7b5fad9f:apps/pc/companion/SteamShelf.swift -->
-Dans l’accueil guidé, la tuile **+** ou **Réglages › Intégrations › Steam**. Oort lit les jeux installés, sur tous les disques, et n’écrit rien chez Steam.
+Dans les premiers pas, sur **Où sont tes jeux ?**, laisse **Steam** activé. Plus tard, choisis **Ajouter un jeu** (la tuile **+**), puis **Steam** s’il est proposé, ou ouvre **Réglages › Intégrations › Toutes les intégrations › Steam**. Oort lit les jeux installés, sur tous les disques, et n’écrit rien chez Steam.
 
 ![Steam, avec cinq jeux inventés](../../media/windows/setup-games.fr.webp)
 
@@ -23,7 +23,7 @@ Leurs images sont celles que Steam garde déjà sur ton ordinateur. Les outils e
 
 ## Joue
 <!-- step play checked 7b5fad9f:apps/pc/tests/steam.js 7b5fad9f:apps/pc/tests/windows/prove.ps1 7b5fad9f:apps/pc/src-tauri/src/steam.rs -->
-**Jouer** demande le jeu à Steam, qui le lance. S’il le met d’abord à jour, Oort attend ; **Annuler** arrête l’attente.
+**Jouer** demande le jeu à Steam, qui le lance. S’il le met d’abord à jour, Oort attend, et au bout de quelques secondes **Annuler** apparaît pour arrêter l’attente.
 
 ![L’attente du lancement par Steam](../../media/windows/steam-waiting.fr.webp)
 
