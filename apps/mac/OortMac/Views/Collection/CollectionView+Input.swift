@@ -98,17 +98,16 @@ extension CollectionView {
         else { SoundEffectService.shared.play(.click); router.showDetail(record.id) }
     }
 
-    /// A on a cover: plays, or opens Details when the game is not built (Spotlight's rule).
+    /// A on a cover: the main button's step, as on Spotlight and Details (download, play, build or attach sources).
     func play(_ game: PortedGame) {
-        SoundEffectService.shared.play(.click)
         if cloud.downloadItem(for: game) != nil {
+            SoundEffectService.shared.play(.click)
             viewModel.downloadCloudGame(game)
-        } else if game.isPlayableLocally {
+        } else if viewModel.primaryStep(for: game) == .play {
+            SoundEffectService.shared.play(.click)
             viewModel.launchGame(game)
-        } else if game.isCloudSourcePlaceholder, viewModel.gamesWithFilesHere.contains(game.id) {
-            viewModel.porting.startBuild(for: game) { router.openAddGame() }
         } else {
-            router.showDetail(game.id)
+            viewModel.runPrimaryRepair(game) { router.openAddGame() }
         }
     }
 
