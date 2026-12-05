@@ -46,7 +46,7 @@ public enum IntegrationCatalog {
         public func link(_ linked: Bool) -> IntegrationWords {
             switch (self, linked) {
             case (.switchGames, true): .init("Linked to the nxnative engine on this computer.")
-            case (.switchGames, false): .init("Choose the engine folder to begin.")
+            case (.switchGames, false): .init("Get the engine in Setup to begin.")
             case (.steam, true): .init("Linked to Steam on this computer.")
             case (.steam, false): .init("Turn on Steam to add the games it installed.")
             case (.macApps, true): .init("Linked to the Mac apps you added.")

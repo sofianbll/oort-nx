@@ -23,11 +23,11 @@ struct SetupCheckView: View {
     #if DEBUG
     private var oortProbeStill = false
 
-    func oortProbeSnapshot() -> Self {
+    func oortProbeSnapshot(focus card: Int = 4) -> Self {
         var view = self
         view.oortProbeStill = true
         view._risen = State(initialValue: true)
-        view._focus = State(initialValue: .card(4))
+        view._focus = State(initialValue: .card(card))
         return view
     }
     #endif
@@ -42,6 +42,13 @@ struct SetupCheckView: View {
     }
 
     var items: [SetupItem] { SetupCheck.requirements(model.items) }
+    /// Whether A does something on the focused card or button: the hint shows only then.
+    private var selects: Bool {
+        guard case .card(let index) = focus else { return true }
+        guard items.indices.contains(index) else { return false }
+        let item = items[index]
+        return item.state != .working && (item.actionTitle != nil || item.state == .needsYou)
+    }
     var rows: [Int] { SetupGrid.rowCounts(items.count, maxPerRow: 3) }
     var setup: SetupCheckModel { model }
 
@@ -66,7 +73,7 @@ struct SetupCheckView: View {
             .offset(y: canvas.u(-20))
             VStack {
                 Spacer(minLength: 0)
-                SeleneHintsBar(left: [HintItem(.b, L10n.text("Back"))], right: [HintItem(.a, L10n.text("Select"))],
+                SeleneHintsBar(left: [HintItem(.b, L10n.text("Back"))], right: selects ? [HintItem(.a, L10n.text("Select"))] : [],
                                bottom: SeleneBottomScrim.hintsBottom, leftInset: 18)
             }.seleneOverlayOwnership(pendingTool == nil)
             if let pendingTool {
@@ -211,15 +218,19 @@ struct SetupCheckView: View {
                         .seleneFont(.badge, .bold)
                         .foregroundColor(story.tone)
                 }
-                Text(story.about)
-                    .seleneFont(.text)
-                    .foregroundColor(SeleneTheme.ink90)
-                    .fixedSize(horizontal: false, vertical: true)
+                // The panel holds two lines of text. A card that needs something gives both to what to do (its detail);
+                // a ready card says what it is, then its state. A middle truncation would keep a Text to one line.
+                if !story.needsYou {
+                    Text(story.about)
+                        .seleneFont(.text)
+                        .foregroundColor(SeleneTheme.ink90)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text(story.detail)
                     .seleneFont(.text)
-                    .foregroundColor(SeleneTheme.ink75)
+                    .foregroundColor(story.needsYou ? SeleneTheme.ink90 : SeleneTheme.ink75)
                     .lineLimit(2)
-                    .truncationMode(.middle)
+                    .truncationMode(story.needsYou ? .tail : .middle)
                     .help(story.detail)
             }
             Spacer(minLength: 0)
@@ -236,6 +247,8 @@ struct SetupCheckView: View {
     private struct Story {
         var icon: MaterialIcon, tone: Color, title: String, state: String
         var about: String, detail: String, action: String?
+        /// The focused card needs something: the panel's lines say what to do.
+        var needsYou = false
     }
 
     private var panelStory: Story {
@@ -244,7 +257,7 @@ struct SetupCheckView: View {
             let item = items[index]
             return Story(icon: Self.icon(item.id), tone: StatusChip.tone(item), title: item.title,
                          state: StatusChip.stateName(item), about: item.about, detail: item.detail,
-                         action: item.actionTitle)
+                         action: item.actionTitle, needsYou: item.state != .ready && !item.detail.isEmpty)
         default:
             let required = items.filter(\.isRequired)
             let ready = required.filter { $0.state == .ready }.count

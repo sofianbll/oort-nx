@@ -43,7 +43,7 @@ final class NewestEngineTests: XCTestCase {
         XCTAssertEqual(NewestEngine.readiness(newestLock: lock("32024.100"), testedMetal: "32023.922"),
                        .needsNewerApp(metal: "32024.100"))
         XCTAssertEqual(NewestEngineCopy.needsNewerApp(metal: "32024.100"),
-                       "The newest nxnative needs Metal 32024.100, so it needs a newer Oort NX.")
+                       "The newest nxnative needs Metal 32024.100, which this version of Oort NX is not tested with. Look for an Oort NX update; the tested engine keeps working.")
     }
 
     func testAnUnreadableLockIsUnknown() {
@@ -100,7 +100,8 @@ final class NewestEngineTests: XCTestCase {
         XCTAssertEqual(NewestEngine.actions(choice: nil, main: main, readiness: .usable), [.useNewest])
         XCTAssertEqual(NewestEngine.actions(choice: nil, main: main, readiness: nil), [.useNewest], "lock still loading")
         XCTAssertEqual(NewestEngine.actions(choice: nil, main: nil, readiness: nil), [], "main is the pin")
-        XCTAssertEqual(NewestEngine.actions(choice: nil, main: main, readiness: .needsNewerApp(metal: "32100.1")), [])
+        XCTAssertEqual(NewestEngine.actions(choice: nil, main: main, readiness: .needsNewerApp(metal: "32100.1")), [.findAppUpdate],
+                       "main out of reach: an app update is the way to it")
     }
 
     func testAChoiceBehindMainOffersUpdateBesideBackToTested() {
@@ -114,7 +115,7 @@ final class NewestEngineTests: XCTestCase {
         XCTAssertEqual(NewestEngine.actions(choice: choice, main: main, readiness: .usable), [.backToTested])
         XCTAssertEqual(NewestEngine.actions(choice: choice, main: nil, readiness: nil), [.backToTested], "not checked")
         XCTAssertEqual(NewestEngine.actions(choice: choice, main: newer, readiness: .needsNewerApp(metal: "32100.1")),
-                       [.backToTested])
+                       [.findAppUpdate, .backToTested])
     }
 
     func testTheUpdateSentenceCountsCommitsPastTheOneInUse() {

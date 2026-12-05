@@ -263,13 +263,14 @@ struct SettingsEngineSection: View {
                 } else {
                     let actions = setup.newestEngineActions
                     ForEach(Array(actions.enumerated()), id: \.element) { index, action in
+                        let enabled = canRun(action)
                         // With two buttons, the one Left and Right put the focus on carries the focus ring.
-                        let focused = actions.count > 1 && setup.canSwitchEngine
+                        let focused = actions.count > 1 && enabled
                             && focusedRowTitle == "Newest engine" && focusedButton == index
                         Button(L10n.text(newestTitle(action))) { newestAction(action) }
                             .buttonStyle(OortPressStyle())
                             .seleneFont(.text, .semibold)
-                            .foregroundColor(setup.canSwitchEngine ? SeleneTheme.glyph : SeleneTheme.ink60)
+                            .foregroundColor(enabled ? SeleneTheme.glyph : SeleneTheme.ink60)
                             .padding(.horizontal, SeleneTokens.Space.gap)
                             .padding(.vertical, SeleneTokens.Space.chipBottom)
                             .overlay {
@@ -278,7 +279,7 @@ struct SettingsEngineSection: View {
                                     .opacity(focused ? 1 : 0)
                             }
                             .animation(SeleneTheme.focusIn, value: focused)
-                            .disabled(!setup.canSwitchEngine)
+                            .disabled(!enabled)
                     }
                 }
             }
@@ -314,10 +315,21 @@ struct SettingsEngineSection: View {
         case .useNewest: return "Use newest"
         case .update: return "Update"
         case .backToTested: return "Back to tested"
+        case .findAppUpdate: return "Check for Updates…"
         }
     }
 
+    /// Looking for an app update never moves the engine, so it does not wait for a build to end.
+    private func canRun(_ action: NewestEngineAction) -> Bool {
+        action == .findAppUpdate || setup.canSwitchEngine
+    }
+
     private func newestAction(_ action: NewestEngineAction) {
+        if action == .findAppUpdate {
+            // The same check as the app menu's Check for Updates; its answer opens in the update dialog.
+            NotificationCenter.default.post(name: .nxLibraryCheckAppUpdates, object: nil)
+            return
+        }
         guard setup.canSwitchEngine, setup.newestEngineActions.contains(action) else { return }
         let path = setup.nxnativePath
         let reviewed = setup.newestEngineOffer
@@ -335,6 +347,7 @@ struct SettingsEngineSection: View {
                 guard setup.newestEngineOffer?.revision == reviewed?.revision else { return }
                 setup.useNewestEngine()
             case .backToTested: setup.useTestedEngine()
+            case .findAppUpdate: break
             }
         }
     }
@@ -535,7 +548,7 @@ struct SettingsEngineSection: View {
         // to the second (Back to tested), and A or Return presses the one in focus.
         if let pad = NewestEngine.controller(setup.newestEngineActions) {
             let secondary = pad.secondary.map { action in (title: newestTitle(action), activate: { newestAction(action) }) }
-            actions.append(.init(id: "newest", title: "Newest engine", isEnabled: setup.canSwitchEngine,
+            actions.append(.init(id: "newest", title: "Newest engine", isEnabled: canRun(pad.primary),
                                  secondary: secondary) {
                 newestAction(pad.primary)
             })
