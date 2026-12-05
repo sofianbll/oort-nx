@@ -59,4 +59,18 @@ final class ToolchainGateCopyTests: XCTestCase {
         XCTAssertEqual(on.tone, .override)
         XCTAssertEqual(ToolchainGateCopy.summary(report: report(metal: .unknown), overrideOn: false).tone, .blocked)
     }
+
+    /// Only the engine's commit differs: the way out is Setup's Update, never the override.
+    func testAnOtherEngineVersionPointsToSetupNotTheOverride() {
+        let commit = CompatibilityReport(ok: false, checks: [
+            .init(id: "metal", title: "Metal compiler", status: .pass, detail: ""),
+            .init(id: "commit", title: "Engine commit", status: .block, detail: ""),
+        ], metal: .same)
+        let s = ToolchainGateCopy.summary(report: commit, overrideOn: false)
+        XCTAssertEqual(s.label, "Blocked")
+        XCTAssertEqual(s.message, "The engine here is not the version this Oort NX is tested with. Update it in Setup; games you built keep playing.")
+        XCTAssertEqual(s.buildHint, "Engine not the tested version: update it in Setup")
+        XCTAssertFalse(s.buildHint.contains("override"))
+        XCTAssertEqual(ToolchainGateCopy.summary(report: commit, overrideOn: true).tone, .override)
+    }
 }

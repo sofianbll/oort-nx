@@ -18,6 +18,11 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, a game set to Online or Automatic starts offline when Nextendo does not answer within about 4 seconds: no network, a silent server, an expired or signed-out account, or a sign-in in use by another game. A game built with an older engine also starts offline instead of asking for a rebuild. One line in Activity says so; no dialog stops Play.
 - On Mac, a build no longer fails when Nextendo cannot be reached. It runs again without online play, with one line in its progress, and the game plays offline and on the local network. With an engine that builds on without Nextendo, its stages show a short warning instead of the engine's error, and a game left on Online starts offline.
 - On Mac, the nxnative detail in the Integrations settings now leads to the Switch keys when they are missing or refused and the engine folder is found. Its button reads **Open key settings** and selects the prod.keys row. The file picker opens only when you press that row.
+- On Mac, when the engine is missing or new builds are blocked, the same nxnative detail reads **Open Setup** and opens the Setup check, where the engine can be downloaded.
+- On Mac, every card of the Setup check that needs something now has a button. An engine folder Oort NX cannot update offers **Show folder**. A Metal compiler without a tested download offers **Allow untested builds**, the same choice as the engine settings. When git or make is missing, the card points to Xcode, which installs them, instead of asking to reinstall Oort NX. A failed download says why, for example no connection, and A tries again. The A hint only shows when A does something.
+- On Mac, the first launch's Keys row shows when your keys are imported, or why a file was refused. **Continue without waiting** now goes to the next page instead of closing the tour.
+- On Mac, Settings → Switch → Keys says why a key file was refused, and says the keys are optional when the engine reads extracted folders.
+- On Mac, when the engine's version is not the tested one, the engine settings and Add Game point to Setup's update instead of the untested toolchain override. When the newest nxnative needs a newer Oort NX, its row offers **Check for Updates…**.
 
 ## 0.6.0 — 2026-11-30
 
