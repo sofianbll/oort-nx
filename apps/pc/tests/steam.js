@@ -30,7 +30,9 @@ probe(async P => {
   const time = playTime((await P.host('read', RUN + '/Steam/trace-game.txt')) || '', asked, playing, ends[0].seconds);
   P.ok(time.ok, 'the time is the game’s, not the wait: ' + JSON.stringify(time)); P.same(ends[0].crashed, false, 'never a crash'); P.same(phases.filter((x, i) => x !== phases[i - 1]), ['waiting', 'playing'], 'waiting, then playing'); await P.shot('75-back'); P.ok(document.querySelector('#card.on'), 'the session card shows');
   // On the second drive, from its page.
-  ends.length = 0; await goTo('Glass Orchard'); await P.press('x'); await P.until(() => document.querySelector('.detail')); await P.wait(400); await P.shot('76-page'); document.querySelector('.detail [data-id=primary]').click(); await back('Glass Orchard ends'); P.ok(ends[0].seconds >= 3 && ends[0].seconds <= 9, 'followed on another drive: ' + ends[0].seconds + ' s'); while (oort.layers.length > 1) await P.press('b');
+  ends.length = 0; await goTo('Glass Orchard'); await P.press('x'); await P.until(() => document.querySelector('.detail')); await P.wait(400); await P.shot('76-page'); playing = null; const askedAgain = Date.now(); document.querySelector('.detail [data-id=primary]').click(); await back('Glass Orchard ends');
+  const again = playTime((await P.host('read', RUN + '/Steam/trace-game.txt')) || '', askedAgain, playing, ends[0].seconds);
+  P.ok(again.ok, 'followed on another drive: ' + JSON.stringify(again)); while (oort.layers.length > 1) await P.press('b');
   // Steam updates the game first.
   ends.length = 0; phases.length = 0; await goTo('Patched Sail'); await P.press('a'); await P.until(() => phases.includes('updating'), 15000, 'an update is seen'); await P.shot('77-updating'); await back('Patched Sail ends'); P.ok(ends[0].seconds >= 2 && ends[0].seconds <= 8, 'the update is not play time: ' + ends[0].seconds + ' s');
   // A game that asks Steam to start it again is one session.
