@@ -7,8 +7,9 @@ final class DetailsReviewFixTests: XCTestCase {
     func testPrimaryStepBuildsAnUnbuiltGameWithSources() {
         XCTAssertEqual(GamePrimaryStep.decide(unavailable: false, playable: true, sourcesAvailable: false), .play)
         XCTAssertEqual(GamePrimaryStep.decide(unavailable: false, playable: false, sourcesAvailable: true), .build)
-        XCTAssertEqual(GamePrimaryStep.decide(unavailable: false, playable: false, sourcesAvailable: false), .refuse)
-        XCTAssertEqual(GamePrimaryStep.decide(unavailable: true, playable: true, sourcesAvailable: true), .refuse)
+        // Nothing can make it playable: the main button attaches the sources instead of refusing with a sound.
+        XCTAssertEqual(GamePrimaryStep.decide(unavailable: false, playable: false, sourcesAvailable: false), .attachSources)
+        XCTAssertEqual(GamePrimaryStep.decide(unavailable: true, playable: true, sourcesAvailable: true), .attachSources)
     }
 
     /// A folder or volume name is read once per URL, not on every render (a sleeping disk would block each time).

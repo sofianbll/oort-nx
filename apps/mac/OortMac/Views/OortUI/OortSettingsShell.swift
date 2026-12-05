@@ -210,6 +210,7 @@ struct OortGameSettingRow: View {
     let about: String?
     let value: String?
     let fixed: Bool
+    var dimmed = false
     let focused: Bool
     let action: (() -> Void)?
 
@@ -229,7 +230,7 @@ struct OortGameSettingRow: View {
     }
 
     private var row: some View {
-        SeleneOptionRow(icon: nil, title: title, about: about, focused: focused, enabled: !fixed,
+        SeleneOptionRow(icon: nil, title: title, about: about, focused: focused, enabled: !fixed && !dimmed,
                         aboutIsHelp: !fixed) {
             if let value { SeleneValueChip(text: value) }
         }

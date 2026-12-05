@@ -92,7 +92,7 @@ Open this tools panel from **Settings → Switch → Engine → Open Setup**. Oo
 
 To discover existing nxnative game apps, choose **Settings → Switch → Library refresh → Refresh**. Play works with the installed app. To rebuild it, attach the original sources.
 
-If an installed app is moved or removed, its library entry stays with a blurred, locked tile and **App not found**. Restore it to its folder or change **Game apps**, then refresh the library. Arcane does not search elsewhere for it. Missing build inputs show **Game files not found** when there is no app to play. An existing app still plays when its source files are missing; only rebuilding is unavailable. To reconnect a game's moved inputs, use **Game Options → Edit details → Attach sources…**.
+If an installed app is moved or removed, its library entry stays and shows **App not found**. When the game files are still on this Mac, the main button reads **Build** and makes the app again; when the app is in your cloud library, it reads **Download app**. With neither, the button reads **Attach sources…**: choose the game files, or restore the app to its folder or change **Game apps**, then refresh the library. Arcane does not search elsewhere for it. Missing build inputs show **Game files not found** when there is no app to play. An existing app still plays when its source files are missing; only rebuilding is unavailable. To reconnect a game's moved inputs, use **Game Options → Edit details → Attach sources…**.
 
 ## Using Oort NX
 
