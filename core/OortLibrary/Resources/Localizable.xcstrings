@@ -1,6 +1,15 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Nextendo could not be reached. Offline and local play are unchanged; rebuild while online to play on Nextendo.": {"comment":"Build warning: a Nextendo stage ended warned because Nextendo did not answer; the game was built and plays offline.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Nextendo could not be reached. Offline and local play are unchanged; rebuild while online to play on Nextendo."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Nextendo est injoignable. Le jeu hors ligne et local ne change pas ; recompile en étant connecté pour jouer sur Nextendo."}},
+      "de":{"stringUnit":{"state":"translated","value":"Nextendo war nicht erreichbar. Offline- und lokales Spiel bleiben unverändert; kompiliere mit Internetverbindung neu, um auf Nextendo zu spielen."}},
+      "es":{"stringUnit":{"state":"translated","value":"No se pudo contactar con Nextendo. El juego sin conexión y en local no cambia; vuelve a compilar con conexión para jugar en Nextendo."}},
+      "it":{"stringUnit":{"state":"translated","value":"Nextendo non è raggiungibile. Il gioco offline e locale non cambia; ricompila mentre sei online per giocare su Nextendo."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Não foi possível acessar o Nextendo. O jogo offline e local não muda; recompile com conexão para jogar no Nextendo."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"无法连接到 Nextendo。离线和本地游戏不受影响；请在联网时重新编译以在 Nextendo 上游玩。"}}
+    }},
     "Nextendo unavailable: building for offline and local play.": {"comment":"Build progress line: Nextendo could not be reached, so the build runs again without online play.","localizations":{
       "en":{"stringUnit":{"state":"translated","value":"Nextendo unavailable: building for offline and local play."}},
       "fr":{"stringUnit":{"state":"translated","value":"Nextendo indisponible : compilation pour le jeu hors ligne et local."}},

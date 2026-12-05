@@ -223,6 +223,35 @@ final class BuildWarningTests: XCTestCase {
                                        summary: "failed, the app is packed without them", warn: true))
     }
 
+    /// nxnative's fix/nextendo-never-blocks: without Nextendo the build goes on, its stages end with ok and warn.
+    func testUnreachableNextendoIsADiscreetWarningNotAFailure() throws {
+        let lines = [
+            #"{"ev": "stage", "k": 5, "n": 9, "name": "Nextendo game patch", "step": "signed patch catalog and exact main build"}"#,
+            #"{"ev": "stage_end", "k": 5, "name": "Nextendo game patch", "ok": true, "summary": "built without the Nextendo game patch, no game code was changed (build again online to add it): <urlopen error timed out>", "elapsed": 5.0, "warn": true}"#,
+            #"{"ev": "stage", "k": 6, "n": 9, "name": "Nextendo services", "step": "public service profile"}"#,
+            #"{"ev": "stage_end", "k": 6, "name": "Nextendo services", "ok": true, "summary": "built without Nextendo, playable offline and on LAN (build again online to add it): <urlopen error [Errno 8] nodename nor servname provided>", "elapsed": 5.0, "warn": true}"#,
+            #"{"ev": "stage_end", "k": 9, "name": "Mac app", "ok": true, "summary": "done", "elapsed": 2.0}"#,
+        ]
+        var progress = PortingProgress()
+        for line in lines {
+            let event = try XCTUnwrap(BuildEventParser.parse(line))
+            if case .stageEnd(let name, let ok, _, let summary, let warn) = event, name.hasPrefix("Nextendo ") {
+                XCTAssertTrue(ok && warn, "a warning, not a failure")
+                let text = BuildWarningCopy.text(stage: name, summary: summary)
+                XCTAssertEqual(text, "Nextendo could not be reached. Offline and local play are unchanged; rebuild while online to play on Nextendo.")
+                XCTAssertFalse(text.contains("urlopen"), "no raw engine error in the player's text")
+            }
+            progress.apply(event)
+        }
+        XCTAssertNotEqual(progress.phase, .failed)
+        let log = lines.joined(separator: "\n")
+        XCTAssertFalse(PortingFailureClassifier.isNextendoFailure(log: log))
+        // A later, unrelated stop is not Nextendo's: no retry without it, the engine's reason stays.
+        let stopped = log + "\n" + #"{"ev": "stage_end", "name": "Mac host", "ok": false}"# + "\n" + #"{"ev": "say", "msg": "[RED] pack_app.py failed"}"#
+        XCTAssertFalse(PortingFailureClassifier.isNextendoFailure(log: stopped))
+        XCTAssertEqual(PortingFailureClassifier.classify(log: stopped, keysPath: "", sourcePaths: []), PortingFailureReason(kind: .unknown))
+    }
+
     func testAWarnedStageStillCountsAsFinished() {
         var progress = PortingProgress()
         progress.apply(.stage(k: 1, n: 2, name: "Mac shaders", step: nil))
