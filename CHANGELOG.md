@@ -6,6 +6,12 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Fixed
 
+- On Windows and Linux, a game that wants files copied into its folder is checked on the disk: once they are there, **Play** works. Until then its page offers **Open folder** and **Open the project**, and says what to copy where.
+- On Windows and Linux, a program that moved shows **Choose the program**. The game you choose again keeps its play time and favorite. **Settings › Home** lists your programs.
+- On Windows and Linux, a game folder on an unplugged drive is named by a card on the home screen, with **Refresh library**, instead of the games disappearing without a word.
+- On Windows and Linux, a game whose recomplauncher.json cannot be read offers **Open folder**; **Choose files** leads to the file still missing.
+- On Windows and Linux, errors are sentences with a way out: a failed start shows **Try again**, **Logs** and **Quit**; a second Oort NX on the same library says so; a program asking to run as administrator, a game getting ready and a setup step that left a file out are named. Cancelling a setup step is no longer reported as a failure, and a game's own exit message is quoted as the game's.
+
 - **Switch on Mac:** new builds use the nxnative engine that never holds up a build or a launch for Nextendo, ends its Nextendo stages as warnings, and fixes the rideable boats of Mario Kart World in Free Roam. Installed game apps keep their current engine until you compile them again.
 - On Mac, a Switch game whose app was removed, after a disk cleanup for example, no longer shows **Unavailable** when its game files are still on this Mac. The main button reads **Build** and the line under it says **App not found · Game files on this Mac**. When the app is in your cloud library, the button reads **Download app**. When nothing can make the game playable, the button reads **Attach sources…** instead of **Unavailable**, and the line says what is missing.
 - On Mac, a failed or cancelled build of such a game stays visible with **Try again** and the log, in Collection too. With the Metal check blocking builds, **Build** opens **Settings → Engine** from Spotlight, Details and Collection, and A on a Collection cover does what the game's main button does. In a game's **All settings**, a row that cannot run, such as **Play** without an app, looks dimmed and says why.

@@ -212,8 +212,10 @@ probe(async P => {
     await close();
   }
   await open();
-  await detail('prog'); await P.press('a');
-  await P.until(() => document.querySelector('.sheet [data-id=program]'), 3000, 'Programs opens Add a program');
+  // The first program is added from here; once there are some, their list in Settings, Home.
+  await detail('prog'); const kept = (await ask('folders')).programs.length; await P.press('a');
+  if (kept) await P.until(() => document.activeElement?.dataset.id?.startsWith('prog-') && document.querySelector('.shell [aria-current][data-id=c-home]'), 3000, 'Programs opens the list of programs');
+  else await P.until(() => document.querySelector('.sheet [data-id=program]'), 3000, 'Programs opens Add a program');
   await close();
 
   // Asked from a game's page while information online is off: the same question, the core's; No changes nothing.
