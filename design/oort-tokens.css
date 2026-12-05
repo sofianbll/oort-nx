@@ -21,6 +21,9 @@
   --feature-fractions: "frac";
   --feature-superscripts: "sups";
   --feature-subscripts: "subs";
+  --feature-distinct-l: "ss03";
+  --feature-distinct-i: "ss05";
+  --feature-slashed-zero: "ss09";
   --space-hairline: calc(4 * var(--u));
   --space-seam: calc(2 * var(--u));
   --space-tight: calc(6 * var(--u));

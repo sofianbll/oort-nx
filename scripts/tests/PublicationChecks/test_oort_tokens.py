@@ -58,11 +58,11 @@ class OortTokenTests(unittest.TestCase):
         self.assertEqual(resolved["font.sans"], ("fontFamily", ("Geist", "system-ui", "sans-serif")))
         text = GEN.css(resolved)
         for line in ('--font-sans: Geist, system-ui, sans-serif;', '--font-mono: "Geist Mono", ui-monospace, monospace;',
-                     "--weight-semibold: 600;", '--feature-figures-tabular: "tnum";'):
+                     "--weight-semibold: 600;", '--feature-figures-tabular: "tnum";', '--feature-slashed-zero: "ss09";', '--feature-distinct-l: "ss03";'):
             self.assertIn(line, text)
         swift = GEN.swift(resolved)
         for line in ('public static let sans: String = "Geist"', "public static let regular: Int = 400",
-                     'public static let figuresTabular: String = "tnum"'):
+                     'public static let figuresTabular: String = "tnum"', 'public static let slashedZero: String = "ss09"'):
             self.assertIn(line, swift)
 
     def test_a_bad_typeface_weight_or_feature_is_refused(self):

@@ -35,6 +35,9 @@ public enum SeleneTokens {
         public static let fractions: String = "frac"
         public static let superscripts: String = "sups"
         public static let subscripts: String = "subs"
+        public static let distinctL: String = "ss03"
+        public static let distinctI: String = "ss05"
+        public static let slashedZero: String = "ss09"
     }
 
     public enum Space {
