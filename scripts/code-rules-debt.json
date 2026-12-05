@@ -237,7 +237,7 @@
    "apps/mac/OortMac/ViewModels/PortingModel+BuildEvents.swift": 4,
    "apps/mac/OortMac/ViewModels/PortingModel+Folders.swift": 8,
    "apps/mac/OortMac/ViewModels/SavePanelModel.swift": 9,
-   "apps/mac/OortMac/ViewModels/SetupCheckModel.swift": 2,
+   "apps/mac/OortMac/ViewModels/SetupCheckModel.swift": 3,
    "apps/mac/OortMac/ViewModels/SetupModel.swift": 5,
    "apps/mac/OortMac/ViewModels/StoreMetadataModel.swift": 1,
    "apps/mac/OortMac/Views/Components/SessionCard.swift": 4,
