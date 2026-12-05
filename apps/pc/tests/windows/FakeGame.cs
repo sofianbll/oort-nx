@@ -22,6 +22,14 @@ static class FakeGame {
     [STAThread]
     static int Main(string[] args) {
         DateTime entered = DateTime.UtcNow;
+        // Times for a proof that follows this game (OORT_FAKE_TRACE, given by FakeSteam): created, Main, window, end.
+        string fakeTrace = Environment.GetEnvironmentVariable("OORT_FAKE_TRACE");
+        int self = System.Diagnostics.Process.GetCurrentProcess().Id;
+        Action<string> mark = what => {
+            if (fakeTrace == null) return;
+            try { File.AppendAllText(fakeTrace, DateTime.UtcNow.ToString("o") + " game pid=" + self + " " + what + "\n"); } catch (IOException) { }
+        };
+        mark("created=" + System.Diagnostics.Process.GetCurrentProcess().StartTime.ToUniversalTime().ToString("o") + " main=" + entered.ToString("o"));
         string exe = Application.ExecutablePath, folder = Path.GetDirectoryName(exe);
         var does = new Dictionary<string, string>();
         foreach (var line in File.ReadAllLines(Path.ChangeExtension(exe, ".play"))) {
@@ -62,6 +70,7 @@ static class FakeGame {
             form.WindowState = FormWindowState.Maximized;
             form.Controls.Add(new Label { Text = "An invented game: " + Path.GetFileName(folder), ForeColor = Color.White, Font = new Font("Segoe UI", 28), Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter });
             form.Shown += (s, e) => {
+                mark("shown");
                 if (trace) output.WriteLine("[DEBUG-arm64] fake lunar shown={0:O}", DateTime.UtcNow);
                 form.Activate();
             };
@@ -69,15 +78,18 @@ static class FakeGame {
             form.FormClosing += (s, e) => { if (does.ContainsKey("ignore") && !over) e.Cancel = true; };
             var timer = new System.Windows.Forms.Timer { Interval = Math.Max(1, seconds) * 1000 };
             timer.Tick += (s, e) => {
+                mark("tick");
                 if (trace) output.WriteLine("[DEBUG-arm64] fake lunar tick={0:O}", DateTime.UtcNow);
                 over = true;
                 form.Close();
             };
             timer.Start();
+            mark("timer intervalMs=" + timer.Interval);
             if (trace) output.WriteLine("[DEBUG-arm64] fake lunar timerStarted={0:O} intervalMs={1}", DateTime.UtcNow, timer.Interval);
             Application.Run(form);
         } else if (seconds > 0) Thread.Sleep(seconds * 1000);
         if (trace) output.WriteLine("[DEBUG-arm64] fake lunar leaving={0:O}", DateTime.UtcNow);
+        mark("leaving");
         Environment.Exit(number("code"));
         return 0;
     }
