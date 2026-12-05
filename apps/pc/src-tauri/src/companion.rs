@@ -28,18 +28,28 @@ pub struct Companion {
     program: PathBuf,
     args: Vec<String>,
     running: Mutex<(u64, Option<Running>)>,
+    /// Never started: every request gets this code (another Oort holds the library).
+    refused: Option<&'static str>,
 }
 
 impl Companion {
     pub fn new(program: PathBuf, args: Vec<String>) -> Companion {
-        Companion { program, args, running: Mutex::new((0, None)) }
+        Companion { program, args, running: Mutex::new((0, None)), refused: None }
+    }
+
+    pub fn refused(code: &'static str) -> Companion {
+        Companion { refused: Some(code), ..Companion::new(PathBuf::new(), Vec::new()) }
     }
 
     fn start(&self) -> Result<Running, String> {
         let mut cmd = Command::new(&self.program);
         cmd.args(&self.args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::inherit());
         hide_console(&mut cmd);
-        let mut child = cmd.spawn().map_err(|e| format!("core-start: {e}"))?;
+        // The page says it in words; the system's own text goes to the error output.
+        let mut child = cmd.spawn().map_err(|e| {
+            eprintln!("oort: core-start: {e}");
+            "core-start".to_string()
+        })?;
         let stdin = child.stdin.take().ok_or("core-start")?;
         let stdout = child.stdout.take().ok_or("core-start")?;
         let (tx, lines) = channel();
@@ -55,6 +65,9 @@ impl Companion {
 
     /// One request. A companion that died or hangs is replaced on the next one: what it keeps is on disk.
     pub fn ask(&self, method: &str, params: Value) -> Result<Value, String> {
+        if let Some(code) = self.refused {
+            return Err(code.into());
+        }
         let mut guard = self.running.lock().unwrap_or_else(|e| e.into_inner());
         let (id, slot) = &mut *guard;
         *id += 1;
@@ -115,6 +128,13 @@ mod tests {
     fn a_reply_to_something_else_is_not_believed() {
         let c = fake(r#"while read l; do echo '{"id":999,"result":1}'; done"#);
         assert_eq!(c.ask("ok", json!({})), Err("core-reply".into()));
-        assert!(Companion::new("/nowhere/oort-core".into(), vec![]).ask("ok", json!({})).unwrap_err().starts_with("core-start"));
+        assert_eq!(Companion::new("/nowhere/oort-core".into(), vec![]).ask("ok", json!({})), Err("core-start".into()));
+    }
+
+    #[test]
+    fn a_refused_core_never_starts() {
+        let c = Companion::refused("already-open");
+        assert_eq!(c.ask("hello", json!({})), Err("already-open".into()));
+        assert!(c.running.lock().unwrap().1.is_none());
     }
 }

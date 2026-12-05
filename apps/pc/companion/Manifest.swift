@@ -17,8 +17,13 @@ struct Manifest: Sendable {
         var checkFile: String?
         /// The manifest names a check this reader does not do (disc serials, build IDs…): said to the player.
         var unchecked = false
-        /// The launcher should copy or unpack the file into the game's folder, which this one does not do.
-        var placed = false
+        /// Where the launcher should copy or unpack the file in the game's folder, which this one does not do: the player
+        /// copies it there, and the files on the disk are what count (`Launcher.isPlaced`).
+        var into: String?, destination: String?, extract: String?
+        /// The name a single file has in `into`, and what `into` must hold once the file is there.
+        var name: String?
+        var contains: [String] = []
+        var placed: Bool { into != nil || destination != nil || extract != nil }
     }
 
     struct Format: Sendable {
@@ -166,7 +171,9 @@ struct Manifest: Sendable {
                      },
                      checkFile: check?["file"]?.stringValue,
                      unchecked: others || json["sha256"] != nil || json["dumps"] != nil,
-                     placed: json["into"] != nil || json["destination"] != nil || json["extract"] != nil)
+                     into: json["into"].map { $0.stringValue ?? "" }, destination: json["destination"].map { $0.stringValue ?? "" },
+                     extract: json["extract"].map { $0.stringValue ?? "" }, name: json["name"]?.stringValue,
+                     contains: json["contains"].strings)
     }
 
     /// The deprecated top-level `game` reads as the inputs `game` and `update`.
@@ -247,14 +254,6 @@ struct Manifest: Sendable {
             picked[input.id].flatMap { input.format(of: $0)?.requires } ?? []
         })
         return inputs.filter { (own.contains($0.id) || !claimed.contains($0.id)) && (!named.contains($0.id) || asked.contains($0.id)) }
-    }
-
-    /// What this reader does not do for the game, said on its page rather than half done.
-    var unsupported: [String] {
-        var out: [String] = []
-        if inputs.contains(where: { $0.placed && !$0.optional }) { out.append("placing") }
-        if inputs.contains(where: { $0.shared == "nvidia.dlss" && !$0.optional }) { out.append("download") }
-        return out
     }
 }
 

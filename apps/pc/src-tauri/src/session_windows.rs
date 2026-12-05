@@ -103,7 +103,7 @@ impl Tracked {
                 // no console flashes up behind the window
                 .creation_flags(CREATE_SUSPENDED.0 | CREATE_NO_WINDOW.0)
                 .spawn()
-                .map_err(|e| e.to_string())?;
+                .map_err(crate::not_started)?;
             let pid = child.id();
             let process = HANDLE(child.as_raw_handle() as _);
             let in_job = AssignProcessToJobObject(job.get(), process).is_ok();

@@ -10,6 +10,7 @@ Come si aggiorna:
 ## Release del fork
 
 - **Windows / Linux source move — pending.** On clean machines, install and update from the published PC alpha with a synthetic library. Check that folders, game IDs, settings, profiles and session history survive. Check keyboard, mouse and a physical controller. The CI fixtures do not establish those manual results.
+- **Windows / Linux repairable games — pending.** With a synthetic library: copy the files a game asks for into its folder and come back (its main button becomes Play); move a program away, then **Choose the program** (same game, play time and favorite kept); unplug the drive of a game folder (the first card names it; Look again brings the games back); cancel a setup step (no error); start a second Oort NX on the same library (it says so); read each message in French and English with keyboard, mouse and a physical controller. Windows only: a program set to run as administrator.
 - **Windows / Linux Integrations — pending.** With a synthetic library, compare the catalog and Link / Verify / Continue with Mac. Use a mouse, keyboard and controller: open a detail, toggle each switch, cancel deletion, and check focus on returning to Settings and Activity. Also check Steam in first steps, consent from game details and a repeated press.
 
 - **Library refresh unico (25 nov 2026)** — in attesa: Drive reale, rete assente a metà, pulsante ripetuto con tastiera e controller, lettura del messaggio e della riga nel centro attività. Annullare durante la scansione di una nuova app di prova: non compare e Drive non riparte; una scansione avviata a parte la ritrova.
@@ -303,7 +304,7 @@ Il dettaglio di ogni revisione è in [upstream-upgrades](../history/engine-upgra
 
 | Pin | Versione | Stato |
 |---|---|---|
-| [Mac release pin](../history/engine-upgrades/2026-11-30-mac-release-pin.md) (Metal 32023.922, Xcode 27.2) | Unreleased | Adoption approved on 30 Nov 2026 without a real-game pilot. Installed game apps keep their bundled engine. |
+| [Mac release pin](../history/engine-upgrades/2026-12-05-mac-release-pin.md) (Metal 32023.922, Xcode 27.2) | Unreleased | Adoption requested on 5 Dec 2026 without a real-game pilot, after the pin of the [30 Nov note](../history/engine-upgrades/2026-11-30-mac-release-pin.md). Installed game apps keep their bundled engine. |
 | `99224562` (Metal 32023.922, Xcode 27.2) | 0.2.1, default Dev | adottato su decisione del maintainer: l'ultimo commit disponibile («ci fidiamo di NXNative»). Gate certificato e test automatici sull'hash esatto passati. Nessun porting su questo hash, per scelta del maintainer; rebuild e avvio fatti su `e59c910a`, 6 commit prima, con Newest engine il 20 nov 2026 («funziona»). |
 | `461a5f9f` (Metal 32023.922, Xcode 27.2) | 0.2.0 | adottato su richiesta del maintainer. Gate certificato e test automatici passati. Rebuild e avvio sull'esatto hash non eseguiti per la decisione del maintainer. |
 | `8a5c5e7e` (Metal 32023.922, Xcode 27.2) | 0.1.4.3 | adottato su richiesta del maintainer; build e avvio sull'esatto hash da confermare |
