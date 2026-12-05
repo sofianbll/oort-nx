@@ -11,6 +11,20 @@ public enum SetupState: String, Codable, Equatable {
     case ready, missing, needsYou, working, warning, failed
 }
 
+/// What A does on a card besides its own job (install, clone, choose a file or folder): a way out the card points to.
+public enum SetupItemAction: Equatable, Sendable {
+    /// The card's own job.
+    case main
+    /// Turns on the untested toolchain override, after a question.
+    case allowUntested
+    /// Shows the engine folder in the Finder, so the player can move it away or undo changes.
+    case showEngineFolder
+    /// Does what the Xcode card does: a tool that comes with Xcode is missing.
+    case xcode
+    /// Opens the page to download Oort NX again.
+    case downloadApp
+}
+
 /// One card: a short uppercase chip on the card, the rest in the panel below.
 public struct SetupItem: Identifiable, Equatable {
     public let id: SetupItemID
@@ -22,6 +36,8 @@ public struct SetupItem: Identifiable, Equatable {
     public var inlineError: String? = nil
     /// What A does on the card ("Install", "Clone"…); nil when A does nothing.
     public var actionTitle: String?
+    /// Which job A does; `actionTitle` names it.
+    public var action: SetupItemAction = .main
     /// While working: how far it has got, for the card's bar; nil draws a moving bar.
     public var progress: Double? = nil
     /// Optional choices stay visible without counting as unfinished Setup steps.
@@ -43,7 +59,11 @@ public struct SetupFacts: Equatable {
     public var engineRemote: String? = nil
     /// nil when Python, its modules and the tools all run.
     public var runtimeProblem: String?
+    /// A build tool that comes with Xcode (make) and did not run; nil when it runs.
+    public var missingXcodeTool: String? = nil
     public var runtimeIsBundled = true
+    /// Where Oort NX can be downloaded again; nil in a build without a release page.
+    public var appDownloadPage: URL? = nil
     public var keys: LocalKeyStatus
     public var keysError: String?
     /// Only engines with an extracted-folder input can build without prod.keys.
@@ -130,7 +150,8 @@ public enum SetupCheck {
     public static func automatic(_ items: [SetupItem]) -> [SetupItemID] {
         let xcodeReady = items.first { $0.id == .xcode }?.state == .ready
         return items.compactMap { item in
-            guard item.state != .working, item.actionTitle != nil else { return nil }
+            // Only a card's own job runs by itself; a way out (the override, the Finder) waits for the player.
+            guard item.state != .working, item.actionTitle != nil, item.action == .main else { return nil }
             switch item.id {
             case .metal:
                 // Metal comes through Xcode.
@@ -191,9 +212,14 @@ public enum SetupCheck {
                                  detail: L10n.format("Version %@; the engine is tested with %@. Arcane installs %@ through Xcode.", [String(describing: version), String(describing: f.certifiedMetal), String(describing: f.certifiedMetal)]),
                                  actionTitle: L10n.format("Install %@", [String(describing: f.certifiedMetal)]))
             }
-            return SetupItem(id: id, title: L10n.text("Metal compiler"), state: .warning, chip: L10n.text("WAITING FOR ENGINE"), about: about,
-                             detail: L10n.format("Version %@ came with this Xcode; the engine is tested with %@. New builds wait for an Arcane update tested with it. Games you built still play.", [String(describing: version), String(describing: f.certifiedMetal)]),
-                             actionTitle: nil)
+            // Apple offers no certified compiler for this Xcode: the same way out as Settings → Engine, the override.
+            let detail = VersionNumber.isOlder(f.certifiedMetal, than: version)
+                ? L10n.format("Version %@ is newer than the tested %@. Builds should work.", [String(describing: version), String(describing: f.certifiedMetal)])
+                : L10n.format("Version %@ is older than the %@ the engine needs. Updating Xcode is safer.", [String(describing: version), String(describing: f.certifiedMetal)])
+            var card = SetupItem(id: id, title: L10n.text("Metal compiler"), state: .warning, chip: L10n.text("NOT CERTIFIED"), about: about,
+                                 detail: detail, actionTitle: L10n.text("Allow untested builds"))
+            card.action = .allowUntested
+            return card
         case .engine:
             let about = f.engineRemote ?? L10n.text("nxnative, used as it is upstream, at the commit this version of Arcane is tested with.")
             let short = String(f.pinnedCommit.prefix(7))
@@ -202,16 +228,24 @@ public enum SetupCheck {
                 return SetupItem(id: id, title: L10n.text("nxnative engine"), state: .missing, chip: L10n.text("NOT INSTALLED"), about: about,
                                  detail: L10n.format("Arcane clones it into %@ at %@.", [String(describing: f.engineFolder.path), String(describing: short)]), actionTitle: L10n.text("Clone"))
             case .notACheckout:
-                return SetupItem(id: id, title: L10n.text("nxnative engine"), state: .warning, chip: L10n.text("NOT A CHECKOUT"), about: about,
-                                 detail: L10n.format("%@ is not a git checkout of nxnative. Move it away, then check again.", [String(describing: f.engineFolder.path)]),
-                                 actionTitle: nil)
+                var card = SetupItem(id: id, title: L10n.text("nxnative engine"), state: .warning, chip: L10n.text("NOT A CHECKOUT"), about: about,
+                                     detail: L10n.format("%@ is not a copy Oort NX can update. Move it elsewhere to get a fresh copy.", [String(describing: f.engineFolder.path)]),
+                                     actionTitle: L10n.text("Show folder"))
+                card.action = .showEngineFolder
+                return card
             case .checkout(_, _, .unreadable):
-                return SetupItem(id: id, title: L10n.text("nxnative engine"), state: .warning, chip: L10n.text("Working tree"),
-                                 about: about, detail: L10n.text("git could not run"), actionTitle: nil)
+                // git comes with Xcode, like make: the Xcode card is the way out.
+                var card = SetupItem(id: id, title: L10n.text("nxnative engine"), state: .warning, chip: L10n.text("NEEDS XCODE"),
+                                     about: about, detail: L10n.text("Git comes with Xcode and could not run. Set up Xcode; this card then checks again."),
+                                     actionTitle: xcodeActionTitle(f))
+                card.action = .xcode
+                return card
             case .checkout(_, _, .modified):
-                return SetupItem(id: id, title: L10n.text("nxnative engine"), state: .warning, chip: L10n.text("LOCAL CHANGES"), about: about,
-                                 detail: L10n.format("%@ has changed files. Arcane never touches them: put them aside, then check again.", [String(describing: f.engineFolder.path)]),
-                                 actionTitle: nil)
+                var card = SetupItem(id: id, title: L10n.text("nxnative engine"), state: .warning, chip: L10n.text("LOCAL CHANGES"), about: about,
+                                     detail: L10n.format("Files in %@ were changed; Oort NX never touches them. Move the folder elsewhere to get a fresh copy.", [String(describing: f.engineFolder.path)]),
+                                     actionTitle: L10n.text("Show folder"))
+                card.action = .showEngineFolder
+                return card
             case .checkout(let head, _, .clean) where head == f.newestEngine?.commit && head != f.pinnedCommit:
                 // The player's own choice: ready, never "other version", and A goes back to the tested engine.
                 var card = ready(id, L10n.text("nxnative engine"), NewestEngineCopy.note,
@@ -236,17 +270,29 @@ public enum SetupCheck {
         case .runtime:
             let about = L10n.text("Python 3.14 with its modules, zstd and glslang, inside Arcane.")
             let title = L10n.text("Python and tools")
-            if !f.runtimeIsBundled {
-                let missing = L10n.text("This build does not include Python and tools.")
-                if let problem = f.runtimeProblem {
+            let missing = L10n.text("This build does not include Python and tools.")
+            if let problem = f.runtimeProblem {
+                if !f.runtimeIsBundled {
                     return SetupItem(id: id, title: title, state: .failed, chip: L10n.text("NOT INCLUDED"), about: missing,
                                      detail: L10n.text(problem) + ".", actionTitle: nil)
                 }
-                return ready(id, title, missing, L10n.text("This build uses local Python and tools."))
+                var card = SetupItem(id: id, title: title, state: .failed, chip: L10n.text("REINSTALL APP"), about: about,
+                                     detail: L10n.format("%@. Reinstall Arcane from its DMG.", [L10n.text(problem)]),
+                                     actionTitle: f.appDownloadPage == nil ? nil : L10n.text("Download Oort NX"))
+                if f.appDownloadPage != nil { card.action = .downloadApp }
+                return card
             }
-            if let problem = f.runtimeProblem {
-                return SetupItem(id: id, title: title, state: .failed, chip: L10n.text("REINSTALL APP"), about: about,
-                                 detail: L10n.format("%@. Reinstall Arcane from its DMG.", [L10n.text(problem)]), actionTitle: nil)
+            if let tool = f.missingXcodeTool {
+                // make comes with Xcode: reinstalling Oort NX would not bring it.
+                var card = SetupItem(id: id, title: title, state: .missing, chip: L10n.text("NEEDS XCODE"),
+                                     about: f.runtimeIsBundled ? about : missing,
+                                     detail: L10n.format("%@ comes with Xcode. Set up Xcode; this card then checks again.", [String(describing: tool)]),
+                                     actionTitle: xcodeActionTitle(f))
+                card.action = .xcode
+                return card
+            }
+            if !f.runtimeIsBundled {
+                return ready(id, title, missing, L10n.text("This build uses local Python and tools."))
             }
             return SetupItem(id: id, title: title, state: .ready, chip: L10n.text("✓ INCLUDED"), about: about,
                              detail: L10n.text("Nothing to install."), actionTitle: nil)
@@ -311,6 +357,44 @@ public enum SetupCheck {
                 return SetupItem(id: id, title: GameFoldersCopy.sourcesTitle, state: .ready, chip: L10n.text("✓ CHOSEN"), about: about,
                                  detail: f.sourcesFolder?.path ?? L10n.text("Ready to find game sources."), actionTitle: L10n.text("Change"), isRequired: false)
             }
+        }
+    }
+
+    /// The sentence a failed install shows on its card: the cause in the player's words, never the last line of git or
+    /// xcodebuild, which stays in the log. A presses the card's action again.
+    public static func installFailure(_ id: SetupItemID, output: String, folder: URL) -> String {
+        let text = output.lowercased()
+        let offline = ["could not resolve host", "unable to access", "failed to connect", "timed out", "network is unreachable",
+                       "could not connect", "connection refused", "internet connection appears to be offline"]
+        if offline.contains(where: text.contains) {
+            return id == .metal
+                ? L10n.text("Oort NX could not reach Apple. Check your internet connection, then try again.")
+                : L10n.text("Oort NX could not reach GitHub. Check your internet connection, then try again.")
+        }
+        if text.contains("no space left on device") {
+            return L10n.text("This Mac is out of free space. Free some space, then try again.")
+        }
+        let denied = ["permission denied", "read-only file system", "operation not permitted", "could not create work tree",
+                      "could not create leading directories"]
+        if id == .engine, denied.contains(where: text.contains) {
+            return L10n.format("Oort NX cannot write to %@. Check that this folder is yours and not locked, then try again.",
+                               [folder.path])
+        }
+        return id == .metal
+            ? L10n.text("The Metal compiler could not be installed. Try again; the details are in the log.")
+            : L10n.text("The engine could not be downloaded. Try again; the details are in the log.")
+    }
+
+    /// What A says on a card whose way out is the Xcode card: the same words as that card.
+    private static func xcodeActionTitle(_ f: SetupFacts) -> String {
+        switch f.xcodeStatus {
+        case nil: return L10n.text("Get Xcode")
+        case 69?: return L10n.text("Open Xcode")
+        default:
+            if let version = f.xcodeVersion, VersionNumber.isOlder(version, than: f.requirements.minimumXcode) {
+                return L10n.text("Open App Store")
+            }
+            return L10n.text("Open Xcode")
         }
     }
 

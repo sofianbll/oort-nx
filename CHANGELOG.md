@@ -7,6 +7,11 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Fixed
 
 - On Mac, the nxnative detail in the Integrations settings now leads to the Switch keys when they are missing or refused and the engine folder is found. Its button reads **Open key settings** and selects the prod.keys row. The file picker opens only when you press that row.
+- On Mac, when the engine is missing or new builds are blocked, the same nxnative detail reads **Open Setup** and opens the Setup check, where the engine can be downloaded.
+- On Mac, every card of the Setup check that needs something now has a button. An engine folder Oort NX cannot update offers **Show folder**. A Metal compiler without a tested download offers **Allow untested builds**, the same choice as the engine settings. When git or make is missing, the card points to Xcode, which installs them, instead of asking to reinstall Oort NX. A failed download says why, for example no connection, and A tries again. The A hint only shows when A does something.
+- On Mac, the first launch's Keys row shows when your keys are imported, or why a file was refused. **Continue without waiting** now goes to the next page instead of closing the tour.
+- On Mac, Settings → Switch → Keys says why a key file was refused, and says the keys are optional when the engine reads extracted folders.
+- On Mac, when the engine's version is not the tested one, the engine settings and Add Game point to Setup's update instead of the untested toolchain override. When the newest nxnative needs a newer Oort NX, its row offers **Check for Updates…**.
 
 ## 0.6.0 — 2026-11-30
 

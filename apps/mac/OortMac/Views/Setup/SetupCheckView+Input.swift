@@ -79,7 +79,8 @@ extension SetupCheckView {
                 return
             }
             SoundEffectService.shared.play(.click)
-            if item.id == .metal || item.id == .engine {
+            // Only the cards' own downloads ask first here; a way out (override, Finder, Xcode) asks on its own or needs no question.
+            if item.action == .main, item.id == .metal || item.id == .engine {
                 toolFocus = .cancel
                 pendingTool = item.id
             } else { setup.activate(item.id) }

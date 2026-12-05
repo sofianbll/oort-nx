@@ -34,6 +34,8 @@ public enum NewestEngineReadiness: Equatable, Sendable {
 /// A button on Settings → Setup and engine's Newest engine row.
 public enum NewestEngineAction: Equatable, Sendable {
     case useNewest, update, backToTested
+    /// main needs a Metal compiler this Oort NX was not tested with: an Oort NX update is the way to it.
+    case findAppUpdate
 }
 
 /// A tag beside an upstream commit while the newest engine is in use.
@@ -58,7 +60,7 @@ public enum NewestEngineCopy {
     }
 
     public static func needsNewerApp(metal: String) -> String {
-        L10n.format("The newest nxnative needs Metal %@, so it needs a newer Arcane.", [String(describing: metal)])
+        L10n.format("The newest nxnative needs Metal %@, which this version of Arcane is not tested with. Look for an Arcane update; the tested engine keeps working.", [String(describing: metal)])
     }
 
     /// Setup's engine card while the newest engine is in use (the note is its description).
@@ -143,9 +145,12 @@ public enum NewestEngine {
                                readiness: NewestEngineReadiness?) -> [NewestEngineAction] {
         var blocked = false
         if case .needsNewerApp = readiness { blocked = true }
-        let movable = main != nil && main != choice?.commit && !blocked
-        guard choice != nil else { return movable ? [.useNewest] : [] }
-        return movable ? [.update, .backToTested] : [.backToTested]
+        let ahead = main != nil && main != choice?.commit
+        let movable = ahead && !blocked
+        // main out of this version's reach: the row's way out is an Oort NX update, beside Back to tested.
+        let update: [NewestEngineAction] = ahead && blocked ? [.findAppUpdate] : []
+        guard choice != nil else { return movable ? [.useNewest] : update }
+        return movable ? [.update, .backToTested] : update + [.backToTested]
     }
 
     /// The row's buttons on a controller: A takes the first (Update when main moved on, else Use newest or Back to
