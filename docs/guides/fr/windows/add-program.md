@@ -10,19 +10,19 @@ captures: add, program-filled, program-icon
 ---
 
 ## Ouvre Ajouter un jeu
-<!-- step add checked f18e2119:desktop/ui/app.js -->
-Choisis la tuile **+**, puis **Un programme**.
+<!-- step add checked 7b5fad9f:apps/pc/ui/app.js -->
+Choisis **Ajouter un jeu**, la tuile **+**, puis **Un programme**.
 
 ![La page Ajouter un jeu](../../media/windows/add.fr.webp)
 
 ## Choisis le fichier
-<!-- step program checked f18e2119:desktop/tests/guide.js f18e2119:Sources/OortCompanion/ProgramFile.swift -->
+<!-- step program checked 7b5fad9f:apps/pc/tests/guide.js 7b5fad9f:apps/pc/companion/ProgramFile.swift -->
 **Programme** est le fichier .exe du jeu ou de l’émulateur. Pour un émulateur, **Fichier du jeu** est le jeu qu’il doit ouvrir.
 
 ![Un programme inventé, son nom proposé](../../media/windows/program-filled.fr.webp)
 
 ## Ajoute-le
-<!-- step finish checked f18e2119:desktop/tests/guide.js f18e2119:Sources/OortCompanion/Companion+Own.swift -->
+<!-- step finish checked 7b5fad9f:apps/pc/tests/guide.js 7b5fad9f:apps/pc/companion/Companion+Own.swift -->
 Son nom et son icône arrivent seuls, lus dans son fichier. Change le nom si tu veux, puis **Ajouter à la bibliothèque**.
 
 ![Le programme inventé dans la bibliothèque, avec son icône](../../media/windows/program-icon.fr.webp)

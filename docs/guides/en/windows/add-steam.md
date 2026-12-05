@@ -10,25 +10,25 @@ captures: setup-games, steam-shelf, steam-waiting, steam-back
 ---
 
 ## Turn Steam on
-<!-- step on checked f18e2119:desktop/tests/steam.js f18e2119:desktop/tests/windows/prove.ps1 f18e2119:Sources/OortCompanion/SteamShelf.swift -->
+<!-- step on checked 7b5fad9f:apps/pc/tests/steam.js 7b5fad9f:apps/pc/tests/windows/prove.ps1 7b5fad9f:apps/pc/companion/SteamShelf.swift -->
 In the guided setup, the **+** tile or **Settings › Integrations › Steam**. Oort reads the installed games, on every drive, and writes nothing in Steam.
 
 ![Steam, with five invented games](../../media/windows/setup-games.en.webp)
 
 ## Find them
-<!-- step shelf checked f18e2119:desktop/tests/steam.js f18e2119:desktop/tests/windows/prove.ps1 -->
+<!-- step shelf checked 7b5fad9f:apps/pc/tests/steam.js 7b5fad9f:apps/pc/tests/windows/prove.ps1 -->
 Their pictures are the ones Steam already keeps on your computer. Tools and soundtracks are left out; a game must be fully downloaded.
 
 ![An invented Steam game in the library (picture in French)](../../media/windows/steam-shelf.fr.webp)
 
 ## Play
-<!-- step play checked f18e2119:desktop/tests/steam.js f18e2119:desktop/tests/windows/prove.ps1 f18e2119:desktop/src-tauri/src/steam.rs -->
+<!-- step play checked 7b5fad9f:apps/pc/tests/steam.js 7b5fad9f:apps/pc/tests/windows/prove.ps1 7b5fad9f:apps/pc/src-tauri/src/steam.rs -->
 **Play** asks Steam for the game, and Steam starts it. If it updates it first, Oort waits; **Cancel** stops waiting.
 
 ![Waiting for Steam to start the game (picture in French)](../../media/windows/steam-waiting.fr.webp)
 
 ## Come back
-<!-- step back checked f18e2119:desktop/tests/steam.js f18e2119:desktop/tests/windows/prove.ps1 -->
+<!-- step back checked 7b5fad9f:apps/pc/tests/steam.js 7b5fad9f:apps/pc/tests/windows/prove.ps1 -->
 Quit the game: Oort comes back and counts the time. Checked with an invented Steam, never with the real one.
 
 ![Oort after the game (picture in French)](../../media/windows/steam-back.fr.webp)
