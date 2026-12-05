@@ -209,7 +209,7 @@ extension AddGameView {
             rows.append(AddGameRow(id: "buildError", kind: .warning(action: {
                 porting.buildError = nil
                 porting.portingFailureReason = nil
-            }), title: porting.portingFailureReason?.title ?? L10n.text("The last porting failed"), about: error))
+            }), title: porting.portingFailureReason?.title ?? porting.buildRefusal?.title ?? L10n.text("The last porting failed"), about: error))
         }
         if porting.selectedSourcesRequireKeys && !setup.isProdKeysValid {
             rows.append(AddGameRow(id: "keys", kind: .action { setup.selectProdKeysFile() }, icon: .key,

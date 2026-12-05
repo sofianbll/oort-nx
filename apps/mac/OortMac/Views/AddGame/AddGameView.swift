@@ -186,8 +186,8 @@ struct AddGameView: View {
         case 1: return L10n.text("Choose a game")
         case 2: return porting.selectedGame?.name ?? L10n.text("Review")
         default:
-            if !viewModel.isBuilding, porting.buildError != nil, let reason = porting.portingFailureReason {
-                return reason.title
+            if !viewModel.isBuilding, porting.buildError != nil, let title = porting.portingFailureReason?.title ?? porting.buildRefusal?.title {
+                return title
             }
             let id = viewModel.currentBuildGameID ?? viewModel.lastBuildGameID
             return viewModel.libraryGames.first { $0.id == id }?.name ?? L10n.text("Build")
