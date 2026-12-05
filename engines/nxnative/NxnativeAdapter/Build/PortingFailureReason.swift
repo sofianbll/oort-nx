@@ -250,6 +250,9 @@ public enum PortingFailureClassifier {
         return PortingFailureReason(kind: .unknown)
     }
 
+    /// The build stopped on Nextendo's online parts, not on the game.
+    public static func isNextendoFailure(log: String) -> Bool { nextendoFailure(in: log) != nil }
+
     private static func nextendoFailure(in log: String) -> String? {
         let errorPrefix = "[RED] "
         var lastError: String?

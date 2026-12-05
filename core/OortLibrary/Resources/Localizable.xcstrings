@@ -1,6 +1,24 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Nextendo unavailable: building for offline and local play.": {"comment":"Build progress line: Nextendo could not be reached, so the build runs again without online play.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Nextendo unavailable: building for offline and local play."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Nextendo indisponible : compilation pour le jeu hors ligne et local."}},
+      "de":{"stringUnit":{"state":"translated","value":"Nextendo nicht verfügbar: Kompilierung für Offline- und lokales Spiel."}},
+      "es":{"stringUnit":{"state":"translated","value":"Nextendo no disponible: se compila para jugar sin conexión y en local."}},
+      "it":{"stringUnit":{"state":"translated","value":"Nextendo non disponibile: compilazione per il gioco offline e locale."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Nextendo indisponível: compilando para jogar offline e localmente."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"Nextendo 不可用：正在为离线和本地游戏编译。"}}
+    }},
+    "Nextendo unavailable: playing offline. %@": {"comment":"Activity line when a game starts offline because Nextendo did not answer; %@ is the reason.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Nextendo unavailable: playing offline. %@"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Nextendo indisponible : jeu hors ligne. %@"}},
+      "de":{"stringUnit":{"state":"translated","value":"Nextendo nicht verfügbar: Es wird offline gespielt. %@"}},
+      "es":{"stringUnit":{"state":"translated","value":"Nextendo no disponible: se juega sin conexión. %@"}},
+      "it":{"stringUnit":{"state":"translated","value":"Nextendo non disponibile: si gioca offline. %@"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Nextendo indisponível: jogando offline. %@"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"Nextendo 不可用：将离线游玩。%@"}}
+    }},
     "Find installed games and open them in Steam.": {"localizations":{
       "en":{"stringUnit":{"state":"translated","value":"Find installed games and open them in Steam."}},
       "fr":{"stringUnit":{"state":"translated","value":"Trouve les jeux installés et les ouvre dans Steam."}},
