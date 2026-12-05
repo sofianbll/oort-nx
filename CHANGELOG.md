@@ -4,25 +4,28 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+## 0.6.1 — 2026-12-05
+
+### Changed
+
+- On Mac, new Switch builds use the updated nxnative engine. Nextendo no longer holds up a build or a launch, and the rideable boats of Mario Kart World work in Free Roam. Installed game apps keep their current engine until you compile them again.
+
 ### Fixed
 
-- On Windows and Linux, a game that wants files copied into its folder is checked on the disk: once they are there, **Play** works. Until then its page offers **Open folder** and **Open the project**, and says what to copy where.
+- On Mac, a Switch game whose app was removed, after a disk cleanup for example, no longer shows **Unavailable** while its game files are still on this Mac. The main button reads **Build** and the line under it says **App not found · Game files on this Mac**. When the app is in your cloud library, the button reads **Download app**. When nothing can make the game playable, the button reads **Attach sources…** and the line says what is missing.
+- On Mac, a failed or cancelled build stays visible with **Try again** and the log, in Collection too. While the Metal check blocks builds, **Build** opens **Settings → Engine** from Spotlight, Details and Collection, and A on a Collection cover does what the game's main button does. In a game's **All settings**, a row that cannot run, such as **Play** without an app, is dimmed and says why.
+- On Mac, a game set to Online or Automatic starts offline when Nextendo does not answer within about 4 seconds: no network, a silent server, an expired or signed-out account, or a sign-in in use by another game. A game built with an older engine also starts offline instead of asking for a rebuild. Activity gets one line saying so, and no dialog stops Play.
+- On Mac, a build no longer fails when Nextendo cannot be reached. It goes on without online play and says so in one line of its progress, and the game plays offline and on the local network. When the engine ends a Nextendo stage with a warning, you see a short warning instead of the engine's error.
+- On Mac, when the Switch keys are missing or refused and the engine folder is found, the nxnative detail in Integrations reads **Open key settings** and selects the prod.keys row. The file picker opens only when you press that row.
+- On Mac, when the engine is missing or new builds are blocked, the nxnative detail reads **Open Setup** and opens the Setup check, where the engine can be downloaded.
+- On Mac, every card of the Setup check that needs something now has a button. An engine folder Oort NX cannot update offers **Show folder**. A Metal compiler without a tested download offers **Allow untested builds**, the same choice as in the engine settings. When git or make is missing, the card points to Xcode, which installs them, instead of asking you to reinstall Oort NX. A failed download says why, for example no connection, and A tries again. The A hint only shows when A does something.
+- On Mac, the Keys row of the first launch shows when your keys are imported, or why a file was refused, and **Continue without waiting** goes to the next page instead of closing the tour. **Settings → Switch → Keys** gives the same reason, and says the keys are optional when the engine reads extracted folders.
+- On Mac, when the engine's version is not the tested one, the engine settings and Add Game point to the update in Setup instead of the untested toolchain override. When the newest nxnative needs a newer Oort NX, its row offers **Check for Updates…**.
+- On Windows and Linux, a game that wants files copied into its folder is checked on the disk: once the files are there, **Play** works. Until then its page offers **Open folder** and **Open the project**, and says what to copy where.
 - On Windows and Linux, a program that moved shows **Choose the program**. The game you choose again keeps its play time and favorite. **Settings › Home** lists your programs.
 - On Windows and Linux, a game folder on an unplugged drive is named by a card on the home screen, with **Refresh library**, instead of the games disappearing without a word.
-- On Windows and Linux, a game whose recomplauncher.json cannot be read offers **Open folder**; **Choose files** leads to the file still missing.
-- On Windows and Linux, errors are sentences with a way out: a failed start shows **Try again**, **Logs** and **Quit**; a second Oort NX on the same library says so; a program asking to run as administrator, a game getting ready and a setup step that left a file out are named. Cancelling a setup step is no longer reported as a failure, and a game's own exit message is quoted as the game's.
-
-- **Switch on Mac:** new builds use the nxnative engine that never holds up a build or a launch for Nextendo, ends its Nextendo stages as warnings, and fixes the rideable boats of Mario Kart World in Free Roam. Installed game apps keep their current engine until you compile them again.
-- On Mac, a Switch game whose app was removed, after a disk cleanup for example, no longer shows **Unavailable** when its game files are still on this Mac. The main button reads **Build** and the line under it says **App not found · Game files on this Mac**. When the app is in your cloud library, the button reads **Download app**. When nothing can make the game playable, the button reads **Attach sources…** instead of **Unavailable**, and the line says what is missing.
-- On Mac, a failed or cancelled build of such a game stays visible with **Try again** and the log, in Collection too. With the Metal check blocking builds, **Build** opens **Settings → Engine** from Spotlight, Details and Collection, and A on a Collection cover does what the game's main button does. In a game's **All settings**, a row that cannot run, such as **Play** without an app, looks dimmed and says why.
-- On Mac, a game set to Online or Automatic starts offline when Nextendo does not answer within about 4 seconds: no network, a silent server, an expired or signed-out account, or a sign-in in use by another game. A game built with an older engine also starts offline instead of asking for a rebuild. One line in Activity says so; no dialog stops Play.
-- On Mac, a build no longer fails when Nextendo cannot be reached. It runs again without online play, with one line in its progress, and the game plays offline and on the local network. With an engine that builds on without Nextendo, its stages show a short warning instead of the engine's error, and a game left on Online starts offline.
-- On Mac, the nxnative detail in the Integrations settings now leads to the Switch keys when they are missing or refused and the engine folder is found. Its button reads **Open key settings** and selects the prod.keys row. The file picker opens only when you press that row.
-- On Mac, when the engine is missing or new builds are blocked, the same nxnative detail reads **Open Setup** and opens the Setup check, where the engine can be downloaded.
-- On Mac, every card of the Setup check that needs something now has a button. An engine folder Oort NX cannot update offers **Show folder**. A Metal compiler without a tested download offers **Allow untested builds**, the same choice as the engine settings. When git or make is missing, the card points to Xcode, which installs them, instead of asking to reinstall Oort NX. A failed download says why, for example no connection, and A tries again. The A hint only shows when A does something.
-- On Mac, the first launch's Keys row shows when your keys are imported, or why a file was refused. **Continue without waiting** now goes to the next page instead of closing the tour.
-- On Mac, Settings → Switch → Keys says why a key file was refused, and says the keys are optional when the engine reads extracted folders.
-- On Mac, when the engine's version is not the tested one, the engine settings and Add Game point to Setup's update instead of the untested toolchain override. When the newest nxnative needs a newer Oort NX, its row offers **Check for Updates…**.
+- On Windows and Linux, a game whose recomplauncher.json cannot be read offers **Open folder**, and **Choose files** leads to the file still missing.
+- On Windows and Linux, errors are sentences with a way out. A failed start shows **Try again**, **Logs** and **Quit**. A second Oort NX on the same library says so. A program asking to run as administrator, a game getting ready and a setup step that left a file out are named. Cancelling a setup step is no longer reported as a failure, and a game's own exit message is quoted as the game's.
 
 ## 0.6.0 — 2026-11-30
 
