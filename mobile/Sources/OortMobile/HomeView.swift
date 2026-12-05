@@ -2,15 +2,18 @@ import ShellHost
 import ShellModel
 import SwiftUI
 
-/// What a game needs now, in the player's words and with one action.
+/// What a game needs now, in the player's words and with one action: the one that works on this device.
 struct OortGameAction {
     var label: String
     var symbol: String
     var line: String
     var enabled = true
     var run: @MainActor () -> Void
+    /// A second way out, on the game's page only.
+    var other: (label: String, run: @MainActor () -> Void)?
 
-    @MainActor init(_ detail: GameDetail, model: ShellHostModel, nav: OortNav) {
+    /// `onPage`: the game's own page, where a broken game is repaired rather than opened.
+    @MainActor init(_ detail: GameDetail, model: ShellHostModel, nav: OortNav, onPage: Bool = false) {
         let id = detail.id
         switch detail.game.state {
         case .playable:
@@ -21,20 +24,34 @@ struct OortGameAction {
         case .needsGameData:
             (label, symbol, line) = (Oort.text("Choose its data"), "folder", Oort.text("The game's data is not on this device yet."))
             run = { model.actions.onPickGameData(id) }
-        case .needsDataUpdate:
-            (label, symbol, line) = (Oort.text("Choose its data"), "folder", Oort.text("The game's data is older than the game."))
+        case .needsDataUpdate(let staleChain):
+            (label, symbol) = (Oort.text("Choose its data"), "folder")
+            line = staleChain ? Oort.text("Its data was prepared for another version of Oort NX.") : Oort.text("Part of the game's data is missing.")
             run = { model.actions.onPickGameData(id) }
         case .joiningGameData(let percent, let done, let total):
             (label, symbol) = (Oort.text("Preparing \(percent)%"), "hourglass")
-            line = Oort.text("\(done) of \(total) put together. The game opens when it is done.")
+            line = Oort.text("\(done) of \(total) put together. You can play when it is done.")
             enabled = false
             run = {}
-        case .needsAppUpdate:
-            (label, symbol, line) = (Oort.text("Update Oort NX"), "arrow.down.circle", Oort.text("This game was built for a newer Oort NX."))
-            run = { model.actions.onAppUpdate() }
+        case .builtForOtherVersion:
+            // Adding a copy prepared for this version replaces this one; the versions page is for going to the game's version instead.
+            (label, symbol, line) = (Oort.text("Add it again"), "plus", Oort.text("Prepared for another version of Oort NX. Add a copy prepared for this one."))
+            run = { nav.importing = true }
+            other = (Oort.text("Oort NX versions for iPhone and iPad"), { model.actions.onAppUpdate() })
+        case .needsSystemUpdate(let minimum):
+            // Nothing in the app updates iOS: the key says what is needed and the line where to do it.
+            (label, symbol) = (Oort.text("Needs iOS \(minimum)"), "arrow.down.circle")
+            line = Oort.text("This game needs iOS or iPadOS \(minimum) or later. Update it in Settings › General › Software Update.")
+            enabled = false
+            run = {}
         case .broken(let reason, _, _):
-            (label, symbol, line) = (Oort.text("See the problem"), "exclamationmark.triangle", reason)
-            run = { nav.open(.game(id)) }
+            if onPage {
+                (label, symbol, line) = (Oort.text("Add it again"), "plus", reason)
+                run = { nav.importing = true }
+            } else {
+                (label, symbol, line) = (Oort.text("See the problem"), "exclamationmark.triangle", reason)
+                run = { nav.open(.game(id)) }
+            }
         }
     }
 }
@@ -422,7 +439,7 @@ struct OortStateDot: View {
         case .playable: nil
         case .needsGameData, .needsDataUpdate: "folder.fill"
         case .joiningGameData: "hourglass"
-        case .needsAppUpdate: "arrow.down"
+        case .builtForOtherVersion, .needsSystemUpdate: "arrow.down"
         case .broken: "exclamationmark"
         }
     }
@@ -437,7 +454,7 @@ struct EmptyLibrary: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: SeleneTokens.Space.large) {
                     Text(Oort.text("No game here yet")).font(.largeTitle.bold()).foregroundStyle(Oort.ink).accessibilityAddTraits(.isHeader)
-                    Text(Oort.text("Build a game with Oort NX on your Mac, then add its folder here or send it with a cable. Your games, saves and settings stay on this device."))
+                    Text(Oort.text("Add a game prepared for iPhone and iPad: a folder that ends in .framework. Your games, saves and settings stay on this device."))
                         .foregroundStyle(Oort.ink2).frame(maxWidth: 420, alignment: .leading)
                     Text(Oort.text("This is an early version: Oort NX for Mac does not build games for iPhone and iPad yet."))
                         .foregroundStyle(Oort.ink2).frame(maxWidth: 420, alignment: .leading)

@@ -6,6 +6,7 @@ struct SettingsScreen: View {
     let model: ShellHostModel
     let nav: OortNav
     @State private var changes = 0
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         OortList(model: model, nav: nav, title: Oort.text("Settings"), sections: sections) { EmptyView() }
@@ -24,8 +25,11 @@ struct SettingsScreen: View {
             case .expiringHours(let hours): Oort.text("The app's signature ends in \(hours) h")
             case .expiringSoon: Oort.text("The app's signature ends soon")
             }
-            signing = [OortSection(id: "signing", footer: Oort.text("Install it again from your Mac with the same account. Your games and saves stay."), rows: [
-                OortRow(id: "signing", title: title, symbol: "signature", tint: Oort.warning, kind: .button { model.dismissSigningWarning() })])]
+            // The warning is a fact, not a button: the renewal happens in the signing tool, and hiding it is its own choice.
+            signing = [OortSection(id: "signing", footer: Oort.text("Refresh Oort NX in SideStore or the tool you signed it with, with the same account. Your games and saves stay."), rows: [
+                OortRow(id: "signing", title: title, symbol: "signature", tint: Oort.warning),
+                OortRow(id: "signinghow", title: Oort.text("How to refresh"), symbol: "questionmark.circle", kind: .button { openURL(OortGuide.refresh) }),
+                OortRow(id: "signinghide", title: Oort.text("Hide until the next launch"), symbol: "eye.slash", kind: .button { model.dismissSigningWarning() })])]
         }
         var folders = [OortRow(id: "data", title: Oort.text("Folder for every game's data"), value: store.dataFolderName ?? Oort.text("The app's own"),
                                symbol: "internaldrive", kind: .button { a.onPickShellData() })]
@@ -45,7 +49,7 @@ struct SettingsScreen: View {
         }
         return signing + [
             OortSection(id: "games", title: Oort.text("Games"), rows: [
-                OortRow(id: "add", title: Oort.text("Add a game"), note: Oort.text("A folder that ends in .framework, made by Oort NX on your Mac."), symbol: "plus", kind: .button { nav.importing = true }),
+                OortRow(id: "add", title: Oort.text("Add a game"), note: Oort.text("A folder that ends in .framework, signed with the same account as Oort NX."), symbol: "plus", kind: .button { nav.importing = true }),
                 OortRow(id: "activity", title: Oort.text("Play time"), value: model.activityLog.totalSeconds > 0 ? model.activityLog.totalTime : "", symbol: "chart.bar.xaxis", kind: .open(.activity)),
             ]),
             OortSection(id: "folders", title: Oort.text("Data and saves"), footer: Oort.text("Oort NX sends nothing and has no account. Saves leave this device only if you choose a folder."), rows: folders),
@@ -173,5 +177,14 @@ struct NoticesScreen: View {
             else if last.count > 55, !next.hasPrefix("- "), !next.hasPrefix("http") { text += " " + next }
             else { text += "\n" + next }
         }
+    }
+}
+
+/// A page of the player guide on the project's site, in the app's language: French at the root, English under `en/`.
+enum OortGuide {
+    static var refresh: URL { page("guides/ios/updates/") }
+
+    static func page(_ path: String, language: String? = Bundle.module.preferredLocalizations.first) -> URL {
+        URL(string: "https://oortnx.web.app/" + (language == "fr" ? "" : "en/") + path)!
     }
 }

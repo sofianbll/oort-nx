@@ -12,8 +12,8 @@ public struct LastPlayedStore {
     public func record(_ date: Date) { defaults.set(date, forKey: Self.key) }
 }
 
-/// The library's order: recently played first (the latest first), then playable, then needs game data, then needs an
-/// app update, then broken. Alphabetical by title within each group. Applied when the library loads or reloads, never
+/// The library's order: recently played first (the latest first), then playable, then needs game data, then needs a
+/// copy prepared for this version or a newer iOS, then broken. Alphabetical by title within each group. Applied when the library loads or reloads, never
 /// on a single game's change of state, so nothing moves under the player's finger.
 public enum LibraryOrder {
     static func group(_ game: GameTile, lastPlayed: Date?) -> Int {
@@ -22,7 +22,7 @@ public enum LibraryOrder {
         case .playable: return 1
         case .joiningGameData: return 2
         case .needsGameData, .needsDataUpdate: return 3
-        case .needsAppUpdate: return 4
+        case .builtForOtherVersion, .needsSystemUpdate: return 4
         case .broken: return 5
         }
     }

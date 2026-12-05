@@ -9,7 +9,11 @@ public enum GameState: Equatable, Sendable {
     case needsDataUpdate(staleChain: Bool = false)
     /// Background `.nxpart` split-file assembly in `Documents/games/<titleID>/` with percentage and formatted byte counts.
     case joiningGameData(percent: Int, doneSize: String, totalSize: String)
-    case needsAppUpdate
+    /// Prepared for another shader chain than this app's: a copy prepared for this version is needed. Chains have no order, so
+    /// nothing says which of the two is newer.
+    case builtForOtherVersion
+    /// The game asks for a newer iOS than the device has (`minimum`, as the manifest writes it).
+    case needsSystemUpdate(minimum: String)
     /// `reason` is one short line for under the title, such as "Game files damaged". `detail` is a plain sentence
     /// for the player (what happened, what to do), shown under the title and in the How to fix sheet. `technical`
     /// is the underlying message, shown only as small secondary Details in the sheet.

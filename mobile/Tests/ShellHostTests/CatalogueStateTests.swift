@@ -66,10 +66,15 @@ import ShellModel
     @Test func stateFollowsWhatIsPresent() {
         #expect(GameStateResolver.state(for: entry(Fixtures.orbit), data: found, environment: env) == .playable)
         #expect(GameStateResolver.state(for: entry(Fixtures.orbit), data: .missing, environment: env) == .needsGameData)
-        #expect(GameStateResolver.state(for: entry(Fixtures.chain), data: found, environment: env) == .needsAppUpdate)
-        #expect(GameStateResolver.state(for: entry(Fixtures.newerOS), data: found, environment: env) == .needsAppUpdate)
-        // An app update comes before game data: the player cannot fix the data on an app that cannot run the game.
-        #expect(GameStateResolver.state(for: entry(Fixtures.chain), data: .missing, environment: env) == .needsAppUpdate)
+        // Another chain asks for a copy prepared for this version, never for an "update": chains have no order.
+        #expect(GameStateResolver.state(for: entry(Fixtures.chain), data: found, environment: env) == .builtForOtherVersion)
+        // A newer iOS is said as iOS, with the version the game names: nothing in Oort NX fixes it.
+        #expect(GameStateResolver.state(for: entry(Fixtures.newerOS), data: found, environment: env) == .needsSystemUpdate(minimum: "99.0"))
+        // Another version comes before game data: the player cannot fix the data on an app that cannot run the game.
+        #expect(GameStateResolver.state(for: entry(Fixtures.chain), data: .missing, environment: env) == .builtForOtherVersion)
+        // A game for a newer iOS and another chain asks for iOS first: a new copy would still not run on this iOS.
+        var both = entry(Fixtures.newerOS); both.manifest?.chain = "b-other"
+        #expect(GameStateResolver.state(for: both, data: found, environment: env) == .needsSystemUpdate(minimum: "99.0"))
         // A host without an engine (the demo) skips the chain check.
         #expect(GameStateResolver.state(for: entry(Fixtures.chain), data: found, environment: HostEnvironment(chain: nil, osVersion: env.osVersion)) == .playable)
         // A framework that carries its own host (loader FH, #451) runs on any shell chain.
