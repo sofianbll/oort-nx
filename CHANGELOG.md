@@ -6,6 +6,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Fixed
 
+- **Switch on Mac:** new builds use the nxnative engine that never holds up a build or a launch for Nextendo, ends its Nextendo stages as warnings, and fixes the rideable boats of Mario Kart World in Free Roam. Installed game apps keep their current engine until you compile them again.
 - On Mac, a game set to Online or Automatic starts offline when Nextendo does not answer within about 4 seconds: no network, a silent server, an expired or signed-out account, or a sign-in in use by another game. A game built with an older engine also starts offline instead of asking for a rebuild. One line in Activity says so; no dialog stops Play.
 - On Mac, a build no longer fails when Nextendo cannot be reached. It runs again without online play, with one line in its progress, and the game plays offline and on the local network. With an engine that builds on without Nextendo, its stages show a short warning instead of the engine's error, and a game left on Online starts offline.
 - On Mac, the nxnative detail in the Integrations settings now leads to the Switch keys when they are missing or refused and the engine folder is found. Its button reads **Open key settings** and selects the prod.keys row. The file picker opens only when you press that row.
