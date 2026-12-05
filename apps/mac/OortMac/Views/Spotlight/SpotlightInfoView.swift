@@ -133,6 +133,8 @@ struct SpotlightGameInfoView: View {
             } else if !canCheckCloudSources && !game.sources.isEmpty && !GameResourceState.sourcesAvailable(for: game) {
                 Text(L10n.text("Game files not found · Rebuild unavailable"))
                     .seleneFont(.text).foregroundColor(SeleneTheme.ink82)
+            } else if let note = GameResourceState.missingAppNote(for: game) {
+                Text(note).seleneFont(.text).foregroundColor(SeleneTheme.ink82)
             } else if !game.isPlayableLocally {
                 Text(L10n.text("Not built yet")).seleneFont(.text).foregroundColor(SeleneTheme.ink82)
             }
@@ -164,9 +166,8 @@ struct SpotlightGameInfoView: View {
         return GamePrimaryActions(primaryTitle: primaryTitle,
                            secondaryTitle: isRunning ? "Close Game" : "Options",
                            isFavorite: game.isFavorite, focused: focusedPill,
-                           primaryEnabled: isRunning || (downloadItem != nil
-                               ? downloadEnabled && cloud.states[game.id]?.action == nil && cloud.states[game.id]?.refreshing != true
-                               : pillSet.unavailableReason == nil),
+                           primaryEnabled: isRunning || downloadItem == nil
+                               || (downloadEnabled && cloud.states[game.id]?.action == nil && cloud.states[game.id]?.refreshing != true),
                            primaryQueued: pillSet == .queued,
                            primaryDownloadFill: showsDownloadPill
                                ? (cloudCoverVisible ? 0 : downloadItem.flatMap { CloudLibraryProgressView.downloadFill(state, item: $0) } ?? 0) : nil,
@@ -181,8 +182,12 @@ struct SpotlightGameInfoView: View {
     private var primaryTitle: String {
         if isRunning { return L10n.text("Resume") }
         if let downloadItem { return downloadItem.primaryDownloadTitle }
-        if pillSet.unavailableReason != nil { return L10n.text("Unavailable") }
-        return game.isPlayableLocally ? L10n.text("Play") : "Build"
+        switch GamePrimaryStep.decide(unavailable: pillSet.unavailableReason != nil, playable: game.isPlayableLocally,
+                                      sourcesAvailable: canCheckCloudSources || GameResourceState.sourcesAvailable(for: game)) {
+        case .play: return L10n.text("Play")
+        case .build: return "Build"
+        case .attachSources: return "Attach sources…"
+        }
     }
 
     /// Selene's pill Button is 60 high around a 52 high capsule.
