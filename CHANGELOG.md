@@ -5,6 +5,11 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ## iOS 0.1.0-alpha.2 — unreleased
 
 - The library shows one set of search, sort and add controls. Touching the screen or disconnecting a controller restores the toolbar.
+- A damaged game, or one prepared for another version of Oort NX, offers **Add it again**, which opens Files and replaces the copy on the device. No message sends you to the Mac any more: Oort NX for Mac does not prepare games for iPhone and iPad yet.
+- A game that needs a newer iOS names the version and where to update, instead of asking you to update Oort NX. **Oort NX versions for iPhone and iPad** opens only the iPhone and iPad releases.
+- Game data prepared for another version and incomplete game data each have their own sentence, without shader or chain names.
+- The signature warning is no longer a button that hides itself. It tells you to refresh Oort NX in SideStore or the tool you signed it with, next to **How to refresh** and **Hide until the next launch**.
+- While a game's parts are put together, the page no longer says the game opens by itself.
 
 ## 0.5.0-beta.3 — unreleased
 

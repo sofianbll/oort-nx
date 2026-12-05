@@ -168,6 +168,59 @@ EDITS += [
     ("ShellHostModel", "        stopHomeScreenFloatingGuide()\n", "", PIP),
     ("ShellHostModel", 'hostText("Player \\(c.player)")', 'hostText("Player \\(String(c.player))")', "A controller's player number is said in the player's language."),
 ]
+# A state leads to what works on this device; the words are in `scripts/oort_words.json`.
+REMEDY = "A state says what works on this device: a copy prepared for this version, a newer iOS, the game added again."
+EDITS += [
+    ("ShellInputs", "    case needsAppUpdate\n", """    /// Prepared for another shader chain than this app's: a copy prepared for this version is needed. Chains have no order, so
+    /// nothing says which of the two is newer.
+    case builtForOtherVersion
+    /// The game asks for a newer iOS than the device has (`minimum`, as the manifest writes it).
+    case needsSystemUpdate(minimum: String)
+""", REMEDY),
+    ("GameCatalogue", """/// built for another chain (when its framework has no host of its own) or a newer OS needs an app update, a game without reachable data needs game data.""",
+     """/// built for another chain (when its framework has no host of its own) needs a copy prepared for this version, a game for a newer
+/// OS needs a system update, a game without reachable data needs game data.""", REMEDY),
+    ("GameCatalogue", """        if manifest.loader != "FH", let chain = environment.chain, chain != manifest.chain { return .needsAppUpdate }
+        if let min = manifest.minOSVersion, !isVersion(environment.osVersion, atLeast: min) { return .needsAppUpdate }""",
+     """        // iOS first: a copy prepared for this version would still not run on an older iOS.
+        if let min = manifest.minOSVersion, !isVersion(environment.osVersion, atLeast: min) { return .needsSystemUpdate(minimum: manifest.minOS) }
+        if manifest.loader != "FH", let chain = environment.chain, chain != manifest.chain { return .builtForOtherVersion }""", REMEDY),
+    ("LibraryOrder", "then needs game data, then needs an\n/// app update, then broken.", "then needs game data, then needs a\n/// copy prepared for this version or a newer iOS, then broken.", REMEDY),
+    ("LibraryOrder", "        case .needsAppUpdate: return 4\n", "        case .builtForOtherVersion, .needsSystemUpdate: return 4\n", REMEDY),
+    ("ShellHostModel", """            case .staleTrailer(let imgChain, let expChain):""", """            case .staleTrailer:""", REMEDY),
+    ("ShellHostModel", """                if !imgChain.isEmpty && !expChain.isEmpty {
+                    return hostText("Shader files in this game data (\\(imgChain)) do not match this app's version (\\(expChain)). Send or copy updated game data from NX2Apple.")
+                } else {
+                    return hostText("Shader files in this game data do not match this app's version. Send or copy updated game data from NX2Apple.")
+                }""", """                // The chains stay out of the player's sentence: they name nothing the player can act on.
+                return hostText("Shader files in this game data do not match this app's version. Send or copy updated game data from NX2Apple.")""", REMEDY),
+    ("CatalogueStateTests", """        #expect(GameStateResolver.state(for: entry(Fixtures.chain), data: found, environment: env) == .needsAppUpdate)
+        #expect(GameStateResolver.state(for: entry(Fixtures.newerOS), data: found, environment: env) == .needsAppUpdate)
+        // An app update comes before game data: the player cannot fix the data on an app that cannot run the game.
+        #expect(GameStateResolver.state(for: entry(Fixtures.chain), data: .missing, environment: env) == .needsAppUpdate)""",
+     """        // Another chain asks for a copy prepared for this version, never for an "update": chains have no order.
+        #expect(GameStateResolver.state(for: entry(Fixtures.chain), data: found, environment: env) == .builtForOtherVersion)
+        // A newer iOS is said as iOS, with the version the game names: nothing in Oort NX fixes it.
+        #expect(GameStateResolver.state(for: entry(Fixtures.newerOS), data: found, environment: env) == .needsSystemUpdate(minimum: "99.0"))
+        // Another version comes before game data: the player cannot fix the data on an app that cannot run the game.
+        #expect(GameStateResolver.state(for: entry(Fixtures.chain), data: .missing, environment: env) == .builtForOtherVersion)
+        // A game for a newer iOS and another chain asks for iOS first: a new copy would still not run on this iOS.
+        var both = entry(Fixtures.newerOS); both.manifest?.chain = "b-other"
+        #expect(GameStateResolver.state(for: both, data: found, environment: env) == .needsSystemUpdate(minimum: "99.0"))""", REMEDY),
+    ("ShellHostModelTests", "game.state == .needsAppUpdate)", "game.state == .builtForOtherVersion)", REMEDY),
+    ("ShellHostModelTests", "            case .needsAppUpdate: return 4", "            case .builtForOtherVersion, .needsSystemUpdate: return 4", REMEDY),
+    ("ShellHostModelTests", "Rebuild the game in the launcher on your Mac.", "Add the game again from its .framework folder.", REMEDY),
+    ("ShellHostModelTests", "The game's code is missing from this app. Rebuild and reinstall it.", "The game's code is missing. Add the game again from its .framework folder.", REMEDY),
+    ("ShellHostModelTests", "This game was built for a different version of this app. Update the app or rebuild the game in the launcher on your Mac.",
+     "This game was prepared for another version of Oort NX. Add a copy prepared for this version.", REMEDY),
+    ("ShellHostModelTests", """        #expect(causes.allSatisfy { !$0.message.isEmpty && !$0.message.contains(";") })\n""",
+     """        #expect(causes.allSatisfy { !$0.message.isEmpty && !$0.message.contains(";") })
+        // The remedy is one this device has: Oort NX for Mac does not prepare games for iPhone and iPad.
+        #expect(causes.allSatisfy { !$0.message.contains("Mac") && !$0.message.contains("launcher") && !$0.message.contains("Rebuild") })\n""", REMEDY),
+    ("ShaderResourcesTests", """        #expect(detailMissing.dataNote.contains("msl"))""",
+     """        // The note says what is missing in the player's words, without the shader folder's name.
+        #expect(detailMissing.dataNote == "Part of this game's data is missing. Choose a complete copy of its data.")""", REMEDY),
+]
 # The catalogue has no launcher, engine or update address of NX2Apple's.
 BRAND = [("dev.nx2apple.shell", "io.github.sofianbll.oortnx.mobile"), ("nx2apple", "oortnx"), ("NX2APPLE", "OORTNX"),
          (", or import your sideload .p12 certificate in Settings to sign it automatically on this device", "")]

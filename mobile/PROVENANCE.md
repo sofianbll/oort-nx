@@ -28,7 +28,7 @@ No view of NX2Apple's is here: the screens are Oort NX's (`Sources/OortMobile`).
 | `Sources/ShellHost/EngineLaunchPlan.swift` | `frontend-ios/Sources/ShellHost/EngineLaunchPlan.swift` | `a22f37e2160b` | Names and addresses are Oort NX's. |
 | `Sources/ShellHost/FolderPicker.swift` | `frontend-ios/Sources/ShellHost/FolderPicker.swift` | `c5519b99546e` | As is. |
 | `Sources/ShellHost/GameBannerStore.swift` | `frontend-ios/Sources/ShellHost/GameBannerStore.swift` | `1f9c54e6982a` | Oort NX mobile makes no network request: downloaded banners are left out. |
-| `Sources/ShellHost/GameCatalogue.swift` | `frontend-ios/Sources/ShellHost/GameCatalogue.swift` | `679326dd98cc` | Names and addresses are Oort NX's. |
+| `Sources/ShellHost/GameCatalogue.swift` | `frontend-ios/Sources/ShellHost/GameCatalogue.swift` | `679326dd98cc` | A state says what works on this device: a copy prepared for this version, a newer iOS, the game added again. Names and addresses are Oort NX's. |
 | `Sources/ShellHost/GameCheatsStore.swift` | `frontend-ios/Sources/ShellHost/GameCheatsStore.swift` | `5a277549a61c` | As is. |
 | `Sources/ShellHost/GameDeletion.swift` | `frontend-ios/Sources/ShellHost/GameDeletion.swift` | `29653bd6e289` | As is. |
 | `Sources/ShellHost/GameDirectoryWatcher.swift` | `frontend-ios/Sources/ShellHost/GameDirectoryWatcher.swift` | `55e09c3df139` | Names and addresses are Oort NX's. |
@@ -39,7 +39,7 @@ No view of NX2Apple's is here: the screens are Oort NX's (`Sources/OortMobile`).
 | `Sources/ShellHost/GameSettingsStore.swift` | `frontend-ios/Sources/ShellHost/GameSettingsStore.swift` | `52ebda9778af` | Names and addresses are Oort NX's. |
 | `Sources/ShellHost/HomeScreenShortcutSupport.swift` | `frontend-ios/Sources/ShellHost/HomeScreenShortcutSupport.swift` | `1d06313a8e95` | The floating Picture in Picture guide is left out; the shortcut itself stays. |
 | `Sources/ShellHost/HostText.swift` | `frontend-ios/Sources/ShellHost/HostText.swift` | `3c73c45d203e` | In OortCore, for every system: the words are English, ShellHost says them in the player's language. Names and addresses are Oort NX's. |
-| `Sources/ShellHost/LibraryOrder.swift` | `frontend-ios/Sources/ShellHost/LibraryOrder.swift` | `f30d2d827f5d` | As is. |
+| `Sources/ShellHost/LibraryOrder.swift` | `frontend-ios/Sources/ShellHost/LibraryOrder.swift` | `f30d2d827f5d` | A state says what works on this device: a copy prepared for this version, a newer iOS, the game added again. |
 | `Sources/ShellHost/LogReader.swift` | `frontend-ios/Sources/ShellHost/LogReader.swift` | `a5eaf78009c3` | As is. |
 | `Sources/ShellHost/LooseRomfsClaimer.swift` | `frontend-ios/Sources/ShellHost/LooseRomfsClaimer.swift` | `a69162481cc6` | As is. |
 | `Sources/ShellHost/PlayHistoryStore.swift` | `frontend-ios/Sources/ShellHost/PlayHistoryStore.swift` | `57599f98c631` | As is. |
@@ -50,7 +50,7 @@ No view of NX2Apple's is here: the screens are Oort NX's (`Sources/OortMobile`).
 | `Sources/ShellHost/ShaderResources.swift` | `frontend-ios/Sources/ShellHost/ShaderResources.swift` | `a8d5bf98dde4` | As is. |
 | `Sources/ShellHost/ShellHostModel+Cheats.swift` | `frontend-ios/Sources/ShellHost/ShellHostModel+Cheats.swift` | `daa9a9999c76` | As is. |
 | `Sources/ShellHost/ShellHostModel+PlayHistory.swift` | `frontend-ios/Sources/ShellHost/ShellHostModel+PlayHistory.swift` | `7c72c1d94807` | As is. |
-| `Sources/ShellHost/ShellHostModel.swift` | `frontend-ios/Sources/ShellHost/ShellHostModel.swift` | `8cf6ee490256` | Oort NX mobile makes no network request: downloaded banners are left out. Signing a game on the device with the player's own certificate is left out. The floating Picture in Picture guide is left out; the shortcut itself stays. Nothing is read while a game runs; a hardware keyboard sends the same actions. A controller's player number is said in the player's language. Names and addresses are Oort NX's. |
+| `Sources/ShellHost/ShellHostModel.swift` | `frontend-ios/Sources/ShellHost/ShellHostModel.swift` | `8cf6ee490256` | Oort NX mobile makes no network request: downloaded banners are left out. Signing a game on the device with the player's own certificate is left out. The floating Picture in Picture guide is left out; the shortcut itself stays. Nothing is read while a game runs; a hardware keyboard sends the same actions. A controller's player number is said in the player's language. A state says what works on this device: a copy prepared for this version, a newer iOS, the game added again. Names and addresses are Oort NX's. |
 | `Sources/ShellHost/ShellInGameMenu.swift` | `frontend-ios/Sources/ShellHost/ShellInGameMenu.swift` | `a9d2620cb1f9` | As is. |
 | `Sources/ShellHost/X509Certificate.swift` | `frontend-ios/Sources/ShellHost/SideloadCertificateStore.swift` | `8e8a3e5d8ee2` | Signing a game on the device with the player's own certificate is left out. Only the certificate reader stays, to check who signed a game. |
 | `Sources/ShellModel/PadMap.swift` | `frontend-ios/Sources/ShellUI/PadMap.swift` | `e9b236ef23a7` | As is. |
@@ -58,14 +58,14 @@ No view of NX2Apple's is here: the screens are Oort NX's (`Sources/OortMobile`).
 | `Sources/ShellModel/ShellArtwork.swift` | `frontend-ios/Sources/ShellUI/ShellArtwork.swift` | `dc239b70c97d` | Read by Oort NX's screens. |
 | `Sources/ShellModel/ShellCheatsModels.swift` | `frontend-ios/Sources/ShellUI/ShellCheatsModels.swift` | `ca5cea910b8f` | As is. |
 | `Sources/ShellModel/ShellFormat.swift` | `frontend-ios/Sources/ShellUI/ShellFormat.swift` | `ebbe2d2066c2` | As is. |
-| `Sources/ShellModel/ShellInputs.swift` | `frontend-ios/Sources/ShellUI/ShellInputs.swift` | `1f344404fded` | Signing a game on the device with the player's own certificate is left out. L and R change the tab. Y searches the games. X opens the game's page; the options stay on Menu (+). |
+| `Sources/ShellModel/ShellInputs.swift` | `frontend-ios/Sources/ShellUI/ShellInputs.swift` | `1f344404fded` | Signing a game on the device with the player's own certificate is left out. L and R change the tab. Y searches the games. X opens the game's page; the options stay on Menu (+). A state says what works on this device: a copy prepared for this version, a newer iOS, the game added again. |
 | `Sources/ShellModel/ShellSettingsStore.swift` | `frontend-ios/Sources/ShellUI/ShellSettingsStore.swift` | `3d9eeabbd8ea` | As is. |
 | `Sources/ShellModel/TouchLayout.swift` | `frontend-ios/Sources/ShellUI/TouchLayout.swift` | `3a8fe3068d3e` | As is. |
 | `Sources/ShellModel/TouchPadGeometry.swift` | `frontend-ios/Sources/ShellUI/TouchPadGeometry.swift` | `b8fb992ab439` | As is. |
 | `Tests/ShellControllersTests/PadMappingTests.swift` | `frontend-ios/Tests/ShellControllersTests/PadMappingTests.swift` | `df62d8733b51` | L and R change the tab. X opens the game's page; the options stay on Menu (+). Y searches the games. |
 | `Tests/ShellHostTests/BackupExclusionTests.swift` | `frontend-ios/Tests/ShellHostTests/BackupExclusionTests.swift` | `6335459607b6` | As is. |
 | `Tests/ShellHostTests/BookmarkStoreTests.swift` | `frontend-ios/Tests/ShellHostTests/BookmarkStoreTests.swift` | `eb3e6799eba7` | As is. |
-| `Tests/ShellHostTests/CatalogueStateTests.swift` | `frontend-ios/Tests/ShellHostTests/CatalogueStateTests.swift` | `37b8e36b274d` | As is. |
+| `Tests/ShellHostTests/CatalogueStateTests.swift` | `frontend-ios/Tests/ShellHostTests/CatalogueStateTests.swift` | `37b8e36b274d` | A state says what works on this device: a copy prepared for this version, a newer iOS, the game added again. |
 | `Tests/ShellHostTests/CheatFuseGuardTests.swift` | `frontend-ios/Tests/ShellHostTests/CheatFuseGuardTests.swift` | `6c595cb1b548` | As is. |
 | `Tests/ShellHostTests/DataPartsTests.swift` | `frontend-ios/Tests/ShellHostTests/DataPartsTests.swift` | `683af6f4badf` | As is. |
 | `Tests/ShellHostTests/DeepLinkRouterTests.swift` | `frontend-ios/Tests/ShellHostTests/DeepLinkRouterTests.swift` | `e7bdd28a0c36` | The floating Picture in Picture guide is left out; the shortcut itself stays. Their project file has no test here. Names and addresses are Oort NX's. |
@@ -85,9 +85,9 @@ No view of NX2Apple's is here: the screens are Oort NX's (`Sources/OortMobile`).
 | `Tests/ShellHostTests/PlayHistoryTests.swift` | `frontend-ios/Tests/ShellHostTests/PlayHistoryTests.swift` | `fc9fe58cfb50` | As is. |
 | `Tests/ShellHostTests/RomfsLanguagesTests.swift` | `frontend-ios/Tests/ShellHostTests/RomfsLanguagesTests.swift` | `c22ba3af7013` | A test that reads another file of NX2Apple's repository is left out. |
 | `Tests/ShellHostTests/SettingsTests.swift` | `frontend-ios/Tests/ShellHostTests/SettingsTests.swift` | `2ceeeb6893c5` | As is. |
-| `Tests/ShellHostTests/ShaderResourcesTests.swift` | `frontend-ios/Tests/ShellHostTests/ShaderResourcesTests.swift` | `37cbd2e3e709` | As is. |
+| `Tests/ShellHostTests/ShaderResourcesTests.swift` | `frontend-ios/Tests/ShellHostTests/ShaderResourcesTests.swift` | `37cbd2e3e709` | A state says what works on this device: a copy prepared for this version, a newer iOS, the game added again. |
 | `Tests/ShellHostTests/ShellDataFolderTests.swift` | `frontend-ios/Tests/ShellHostTests/ShellDataFolderTests.swift` | `f7ffa03f3a33` | As is. |
-| `Tests/ShellHostTests/ShellHostModelTests.swift` | `frontend-ios/Tests/ShellHostTests/ShellHostModelTests.swift` | `a890ad6babe7` | A test that reads another file of NX2Apple's repository is left out. |
+| `Tests/ShellHostTests/ShellHostModelTests.swift` | `frontend-ios/Tests/ShellHostTests/ShellHostModelTests.swift` | `a890ad6babe7` | A test that reads another file of NX2Apple's repository is left out. A state says what works on this device: a copy prepared for this version, a newer iOS, the game added again. |
 | `Tests/ShellHostTests/ShellHostSettingsRefreshTests.swift` | `frontend-ios/Tests/ShellHostTests/ShellHostSettingsRefreshTests.swift` | `a76182221473` | As is. |
 | `Tests/ShellHostTests/ShellInGameMenuTests.swift` | `frontend-ios/Tests/ShellHostTests/ShellInGameMenuTests.swift` | `171d2f96b5ab` | As is. |
 | `Tests/ShellHostTests/ShellSettingsStoreTests.swift` | `frontend-ios/Tests/ShellHostTests/ShellSettingsStoreTests.swift` | `2ae6d049df82` | As is. |

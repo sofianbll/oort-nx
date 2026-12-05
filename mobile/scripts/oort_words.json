@@ -1,4 +1,126 @@
 {
+ "ShellHost": {
+  "Shader files (msl) for this game are incomplete or still transferring. Wait for transfer to complete or send the game data again from Oort NX.": {
+   "de": "Ein Teil der Daten dieses Spiels ist unvollständig oder wird noch kopiert. Warte, bis die Kopie fertig ist, oder wähle eine vollständige Kopie.",
+   "en": "Part of this game's data is incomplete or still being copied. Wait for the copy to finish, or choose a complete copy.",
+   "es": "Parte de los datos de este juego está incompleta o todavía se está copiando. Espera a que termine la copia o elige una copia completa.",
+   "fr": "Une partie des données de ce jeu est incomplète ou encore en copie. Attends la fin de la copie, ou choisis une copie complète.",
+   "it": "Una parte dei dati di questo gioco è incompleta o ancora in copia. Attendi la fine della copia o scegli una copia completa.",
+   "ja": "このゲームのデータの一部が不完全か、まだコピー中です。コピーが終わるまで待つか、完全なコピーを選んでください。",
+   "ko": "이 게임 데이터의 일부가 불완전하거나 아직 복사 중입니다. 복사가 끝날 때까지 기다리거나 완전한 사본을 선택하세요.",
+   "pt-BR": "Parte dos dados deste jogo está incompleta ou ainda sendo copiada. Espere a cópia terminar ou escolha uma cópia completa.",
+   "sv": "En del av spelets data är ofullständig eller kopieras fortfarande. Vänta tills kopieringen är klar, eller välj en fullständig kopia.",
+   "zh-Hans": "此游戏的部分数据不完整或仍在复制中。请等待复制完成，或选择完整的副本。"
+  },
+  "Shader files (msl) for this game are missing from its data folder. Send or copy the game data again from Oort NX.": {
+   "de": "Ein Teil der Daten dieses Spiels fehlt. Wähle eine vollständige Kopie seiner Daten.",
+   "en": "Part of this game's data is missing. Choose a complete copy of its data.",
+   "es": "Falta parte de los datos de este juego. Elige una copia completa de sus datos.",
+   "fr": "Une partie des données de ce jeu manque. Choisis une copie complète de ses données.",
+   "it": "Manca una parte dei dati di questo gioco. Scegli una copia completa dei suoi dati.",
+   "ja": "このゲームのデータの一部がありません。データの完全なコピーを選んでください。",
+   "ko": "이 게임 데이터의 일부가 없습니다. 데이터의 완전한 사본을 선택하세요.",
+   "pt-BR": "Parte dos dados deste jogo está faltando. Escolha uma cópia completa dos dados.",
+   "sv": "En del av spelets data saknas. Välj en fullständig kopia av dess data.",
+   "zh-Hans": "此游戏的部分数据缺失。请选择其数据的完整副本。"
+  },
+  "Shader files in this game data do not match this app's version. Send or copy updated game data from Oort NX.": {
+   "de": "Die Daten dieses Spiels wurden für eine andere Version von Oort NX vorbereitet. Wähle Daten, die für diese Version vorbereitet sind.",
+   "en": "This game's data was prepared for another version of Oort NX. Choose data prepared for this version.",
+   "es": "Los datos de este juego se prepararon para otra versión de Oort NX. Elige datos preparados para esta versión.",
+   "fr": "Les données de ce jeu ont été préparées pour une autre version d’Oort NX. Choisis des données préparées pour cette version.",
+   "it": "I dati di questo gioco sono stati preparati per un’altra versione di Oort NX. Scegli dati preparati per questa versione.",
+   "ja": "このゲームのデータは別のバージョンの Oort NX 用に準備されています。このバージョン用に準備したデータを選んでください。",
+   "ko": "이 게임의 데이터는 다른 버전의 Oort NX용으로 준비되었습니다. 이 버전용으로 준비한 데이터를 선택하세요.",
+   "pt-BR": "Os dados deste jogo foram preparados para outra versão do Oort NX. Escolha dados preparados para esta versão.",
+   "sv": "Spelets data förbereddes för en annan version av Oort NX. Välj data som är förberedda för den här versionen.",
+   "zh-Hans": "此游戏的数据是为其他版本的 Oort NX 准备的。请选择为此版本准备的数据。"
+  },
+  "The game's code is missing from this app. Rebuild and reinstall it.": {
+   "de": "Der Code des Spiels fehlt. Füge das Spiel erneut aus seinem .framework-Ordner hinzu.",
+   "en": "The game's code is missing. Add the game again from its .framework folder.",
+   "es": "Falta el código del juego. Vuelve a añadir el juego desde su carpeta .framework.",
+   "fr": "Le code du jeu manque. Ajoute à nouveau le jeu depuis son dossier .framework.",
+   "it": "Manca il codice del gioco. Aggiungi di nuovo il gioco dalla sua cartella .framework.",
+   "ja": "ゲームのコードがありません。.framework フォルダからゲームをもう一度追加してください。",
+   "ko": "게임 코드가 없습니다. .framework 폴더에서 게임을 다시 추가하세요.",
+   "pt-BR": "O código do jogo está faltando. Adicione o jogo de novo a partir da pasta .framework.",
+   "sv": "Spelets kod saknas. Lägg till spelet igen från dess .framework-mapp.",
+   "zh-Hans": "游戏代码缺失。请从它的 .framework 文件夹重新添加游戏。"
+  },
+  "This game was built for a different version of this app. Update the app or rebuild the game in the launcher on your Mac.": {
+   "de": "Dieses Spiel wurde für eine andere Version von Oort NX vorbereitet. Füge eine Kopie hinzu, die für diese Version vorbereitet ist.",
+   "en": "This game was prepared for another version of Oort NX. Add a copy prepared for this version.",
+   "es": "Este juego se preparó para otra versión de Oort NX. Añade una copia preparada para esta versión.",
+   "fr": "Ce jeu a été préparé pour une autre version d’Oort NX. Ajoute une copie préparée pour cette version.",
+   "it": "Questo gioco è stato preparato per un’altra versione di Oort NX. Aggiungi una copia preparata per questa versione.",
+   "ja": "このゲームは別のバージョンの Oort NX 用に準備されています。このバージョン用に準備したコピーを追加してください。",
+   "ko": "이 게임은 다른 버전의 Oort NX용으로 준비되었습니다. 이 버전용으로 준비한 사본을 추가하세요.",
+   "pt-BR": "Este jogo foi preparado para outra versão do Oort NX. Adicione uma cópia preparada para esta versão.",
+   "sv": "Spelet förbereddes för en annan version av Oort NX. Lägg till en kopia som är förberedd för den här versionen.",
+   "zh-Hans": "此游戏是为其他版本的 Oort NX 准备的。请添加为此版本准备的副本。"
+  },
+  "This game's files are damaged. Rebuild the game in the launcher on your Mac.": {
+   "de": "Die Dateien dieses Spiels sind beschädigt. Füge das Spiel erneut aus seinem .framework-Ordner hinzu.",
+   "en": "This game's files are damaged. Add the game again from its .framework folder.",
+   "es": "Los archivos de este juego están dañados. Vuelve a añadir el juego desde su carpeta .framework.",
+   "fr": "Les fichiers de ce jeu sont endommagés. Ajoute à nouveau le jeu depuis son dossier .framework.",
+   "it": "I file di questo gioco sono danneggiati. Aggiungi di nuovo il gioco dalla sua cartella .framework.",
+   "ja": "このゲームのファイルが破損しています。.framework フォルダからゲームをもう一度追加してください。",
+   "ko": "이 게임의 파일이 손상되었습니다. .framework 폴더에서 게임을 다시 추가하세요.",
+   "pt-BR": "Os arquivos deste jogo estão danificados. Adicione o jogo de novo a partir da pasta .framework.",
+   "sv": "Spelets filer är skadade. Lägg till spelet igen från dess .framework-mapp.",
+   "zh-Hans": "此游戏文件已损坏。请从它的 .framework 文件夹重新添加游戏。"
+  },
+  "This game's manifest is damaged. Rebuild the game in the launcher on your Mac.": {
+   "de": "Das Manifest dieses Spiels ist beschädigt. Füge das Spiel erneut aus seinem .framework-Ordner hinzu.",
+   "en": "This game's manifest is damaged. Add the game again from its .framework folder.",
+   "es": "El manifiesto de este juego está dañado. Vuelve a añadir el juego desde su carpeta .framework.",
+   "fr": "Le manifeste de ce jeu est endommagé. Ajoute à nouveau le jeu depuis son dossier .framework.",
+   "it": "Il manifest di questo gioco è danneggiato. Aggiungi di nuovo il gioco dalla sua cartella .framework.",
+   "ja": "このゲームのマニフェストが破損しています。.framework フォルダからゲームをもう一度追加してください。",
+   "ko": "이 게임의 매니페스트가 손상되었습니다. .framework 폴더에서 게임을 다시 추가하세요.",
+   "pt-BR": "O manifesto deste jogo está danificado. Adicione o jogo de novo a partir da pasta .framework.",
+   "sv": "Spelets manifest är skadat. Lägg till spelet igen från dess .framework-mapp.",
+   "zh-Hans": "此游戏的清单已损坏。请从它的 .framework 文件夹重新添加游戏。"
+  },
+  "This game's manifest is missing. Rebuild the game in the launcher on your Mac.": {
+   "de": "Das Manifest dieses Spiels fehlt. Füge das Spiel erneut aus seinem .framework-Ordner hinzu.",
+   "en": "This game's manifest is missing. Add the game again from its .framework folder.",
+   "es": "Falta el manifiesto de este juego. Vuelve a añadir el juego desde su carpeta .framework.",
+   "fr": "Le manifeste de ce jeu manque. Ajoute à nouveau le jeu depuis son dossier .framework.",
+   "it": "Manca il manifest di questo gioco. Aggiungi di nuovo il gioco dalla sua cartella .framework.",
+   "ja": "このゲームのマニフェストがありません。.framework フォルダからゲームをもう一度追加してください。",
+   "ko": "이 게임의 매니페스트가 없습니다. .framework 폴더에서 게임을 다시 추가하세요.",
+   "pt-BR": "O manifesto deste jogo está faltando. Adicione o jogo de novo a partir da pasta .framework.",
+   "sv": "Spelets manifest saknas. Lägg till spelet igen från dess .framework-mapp.",
+   "zh-Hans": "此游戏的清单缺失。请从它的 .framework 文件夹重新添加游戏。"
+  },
+  "This game's settings list is damaged. Rebuild the game in the launcher on your Mac.": {
+   "de": "Die Einstellungsliste dieses Spiels ist beschädigt. Füge das Spiel erneut aus seinem .framework-Ordner hinzu.",
+   "en": "This game's settings list is damaged. Add the game again from its .framework folder.",
+   "es": "La lista de ajustes de este juego está dañada. Vuelve a añadir el juego desde su carpeta .framework.",
+   "fr": "La liste des réglages de ce jeu est endommagée. Ajoute à nouveau le jeu depuis son dossier .framework.",
+   "it": "L’elenco delle impostazioni di questo gioco è danneggiato. Aggiungi di nuovo il gioco dalla sua cartella .framework.",
+   "ja": "このゲームの設定リストが破損しています。.framework フォルダからゲームをもう一度追加してください。",
+   "ko": "이 게임의 설정 목록이 손상되었습니다. .framework 폴더에서 게임을 다시 추가하세요.",
+   "pt-BR": "A lista de ajustes deste jogo está danificada. Adicione o jogo de novo a partir da pasta .framework.",
+   "sv": "Spelets inställningslista är skadad. Lägg till spelet igen från dess .framework-mapp.",
+   "zh-Hans": "此游戏的设置列表已损坏。请从它的 .framework 文件夹重新添加游戏。"
+  },
+  "This game's settings list is missing. Rebuild the game in the launcher on your Mac.": {
+   "de": "Die Einstellungsliste dieses Spiels fehlt. Füge das Spiel erneut aus seinem .framework-Ordner hinzu.",
+   "en": "This game's settings list is missing. Add the game again from its .framework folder.",
+   "es": "Falta la lista de ajustes de este juego. Vuelve a añadir el juego desde su carpeta .framework.",
+   "fr": "La liste des réglages de ce jeu manque. Ajoute à nouveau le jeu depuis son dossier .framework.",
+   "it": "Manca l’elenco delle impostazioni di questo gioco. Aggiungi di nuovo il gioco dalla sua cartella .framework.",
+   "ja": "このゲームの設定リストがありません。.framework フォルダからゲームをもう一度追加してください。",
+   "ko": "이 게임의 설정 목록이 없습니다. .framework 폴더에서 게임을 다시 추가하세요.",
+   "pt-BR": "A lista de ajustes deste jogo está faltando. Adicione o jogo de novo a partir da pasta .framework.",
+   "sv": "Spelets inställningslista saknas. Lägg till spelet igen från dess .framework-mapp.",
+   "zh-Hans": "此游戏的设置列表缺失。请从它的 .framework 文件夹重新添加游戏。"
+  }
+ },
  "ShellModel": {
   "Discard changes": {
    "en": "Quit without saving",

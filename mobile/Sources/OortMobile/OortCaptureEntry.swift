@@ -6,8 +6,9 @@ import SwiftUI
 public enum OortCaptureEntry {
     public static let screens = ["home", "home-pad", "library", "game", "options", "controllers", "mapping", "padtest", "settings", "activity", "credits"]
 
-    @MainActor public static func view(_ screen: String, model: ShellHostModel, sounds: OortSounds) -> some View {
-        let id = model.details.first?.id ?? ""
+    /// `game` opens that game's page instead of the first one's.
+    @MainActor public static func view(_ screen: String, model: ShellHostModel, sounds: OortSounds, game: String? = nil) -> some View {
+        let id = game ?? model.details.first?.id ?? ""
         let nav: OortNav = switch screen {
         case "library": OortNav(tab: .library, sounds: sounds)
         case "game": OortNav(route: [.game(id)], sounds: sounds)

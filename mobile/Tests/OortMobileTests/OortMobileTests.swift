@@ -97,9 +97,47 @@ import Testing
     @Test func aLoadFailureNamesTheSignatureOnlyWhenTheSystemDoes() {
         let damaged = OortLaunchWords.why("The game's code could not be loaded: dlopen(DmGame, 0x0005): tried: 'DmGame' (not a mach-o file)")
         let signed = OortLaunchWords.why("The game's code could not be loaded: dlopen(DmGame, 0x0005): code signature not valid for use in process")
-        #expect(damaged == Oort.text("This game's code could not be loaded. Build it again on your Mac, then add it again."))
+        #expect(damaged == Oort.text("This game's code could not be loaded. Add the game again from its .framework folder."))
         #expect(signed != damaged)
         #expect(OortLaunchWords.why("A game is already running.") == localizeEngineLaunchError("A game is already running."))
+    }
+
+    @Test func everyStateLeadsToTheActionThatWorksHere() {
+        let sounds = OortSounds(defaults: TestDefaults.make("sounds"))
+        sounds.isOn = false
+        let nav = OortNav(sounds: sounds)
+        let model = ShellHostModel(config: ShellHostConfig(gamesRoot: root.appendingPathComponent("none"), appDataRoot: root.appendingPathComponent("data"),
+                                                           provisioningExpiration: { nil }))
+        func action(_ state: GameState, onPage: Bool = false) -> OortGameAction {
+            OortGameAction(GameDetail(game: GameTile(id: "0100000000010000", title: "Orbit", state: state)), model: model, nav: nav, onPage: onPage)
+        }
+        // Another version: add a copy prepared for this one; the versions page is the second way out, never "update".
+        let other = action(.builtForOtherVersion)
+        #expect(other.label == Oort.text("Add it again") && other.enabled && other.other != nil)
+        other.run()
+        #expect(nav.importing)
+        nav.importing = false
+        // A newer iOS: nothing in the app fixes it, so the key is off and the line names the version.
+        let system = action(.needsSystemUpdate(minimum: "27.1"))
+        #expect(!system.enabled && system.line.contains("27.1") && system.label.contains("27.1"))
+        // Broken: the home screen opens the page, the page adds the game again.
+        #expect(action(.broken(reason: "Game files damaged")).label == Oort.text("See the problem"))
+        let repair = action(.broken(reason: "Game files damaged"), onPage: true)
+        repair.run()
+        #expect(repair.label == Oort.text("Add it again") && nav.importing)
+        // Data prepared for another version and missing data say different things.
+        #expect(action(.needsDataUpdate(staleChain: true)).line != action(.needsDataUpdate(staleChain: false)).line)
+        // While parts are put together nothing starts by itself, and the line does not say it will.
+        #expect(action(.joiningGameData(percent: 40, doneSize: "1 GB", totalSize: "2 GB")).line == Oort.text("1 GB of 2 GB put together. You can play when it is done."))
+        let states: [GameState] = [.playable, .needsGameData, .needsDataUpdate(staleChain: true), .needsDataUpdate(staleChain: false), .builtForOtherVersion,
+                                   .needsSystemUpdate(minimum: "27.1"), .broken(reason: "x")]
+        #expect(states.allSatisfy { !action($0).line.contains("Mac") && !action($0, onPage: true).label.contains("Update Oort NX") })
+    }
+
+    @Test func theSignatureGuideIsInTheAppLanguage() {
+        #expect(OortGuide.page("guides/ios/updates/", language: "fr").absoluteString == "https://oortnx.web.app/guides/ios/updates/")
+        #expect(OortGuide.page("guides/ios/updates/", language: "en").absoluteString == "https://oortnx.web.app/en/guides/ios/updates/")
+        #expect(OortGuide.page("guides/ios/updates/", language: nil).absoluteString == "https://oortnx.web.app/en/guides/ios/updates/")
     }
 
     @Test func aNoticeRunsOnAndKeepsItsLists() {

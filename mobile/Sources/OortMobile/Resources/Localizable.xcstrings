@@ -1,6 +1,42 @@
 {
  "sourceLanguage": "en",
  "strings": {
+    "Part of the game's data is missing." : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Part of the game's data is missing." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Une partie des données du jeu manque." } }
+      }
+    },
+    "Needs iOS %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Needs iOS %@" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "iOS %@ requis" } }
+      }
+    },
+    "This game needs iOS or iPadOS %@ or later. Update it in Settings › General › Software Update." : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This game needs iOS or iPadOS %@ or later. Update it in Settings › General › Software Update." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Ce jeu demande iOS ou iPadOS %@ ou plus récent. Mets à jour dans Réglages › Général › Mise à jour logicielle." } }
+      }
+    },
+    "Oort NX versions for iPhone and iPad" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Oort NX versions for iPhone and iPad" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Versions d’Oort NX pour iPhone et iPad" } }
+      }
+    },
+    "How to refresh" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "How to refresh" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Comment rafraîchir" } }
+      }
+    },
+    "Hide until the next launch" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Hide until the next launch" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Masquer jusqu’au prochain lancement" } }
+      }
+    },
     "Mark a game on its page, or with a long press." : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Mark a game on its page, or with a long press." } },
@@ -121,10 +157,10 @@
         "fr" : { "stringUnit" : { "state" : "translated", "value" : "Tes changements sur ces boutons sont perdus." } }
       }
     },
-    "This game's code could not be loaded. Build it again on your Mac, then add it again." : {
+    "This game's code could not be loaded. Add the game again from its .framework folder." : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "This game's code could not be loaded. Build it again on your Mac, then add it again." } },
-        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le code de ce jeu n’a pas pu être chargé. Recompile-le sur ton Mac, puis ajoute-le à nouveau." } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This game's code could not be loaded. Add the game again from its .framework folder." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Le code de ce jeu n’a pas pu être chargé. Ajoute à nouveau le jeu depuis son dossier .framework." } }
       }
     },
     "This is an early version: Oort NX for Mac does not build games for iPhone and iPad yet." : {
@@ -169,18 +205,18 @@
         "fr" : { "stringUnit" : { "state" : "translated", "value" : "Sons et vibrations" } }
       }
     },
-  "%@ of %@ put together. The game opens when it is done.": {
+  "%@ of %@ put together. You can play when it is done.": {
    "localizations": {
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "%@ of %@ put together. The game opens when it is done."
+      "value": "%@ of %@ put together. You can play when it is done."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "%1$@ sur %2$@ assemblés. Le jeu s’ouvre ensuite."
+      "value": "%1$@ sur %2$@ assemblés. Tu pourras jouer ensuite."
      }
     }
    }
@@ -233,18 +269,18 @@
     }
    }
   },
-  "A folder that ends in .framework, made by Oort NX on your Mac.": {
+  "A folder that ends in .framework, signed with the same account as Oort NX.": {
    "localizations": {
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "A folder that ends in .framework, made by Oort NX on your Mac."
+      "value": "A folder that ends in .framework, signed with the same account as Oort NX."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Un dossier qui finit par .framework, fait par Oort NX sur ton Mac."
+      "value": "Un dossier qui finit par .framework, signé avec le même compte qu’Oort NX."
      }
     }
    }
@@ -441,18 +477,18 @@
     }
    }
   },
-  "Build a game with Oort NX on your Mac, then add its folder here or send it with a cable. Your games, saves and settings stay on this device.": {
+  "Add a game prepared for iPhone and iPad: a folder that ends in .framework. Your games, saves and settings stay on this device.": {
    "localizations": {
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Build a game with Oort NX on your Mac, then add its folder here or send it with a cable. Your games, saves and settings stay on this device."
+      "value": "Add a game prepared for iPhone and iPad: a folder that ends in .framework. Your games, saves and settings stay on this device."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Compile un jeu avec Oort NX sur ton Mac, puis ajoute son dossier ici ou envoie-le par câble. Tes jeux, sauvegardes et réglages restent sur cet appareil."
+      "value": "Ajoute un jeu préparé pour iPhone et iPad : un dossier qui finit par .framework. Tes jeux, sauvegardes et réglages restent sur cet appareil."
      }
     }
    }
@@ -1097,18 +1133,18 @@
     }
    }
   },
-  "Install it again from your Mac with the same account. Your games and saves stay.": {
+  "Refresh Oort NX in SideStore or the tool you signed it with, with the same account. Your games and saves stay.": {
    "localizations": {
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Install it again from your Mac with the same account. Your games and saves stay."
+      "value": "Refresh Oort NX in SideStore or the tool you signed it with, with the same account. Your games and saves stay."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Réinstalle-la depuis ton Mac avec le même compte. Tes jeux et sauvegardes restent."
+      "value": "Rafraîchis Oort NX dans SideStore ou l’outil qui l’a signé, avec le même compte. Tes jeux et sauvegardes restent."
      }
     }
    }
@@ -1129,18 +1165,18 @@
     }
    }
   },
-  "Its data is deleted from this device. You can send it again from your Mac; a deleted save cannot come back.": {
+  "Its data is deleted from this device. You can add the game again later; a deleted save cannot come back.": {
    "localizations": {
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Its data is deleted from this device. You can send it again from your Mac; a deleted save cannot come back."
+      "value": "Its data is deleted from this device. You can add the game again later; a deleted save cannot come back."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Ses données sont supprimées de cet appareil. Tu peux les renvoyer depuis ton Mac ; une sauvegarde supprimée ne revient pas."
+      "value": "Ses données sont supprimées de cet appareil. Tu pourras ajouter le jeu à nouveau ; une sauvegarde supprimée ne revient pas."
      }
     }
    }
@@ -2041,18 +2077,18 @@
     }
    }
   },
-  "The game's data is older than the game.": {
+  "Its data was prepared for another version of Oort NX.": {
    "localizations": {
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "The game's data is older than the game."
+      "value": "Its data was prepared for another version of Oort NX."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Les données du jeu sont à mettre à jour."
+      "value": "Ses données ont été préparées pour une autre version d’Oort NX."
      }
     }
    }
@@ -2137,18 +2173,18 @@
     }
    }
   },
-  "This game has links to files outside its folder. Build it again on your Mac.": {
+  "This game has links to files outside its folder. Choose a copy of the folder without links.": {
    "localizations": {
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "This game has links to files outside its folder. Build it again on your Mac."
+      "value": "This game has links to files outside its folder. Choose a copy of the folder without links."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Ce jeu pointe vers des fichiers hors de son dossier. Recompile-le sur ton Mac."
+      "value": "Ce jeu pointe vers des fichiers hors de son dossier. Choisis une copie du dossier sans liens."
      }
     }
    }
@@ -2201,18 +2237,18 @@
     }
    }
   },
-  "This game was built for a newer Oort NX.": {
+  "Prepared for another version of Oort NX. Add a copy prepared for this one.": {
    "localizations": {
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "This game was built for a newer Oort NX."
+      "value": "Prepared for another version of Oort NX. Add a copy prepared for this one."
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Ce jeu demande un Oort NX plus récent."
+      "value": "Préparé pour une autre version d’Oort NX. Ajoute une copie préparée pour celle-ci."
      }
     }
    }
@@ -2281,18 +2317,18 @@
     }
    }
   },
-  "Update Oort NX": {
+  "Add it again": {
    "localizations": {
     "en": {
      "stringUnit": {
       "state": "translated",
-      "value": "Update Oort NX"
+      "value": "Add it again"
      }
     },
     "fr": {
      "stringUnit": {
       "state": "translated",
-      "value": "Mettre à jour Oort NX"
+      "value": "Ajouter à nouveau"
      }
     }
    }

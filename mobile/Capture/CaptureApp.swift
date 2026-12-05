@@ -44,16 +44,20 @@ final class CaptureScene: UIResponder, UIWindowSceneDelegate {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("oort-capture-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
         try CaptureGames.make(in: root)
+        try CaptureGames.make(in: root, frameworks: "States", states: true)
         let model = makeModel(root, games: "Frameworks"), empty = makeModel(root, games: "None")
+        let states = makeModel(root, games: "States"), signing = makeModel(root, games: "Frameworks", expires: Date(timeIntervalSinceNow: 20 * 3600 + 600))
         await settle()
         let sounds = OortSounds(defaults: TestDefaults.make("sounds"))
         sounds.isOn = false
         for frame in frames {
-            for screen in OortCaptureEntry.screens + ["empty", "home-large", "options-large"] {
+            for screen in OortCaptureEntry.screens + ["empty", "home-large", "options-large"] + stateScreens.map(\.name) {
                 let name = "\(frame.name)-\(screen)"
                 if let only, !only.contains(where: { name.contains($0) }) { continue }
                 let base = screen == "empty" ? "home" : screen.replacingOccurrences(of: "-large", with: "")
-                let view = OortCaptureEntry.view(base, model: screen == "empty" ? empty : model, sounds: sounds)
+                let state = stateScreens.first { $0.name == screen }
+                let source = switch screen { case "empty": empty; case "state-signing": signing; case _ where state != nil: states; default: model }
+                let view = OortCaptureEntry.view(state?.screen ?? base, model: source, sounds: sounds, game: state?.game.map { CaptureGames.all[$0].id })
                 let host = UIHostingController(rootView: view)
                 let parent = UIViewController()
                 host.traitOverrides.userInterfaceIdiom = frame.phone ? .phone : .pad
@@ -83,12 +87,18 @@ final class CaptureScene: UIResponder, UIWindowSceneDelegate {
         }
     }
 
+    /// The states a player can meet, each on the page that says it: a game of `CaptureGames.make(states:)`, or Settings with a signature that ends.
+    static let stateScreens: [(name: String, screen: String, game: Int?)] = [
+        ("state-damaged", "game", 1), ("state-incomplete", "game", 2), ("state-version", "game", 3), ("state-nodata", "game", 4),
+        ("state-ios", "game", 5), ("state-library", "library", nil), ("state-signing", "settings", nil),
+    ]
+
     static func settle() async { try? await Task.sleep(for: .milliseconds(650)) }
 
-    static func makeModel(_ root: URL, games: String) -> ShellHostModel {
+    static func makeModel(_ root: URL, games: String, expires: Date? = nil) -> ShellHostModel {
         let defaults = TestDefaults.keyed("capture")
         let config = ShellHostConfig(gamesRoot: root.appendingPathComponent(games), appDataRoot: root.appendingPathComponent("Documents/games"),
-                                     environment: HostEnvironment(chain: "b-000000"), defaults: defaults)
+                                     environment: HostEnvironment(chain: "b-000000"), defaults: defaults, provisioningExpiration: { expires })
         LastPlayedStore(defaults: defaults(CaptureGames.all[0].id)).record(Date(timeIntervalSinceNow: -7200))
         LastPlayedStore(defaults: defaults(CaptureGames.all[1].id)).record(Date(timeIntervalSinceNow: -190_000))
         return ShellHostModel(config: config, shellSettings: ShellSettingsStore(defaults: TestDefaults.make("shell")))
