@@ -1,6 +1,6 @@
 # Player guides
 
-One guide per system and subject, in French and English, with a picture per step. The site reads these files; nothing is written twice. [features.json](../features.json) says what each system can do.
+One guide per system and subject, in French and English, with a picture per step. The site reads these files; nothing is written twice. [features.json](../features.json) says what each system can do. [writing-rules.md](writing-rules.md) says how a guide is written and kept true.
 
 ```
 docs/features.json                     the matrix: feature, system, state, version, proof
