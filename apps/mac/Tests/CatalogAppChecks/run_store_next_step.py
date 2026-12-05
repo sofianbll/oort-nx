@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Render the real Details header in French, with only in-memory cloud replies, on the shared Debug app."""
+"""Render the real Details header in French, with only in-memory cloud replies, on the shared Debug app.
+The app-missing states also render Spotlight's header: a missing app with its game files here offers Build."""
 import re
 import sys
 import tempfile
@@ -45,7 +46,9 @@ SCENARIOS = r'''
         let en = AppLocale(language: .english, region: "US")
         let scenarios = ["online-app", "offline-local", "offline-app", "offline-cache", "reference-files",
                          "local-files", "engine-blocked", "cache-only", "unchecked",
-                         "running", "verifying", "waiting", "queued", "refreshing", "blocked"]
+                         "running", "verifying", "waiting", "queued", "refreshing", "blocked",
+                         "app-missing-files", "app-missing-cloud", "app-missing-nothing"]
+        SpotlightGameInfoView.oortProbeAtRest = true
         for state in scenarios {
             var displayed = game
             cloud.states[game.id] = .init()
@@ -54,18 +57,21 @@ SCENARIOS = r'''
             cloud.remember { $0.referenceFiles.removeAll() }
             switch state {
             case "offline-local": displayed.status = .builtSourcesMissing
-            case "local-files", "engine-blocked":
+            case "local-files", "engine-blocked", "app-missing-files":
                 displayed.sources = [.init(url: source, name: source.lastPathComponent, sizeBytes: 1, type: .base)]
                 cloud.localSourceIDs.insert(game.id)
             default: break
             }
+            // An app removed from disk: its library entry stays, with or without the game files to build it again.
+            if state.hasPrefix("app-missing-") { displayed.status = .appMissing }
             cloud.checkFailure = state.hasPrefix("offline-") ? .offline : nil
             cloud.update(game.id) {
                 if state == "reference-files" {
                     displayed.cloudSourcesReferenceFolder = "fixture-reference"
                 } else if ["offline-cache", "cache-only", "unchecked"].contains(state) {
                     $0.availability[.cache] = .nextStepFixture(.cloudOnly)
-                } else if !["offline-local", "local-files", "engine-blocked"].contains(state) {
+                } else if !["offline-local", "local-files", "engine-blocked", "app-missing-files",
+                            "app-missing-nothing"].contains(state) {
                     $0.availability[.app] = .nextStepFixture(.cloudOnly)
                 }
                 $0.refreshing = state == "refreshing"
@@ -97,6 +103,17 @@ SCENARIOS = r'''
                     .environment(\.nxAppLocale, fr)
                     .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: 1920 * scale, height: 1080 * scale)))
                 try render("\(state)-\(width)", output, screen, size: .init(width: width, height: height))
+            }
+            if state.hasPrefix("app-missing-") {
+                L10n.setContext(fr) // Spotlight reads the global locale, like the app after a language change.
+                let spotlight = SpotlightGameInfoView(game: displayed, logo: nil,
+                    presentation: .init(game: displayed, metadata: nil, totalPlaytime: 0, lastPlayed: nil),
+                    isRunning: false, focusedPill: 0, onPill: { _ in }, onHoverPill: { _ in },
+                    pillSet: vm.portingPills(displayed), cloud: cloud, showsCloudPill: true, downloadEnabled: true,
+                    canCheckCloudSources: vm.canCheckCloudSources(for: displayed))
+                try render("spotlight-\(state)-1120", output, spotlight.environment(\.nxAppLocale, fr),
+                           size: .init(width: 1120, height: 460))
+                L10n.setContext(en)
             }
         }
         let status = SelenePillButton(title: "Play", focused: true) {}

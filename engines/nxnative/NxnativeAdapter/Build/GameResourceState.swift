@@ -1,6 +1,7 @@
 import Foundation
 import OortLibrary
 
+/// Why nothing on this Mac can play the game: no app, and no game files to build one.
 /// A missing app is different from missing inputs: a working app never needs its source files to Play.
 public enum GameUnavailableReason: Equatable {
     case appMissing, sourcesMissing
@@ -12,10 +13,12 @@ public enum GameUnavailableReason: Equatable {
         }
     }
 
+    /// The next step: unavailable always says what to do.
     public var detail: String {
+        let options = L10n.text("Options"), details = L10n.text("Edit details")
         switch self {
-        case .appMissing: return L10n.text("It may have been moved or removed.")
-        case .sourcesMissing: return L10n.text("They may have been moved or removed.")
+        case .appMissing: return L10n.format("Put the app back in its folder or find your game files in %@ → %@", [options, details])
+        case .sourcesMissing: return L10n.format("Find your game files in %@ → %@", [options, details])
         }
     }
 }
@@ -30,9 +33,18 @@ public enum GameResourceState {
     public static func unavailableReason(for game: PortedGame) -> GameUnavailableReason? {
         if game.isPlayableLocally { return nil }
         if game.cloudImportPending == true && game.sources.isEmpty { return .sourcesMissing }
-        if game.status == .appMissing { return .appMissing }
+        // Game files here build the app again: Build stays the next step.
+        if game.status == .appMissing { return sourcesAvailable(for: game) ? nil : .appMissing }
         if !game.sources.isEmpty, !sourcesAvailable(for: game) { return .sourcesMissing }
         return nil
+    }
+
+    /// Beside Build, why Play became Build: the app is gone, and whether the game files that make it again are here.
+    public static func missingAppNote(for game: PortedGame, context: AppLocale = L10n.context) -> String? {
+        guard game.status == .appMissing, !game.isPlayableLocally else { return nil }
+        let missing = L10n.text("App not found", context: context)
+        guard sourcesAvailable(for: game) else { return missing }
+        return missing + " · " + L10n.text("Game files on this Mac", context: context)
     }
 
     /// Refresh disk observations while preserving unfinished builds and first-port failures.

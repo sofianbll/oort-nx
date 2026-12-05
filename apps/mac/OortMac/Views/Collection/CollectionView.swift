@@ -442,6 +442,11 @@ struct CollectionInfoView: View {
                     .seleneFont(.text)
                     .foregroundColor(SeleneTheme.ink60)
                     .padding(.top, canvas.u(SeleneTokens.Space.tight))
+            } else if !cloudOnly, let note = GameResourceState.missingAppNote(for: game) {
+                Text(note)
+                    .seleneFont(.text)
+                    .foregroundColor(SeleneTheme.ink75)
+                    .padding(.top, canvas.u(SeleneTokens.Space.panel))
             } else if !cloudOnly, !game.isPlayableLocally, game.status != .building, game.portingFailure == nil {
                 Text(L10n.text("Not built yet"))
                     .seleneFont(.text)

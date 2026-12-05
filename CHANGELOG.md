@@ -6,6 +6,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Fixed
 
+- On Mac, a Switch game whose app was removed, after a disk cleanup for example, no longer shows **Unavailable** when its game files are still on this Mac. The main button reads **Build** and the line under it says **App not found · Game files on this Mac**. When the app is in your cloud library, the button reads **Download app**. **Unavailable** remains only when nothing can make the game playable, and the line under it says what to do: put the app back in its folder, or find the game files in **Options → Edit details**.
 - On Mac, the nxnative detail in the Integrations settings now leads to the Switch keys when they are missing or refused and the engine folder is found. Its button reads **Open key settings** and selects the prod.keys row. The file picker opens only when you press that row.
 
 ## 0.6.0 — 2026-11-30
