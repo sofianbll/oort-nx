@@ -9,7 +9,7 @@ enum FrameworkImport {
             switch self {
             case .notAGame: Oort.text("This is not a game built for Oort NX. Pick a folder that ends in .framework.")
             case .unreadable(let why): why
-            case .foreignFiles: Oort.text("This game has links to files outside its folder. Build it again on your Mac.")
+            case .foreignFiles: Oort.text("This game has links to files outside its folder. Choose a copy of the folder without links.")
             case .wrongSigner(let why): why
             case .noSpace: Oort.text("There is not enough free space on this device.")
             case .copy: Oort.text("The game could not be copied. Nothing was changed.")

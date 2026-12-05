@@ -217,8 +217,8 @@ final class Clock: @unchecked Sendable { var date: Date; init(_ d: Date) { date 
         #expect(orbit.sections.map(\.title) == ["Game", "Performance", "Controller"])
         #expect(orbit.dataSource == "" && !orbit.dataNote.isEmpty)
         #expect(orbit.cloudSaves == nil && orbit.dlc == "No additional content")
-        #expect(try detail(model, Fixtures.chain).game.state == .needsAppUpdate)
-        #expect(try detail(model, Fixtures.noFramework).game.state == .broken(reason: "Game code missing", detail: "The game's code is missing from this app. Rebuild and reinstall it.",
+        #expect(try detail(model, Fixtures.chain).game.state == .builtForOtherVersion)
+        #expect(try detail(model, Fixtures.noFramework).game.state == .broken(reason: "Game code missing", detail: "The game's code is missing. Add the game again from its .framework folder.",
                                                                                 technical: "DmGame.framework is not in this game's folder. Install the game again."))
         #expect(try detail(model, Fixtures.badManifest).sections.isEmpty)
     }
@@ -729,13 +729,13 @@ final class Clock: @unchecked Sendable { var date: Date; init(_ d: Date) { date 
             return (r, d, t)
         }
         let settings = try broken(Fixtures.badSettings)
-        #expect(settings.detail == "This game's settings list is damaged. Rebuild the game in the launcher on your Mac.")
+        #expect(settings.detail == "This game's settings list is damaged. Add the game again from its .framework folder.")
         #expect(settings.technical == "DM_X is a choice without [value, label] options.")
         let code = try broken(Fixtures.noFramework)
-        #expect(code.detail == "The game's code is missing from this app. Rebuild and reinstall it.")
+        #expect(code.detail == "The game's code is missing. Add the game again from its .framework folder.")
         #expect(code.technical.contains("DmGame.framework"))
-        #expect(try broken(Fixtures.badManifest).detail == "This game's manifest is damaged. Rebuild the game in the launcher on your Mac.")
-        #expect(try broken(Fixtures.missingKey).detail == "This game's manifest is damaged. Rebuild the game in the launcher on your Mac.")
+        #expect(try broken(Fixtures.badManifest).detail == "This game's manifest is damaged. Add the game again from its .framework folder.")
+        #expect(try broken(Fixtures.missingKey).detail == "This game's manifest is damaged. Add the game again from its .framework folder.")
         #expect(try broken(Fixtures.badManifest).technical.contains("not valid JSON"))
         for id in [Fixtures.badSettings, Fixtures.noFramework, Fixtures.badManifest, Fixtures.missingKey] {
             let b = try broken(id)
@@ -746,12 +746,14 @@ final class Clock: @unchecked Sendable { var date: Date; init(_ d: Date) { date 
     @Test func everyCauseHasItsOwnSentence() {
         let causes: [ProblemCause] = [.manifestMissing, .manifestDamaged, .manifestUnsupported, .settingsMissing, .settingsDamaged,
                                       .settingsUnsupported, .codeMissing, .filesDamaged]
-        #expect(ProblemCause.manifestMissing.message == "This game's manifest is missing. Rebuild the game in the launcher on your Mac.")
-        #expect(ProblemCause.settingsMissing.message == "This game's settings list is missing. Rebuild the game in the launcher on your Mac.")
-        #expect(ProblemCause.manifestUnsupported.message == "This game was built for a different version of this app. Update the app or rebuild the game in the launcher on your Mac.")
+        #expect(ProblemCause.manifestMissing.message == "This game's manifest is missing. Add the game again from its .framework folder.")
+        #expect(ProblemCause.settingsMissing.message == "This game's settings list is missing. Add the game again from its .framework folder.")
+        #expect(ProblemCause.manifestUnsupported.message == "This game was prepared for another version of Oort NX. Add a copy prepared for this version.")
         #expect(ProblemCause.settingsUnsupported.message == ProblemCause.manifestUnsupported.message)
-        #expect(ProblemCause.filesDamaged.message == "This game's files are damaged. Rebuild the game in the launcher on your Mac.")
+        #expect(ProblemCause.filesDamaged.message == "This game's files are damaged. Add the game again from its .framework folder.")
         #expect(causes.allSatisfy { !$0.message.isEmpty && !$0.message.contains(";") })
+        // The remedy is one this device has: Oort NX for Mac does not prepare games for iPhone and iPad.
+        #expect(causes.allSatisfy { !$0.message.contains("Mac") && !$0.message.contains("launcher") && !$0.message.contains("Rebuild") })
         let problem = GameProblem(cause: .settingsDamaged, reason: "Settings list damaged", detail: "raw")
         #expect(problem.state == .broken(reason: "Settings list damaged", detail: ProblemCause.settingsDamaged.message, technical: "raw"))
     }
@@ -768,7 +770,7 @@ final class Clock: @unchecked Sendable { var date: Date; init(_ d: Date) { date 
             case .playable: return 1
             case .joiningGameData: return 2
             case .needsGameData, .needsDataUpdate: return 3
-            case .needsAppUpdate: return 4
+            case .builtForOtherVersion, .needsSystemUpdate: return 4
             case .broken: return 5
             }
         }

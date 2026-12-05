@@ -45,7 +45,7 @@ struct GameScreen: View {
                     .scrollBounceBehavior(.basedOnSize)
                     // A phone on its side is short: the one action stays above the tab bar.
                     .safeAreaInset(edge: .bottom, spacing: 0) {
-                        if down == .compact, !isBroken(detail) {
+                        if down == .compact {
                             playKey(detail).padding(.horizontal, SeleneTokens.Space.panel).padding(.vertical, SeleneTokens.Space.compact)
                         }
                     }
@@ -58,21 +58,18 @@ struct GameScreen: View {
             OortList(model: model, nav: nav, title: detail.game.title, sections: sections(detail)) { header(detail, key: false) }
                 // The one action stays under the thumb however far the list goes.
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if !isBroken(detail) {
-                        playKey(detail)
-                            .padding(.horizontal, SeleneTokens.Space.panel)
-                            .padding(.top, SeleneTokens.Space.large)
-                            .padding(.bottom, SeleneTokens.Space.compact)
-                            .background { LinearGradient(colors: [.clear, Oort.night.opacity(0.92)], startPoint: .top, endPoint: .center).ignoresSafeArea() }
-                    }
+                    playKey(detail)
+                        .padding(.horizontal, SeleneTokens.Space.panel)
+                        .padding(.top, SeleneTokens.Space.large)
+                        .padding(.bottom, SeleneTokens.Space.compact)
+                        .background { LinearGradient(colors: [.clear, Oort.night.opacity(0.92)], startPoint: .top, endPoint: .center).ignoresSafeArea() }
                 }
         }
     }
 
-    private func isBroken(_ detail: GameDetail) -> Bool { if case .broken = detail.game.state { true } else { false } }
-
+    /// The one action, always: Play, or what makes the game playable again on this device.
     private func playKey(_ detail: GameDetail) -> some View {
-        let action = OortGameAction(detail, model: model, nav: nav)
+        let action = OortGameAction(detail, model: model, nav: nav, onPage: true)
         return Button(action: action.run) { Label(action.label, systemImage: action.symbol).frame(maxWidth: .infinity) }
             .buttonStyle(OortKeyStyle(solid: true))
             .disabled(!action.enabled)
@@ -86,13 +83,13 @@ struct GameScreen: View {
     private func askToRemove(_ title: String) {
         nav.question = OortQuestion(
             title: Oort.text("Remove \(title) from this device?"),
-            message: Oort.text("Its data is deleted from this device. You can send it again from your Mac; a deleted save cannot come back."),
+            message: Oort.text("Its data is deleted from this device. You can add the game again later; a deleted save cannot come back."),
             choices: [.init(label: Oort.text("Remove the game, keep its saves"), destructive: true) { remove(saves: false) },
                       .init(label: Oort.text("Remove the game and its saves"), destructive: true) { remove(saves: true) }])
     }
 
     private func header(_ detail: GameDetail, key: Bool) -> some View {
-        let action = OortGameAction(detail, model: model, nav: nav)
+        let action = OortGameAction(detail, model: model, nav: nav, onPage: true)
         return VStack(alignment: .leading, spacing: SeleneTokens.Space.medium) {
             if let banner = detail.game.banner {
                 OortPicture(artwork: banner).aspectRatio(16 / 9, contentMode: .fit)
@@ -107,7 +104,8 @@ struct GameScreen: View {
             .font(.subheadline)
             if case .broken(_, let message, _) = detail.game.state, !message.isEmpty {
                 Text(message).font(.subheadline).foregroundStyle(Oort.ink2)
-            } else if key {
+            }
+            if key {
                 playKey(detail)
             }
         }
@@ -165,13 +163,16 @@ struct GameScreen: View {
                                 symbol: "plus.app", kind: .button { Task { _ = await add(id) } }))
         }
         var problem: [OortRow] = []
+        let action = OortGameAction(detail, model: model, nav: nav, onPage: true)
+        if let other = action.other {
+            problem.append(OortRow(id: "other", title: other.label, symbol: "arrow.up.right.square", kind: .button(other.run)))
+        }
         if case .broken(_, _, let technical) = detail.game.state, !technical.isEmpty {
             problem.append(OortRow(id: "technical", title: Oort.text("Details"), note: technical, symbol: "stethoscope"))
         }
         problem += [OortRow(id: "log", title: Oort.text("Game log"), symbol: "doc.text", kind: .button { a.onShowLog(id) }),
                     OortRow(id: "delete", title: Oort.text("Remove from this device"), symbol: "trash", tint: Oort.danger, kind: .button { askToRemove(detail.game.title) })]
-        if nav.device != nil, !isBroken(detail) {
-            let action = OortGameAction(detail, model: model, nav: nav)
+        if nav.device != nil {
             play.insert(OortRow(id: "start", title: action.label, symbol: action.symbol, enabled: action.enabled, kind: .button(action.run)), at: 0)
         }
         return [OortSection(id: "facts", rows: facts), OortSection(id: "play", title: Oort.text("Play"), rows: play),

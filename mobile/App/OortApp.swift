@@ -96,7 +96,8 @@ private func withCStrings<R>(_ strings: [String], _ body: (UnsafePointer<UnsafeP
             hotFrameworksRoot: hotRoot,
             // The shader chain the host was compiled with: a framework built for another one needs an app update.
             environment: HostEnvironment(chain: (info["DMChain"] as? String).map { "b-" + $0 }),
-            updateURL: URL(string: "https://github.com/sofianbll/oort-nx/releases"),
+            // The versions for iPhone and iPad only: the releases of the other systems are not for this device.
+            updateURL: URL(string: "https://github.com/sofianbll/oort-nx/releases?q=ios-v&expanded=true"),
             activeRunningGameID: { dm_shell_active_game_id().map { String(cString: $0) } },
             requestStopRunningGame: { dm_shell_request_stop_game() },
             supportsHotFrameworkLoading: { OortSigning.allowsAddedGames })

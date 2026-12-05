@@ -53,6 +53,8 @@ Punti fissi:
 
 **Su iPhone e iPad.** Con la libreria piena, ricerca, ordine e aggiunta passano dai comandi di sistema alla fila con il focus. Un tocco o lo scollegamento di una manetta riporta i comandi di sistema; il titolo resta fermo al cambio d’ingresso.
 
+Ogni stato di un gioco porta all’azione che funziona sul dispositivo (`OortGameAction`), perché Oort NX per Mac non prepara ancora giochi per iPhone e iPad. Un gioco danneggiato o preparato per un’altra catena di shader (`builtForOtherVersion`) offre Add it again, che apre File e sostituisce la copia; il secondo rimanda anche alle sole versioni per iPhone e iPad. Un gioco che chiede un iOS più recente (`needsSystemUpdate`) lo dice con la versione, e il tasto resta spento. Dati preparati per un’altra versione e dati incompleti hanno ciascuno la propria frase. L’avviso di firma non è un pulsante: rimanda allo strumento di firma, con How to refresh e Hide until the next launch a parte.
+
 Nella Collection vuota, Sinistra e Destra scelgono tra Add game e Import existing builds. A o Invio attiva la scelta; entrambi i pulsanti restano cliccabili.
 
 ```mermaid

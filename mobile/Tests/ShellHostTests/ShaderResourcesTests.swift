@@ -168,7 +168,8 @@ import Testing
         // Missing msl/ marks the game as needing a data update and blocks launch.
         let detailMissing = try #require(model.details.first { $0.game.id == Fixtures.orbit })
         #expect(detailMissing.game.state == .needsDataUpdate(staleChain: false))
-        #expect(detailMissing.dataNote.contains("msl"))
+        // The note says what is missing in the player's words, without the shader folder's name.
+        #expect(detailMissing.dataNote == "Part of this game's data is missing. Choose a complete copy of its data.")
         await model.playNow(Fixtures.orbit)
         #expect(launcher.launched.isEmpty)
 

@@ -871,18 +871,15 @@ public struct ShellHostConfig: Sendable {
             switch readiness {
             case .ready:
                 return ""
-            case .staleTrailer(let imgChain, let expChain):
+            case .staleTrailer:
                 if let progress = joiningProgress[id], progress.totalBytes > 0 {
                     let clampedDone = min(max(0, progress.doneBytes), progress.totalBytes)
                     let doneSize = Self.formatByteSize(clampedDone)
                     let totalSize = Self.formatByteSize(progress.totalBytes)
                     return hostText("Joining .nxpart split files in this app's folder (\(doneSize) of \(totalSize)).")
                 }
-                if !imgChain.isEmpty && !expChain.isEmpty {
-                    return hostText("Shader files in this game data (\(imgChain)) do not match this app's version (\(expChain)). Send or copy updated game data from Oort NX.")
-                } else {
-                    return hostText("Shader files in this game data do not match this app's version. Send or copy updated game data from Oort NX.")
-                }
+                // The chains stay out of the player's sentence: they name nothing the player can act on.
+                return hostText("Shader files in this game data do not match this app's version. Send or copy updated game data from Oort NX.")
             case .missing(let hadUnjoinedParts):
                 if let progress = joiningProgress[id], progress.totalBytes > 0 {
                     let clampedDone = min(max(0, progress.doneBytes), progress.totalBytes)
