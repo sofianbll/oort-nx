@@ -128,10 +128,12 @@ public struct IntegrationFacts: Equatable, Sendable {
             case .detected: ("Engine folder found", .neutral)
             case .blocked: ("New builds blocked", .attention)
             }
-            // The button opens the first thing to fix: the engine folder, then what blocks new builds, then the keys.
+            // The button opens the first thing to fix. No engine, or something blocks new builds: the Setup check, whose
+            // cards download the engine, Xcode and Metal or offer the override. Then the keys, else the engine settings.
             let keysToFix = switch keys { case .missing?, .invalid?: true; default: false }
-            let setting: (id: String, action: String) =
-                engine == .blocked ? ("engineStatus", "Open engine settings")
+            let toSetup = engine == .notDetected || engine == .blocked
+            let setting: (id: String?, action: String) =
+                toSetup ? (nil, "Open Setup")
                 : engine == .detected && buildBlock == nil && keysToFix ? ("keys", "Open key settings")
                 : ("engineFolder", "Open engine settings")
             return .init(id: id, purpose: "Build compatible Switch games for Mac and open games already built.",
@@ -140,7 +142,8 @@ public struct IntegrationFacts: Equatable, Sendable {
                          writes: "The games it builds, its working files and a private copy of your keys. The games write their own saves.",
                          sends: "Never your games or your keys. It only downloads its updates from GitHub and Apple’s tools from Apple.",
                          settingID: setting.id, link: engine == .notDetected,
-                         checks: engineChecks, browse: hasSwitchGames ? .init("Open Switch games", .switchGames) : nil)
+                         checks: engineChecks, browse: hasSwitchGames ? .init("Open Switch games", .switchGames) : nil,
+                         manageTarget: toSetup ? .setup : .settings)
         case .steam:
             // The same state as Settings › Sources shows, said for the overview (OortLibrary/Steam/SteamSourceEntries.swift).
             let state = SteamSourceEntries.state(steam.read, found: steam.games)

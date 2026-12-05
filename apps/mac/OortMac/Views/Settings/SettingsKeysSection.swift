@@ -12,6 +12,9 @@ struct SettingsKeysSection: View {
     @Environment(\.seleneFocusedRowID) private var focusedRowTitle
     @Environment(\.seleneFocusedButton) private var focusedButton
     private var configurationLocked: Bool { viewModel.isBuilding || viewModel.isUpdatingApp }
+    /// Setup says Optional when the engine reads extracted folders: no red cross for a choice. Read from the engine's
+    /// files when the page opens, never in the body.
+    @State private var keysOptional = false
 
     var body: some View {
         OortSettingsGroup {
@@ -20,10 +23,11 @@ struct SettingsKeysSection: View {
                 OortReadout(text: GameFoldersCopy.keysContents)
                 OortFormatBadges(labels: GameFoldersCopy.keyBadges)
                 HStack(spacing: SeleneTokens.Space.compact) {
-                    Image(systemName: setup.isProdKeysValid ? "checkmark.circle.fill" : "xmark.octagon.fill")
+                    Image(systemName: setup.isProdKeysValid ? "checkmark.circle.fill" : keysOptional ? "circle.dashed" : "xmark.octagon.fill")
                         .seleneFont(.text, .bold)
-                        .foregroundColor(setup.isProdKeysValid ? SeleneTheme.success : SeleneTheme.danger)
-                    Text(setup.isProdKeysValid ? L10n.text("Keys imported") : L10n.text("No prod.keys imported"))
+                        .foregroundColor(setup.isProdKeysValid ? SeleneTheme.success : keysOptional ? SeleneTheme.glyph : SeleneTheme.danger)
+                    Text(setup.isProdKeysValid ? L10n.text("Keys imported")
+                         : keysOptional ? L10n.text("Optional: no prod.keys imported") : L10n.text("No prod.keys imported"))
                         .seleneFont(.text, .semibold)
                         .foregroundColor(SeleneTheme.ink)
                     Spacer()
@@ -34,6 +38,18 @@ struct SettingsKeysSection: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
+                }
+
+                if let problem = keysProblem {
+                    Text(problem)
+                        .seleneFont(.text)
+                        .foregroundColor(SeleneTheme.danger)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if keysOptional, !setup.isProdKeysValid {
+                    Text(L10n.text("Needed for NSP/XCI packages. Extracted folders do not use keys."))
+                        .seleneFont(.text)
+                        .foregroundColor(SeleneTheme.ink60)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 if let count = setup.keyGenerationCount {
@@ -67,8 +83,18 @@ struct SettingsKeysSection: View {
             }
             .seleneRowFocus(focusedRowTitle == "prod.keys", radius: SeleneTheme.cardRadius)
         }
-        .onAppear(perform: publishActions)
+        .onAppear {
+            keysOptional = setup.engineSourceCapabilities.extractedFolders
+            publishActions()
+        }
         .onChange(of: configurationLocked) { publishActions() }
+    }
+
+    /// Why the chosen file was refused, or what is wrong with the stored copy.
+    private var keysProblem: String? {
+        if let error = setup.keyImportError { return error }
+        if case .invalid(let issue) = setup.localKeyStatus { return issue.message }
+        return nil
     }
 
     private func publishActions() {

@@ -207,6 +207,7 @@ func words(_ text: String) -> String { text.split(whereSeparator: \.isWhitespace
     expect(page.perform(.toggle("macApps")) == .refused(nil) && toggles == [.steam, .steam], "no switch, nothing asked")
     expect(page.perform(.owner("settings")) == .refused(nil), "settings need an open entry")
     expect(page.perform(.open("steam")) == .done && router.integrationDetail == .steam, "A opens the entry")
+    expect(page.perform(.owner("setup")) == .refused(nil), "Steam's detail has no Setup button")
     for target in ["programs", "clearOnline", "leave"] {
         expect(page.perform(.owner(target)) == .refused(nil) && router.route == .integrations, "\(target) is refused on the Mac")
     }
@@ -216,6 +217,12 @@ func words(_ text: String) -> String { text.split(whereSeparator: \.isWhitespace
     expect(router.route == .integrations && router.integrationDetail == .steam, "back from Settings to the detail")
     expect(page.perform(.back) == .done && router.integrationDetail == nil && router.integrationFocus == .steam, "B back to the row")
     expect(page.perform(.open("switchGames")) == .done, "nxnative opens")
+    var setups = 0
+    let setupPage = IntegrationsPage(facts: facts, router: router, question: ScreenQuestion(),
+                                     openSetup: { setups += 1; return true })
+    expect(setupPage.perform(.owner("setup")) == .done && setups == 1, "no engine: nxnative's button opens Setup")
+    expect(setupPage.perform(.owner("settings")) == .refused(nil) && router.route == .integrations,
+           "no engine: no settings row stands in for Setup")
     expect(page.perform(.owner("switchGames")) == .done && router.takeIntegrationLibraryPlatform() == .nxnative, "its games open")
     return problems
 }

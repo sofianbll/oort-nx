@@ -34,7 +34,7 @@ struct IntegrationSurface: View {
             if isBar {
                 IntegrationBar(rows: data.rows, focused: router.integrationBarFocused, open: router.openIntegrations)
             } else {
-                IntegrationsPage(facts: data, router: router, question: question, toggle: toggle)
+                IntegrationsPage(facts: data, router: router, question: question, toggle: toggle, openSetup: openSetup)
             }
         }
     }
@@ -51,6 +51,14 @@ struct IntegrationSurface: View {
         ])
         change.values.launcherChoices.steamSource = SteamSourceEntries.flipped(current, root: sources.discoveryRoot)
         return (try? settings.commit(change)) != nil
+    }
+
+    /// The nxnative entry's way to the Setup check, the same as Settings → Engine → Open Setup.
+    private func openSetup() -> Bool {
+        guard !app.isBuilding, !app.isUpdatingApp else { return false }
+        router.integrationFocus = .switchGames
+        app.reopenSetup()
+        return app.showSetupCheck
     }
 
     private func facts(_ account: IntegrationFacts.Account) -> IntegrationFacts {
@@ -163,6 +171,8 @@ struct IntegrationsPage: View {
     var showsHints = true
     /// Asks the owner for the other state of an entry's switch; false when the owner refuses (a settings draft waits).
     var toggle: (IntegrationID) -> Bool = { _ in false }
+    /// Opens the Setup check; false when it cannot open now (a build or an update runs).
+    var openSetup: () -> Bool = { false }
 
     var screen: Screen {
         router.integrationDetail.flatMap { IntegrationScreen.detail($0, facts) } ?? IntegrationScreen.list(facts)
@@ -205,6 +215,7 @@ struct IntegrationsPage: View {
             guard let target = IntegrationTarget(rawValue: target), let id = router.integrationDetail else { return .refused(nil) }
             switch target {
             case .settings: if !IntegrationOverview.open(id, facts, in: router) { return .refused(nil) }
+            case .setup: if facts.row(id)?.manage?.target != .setup || !openSetup() { return .refused(nil) }
             case .switchGames: router.browseIntegrationLibrary(.nxnative)
             case .steamGames: router.browseIntegrationLibrary(.steam)
             case .programs, .clearOnline: return .refused(nil)
