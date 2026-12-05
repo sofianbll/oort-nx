@@ -60,9 +60,30 @@ extension AppViewModel {
     }
 
     func portingPills(_ game: PortedGame) -> PortingPills {
-        let pills = PortingPills.make(game: game, portingGameID: portingGameID, queued: buildQueue.contains(game.id))
-        if pills == .unavailable(.sourcesMissing), canCheckCloudSources(for: game) { return .normal }
-        return pills
+        // Build can fetch the game files from the cloud first, whether the app or only the files are missing.
+        PortingPills.make(game: game, portingGameID: portingGameID, queued: buildQueue.contains(game.id),
+                          fetchesSources: canCheckCloudSources(for: game))
+    }
+
+    /// What the main button does at rest, the same on Spotlight, Details and Collection.
+    func primaryStep(for game: PortedGame) -> GamePrimaryStep {
+        GamePrimaryStep.decide(unavailable: portingPills(game).unavailableReason != nil, playable: game.isPlayableLocally,
+                               sourcesAvailable: GameResourceState.sourcesAvailable(for: game) || canCheckCloudSources(for: game))
+    }
+
+    /// The Metal gate refuses new builds: known only once the compatibility report is there.
+    var buildsBlockedByToolchain: Bool { setup.compatibilityReport != nil && !setup.canPassToolchainGate }
+
+    /// The main button's Build, or its Attach sources: one answer from every screen. A build the Metal gate refuses
+    /// opens Settings → Engine, where the reason and the fix are, instead of a technical alert.
+    @MainActor func runPrimaryRepair(_ game: PortedGame, onBuildStarted: @escaping () -> Void) {
+        SoundEffectService.shared.play(.click)
+        switch primaryStep(for: game) {
+        case .attachSources: locateSources(for: game)
+        case .build where buildsBlockedByToolchain: router?.openSettings(.engine)
+        case .build: porting.startBuild(for: game, onStarted: onBuildStarted)
+        case .play: break
+        }
     }
 
     /// "About 8 min left" under the Porting pill; nil before the shaders.

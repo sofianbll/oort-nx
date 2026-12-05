@@ -64,3 +64,19 @@ public enum BuildCommandBuilder {
                             environment: env, workingDirectory: repo)
     }
 }
+
+public extension BuildCommand {
+    var requestsNextendo: Bool { arguments.contains(NextendoLaunch.buildFlag) }
+
+    /// Nextendo is never needed to build. A build Nextendo stopped (no network, silent server, no verified patch)
+    /// runs once more without its online parts; the game then plays offline and on the local network.
+    func retryWithoutNextendo(after result: BuildResult) -> BuildCommand? {
+        guard requestsNextendo, !result.success, !result.cancelled, result.heldApp == nil,
+              let data = try? Data(contentsOf: result.logURL),
+              PortingFailureClassifier.isNextendoFailure(log: String(decoding: data, as: UTF8.self)) else { return nil }
+        var command = self
+        command.arguments.removeAll { $0 == NextendoLaunch.buildFlag }
+        command.environment[NextendoLaunch.clientIDKey] = nil
+        return command
+    }
+}

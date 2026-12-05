@@ -1,21 +1,28 @@
 import Foundation
 import OortLibrary
 
+/// Why nothing on this Mac can play the game: no app, and no game files to build one.
 /// A missing app is different from missing inputs: a working app never needs its source files to Play.
 public enum GameUnavailableReason: Equatable {
     case appMissing, sourcesMissing
 
-    public var title: String {
+    /// What is missing. A missing app with its game files here is not unavailable: Build makes it again.
+    public var title: String { title(in: L10n.context) }
+
+    public func title(in context: AppLocale) -> String {
         switch self {
-        case .appMissing: return L10n.text("App not found")
-        case .sourcesMissing: return L10n.text("Game files not found")
+        case .appMissing: return L10n.text("App and game files not found", context: context)
+        case .sourcesMissing: return L10n.text("Game files not found", context: context)
         }
     }
 
-    public var detail: String {
+    /// The next step: the page's main button attaches the sources (`GamePrimaryStep.attachSources`).
+    public var detail: String { detail(in: L10n.context) }
+
+    public func detail(in context: AppLocale) -> String {
         switch self {
-        case .appMissing: return L10n.text("It may have been moved or removed.")
-        case .sourcesMissing: return L10n.text("They may have been moved or removed.")
+        case .appMissing: return L10n.text("Put the app back in its folder, or attach its sources to build it again.", context: context)
+        case .sourcesMissing: return L10n.text("Attach its sources to build it.", context: context)
         }
     }
 }
@@ -30,9 +37,26 @@ public enum GameResourceState {
     public static func unavailableReason(for game: PortedGame) -> GameUnavailableReason? {
         if game.isPlayableLocally { return nil }
         if game.cloudImportPending == true && game.sources.isEmpty { return .sourcesMissing }
-        if game.status == .appMissing { return .appMissing }
+        // Game files here build the app again: Build stays the next step.
+        if game.status == .appMissing { return sourcesAvailable(for: game) ? nil : .appMissing }
         if !game.sources.isEmpty, !sourcesAvailable(for: game) { return .sourcesMissing }
         return nil
+    }
+
+    /// Beside Build, why Play became Build: the app is gone, and whether the game files that make it again are here.
+    public static func missingAppNote(for game: PortedGame, context: AppLocale = L10n.context) -> String? {
+        guard game.status == .appMissing, !game.isPlayableLocally else { return nil }
+        let missing = L10n.text("App not found", context: context)
+        guard sourcesAvailable(for: game) else { return missing }
+        return missing + " · " + L10n.text("Game files on this Mac", context: context)
+    }
+
+    /// The alert when Play finds the app gone: Build again when the game files are here, otherwise what to do.
+    public static func missingAppAlert(for game: PortedGame) -> String {
+        guard sourcesAvailable(for: game) else {
+            return GameUnavailableReason.appMissing.title + ". " + GameUnavailableReason.appMissing.detail
+        }
+        return L10n.text("App not found") + ". " + L10n.text("Build it again from the game files on this Mac.")
     }
 
     /// Refresh disk observations while preserving unfinished builds and first-port failures.
@@ -57,14 +81,14 @@ public enum GameResourceState {
     }
 }
 
-/// What a Switch game's Play does on Spotlight: play it, build it when it is not built yet and its
-/// sources are there, or refuse with a sound (the note above the pills says why).
+/// What a Switch game's main button does at rest, the same on Spotlight, Details and Collection: play it, build it
+/// when its game files are here or can come from the cloud, or attach its sources when nothing else can make it playable.
 public enum GamePrimaryStep: Equatable, Sendable {
-    case play, build, refuse
+    case play, build, attachSources
 
     public static func decide(unavailable: Bool, playable: Bool, sourcesAvailable: Bool) -> GamePrimaryStep {
-        if unavailable { return .refuse }
+        if unavailable { return .attachSources }
         if playable { return .play }
-        return sourcesAvailable ? .build : .refuse
+        return sourcesAvailable ? .build : .attachSources
     }
 }
