@@ -23,7 +23,7 @@ impl Tracked {
 
     /// `spawn`, with what the program prints when `cmd` pipes it.
     pub fn spawn_read(cmd: &mut Command, _folder: Option<PathBuf>) -> Result<(Tracked, Option<ChildStdout>), String> {
-        let mut child = cmd.process_group(0).spawn().map_err(|e| e.to_string())?;
+        let mut child = cmd.process_group(0).spawn().map_err(crate::not_started)?;
         let output = child.stdout.take();
         Ok((Tracked { place: None, group: child.id() as i32, child: Mutex::new(Some(child)), code: Mutex::new(None) }, output))
     }

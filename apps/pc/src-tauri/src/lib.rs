@@ -52,6 +52,8 @@ struct Host {
     pads: Mutex<Vec<String>>,
     /// The window stepped aside for a game, and has to come back.
     aside: AtomicBool,
+    /// Held while this Oort runs on its library folder (`hold`).
+    lock: Mutex<Option<std::fs::File>>,
 }
 
 impl Host {
@@ -102,13 +104,49 @@ fn log(data: &Path, id: &str) -> Result<(Stdio, Stdio), String> {
     Ok((file.try_clone().map_err(|e| e.to_string())?.into(), file.into()))
 }
 
+/// Why a program did not start, as a code the page puts into words; the system's own text goes to the error output.
+pub(crate) fn not_started(e: std::io::Error) -> String {
+    eprintln!("oort: start: {e}");
+    match e.raw_os_error() {
+        // ERROR_ELEVATION_REQUIRED: the program asks to be run as administrator.
+        Some(740) if cfg!(windows) => "start-elevation".into(),
+        _ => match e.kind() {
+            std::io::ErrorKind::NotFound => "program-missing".into(),
+            std::io::ErrorKind::PermissionDenied => "start-denied".into(),
+            _ => "start".into(),
+        },
+    }
+}
+
+/// The codes of `not_started` pass; any other reason a start failed (a job object, a handle) is `start`.
+fn start_code(e: String) -> String {
+    if ["start", "start-elevation", "start-denied", "program-missing"].contains(&e.as_str()) {
+        return e;
+    }
+    eprintln!("oort: start: {e}");
+    "start".into()
+}
+
+/// One thing at a time: a game, or a game's setup step. Each says which.
+fn busy(playing: &Playing) -> Result<(), String> {
+    busy_with(playing.game.is_some(), playing.preparing.is_some())
+}
+
+fn busy_with(game: bool, preparing: bool) -> Result<(), String> {
+    if preparing {
+        return Err("already-preparing".into());
+    }
+    if game {
+        return Err("already-playing".into());
+    }
+    Ok(())
+}
+
 #[tauri::command(async)]
 fn launch(app: AppHandle, host: State<'_, Arc<Host>>, id: String, fullscreen: bool) -> Result<Value, String> {
     let host = host.inner().clone();
     let mut playing = host.playing();
-    if playing.game.is_some() || playing.preparing.is_some() {
-        return Err("already-playing".into());
-    }
+    busy(&playing)?;
     let plan = host.core.ask("launch.plan", json!({ "id": id, "mode": if fullscreen { "bigpicture" } else { "desktop" } }))?;
     if let Some(number) = plan["steam"].as_u64().and_then(|n| u32::try_from(n).ok()) {
         let folder = plan["folder"].as_str().map(PathBuf::from).ok_or("folder-missing")?;
@@ -123,7 +161,7 @@ fn launch(app: AppHandle, host: State<'_, Arc<Host>>, id: String, fullscreen: bo
     let mut cmd = command(&plan)?;
     let (out, err) = log(&host.data, &id)?;
     cmd.stdout(out).stderr(err);
-    let tracked = Arc::new(Tracked::spawn(&mut cmd, plan["folder"].as_str().map(PathBuf::from)).map_err(|e| format!("start: {e}"))?);
+    let tracked = Arc::new(Tracked::spawn(&mut cmd, plan["folder"].as_str().map(PathBuf::from)).map_err(start_code)?);
     let closed = Arc::new(AtomicBool::new(false));
     playing.game = Some((tracked.clone(), closed.clone()));
     drop(playing);
@@ -251,16 +289,15 @@ fn close_game(host: State<'_, Arc<Host>>) -> Result<(), String> {
 fn prepare(app: AppHandle, host: State<'_, Arc<Host>>, id: String) -> Result<(), String> {
     let host = host.inner().clone();
     let mut playing = host.playing();
-    if playing.game.is_some() || playing.preparing.is_some() {
-        return Err("already-playing".into());
-    }
+    busy(&playing)?;
     let plan = host.core.ask("prepare.plan", json!({ "id": id }))?;
     let mut cmd = command(&plan)?;
     let (_, err) = log(&host.data, &format!("{id}-prepare"))?;
     cmd.stdout(Stdio::piped()).stderr(err);
-    let tracked = Tracked::spawn_read(&mut cmd, plan["folder"].as_str().map(PathBuf::from)).map_err(|e| format!("start: {e}"))?;
+    let tracked = Tracked::spawn_read(&mut cmd, plan["folder"].as_str().map(PathBuf::from)).map_err(start_code)?;
     let (tracked, output) = (Arc::new(tracked.0), tracked.1);
-    playing.preparing = Some((tracked.clone(), Arc::new(AtomicBool::new(false))));
+    let cancelled = Arc::new(AtomicBool::new(false));
+    playing.preparing = Some((tracked.clone(), cancelled.clone()));
     drop(playing);
     std::thread::spawn(move || {
         if let Some(output) = output {
@@ -272,11 +309,19 @@ fn prepare(app: AppHandle, host: State<'_, Arc<Host>>, id: String) -> Result<(),
         }
         tracked.wait();
         let code = tracked.exit_code().map(|c| json!(c)).unwrap_or(Value::Null);
-        let end = host.core.ask("prepare.end", json!({ "id": id, "code": code })).unwrap_or_else(|e| json!({ "done": false, "message": e }));
+        let end = host.core.ask("prepare.end", json!({ "id": id, "code": code })).unwrap_or_else(|e| json!({ "done": false, "error": e }));
         host.playing().preparing = None;
-        let _ = app.emit("prepare", json!({ "id": id, "end": end }));
+        let _ = app.emit("prepare", json!({ "id": id, "end": ended_setup(end, cancelled.load(Ordering::Relaxed)) }));
     });
     Ok(())
+}
+
+/// A setup step the player cancelled is not a failure: the page shows no code for it.
+fn ended_setup(mut end: Value, cancelled: bool) -> Value {
+    if cancelled && end["done"] != json!(true) {
+        end["cancelled"] = json!(true);
+    }
+    end
 }
 
 /// Asks the public services about these games, one after the other; `front` before the ones that wait.
@@ -377,10 +422,9 @@ fn hide(window: tauri::WebviewWindow) -> Result<(), String> {
 /// Never while a game runs or gets ready: its play time is being counted, its setup would stop halfway.
 #[tauri::command]
 fn restart(app: AppHandle, host: State<'_, Arc<Host>>) -> Result<(), String> {
-    let busy = { let now = host.playing(); now.game.is_some() || now.preparing.is_some() };
-    if busy {
-        return Err("already-playing".into());
-    }
+    busy(&host.playing())?;
+    // The next one starts while this one ends: it finds the library free.
+    drop(host.lock.lock().unwrap_or_else(|e| e.into_inner()).take());
     app.restart()
 }
 
@@ -443,7 +487,35 @@ fn setup(app: &AppHandle) -> Result<Arc<Host>, Box<dyn std::error::Error>> {
             args.extend([name.to_string(), value]);
         }
     }
-    Ok(Arc::new(Host { core: Companion::new(program, args), data, playing: Mutex::default(), online: Arc::default(), pads: Mutex::default(), aside: AtomicBool::default() }))
+    // A second Oort on the same folder would write the library over the first one's: it opens, says so, and offers Quit.
+    let (core, lock) = match hold(&data, 30) {
+        Held::Here(file) => (Companion::new(program, args), Some(file)),
+        Held::Unknown => (Companion::new(program, args), None),
+        Held::Elsewhere => (Companion::refused("already-open"), None),
+    };
+    Ok(Arc::new(Host { core, data, playing: Mutex::default(), online: Arc::default(), pads: Mutex::default(), aside: AtomicBool::default(), lock: Mutex::new(lock) }))
+}
+
+enum Held {
+    Here(std::fs::File),
+    /// The lock file cannot be opened or locked (a read-only or network folder): Oort runs as before.
+    Unknown,
+    Elsewhere,
+}
+
+/// The library folder's lock, tried for `tries` tenths of a second: a restart starts the next Oort while this one ends.
+/// The system lets it go when the process ends, however it ends.
+fn hold(data: &Path, tries: u32) -> Held {
+    let Ok(file) = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(data.join("oort.lock")) else { return Held::Unknown };
+    for attempt in 0..tries.max(1) {
+        match file.try_lock() {
+            Ok(()) => return Held::Here(file),
+            Err(std::fs::TryLockError::WouldBlock) if attempt + 1 < tries => std::thread::sleep(Duration::from_millis(100)),
+            Err(std::fs::TryLockError::WouldBlock) => return Held::Elsewhere,
+            Err(std::fs::TryLockError::Error(_)) => return Held::Unknown,
+        }
+    }
+    Held::Elsewhere
 }
 
 fn languages() -> String {
@@ -541,6 +613,41 @@ mod tests {
         assert_eq!(picture(b"RIFF\0\0\0\0WEBPVP8 "), Some("image/webp"));
         assert_eq!(picture(b"<svg onload=x>"), None);
         assert_eq!(picture(b""), None);
+    }
+
+    #[test]
+    fn a_start_that_fails_is_a_code_never_the_system_text() {
+        use std::io::{Error, ErrorKind};
+        assert_eq!(not_started(Error::from(ErrorKind::NotFound)), "program-missing");
+        assert_eq!(not_started(Error::from(ErrorKind::PermissionDenied)), "start-denied");
+        assert_eq!(not_started(Error::other("odd")), "start");
+        assert_eq!(not_started(Error::from_raw_os_error(740)), if cfg!(windows) { "start-elevation" } else { "start" });
+        assert_eq!(start_code("start-denied".into()), "start-denied");
+        assert_eq!(start_code("job: Access is denied. (0x80070005)".into()), "start");
+        let err = Command::new("/nowhere/at/all").spawn().map_err(not_started).unwrap_err();
+        assert_eq!(err, "program-missing");
+    }
+
+    #[test]
+    fn a_setup_step_running_is_named_and_its_cancel_is_no_failure() {
+        assert_eq!(busy(&Playing::default()), Ok(()));
+        assert_eq!(busy_with(false, true), Err("already-preparing".into()));
+        assert_eq!(busy_with(true, false), Err("already-playing".into()));
+        assert_eq!(ended_setup(json!({ "done": false, "code": null }), true)["cancelled"], json!(true));
+        assert_eq!(ended_setup(json!({ "done": false, "code": 2 }), false).get("cancelled"), None);
+        assert_eq!(ended_setup(json!({ "done": true }), true).get("cancelled"), None, "done before the cancel came");
+    }
+
+    #[test]
+    fn one_oort_holds_its_library_folder() {
+        let folder = std::env::temp_dir().join(format!("oort-lock-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let Held::Here(first) = hold(&folder, 1) else { panic!("the first one holds it") };
+        assert!(matches!(hold(&folder, 2), Held::Elsewhere), "a second one, even after a wait, does not");
+        drop(first);
+        assert!(matches!(hold(&folder, 1), Held::Here(_)), "free again once the first one lets it go");
+        assert!(matches!(hold(&folder.join("missing/deeper"), 1), Held::Unknown), "no lock file: as before");
+        let _ = std::fs::remove_dir_all(&folder);
     }
 
     #[test]

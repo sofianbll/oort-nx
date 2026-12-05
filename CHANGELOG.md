@@ -6,6 +6,12 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Fixed
 
+- On Windows and Linux, a game that wants files copied into its folder is checked on the disk: once they are there, **Play** works. Until then its page offers **Open folder** and **Open the project**, and says what to copy where.
+- On Windows and Linux, a program that moved shows **Choose the program**. The game you choose again keeps its play time and favorite. **Settings › Home** lists your programs.
+- On Windows and Linux, a game folder on an unplugged drive is named by a card on the home screen, with **Refresh library**, instead of the games disappearing without a word.
+- On Windows and Linux, a game whose recomplauncher.json cannot be read offers **Open folder**; **Choose files** leads to the file still missing.
+- On Windows and Linux, errors are sentences with a way out: a failed start shows **Try again**, **Logs** and **Quit**; a second Oort NX on the same library says so; a program asking to run as administrator, a game getting ready and a setup step that left a file out are named. Cancelling a setup step is no longer reported as a failure, and a game's own exit message is quoted as the game's.
+
 - On Mac, the nxnative detail in the Integrations settings now leads to the Switch keys when they are missing or refused and the engine folder is found. Its button reads **Open key settings** and selects the prod.keys row. The file picker opens only when you press that row.
 
 ## 0.6.0 — 2026-11-30
