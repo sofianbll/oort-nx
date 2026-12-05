@@ -78,11 +78,17 @@ final class SetupCheckTests: XCTestCase {
         XCTAssertEqual(other.chip, "Not certified")
         XCTAssertEqual(other.actionTitle, "Install 32023.921")
 
-        let unknown = item(.metal) { $0.metalVersion = "32023.921"; $0.certifiedMetal = "32024.5" }
-        XCTAssertEqual(unknown.state, .warning)
-        XCTAssertEqual(unknown.chip, "Waiting for engine")
-        XCTAssertNil(unknown.actionTitle)
-        XCTAssertTrue(unknown.detail.contains("still play"))
+        // Apple offers no certified compiler for this Xcode: one way out, the override Settings → Engine offers too.
+        let older = item(.metal) { $0.metalVersion = "32023.921"; $0.certifiedMetal = "32024.5" }
+        XCTAssertEqual(older.state, .warning)
+        XCTAssertEqual(older.chip, "Not certified")
+        XCTAssertEqual(older.actionTitle, "Allow untested builds")
+        XCTAssertEqual(older.action, .allowUntested)
+        XCTAssertEqual(older.detail, "Version 32023.921 is older than the 32024.5 the engine needs. Updating Xcode is safer.")
+        let newer = item(.metal) { $0.metalVersion = "32025.1"; $0.certifiedMetal = "32024.5" }
+        XCTAssertEqual(newer.action, .allowUntested)
+        XCTAssertEqual(newer.detail, "Version 32025.1 is newer than the tested 32024.5. Builds should work.")
+        XCTAssertFalse(newer.detail.contains("wait"), "never « wait for an update » beside an override that builds now")
 
         let overridden = item(.metal) { $0.metalVersion = "32023.917"; $0.allowUntested = true }
         XCTAssertEqual(overridden.state, .ready)
@@ -120,16 +126,50 @@ final class SetupCheckTests: XCTestCase {
         XCTAssertEqual(ahead.actionTitle, "Switch")
         XCTAssertEqual(ahead.detail, "The engine here is at ee369f0, not the af616f5 this version of Oort NX is tested with. Switch moves it to af616f5. Games you built keep playing.")
 
+        // Oort never touches the player's folder: A shows it, so it can be moved away; no git words.
         let dirty = item(.engine) { $0.engine = .checkout(head: "ee369f0", relation: .unknown, tree: .modified) }
         XCTAssertEqual(dirty.state, .warning)
         XCTAssertEqual(dirty.chip, "Local changes")
-        XCTAssertNil(dirty.actionTitle)
+        XCTAssertEqual(dirty.actionTitle, "Show folder")
+        XCTAssertEqual(dirty.action, .showEngineFolder)
         XCTAssertTrue(dirty.detail.contains(folder.path))
+        XCTAssertFalse(dirty.detail.contains("git"))
 
         let notRepo = item(.engine) { $0.engine = .notACheckout }
         XCTAssertEqual(notRepo.state, .warning)
         XCTAssertEqual(notRepo.chip, "Not a checkout")
-        XCTAssertNil(notRepo.actionTitle)
+        XCTAssertEqual(notRepo.actionTitle, "Show folder")
+        XCTAssertEqual(notRepo.action, .showEngineFolder)
+        XCTAssertFalse(notRepo.detail.contains("git"))
+
+        // git comes with Xcode: the card says so and does the Xcode card's job.
+        let noGit = item(.engine) { $0.engine = .checkout(head: pin, relation: .current, tree: .unreadable); $0.xcodeStatus = nil }
+        XCTAssertEqual(noGit.chip, "Needs Xcode")
+        XCTAssertEqual(noGit.actionTitle, "Get Xcode")
+        XCTAssertEqual(noGit.action, .xcode)
+        XCTAssertEqual(item(.engine) { $0.engine = .checkout(head: pin, relation: .current, tree: .unreadable) }.actionTitle, "Open Xcode")
+    }
+
+    /// Every card that is not ready offers something to press: no card that only shakes.
+    func testEveryCardThatNeedsSomethingHasAnAction() {
+        let variants: [(inout SetupFacts) -> Void] = [
+            { $0.xcodeStatus = nil }, { $0.xcodeStatus = 69 }, { $0.xcodeVersion = "26.4" },
+            { $0.metalVersion = nil }, { $0.metalVersion = "32023.917" }, { $0.certifiedMetal = "32024.5" },
+            { $0.engine = .missing }, { $0.engine = .notACheckout },
+            { $0.engine = .checkout(head: "ee369f0", relation: .unknown, tree: .modified) },
+            { $0.engine = .checkout(head: "ee369f0", relation: .current, tree: .unreadable) },
+            { $0.engine = .checkout(head: "ee369f0", relation: .behind, tree: .clean) },
+            { $0.missingXcodeTool = "make" },
+            { $0.runtimeProblem = "zstd did not run"; $0.appDownloadPage = URL(string: "https://example.invalid/releases") },
+            { $0.keys = .required },
+        ]
+        for change in variants {
+            var f = facts()
+            change(&f)
+            for card in SetupCheck.items(from: f) where card.state != .ready {
+                XCTAssertNotNil(card.actionTitle, "\(card.id) \(card.chip)")
+            }
+        }
     }
 
     func testRuntime() {
@@ -137,8 +177,50 @@ final class SetupCheckTests: XCTestCase {
         let broken = item(.runtime) { $0.runtimeProblem = "capstone 6" }
         XCTAssertEqual(broken.state, .failed)
         XCTAssertEqual(broken.chip, "Reinstall app")
-        XCTAssertNil(broken.actionTitle)
+        XCTAssertNil(broken.actionTitle, "no release page in this build")
         XCTAssertTrue(broken.detail.contains("capstone 6"))
+        let page = URL(string: "https://example.invalid/releases/latest")!
+        let downloadable = item(.runtime) { $0.runtimeProblem = "capstone 6"; $0.appDownloadPage = page }
+        XCTAssertEqual(downloadable.actionTitle, "Download Oort NX")
+        XCTAssertEqual(downloadable.action, .downloadApp)
+    }
+
+    /// make comes with Xcode: its absence points to the Xcode card, never to reinstalling Oort NX.
+    func testMissingMakePointsToXcodeNotToReinstalling() {
+        for bundled in [true, false] {
+            let card = item(.runtime) { $0.missingXcodeTool = "make"; $0.xcodeStatus = nil; $0.runtimeIsBundled = bundled }
+            XCTAssertEqual(card.state, .missing)
+            XCTAssertEqual(card.chip, "Needs Xcode")
+            XCTAssertEqual(card.detail, "make comes with Xcode. Set up Xcode; this card then checks again.")
+            XCTAssertEqual(card.actionTitle, "Get Xcode")
+            XCTAssertEqual(card.action, .xcode)
+            XCTAssertFalse(card.detail.contains("Reinstall"))
+        }
+        XCTAssertEqual(item(.runtime) { $0.missingXcodeTool = "make"; $0.xcodeStatus = 69 }.actionTitle, "Open Xcode")
+        XCTAssertEqual(item(.runtime) { $0.missingXcodeTool = "make"; $0.xcodeVersion = "26.4" }.actionTitle, "Open App Store")
+        // A broken Python is still the app's own problem.
+        XCTAssertEqual(item(.runtime) { $0.missingXcodeTool = "make"; $0.runtimeProblem = "capstone 6" }.chip, "Reinstall app")
+    }
+
+    /// A failed install says the cause in a sentence; git's and xcodebuild's own lines stay in the log.
+    func testInstallFailureSaysTheCauseNotTheToolsLastLine() {
+        let offline = "Cloning into '/x'...\nfatal: unable to access 'https://github.com/seedds/nxnative/': Could not resolve host: github.com"
+        XCTAssertEqual(SetupCheck.installFailure(.engine, output: offline, folder: folder),
+                       "Oort NX could not reach GitHub. Check your internet connection, then try again.")
+        XCTAssertEqual(SetupCheck.installFailure(.metal, output: "Error: The request timed out.", folder: folder),
+                       "Oort NX could not reach Apple. Check your internet connection, then try again.")
+        XCTAssertEqual(SetupCheck.installFailure(.engine, output: "fatal: could not create work tree dir '/x': Permission denied", folder: folder),
+                       "Oort NX cannot write to /Users/a b/nxnative. Check that this folder is yours and not locked, then try again.")
+        XCTAssertEqual(SetupCheck.installFailure(.engine, output: "error: No space left on device", folder: folder),
+                       "This Mac is out of free space. Free some space, then try again.")
+        XCTAssertEqual(SetupCheck.installFailure(.engine, output: "exit 128", folder: folder),
+                       "The engine could not be downloaded. Try again; the details are in the log.")
+        XCTAssertEqual(SetupCheck.installFailure(.metal, output: "xcodebuild: error: something", folder: folder),
+                       "The Metal compiler could not be installed. Try again; the details are in the log.")
+        for output in [offline, "exit 128", "fatal: bad object"] {
+            let message = SetupCheck.installFailure(.engine, output: output, folder: folder)
+            XCTAssertFalse(message.contains("fatal") || message.contains("exit"), message)
+        }
     }
 
     func testUnbundledRuntimeDoesNotRecommendReinstalling() {
@@ -282,6 +364,8 @@ final class SetupCheckTests: XCTestCase {
 
         f.certifiedMetal = "32024.5"
         f.engine = .checkout(head: "ee369f0", relation: .unknown, tree: .modified)
+        // The override and the Finder are the player's choice: Install all never presses them.
+        XCTAssertEqual(SetupCheck.automatic(SetupCheck.items(from: f)), [])
         let items = SetupCheck.applying([.metal: .working("DOWNLOADING…")], to: SetupCheck.items(from: f))
         XCTAssertEqual(SetupCheck.automatic(items), [])
     }
@@ -448,6 +532,13 @@ final class SetupCheckTests: XCTestCase {
 
         runner.responses["xcodebuild -version"] = CommandResult(status: 0, stdout: "Xcode 27.1\nBuild version 27A9275\n", stderr: "")
         XCTAssertEqual(probe(runner, engine: engine, home: home).facts().xcodeVersion, "27.1")
+
+        // make is Xcode's: a missing make is not a runtime problem.
+        XCTAssertNil(probe(runner, engine: engine, home: home).facts().missingXcodeTool)
+        runner.responses["env make --version"] = CommandResult(status: 72, stdout: "", stderr: "xcode-select: note: no developer tools were found")
+        let noMake = probe(runner, engine: engine, home: home).facts()
+        XCTAssertEqual(noMake.missingXcodeTool, "make")
+        XCTAssertNil(noMake.runtimeProblem)
     }
 
     func testAdapterDistinguishesTheThreeCheckoutStates() async throws {

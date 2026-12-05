@@ -59,6 +59,12 @@ public enum ToolchainGateCopy {
                 break
             }
         }
+        if !overrideOn, !blockers.isEmpty, blockers.allSatisfy({ $0.id == "commit" }) {
+            // Only the engine's version differs: Setup's engine card updates it; the override is not the answer.
+            return Summary(label: L10n.text("Blocked"), tone: .blocked,
+                           message: L10n.text("The engine here is not the version this Oort NX is tested with. Update it in Setup; games you built keep playing."),
+                           buildHint: L10n.text("Engine not the tested version: update it in Setup"))
+        }
         return overrideOn
             ? Summary(label: L10n.text("Override enabled"), tone: .override, message: nil, buildHint: "")
             : Summary(label: L10n.text("Blocked"), tone: .blocked, message: nil, buildHint: L10n.text("Build blocked — Settings → Setup and engine"))

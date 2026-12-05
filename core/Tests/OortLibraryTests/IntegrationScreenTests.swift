@@ -70,7 +70,7 @@ final class IntegrationScreenTests: XCTestCase {
         facts.hasSwitchGames = true
         facts.engine = .blocked
         let engine = try detail(.switchGames, facts)
-        XCTAssertEqual(engine.focusOrder.compactMap { engine.node($0)?.a?.intent }, [.owner("settings"), .owner("switchGames")])
+        XCTAssertEqual(engine.focusOrder.compactMap { engine.node($0)?.a?.intent }, [.owner("setup"), .owner("switchGames")])
     }
 
     /// The engine's checks say what the player needs, not a commit or a compiler number; those stay in its settings.
@@ -103,29 +103,31 @@ final class IntegrationScreenTests: XCTestCase {
         XCTAssertTrue(try checks(facts).contains("Apple tools not the tested version"))
     }
 
-    /// The engine's settings button opens the first thing to fix: the folder, then what blocks new builds, then the
-    /// Switch keys. The games already built stay one press away, and the same button keeps its place in the detail.
+    /// The engine's button opens the first thing to fix: the Setup check when there is no engine or something blocks
+    /// new builds (its cards download the engine, Xcode and Metal or offer the override), then the Switch keys, else
+    /// the engine settings. The games already built stay one press away, and the same button keeps its place.
     func testTheEngineButtonOpensTheFirstThingToFix() throws {
-        let engineFolder = ("engineFolder", "Open engine settings")
-        let keyRow = ("keys", "Open key settings")
-        let cases: [(IntegrationFacts.Engine, IntegrationFacts.BuildBlock?, IntegrationFacts.Keys?, (String, String))] = [
-            // No folder: the folder first, whatever the keys say.
-            (.notDetected, nil, nil, engineFolder), (.notDetected, nil, .missing, engineFolder),
-            (.notDetected, nil, .invalid("The keys file has no header key."), engineFolder),
+        let engineFolder: (String?, String, IntegrationTarget) = ("engineFolder", "Open engine settings", .settings)
+        let keyRow: (String?, String, IntegrationTarget) = ("keys", "Open key settings", .settings)
+        let setup: (String?, String, IntegrationTarget) = (nil, "Open Setup", .setup)
+        let cases: [(IntegrationFacts.Engine, IntegrationFacts.BuildBlock?, IntegrationFacts.Keys?, (String?, String, IntegrationTarget))] = [
+            // No engine: Setup, which clones it, whatever the keys say.
+            (.notDetected, nil, nil, setup), (.notDetected, nil, .missing, setup),
+            (.notDetected, nil, .invalid("The keys file has no header key."), setup),
             // Still checking: nothing is known to be the one to fix.
             (.checking, nil, .missing, engineFolder), (.checking, nil, .invalid("The keys file has no header key."), engineFolder),
             // Blocked builds come before the keys, alone or with the keys missing too.
-            (.blocked, .appleTools, .selected, ("engineStatus", "Open engine settings")),
-            (.blocked, .appleTools, .missing, ("engineStatus", "Open engine settings")),
-            (.blocked, .buildTools, .invalid("The keys file has no header key."), ("engineStatus", "Open engine settings")),
-            (.blocked, .engineVersion, .missing, ("engineStatus", "Open engine settings")),
+            (.blocked, .appleTools, .selected, setup),
+            (.blocked, .appleTools, .missing, setup),
+            (.blocked, .buildTools, .invalid("The keys file has no header key."), setup),
+            (.blocked, .engineVersion, .missing, setup),
             // Folder found, nothing blocked: the keys row when they are missing or refused.
             (.detected, nil, .missing, keyRow), (.detected, nil, .invalid("The keys file has no header key."), keyRow),
             (.detected, nil, .selected, engineFolder), (.detected, nil, nil, engineFolder),
             // A block said without the engine's own state still comes before the keys.
             (.detected, .buildTools, .missing, engineFolder),
         ]
-        for (engine, block, keys, (settingID, action)) in cases {
+        for (engine, block, keys, (settingID, action, target)) in cases {
             for built in [false, true] {
                 var facts = Self.mac
                 facts.engine = engine
@@ -136,7 +138,7 @@ final class IntegrationScreenTests: XCTestCase {
                 let row = try XCTUnwrap(facts.row(.switchGames), at)
                 XCTAssertEqual(row.settingID, settingID, at)
                 XCTAssertEqual(row.manage?.title, action, at)
-                XCTAssertEqual(row.manage?.target, .settings, at)
+                XCTAssertEqual(row.manage?.target, target, at)
                 XCTAssertEqual(row.needsLink, engine == .notDetected, at)
                 XCTAssertEqual(row.browse?.title, built ? "Open Switch games" : nil, at)
                 XCTAssertEqual(row.browse?.target, built ? .switchGames : nil, at)
@@ -144,7 +146,7 @@ final class IntegrationScreenTests: XCTestCase {
                 let manage = try XCTUnwrap(screen.node(screen.focusOrder[0]), at)
                 XCTAssertEqual([manage.title?.key, manage.a?.title.key], [action, action], at)
                 XCTAssertEqual(screen.focusOrder.compactMap { screen.node($0)?.a?.intent },
-                               built ? [.owner("settings"), .owner("switchGames")] : [.owner("settings")], at)
+                               built ? [.owner(target.rawValue), .owner("switchGames")] : [.owner(target.rawValue)], at)
                 XCTAssertEqual(screen.initialFocus, screen.focusOrder.last, at)
             }
         }

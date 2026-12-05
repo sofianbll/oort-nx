@@ -6,6 +6,8 @@ import OortCore
 public enum IntegrationTarget: String, CaseIterable, Sendable {
     /// The entry's settings row.
     case settings
+    /// The Setup check, whose cards install what is missing (the engine, Xcode, Metal).
+    case setup
     /// The library, on its Switch or Steam games.
     case switchGames, steamGames
     /// The programs' page.
