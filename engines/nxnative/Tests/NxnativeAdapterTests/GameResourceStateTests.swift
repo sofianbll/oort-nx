@@ -57,9 +57,75 @@ final class GameResourceStateTests: XCTestCase {
         XCTAssertNil(GameResourceState.unavailableReason(for: pending))
     }
 
-    func testRemovedAppMessageTakesPriorityOverPreviousRebuildFailure() {
+    /// Without game files, Try again could only fail again: the missing app and its next step come first.
+    /// With game files here, the failure wins (`testMissingAppWithGameFilesHereOffersBuild`).
+    func testWithoutGameFilesRemovedAppMessageTakesPriorityOverPreviousRebuildFailure() {
         var missing = game(.appMissing)
         missing.portingFailure = .failed
         XCTAssertEqual(PortingPills.make(game: missing, portingGameID: nil), .unavailable(.appMissing))
+        missing.portingFailure = .cancelled
+        XCTAssertEqual(PortingPills.make(game: missing, portingGameID: nil), .unavailable(.appMissing))
+        XCTAssertEqual(GamePrimaryStep.decide(unavailable: true, playable: false, sourcesAvailable: false), .attachSources)
+        // Game files Build can bring from the cloud: the failure shows again, with Try again.
+        XCTAssertEqual(PortingPills.make(game: missing, portingGameID: nil, fetchesSources: true), .failed(.cancelled))
+        missing.portingFailure = nil
+        XCTAssertEqual(PortingPills.make(game: missing, portingGameID: nil, fetchesSources: true), .normal)
+    }
+
+    /// A cleaned-up disk removed the app but kept the game files: Build makes it again, the game is not unavailable.
+    func testMissingAppWithGameFilesHereOffersBuild() throws {
+        let source = FileManager.default.temporaryDirectory.appendingPathComponent("NX-Source-\(UUID()).nsp")
+        defer { try? FileManager.default.removeItem(at: source) }
+        try Data("synthetic".utf8).write(to: source)
+        var removed = game(.built)
+        removed.sources = [GameFileItem(url: source, kind: .base, sizeBytes: 1)]
+        removed.status = GameResourceState.reconciledStatus(for: removed, appExists: false, sourcesAvailable: true)
+        XCTAssertEqual(removed.status, .appMissing)
+        XCTAssertFalse(removed.isPlayableLocally)
+
+        XCTAssertNil(GameResourceState.unavailableReason(for: removed))
+        XCTAssertEqual(PortingPills.make(game: removed, portingGameID: nil), .normal)
+        let presentation = GameDetailPresentation(game: removed, metadata: nil, totalPlaytime: 0, lastPlayed: nil)
+        XCTAssertFalse(presentation.canPlay)
+        XCTAssertTrue(presentation.canRebuild)
+        XCTAssertEqual(GamePrimaryStep.decide(unavailable: false, playable: removed.isPlayableLocally,
+                                              sourcesAvailable: GameResourceState.sourcesAvailable(for: removed)), .build)
+        let english = AppLocale(language: .english, region: "US")
+        let old = L10n.context
+        defer { L10n.setContext(old) }
+        L10n.setContext(english)
+        XCTAssertEqual(GameResourceState.missingAppNote(for: removed, context: english), "App not found · Game files on this Mac")
+
+        // A failed or cancelled rebuild after the removal shows it, with Try again and the log, not Unavailable.
+        removed.portingFailure = .failed
+        XCTAssertEqual(PortingPills.make(game: removed, portingGameID: nil), .failed(.failed))
+        removed.portingFailure = .cancelled
+        XCTAssertEqual(PortingPills.make(game: removed, portingGameID: nil), .failed(.cancelled))
+        XCTAssertEqual(GameResourceState.missingAppAlert(for: removed),
+                       "App not found. Build it again from the game files on this Mac.")
+
+        // The files leave too: nothing can make the app again, so the game is unavailable.
+        removed.portingFailure = nil
+        try FileManager.default.removeItem(at: source)
+        XCTAssertEqual(GameResourceState.unavailableReason(for: removed), .appMissing)
+        XCTAssertEqual(PortingPills.make(game: removed, portingGameID: nil), .unavailable(.appMissing))
+        XCTAssertEqual(GameResourceState.missingAppNote(for: removed, context: english), "App not found")
+        XCTAssertEqual(GameResourceState.missingAppAlert(for: removed),
+                       "App and game files not found. Put the app back in its folder, or attach its sources to build it again.")
+    }
+
+    /// Unavailable says what to do, not only what is wrong.
+    func testUnavailableReasonsNameTheNextStep() {
+        let english = AppLocale(language: .english, region: "US")
+        let old = L10n.context
+        defer { L10n.setContext(old) }
+        L10n.setContext(english)
+        // Both name what is missing and the next step; no path to a menu (Options → Edit details is not reachable).
+        XCTAssertEqual(GameUnavailableReason.appMissing.title, "App and game files not found")
+        XCTAssertEqual(GameUnavailableReason.appMissing.detail,
+                       "Put the app back in its folder, or attach its sources to build it again.")
+        XCTAssertEqual(GameUnavailableReason.sourcesMissing.detail, "Attach its sources to build it.")
+        XCTAssertNil(GameResourceState.missingAppNote(for: game(.built), context: english))
+        XCTAssertNil(GameResourceState.missingAppNote(for: game(.notBuilt, app: false), context: english))
     }
 }

@@ -124,12 +124,7 @@ extension GameDetailView {
                 viewModel.askRemoveGame(game)
             }
             return
-        case .unavailable:
-            if index == 0, !runningGames.isRunning(game) {
-                SoundEffectService.shared.play(.error)
-                return
-            }
-        case .normal, .queued, .normalAfterFailure:
+        case .normal, .queued, .normalAfterFailure, .unavailable:
             break
         }
         switch index {
@@ -186,12 +181,10 @@ extension GameDetailView {
         }
     }
 
-    /// Resume while the game runs; otherwise Play when the game is built, or Build (which refuses with a sound when it cannot run).
+    /// Resume while the game runs; otherwise Play when the game is built, or the step that makes it playable.
     func primaryAction() {
         let running = runningGames.isRunning(game)
-        if !running, viewModel.portingPills(game).unavailableReason != nil {
-            SoundEffectService.shared.play(.error)
-        } else if running || currentModel.presentation.canPlay {
+        if running || currentModel.presentation.canPlay {
             SoundEffectService.shared.play(.click)
             viewModel.launchGame(game, resumeOnly: running)
         } else {
@@ -199,15 +192,9 @@ extension GameDetailView {
         }
     }
 
+    /// Build, Settings → Engine when the Metal gate refuses it, or Attach sources when no game files are here.
     func rebuild() {
-        guard currentModel.presentation.canRebuild || viewModel.canCheckCloudSources(for: game) else {
-            SoundEffectService.shared.play(.error)
-            return
-        }
-        SoundEffectService.shared.play(.click)
-        viewModel.porting.startBuild(for: game) {
-            router.openAddGame()
-        }
+        viewModel.runPrimaryRepair(game) { router.openAddGame() }
     }
 
     /// The second top pill: Close Game while the game runs (after the confirmation), else Game options.

@@ -46,6 +46,8 @@ struct GameSettingsItem: Identifiable {
     var about: String? = nil
     var value: String? = nil
     var fixed = false
+    /// Looks disabled and its about says why; it still takes focus, and its action explains a refusal or leads to the fix.
+    var dimmed = false
     var activate: (() -> Void)? = nil
     var cycle: ((Int) -> Void)? = nil
 }
@@ -102,7 +104,7 @@ struct GameSettingsScreen<Pane: View>: View {
                     OortSettingsRows(focus: inDetail ? row?.id : nil) {
                         ForEach(rows) { item in
                             OortGameSettingRow(title: item.title, about: item.about, value: item.value,
-                                               fixed: item.fixed, focused: inDetail && item.id == row?.id,
+                                               fixed: item.fixed, dimmed: item.dimmed, focused: inDetail && item.id == row?.id,
                                                action: item.activate.map { action in
                                 { focus.index = rows.firstIndex { $0.id == item.id } ?? 0; inDetail = true; action() }
                             })
@@ -130,7 +132,8 @@ struct GameSettingsScreen<Pane: View>: View {
 
     private var commandHints: [HintItem] {
         if !inDetail { return [HintItem(.a, "Open", action: enterDetail)] }
-        guard let row, !row.fixed, let action = row.activate else { return [] }
+        // A dimmed row's about says why; A shows no Select that would only answer with a sound.
+        guard let row, !row.fixed, !row.dimmed, let action = row.activate else { return [] }
         return [HintItem(.a, row.cycle == nil ? "Select" : "Change", action: action)]
     }
 
