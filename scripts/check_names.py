@@ -74,7 +74,8 @@ def hand_written(root, data):
             imported = {m.group(1) for m in IMPORT.finditer(line)}
             for match in pattern.finditer(line):
                 folder_name = line[match.end():match.end() + 1] == "/"   # a path segment, such as a c4 folder title
-                if match.group(1) in imported or folder_name or any(a <= match.start() < b for a, b in spans):
+                file_name = line[match.end():match.end() + 6] == ".swift" and line[match.start() - 1:match.start()] == "/"
+                if match.group(1) in imported or folder_name or file_name or any(a <= match.start() < b for a, b in spans):
                     continue
                 findings.append(f"{name}:{number}: {match.group(1)} is written by hand; read scripts/names.py or "
                                 f"generate it from {SOURCE}")

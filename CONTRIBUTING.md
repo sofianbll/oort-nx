@@ -54,6 +54,8 @@ scripts/check swift         # every Swift test
 
 `scripts/check --list` shows each rule, the commands behind it and the tests that make it fail on purpose.
 
+New Swift code follows the [code rules](docs/working-on-it/code-rules.md) (no unexplained `try?`, no free-form JSON, `final` classes, typed errors in `core/`…). `scripts/check code-rules` counts them against a debt list that only shrinks; it is a warning until the ratchet level, and the page says how each rule is justified in writing.
+
 Passing checks prove the code builds and that the automated rules hold. They do not replace a manual check of the app, a controller or a real game. Say which checks you ran and which manual check is still needed.
 
 Use synthetic fixtures in tests. Never commit a game, a key, a save, an extracted file or a personal path.
