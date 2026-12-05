@@ -170,13 +170,16 @@ public enum PortingPills: Equatable {
     case failed(PortingFailure)
     /// The normal pills over a working app, with a small "last porting failed" line.
     case normalAfterFailure(PortingFailure)
-    /// Keep the entry and its options, with a disabled primary action and a short reason.
+    /// Nothing can make the game playable: the entry and its options stay, the primary action attaches the
+    /// sources, and a short reason says what is missing.
     case unavailable(GameUnavailableReason)
 
-    public static func make(game: PortedGame, portingGameID: UUID?, queued: Bool = false) -> PortingPills {
+    /// `fetchesSources`: Build can bring the game files from the cloud first, so neither reason holds.
+    public static func make(game: PortedGame, portingGameID: UUID?, queued: Bool = false,
+                            fetchesSources: Bool = false) -> PortingPills {
         if game.id == portingGameID { return .porting }
         if queued { return .queued }
-        if let reason = GameResourceState.unavailableReason(for: game) { return .unavailable(reason) }
+        if !fetchesSources, let reason = GameResourceState.unavailableReason(for: game) { return .unavailable(reason) }
         guard let failure = game.portingFailure else { return .normal }
         return game.isPlayableLocally ? .normalAfterFailure(failure) : .failed(failure)
     }

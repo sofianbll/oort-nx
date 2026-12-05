@@ -77,6 +77,126 @@ final class NextendoLaunchTests: XCTestCase {
         } catch let error as NextendoError { XCTAssertEqual(error, .signedOut) }
     }
 
+    // MARK: Nextendo is never needed to play
+
+    /// A game app whose host knows hidden presence and per-profile accounts, unless `old`.
+    private func gameApp(old: Bool = false) throws -> URL {
+        let app = FileManager.default.temporaryDirectory.appendingPathComponent("NextendoGame-\(UUID())")
+        addTeardownBlock { try? FileManager.default.removeItem(at: app) }
+        let host = app.appendingPathComponent("Contents/MacOS/dmhost")
+        try FileManager.default.createDirectory(at: host.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data((old ? "host\0" : "host\0DM_NEXTENDO_PRESENCE\0DM_NEXTENDO_LOGIN_DIR\0").utf8).write(to: host)
+        return app
+    }
+
+    private func signedIn() async throws -> NextendoTokenStore {
+        let store = NextendoTokenStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("Nextendo-\(UUID())"))
+        addTeardownBlock { try? FileManager.default.removeItem(at: store.directory) }
+        _ = try await store.withLock { try $0.write("fixture") }
+        return store
+    }
+
+    private func reply(_ request: URLRequest, _ status: Int, _ json: String) -> (Data, URLResponse) {
+        (Data(json.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+    }
+
+    private func check(app: URL, store: NextendoTokenStore, scoped: Bool = false, mode: String = "nextendo",
+                       within deadline: Duration = NextendoLaunch.checkDeadline,
+                       send: @escaping @Sendable (URLRequest) async throws -> (Data, URLResponse))
+        async throws -> Result<(environment: [String: String], account: String?), NextendoError> {
+        await NextendoLaunch.check(profile: nil, app: app, scoped: scoped, setting: try networkSetting(online: true), mode: mode,
+                                   clientID: "sample-client", tokenStore: store,
+                                   oauth: NextendoOAuth(store: store, send: send), within: deadline)
+    }
+
+    private func assertOffline(_ result: Result<(environment: [String: String], account: String?), NextendoError>,
+                               _ expected: NextendoError, file: StaticString = #filePath, line: UInt = #line) {
+        guard case .failure(let error) = result else { return XCTFail("Expected to play offline", file: file, line: line) }
+        XCTAssertEqual(error, expected, file: file, line: line)
+    }
+
+    func testReachableAccountPlaysOnline() async throws {
+        let app = try gameApp(), store = try await signedIn()
+        for mode in ["nextendo", "auto"] {
+            let result = try await check(app: app, store: store, scoped: true, mode: mode) { request in
+                request.url?.path == "/api/oauth/userinfo"
+                    ? self.reply(request, 200, #"{"username":"Test player"}"#)
+                    : self.reply(request, 200, #"{"access_token":"memory-only","refresh_token":"rotated"}"#)
+            }
+            let online = try result.get()
+            XCTAssertEqual(online.account, "Test player")
+            XCTAssertEqual(online.environment, ["DM_NEXTENDO_CLIENT_ID": "sample-client", "DM_NEXTENDO_PRESENCE": "0",
+                                                "DM_NEXTENDO_LOGIN_DIR": store.directory.path])
+        }
+    }
+
+    func testNoNetworkPlaysOffline() async throws {
+        let result = try await check(app: try gameApp(), store: try await signedIn()) { _ in
+            throw URLError(.notConnectedToInternet)
+        }
+        assertOffline(result, .check(.init(route: "/api/oauth/token", code: URLError.Code.notConnectedToInternet.rawValue)))
+        XCTAssertEqual(NextendoLaunch.offlineEnvironment, ["DM_NETWORK": "offline"])
+    }
+
+    func testSilentServerPlaysOfflineWithinTheDeadline() async throws {
+        let started = ContinuousClock.now
+        // The rotation runs detached and ignores cancellation, like a request the server never answers.
+        let result = try await check(app: try gameApp(), store: try await signedIn(), within: .milliseconds(200)) { request in
+            try? await Task.sleep(for: .seconds(5))
+            return self.reply(request, 504, "{}")
+        }
+        assertOffline(result, .timeout)
+        XCTAssertLessThan(ContinuousClock.now - started, .seconds(2))
+        XCTAssertLessThanOrEqual(NextendoLaunch.checkDeadline, .seconds(4))
+    }
+
+    func testExpiredOrSignedOutAccountPlaysOffline() async throws {
+        let app = try gameApp()
+        let expired = try await check(app: app, store: try await signedIn()) { self.reply($0, 400, #"{"error":"invalid_grant"}"#) }
+        assertOffline(expired, .expired)
+        let empty = NextendoTokenStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("Nextendo-\(UUID())"))
+        let signedOut = try await check(app: app, store: empty) { _ in
+            XCTFail("No token, nothing to send")
+            throw URLError(.cancelled)
+        }
+        assertOffline(signedOut, .signedOut)
+        let noClient = await NextendoLaunch.check(profile: nil, app: app, scoped: false, setting: try networkSetting(online: true),
+                                                  mode: "nextendo", clientID: nil, tokenStore: empty)
+        assertOffline(noClient, .clientID)
+    }
+
+    func testTokenLockedByAnotherGamePlaysOfflineWithinTheDeadline() async throws {
+        let store = try await signedIn()
+        let fd = open(store.directory.appendingPathComponent(".lock").path, O_RDWR | O_CLOEXEC)
+        XCTAssertGreaterThanOrEqual(fd, 0)
+        guard fd >= 0 else { return }
+        defer { close(fd) }
+        XCTAssertEqual(flock(fd, LOCK_EX | LOCK_NB), 0)
+        let started = ContinuousClock.now
+        let result = try await check(app: try gameApp(), store: store, within: .milliseconds(200)) { _ in
+            XCTFail("The token is locked; nothing is sent")
+            throw URLError(.cancelled)
+        }
+        assertOffline(result, .timeout)
+        XCTAssertLessThan(ContinuousClock.now - started, .seconds(2))
+        XCTAssertEqual(flock(fd, LOCK_UN), 0)
+    }
+
+    func testOlderHostPlaysOfflineInsteadOfAskingForARebuild() async throws {
+        let old = try gameApp(old: true), store = try await signedIn()
+        let presence = try await check(app: old, store: store) { _ in
+            XCTFail("An older host never reaches Nextendo")
+            throw URLError(.cancelled)
+        }
+        assertOffline(presence, .presenceHost)
+        var sharing = LocalProfile(name: "Player", look: .init(.init()))
+        sharing.appearsOnline = true
+        sharing.showsCurrentGame = true
+        let profile = await NextendoLaunch.check(profile: sharing, app: old, scoped: true, setting: try networkSetting(online: true),
+                                                 mode: "nextendo", clientID: "sample-client", tokenStore: store)
+        assertOffline(profile, .profileHost)
+    }
+
     func testProfileDirectoriesStaySeparateAndOnlyPassToOnlineGames() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         addTeardownBlock { try? FileManager.default.removeItem(at: root) }

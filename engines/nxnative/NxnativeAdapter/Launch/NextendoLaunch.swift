@@ -52,6 +52,76 @@ public enum NextendoLaunch {
         return environment
     }
 
+    /// Nextendo is never needed to play: a game whose check fails or runs late starts offline instead.
+    public static let offlineEnvironment = [networkKey: "offline"]
+    /// The longest Play waits for Nextendo; beyond it the game starts offline.
+    public static let checkDeadline: Duration = .seconds(4)
+
+    /// Runs the online check and returns its result, or the reason to start offline: any failure, or no answer
+    /// within `deadline` (silent server, token held by another game). A late check keeps running unwatched,
+    /// so a token rotation already sent still finishes; its result is dropped.
+    public static func onlineOrOffline<T: Sendable>(within deadline: Duration = checkDeadline,
+                                                    _ check: @escaping @Sendable () async throws -> T)
+        async -> Result<T, NextendoError> {
+        let first = FirstAnswer<T>()
+        return await withCheckedContinuation { continuation in
+            first.continuation = continuation
+            let work = Task {
+                do { first.answer(.success(try await check())) }
+                catch { first.answer(.failure(error as? NextendoError ?? .service)) }
+            }
+            Task {
+                try? await Task.sleep(for: deadline)
+                if first.answer(.failure(.timeout)) { work.cancel() }
+            }
+        }
+    }
+
+    /// The online environment of one launch and the account it checked, or the reason to play offline: no network,
+    /// a silent server, a token held by another game, a signed-out or expired account, or a host built before
+    /// per-profile accounts or hidden presence. Validates access under the engine's lock, including credentials
+    /// written by other frontends.
+    public static func check(profile: LocalProfile?, app: URL, scoped: Bool, setting: LauncherSetting?, mode: String?,
+                             clientID: String?, tokenStore: NextendoTokenStore, oauth: NextendoOAuth? = nil,
+                             within deadline: Duration = checkDeadline)
+        async -> Result<(environment: [String: String], account: String?), NextendoError> {
+        let oauth = oauth ?? NextendoOAuth(store: tokenStore)
+        return await onlineOrOffline(within: deadline) {
+            let presence = try presenceEnvironment(profile: profile, in: app)
+            if scoped, !supportsProfileLogin(in: app) { throw NextendoError.profileHost }
+            var account: String?
+            let online = try await environment(setting: setting, mode: mode, clientID: clientID, tokenStore: tokenStore) { client in
+                account = try await oauth.accountName(clientID: client)
+                return account != nil
+            }
+            return (environment: online.merging(presence) { _, policy in policy }, account: account)
+        }
+    }
+
+    private final class FirstAnswer<T: Sendable>: @unchecked Sendable {
+        private let lock = NSLock()
+        private var waiting: CheckedContinuation<Result<T, NextendoError>, Never>?
+        private var answered = false
+
+        var continuation: CheckedContinuation<Result<T, NextendoError>, Never>? {
+            get { lock.withLock { waiting } }
+            set { lock.withLock { waiting = newValue } }
+        }
+
+        /// The first answer resumes the caller; true when this one was it.
+        @discardableResult
+        func answer(_ result: Result<T, NextendoError>) -> Bool {
+            let resume: CheckedContinuation<Result<T, NextendoError>, Never>? = lock.withLock {
+                guard !answered, let waiting else { return nil }
+                answered = true
+                self.waiting = nil
+                return waiting
+            }
+            resume?.resume(returning: result)
+            return resume != nil
+        }
+    }
+
     static let buildFlag = "--nextendo"
 
     static func engineSupportsBuild(at repo: URL) -> Bool {

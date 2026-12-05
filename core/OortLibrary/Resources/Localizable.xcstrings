@@ -1,6 +1,33 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Nextendo could not be reached. Offline and local play are unchanged; rebuild while online to play on Nextendo.": {"comment":"Build warning: a Nextendo stage ended warned because Nextendo did not answer; the game was built and plays offline.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Nextendo could not be reached. Offline and local play are unchanged; rebuild while online to play on Nextendo."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Nextendo est injoignable. Le jeu hors ligne et local ne change pas ; recompile en étant connecté pour jouer sur Nextendo."}},
+      "de":{"stringUnit":{"state":"translated","value":"Nextendo war nicht erreichbar. Offline- und lokales Spiel bleiben unverändert; kompiliere mit Internetverbindung neu, um auf Nextendo zu spielen."}},
+      "es":{"stringUnit":{"state":"translated","value":"No se pudo contactar con Nextendo. El juego sin conexión y en local no cambia; vuelve a compilar con conexión para jugar en Nextendo."}},
+      "it":{"stringUnit":{"state":"translated","value":"Nextendo non è raggiungibile. Il gioco offline e locale non cambia; ricompila mentre sei online per giocare su Nextendo."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Não foi possível acessar o Nextendo. O jogo offline e local não muda; recompile com conexão para jogar no Nextendo."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"无法连接到 Nextendo。离线和本地游戏不受影响；请在联网时重新编译以在 Nextendo 上游玩。"}}
+    }},
+    "Nextendo unavailable: building for offline and local play.": {"comment":"Build progress line: Nextendo could not be reached, so the build runs again without online play.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Nextendo unavailable: building for offline and local play."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Nextendo indisponible : compilation pour le jeu hors ligne et local."}},
+      "de":{"stringUnit":{"state":"translated","value":"Nextendo nicht verfügbar: Kompilierung für Offline- und lokales Spiel."}},
+      "es":{"stringUnit":{"state":"translated","value":"Nextendo no disponible: se compila para jugar sin conexión y en local."}},
+      "it":{"stringUnit":{"state":"translated","value":"Nextendo non disponibile: compilazione per il gioco offline e locale."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Nextendo indisponível: compilando para jogar offline e localmente."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"Nextendo 不可用：正在为离线和本地游戏编译。"}}
+    }},
+    "Nextendo unavailable: playing offline. %@": {"comment":"Activity line when a game starts offline because Nextendo did not answer; %@ is the reason.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Nextendo unavailable: playing offline. %@"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Nextendo indisponible : jeu hors ligne. %@"}},
+      "de":{"stringUnit":{"state":"translated","value":"Nextendo nicht verfügbar: Es wird offline gespielt. %@"}},
+      "es":{"stringUnit":{"state":"translated","value":"Nextendo no disponible: se juega sin conexión. %@"}},
+      "it":{"stringUnit":{"state":"translated","value":"Nextendo non disponibile: si gioca offline. %@"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Nextendo indisponível: jogando offline. %@"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"Nextendo 不可用：将离线游玩。%@"}}
+    }},
     "Find installed games and open them in Steam.": {"localizations":{
       "en":{"stringUnit":{"state":"translated","value":"Find installed games and open them in Steam."}},
       "fr":{"stringUnit":{"state":"translated","value":"Trouve les jeux installés et les ouvre dans Steam."}},
@@ -46,6 +73,7 @@
     "PC: A PNG, JPEG or WebP of yours. It stays on this computer.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"A PNG, JPEG or WebP of yours. It stays on this computer."}},"fr":{"stringUnit":{"state":"translated","value":"Une image à toi, PNG, JPEG ou WebP. Elle reste sur cet ordinateur."}}}},
     "PC: A folder of games": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"A folder of games"}},"fr":{"stringUnit":{"state":"translated","value":"Un dossier de jeux"}}}},
     "PC: A game is already running.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"A game is already running."}},"fr":{"stringUnit":{"state":"translated","value":"Un jeu est déjà lancé."}}}},
+    "PC: A game is getting ready. Wait until it is done, or cancel it.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"A game is getting ready. Wait until it is done, or cancel it."}},"it":{"stringUnit":{"state":"translated","value":"Un gioco si sta preparando. Aspetta che finisca o annulla."}},"fr":{"stringUnit":{"state":"translated","value":"Un jeu se prépare. Attends la fin ou annule-la."}},"de":{"stringUnit":{"state":"translated","value":"Ein Spiel wird vorbereitet. Warte, bis es fertig ist, oder brich ab."}},"es":{"stringUnit":{"state":"translated","value":"Un juego se está preparando. Espera a que termine o cancélalo."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Um jogo está sendo preparado. Espere terminar ou cancele."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"有游戏正在准备。请等待完成，或取消。"}}}},
     "PC: A program": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"A program"}},"fr":{"stringUnit":{"state":"translated","value":"Un programme"}}}},
     "PC: Accents and signs": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Accents and signs"}},"fr":{"stringUnit":{"state":"translated","value":"Accents et signes"}}}},
     "PC: Add a folder": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Add a folder"}},"fr":{"stringUnit":{"state":"translated","value":"Ajouter un dossier"}}}},
@@ -63,6 +91,7 @@
     "PC: Choose another": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose another"}},"fr":{"stringUnit":{"state":"translated","value":"En choisir une autre"}}}},
     "PC: Choose the files this game needs first.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose the files this game needs first."}},"fr":{"stringUnit":{"state":"translated","value":"Choisis d’abord les fichiers dont ce jeu a besoin."}}}},
     "PC: Choose the game this is. Its cover and description replace the ones shown.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose the game this is. Its cover and description replace the ones shown."}},"fr":{"stringUnit":{"state":"translated","value":"Choisis le jeu dont il s’agit. Sa jaquette et sa description remplacent celles affichées."}}}},
+    "PC: Choose the program": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose the program"}},"it":{"stringUnit":{"state":"translated","value":"Scegli il programma"}},"fr":{"stringUnit":{"state":"translated","value":"Choisir le programme"}},"de":{"stringUnit":{"state":"translated","value":"Programm wählen"}},"es":{"stringUnit":{"state":"translated","value":"Elegir el programa"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Escolher o programa"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"选择程序"}}}},
     "PC: Choose the program first.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose the program first."}},"fr":{"stringUnit":{"state":"translated","value":"Choisis d’abord le programme."}}}},
     "PC: Choose the right game": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose the right game"}},"fr":{"stringUnit":{"state":"translated","value":"Choisis le bon jeu"}}}},
     "PC: Choose the right game, or none.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose the right game, or none."}},"fr":{"stringUnit":{"state":"translated","value":"Choisis le bon jeu, ou aucun."}}}},
@@ -71,6 +100,10 @@
     "PC: Choose your own pictures, or turn on game information online.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose your own pictures, or turn on game information online."}},"fr":{"stringUnit":{"state":"translated","value":"Choisis tes images, ou active les informations en ligne."}}}},
     "PC: Click, or touch it": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Click, or touch it"}},"fr":{"stringUnit":{"state":"translated","value":"Un clic, ou touche-le"}}}},
     "PC: Close this first, then drop it again.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Close this first, then drop it again."}},"fr":{"stringUnit":{"state":"translated","value":"Ferme d’abord ceci, puis dépose-le à nouveau."}}}},
+    "PC: Connect the drive that holds %@, then look again.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Connect the drive that holds %@, then look again."}},"it":{"stringUnit":{"state":"translated","value":"Collega il disco che contiene %@, poi aggiorna."}},"fr":{"stringUnit":{"state":"translated","value":"Branche le disque qui contient %@, puis actualise."}},"de":{"stringUnit":{"state":"translated","value":"Schließe das Laufwerk mit %@ an und aktualisiere dann."}},"es":{"stringUnit":{"state":"translated","value":"Conecta el disco que contiene %@ y actualiza."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Conecte o disco que contém %@ e atualize."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"请连接包含 %@ 的磁盘，然后刷新。"}}}},
+    "PC: Copy %@ into %@": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy %@ into %@"}},"it":{"stringUnit":{"state":"translated","value":"Copia %@ in %@"}},"fr":{"stringUnit":{"state":"translated","value":"Copie %@ dans %@"}},"de":{"stringUnit":{"state":"translated","value":"Kopiere %@ nach %@"}},"es":{"stringUnit":{"state":"translated","value":"Copia %@ en %@"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copie %@ para %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"将 %@ 复制到 %@"}}}},
+    "PC: Copy its files into %@": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy its files into %@"}},"it":{"stringUnit":{"state":"translated","value":"Copia i suoi file in %@"}},"fr":{"stringUnit":{"state":"translated","value":"Copie ses fichiers dans %@"}},"de":{"stringUnit":{"state":"translated","value":"Kopiere seine Dateien nach %@"}},"es":{"stringUnit":{"state":"translated","value":"Copia sus archivos en %@"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copie os arquivos dele para %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"将它的文件复制到 %@"}}}},
+    "PC: Copy this game’s files into its folder. Oort NX checks again when you come back.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy this game’s files into its folder. Oort NX checks again when you come back."}},"it":{"stringUnit":{"state":"translated","value":"Copia i file di questo gioco nella sua cartella. Oort NX ricontrolla quando torni."}},"fr":{"stringUnit":{"state":"translated","value":"Copie les fichiers de ce jeu dans son dossier. Oort NX vérifie à nouveau à ton retour."}},"de":{"stringUnit":{"state":"translated","value":"Kopiere die Dateien dieses Spiels in seinen Ordner. Oort NX prüft erneut, wenn du zurückkommst."}},"es":{"stringUnit":{"state":"translated","value":"Copia los archivos de este juego en su carpeta. Oort NX vuelve a comprobarlo cuando regreses."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copie os arquivos deste jogo para a pasta dele. O Oort NX verifica de novo quando você voltar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"把这个游戏的文件复制到它的文件夹。你回来时 Oort NX 会再检查一次。"}}}},
     "PC: Double-click, or touch it again": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Double-click, or touch it again"}},"fr":{"stringUnit":{"state":"translated","value":"Double-clic, ou touche-le encore"}}}},
     "PC: Everything stays on this computer: no account, no telemetry, no data sent.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Everything stays on this computer: no account, no telemetry, no data sent."}},"fr":{"stringUnit":{"state":"translated","value":"Tout reste sur cet ordinateur : aucun compte, aucune mesure, aucune donnée envoyée."}}}},
     "PC: Files": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Files"}},"fr":{"stringUnit":{"state":"translated","value":"Fichiers"}}}},
@@ -81,6 +114,7 @@
     "PC: Found": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Found"}},"fr":{"stringUnit":{"state":"translated","value":"Trouvé"}}}},
     "PC: Free at least 1 GB on this game’s drive.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Free at least 1 GB on this game’s drive."}},"fr":{"stringUnit":{"state":"translated","value":"Libère au moins 1 Go sur le disque de ce jeu."}}}},
     "PC: Game file": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Game file"}},"fr":{"stringUnit":{"state":"translated","value":"Fichier du jeu"}}}},
+    "PC: Game folder not found": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Game folder not found"}},"it":{"stringUnit":{"state":"translated","value":"Cartella dei giochi non trovata"}},"fr":{"stringUnit":{"state":"translated","value":"Dossier de jeux introuvable"}},"de":{"stringUnit":{"state":"translated","value":"Spieleordner nicht gefunden"}},"es":{"stringUnit":{"state":"translated","value":"Carpeta de juegos no encontrada"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Pasta de jogos não encontrada"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"找不到游戏文件夹"}}}},
     "PC: Game settings": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Game settings"}},"fr":{"stringUnit":{"state":"translated","value":"Réglages du jeu"}}}},
     "PC: Games come as folders with a recomplauncher.json inside. The folder stays in the library and is read again at each start.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Games come as folders with a recomplauncher.json inside. The folder stays in the library and is read again at each start."}},"fr":{"stringUnit":{"state":"translated","value":"Un jeu est un dossier qui contient un recomplauncher.json. Ce dossier reste dans la bibliothèque et sera relu à chaque démarrage."}}}},
     "PC: Games from Steam, any program, or a folder of recompiled games.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Games from Steam, any program, or a folder of recompiled games."}},"fr":{"stringUnit":{"state":"translated","value":"Les jeux de Steam, n’importe quel programme, ou un dossier de jeux recompilés."}}}},
@@ -90,10 +124,12 @@
     "PC: Getting ready…": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Getting ready…"}},"fr":{"stringUnit":{"state":"translated","value":"Préparation en cours…"}}}},
     "PC: Guided setup": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Guided setup"}},"fr":{"stringUnit":{"state":"translated","value":"Premiers pas"}}}},
     "PC: In the game": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"In the game"}},"fr":{"stringUnit":{"state":"translated","value":"Dans le jeu"}}}},
+    "PC: In the game’s folder": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"In the game’s folder"}},"it":{"stringUnit":{"state":"translated","value":"Nella cartella del gioco"}},"fr":{"stringUnit":{"state":"translated","value":"Dans le dossier du jeu"}},"de":{"stringUnit":{"state":"translated","value":"Im Ordner des Spiels"}},"es":{"stringUnit":{"state":"translated","value":"En la carpeta del juego"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Na pasta do jogo"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在游戏文件夹中"}}}},
     "PC: In the game’s own menu": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"In the game’s own menu"}},"fr":{"stringUnit":{"state":"translated","value":"Dans le menu du jeu"}}}},
     "PC: In total: %@": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"In total: %@"}},"fr":{"stringUnit":{"state":"translated","value":"Au total : %@"}}}},
     "PC: Information online": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Information online"}},"fr":{"stringUnit":{"state":"translated","value":"Informations en ligne"}}}},
     "PC: It closed with an error. Its last messages are kept with Oort NX’s logs.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"It closed with an error. Its last messages are kept with Oort NX’s logs."}},"fr":{"stringUnit":{"state":"translated","value":"Le jeu s’est fermé sur une erreur. Ses derniers messages sont gardés avec les journaux d’Oort NX."}}}},
+    "PC: Its setup step ended without making %@.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Its setup step ended without making %@."}},"it":{"stringUnit":{"state":"translated","value":"La preparazione è terminata senza creare %@."}},"fr":{"stringUnit":{"state":"translated","value":"Sa préparation s’est terminée sans créer %@."}},"de":{"stringUnit":{"state":"translated","value":"Die Vorbereitung endete, ohne %@ zu erstellen."}},"es":{"stringUnit":{"state":"translated","value":"La preparación terminó sin crear %@."}},"pt-BR":{"stringUnit":{"state":"translated","value":"A preparação terminou sem criar %@."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"准备已结束，但没有生成 %@。"}}}},
     "PC: Its setup step stopped with code %@.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Its setup step stopped with code %@."}},"fr":{"stringUnit":{"state":"translated","value":"Sa préparation s’est arrêtée avec le code %@."}}}},
     "PC: Kept where it is. Only its path is remembered.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Kept where it is. Only its path is remembered."}},"fr":{"stringUnit":{"state":"translated","value":"Reste où il est. Seul son chemin est retenu."}}}},
     "PC: Kind": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Kind"}},"fr":{"stringUnit":{"state":"translated","value":"Type"}}}},
@@ -120,10 +156,15 @@
     "PC: Nothing was found online. Look for it by another name, or choose your own pictures.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Nothing was found online. Look for it by another name, or choose your own pictures."}},"fr":{"stringUnit":{"state":"translated","value":"Rien trouvé en ligne. Cherche-le sous un autre nom, ou choisis tes images."}}}},
     "PC: Off. Select to read what it does and what it sends.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Off. Select to read what it does and what it sends."}},"fr":{"stringUnit":{"state":"translated","value":"Désactivé. Sélectionne pour lire ce que c’est et ce qui est envoyé."}}}},
     "PC: One setting changed.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"One setting changed."}},"fr":{"stringUnit":{"state":"translated","value":"Un réglage a changé."}}}},
+    "PC: Oort NX could not save its files. Check the free space on this computer.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Oort NX could not save its files. Check the free space on this computer."}},"it":{"stringUnit":{"state":"translated","value":"Oort NX non è riuscito a salvare i suoi file. Controlla lo spazio libero su questo computer."}},"fr":{"stringUnit":{"state":"translated","value":"Oort NX n’a pas pu enregistrer ses fichiers. Vérifie l’espace libre sur cet ordinateur."}},"de":{"stringUnit":{"state":"translated","value":"Oort NX konnte seine Dateien nicht speichern. Prüfe den freien Speicher auf diesem Computer."}},"es":{"stringUnit":{"state":"translated","value":"Oort NX no pudo guardar sus archivos. Comprueba el espacio libre en este equipo."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O Oort NX não conseguiu salvar os arquivos dele. Verifique o espaço livre neste computador."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"Oort NX 无法保存它的文件。请检查这台电脑的可用空间。"}}}},
+    "PC: Oort NX could not start": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Oort NX could not start"}},"it":{"stringUnit":{"state":"translated","value":"Oort NX non è riuscito ad avviarsi"}},"fr":{"stringUnit":{"state":"translated","value":"Oort NX n’a pas pu démarrer"}},"de":{"stringUnit":{"state":"translated","value":"Oort NX konnte nicht starten"}},"es":{"stringUnit":{"state":"translated","value":"Oort NX no pudo iniciarse"}},"pt-BR":{"stringUnit":{"state":"translated","value":"O Oort NX não conseguiu iniciar"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"Oort NX 无法启动"}}}},
+    "PC: Oort NX could not start its core. Your antivirus may have blocked or moved it: check, then try again.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Oort NX could not start its core. Your antivirus may have blocked or moved it: check, then try again."}},"it":{"stringUnit":{"state":"translated","value":"Oort NX non è riuscito ad avviare il suo nucleo. Il tuo antivirus potrebbe averlo bloccato o spostato: controlla, poi riprova."}},"fr":{"stringUnit":{"state":"translated","value":"Oort NX n’a pas pu démarrer son cœur. Ton antivirus l’a peut-être bloqué ou déplacé : vérifie, puis réessaie."}},"de":{"stringUnit":{"state":"translated","value":"Oort NX konnte seinen Kern nicht starten. Dein Virenschutz hat ihn vielleicht blockiert oder verschoben: Prüfe das und versuche es erneut."}},"es":{"stringUnit":{"state":"translated","value":"Oort NX no pudo iniciar su núcleo. Puede que tu antivirus lo haya bloqueado o movido: compruébalo y vuelve a intentarlo."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O Oort NX não conseguiu iniciar o núcleo. Seu antivírus pode tê-lo bloqueado ou movido: verifique e tente de novo."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"Oort NX 无法启动它的核心。你的杀毒软件可能拦截或移动了它：检查后重试。"}}}},
     "PC: Oort NX does not check this copy; the project does.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Oort NX does not check this copy; the project does."}},"fr":{"stringUnit":{"state":"translated","value":"Oort NX ne vérifie pas cette copie, le projet s’en charge."}}}},
+    "PC: Oort NX is already open": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Oort NX is already open"}},"it":{"stringUnit":{"state":"translated","value":"Oort NX è già aperto"}},"fr":{"stringUnit":{"state":"translated","value":"Oort NX est déjà ouvert"}},"de":{"stringUnit":{"state":"translated","value":"Oort NX ist bereits geöffnet"}},"es":{"stringUnit":{"state":"translated","value":"Oort NX ya está abierto"}},"pt-BR":{"stringUnit":{"state":"translated","value":"O Oort NX já está aberto"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"Oort NX 已经打开"}}}},
     "PC: Oort NX lost its place and started again. Try once more.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Oort NX lost its place and started again. Try once more."}},"fr":{"stringUnit":{"state":"translated","value":"Oort NX s’est interrompu puis a repris. Réessaie."}}}},
     "PC: Oort NX shows the games you already have. Nothing is moved or changed.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Oort NX shows the games you already have. Nothing is moved or changed."}},"fr":{"stringUnit":{"state":"translated","value":"Oort NX montre les jeux que tu as déjà. Rien n’est déplacé ni modifié."}}}},
     "PC: Open the page this comes from": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Open the page this comes from"}},"fr":{"stringUnit":{"state":"translated","value":"Ouvrir la page d’où cela vient"}}}},
+    "PC: Open the project": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Open the project"}},"it":{"stringUnit":{"state":"translated","value":"Apri il progetto"}},"fr":{"stringUnit":{"state":"translated","value":"Ouvrir le projet"}},"de":{"stringUnit":{"state":"translated","value":"Projekt öffnen"}},"es":{"stringUnit":{"state":"translated","value":"Abrir el proyecto"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Abrir o projeto"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"打开项目"}}}},
     "PC: Opens the page of versions in your browser. Oort NX does not look by itself.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Opens the page of versions in your browser. Oort NX does not look by itself."}},"fr":{"stringUnit":{"state":"translated","value":"Ouvre la page des versions dans ton navigateur. Oort NX ne cherche rien tout seul."}}}},
     "PC: Optional": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Optional"}},"fr":{"stringUnit":{"state":"translated","value":"Facultatif"}}}},
     "PC: Pictures and information": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Pictures and information"}},"fr":{"stringUnit":{"state":"translated","value":"Images et informations"}}}},
@@ -153,42 +194,48 @@
     "PC: Select to remove it from the library.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Select to remove it from the library."}},"fr":{"stringUnit":{"state":"translated","value":"Sélectionne pour le retirer de la bibliothèque."}}}},
     "PC: Select to rename it.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Select to rename it."}},"fr":{"stringUnit":{"state":"translated","value":"Sélectionne pour le renommer."}}}},
     "PC: Shading behind library text, over game artwork or your wallpaper.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Shading behind library text, over game artwork or your wallpaper."}},"fr":{"stringUnit":{"state":"translated","value":"Assombrissement derrière le texte de la bibliothèque, sur les illustrations des jeux ou ton fond d’écran."}}}},
-    "PC: Some of this project’s setup is done in the project itself.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Some of this project’s setup is done in the project itself."}},"fr":{"stringUnit":{"state":"translated","value":"Une partie de l’installation se fait dans le projet."}}}},
-    "PC: Something went wrong: %@": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Something went wrong: %@"}},"fr":{"stringUnit":{"state":"translated","value":"Un problème est survenu : %@"}}}},
     "PC: Source: %@": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Source: %@"}},"fr":{"stringUnit":{"state":"translated","value":"Source : %@"}}}},
     "PC: Steam is not installed on this computer.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Steam is not installed on this computer."}},"fr":{"stringUnit":{"state":"translated","value":"Steam n’est pas installé sur cet ordinateur."}}}},
     "PC: Steam is updating this game. It starts after.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Steam is updating this game. It starts after."}},"fr":{"stringUnit":{"state":"translated","value":"Steam met ce jeu à jour. Il démarre ensuite."}}}},
     "PC: Steam no longer has this game installed.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Steam no longer has this game installed."}},"fr":{"stringUnit":{"state":"translated","value":"Ce jeu n’est plus installé dans Steam."}}}},
     "PC: Steam store": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Steam store"}},"fr":{"stringUnit":{"state":"translated","value":"Magasin Steam"}}}},
     "PC: Steam was not found on this computer. It is looked for again each time.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Steam was not found on this computer. It is looked for again each time."}},"fr":{"stringUnit":{"state":"translated","value":"Steam n’a pas été trouvé sur cet ordinateur. Il sera cherché à nouveau à chaque fois."}}}},
+    "PC: That did not work. Try again.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"That did not work. Try again."}},"it":{"stringUnit":{"state":"translated","value":"Non ha funzionato. Riprova."}},"fr":{"stringUnit":{"state":"translated","value":"Ça n’a pas marché. Réessaie."}},"de":{"stringUnit":{"state":"translated","value":"Das hat nicht geklappt. Versuche es erneut."}},"es":{"stringUnit":{"state":"translated","value":"No ha funcionado. Vuelve a intentarlo."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Não deu certo. Tente de novo."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"没有成功。请重试。"}}}},
     "PC: The + button (Menu, Options) now opens the options of the chosen game, and Home or + held opens the control center: your library, Settings, full screen, Quit. With a mouse: the wheel, and a right click for the options.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The + button (Menu, Options) now opens the options of the chosen game, and Home or + held opens the control center: your library, Settings, full screen, Quit. With a mouse: the wheel, and a right click for the options."}},"fr":{"stringUnit":{"state":"translated","value":"Le bouton + (Menu, Options) ouvre maintenant les options du jeu choisi. Home, ou + maintenu, ouvre le centre de contrôle : ta bibliothèque, les réglages, le plein écran, quitter. À la souris : la molette, et le clic droit pour les options."}}}},
     "PC: The + tile adds games. Settings has these steps again, under General.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The + tile adds games. Settings has these steps again, under General."}},"fr":{"stringUnit":{"state":"translated","value":"La tuile + ajoute des jeux. Ces étapes sont aussi dans Réglages, Général."}}}},
     "PC: The app and the interface Oort NX comes from, by Bium23 and Matthew Silva (MIT)": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The app and the interface Oort NX comes from, by Bium23 and Matthew Silva (MIT)"}},"fr":{"stringUnit":{"state":"translated","value":"L’app et l’interface d’où vient Oort NX, par Bium23 et Matthew Silva (MIT)"}}}},
     "PC: The game did not start. Check Steam, then try again.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The game did not start. Check Steam, then try again."}},"fr":{"stringUnit":{"state":"translated","value":"Le jeu n’a pas démarré. Regarde dans Steam, puis réessaie."}}}},
+    "PC: The game says: “%@”": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The game says: “%@”"}},"it":{"stringUnit":{"state":"translated","value":"Il gioco dice: “%@”"}},"fr":{"stringUnit":{"state":"translated","value":"Le jeu dit : « %@ »"}},"de":{"stringUnit":{"state":"translated","value":"Das Spiel sagt: „%@“"}},"es":{"stringUnit":{"state":"translated","value":"El juego dice: «%@»"}},"pt-BR":{"stringUnit":{"state":"translated","value":"O jogo diz: “%@”"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"游戏提示：“%@”"}}}},
     "PC: The games you already have, in one library. No account is needed.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The games you already have, in one library. No account is needed."}},"fr":{"stringUnit":{"state":"translated","value":"Les jeux que tu as déjà, dans une seule bibliothèque. Sans compte."}}}},
     "PC: The program and the game’s file stay where they are.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The program and the game’s file stay where they are."}},"fr":{"stringUnit":{"state":"translated","value":"Le programme et le fichier du jeu restent où ils sont."}}}},
+    "PC: The program did not start. Check that it is still there, then try again.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The program did not start. Check that it is still there, then try again."}},"it":{"stringUnit":{"state":"translated","value":"Il programma non si è avviato. Controlla che sia ancora lì, poi riprova."}},"fr":{"stringUnit":{"state":"translated","value":"Le programme n’a pas démarré. Vérifie qu’il est toujours là, puis réessaie."}},"de":{"stringUnit":{"state":"translated","value":"Das Programm ist nicht gestartet. Prüfe, ob es noch da ist, und versuche es erneut."}},"es":{"stringUnit":{"state":"translated","value":"El programa no se inició. Comprueba que sigue ahí y vuelve a intentarlo."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O programa não abriu. Verifique se ele ainda está lá e tente de novo."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"程序没有启动。请确认它还在原处，然后重试。"}}}},
+    "PC: The program is no longer where it was. Choose it again: the game keeps its play time and favorite.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The program is no longer where it was. Choose it again: the game keeps its play time and favorite."}},"it":{"stringUnit":{"state":"translated","value":"Il programma non è più dov’era. Sceglilo di nuovo: il gioco mantiene il tempo di gioco e il preferito."}},"fr":{"stringUnit":{"state":"translated","value":"Le programme n’est plus là où il était. Choisis-le à nouveau : le jeu garde son temps de jeu et son favori."}},"de":{"stringUnit":{"state":"translated","value":"Das Programm ist nicht mehr dort, wo es war. Wähle es erneut: Das Spiel behält Spielzeit und Favorit."}},"es":{"stringUnit":{"state":"translated","value":"El programa ya no está donde estaba. Elígelo de nuevo: el juego conserva su tiempo de juego y su favorito."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O programa não está mais onde estava. Escolha-o de novo: o jogo mantém o tempo de jogo e o favorito."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"程序已不在原来的位置。请重新选择：游戏会保留游戏时间和收藏。"}}}},
     "PC: The program was not found.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The program was not found."}},"fr":{"stringUnit":{"state":"translated","value":"Programme introuvable."}}}},
     "PC: The recomplauncher.json format, by Ripalda (MIT)": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The recomplauncher.json format, by Ripalda (MIT)"}},"fr":{"stringUnit":{"state":"translated","value":"Le format recomplauncher.json, par Ripalda (MIT)"}}}},
+    "PC: The same game, with its play time and favorite.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The same game, with its play time and favorite."}},"it":{"stringUnit":{"state":"translated","value":"Lo stesso gioco, con il tempo di gioco e il preferito."}},"fr":{"stringUnit":{"state":"translated","value":"Le même jeu, avec son temps de jeu et son favori."}},"de":{"stringUnit":{"state":"translated","value":"Dasselbe Spiel, mit Spielzeit und Favorit."}},"es":{"stringUnit":{"state":"translated","value":"El mismo juego, con su tiempo de juego y su favorito."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O mesmo jogo, com o tempo de jogo e o favorito."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"同一个游戏，保留游戏时间和收藏。"}}}},
     "PC: The service is asked too much. Try again in a few minutes.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The service is asked too much. Try again in a few minutes."}},"fr":{"stringUnit":{"state":"translated","value":"Le service reçoit trop de demandes. Réessaie dans quelques minutes."}}}},
     "PC: The tabs above your games. All games is always there.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The tabs above your games. All games is always there."}},"fr":{"stringUnit":{"state":"translated","value":"Les onglets au-dessus de tes jeux. « Tous les jeux » y est toujours."}}}},
+    "PC: This computer does not let Oort NX start this program. Check its permissions.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This computer does not let Oort NX start this program. Check its permissions."}},"it":{"stringUnit":{"state":"translated","value":"Questo computer non permette a Oort NX di avviare questo programma. Controlla i suoi permessi."}},"fr":{"stringUnit":{"state":"translated","value":"Cet ordinateur n’autorise pas Oort NX à lancer ce programme. Vérifie ses autorisations."}},"de":{"stringUnit":{"state":"translated","value":"Dieser Computer erlaubt Oort NX nicht, dieses Programm zu starten. Prüfe seine Berechtigungen."}},"es":{"stringUnit":{"state":"translated","value":"Este equipo no permite que Oort NX inicie este programa. Revisa sus permisos."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Este computador não deixa o Oort NX abrir este programa. Verifique as permissões dele."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"这台电脑不允许 Oort NX 启动这个程序。请检查它的权限。"}}}},
     "PC: This file is already chosen for this game.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This file is already chosen for this game."}},"fr":{"stringUnit":{"state":"translated","value":"Ce fichier est déjà choisi pour ce jeu."}}}},
     "PC: This file is not a picture Oort NX can show. Choose a PNG, JPEG or WebP.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This file is not a picture Oort NX can show. Choose a PNG, JPEG or WebP."}},"fr":{"stringUnit":{"state":"translated","value":"Oort NX ne peut pas afficher ce fichier. Choisis une image PNG, JPEG ou WebP."}}}},
     "PC: This game could not get ready": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game could not get ready"}},"fr":{"stringUnit":{"state":"translated","value":"Ce jeu n’a pas pu être préparé"}}}},
     "PC: This game does not take this kind of file.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game does not take this kind of file."}},"fr":{"stringUnit":{"state":"translated","value":"Ce jeu ne prend pas ce type de fichier."}}}},
     "PC: This game is already in your library.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game is already in your library."}},"fr":{"stringUnit":{"state":"translated","value":"Ce jeu est déjà dans ta bibliothèque."}}}},
+    "PC: This game is no longer in your library.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game is no longer in your library."}},"it":{"stringUnit":{"state":"translated","value":"Questo gioco non è più nella tua libreria."}},"fr":{"stringUnit":{"state":"translated","value":"Ce jeu n’est plus dans ta bibliothèque."}},"de":{"stringUnit":{"state":"translated","value":"Dieses Spiel ist nicht mehr in deiner Bibliothek."}},"es":{"stringUnit":{"state":"translated","value":"Este juego ya no está en tu biblioteca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Este jogo não está mais na sua biblioteca."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"这个游戏已不在你的游戏库中。"}}}},
+    "PC: This game needs a file its project downloads. Choose it in Files, or open the project.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game needs a file its project downloads. Choose it in Files, or open the project."}},"it":{"stringUnit":{"state":"translated","value":"Questo gioco richiede un file che il suo progetto scarica. Sceglilo in File, o apri il progetto."}},"fr":{"stringUnit":{"state":"translated","value":"Ce jeu demande un fichier que son projet télécharge. Choisis-le dans Fichiers, ou ouvre le projet."}},"de":{"stringUnit":{"state":"translated","value":"Dieses Spiel braucht eine Datei, die sein Projekt herunterlädt. Wähle sie unter Dateien oder öffne das Projekt."}},"es":{"stringUnit":{"state":"translated","value":"Este juego necesita un archivo que su proyecto descarga. Elígelo en Archivos o abre el proyecto."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Este jogo precisa de um arquivo que o projeto baixa. Escolha-o em Arquivos ou abra o projeto."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"这个游戏需要其项目下载的一个文件。在“文件”中选择它，或打开项目。"}}}},
     "PC: This game’s recomplauncher.json could not be read.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game’s recomplauncher.json could not be read."}},"fr":{"stringUnit":{"state":"translated","value":"Le fichier recomplauncher.json de ce jeu est illisible."}}}},
     "PC: This game’s recomplauncher.json is for a newer launcher.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game’s recomplauncher.json is for a newer launcher."}},"fr":{"stringUnit":{"state":"translated","value":"Le fichier recomplauncher.json de ce jeu demande un lanceur plus récent."}}}},
     "PC: This game’s settings file could not be read. It was left as it is.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game’s settings file could not be read. It was left as it is."}},"fr":{"stringUnit":{"state":"translated","value":"Le fichier de réglages de ce jeu est illisible. Il n’a pas été modifié."}}}},
     "PC: This game’s settings file is outside its own folders. Nothing was written.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game’s settings file is outside its own folders. Nothing was written."}},"fr":{"stringUnit":{"state":"translated","value":"Le fichier de réglages de ce jeu est hors de ses dossiers. Rien n’a été écrit."}}}},
     "PC: This is not the copy this game asks for.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This is not the copy this game asks for."}},"fr":{"stringUnit":{"state":"translated","value":"Ce n’est pas la copie que ce jeu demande."}}}},
-    "PC: This project needs a file it downloads. Open the project to do it.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This project needs a file it downloads. Open the project to do it."}},"fr":{"stringUnit":{"state":"translated","value":"Ce projet a besoin d’un fichier qu’il télécharge. Ouvre le projet pour le faire."}}}},
-    "PC: This project needs its files copied into its folder. Open the project to do it.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This project needs its files copied into its folder. Open the project to do it."}},"fr":{"stringUnit":{"state":"translated","value":"Ce projet veut ses fichiers copiés dans son dossier. Ouvre le projet pour le faire."}}}},
+    "PC: This program asks to run as administrator, which Oort NX does not do. Turn that off in its properties, or start it yourself.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This program asks to run as administrator, which Oort NX does not do. Turn that off in its properties, or start it yourself."}},"it":{"stringUnit":{"state":"translated","value":"Questo programma chiede di essere eseguito come amministratore, cosa che Oort NX non fa. Disattivalo nelle sue proprietà, o avvialo tu."}},"fr":{"stringUnit":{"state":"translated","value":"Ce programme demande à être lancé en administrateur, ce qu’Oort NX ne fait pas. Désactive ce réglage dans ses propriétés, ou lance-le toi-même."}},"de":{"stringUnit":{"state":"translated","value":"Dieses Programm will als Administrator laufen, was Oort NX nicht tut. Schalte das in seinen Eigenschaften aus oder starte es selbst."}},"es":{"stringUnit":{"state":"translated","value":"Este programa pide ejecutarse como administrador, algo que Oort NX no hace. Desactívalo en sus propiedades o inícialo tú."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Este programa pede para rodar como administrador, o que o Oort NX não faz. Desative isso nas propriedades dele ou abra-o você mesmo."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"这个程序要求以管理员身份运行，Oort NX 不会这样做。请在它的属性中关闭此项，或自己启动它。"}}}},
     "PC: This session: %@": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This session: %@"}},"fr":{"stringUnit":{"state":"translated","value":"Cette session : %@"}}}},
     "PC: Turn on game information online first.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Turn on game information online first."}},"fr":{"stringUnit":{"state":"translated","value":"Active d’abord les informations en ligne."}}}},
     "PC: Turn on the required choice first.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Turn on the required choice first."}},"fr":{"stringUnit":{"state":"translated","value":"Active d’abord le choix obligatoire."}}}},
     "PC: Turning this on accepts: %@": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Turning this on accepts: %@"}},"fr":{"stringUnit":{"state":"translated","value":"L’activer vaut acceptation : %@"}}}},
     "PC: Type a name to look for.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Type a name to look for."}},"fr":{"stringUnit":{"state":"translated","value":"Tape un nom à chercher."}}}},
     "PC: Under a minute": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Under a minute"}},"fr":{"stringUnit":{"state":"translated","value":"Moins d’une minute"}}}},
+    "PC: Use the Oort NX window that is open, or quit it first.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Use the Oort NX window that is open, or quit it first."}},"it":{"stringUnit":{"state":"translated","value":"Usa la finestra di Oort NX già aperta, o chiudila prima."}},"fr":{"stringUnit":{"state":"translated","value":"Utilise la fenêtre d’Oort NX déjà ouverte, ou quitte-la d’abord."}},"de":{"stringUnit":{"state":"translated","value":"Nutze das bereits geöffnete Oort-NX-Fenster oder beende es zuerst."}},"es":{"stringUnit":{"state":"translated","value":"Usa la ventana de Oort NX que ya está abierta, o ciérrala primero."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Use a janela do Oort NX que já está aberta ou feche-a antes."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"请使用已打开的 Oort NX 窗口，或先退出它。"}}}},
     "PC: Waiting": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Waiting"}},"fr":{"stringUnit":{"state":"translated","value":"En attente"}}}},
     "PC: What each button does": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"What each button does"}},"fr":{"stringUnit":{"state":"translated","value":"Ce que fait chaque bouton"}}}},
     "PC: What each button, key and gesture does.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"What each button, key and gesture does."}},"fr":{"stringUnit":{"state":"translated","value":"Ce que fait chaque bouton, chaque touche et chaque geste."}}}},
@@ -4401,17 +4448,26 @@
     "Check the engine before building": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Check the engine before building"}}, "fr": {"stringUnit":{"state":"translated","value":"Vérifie le moteur avant de compiler"}}, "it": {"stringUnit":{"state":"translated","value":"Verifica il motore prima di compilare"}}, "de": {"stringUnit":{"state":"translated","value":"Prüfe vor dem Kompilieren die Engine"}}, "es": {"stringUnit":{"state":"translated","value":"Comprueba el motor antes de compilar"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Verifique o motor antes de compilar"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"编译前请检查引擎"}}
     }},
-    "Build from Options": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Build from Options"}}, "fr": {"stringUnit":{"state":"translated","value":"Compile depuis Options"}}, "it": {"stringUnit":{"state":"translated","value":"Compila da Opzioni"}}, "de": {"stringUnit":{"state":"translated","value":"Über die Optionen kompilieren"}}, "es": {"stringUnit":{"state":"translated","value":"Compila desde Opciones"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Compile em Opções"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"请从“选项”编译"}}
+    "App and game files not found": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"App and game files not found"}}, "fr": {"stringUnit":{"state":"translated","value":"App et fichiers du jeu introuvables"}}, "it": {"stringUnit":{"state":"translated","value":"App e file di gioco non trovati"}}, "de": {"stringUnit":{"state":"translated","value":"App und Spieldateien nicht gefunden"}}, "es": {"stringUnit":{"state":"translated","value":"No se encuentran la app ni los archivos del juego"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"App e arquivos do jogo não encontrados"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"找不到 App 和游戏文件"}}
+    }},
+    "Put the app back in its folder, or attach its sources to build it again.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Put the app back in its folder, or attach its sources to build it again."}}, "fr": {"stringUnit":{"state":"translated","value":"Remets l’app dans son dossier, ou associe ses sources pour la compiler à nouveau."}}, "it": {"stringUnit":{"state":"translated","value":"Rimetti l’app nella sua cartella, oppure collega le sue sorgenti per ricompilarla."}}, "de": {"stringUnit":{"state":"translated","value":"Lege die App zurück in ihren Ordner oder ordne ihr die Quellen zu, um sie erneut zu erstellen."}}, "es": {"stringUnit":{"state":"translated","value":"Devuelve la app a su carpeta o vincula sus archivos de origen para volver a compilarla."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Coloque o app de volta na pasta dele ou vincule os arquivos de origem para compilá-lo de novo."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"请将 App 放回原文件夹，或附加其源文件以重新构建。"}}
+    }},
+    "Attach its sources to build it.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Attach its sources to build it."}}, "fr": {"stringUnit":{"state":"translated","value":"Associe ses sources pour le compiler."}}, "it": {"stringUnit":{"state":"translated","value":"Collega le sue sorgenti per compilarlo."}}, "de": {"stringUnit":{"state":"translated","value":"Ordne ihm seine Quellen zu, um es zu erstellen."}}, "es": {"stringUnit":{"state":"translated","value":"Vincula sus archivos de origen para compilarlo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Vincule os arquivos de origem para compilá-lo."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"附加其源文件以进行构建。"}}
+    }},
+    "No app on this Mac yet. Build the game or download its app from the game's page.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"No app on this Mac yet. Build the game or download its app from the game's page."}}, "fr": {"stringUnit":{"state":"translated","value":"Pas encore d’app sur ce Mac. Compile le jeu ou télécharge son app depuis sa fiche."}}, "it": {"stringUnit":{"state":"translated","value":"Ancora nessuna app su questo Mac. Compila il gioco o scarica la sua app dalla sua scheda."}}, "de": {"stringUnit":{"state":"translated","value":"Noch keine App auf diesem Mac. Erstelle das Spiel oder lade seine App auf seiner Seite herunter."}}, "es": {"stringUnit":{"state":"translated","value":"Aún no hay app en este Mac. Compila el juego o descarga su app desde su ficha."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Ainda não há app neste Mac. Compile o jogo ou baixe o app na página dele."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"此 Mac 上还没有 App。请在游戏页面构建游戏或下载其 App。"}}
+    }},
+    "Build it again from the game files on this Mac.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Build it again from the game files on this Mac."}}, "fr": {"stringUnit":{"state":"translated","value":"Compile-la à nouveau avec les fichiers du jeu sur ce Mac."}}, "it": {"stringUnit":{"state":"translated","value":"Ricompilala con i file di gioco su questo Mac."}}, "de": {"stringUnit":{"state":"translated","value":"Erstelle sie erneut mit den Spieldateien auf diesem Mac."}}, "es": {"stringUnit":{"state":"translated","value":"Vuelve a compilarla con los archivos del juego en este Mac."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Compile-o de novo com os arquivos do jogo neste Mac."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"请使用此 Mac 上的游戏文件重新构建。"}}
     }},
     "Cloud not verified": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Cloud not verified"}}, "fr": {"stringUnit":{"state":"translated","value":"Cloud non vérifié"}}, "it": {"stringUnit":{"state":"translated","value":"Cloud non verificato"}}, "de": {"stringUnit":{"state":"translated","value":"Cloud nicht geprüft"}}, "es": {"stringUnit":{"state":"translated","value":"Nube sin verificar"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Nuvem não verificada"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"尚未验证云端"}}
     }},
     "Last known location: %@": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Last known location: %@"}}, "fr": {"stringUnit":{"state":"translated","value":"Dernier emplacement connu : %@"}}, "it": {"stringUnit":{"state":"translated","value":"Ultima posizione nota: %@"}}, "de": {"stringUnit":{"state":"translated","value":"Letzter bekannter Speicherort: %@"}}, "es": {"stringUnit":{"state":"translated","value":"Última ubicación conocida: %@"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Último local conhecido: %@"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"最近已知位置：%@"}}
-    }},
-    "Find your game files in %@ → %@": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Find your game files in %@ → %@"}}, "fr": {"stringUnit":{"state":"translated","value":"Localise tes fichiers dans %@ → %@"}}, "it": {"stringUnit":{"state":"translated","value":"Trova i file di gioco in %@ → %@"}}, "de": {"stringUnit":{"state":"translated","value":"Suche deine Spieldateien unter %@ → %@"}}, "es": {"stringUnit":{"state":"translated","value":"Busca los archivos del juego en %@ → %@"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Localize os arquivos do jogo em %@ → %@"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"请在“%@ → %@”中查找游戏文件"}}
     }},
     "Download unavailable": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Download unavailable"}}, "fr": {"stringUnit":{"state":"translated","value":"Téléchargement indisponible"}}, "it": {"stringUnit":{"state":"translated","value":"Download non disponibile"}}, "de": {"stringUnit":{"state":"translated","value":"Download nicht verfügbar"}}, "es": {"stringUnit":{"state":"translated","value":"Descarga no disponible"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Download indisponível"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"无法下载"}}
@@ -47102,53 +47158,6 @@
         }
       }
     },
-    "It may have been moved or removed.": {
-      "comment": "GameResourceState.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It may have been moved or removed."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potrebbe essere stata spostata o rimossa."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elle a peut-être été déplacée ou supprimée."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sie wurde möglicherweise verschoben oder entfernt."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puede que se haya movido o eliminado."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ele pode ter sido movido ou removido."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "它可能已被移动或删除。"
-          }
-        }
-      }
-    },
     "Its new features reach Arcane in a future version.": {
       "comment": "NewestEngine.swift",
       "localizations": {
@@ -82897,53 +82906,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "这些来源需要支持已解包文件夹或多游戏的引擎。"
-          }
-        }
-      }
-    },
-    "They may have been moved or removed.": {
-      "comment": "GameResourceState.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "They may have been moved or removed."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potrebbero essere stati spostati o rimossi."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ils ont peut-être été déplacés ou supprimés."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sie wurden möglicherweise verschoben oder entfernt."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puede que se hayan movido o eliminado."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eles podem ter sido movidos ou removidos."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "它们可能已被移动或删除。"
           }
         }
       }

@@ -118,6 +118,40 @@ final class BuildCommandBuilderTests: XCTestCase {
         }
     }
 
+    func testBuildStoppedByNextendoRunsAgainWithoutIt() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("NextendoBuild-\(UUID())")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let log = folder.appendingPathComponent("game.log")
+        let online = BuildCommand(executable: URL(fileURLWithPath: "/usr/bin/python3"),
+                                  arguments: ["build.py", "--allow-damaged", "--nextendo"],
+                                  environment: ["DM_NEXTENDO_CLIENT_ID": "sample-client", "PYTHONUNBUFFERED": "1"],
+                                  workingDirectory: folder)
+        let failed = BuildResult(success: false, exitCode: 1, cancelled: false, logURL: log)
+        let stops = [
+            // No network: the catalog request fails at once. Silent server: urlopen times out after 20 s.
+            #"{"ev": "say", "msg": "[RED] Nextendo game patch could not be verified, no game code was changed: <urlopen error [Errno 8] nodename nor servname provided>"}"#,
+            #"{"ev": "say", "msg": "[RED] Nextendo game patch could not be verified, no game code was changed: <urlopen error timed out>"}"#,
+            #"{"ev": "say", "msg": "[RED] Nextendo service profile could not be prepared: <urlopen error timed out>"}"#,
+        ]
+        for stop in stops {
+            try Data((#"{"ev": "stage_end", "name": "Nextendo game patch", "ok": false}"# + "\n" + stop + "\n").utf8).write(to: log)
+            let offline = try XCTUnwrap(online.retryWithoutNextendo(after: failed))
+            XCTAssertEqual(offline.arguments, ["build.py", "--allow-damaged"])
+            XCTAssertEqual(offline.environment, ["PYTHONUNBUFFERED": "1"])
+            XCTAssertFalse(offline.requestsNextendo)
+            XCTAssertNil(offline.retryWithoutNextendo(after: failed), "Only one retry: the second command has no Nextendo")
+            var cancelled = failed
+            cancelled.cancelled = true
+            XCTAssertNil(online.retryWithoutNextendo(after: cancelled))
+        }
+        try Data((#"{"ev": "stage_end", "name": "Mac app", "ok": false}"# + "\n"
+                  + #"{"ev": "say", "msg": "[RED] pack_app.py failed"}"#).utf8).write(to: log)
+        XCTAssertNil(online.retryWithoutNextendo(after: failed), "A failure elsewhere is not Nextendo's")
+        XCTAssertNil(online.retryWithoutNextendo(after: BuildResult(success: false, exitCode: 1, cancelled: false,
+                                                                    logURL: folder.appendingPathComponent("missing.log"))))
+    }
+
     func testBuildRecordKeepsNextendoRequestAndDecodesOlderRecords() throws {
         let record = BuildRecord(nextendoRequested: true)
         let encoded = try JSONEncoder().encode(record)

@@ -81,14 +81,12 @@ extension SpotlightView {
                 if let item = downloadItem(game), pills != .queued {
                     return [optionsHint("Options"), HintItem(.a, item.primaryDownloadTitle)]
                 }
-                if pills.unavailableReason != nil, !runningGames.isRunning(game) {
-                    return [optionsHint("Options")]
-                }
                 if game.isPlayableLocally {
                     return [optionsHint("Options"), HintItem(.a, runningGames.isRunning(game) ? "Resume" : "Play")]
                 }
                 if pills == .queued { return [optionsHint("Options"), HintItem(.a, "Show")] }
-                return [optionsHint("Options"), HintItem(.a, L10n.text("Build"))]
+                let step = viewModel.primaryStep(for: game)
+                return [optionsHint("Options"), HintItem(.a, L10n.text(step == .build ? "Build" : "Attach sources…"))]
             case nil:
                 return []
             }

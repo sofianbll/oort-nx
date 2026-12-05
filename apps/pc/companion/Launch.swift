@@ -33,9 +33,51 @@ struct Launcher {
         }
     }
 
+    /// The file chosen for an input, or for one the format places in the game's folder, what the player copied there.
     func picked(_ input: Manifest.Input) -> String? {
         let path = input.shared.map { shared[$0] } ?? state.inputs[input.id]
-        return path.flatMap { FileManager.default.fileExists(atPath: $0) ? $0 : nil }
+        if let path, FileManager.default.fileExists(atPath: path) { return path }
+        guard isPlaced(input), let place = placement(input) else { return nil }
+        return place.names.count == 1 ? Paths.join(place.folder, place.names[0]) : place.folder
+    }
+
+    // MARK: - Files the format places in the game's folder
+
+    /// Where an input goes in the game's folder, and the names that tell it is there: `destination`, or `into` with its
+    /// `name` or `contains`. Nil when the format places nothing, or names a place outside the game's folder.
+    func placement(_ input: Manifest.Input) -> (folder: String, names: [String])? {
+        if let destination = input.destination {
+            guard let file = inside(destination), file != game.folder, let folder = Paths.parent(file) else { return nil }
+            return (folder, [Paths.parts(file).last ?? ""])
+        }
+        guard input.placed, let folder = inside(input.into ?? "game-files") else { return nil }
+        let names = input.contains.isEmpty ? input.name.map { [$0] } ?? [] : input.contains
+        // A name that climbs out says nothing of this folder.
+        return (folder, names.allSatisfy { inside($0) != nil } ? names : [])
+    }
+
+    /// The input is in the game's folder: every name the manifest gives is there, or, without names, the folder holds
+    /// something. The format's own launcher counts the files the player put there as picked too.
+    func isPlaced(_ input: Manifest.Input) -> Bool {
+        guard let place = placement(input) else { return false }
+        if !place.names.isEmpty { return place.names.allSatisfy { FileManager.default.fileExists(atPath: Paths.join(place.folder, $0)) } }
+        return Library.names(place.folder).contains { !$0.hasPrefix(".") }
+    }
+
+    private func inside(_ relative: String) -> String? {
+        let parts = Paths.parts(relative)
+        guard !Paths.isAbsolute(relative), !relative.contains(":"), !parts.contains("..") else { return nil }
+        let kept = parts.filter { $0 != "." }
+        return kept.isEmpty ? game.folder : Paths.join(game.folder, kept.joined(separator: "/"))
+    }
+
+    /// What this reader does not do for the game and the player has not done by hand, said on its page.
+    var unsupported: [String] {
+        let needed = game.manifest?.inputs.filter { !$0.optional } ?? []
+        var out: [String] = []
+        if needed.contains(where: { $0.placed && !isPlaced($0) }) { out.append("placing") }
+        if needed.contains(where: { $0.shared == "nvidia.dlss" && picked($0) == nil }) { out.append("download") }
+        return out
     }
 
     var inputs: [Manifest.Input] {
@@ -75,7 +117,7 @@ struct Launcher {
 
     func preparePlan() throws -> Plan {
         guard let manifest = game.manifest, let prepare = manifest.prepare else { throw Manifest.Failure(code: "nothing-to-prepare") }
-        try refuse(manifest)
+        try refuse()
         if options.contains(where: { $0.required && !isOn($0) }) { throw Manifest.Failure(code: "option-required") }
         guard let program = places.program(prepare.run.program) else { throw Manifest.Failure(code: "program-missing") }
         let free = (try? FileManager.default.attributesOfFileSystem(forPath: game.folder)[.systemFreeSize] as? NSNumber)?.intValue
@@ -111,7 +153,7 @@ struct Launcher {
             if case .broken(let code) = game.source { throw Manifest.Failure(code: code) }
             throw Manifest.Failure(code: "program-missing")
         }
-        try refuse(manifest)
+        try refuse()
         if needsPrepare { throw Manifest.Failure(code: "prepare-first") }
         guard let start = manifest.start, let program = places.program(start.program) else { throw Manifest.Failure(code: "program-missing") }
         try FileManager.default.createDirectory(atPath: places.data, withIntermediateDirectories: true)
@@ -124,8 +166,8 @@ struct Launcher {
         return Plan(program: program, args: args, env: env, directory: (program as NSString).deletingLastPathComponent, folder: game.folder)
     }
 
-    private func refuse(_ manifest: Manifest) throws {
-        if let reason = manifest.unsupported.first { throw Manifest.Failure(code: "unsupported-" + reason) }
+    private func refuse() throws {
+        if let reason = unsupported.first { throw Manifest.Failure(code: "unsupported-" + reason) }
         if !missing.isEmpty { throw Manifest.Failure(code: "inputs-missing") }
     }
 

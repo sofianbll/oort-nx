@@ -112,6 +112,7 @@ public final class Companion {
         case "programs.remove":
             shelf.programs.removeAll { $0.key == p["key"]?.stringValue }
             return try keepShelf()
+        case "programs.relink": return try relinkProgram(p)
         case "game": return try details(try game(p))
         case "game.favorite": return try setFavorite(try game(p), p["on"]?.boolValue ?? false)
         case "game.input": return try setInput(p)
@@ -219,8 +220,10 @@ public final class Companion {
         if p["source"]?.stringValue == "steam" {
             shown = shown.filter { if case .steam = $0.source { true } else { false } }
         }
+        // A folder that is not there (a drive unplugged) gives no games: the page says which, rather than an empty library.
+        let missing = shelf.folders.filter { !FileManager.default.fileExists(atPath: $0) }.map(Paths.native)
         return ["games": .array(query.applyRecords(shown, history: history).map { summary($0, history) }), "total": .number(games.count),
-                "folders": .number(shelf.folders.count), "more": .bool(unread > 0), "online": .bool(choices.online == true)]
+                "folders": .number(shelf.folders.count), "missing": .list(missing), "more": .bool(unread > 0), "online": .bool(choices.online == true)]
     }
 
     func summary(_ game: Game, _ history: History) -> CatalogJSON {
@@ -234,12 +237,16 @@ public final class Companion {
             "art": .number(artStamp), "look": .bool(wantsLook(game)),
             "year": .text(records[game.id]?.year), "genres": .list(records[game.id]?.genres ?? []),
         ]
-        out["state"] = .string(state(game))
+        let state = state(game)
+        out["state"] = .string(state)
         switch game.source {
         case .recompilation(let m, _):
             out["kind"] = "recompilation"
             out["project"] = .text(m.name ?? m.repo)
-        case .program: out["kind"] = "program"
+            if state == "unsupported" { out["reason"] = .text(launcher(game).unsupported.first) }
+        case .program(let p):
+            out["kind"] = "program"
+            out["key"] = .string(p.key)
         case .steam: out["kind"] = "steam"
         case .broken(let code):
             out["kind"] = "recompilation"
@@ -251,11 +258,13 @@ public final class Companion {
     /// Where a game stands: what its button does.
     private func state(_ game: Game) -> String {
         switch game.source {
-        case .program, .steam: return "ready"
+        case .steam: return "ready"
+        // Moved or uninstalled: chosen again, it stays the same game.
+        case .program(let p): return FileManager.default.isReadableFile(atPath: p.program) ? "ready" : "missing"
         case .broken: return "broken"
-        case .recompilation(let m, _):
-            if !m.unsupported.isEmpty { return "unsupported" }
+        case .recompilation:
             let launcher = launcher(game)
+            if !launcher.unsupported.isEmpty { return "unsupported" }
             return !launcher.missing.isEmpty ? "inputs" : launcher.needsPrepare ? "prepare" : "ready"
         }
     }
@@ -276,12 +285,18 @@ public final class Companion {
         if let m = game.manifest {
             let launcher = launcher(game)
             out["repo"] = .text(m.repo)
-            out["unsupported"] = .list(m.unsupported)
+            out["unsupported"] = .list(launcher.unsupported)
             out["inputs"] = .array(launcher.inputs.map { input in
-                ["id": .string(input.id), "label": .string(input.label), "role": .string(input.role), "optional": .bool(input.optional),
-                 "shared": .text(input.shared), "path": .text(launcher.picked(input).map(Paths.native)), "unchecked": .bool(input.unchecked),
-                 "folder": .bool(input.formats.contains { $0.isFolder }), "file": .bool(input.shared != nil || input.formats.contains { !$0.isFolder }),
-                 "extensions": .list(Array(Set(input.formats.flatMap(\.extensions))).sorted())]
+                var row: [String: CatalogJSON] = [
+                    "id": .string(input.id), "label": .string(input.label), "role": .string(input.role), "optional": .bool(input.optional),
+                    "shared": .text(input.shared), "path": .text(launcher.picked(input).map(Paths.native)), "unchecked": .bool(input.unchecked),
+                    "folder": .bool(input.formats.contains { $0.isFolder }), "file": .bool(input.shared != nil || input.formats.contains { !$0.isFolder }),
+                    "extensions": .list(Array(Set(input.formats.flatMap(\.extensions))).sorted())]
+                // Copied by the player: where, what the manifest names, and whether it is there now.
+                if input.placed, let place = launcher.placement(input) {
+                    row["place"] = ["folder": .string(Paths.native(place.folder)), "names": .list(place.names), "found": .bool(launcher.isPlaced(input))]
+                }
+                return .object(row)
             })
             // One unreadable settings file leaves the rest of the page.
             out["settings"] = .array(m.settings.compactMap { try? launcher.shown($0) })
@@ -302,7 +317,24 @@ public final class Companion {
         ["folders": .array(shelf.folders.map { folder in
             ["path": .string(Paths.native(folder)), "key": .string(folder), "found": .bool(FileManager.default.fileExists(atPath: folder)),
              "games": .number(games.filter { Paths.isInside($0.folder, folder) || $0.folder == folder }.count)]
-        }), "programs": .array(shelf.programs.map { ["key": .string($0.key), "name": .string($0.name), "path": .string(Paths.native($0.program))] })]
+        }), "programs": .array(shelf.programs.map { p in
+            let game = games.first { $0.key == "program:" + p.key }
+            return ["key": .string(p.key), "name": .string(game?.name ?? p.name), "path": .string(Paths.native(p.program)),
+                    "id": .text(game?.id.uuidString), "found": .bool(FileManager.default.isReadableFile(atPath: p.program))]
+        })]
+    }
+
+    /// The same program found elsewhere: the game keeps its key, so its play time, favorite and pictures stay.
+    private func relinkProgram(_ p: CatalogJSON) throws -> CatalogJSON {
+        guard let index = shelf.programs.firstIndex(where: { $0.key == p["key"]?.stringValue }) else { throw Manifest.Failure(code: "program-missing") }
+        var program = Paths.real(try text(p, "program"))
+        if program.lowercased().hasSuffix(".desktop") {
+            guard let entry = DesktopEntry(program, languages: languages, folders: programFolders) else { throw Manifest.Failure(code: "program-missing") }
+            program = entry.program
+        }
+        guard FileManager.default.isReadableFile(atPath: program), !isFolder(program) else { throw Manifest.Failure(code: "program-missing") }
+        shelf.programs[index].program = program
+        return try keepShelf()
     }
 
     private func addFolder(_ path: String) throws -> CatalogJSON {
@@ -408,6 +440,15 @@ public final class Companion {
 
     private func folder(_ game: Game, _ name: String?) throws -> String {
         guard let name, name != "install" else { return game.folder }
+        // Where the player copies an input: the nearest folder that is there, inside the game's own.
+        if name.hasPrefix("input:") {
+            let id = String(name.dropFirst(6)), launcher = launcher(game)
+            guard let input = game.manifest?.inputs.first(where: { $0.id == id }), var path = launcher.placement(input)?.folder else {
+                throw Manifest.Failure(code: "folder-missing")
+            }
+            while !isFolder(path), path != game.folder, let up = Paths.parent(path) { path = up }
+            return path
+        }
         guard let places = game.manifest?.folders[name], let path = try launcher(game).places.place(places) else { throw Manifest.Failure(code: "folder-missing") }
         return path
     }
@@ -464,7 +505,13 @@ public final class Companion {
         }
         let stamp = launcher.stamp
         _ = try keep(game) { $0.preparedFor = stamp }
-        return ["done": .bool(!self.launcher(game).needsPrepare), "message": .null, "code": 0]
+        let after = self.launcher(game)
+        // Ended well, but what it says it leaves is not there: the page names it rather than a code 0.
+        let missing = (game.manifest?.prepare?.done ?? []).compactMap { text -> String? in
+            guard let path = (try? after.places.fill(text)) ?? nil else { return text }
+            return FileManager.default.fileExists(atPath: path) ? nil : Paths.parts(path).last ?? path
+        }
+        return ["done": .bool(!after.needsPrepare), "message": .null, "code": 0, "missing": .list(after.needsPrepare ? missing : [])]
     }
 
     // MARK: - Settings

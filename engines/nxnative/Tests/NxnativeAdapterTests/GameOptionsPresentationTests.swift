@@ -34,6 +34,21 @@ final class GameOptionsPresentationTests: XCTestCase {
                                 appPath: "/Applications/Game.app", canDeleteBundle: bundle)
     }
 
+    /// All settings: a row that cannot run looks dim and says why, instead of looking ready.
+    func testRowsThatCannotRunAreDimAndSayWhy() {
+        let old = L10n.context
+        defer { L10n.setContext(old) }
+        L10n.setContext(AppLocale(language: .english, region: "US"))
+        let ready = presentation()
+        XCTAssertFalse(ready.isDimmed(.play))
+        XCTAssertEqual(ready.about(.play), "Launch the installed Mac app.")
+        let noApp = presentation(playable: false)
+        XCTAssertTrue(noApp.isDimmed(.play))
+        XCTAssertEqual(noApp.about(.play), "No app on this Mac yet. Build the game or download its app from the game's page.")
+        XCTAssertTrue(presentation(blocked: true).isDimmed(.rebuild))
+        XCTAssertTrue(presentation(detached: true).isDimmed(.rebuild))
+    }
+
     func testMoveRowOnlyFromSpotlight() {
         let p = presentation()
         XCTAssertTrue(p.focusableRows(level: .main, origin: .spotlight).contains(.move))

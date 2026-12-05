@@ -52,7 +52,11 @@ with connect() as ask:
     hello = ask('hello')
     assert hello['version'] == expected, hello['version']
     games = sorted([g['id'], g['name'], g['favorite'], g['seconds'], g['last']] for g in ask('library')['games'])
-    sources = ask('folders')
+    # What the library keeps, in the fields every version answers: a newer core adds facts (a program's game id,
+    # whether its file is found) that an older one never had.
+    folders = ask('folders')
+    sources = {'folders': folders['folders'],
+               'programs': [{k: p[k] for k in ('key', 'name', 'path')} for p in folders['programs']]}
 
 palette = hello['view']['palette']
 assert palette == 'nord', palette

@@ -288,7 +288,8 @@ public struct GameOptionsPresentation: Equatable {
             return L10n.text(note)
         }
         switch row {
-        case .play: return L10n.text("Launch the installed Mac app.")
+        case .play: return canPlay ? L10n.text("Launch the installed Mac app.")
+            : L10n.text("No app on this Mac yet. Build the game or download its app from the game's page.")
         case .multiplayer: return nil
         case .disableOnlineRiskMods: return L10n.text("File mods may block online trades. Re-enable them in Mods.")
         case .cheats: return L10n.text("Install and switch this game's cheats.")
