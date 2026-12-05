@@ -211,7 +211,9 @@
     "The details are in the engine settings.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The details are in the engine settings."}},"fr":{"stringUnit":{"state":"translated","value":"Le détail est dans les réglages du moteur."}},"de":{"stringUnit":{"state":"translated","value":"Details findest du in den Engine-Einstellungen."}},"es":{"stringUnit":{"state":"translated","value":"Los detalles están en los ajustes del motor."}},"it":{"stringUnit":{"state":"translated","value":"I dettagli sono nelle impostazioni del motore."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Os detalhes estão nos ajustes do motor."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"详细信息见引擎设置。"}}}},
     "Nextendo cannot be reached right now.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Nextendo cannot be reached right now."}},"fr":{"stringUnit":{"state":"translated","value":"Nextendo est injoignable pour le moment."}},"de":{"stringUnit":{"state":"translated","value":"Nextendo ist gerade nicht erreichbar."}},"es":{"stringUnit":{"state":"translated","value":"No se puede conectar con Nextendo ahora."}},"it":{"stringUnit":{"state":"translated","value":"Nextendo non è raggiungibile al momento."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Não é possível acessar o Nextendo agora."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"目前无法连接 Nextendo。"}}}},
     "Linked to the nxnative engine on this computer.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Linked to the nxnative engine on this computer."}},"fr":{"stringUnit":{"state":"translated","value":"Relié au moteur nxnative de cet ordinateur."}},"de":{"stringUnit":{"state":"translated","value":"Mit der nxnative-Engine auf diesem Computer verbunden."}},"es":{"stringUnit":{"state":"translated","value":"Vinculado al motor nxnative de este equipo."}},"it":{"stringUnit":{"state":"translated","value":"Collegato al motore nxnative di questo computer."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Vinculado ao motor nxnative deste computador."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"已连接到这台电脑上的 nxnative 引擎。"}}}},
-    "Choose the engine folder to begin.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose the engine folder to begin."}},"fr":{"stringUnit":{"state":"translated","value":"Choisis le dossier du moteur pour commencer."}},"de":{"stringUnit":{"state":"translated","value":"Wähle den Engine-Ordner, um zu beginnen."}},"es":{"stringUnit":{"state":"translated","value":"Elige la carpeta del motor para empezar."}},"it":{"stringUnit":{"state":"translated","value":"Scegli la cartella del motore per iniziare."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Escolha a pasta do motor para começar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"选择引擎文件夹即可开始。"}}}},
+    "Get the engine in Setup to begin.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Get the engine in Setup to begin."}}, "fr": {"stringUnit":{"state":"translated","value":"Installe le moteur depuis la configuration pour commencer."}}, "de": {"stringUnit":{"state":"translated","value":"Installiere die Engine in der Einrichtung, um zu beginnen."}}, "es": {"stringUnit":{"state":"translated","value":"Instala el motor desde la configuración inicial para empezar."}}, "it": {"stringUnit":{"state":"translated","value":"Installa il motore dalla configurazione per iniziare."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Instale o motor pela configuração para começar."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"在配置中获取引擎即可开始。"}}
+    }},
     "Linked to Steam on this computer.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Linked to Steam on this computer."}},"fr":{"stringUnit":{"state":"translated","value":"Relié à Steam sur cet ordinateur."}},"de":{"stringUnit":{"state":"translated","value":"Mit Steam auf diesem Computer verbunden."}},"es":{"stringUnit":{"state":"translated","value":"Vinculado a Steam en este equipo."}},"it":{"stringUnit":{"state":"translated","value":"Collegato a Steam su questo computer."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Vinculado ao Steam neste computador."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"已连接到这台电脑上的 Steam。"}}}},
     "Turn on Steam to add the games it installed.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Turn on Steam to add the games it installed."}},"fr":{"stringUnit":{"state":"translated","value":"Active Steam pour ajouter les jeux qu’il a installés."}},"de":{"stringUnit":{"state":"translated","value":"Schalte Steam ein, um die damit installierten Spiele hinzuzufügen."}},"es":{"stringUnit":{"state":"translated","value":"Activa Steam para añadir los juegos que instaló."}},"it":{"stringUnit":{"state":"translated","value":"Attiva Steam per aggiungere i giochi che ha installato."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Ative o Steam para adicionar os jogos que ele instalou."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"开启 Steam 即可添加它安装的游戏。"}}}},
     "Linked to the Mac apps you added.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Linked to the Mac apps you added."}},"fr":{"stringUnit":{"state":"translated","value":"Relié aux apps Mac que tu as ajoutées."}},"de":{"stringUnit":{"state":"translated","value":"Mit den Mac-Apps verbunden, die du hinzugefügt hast."}},"es":{"stringUnit":{"state":"translated","value":"Vinculado a las apps de Mac que añadiste."}},"it":{"stringUnit":{"state":"translated","value":"Collegato alle app Mac che hai aggiunto."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Vinculado aos apps de Mac que você adicionou."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"已连接到你添加的 Mac 应用。"}}}},
@@ -5563,8 +5565,83 @@
     "NOT CERTIFIED": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Not certified"}}, "it": {"stringUnit":{"state":"translated","value":"Non certificato"}}, "fr": {"stringUnit":{"state":"translated","value":"Non certifié"}}, "de": {"stringUnit":{"state":"translated","value":"Nicht zertifiziert"}}, "es": {"stringUnit":{"state":"translated","value":"Sin certificar"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Não certificado"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"未认证"}}
     }},
-    "WAITING FOR ENGINE": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Waiting for engine"}}, "it": {"stringUnit":{"state":"translated","value":"In attesa del motore"}}, "fr": {"stringUnit":{"state":"translated","value":"Moteur en attente"}}, "de": {"stringUnit":{"state":"translated","value":"Engine ausstehend"}}, "es": {"stringUnit":{"state":"translated","value":"Motor pendiente"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Aguardando motor"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"等待引擎更新"}}
+    "Version %@ is newer than the tested %@. Builds should work.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Version %@ is newer than the tested %@. Builds should work."}}, "fr": {"stringUnit":{"state":"translated","value":"La version %@ est plus récente que la %@ testée. Les compilations devraient marcher."}}, "it": {"stringUnit":{"state":"translated","value":"La versione %@ è più recente della %@ testata. Le build dovrebbero funzionare."}}, "de": {"stringUnit":{"state":"translated","value":"Version %@ ist neuer als die getestete %@. Builds sollten funktionieren."}}, "es": {"stringUnit":{"state":"translated","value":"La versión %@ es más reciente que la %@ probada. Las compilaciones deberían funcionar."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"A versão %@ é mais recente que a %@ testada. As compilações devem funcionar."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"版本 %@ 比经过测试的 %@ 更新。构建应能正常进行。"}}
+    }},
+    "Version %@ is older than the %@ the engine needs. Updating Xcode is safer.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Version %@ is older than the %@ the engine needs. Updating Xcode is safer."}}, "fr": {"stringUnit":{"state":"translated","value":"La version %@ est plus ancienne que la %@ requise. Mettre à jour Xcode est plus sûr."}}, "it": {"stringUnit":{"state":"translated","value":"La versione %@ è più vecchia della %@ richiesta. Aggiornare Xcode è più sicuro."}}, "de": {"stringUnit":{"state":"translated","value":"Version %@ ist älter als die benötigte %@. Xcode zu aktualisieren ist sicherer."}}, "es": {"stringUnit":{"state":"translated","value":"La versión %@ es más antigua que la %@ necesaria. Actualizar Xcode es más seguro."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"A versão %@ é mais antiga que a %@ necessária. Atualizar o Xcode é mais seguro."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"版本 %@ 比所需的 %@ 更旧。更新 Xcode 更稳妥。"}}
+    }},
+    "Allow untested builds": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Allow untested builds"}}, "fr": {"stringUnit":{"state":"translated","value":"Autoriser les compilations non testées"}}, "it": {"stringUnit":{"state":"translated","value":"Consenti build non testate"}}, "de": {"stringUnit":{"state":"translated","value":"Ungetestete Builds erlauben"}}, "es": {"stringUnit":{"state":"translated","value":"Permitir compilaciones no probadas"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Permitir compilações não testadas"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"允许未测试的构建"}}
+    }},
+    "%@ is not a copy Oort NX can update. Move it elsewhere to get a fresh copy.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"%@ is not a copy Oort NX can update. Move it elsewhere to get a fresh copy."}}, "fr": {"stringUnit":{"state":"translated","value":"%@ n’est pas une copie qu’Oort NX peut mettre à jour. Déplace-la ailleurs pour en avoir une neuve."}}, "it": {"stringUnit":{"state":"translated","value":"%@ non è una copia che Oort NX può aggiornare. Spostala altrove per averne una nuova."}}, "de": {"stringUnit":{"state":"translated","value":"%@ ist keine Kopie, die Oort NX aktualisieren kann. Verschiebe sie, um eine frische Kopie zu bekommen."}}, "es": {"stringUnit":{"state":"translated","value":"%@ no es una copia que Oort NX pueda actualizar. Muévela a otro lugar para tener una nueva."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"%@ não é uma cópia que o Oort NX possa atualizar. Mova-a para outro lugar para ter uma nova."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"%@ 不是 Oort NX 可以更新的副本。把它移到别处即可获取新副本。"}}
+    }},
+    "Show folder": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Show folder"}}, "fr": {"stringUnit":{"state":"translated","value":"Afficher le dossier"}}, "it": {"stringUnit":{"state":"translated","value":"Mostra cartella"}}, "de": {"stringUnit":{"state":"translated","value":"Ordner zeigen"}}, "es": {"stringUnit":{"state":"translated","value":"Mostrar carpeta"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Mostrar pasta"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"显示文件夹"}}
+    }},
+    "NEEDS XCODE": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Needs Xcode"}}, "fr": {"stringUnit":{"state":"translated","value":"Xcode requis"}}, "it": {"stringUnit":{"state":"translated","value":"Serve Xcode"}}, "de": {"stringUnit":{"state":"translated","value":"Xcode nötig"}}, "es": {"stringUnit":{"state":"translated","value":"Requiere Xcode"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Requer Xcode"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"需要 Xcode"}}
+    }},
+    "Git comes with Xcode and could not run. Set up Xcode; this card then checks again.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Git comes with Xcode and could not run. Set up Xcode; this card then checks again."}}, "fr": {"stringUnit":{"state":"translated","value":"Git est fourni avec Xcode et n’a pas pu démarrer. Installe Xcode ; cette carte revérifie ensuite."}}, "it": {"stringUnit":{"state":"translated","value":"Git è incluso in Xcode e non è partito. Configura Xcode; poi questa scheda ricontrolla."}}, "de": {"stringUnit":{"state":"translated","value":"Git kommt mit Xcode und konnte nicht starten. Richte Xcode ein; danach prüft diese Karte erneut."}}, "es": {"stringUnit":{"state":"translated","value":"Git viene con Xcode y no se ha podido ejecutar. Configura Xcode; después esta tarjeta vuelve a comprobarlo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O Git vem com o Xcode e não pôde ser executado. Configure o Xcode; depois este cartão verifica de novo."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Git 随 Xcode 提供，但无法运行。请设置 Xcode；之后此卡片会重新检查。"}}
+    }},
+    "Files in %@ were changed; Oort NX never touches them. Move the folder elsewhere to get a fresh copy.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Files in %@ were changed; Oort NX never touches them. Move the folder elsewhere to get a fresh copy."}}, "fr": {"stringUnit":{"state":"translated","value":"Des fichiers de %@ ont changé ; Oort NX n’y touche pas. Déplace le dossier ailleurs pour une copie neuve."}}, "it": {"stringUnit":{"state":"translated","value":"Alcuni file in %@ sono cambiati; Oort NX non li tocca. Sposta la cartella altrove per averne una copia nuova."}}, "de": {"stringUnit":{"state":"translated","value":"Dateien in %@ wurden geändert; Oort NX rührt sie nicht an. Verschiebe den Ordner für eine frische Kopie."}}, "es": {"stringUnit":{"state":"translated","value":"Se cambiaron archivos en %@; Oort NX no los toca. Mueve la carpeta a otro lugar para tener una copia nueva."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Arquivos em %@ foram alterados; o Oort NX não mexe neles. Mova a pasta para ter uma cópia nova."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"%@ 中的文件已被改动；Oort NX 不会触碰它们。把文件夹移到别处即可获取新副本。"}}
+    }},
+    "Download Oort NX": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Download Oort NX"}}, "fr": {"stringUnit":{"state":"translated","value":"Télécharger Oort NX"}}, "it": {"stringUnit":{"state":"translated","value":"Scarica Oort NX"}}, "de": {"stringUnit":{"state":"translated","value":"Oort NX laden"}}, "es": {"stringUnit":{"state":"translated","value":"Descargar Oort NX"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Baixar o Oort NX"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"下载 Oort NX"}}
+    }},
+    "%@ comes with Xcode. Set up Xcode; this card then checks again.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"%@ comes with Xcode. Set up Xcode; this card then checks again."}}, "fr": {"stringUnit":{"state":"translated","value":"%@ est fourni avec Xcode. Installe Xcode ; cette carte revérifie ensuite."}}, "it": {"stringUnit":{"state":"translated","value":"%@ è incluso in Xcode. Configura Xcode; poi questa scheda ricontrolla."}}, "de": {"stringUnit":{"state":"translated","value":"%@ kommt mit Xcode. Richte Xcode ein; danach prüft diese Karte erneut."}}, "es": {"stringUnit":{"state":"translated","value":"%@ viene con Xcode. Configura Xcode; después esta tarjeta vuelve a comprobarlo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O %@ vem com o Xcode. Configure o Xcode; depois este cartão verifica de novo."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"%@ 随 Xcode 提供。请设置 Xcode；之后此卡片会重新检查。"}}
+    }},
+    "Oort NX could not reach Apple. Check your internet connection, then try again.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Oort NX could not reach Apple. Check your internet connection, then try again."}}, "fr": {"stringUnit":{"state":"translated","value":"Oort NX n’a pas pu joindre Apple. Vérifie ta connexion à Internet, puis réessaie."}}, "it": {"stringUnit":{"state":"translated","value":"Oort NX non è riuscito a contattare Apple. Controlla la connessione a Internet, poi riprova."}}, "de": {"stringUnit":{"state":"translated","value":"Oort NX konnte Apple nicht erreichen. Prüfe deine Internetverbindung und versuche es erneut."}}, "es": {"stringUnit":{"state":"translated","value":"Oort NX no ha podido conectar con Apple. Comprueba tu conexión a Internet e inténtalo de nuevo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O Oort NX não conseguiu acessar a Apple. Verifique sua conexão com a internet e tente novamente."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Oort NX 无法连接 Apple。请检查网络连接，然后重试。"}}
+    }},
+    "Oort NX could not reach GitHub. Check your internet connection, then try again.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Oort NX could not reach GitHub. Check your internet connection, then try again."}}, "fr": {"stringUnit":{"state":"translated","value":"Oort NX n’a pas pu joindre GitHub. Vérifie ta connexion à Internet, puis réessaie."}}, "it": {"stringUnit":{"state":"translated","value":"Oort NX non è riuscito a contattare GitHub. Controlla la connessione a Internet, poi riprova."}}, "de": {"stringUnit":{"state":"translated","value":"Oort NX konnte GitHub nicht erreichen. Prüfe deine Internetverbindung und versuche es erneut."}}, "es": {"stringUnit":{"state":"translated","value":"Oort NX no ha podido conectar con GitHub. Comprueba tu conexión a Internet e inténtalo de nuevo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O Oort NX não conseguiu acessar o GitHub. Verifique sua conexão com a internet e tente novamente."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Oort NX 无法连接 GitHub。请检查网络连接，然后重试。"}}
+    }},
+    "This Mac is out of free space. Free some space, then try again.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"This Mac is out of free space. Free some space, then try again."}}, "fr": {"stringUnit":{"state":"translated","value":"Ce Mac n’a plus d’espace libre. Libère de la place, puis réessaie."}}, "it": {"stringUnit":{"state":"translated","value":"Questo Mac ha esaurito lo spazio libero. Libera un po’ di spazio, poi riprova."}}, "de": {"stringUnit":{"state":"translated","value":"Auf diesem Mac ist kein Speicherplatz mehr frei. Schaffe Platz und versuche es erneut."}}, "es": {"stringUnit":{"state":"translated","value":"Este Mac no tiene espacio libre. Libera algo de espacio e inténtalo de nuevo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Este Mac está sem espaço livre. Libere espaço e tente novamente."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"这台 Mac 的可用空间已用完。请释放一些空间，然后重试。"}}
+    }},
+    "Oort NX cannot write to %@. Check that this folder is yours and not locked, then try again.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Oort NX cannot write to %@. Check that this folder is yours and not locked, then try again."}}, "fr": {"stringUnit":{"state":"translated","value":"Oort NX ne peut pas écrire dans %@. Vérifie que ce dossier t’appartient et n’est pas verrouillé, puis réessaie."}}, "it": {"stringUnit":{"state":"translated","value":"Oort NX non può scrivere in %@. Verifica che la cartella sia tua e non bloccata, poi riprova."}}, "de": {"stringUnit":{"state":"translated","value":"Oort NX kann nicht in %@ schreiben. Prüfe, ob der Ordner dir gehört und nicht geschützt ist, und versuche es erneut."}}, "es": {"stringUnit":{"state":"translated","value":"Oort NX no puede escribir en %@. Comprueba que la carpeta es tuya y no está bloqueada, e inténtalo de nuevo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O Oort NX não pode gravar em %@. Verifique se a pasta é sua e não está bloqueada e tente novamente."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Oort NX 无法写入 %@。请确认这个文件夹归你所有且未被锁定，然后重试。"}}
+    }},
+    "The Metal compiler could not be installed. Try again; the details are in the log.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"The Metal compiler could not be installed. Try again; the details are in the log."}}, "fr": {"stringUnit":{"state":"translated","value":"Le compilateur Metal n’a pas pu être installé. Réessaie ; les détails sont dans le journal."}}, "it": {"stringUnit":{"state":"translated","value":"Non è stato possibile installare il compilatore Metal. Riprova; i dettagli sono nel registro."}}, "de": {"stringUnit":{"state":"translated","value":"Der Metal-Compiler konnte nicht installiert werden. Versuche es erneut; die Details stehen im Protokoll."}}, "es": {"stringUnit":{"state":"translated","value":"No se ha podido instalar el compilador Metal. Inténtalo de nuevo; los detalles están en el registro."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Não foi possível instalar o compilador Metal. Tente novamente; os detalhes estão no registro."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"无法安装 Metal 编译器。请重试；详细信息在日志中。"}}
+    }},
+    "The engine could not be downloaded. Try again; the details are in the log.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"The engine could not be downloaded. Try again; the details are in the log."}}, "fr": {"stringUnit":{"state":"translated","value":"Le moteur n’a pas pu être téléchargé. Réessaie ; les détails sont dans le journal."}}, "it": {"stringUnit":{"state":"translated","value":"Non è stato possibile scaricare il motore. Riprova; i dettagli sono nel registro."}}, "de": {"stringUnit":{"state":"translated","value":"Die Engine konnte nicht geladen werden. Versuche es erneut; die Details stehen im Protokoll."}}, "es": {"stringUnit":{"state":"translated","value":"No se ha podido descargar el motor. Inténtalo de nuevo; los detalles están en el registro."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Não foi possível baixar o motor. Tente novamente; os detalhes estão no registro."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"无法下载引擎。请重试；详细信息在日志中。"}}
+    }},
+    "Allow untested builds?": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Allow untested builds?"}}, "fr": {"stringUnit":{"state":"translated","value":"Autoriser les compilations non testées ?"}}, "it": {"stringUnit":{"state":"translated","value":"Consentire le build non testate?"}}, "de": {"stringUnit":{"state":"translated","value":"Ungetestete Builds erlauben?"}}, "es": {"stringUnit":{"state":"translated","value":"¿Permitir compilaciones no probadas?"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Permitir compilações não testadas?"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"允许未测试的构建？"}}
+    }},
+    "New builds use this Metal compiler and are recorded as untested. Graphics may look wrong in some games. Games you built are not changed. You can turn this off in the engine settings.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"New builds use this Metal compiler and are recorded as untested. Graphics may look wrong in some games. Games you built are not changed. You can turn this off in the engine settings."}}, "fr": {"stringUnit":{"state":"translated","value":"Les nouvelles compilations utilisent ce compilateur Metal et sont enregistrées comme non testées. Dans certains jeux, l’image peut avoir des défauts. Les jeux déjà compilés ne changent pas. Tu peux désactiver ce choix dans les réglages du moteur."}}, "it": {"stringUnit":{"state":"translated","value":"Le nuove build usano questo compilatore Metal e sono registrate come non testate. In alcuni giochi la grafica può avere difetti. I giochi già compilati non cambiano. Puoi disattivarlo nelle impostazioni del motore."}}, "de": {"stringUnit":{"state":"translated","value":"Neue Builds nutzen diesen Metal-Compiler und werden als ungetestet erfasst. In manchen Spielen kann die Grafik fehlerhaft aussehen. Bereits erstellte Spiele ändern sich nicht. Du kannst das in den Engine-Einstellungen wieder ausschalten."}}, "es": {"stringUnit":{"state":"translated","value":"Las compilaciones nuevas usan este compilador Metal y se registran como no probadas. En algunos juegos los gráficos pueden verse mal. Los juegos ya compilados no cambian. Puedes desactivarlo en los ajustes del motor."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"As novas compilações usam este compilador Metal e são registradas como não testadas. Em alguns jogos, os gráficos podem ficar errados. Os jogos já compilados não mudam. Você pode desativar isso nas configurações do motor."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"新的构建会使用这个 Metal 编译器，并记录为未测试。部分游戏的画面可能出错。已构建的游戏不会改变。你可以在引擎设置中关闭此选项。"}}
+    }},
+    "The setting could not be saved. Try again.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"The setting could not be saved. Try again."}}, "fr": {"stringUnit":{"state":"translated","value":"Le réglage n’a pas pu être enregistré. Réessaie."}}, "it": {"stringUnit":{"state":"translated","value":"Non è stato possibile salvare l’impostazione. Riprova."}}, "de": {"stringUnit":{"state":"translated","value":"Die Einstellung konnte nicht gespeichert werden. Versuche es erneut."}}, "es": {"stringUnit":{"state":"translated","value":"No se ha podido guardar el ajuste. Inténtalo de nuevo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Não foi possível salvar a configuração. Tente novamente."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"无法保存此设置。请重试。"}}
+    }},
+    "Apple offers no Metal %@ for this Xcode. Update Xcode, or allow untested builds.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Apple offers no Metal %@ for this Xcode. Update Xcode, or allow untested builds."}}, "fr": {"stringUnit":{"state":"translated","value":"Apple ne propose pas Metal %@ pour cet Xcode. Mets à jour Xcode, ou autorise les compilations non testées."}}, "it": {"stringUnit":{"state":"translated","value":"Apple non offre Metal %@ per questo Xcode. Aggiorna Xcode, oppure consenti le build non testate."}}, "de": {"stringUnit":{"state":"translated","value":"Apple bietet Metal %@ für dieses Xcode nicht an. Aktualisiere Xcode oder erlaube ungetestete Builds."}}, "es": {"stringUnit":{"state":"translated","value":"Apple no ofrece Metal %@ para este Xcode. Actualiza Xcode o permite las compilaciones no probadas."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"A Apple não oferece o Metal %@ para este Xcode. Atualize o Xcode ou permita compilações não testadas."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Apple 没有为这个 Xcode 提供 Metal %@。请更新 Xcode，或允许未测试的构建。"}}
+    }},
+    "This Xcode installed Metal %@, not the tested %@. Allow untested builds to build with it.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"This Xcode installed Metal %@, not the tested %@. Allow untested builds to build with it."}}, "fr": {"stringUnit":{"state":"translated","value":"Cet Xcode a installé Metal %@, et non la version testée %@. Autorise les compilations non testées pour compiler avec."}}, "it": {"stringUnit":{"state":"translated","value":"Questo Xcode ha installato Metal %@, non la versione testata %@. Consenti le build non testate per compilare con questa."}}, "de": {"stringUnit":{"state":"translated","value":"Dieses Xcode hat Metal %@ installiert, nicht die getestete %@. Erlaube ungetestete Builds, um damit zu bauen."}}, "es": {"stringUnit":{"state":"translated","value":"Este Xcode ha instalado Metal %@, no la versión probada %@. Permite las compilaciones no probadas para compilar con ella."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Este Xcode instalou o Metal %@, não a versão testada %@. Permita compilações não testadas para compilar com ele."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"这个 Xcode 安装的是 Metal %@，而不是经过测试的 %@。允许未测试的构建即可用它构建。"}}
+    }},
+    "Imported: header key and %@ application key generations.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Imported: header key and %@ application key generations."}}, "fr": {"stringUnit":{"state":"translated","value":"Importées : clé d’en-tête et %@ générations de clés d’application."}}, "it": {"stringUnit":{"state":"translated","value":"Importate: chiave header e %@ generazioni di chiavi applicazione."}}, "de": {"stringUnit":{"state":"translated","value":"Importiert: Header-Schlüssel und %@ Anwendungsschlüsselgenerationen."}}, "es": {"stringUnit":{"state":"translated","value":"Importadas: clave de cabecera y %@ generaciones de claves de aplicación."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Importadas: chave de cabeçalho e %@ gerações de chaves de aplicativo."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"已导入：标头密钥和 %@ 代应用程序密钥。"}}
+    }},
+    "Optional: no prod.keys imported": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Optional: no prod.keys imported"}}, "fr": {"stringUnit":{"state":"translated","value":"Facultatif : aucun fichier prod.keys importé"}}, "it": {"stringUnit":{"state":"translated","value":"Facoltativo: nessun prod.keys importato"}}, "de": {"stringUnit":{"state":"translated","value":"Optional: keine prod.keys importiert"}}, "es": {"stringUnit":{"state":"translated","value":"Opcional: no se ha importado ningún prod.keys"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Opcional: nenhum prod.keys importado"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"可选：尚未导入 prod.keys"}}
+    }},
+    "The engine here is not the version this Oort NX is tested with. Update it in Setup; games you built keep playing.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"The engine here is not the version this Oort NX is tested with. Update it in Setup; games you built keep playing."}}, "fr": {"stringUnit":{"state":"translated","value":"Le moteur présent n’est pas la version avec laquelle cet Oort NX est testé. Mets-le à jour dans la configuration ; les jeux déjà compilés restent jouables."}}, "it": {"stringUnit":{"state":"translated","value":"Il motore qui non è la versione con cui questo Oort NX è testato. Aggiornalo nella configurazione; i giochi già compilati restano giocabili."}}, "de": {"stringUnit":{"state":"translated","value":"Die Engine hier ist nicht die Version, mit der dieses Oort NX getestet ist. Aktualisiere sie in der Einrichtung; bereits erstellte Spiele bleiben spielbar."}}, "es": {"stringUnit":{"state":"translated","value":"El motor de aquí no es la versión con la que se prueba este Oort NX. Actualízalo en la configuración inicial; los juegos ya compilados se siguen pudiendo jugar."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O motor aqui não é a versão com que este Oort NX é testado. Atualize-o na configuração; os jogos já compilados continuam jogáveis."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"这里的引擎不是此版本 Oort NX 测试所用的版本。请在配置中更新它；已构建的游戏仍可游玩。"}}
+    }},
+    "Engine not the tested version: update it in Setup": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Engine not the tested version: update it in Setup"}}, "fr": {"stringUnit":{"state":"translated","value":"Moteur différent de la version testée : mets-le à jour dans la configuration"}}, "it": {"stringUnit":{"state":"translated","value":"Il motore non è la versione testata: aggiornalo nella configurazione"}}, "de": {"stringUnit":{"state":"translated","value":"Engine weicht von der getesteten Version ab: aktualisiere sie in der Einrichtung"}}, "es": {"stringUnit":{"state":"translated","value":"El motor no es la versión probada: actualízalo en la configuración inicial"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O motor não é a versão testada: atualize-o na configuração"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"引擎不是已测试的版本：请在配置中更新"}}
+    }},
+    "The newest nxnative needs Metal %@, which this version of Arcane is not tested with. Look for an Arcane update; the tested engine keeps working.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"The newest nxnative needs Metal %@, which this version of Arcane is not tested with. Look for an Arcane update; the tested engine keeps working."}}, "fr": {"stringUnit":{"state":"translated","value":"Le dernier nxnative nécessite Metal %@, avec lequel cette version d’Arcane n’est pas testée. Cherche une mise à jour d’Arcane ; le moteur testé continue de fonctionner."}}, "it": {"stringUnit":{"state":"translated","value":"La versione più recente di nxnative richiede Metal %@, con cui questa versione di Arcane non è testata. Cerca un aggiornamento di Arcane; il motore testato continua a funzionare."}}, "de": {"stringUnit":{"state":"translated","value":"Das neueste nxnative braucht Metal %@, mit dem diese Arcane-Version nicht getestet ist. Suche nach einem Arcane-Update; die getestete Engine funktioniert weiter."}}, "es": {"stringUnit":{"state":"translated","value":"El nxnative más reciente necesita Metal %@, con el que esta versión de Arcane no está probada. Busca una actualización de Arcane; el motor probado sigue funcionando."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O nxnative mais recente precisa do Metal %@, com o qual esta versão do Arcane não foi testada. Procure uma atualização do Arcane; o motor testado continua funcionando."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"最新的 nxnative 需要 Metal %@，而此版本的 Arcane 未用它测试过。请检查 Arcane 更新；已测试的引擎仍可继续使用。"}}
     }},
     "NOT A CHECKOUT": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Not a checkout"}}, "it": {"stringUnit":{"state":"translated","value":"Non è un checkout"}}, "fr": {"stringUnit":{"state":"translated","value":"Dépôt Git introuvable"}}, "de": {"stringUnit":{"state":"translated","value":"Kein Checkout"}}, "es": {"stringUnit":{"state":"translated","value":"Sin repositorio Git"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Não é um checkout"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"非 GIT 工作副本"}}
@@ -13031,53 +13108,6 @@
         }
       }
     },
-    "%@ has changed files. Arcane never touches them: put them aside, then check again.": {
-      "comment": "SetupCheck.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ has changed files. Arcane never touches them: put them aside, then check again."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ contiene file modificati. Arcane non li tocca mai: mettili da parte, poi ricontrolla."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ contient des fichiers modifiés. Arcane n’y touche jamais : mets-les de côté, puis vérifie à nouveau."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ enthält geänderte Dateien. Arcane verändert sie niemals: Lege sie beiseite und prüfe erneut."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ contiene archivos modificados. Arcane nunca los modifica: apártalos y vuelve a comprobar."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ tem arquivos alterados. O Arcane nunca os modifica: guarde-os em outro local e verifique novamente."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 有文件被修改。Arcane 不会触碰它们：请先将它们移到别处，然后再次检查。"
-          }
-        }
-      }
-    },
     "%@ has no %@ called “%@”": {
       "comment": "ChangeArtworkView.swift:297",
       "localizations": {
@@ -13638,53 +13668,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 位于 App 内部"
-          }
-        }
-      }
-    },
-    "%@ is not a git checkout of nxnative. Move it away, then check again.": {
-      "comment": "SetupCheck.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ is not a git checkout of nxnative. Move it away, then check again."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ non è un checkout git di nxnative. Spostalo altrove, poi ricontrolla."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ n’est pas une copie de travail git de nxnative. Déplace-le ailleurs, puis vérifie à nouveau."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ist kein git-Checkout von nxnative. Verschiebe es an einen anderen Ort und prüfe erneut."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ no es una copia local git de nxnative. Muévela a otra ubicación y vuelve a comprobar."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ não é um checkout git do nxnative. Mova-o para outro local e verifique novamente."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 不是 nxnative 的 git 检出目录。请将其移走，然后再次检查。"
           }
         }
       }
@@ -80784,53 +80767,6 @@
         }
       }
     },
-    "The newest nxnative needs Metal %@, so it needs a newer Arcane.": {
-      "comment": "NewestEngine.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The newest nxnative needs Metal %@, so it needs a newer Arcane."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La versione più recente di nxnative richiede Metal %@, quindi serve una versione più recente di Arcane."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le dernier nxnative nécessite Metal %@ et requiert donc une version plus récente d’Arcane."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das neueste nxnative benötigt Metal %@ und daher eine neuere Arcane-Version."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El nxnative más reciente necesita Metal %@, por lo que requiere una versión más reciente de Arcane."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O nxnative mais recente precisa do Metal %@, por isso requer um Arcane mais recente."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最新的 nxnative 需要 Metal %@，因此需要更新版本的 Arcane。"
-          }
-        }
-      }
-    },
     "The nxnative checkout is missing.": {
       "comment": "AddGameView+Rows.swift:176",
       "localizations": {
@@ -86882,53 +86818,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "版本 %@"
-          }
-        }
-      }
-    },
-    "Version %@ came with this Xcode; the engine is tested with %@. New builds wait for an Arcane update tested with it. Games you built still play.": {
-      "comment": "SetupCheck.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version %@ came with this Xcode; the engine is tested with %@. New builds wait for an Arcane update tested with it. Games you built still play."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La versione %@ è inclusa in questo Xcode; il motore è testato con %@. Per nuove compilazioni occorre attendere un aggiornamento di Arcane testato con questa versione. I giochi già compilati funzionano comunque."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La version %@ est fournie avec ce Xcode ; le moteur est testé avec %@. Les nouvelles compilations attendent une mise à jour d’Arcane testée avec elle. Les jeux déjà compilés restent jouables."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version %@ wurde mit diesem Xcode geliefert; die Engine wurde mit %@ getestet. Neue Builds warten auf ein damit getestetes Arcane-Update. Bereits erstellte Spiele bleiben spielbar."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La versión %@ viene con este Xcode; el motor se ha probado con %@. Las nuevas compilaciones deben esperar a una actualización de Arcane probada con ella. Los juegos ya compilados siguen funcionando."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A versão %@ veio com este Xcode; a engine foi testada com %@. Novas compilações aguardam uma atualização do Arcane testada com ela. Seus jogos compilados continuam funcionando."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "版本 %@ 随此 Xcode 附带；引擎是用 %@ 测试的。新的构建会等待经过其测试的 Arcane 更新。你已构建的游戏仍可游玩。"
           }
         }
       }

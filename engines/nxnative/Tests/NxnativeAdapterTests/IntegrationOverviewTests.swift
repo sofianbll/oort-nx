@@ -36,12 +36,16 @@ final class IntegrationOverviewTests: XCTestCase {
         XCTAssertFalse(router.integrationBarFocused)
         router.openCollection()
         router.openIntegrations()
+        // A blocked engine opens the Setup check instead of a row (IntegrationTarget.setup).
         facts.engine = .blocked
+        XCTAssertFalse(IntegrationOverview.open(.switchGames, facts, in: router))
+        XCTAssertEqual(router.route, .integrations)
+        facts.engine = .detected
         facts.nextendo = .connected
         facts.steamGridDB = true
         facts.drive = .transferring
         for (id, section, setting) in [
-            (IntegrationID.switchGames, SettingsSection.engine, "engineStatus"),
+            (IntegrationID.switchGames, SettingsSection.engine, "engineFolder"),
             (.steam, .sources, "steamSource"),
             (.macApps, .sources, "macShortcutAdd"),
             (.drive, .cloudLibrary, "cloudLibraryEnabled"),
@@ -85,8 +89,8 @@ final class IntegrationOverviewTests: XCTestCase {
     }
 
     /// The key store's own diagnosis (none, then a synthetic file it refuses) opens Settings › Keys on its prod.keys
-    /// row once the engine folder is found and nothing blocks; Back returns to the same detail. Before that, the folder
-    /// or the blocked builds keep their row; the games already built stay reachable.
+    /// row once the engine folder is found and nothing blocks; Back returns to the same detail. Before that, no engine or
+    /// blocked builds point to the Setup check instead of a row; the games already built stay reachable.
     func testTheKeyDiagnosisOpensTheKeysRowAndBackReturnsToTheDetail() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
@@ -103,10 +107,19 @@ final class IntegrationOverviewTests: XCTestCase {
                 var facts = IntegrationOverview.mac
                 facts.keys = IntegrationOverview.keys(diagnosis)
                 facts.hasSwitchGames = built
+                // No engine, or blocked builds: the button opens the Setup check, never a settings row.
+                for (engine, block) in [(IntegrationFacts.Engine.notDetected, IntegrationFacts.BuildBlock?.none), (.blocked, .appleTools)] {
+                    facts.engine = engine
+                    facts.buildBlock = block
+                    let router = AppRouter()
+                    router.openIntegrations()
+                    router.showIntegrationDetail(.switchGames)
+                    XCTAssertEqual(facts.row(.switchGames)?.manage?.target, .setup)
+                    XCTAssertFalse(IntegrationOverview.open(.switchGames, facts, in: router))
+                    XCTAssertEqual(router.route, .integrations)
+                }
                 for (engine, block, section, row) in [
-                    (IntegrationFacts.Engine.notDetected, IntegrationFacts.BuildBlock?.none, SettingsSection.engine, "engineFolder"),
-                    (.checking, nil, .engine, "engineFolder"),
-                    (.blocked, .appleTools, .engine, "engineStatus"),
+                    (IntegrationFacts.Engine.checking, IntegrationFacts.BuildBlock?.none, SettingsSection.engine, "engineFolder"),
                     (.detected, nil, .keys, "keys"),
                 ] {
                     facts.engine = engine

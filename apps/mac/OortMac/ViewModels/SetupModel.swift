@@ -50,7 +50,8 @@ final class SetupModel: ObservableObject {
     @Published var localKeyStatus: LocalKeyStatus = .required
     var isProdKeysValid: Bool { keyGenerationCount != nil }
     var keyGenerationCount: Int? { localKeyStatus.applicationGenerations }
-    private(set) var keyImportError: String?
+    /// Why the last chosen key file was refused; Setup's Keys card and the first launch's Keys row show it.
+    @Published private(set) var keyImportError: String?
     var keysDirectory: URL { app.core.appendingPathComponent("keys") }
     private lazy var keyStore = KeyStore(directory: keysDirectory)
     var managedKeysURL: URL { keyStore.keyURL }
