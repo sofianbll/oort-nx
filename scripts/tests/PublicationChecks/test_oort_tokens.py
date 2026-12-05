@@ -53,6 +53,27 @@ class OortTokenTests(unittest.TestCase):
                      "--motion-move: 280ms;", "--alpha-muted: 0.6;", "--status-danger: #FF6B6B;", "--effect-panel-blur-points: 10px;"):
             self.assertIn(line, text)
 
+    def test_the_typeface_weights_and_features_are_tokens(self):
+        resolved = GEN.tokens(json.loads((ROOT / GEN.SOURCE).read_text()))
+        self.assertEqual(resolved["font.sans"], ("fontFamily", ("Geist", "system-ui", "sans-serif")))
+        text = GEN.css(resolved)
+        for line in ('--font-sans: Geist, system-ui, sans-serif;', '--font-mono: "Geist Mono", ui-monospace, monospace;',
+                     "--weight-semibold: 600;", '--feature-figures-tabular: "tnum";'):
+            self.assertIn(line, text)
+        swift = GEN.swift(resolved)
+        for line in ('public static let sans: String = "Geist"', "public static let regular: Int = 400",
+                     'public static let figuresTabular: String = "tnum"'):
+            self.assertIn(line, swift)
+
+    def test_a_bad_typeface_weight_or_feature_is_refused(self):
+        for group, name, value, message in (("font", "sans", [], "font family names"), ("font", "sans", ["Geist;"], "font family names"),
+                                           ("weight", "regular", 0, "font weight"), ("weight", "regular", "bold", "font weight"),
+                                           ("feature", "capitals", "caseless", "OpenType feature tag")):
+            data = json.loads((ROOT / GEN.SOURCE).read_text())
+            data[group][name] = {"$value": value}
+            with self.assertRaisesRegex(ValueError, message):
+                GEN.tokens(data)
+
     def test_legacy_palettes_remain_untouched(self):
         source = json.loads((ROOT / GEN.SOURCE).read_text())
         actual = (ROOT / GEN.PALETTES).read_text()

@@ -9,6 +9,21 @@
   --text-hero: calc(62 * var(--u));
   --leading-body: 1.2;
   --leading-heading: 1.17;
+  --leading-prose: 1.7;
+  --font-sans: Geist, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-display: "Geist Pixel", Geist, system-ui, sans-serif;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --feature-figures-tabular: "tnum";
+  --feature-figures-proportional: "pnum";
+  --feature-capitals: "case";
+  --feature-dots-rounded: "ss08";
+  --feature-arrows: "ss07";
+  --feature-fractions: "frac";
+  --feature-superscripts: "sups";
+  --feature-subscripts: "subs";
   --space-hairline: calc(4 * var(--u));
   --space-seam: calc(2 * var(--u));
   --space-tight: calc(6 * var(--u));
@@ -172,9 +187,6 @@
   --motion-quick: 140ms;
   --motion-move: 280ms;
   --motion-slow: 520ms;
-  --weight-regular: 400;
-  --weight-medium: 500;
-  --weight-semibold: 600;
   --sun: var(--art-sun);
 }
 [data-palette="oort"] { --focus: #FFFFFF; --on-focus: #05070B; --ink: #FFFFFF; --scrim: #05070B; --glass: #0C0F15; --glyph: #AFC3E6; --success: #D6DEEA; --light: #98A6BD; --ring-color: #FFFFFF; --mark: #AFC3E6; --key: #FFFFFF; --screen-key: #FFFFFF; --screen-glyph: #AFC3E6; --on-screen-key: #05070B; --base: radial-gradient(ellipse 120% 120% at 50% 20%, #11151D 0%, #05070B 100%); --color-scheme: dark; --mode-dark: 1; }

@@ -11,11 +11,9 @@ SOURCE = Path("design/oort.tokens.json")
 SWIFT = Path("core/OortLibrary/Selene/SeleneTokens.swift")
 PALETTES = Path("design/Selene/palettes.json")
 CSS = Path("design/oort-tokens.css")
-# The weights the Swift views name; SwiftUI has no number for them.
-WEIGHTS = {"regular": 400, "medium": 500, "semibold": 600}
 PALETTE_ROLES = ("focus", "on-focus", "ink", "scrim", "glass", "glyph", "success", "light")
 GROUPS = {
-    "text": "Text", "leading": "Leading", "space": "Space", "radius": "Radius", "status": "Color",
+    "text": "Text", "leading": "Leading", "font": "Face", "weight": "Weight", "feature": "Feature", "space": "Space", "radius": "Radius", "status": "Color",
     "alpha": "Alpha", "art": "Art", "effect": "Effect", "motion": "Motion", "distance": "Distance", "color": "Palette",
 }
 NAME = re.compile(r"[a-z]+(?:-[a-z0-9]+)*")
@@ -61,6 +59,20 @@ def tokens(data):
             if hex_value != value["hex"].upper() or any(abs(c * 255 - round(c * 255)) > 1e-9 for c in rgb):
                 raise ValueError(f"Expected matching 8-bit RGB and hex: {key}")
             return kind, int(hex_value[1:], 16)
+        if kind == "fontFamily":
+            families = [value] if isinstance(value, str) else value
+            if (not isinstance(families, list) or not families
+                    or any(not isinstance(f, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9 -]*", f) for f in families)):
+                raise ValueError(f"Expected a list of font family names: {key}")
+            return kind, tuple(families)
+        if kind == "fontWeight":
+            if type(value) is not int or not 1 <= value <= 1000:
+                raise ValueError(f"Expected a font weight from 1 to 1000: {key}")
+            return kind, value
+        if kind == "string":
+            if not isinstance(value, str) or not re.fullmatch(r"[a-z0-9]{4}", value):
+                raise ValueError(f"Expected a four-character OpenType feature tag: {key}")
+            return kind, value
         units = {"dimension": "px", "duration": "ms"}
         if kind in units:
             if set(value) != {"value", "unit"} or value["unit"] != units[kind]:
@@ -118,8 +130,14 @@ def swift(resolved):
                     raise ValueError(f"Expected text dimension: {key}")
                 lines.append(f"        case {member} = {value}")
                 continue
-            swift_type = {"dimension": "CGFloat", "duration": "Double", "number": "Double", "color": "UInt32"}[kind]
-            literal = f"0x{value:06X}" if kind == "color" else str(value / 1000 if kind == "duration" else value)
+            swift_type = {"dimension": "CGFloat", "duration": "Double", "number": "Double", "color": "UInt32",
+                          "fontFamily": "String", "fontWeight": "Int", "string": "String"}[kind]
+            if kind == "fontFamily":
+                literal = json.dumps(value[0])  # The first name is the face; the rest is a web fallback.
+            elif kind == "string":
+                literal = json.dumps(value)
+            else:
+                literal = f"0x{value:06X}" if kind == "color" else str(value / 1000 if kind == "duration" else value)
             lines.append(f"        public static let {member}: {swift_type} = {literal}")
         lines += ["    }", ""]
     lines[-1] = "}"
@@ -135,12 +153,16 @@ def css_values(resolved):
             continue
         if kind == "color":
             text = f"#{value:06X}"
+        elif kind == "fontFamily":
+            text = ", ".join(f'"{f}"' if " " in f else f for f in value)
+        elif kind == "string":
+            text = f'"{value}"'
         elif kind == "dimension":
             text = f"{value}px" if name.endswith("-points") else f"calc({value} * var(--u))"
         else:
             text = f"{value}ms" if kind == "duration" else str(value)
         lines.append(f"  --{group}-{name}: {text};")
-    return lines + [f"  --weight-{name}: {value};" for name, value in WEIGHTS.items()]
+    return lines
 
 
 def luminance(color):

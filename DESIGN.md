@@ -15,12 +15,12 @@ colors:
   cloud: "#9CCBFF"
   untested: "#E8B65C"
 typography:
-  hero: {fontFamily: "Inter", fontSize: "62px", fontWeight: 600}
-  screen: {fontFamily: "Inter", fontSize: "40px", fontWeight: 600}
-  heading: {fontFamily: "Inter", fontSize: "28px", fontWeight: 600}
-  row: {fontFamily: "Inter", fontSize: "22px", fontWeight: 500}
-  text: {fontFamily: "Inter", fontSize: "19px", fontWeight: 400}
-  badge: {fontFamily: "Inter", fontSize: "16px", fontWeight: 600}
+  hero: {fontFamily: "Geist", fontSize: "62px", fontWeight: 600}
+  screen: {fontFamily: "Geist", fontSize: "40px", fontWeight: 600}
+  heading: {fontFamily: "Geist", fontSize: "28px", fontWeight: 600}
+  row: {fontFamily: "Geist", fontSize: "22px", fontWeight: 500}
+  text: {fontFamily: "Geist", fontSize: "19px", fontWeight: 400}
+  badge: {fontFamily: "Geist", fontSize: "16px", fontWeight: 600}
 rounded:
   row: "10px"
   content: "12px"
@@ -76,7 +76,9 @@ Every palette keeps ink on its panels and ground at 4.5:1 or more, and focus and
 
 ## Typography
 
-Inter, six roles, no other size. `row` is the reading size of a list; `text` explains; `badge` labels. Numbers that change use monospaced digits. A line of prose stays under 75 characters. Headings are sentences, never small capitals above another heading.
+Geist, six roles, no other size. `row` is the reading size of a list; `text` explains; `badge` labels. A line of prose stays under 75 characters. Headings are sentences, never small capitals above another heading.
+
+The typeface, its weights and its features are tokens (`font.*`, `weight.*`, `feature.*` in `design/oort.tokens.json`), never a name written in a screen. Geist Sans sets text, Geist Mono sets code and file names, Geist Pixel sets a brand moment and never running text. The family is variable from 100 to 900; the views name three weights (regular, medium, semibold). Numbers that change (versions, durations, sizes, counters, tables) turn on `feature.figures-tabular` so columns align; a number in a sentence keeps proportional figures. A string set entirely in capitals turns on `feature.capitals`. Geist covers Latin and Cyrillic; every family lists a system fallback for other scripts, and a surface that has not embedded Geist keeps its own face (the Mac app draws with the system font, the PC app with Inter). The font files carry their own licence, the SIL Open Font License 1.1.
 
 ## Layout
 
