@@ -61,7 +61,8 @@ extension AppViewModel {
 
     func portingPills(_ game: PortedGame) -> PortingPills {
         let pills = PortingPills.make(game: game, portingGameID: portingGameID, queued: buildQueue.contains(game.id))
-        if pills == .unavailable(.sourcesMissing), canCheckCloudSources(for: game) { return .normal }
+        // Build can fetch the game files from the cloud first, whether the app or only the files are missing.
+        if pills.unavailableReason != nil, canCheckCloudSources(for: game) { return .normal }
         return pills
     }
 

@@ -18,6 +18,13 @@ func checkNextStepText(_ output: URL) throws {
         ("queued", ["en attente"], ["telecharger"]),
         ("refreshing", ["verification"], ["telecharger"]),
         ("blocked", ["telechargement indisponible"], ["telecharger"]),
+        // A missing app with its game files here builds again; Unavailable only when nothing can play.
+        ("app-missing-files", ["app introuvable", "fichiers du jeu", "compiler"], ["indisponible", "compile depuis"]),
+        ("app-missing-cloud", ["app dans ton cloud", "telecharger l'app"], ["indisponible"]),
+        ("app-missing-nothing", ["indisponible", "localise tes fichiers"], ["compiler", "telecharger"]),
+        ("spotlight-app-missing-files", ["app introuvable", "fichiers du jeu", "compiler"], ["indisponible"]),
+        ("spotlight-app-missing-cloud", ["telecharger"], ["indisponible"]),
+        ("spotlight-app-missing-nothing", ["app introuvable", "indisponible", "remets l'app dans son dossier"], ["compiler"]),
     ]
     for (state, expected, unexpected) in cases {
         let screen = try readProbeText(output, name: state + "-1120")

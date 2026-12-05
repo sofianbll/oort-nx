@@ -62,4 +62,50 @@ final class GameResourceStateTests: XCTestCase {
         missing.portingFailure = .failed
         XCTAssertEqual(PortingPills.make(game: missing, portingGameID: nil), .unavailable(.appMissing))
     }
+
+    /// A cleaned-up disk removed the app but kept the game files: Build makes it again, the game is not unavailable.
+    func testMissingAppWithGameFilesHereOffersBuild() throws {
+        let source = FileManager.default.temporaryDirectory.appendingPathComponent("NX-Source-\(UUID()).nsp")
+        defer { try? FileManager.default.removeItem(at: source) }
+        try Data("synthetic".utf8).write(to: source)
+        var removed = game(.built)
+        removed.sources = [GameFileItem(url: source, kind: .base, sizeBytes: 1)]
+        removed.status = GameResourceState.reconciledStatus(for: removed, appExists: false, sourcesAvailable: true)
+        XCTAssertEqual(removed.status, .appMissing)
+        XCTAssertFalse(removed.isPlayableLocally)
+
+        XCTAssertNil(GameResourceState.unavailableReason(for: removed))
+        XCTAssertEqual(PortingPills.make(game: removed, portingGameID: nil), .normal)
+        let presentation = GameDetailPresentation(game: removed, metadata: nil, totalPlaytime: 0, lastPlayed: nil)
+        XCTAssertFalse(presentation.canPlay)
+        XCTAssertTrue(presentation.canRebuild)
+        XCTAssertEqual(GamePrimaryStep.decide(unavailable: false, playable: removed.isPlayableLocally,
+                                              sourcesAvailable: GameResourceState.sourcesAvailable(for: removed)), .build)
+        let english = AppLocale(language: .english, region: "US")
+        XCTAssertEqual(GameResourceState.missingAppNote(for: removed, context: english), "App not found · Game files on this Mac")
+
+        // A failed rebuild after the removal keeps Try again, which builds from the same files.
+        removed.portingFailure = .failed
+        XCTAssertEqual(PortingPills.make(game: removed, portingGameID: nil), .failed(.failed))
+
+        // The files leave too: nothing can make the app again, so the game is unavailable.
+        removed.portingFailure = nil
+        try FileManager.default.removeItem(at: source)
+        XCTAssertEqual(GameResourceState.unavailableReason(for: removed), .appMissing)
+        XCTAssertEqual(PortingPills.make(game: removed, portingGameID: nil), .unavailable(.appMissing))
+        XCTAssertEqual(GameResourceState.missingAppNote(for: removed, context: english), "App not found")
+    }
+
+    /// Unavailable says what to do, not only what is wrong.
+    func testUnavailableReasonsNameTheNextStep() {
+        let english = AppLocale(language: .english, region: "US")
+        let old = L10n.context
+        defer { L10n.setContext(old) }
+        L10n.setContext(english)
+        XCTAssertEqual(GameUnavailableReason.appMissing.detail,
+                       "Put the app back in its folder or find your game files in Options → Edit details")
+        XCTAssertEqual(GameUnavailableReason.sourcesMissing.detail, "Find your game files in Options → Edit details")
+        XCTAssertNil(GameResourceState.missingAppNote(for: game(.built), context: english))
+        XCTAssertNil(GameResourceState.missingAppNote(for: game(.notBuilt, app: false), context: english))
+    }
 }

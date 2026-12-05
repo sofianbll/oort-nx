@@ -133,6 +133,8 @@ struct SpotlightGameInfoView: View {
             } else if !canCheckCloudSources && !game.sources.isEmpty && !GameResourceState.sourcesAvailable(for: game) {
                 Text(L10n.text("Game files not found · Rebuild unavailable"))
                     .seleneFont(.text).foregroundColor(SeleneTheme.ink82)
+            } else if let note = GameResourceState.missingAppNote(for: game) {
+                Text(note).seleneFont(.text).foregroundColor(SeleneTheme.ink82)
             } else if !game.isPlayableLocally {
                 Text(L10n.text("Not built yet")).seleneFont(.text).foregroundColor(SeleneTheme.ink82)
             }

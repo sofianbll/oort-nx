@@ -4399,8 +4399,11 @@
     "Check the engine before building": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Check the engine before building"}}, "fr": {"stringUnit":{"state":"translated","value":"Vérifie le moteur avant de compiler"}}, "it": {"stringUnit":{"state":"translated","value":"Verifica il motore prima di compilare"}}, "de": {"stringUnit":{"state":"translated","value":"Prüfe vor dem Kompilieren die Engine"}}, "es": {"stringUnit":{"state":"translated","value":"Comprueba el motor antes de compilar"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Verifique o motor antes de compilar"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"编译前请检查引擎"}}
     }},
-    "Build from Options": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Build from Options"}}, "fr": {"stringUnit":{"state":"translated","value":"Compile depuis Options"}}, "it": {"stringUnit":{"state":"translated","value":"Compila da Opzioni"}}, "de": {"stringUnit":{"state":"translated","value":"Über die Optionen kompilieren"}}, "es": {"stringUnit":{"state":"translated","value":"Compila desde Opciones"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Compile em Opções"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"请从“选项”编译"}}
+    "Put the app back in its folder or find your game files in %@ → %@": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Put the app back in its folder or find your game files in %@ → %@"}}, "fr": {"stringUnit":{"state":"translated","value":"Remets l’app dans son dossier ou localise tes fichiers dans %@ → %@"}}, "it": {"stringUnit":{"state":"translated","value":"Rimetti l’app nella sua cartella o trova i file di gioco in %@ → %@"}}, "de": {"stringUnit":{"state":"translated","value":"Lege die App zurück in ihren Ordner oder suche deine Spieldateien unter %@ → %@"}}, "es": {"stringUnit":{"state":"translated","value":"Devuelve la app a su carpeta o busca los archivos del juego en %@ → %@"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Coloque o app de volta na pasta dele ou localize os arquivos do jogo em %@ → %@"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"请将 App 放回原文件夹，或在“%@ → %@”中查找游戏文件"}}
+    }},
+    "Build it again from the game files on this Mac.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Build it again from the game files on this Mac."}}, "fr": {"stringUnit":{"state":"translated","value":"Compile-la à nouveau avec les fichiers du jeu sur ce Mac."}}, "it": {"stringUnit":{"state":"translated","value":"Ricompilala con i file di gioco su questo Mac."}}, "de": {"stringUnit":{"state":"translated","value":"Erstelle sie erneut mit den Spieldateien auf diesem Mac."}}, "es": {"stringUnit":{"state":"translated","value":"Vuelve a compilarla con los archivos del juego en este Mac."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Compile-o de novo com os arquivos do jogo neste Mac."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"请使用此 Mac 上的游戏文件重新构建。"}}
     }},
     "Cloud not verified": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Cloud not verified"}}, "fr": {"stringUnit":{"state":"translated","value":"Cloud non vérifié"}}, "it": {"stringUnit":{"state":"translated","value":"Cloud non verificato"}}, "de": {"stringUnit":{"state":"translated","value":"Cloud nicht geprüft"}}, "es": {"stringUnit":{"state":"translated","value":"Nube sin verificar"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Nuvem não verificada"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"尚未验证云端"}}
@@ -47119,53 +47122,6 @@
         }
       }
     },
-    "It may have been moved or removed.": {
-      "comment": "GameResourceState.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It may have been moved or removed."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potrebbe essere stata spostata o rimossa."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elle a peut-être été déplacée ou supprimée."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sie wurde möglicherweise verschoben oder entfernt."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puede que se haya movido o eliminado."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ele pode ter sido movido ou removido."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "它可能已被移动或删除。"
-          }
-        }
-      }
-    },
     "Its new features reach Arcane in a future version.": {
       "comment": "NewestEngine.swift",
       "localizations": {
@@ -82961,53 +82917,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "这些来源需要支持已解包文件夹或多游戏的引擎。"
-          }
-        }
-      }
-    },
-    "They may have been moved or removed.": {
-      "comment": "GameResourceState.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "They may have been moved or removed."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potrebbero essere stati spostati o rimossi."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ils ont peut-être été déplacés ou supprimés."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sie wurden möglicherweise verschoben oder entfernt."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puede que se hayan movido o eliminado."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eles podem ter sido movidos ou removidos."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "它们可能已被移动或删除。"
           }
         }
       }

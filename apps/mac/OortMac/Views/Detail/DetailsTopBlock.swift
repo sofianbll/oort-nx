@@ -166,6 +166,8 @@ struct DetailsTopBlock: View {
                 EmptyView()
             } else if !canCheckCloudSources && !game.sources.isEmpty && !GameResourceState.sourcesAvailable(for: game) {
                 Text(L10n.text("Game files not found · Rebuild unavailable")).seleneFont(.text).foregroundColor(SeleneTheme.ink60)
+            } else if let note = GameResourceState.missingAppNote(for: game) {
+                Text(note).seleneFont(.text).foregroundColor(SeleneTheme.ink82)
             } else if !game.isPlayableLocally {
                 Text(L10n.text("Not built yet")).seleneFont(.text).foregroundColor(SeleneTheme.ink82)
             }
@@ -311,9 +313,8 @@ struct DetailsTopBlock: View {
             return downloadItem == .sources ? origin + " · " + text("Build after downloading") : origin
         }
         if presentation.canRebuild {
-            let origin = text("Game files on this Mac")
+            let origin = GameResourceState.missingAppNote(for: game, context: localization) ?? text("Game files on this Mac")
             if !primaryEnabled { return origin + " · " + text("Check the engine before building") }
-            if pillSet.unavailableReason != nil { return origin + " · " + text("Build from Options") }
             return origin
         }
         if unverified || state.sourceFailure != nil || state.referenceSourcesUnverified || cloud.startupFailure != nil {
