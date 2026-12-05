@@ -9,7 +9,9 @@ enum CaptureGames {
     ]
 
     /// The games as files: their frameworks, and the data of all but one. `marker` is the symbol their code is checked by.
-    static func make(in root: URL, frameworks folder: String = "Frameworks", marker: String = "m") throws {
+    /// With `states`, each game after the first shows one state a player can meet: damaged settings, incomplete data,
+    /// another version of Oort NX, no data, a newer iOS.
+    static func make(in root: URL, frameworks folder: String = "Frameworks", marker: String = "m", states: Bool = false) throws {
         let fm = FileManager.default, frameworks = root.appendingPathComponent(folder), games = root.appendingPathComponent("Documents/games")
         for (index, game) in all.enumerated() {
             let fw = frameworks.appendingPathComponent("DmGame\(game.id).framework")
@@ -17,14 +19,17 @@ enum CaptureGames {
             let manifest: [String: Any] = ["schema": 1, "title_id": game.id, "name": game.name, "display_version": "1.\(index).0", "package_version": "65536",
                 "modules": ["main"], "nro_count": 0, "chain": index == 3 ? "b-111111" : "b-000000", "loader": "FR", "framework": "DmGame\(game.id).framework",
                 "framework_executable": "DmGame", "image_marker": marker, "profile": "profile.tsv", "shader_map": "dm/shader_map.tsv", "launcher": "dm/launcher.json",
-                "romfs_marker": "marker", "romfs_identity": "DMROMFSID1 capture", "min_os": "26.0"]
+                "romfs_marker": "marker", "romfs_identity": "DMROMFSID1 capture", "min_os": states && index == 5 ? "99.0" : "26.0"]
             try JSONSerialization.data(withJSONObject: manifest).write(to: fw.appendingPathComponent("game.manifest.json"))
-            try JSONSerialization.data(withJSONObject: settings(game.id)).write(to: fw.appendingPathComponent("dm/launcher.json"))
+            let launcher = states && index == 1 ? Data("{".utf8) : try JSONSerialization.data(withJSONObject: settings(game.id))
+            try launcher.write(to: fw.appendingPathComponent("dm/launcher.json"))
             try Data("x".utf8).write(to: fw.appendingPathComponent("DmGame"))
             try picture(game.draw, CGSize(width: 1280, height: 720), game.hue).write(to: fw.appendingPathComponent("banner.png"))
             try picture(game.draw, CGSize(width: 512, height: 512), game.hue).write(to: fw.appendingPathComponent("icon.png"))
-            try fm.createDirectory(at: fw.appendingPathComponent("msl/b-000000"), withIntermediateDirectories: true)
-            try Data("x".utf8).write(to: fw.appendingPathComponent("msl/b-000000/a.metallib"))
+            if !(states && index == 2) {
+                try fm.createDirectory(at: fw.appendingPathComponent("msl/b-000000"), withIntermediateDirectories: true)
+                try Data("x".utf8).write(to: fw.appendingPathComponent("msl/b-000000/a.metallib"))
+            }
             if index != 4 {
                 let data = games.appendingPathComponent(game.id + "/romfs")
                 try fm.createDirectory(at: data, withIntermediateDirectories: true)
