@@ -23,6 +23,6 @@ Quit the game as usual: Oort comes back in front. When **Session card** is on, i
 
 ## Close a stuck game
 <!-- step close checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/tests/play.js -->
-Go back to the Oort window: **Close Game** appears after four seconds, then asks you to confirm; what is not saved in the game is lost. While Steam prepares the game, the button says **Cancel** and asks nothing.
+Go back to the Oort window: **Close Game** appears after four seconds, then asks you to confirm; what is not saved in the game is lost. While Steam prepares the game, the button says **Cancel** and asks nothing. The Home button is not supported in a game yet.
 
 ![The Close Game button (picture in French)](../../media/windows/running.fr.webp)

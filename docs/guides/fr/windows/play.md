@@ -23,6 +23,6 @@ Quitte le jeu comme d’habitude : Oort revient devant. Quand **Fiche de session
 
 ## Ferme un jeu bloqué
 <!-- step close checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/tests/play.js -->
-Reviens à la fenêtre d’Oort : **Fermer le jeu** apparaît au bout de quatre secondes, puis demande de confirmer ; ce qui n’est pas enregistré dans le jeu est perdu. Tant que Steam prépare le jeu, le bouton s’appelle **Annuler** et ne demande rien.
+Reviens à la fenêtre d’Oort : **Fermer le jeu** apparaît au bout de quatre secondes, puis demande de confirmer ; ce qui n’est pas enregistré dans le jeu est perdu. Tant que Steam prépare le jeu, le bouton s’appelle **Annuler** et ne demande rien. Le bouton Home n’est pas encore pris en charge en jeu.
 
 ![Le bouton Fermer le jeu](../../media/windows/running.fr.webp)
