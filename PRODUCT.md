@@ -27,6 +27,7 @@ Full screen or windowed, 1080p to 4K, at two to three metres or at arm's length.
 - Open source for good, no locked feature, fully local, no data collected.
 - No game, key or firmware is provided or downloaded.
 - Engine-agnostic: an engine works without Oort, and Oort works without any one engine.
+- An online service is never needed to play. When Nextendo does not answer (offline, silent server, expired account, token in use), games still build, start and play offline, without a long wait or a blocking dialog; at most one discreet line says so.
 - A library is copied and verified before anything new uses it; the original stays as the way back.
 
 ## Brand Commitments
