@@ -10,7 +10,7 @@ captures: hints-keyboard, settings-controllers, settings-controllers, settings-c
 ---
 
 ## The useful buttons
-<!-- step keys checked bf0c3410:Tests/CatalogAppChecks/run_keymap_screens.py bf0c3410:docs/how-it-works/keymap.md -->
+<!-- step keys checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_keymap_screens.py 7b5fad9f:docs/how-it-works/keymap.md -->
 Reminders are at the bottom of the screen.
 
 | Action | Xbox | Switch | PlayStation | Keyboard |
@@ -20,28 +20,28 @@ Reminders are at the bottom of the screen.
 | Details | X | X | Square | X |
 | Search | Y | Y | Triangle | ⌘F |
 | Game options | Menu | + | Options | Y |
-| Grid or spotlight | View | − | Touchpad | V |
+| Change view (grid or spotlight) | View | − | Touchpad | V |
 | Previous, next tab | LB / RB | L / R | L1 / R1 | Q / E |
 | Sort | Right stick | Right stick | R3 | F3 |
-| Control center | Hold Menu | Hold + | Hold Options | ⌘K |
+| Control center | Hold Menu | Hold + | Hold Options | ⇧⌘K |
 | Settings | Hold Guide | Hold Home | Hold PS | ⌘, |
 
 ![The keyboard reminders, at the bottom of the screen](../../media/mac/hints-keyboard.en.webp)
 
 ## Two layouts
-<!-- step layout code bf0c3410:docs/how-it-works/keymap.md bf0c3410:Sources/NXLibraryCore/Settings/SettingsCatalog.swift -->
+<!-- step layout code 7b5fad9f:docs/how-it-works/keymap.md 7b5fad9f:core/OortLibrary/Settings/SettingsCatalog.swift -->
 This table is the **Oort** layout. An earlier profile keeps **Arcane**, where settings are on held Menu: **Settings › Controllers › Controller layout**.
 
 ![Settings › Controllers](../../media/mac/settings-controllers.en.webp)
 
 ## The Home button
-<!-- step home code bf0c3410:docs/how-it-works/keymap.md bf0c3410:Sources/NXLibrary/Views/Settings/SettingsControllersSection.swift -->
-If macOS keeps it, Oort says so once. **Home Button Overrides** opens the macOS setting.
+<!-- step home code 7b5fad9f:docs/how-it-works/keymap.md 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift -->
+If macOS keeps it, Oort says so once. In **Settings › Controllers**, the **Home Button Overrides** row has **Open System Settings** for that macOS setting. This button shows only when macOS keeps Home.
 
 ![Settings › Controllers](../../media/mac/settings-controllers.en.webp)
 
 ## Try your controller
-<!-- step see checked bf0c3410:Tests/CatalogAppChecks/run_controller_identity.py bf0c3410:Sources/NXLibrary/Views/OortUI/OortControllerView.swift -->
+<!-- step see checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_controller_identity.py 7b5fad9f:apps/mac/OortMac/Views/OortUI/OortControllerView.swift -->
 In **Settings › Controllers**, it is drawn in dots and lights what you press. Not tried with a real controller in this version.
 
 ![Settings › Controllers](../../media/mac/settings-controllers.en.webp)

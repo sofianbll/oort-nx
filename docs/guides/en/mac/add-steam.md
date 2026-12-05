@@ -10,19 +10,19 @@ captures: settings-integrations, settings-integrations, steam-spotlight
 ---
 
 ## Turn on Steam
-<!-- step on checked bf0c3410:Sources/NXLibrary/Views/Settings/SettingsSourcesSection.swift bf0c3410:Tests/CatalogAppChecks/run_settings_confirmations.py -->
-**Settings › Integrations › Steam**. Oort reads the list of installed games and writes nothing in Steam.
+<!-- step on checked 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsSourcesSection.swift 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py -->
+**Settings › Integrations**: turn on **Steam**, then **Save**. Oort reads the list of installed games and writes nothing in Steam.
 
 ![Settings › Integrations](../../media/mac/settings-integrations.en.webp)
 
 ## Refresh
-<!-- step refresh code bf0c3410:Sources/NXLibrary/Views/Settings/SettingsSourcesSection.swift bf0c3410:docs/how-it-works/steam.md -->
+<!-- step refresh code 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsSourcesSection.swift 7b5fad9f:docs/how-it-works/steam.md -->
 **Refresh Steam** reads the list again. Only installed Mac games show.
 
 ![Settings › Integrations](../../media/mac/settings-integrations.en.webp)
 
 ## Play
-<!-- step play checked bf0c3410:Tests/CatalogAppChecks/run_profiles.py bf0c3410:docs/how-it-works/steam.md -->
+<!-- step play checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_profiles.py 7b5fad9f:docs/how-it-works/steam.md -->
 **Play** goes through Steam, which opens the game. Checked with a fake Steam.
 
 ![An invented Steam game](../../media/mac/steam-spotlight.en.webp)

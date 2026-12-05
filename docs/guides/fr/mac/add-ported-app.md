@@ -10,19 +10,19 @@ captures: settings-switch, tour-games, adopted
 ---
 
 ## Dis où sont tes apps
-<!-- step folder code bf0c3410:Sources/NXLibrary/Views/Settings/SettingsLibrarySection.swift bf0c3410:PLAYER-GUIDE.md -->
+<!-- step folder code 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsLibrarySection.swift 7b5fad9f:PLAYER-GUIDE.md -->
 **Réglages › Switch › Dossiers de jeux**, ligne **Apps de jeux**. Changer de dossier ne déplace aucune app.
 
 ![Réglages › Switch](../../media/mac/settings-switch.fr.webp)
 
 ## Analyse
-<!-- step scan code bf0c3410:Sources/NXLibraryCore/Settings/SettingsCatalog.swift bf0c3410:PLAYER-GUIDE.md -->
+<!-- step scan code 7b5fad9f:core/OortLibrary/Settings/SettingsCatalog.swift 7b5fad9f:PLAYER-GUIDE.md -->
 **Actualiser la bibliothèque › Actualiser**. Un jeu déjà compilé se lance sans Xcode ni fichiers d’origine.
 
 ![Accueil, étape 4 : des jeux inventés](../../media/mac/tour-games.fr.webp)
 
 ## Ou donne une copie
-<!-- step adopt checked bf0c3410:Tests/CatalogAppChecks/run_cloud_screens.py bf0c3410:Sources/NXLibrary/Views/AddGame/AddGameRows.swift -->
-**Ajouter un jeu › Ajouter une app déjà portée** copie l’app et vérifie sa signature. N’ajoute que ce qui vient d’une source sûre.
+<!-- step adopt checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_cloud_screens.py 7b5fad9f:apps/mac/OortMac/Views/AddGame/AddGameRows.swift -->
+**Ajouter un jeu › Ajouter une app déjà compilée** copie l’app et vérifie sa signature. N’ajoute que ce qui vient d’une source sûre.
 
 ![L’app ajoutée, contenu non vérifié](../../media/mac/adopted.fr.webp)

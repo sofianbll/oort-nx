@@ -10,37 +10,37 @@ captures: settings-cloud, settings-cloud, cloud-account, cloud-folder, cloud-tab
 ---
 
 ## What it is for
-<!-- step what code bf0c3410:PLAYER-GUIDE.md bf0c3410:Sources/NXLibraryCore/Library/RcloneConfiguration.swift -->
+<!-- step what code 7b5fad9f:PLAYER-GUIDE.md 7b5fad9f:core/OortLibrary/Library/RcloneConfiguration.swift -->
 Keeping your built games online and finding them on another Mac. Only Google Drive is supported, and your saves are not in it. **Keep a copy of what matters.**
 
 ![Settings › Cloud library](../../media/mac/settings-cloud.en.webp)
 
 ## The tool: rclone
-<!-- step tool code bf0c3410:Sources/NXLibraryCore/Library/RcloneDownload.swift bf0c3410:Sources/NXLibrary/Views/Settings/SettingsCloudLibrarySection.swift -->
+<!-- step tool code 7b5fad9f:core/OortLibrary/Library/RcloneDownload.swift 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsCloudLibrarySection.swift -->
 Oort uses the rclone already on your Mac, or asks before taking rclone.org’s. **Advanced** lets you choose yours.
 
 ![Settings › Cloud library](../../media/mac/settings-cloud.en.webp)
 
 ## Connect Google
-<!-- step account checked bf0c3410:Sources/NXLibrary/Views/Settings/CloudSetupAssistant.swift bf0c3410:Tests/CatalogAppChecks/run_cloud_screens.py -->
-Keep an existing connection, or choose **Sign in**. If you don’t already have a Google client ID, Oort guides you through creating one. Google gives rclone access to your whole Drive, not to one folder.
+<!-- step account checked 7b5fad9f:apps/mac/OortMac/Views/Settings/CloudSetupAssistant.swift 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_cloud_screens.py -->
+In **Settings › Cloud library**, choose **Sign in**; the assistant offers **Keep this account** when it sees one. Without a Google client ID, choose **I have an ID** or **Help me create it**. Google gives rclone access to your whole Drive, not to one folder.
 
 ![The cloud assistant, step 1](../../media/mac/cloud-account.en.webp)
 
 ## Choose the folders
-<!-- step folder checked bf0c3410:Sources/NXLibrary/Views/Settings/CloudSetupAssistant.swift bf0c3410:Tests/CatalogAppChecks/run_cloud_screens.py -->
-Oort reads the folder names under `Games` and proposes your **ROM library** and your **game library**. Nothing is created or moved without your confirmation. Once access is verified, **See my games** turns on the library and opens the Cloud tab.
+<!-- step folder checked 7b5fad9f:apps/mac/OortMac/Views/Settings/CloudSetupAssistant.swift 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_cloud_screens.py -->
+Check your **ROM library** and your **Game library**, then choose **Continue**. Oort asks before it creates a folder (**Create these two folders?**). At **It’s ready**, **See my games** turns on the library and opens the Cloud tab.
 
 ![The cloud assistant, step 2](../../media/mac/cloud-folder.en.webp)
 
 ## Download a game
-<!-- step use checked bf0c3410:Tests/CatalogAppChecks/run_store_next_step.py bf0c3410:Tests/CatalogAppChecks/run_cloud_screens.py -->
+<!-- step use checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_store_next_step.py 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_cloud_screens.py -->
 The **Cloud** tab shows what is online. **Download app** brings it back; **Download game files** then asks you to build.
 
 ![The Cloud tab with an invented game (picture in French)](../../media/mac/cloud-tab.fr.webp)
 
 ## Unplug
-<!-- step stop code bf0c3410:Sources/NXLibrary/Views/Settings/SettingsCloudLibrarySection.swift bf0c3410:PLAYER-GUIDE.md -->
-**Disconnect** removes the connection from this Mac. Files stay in your Drive. Other tools may use that rclone connection.
+<!-- step stop code 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsCloudLibrarySection.swift 7b5fad9f:PLAYER-GUIDE.md -->
+**Disconnect**, in **Settings › Cloud library**. If Oort keeps your Google ID and secret, it asks: **Disconnect and keep the ID and secret** or **Erase everything**. Files stay in your Drive, and other tools may use that rclone connection.
 
 ![Settings › Cloud library](../../media/mac/settings-cloud.en.webp)

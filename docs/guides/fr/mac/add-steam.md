@@ -10,19 +10,19 @@ captures: settings-integrations, settings-integrations, steam-spotlight
 ---
 
 ## Active Steam
-<!-- step on checked bf0c3410:Sources/NXLibrary/Views/Settings/SettingsSourcesSection.swift bf0c3410:Tests/CatalogAppChecks/run_settings_confirmations.py -->
-**Réglages › Intégrations › Steam**. Oort lit la liste des jeux installés et n’écrit rien chez Steam.
+<!-- step on checked 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsSourcesSection.swift 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py -->
+**Réglages › Intégrations** : active **Steam**, puis **Enregistrer**. Oort lit la liste des jeux installés et n’écrit rien chez Steam.
 
 ![Réglages › Intégrations](../../media/mac/settings-integrations.fr.webp)
 
 ## Actualise
-<!-- step refresh code bf0c3410:Sources/NXLibrary/Views/Settings/SettingsSourcesSection.swift bf0c3410:docs/how-it-works/steam.md -->
+<!-- step refresh code 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsSourcesSection.swift 7b5fad9f:docs/how-it-works/steam.md -->
 **Actualiser Steam** relit la liste. Seuls les jeux pour Mac installés apparaissent.
 
 ![Réglages › Intégrations](../../media/mac/settings-integrations.fr.webp)
 
 ## Joue
-<!-- step play checked bf0c3410:Tests/CatalogAppChecks/run_profiles.py bf0c3410:docs/how-it-works/steam.md -->
+<!-- step play checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_profiles.py 7b5fad9f:docs/how-it-works/steam.md -->
 **Jouer** passe par Steam, qui ouvre le jeu. Vérifié avec un faux Steam.
 
 ![Un jeu Steam inventé (image en anglais)](../../media/mac/steam-spotlight.en.webp)
