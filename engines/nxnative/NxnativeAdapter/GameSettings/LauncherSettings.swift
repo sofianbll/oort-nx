@@ -1,7 +1,7 @@
 import Foundation
 import OortLibrary
 
-public struct LauncherSettingOption: Decodable, Equatable, Identifiable {
+public struct LauncherSettingOption: Decodable, Equatable, Identifiable, Sendable {
     public var value: String
     public var label: String
     public var id: String { value }
@@ -12,7 +12,7 @@ public struct LauncherSettingOption: Decodable, Equatable, Identifiable {
     }
 }
 
-public struct LauncherSetting: Decodable, Equatable, Identifiable {
+public struct LauncherSetting: Decodable, Equatable, Identifiable, Sendable {
     public var env: String
     public var kind: String
     public var section: String

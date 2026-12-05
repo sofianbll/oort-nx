@@ -99,8 +99,9 @@ flowchart TD
     W -->|"conferma"| D
     V -->|"nessun avviso"| D["SaveOperationGate: lease del titolo"]
     D --> N{"La build offre Nextendo ed è la scelta effettiva?"}
-    N -->|"sì"| P{"Client ID valido e sessione verificata?"}
-    P -->|"no"| X
+    N -->|"sì"| P{"Client ID valido e sessione verificata entro 4 s?"}
+    P -->|"no, errore o nessuna risposta"| Q["DM_NETWORK=offline e una riga in Attività"]
+    Q --> E
     P -->|"sì: aggiunge solo il client ID pubblico"| E
     N -->|"no"| E["LauncherSettings migra launcher.json<br/>oppure LaunchService aggiorna env.txt"]
     E --> F["CloudSavesPreferences applica la scelta cloud"]
@@ -187,7 +188,8 @@ flowchart TD
     G --> N["Porting accettato: richiesta permesso notifiche"]
     N --> H["BuildCommandBuilder → BuildService<br/>processo dell'engine nxnative"]
     H --> I["BuildEventParser → PortingProgress<br/>tile, percentuale, ETA<br/>prewarm senza conteggio: attività e tempo trascorso"]
-    H -->|"errore Nextendo"| X["Messaggio del motore; nessun tentativo offline"]
+    H -->|"errore Nextendo"| X["Una riga di avanzamento; stesso comando senza --nextendo"]
+    X --> H
     H -->|"Python non parte"| Y["Motivo del fallimento → Open Setup"]
     I --> J["BuildOutputInstaller: verifica la destinazione fissata prima del motore, poi pubblica atomicamente"]
     J -->|"gioco aperto, profili illeggibili o installazione fallita"| K["PendingInstall: conserva il bundle e indica il motivo"]
@@ -195,7 +197,7 @@ flowchart TD
     L --> M["AppIconWriter (se c'è un'icona scelta) · notifica"]
 ```
 
-`BuildCommandBuilder` aggiunge `--nextendo` e l'ID pubblico all'ambiente solo se il checkout dichiara il flag e l'ID è configurato. La sessione serve al Play online, non al porting.
+`BuildCommandBuilder` aggiunge `--nextendo` e l'ID pubblico all'ambiente solo se il checkout dichiara il flag e l'ID è configurato. La sessione serve al Play online, non al porting. Nextendo non è mai necessario per compilare: se il motore si ferma sulla parte Nextendo (rete assente, server muto, patch non verificata), `BuildCommand.retryWithoutNextendo` rilancia una sola volta lo stesso comando senza `--nextendo` né ID; il primo log resta accanto come `<title ID>.nextendo.log` e il gioco si avvia offline o in locale.
 
 Durante un porting, B o Esc nasconde il pannello senza annullare il lavoro. Dopo il completamento o l'annullamento, B o Esc torna a Review se c'è una selezione nel wizard; da un Build o Rebuild aperto direttamente senza bozza, torna alla schermata di partenza.
 

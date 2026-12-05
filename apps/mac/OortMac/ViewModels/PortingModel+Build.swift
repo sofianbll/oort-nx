@@ -680,7 +680,6 @@ extension PortingModel {
             extraArguments: extraArguments + freshProfile
         )
         lastPortingCommand = [command.executable.path] + command.arguments
-        let nextendoRequested = command.environment[NextendoLaunch.clientIDKey] != nil
 
         stopStageElapsedTimer()
         buildStartedAt = Date()
@@ -726,43 +725,70 @@ extension PortingModel {
         let service = BuildService()
         buildService = service
         started = true
-        service.start(
-            command: command,
-            logURL: logURL,
-            tempApp: tempApp,
-            finalApp: finalApp,
-            expectedDestination: expectedDestination,
-            // Replacing the app under its running game can crash it: the new app waits for the game to quit.
-            holdInstall: { [target] in RunningGameMonitor.runningApplication(for: target) != nil },
-            acquireInstall: { [weak self, target] in try self?.app.requireSaveInstallLease(for: target) },
-            onInstalling: { [weak self, weak service] in
-                DispatchQueue.main.async {
-                    guard let self, let service, self.buildService === service else { return }
-                    self.stopStageElapsedTimer()
-                    self.isInstallingBuild = true
-                }
-            },
-            eventHandler: { [weak self, weak service] event in
-                DispatchQueue.main.async {
-                    guard let service, self?.buildService === service else { return }
-                    self?.handleBuildEvent(event)
-                }
-            },
-            completion: { [weak self, weak service] result in
-                Task { @MainActor in
-                    guard let self, let service, self.buildService === service else {
-                        if let releaseCloudBuild { await releaseCloudBuild() }
-                        return
+
+        func run(_ command: BuildCommand) {
+            let nextendoRequested = command.environment[NextendoLaunch.clientIDKey] != nil
+            service.start(
+                command: command,
+                logURL: logURL,
+                tempApp: tempApp,
+                finalApp: finalApp,
+                expectedDestination: expectedDestination,
+                // Replacing the app under its running game can crash it: the new app waits for the game to quit.
+                holdInstall: { [target] in RunningGameMonitor.runningApplication(for: target) != nil },
+                acquireInstall: { [weak self, target] in try self?.app.requireSaveInstallLease(for: target) },
+                onInstalling: { [weak self, weak service] in
+                    DispatchQueue.main.async {
+                        guard let self, let service, self.buildService === service else { return }
+                        self.stopStageElapsedTimer()
+                        self.isInstallingBuild = true
                     }
-                    await self.finishBuild(result, gameID: target.id,
-                                      finalApp: finalApp, tempDir: tempRoot,
-                                      adoptingCache: workDir.flatMap { work in cacheDestination.map { (work, $0) } },
-                                      relocatedCache: movingCache,
-                                      nextendoRequested: nextendoRequested, stagedCodeMods: stagedCodeMods,
-                                      releaseCloudBuild: releaseCloudBuild)
+                },
+                eventHandler: { [weak self, weak service] event in
+                    DispatchQueue.main.async {
+                        guard let service, self?.buildService === service else { return }
+                        self?.handleBuildEvent(event)
+                    }
+                },
+                completion: { [weak self, weak service] result in
+                    Task { @MainActor in
+                        guard let self, let service, self.buildService === service else {
+                            if let releaseCloudBuild { await releaseCloudBuild() }
+                            return
+                        }
+                        if !self.isCancellingBuild, let offline = command.retryWithoutNextendo(after: result) {
+                            self.restartWithoutNextendo(log: logURL)
+                            run(offline)
+                            return
+                        }
+                        await self.finishBuild(result, gameID: target.id,
+                                               finalApp: finalApp, tempDir: tempRoot,
+                                               adoptingCache: workDir.flatMap { work in cacheDestination.map { (work, $0) } },
+                                               relocatedCache: movingCache,
+                                               nextendoRequested: nextendoRequested, stagedCodeMods: stagedCodeMods,
+                                               releaseCloudBuild: releaseCloudBuild)
+                    }
                 }
-            }
-        )
+            )
+        }
+        run(command)
+    }
+
+    /// Nextendo stopped the build: one discreet line, the first log kept beside the new one, and the stages start over.
+    private func restartWithoutNextendo(log: URL) {
+        let aside = log.deletingPathExtension().appendingPathExtension("nextendo.log")
+        if FileManager.default.fileExists(atPath: aside.path) { try? OortSystem.trash(aside) }
+        try? FileManager.default.moveItem(at: log, to: aside)
+        let note = L10n.text("Nextendo unavailable: building for offline and local play.")
+        app.logs.append(LogEntry(level: .warning, message: note))
+        buildStages.removeAll()
+        progressFraction = 0
+        stageIndex = 0
+        totalStages = 0
+        etaSeconds = nil
+        app.portingProgress = PortingProgress()
+        currentStageName = "Preparing build"
+        currentStepName = note
     }
 
     func cancelBuild() {
