@@ -10,13 +10,13 @@ captures: missing:uninstall, missing:data-folder
 ---
 
 ## Retire l’app
-<!-- step remove checked f18e2119:desktop/tests/windows/prove.ps1 -->
+<!-- step remove checked 7b5fad9f:apps/pc/tests/windows/prove.ps1 -->
 **Paramètres Windows › Applications › Oort NX › Désinstaller**. Tes jeux ne sont pas touchés.
 
 <!-- missing uninstall: La page ou le terminal de désinstallation. -->
 
 ## Efface ta bibliothèque si tu veux
-<!-- step library checked f18e2119:desktop/tests/windows/prove.ps1 f18e2119:desktop/src-tauri/src/lib.rs -->
+<!-- step library checked 7b5fad9f:apps/pc/tests/windows/prove.ps1 7b5fad9f:apps/pc/src-tauri/src/lib.rs -->
 Elle reste dans `%LOCALAPPDATA%\io.github.sofianbll.oort-nx.desktop`. Supprime ce dossier pour oublier tes réglages et ton temps de jeu.
 
 <!-- missing data-folder: Le dossier de données, avec une bibliothèque inventée. -->

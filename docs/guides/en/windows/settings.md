@@ -10,31 +10,31 @@ captures: settings-appearance, settings-save, settings-home, settings-profile, g
 ---
 
 ## Colours and size
-<!-- step look checked f18e2119:Sources/OortCompanion/SettingRows.swift f18e2119:desktop/tests/look.js -->
+<!-- step look checked 7b5fad9f:apps/pc/companion/SettingRows.swift 7b5fad9f:apps/pc/tests/look.js -->
 **Settings › Appearance**: the theme and the interface size, from 80 to 125%.
 
 ![Settings › Appearance](../../media/windows/settings-appearance.en.webp)
 
 ## Save
-<!-- step save checked f18e2119:desktop/ui/app.js f18e2119:desktop/tests/walk.js -->
-A dot marks what you changed. **Save** keeps it, **Discard** undoes it.
+<!-- step save checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/tests/walk.js -->
+A dot marks what you changed. **Save** keeps it; **Leave without saving** undoes it. On the way out, the window also offers **Keep editing**.
 
 ![The request to save](../../media/windows/settings-save.en.webp)
 
 ## Game folders
-<!-- step folders checked f18e2119:desktop/ui/app.js f18e2119:Sources/OortCompanion/Companion.swift -->
+<!-- step folders checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/Companion.swift -->
 **Settings › Home** adds or removes a folder and reads it again. Removing a folder deletes nothing from the disk.
 
 ![Settings › Home](../../media/windows/settings-home.en.webp)
 
 ## Profiles
-<!-- step profiles checked f18e2119:Sources/OortCompanion/Companion.swift -->
+<!-- step profiles checked 7b5fad9f:apps/pc/companion/Companion.swift -->
 **Settings › Account** makes a profile per person, on this computer only.
 
 ![Settings › Account](../../media/windows/settings-profile.en.webp)
 
 ## A game’s settings
-<!-- step game checked f18e2119:desktop/ui/app.js f18e2119:Sources/OortCompanion/SettingRows.swift -->
-For a recompilation, **Options** shows the settings the game declares. A program or a Steam game only has its pictures and information.
+<!-- step game checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/SettingRows.swift -->
+For a recompilation, **Options** shows the settings the game declares. A program or a Steam game has no settings of its own: you change its pictures, its information and a few actions, such as opening its folder.
 
 ![An invented game’s options](../../media/windows/game-options.en.webp)

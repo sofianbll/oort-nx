@@ -10,19 +10,19 @@ captures: launch, session-card, running
 ---
 
 ## Start
-<!-- step play checked f18e2119:desktop/src-tauri/src/lib.rs f18e2119:desktop/tests/windows/prove.ps1 -->
-Choose **Play**. The screen shows the game, then Oort steps aside.
+<!-- step play checked 7b5fad9f:apps/pc/src-tauri/src/lib.rs 7b5fad9f:apps/pc/tests/windows/prove.ps1 -->
+Choose **Play**. The screen shows the game, then Oort steps aside. If the game goes through Steam, Oort waits for Steam to start it.
 
 ![The launch screen (picture in French)](../../media/windows/launch.fr.webp)
 
 ## Come back
-<!-- step back checked f18e2119:desktop/src-tauri/src/lib.rs f18e2119:desktop/tests/windows/prove.ps1 -->
-Quit the game as usual: Oort comes back in front and shows how long you played.
+<!-- step back checked 7b5fad9f:apps/pc/src-tauri/src/lib.rs 7b5fad9f:apps/pc/tests/windows/prove.ps1 -->
+Quit the game as usual: Oort comes back in front. When **Session card** is on, it shows **Session ended** and how long you played; if the game stopped on an error, a window says so instead.
 
 ![The session card, at the top right (picture in French)](../../media/windows/session-card.fr.webp)
 
 ## Close a stuck game
-<!-- step close checked f18e2119:desktop/ui/app.js f18e2119:desktop/tests/play.js -->
-Go back to the Oort window: **Close Game** appears after four seconds. What is not saved is lost. The Home button is not supported in a game yet.
+<!-- step close checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/tests/play.js -->
+Go back to the Oort window: **Close Game** appears after four seconds, then asks you to confirm; what is not saved in the game is lost. While Steam prepares the game, the button says **Cancel** and asks nothing. The Home button is not supported in a game yet.
 
 ![The Close Game button (picture in French)](../../media/windows/running.fr.webp)
