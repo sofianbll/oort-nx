@@ -10,7 +10,7 @@ captures: hints-keyboard, settings-controllers, settings-controllers, settings-c
 ---
 
 ## Les touches utiles
-<!-- step keys checked bf0c3410:Tests/CatalogAppChecks/run_keymap_screens.py bf0c3410:docs/how-it-works/keymap.md -->
+<!-- step keys checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_keymap_screens.py 7b5fad9f:docs/how-it-works/keymap.md -->
 Les rappels sont en bas de l’écran.
 
 | Action | Xbox | Switch | PlayStation | Clavier |
@@ -20,28 +20,28 @@ Les rappels sont en bas de l’écran.
 | Détails | X | X | Carré | X |
 | Rechercher | Y | Y | Triangle | ⌘F |
 | Options du jeu | Menu | + | Options | Y |
-| Grille ou à la une | View | − | Pavé tactile | V |
+| Changer de vue (grille ou à la une) | View | − | Pavé tactile | V |
 | Onglet précédent, suivant | LB / RB | L / R | L1 / R1 | Q / E |
 | Trier | Stick droit | Stick droit | R3 | F3 |
-| Centre de contrôle | Maintenir Menu | Maintenir + | Maintenir Options | ⌘K |
+| Centre de contrôle | Maintenir Menu | Maintenir + | Maintenir Options | ⇧⌘K |
 | Réglages | Maintenir Guide | Maintenir Home | Maintenir PS | ⌘, |
 
 ![Les rappels du clavier, en bas de l’écran](../../media/mac/hints-keyboard.fr.webp)
 
 ## Deux dispositions
-<!-- step layout code bf0c3410:docs/how-it-works/keymap.md bf0c3410:Sources/NXLibraryCore/Settings/SettingsCatalog.swift -->
+<!-- step layout code 7b5fad9f:docs/how-it-works/keymap.md 7b5fad9f:core/OortLibrary/Settings/SettingsCatalog.swift -->
 Ce tableau est la disposition **Oort**. Un profil d’avant garde **Arcane**, où les réglages sont sur Menu maintenu : **Réglages › Manettes › Disposition**.
 
 ![Réglages › Manettes](../../media/mac/settings-controllers.fr.webp)
 
 ## Le bouton Home
-<!-- step home code bf0c3410:docs/how-it-works/keymap.md bf0c3410:Sources/NXLibrary/Views/Settings/SettingsControllersSection.swift -->
-Si macOS le garde pour lui, Oort le dit une fois. **Substitutions du bouton principal** ouvre le réglage de macOS.
+<!-- step home code 7b5fad9f:docs/how-it-works/keymap.md 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift -->
+Si macOS le garde pour lui, Oort le dit une fois. Dans **Réglages › Manettes**, la ligne **Substitutions du bouton principal** a **Ouvrir Réglages Système** pour ce réglage de macOS. Ce bouton n’apparaît que si macOS garde Home.
 
 ![Réglages › Manettes](../../media/mac/settings-controllers.fr.webp)
 
 ## Essaie ta manette
-<!-- step see checked bf0c3410:Tests/CatalogAppChecks/run_controller_identity.py bf0c3410:Sources/NXLibrary/Views/OortUI/OortControllerView.swift -->
+<!-- step see checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_controller_identity.py 7b5fad9f:apps/mac/OortMac/Views/OortUI/OortControllerView.swift -->
 Dans **Réglages › Manettes**, elle se dessine en points et allume ce que tu presses. Pas essayé avec une vraie manette dans cette version.
 
 ![Réglages › Manettes](../../media/mac/settings-controllers.fr.webp)

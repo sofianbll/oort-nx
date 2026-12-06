@@ -10,31 +10,31 @@ captures: settings-switch, settings-appearance, settings-sound, settings-home, s
 ---
 
 ## Find a setting
-<!-- step find checked bf0c3410:Tests/CatalogAppChecks/run_settings_confirmations.py bf0c3410:Sources/NXLibrary/Views/Settings/SettingsView.swift -->
+<!-- step find checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsView.swift -->
 Search at the top of the list. **Changed settings** shows what you changed.
 
 ![Settings › Switch](../../media/mac/settings-switch.en.webp)
 
 ## Colours and size
-<!-- step look checked bf0c3410:Tests/CatalogAppChecks/run_settings_confirmations.py -->
+<!-- step look checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py -->
 **Settings › Appearance**: theme, background and interface size, from 80 to 125%.
 
 ![Settings › Appearance](../../media/mac/settings-appearance.en.webp)
 
 ## Sounds
-<!-- step sound checked bf0c3410:Tests/CatalogAppChecks/run_settings_confirmations.py -->
-**Settings › Sound**: volume, sound pack, and your own notes with **Compose**.
+<!-- step sound checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py -->
+**Settings › Sound**: volume and sound pack. With a synthesized pack, **Compose** lets you write your own notes.
 
 ![Settings › Sound](../../media/mac/settings-sound.en.webp)
 
 ## The home screen
-<!-- step home checked bf0c3410:Tests/CatalogAppChecks/run_settings_confirmations.py -->
+<!-- step home checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py -->
 **Settings › Home** chooses the cards and tabs.
 
 ![Settings › Home](../../media/mac/settings-home.en.webp)
 
 ## Save
-<!-- step save checked bf0c3410:Tests/CatalogAppChecks/run_settings_confirmations.py -->
-Oort asks before leaving if a setting is not saved.
+<!-- step save checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py -->
+If a setting is not saved, Oort opens **Unsaved settings** before you leave. Choose **Save**, **Keep editing** or **Discard**.
 
 ![The request to save](../../media/mac/settings-ask-save.en.webp)
