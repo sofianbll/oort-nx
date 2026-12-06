@@ -1,0 +1,94 @@
+import sys
+import unittest
+
+from support import ROOT
+
+sys.path.insert(0, str(ROOT / "scripts"))
+import site_release as site
+
+BODY = """## En français
+
+Basé sur Arcane 0.2.1.
+
+### Améliorations
+
+- Le [moteur](https://example.com/x) **change**.
+
+### Correctifs
+
+- Un `jeu` repart.
+- Un autre.
+
+### À savoir
+
+Pas essayé avec un vrai jeu.
+
+## In English
+
+Based on Arcane 0.2.1.
+
+### Changed
+
+- The [engine](https://example.com/x) **changes**.
+
+### Fixed
+
+- A `game` starts again.
+- Another one.
+
+### Known limits
+
+Not tried with a real game.
+
+<!-- nxlibrary-requires xcode=27.2 -->
+"""
+
+
+class SiteReleaseTests(unittest.TestCase):
+    def test_notes_are_grouped_and_stripped_of_markdown(self):
+        notes = site.parse_notes(BODY)
+        self.assertEqual(notes["fr"]["better"], ["Le moteur change."])
+        self.assertEqual(notes["fr"]["fixed"], ["Un jeu repart.", "Un autre."])
+        self.assertEqual(notes["fr"]["know"], ["Pas essayé avec un vrai jeu."])
+        self.assertEqual(notes["en"]["fixed"], ["A game starts again.", "Another one."])
+        self.assertEqual(notes["en"]["new"], [])
+
+    def test_an_unknown_section_stops_the_run(self):
+        with self.assertRaises(SystemExit):
+            site.parse_notes(BODY.replace("### Changed", "### Surprise"))
+
+    def test_languages_must_agree(self):
+        with self.assertRaises(SystemExit):
+            site.parse_notes(BODY.replace("- Another one.\n", ""))
+
+    def test_notes_html_numbers_items_across_groups(self):
+        sec = site.parse_notes(BODY)["fr"]
+        html = site.notes_html(sec, {"new": "N", "better": "B", "fixed": "F"}, 4, "Fold")
+        self.assertIn('<h4>B</h4>', html)
+        self.assertNotIn('<h4>N</h4>', html)
+        self.assertIn('data-i="2"', html)
+        self.assertIn("<summary>Fold", html)
+
+    def test_dates_follow_each_language(self):
+        self.assertEqual(site.fmt_date("fr", "2026-12-05"), "5 décembre 2026")
+        self.assertEqual(site.fmt_date("en", "2026-12-05"), "December 5, 2026")
+
+    def test_bump_moves_current_values_and_keeps_alpha_links(self):
+        c = site.Ctx()
+        c.old, c.new, c.date = "0.6.0", "0.6.1", "2026-12-05"
+        c.sha = [("aa", "bb")]
+        c.size = [(60890624, 60933632)]
+        c.sizes = {"Oort-NX-0.6.1.dmg": 60933632}
+        text = ('<a href="x/v0.6.0/Oort-NX-0.6.0.dmg">Oort-NX-0.6.0.dmg · 61 Mo</a>'
+                '<small data-size="60890624">60,89 Mo</small><button data-sha="aa"></button>'
+                '<a href="v0.6.0-alpha.1/Oort-NX-0.6.0-alpha.1.dmg"></a><p class="st">0.6.0 · 30 novembre 2026</p>')
+        out = site.make_bump(c)(text, "fr")
+        self.assertIn("v0.6.1/Oort-NX-0.6.1.dmg", out)
+        self.assertIn('data-size="60933632">60,93 Mo', out)
+        self.assertIn('data-sha="bb"', out)
+        self.assertIn("v0.6.0-alpha.1/Oort-NX-0.6.0-alpha.1.dmg", out)
+        self.assertIn('<p class="st">0.6.1 · 5 décembre 2026</p>', out)
+
+
+if __name__ == "__main__":
+    unittest.main()
