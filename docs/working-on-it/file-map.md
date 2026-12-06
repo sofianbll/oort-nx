@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 30 novembre 2026. Il repository versiona **1893 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 30 novembre 2026. Il repository versiona **1894 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -118,7 +118,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/companion/Companion+Integrations.swift` | Supply facts, shared screens and single-use requests for Integrations; keep Steam and online-information rows in the other flows. |
 | `apps/pc/companion/GameFile.swift` | Game inputs and file checks. |
 | `apps/pc/companion/JSON.swift` | Protocol JSON helpers. |
-| `apps/pc/companion/Launch.swift` | Launch and preparation plans; never starts the game. |
+| `apps/pc/companion/Launch.swift` | Launch and preparation plans, and the files a game needs on the disk; never starts the game. |
 | `apps/pc/companion/Library.swift` | Discover manifests and programs and project them into the library. |
 | `apps/pc/companion/Manifest.swift` | Decode and validate `recomplauncher.json`. |
 | `apps/pc/companion/Online.swift` | Describe bounded lookups after consent. |
@@ -128,7 +128,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/companion/SteamShelf.swift` | Read Steam libraries and installed-game facts. |
 | `apps/pc/companion/Store.swift` | The PC library's on-disk JSON, with locked atomic writes that refuse a stale copy. |
 | `apps/pc/src-tauri/src/companion.rs` | Sidecar lifecycle and JSON transport. |
-| `apps/pc/src-tauri/src/lib.rs` | Window, commands and native permissions. |
+| `apps/pc/src-tauri/src/lib.rs` | Window, commands, native permissions and the one-Oort-per-library lock. |
 | `apps/pc/src-tauri/src/main.rs` | Start the host. |
 | `apps/pc/src-tauri/src/online.rs` | Execute allow-listed lookups for the companion. |
 | `apps/pc/src-tauri/src/pad.rs` | Read controllers. |
@@ -242,7 +242,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [apps/mac/OortMac/ViewModels/PortingModel+Folders.swift](../../apps/mac/OortMac/ViewModels/PortingModel+Folders.swift) | Cartelle della build, spazio libero, sorgenti supportate e durata delle fasi finali per la stima. |
 | [apps/mac/OortMac/ViewModels/RuntimeSettingsModel.swift](../../apps/mac/OortMac/ViewModels/RuntimeSettingsModel.swift) | Scelte per Game Options, More settings e default dei nuovi giochi. Copia il piano confermato; Undo rispetta le modifiche successive. |
 | [apps/mac/OortMac/ViewModels/SavePanelModel.swift](../../apps/mac/OortMac/ViewModels/SavePanelModel.swift) | Gestisce backup, anteprime e recupero con un percorso fissato dal lease; rifiuta le azioni se il profilo non si legge. |
-| [apps/mac/OortMac/ViewModels/SetupCheckModel.swift](../../apps/mac/OortMac/ViewModels/SetupCheckModel.swift) | Esegue probe e installazioni del Setup, chiede conferma con il percorso per cambiare un checkout e inoltra l’errore di importazione delle chiavi. |
+| [apps/mac/OortMac/ViewModels/SetupCheckModel.swift](../../apps/mac/OortMac/ViewModels/SetupCheckModel.swift) | Esegue probe e installazioni del Setup, chiede conferma con il percorso per cambiare un checkout, inoltra l’errore di importazione delle chiavi e fa le azioni di uscita delle schede (override, Finder, Xcode, pagina di download). |
 | [apps/mac/OortMac/ViewModels/SetupModel.swift](../../apps/mac/OortMac/ViewModels/SetupModel.swift) | Tiene il Setup Switch: cartella, validità e commit dell'engine, sorgenti che l'engine sa leggere, controllo Upstream e scelta della cartella; chiavi importate (percorso, validità, riepilogo, importazione, errore e selettore); controllo dell'ambiente, compatibilità, override della toolchain non testata, gate e suo riepilogo, Python e Xcode dell'engine, versioni Metal. Ricarica la scelta Newest engine senza effetti durante l'inizializzazione. Raggiunge il coordinatore solo da `app`. |
 | [apps/mac/OortMac/ViewModels/SetupModel+NewestEngine.swift](../../apps/mac/OortMac/ViewModels/SetupModel+NewestEngine.swift) | Usa l’engine upstream più nuovo o torna a quello testato dal suo repository, accende l’override e controlla se main è utilizzabile. |
 | [apps/mac/OortMac/ViewModels/StoreMetadataModel.swift](../../apps/mac/OortMac/ViewModels/StoreMetadataModel.swift) | Tiene i dati dello store Nintendo, le code per lingua, gli screenshot di ripiego e le scelte di Change metadata; svuotando la cache invalida i risultati in corso. |
@@ -700,8 +700,8 @@ Cartella `engines/nxnative/NxnativeAdapter/Setup/`.
 |---|---|
 | [engines/nxnative/NxnativeAdapter/Setup/ToolchainRequirements.swift](../../engines/nxnative/NxnativeAdapter/Setup/ToolchainRequirements.swift) | Centralizza requisiti Xcode e asset Metal. |
 | [engines/nxnative/NxnativeAdapter/Setup/ToolchainInfo.swift](../../engines/nxnative/NxnativeAdapter/Setup/ToolchainInfo.swift) | Registra provenienza e verifica della toolchain associata a un build. |
-| [engines/nxnative/NxnativeAdapter/Setup/ToolchainGateCopy.swift](../../engines/nxnative/NxnativeAdapter/Setup/ToolchainGateCopy.swift) | Traduce il gate in testi distinguendo Metal certificato, precedente e successivo. |
-| [engines/nxnative/NxnativeAdapter/Setup/SetupCheck.swift](../../engines/nxnative/NxnativeAdapter/Setup/SetupCheck.swift) | Converte i fatti in schede localizzate, distingue runtime assente e guasto ed esclude i checkout esistenti da Install all. |
+| [engines/nxnative/NxnativeAdapter/Setup/ToolchainGateCopy.swift](../../engines/nxnative/NxnativeAdapter/Setup/ToolchainGateCopy.swift) | Traduce il gate in testi distinguendo Metal certificato, precedente e successivo, e un commit diverso che si aggiorna nel Setup. |
+| [engines/nxnative/NxnativeAdapter/Setup/SetupCheck.swift](../../engines/nxnative/NxnativeAdapter/Setup/SetupCheck.swift) | Converte i fatti in schede localizzate con un'azione per ogni scheda non pronta, distingue runtime assente e guasto, esclude i checkout esistenti da Install all e dice la causa di un'installazione fallita. |
 | [engines/nxnative/NxnativeAdapter/Setup/GameFoldersCopy.swift](../../engines/nxnative/NxnativeAdapter/Setup/GameFoldersCopy.swift) | Condivide nomi delle cartelle, formati e descrizioni tra Setup, Settings e selettori dei percorsi; indica Game folders per cambiarle. |
 | [engines/nxnative/NxnativeAdapter/Setup/SetupGrid.swift](../../engines/nxnative/NxnativeAdapter/Setup/SetupGrid.swift) | Calcola disposizione, centratura e navigazione del focus nella griglia del Setup. |
 | [engines/nxnative/NxnativeAdapter/Setup/UpstreamCopy.swift](../../engines/nxnative/NxnativeAdapter/Setup/UpstreamCopy.swift) | Prepara i testi del changelog upstream e dell’adozione degli aggiornamenti tramite Arcane. |
@@ -711,7 +711,7 @@ Cartella `engines/nxnative/NxnativeAdapter/Setup/`.
 | [engines/nxnative/NxnativeAdapter/Setup/EnginePackageReader.swift](../../engines/nxnative/NxnativeAdapter/Setup/EnginePackageReader.swift) | Legge content meta e capacità del checkout, compresa selezione NUP multiprogramma, senza esporre chiavi. |
 | [engines/nxnative/NxnativeAdapter/Setup/NewestEngine.swift](../../engines/nxnative/NxnativeAdapter/Setup/NewestEngine.swift) | Scelta dell’engine più nuovo: testi condivisi, lettura del Metal dal lock di main, cambio di commit con Git senza toccare file modificati; usa il repository del pin per tornare all’engine testato. |
 | [engines/nxnative/NxnativeAdapter/Setup/CompatibilityChecker.swift](../../engines/nxnative/NxnativeAdapter/Setup/CompatibilityChecker.swift) | Controlla commit, modifiche del checkout, Metal e opzioni CLI richieste dal frontend. |
-| [engines/nxnative/NxnativeAdapter/Setup/SetupProbe.swift](../../engines/nxnative/NxnativeAdapter/Setup/SetupProbe.swift) | Raccoglie i fatti del Setup, compresi runtime attivo e stato del checkout; rilegge il checkout prima di cambiarlo. |
+| [engines/nxnative/NxnativeAdapter/Setup/SetupProbe.swift](../../engines/nxnative/NxnativeAdapter/Setup/SetupProbe.swift) | Raccoglie i fatti del Setup, compresi runtime attivo, `make` di Xcode e stato del checkout; rilegge il checkout prima di cambiarlo. |
 | [engines/nxnative/NxnativeAdapter/Setup/MacNXNative.swift](../../engines/nxnative/NxnativeAdapter/Setup/MacNXNative.swift) | Adapter: legge il checkout e `DMCommit`, compara le versioni e presenta data e stato localizzati. |
 | [engines/nxnative/NxnativeAdapter/Setup/SetupActions.swift](../../engines/nxnative/NxnativeAdapter/Setup/SetupActions.swift) | Legge il pin facoltativo dal plist e costruisce i comandi Git per installare o allineare il motore al pin. |
 | [engines/nxnative/NxnativeAdapter/Setup/KeyStore.swift](../../engines/nxnative/NxnativeAdapter/Setup/KeyStore.swift) | Valida chiavi in sola lettura; importa atomicamente in 0600 e ripristina 0700/0600 solo in installazione. |
@@ -1002,7 +1002,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/OortMac/Views/Settings/SettingsPortingStorageSection.swift](../../apps/mac/OortMac/Views/Settings/SettingsPortingStorageSection.swift) | Porting → Porting storage: dimensioni e conferma per spostare nel Cestino la cache di uno o di tutti i giochi. |
 | [apps/mac/OortMac/Views/Settings/SettingsConsoleSection.swift](../../apps/mac/OortMac/Views/Settings/SettingsConsoleSection.swift) | System → Console: apre la console dei log di build e avvio. |
 | [apps/mac/OortMac/Views/Settings/SettingsEngineSection.swift](../../apps/mac/OortMac/Views/Settings/SettingsEngineSection.swift) | Porting → Setup and engine: checkout, pin, gate, conferme per cambio motore e override, runtime, changelog upstream e Setup; l'arrivo da Integrations non avvia controlli né importa chiavi. |
-| [apps/mac/OortMac/Views/Settings/SettingsKeysSection.swift](../../apps/mac/OortMac/Views/Settings/SettingsKeysSection.swift) | Porting → Keys: stato, importazione, sostituzione e rilevamento di prod.keys. |
+| [apps/mac/OortMac/Views/Settings/SettingsKeysSection.swift](../../apps/mac/OortMac/Views/Settings/SettingsKeysSection.swift) | Porting → Keys: stato (facoltativo quando l'engine legge le cartelle estratte), motivo di un rifiuto, importazione, sostituzione e rilevamento di prod.keys. |
 | [apps/mac/OortMac/Views/Settings/SettingsAboutSection.swift](../../apps/mac/OortMac/Views/Settings/SettingsAboutSection.swift) | Mostra versione, aggiornamenti, guida online, diagnostica, sostegno volontario e i crediti di `design/credits.json` in schede comuni. I due titoli dei crediti usano lo scrim nelle palette chiare. |
 | [apps/mac/OortMac/Views/Settings/SettingsAboutSection.swift](../../apps/mac/OortMac/Views/Settings/SettingsAboutSection.swift) | Mostra versione, aggiornamenti, guida online, diagnostica, collegamenti distinti al sostegno di Bium23 e al finanziamento di Oort NX, e crediti di `design/credits.json`. |
 | [apps/mac/OortMac/Views/Settings/LocalePicker.swift](../../apps/mac/OortMac/Views/Settings/LocalePicker.swift) | Scelta diretta della lingua e ricerca dei formati regionali, con focus tastiera/controller e codici stabili. |
@@ -1012,9 +1012,9 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | File | Responsabilità |
 |---|---|
 | [apps/mac/OortMac/Views/Setup/SetupCheckView.swift](../../apps/mac/OortMac/Views/Setup/SetupCheckView.swift) | Schede dei requisiti, errore chiavi, progressi e conferme distinte per Metal e motore; continua senza installare. |
-| [apps/mac/OortMac/Views/Setup/OnboardingView.swift](../../apps/mac/OortMac/Views/Setup/OnboardingView.swift) | Pagine e input del tour locale, inventario, importazione selettiva e rinvii alla modifica profilo; disegna i servizi decisi da `OptionalServiceEntries` e apre la sezione e la riga che indicano. |
+| [apps/mac/OortMac/Views/Setup/OnboardingView.swift](../../apps/mac/OortMac/Views/Setup/OnboardingView.swift) | Pagine e input del tour locale, inventario, importazione selettiva, stato della riga Chiavi e rinvii alla modifica profilo; disegna i servizi decisi da `OptionalServiceEntries` e apre la sezione e la riga che indicano. |
 | [apps/mac/OortMac/Views/Setup/OnboardingScreen.swift](../../apps/mac/OortMac/Views/Setup/OnboardingScreen.swift) | Composizione Selene del tour, novità della 0.4.0 e conferma della copia locale. |
-| [apps/mac/OortMac/Views/Setup/SetupCheckView+Input.swift](../../apps/mac/OortMac/Views/Setup/SetupCheckView+Input.swift) | Gestisce focus iniziale, navigazione della griglia, attivazione delle schede Setup e B verso `found` durante il primo avvio. |
+| [apps/mac/OortMac/Views/Setup/SetupCheckView+Input.swift](../../apps/mac/OortMac/Views/Setup/SetupCheckView+Input.swift) | Gestisce focus iniziale, navigazione della griglia, attivazione delle schede Setup (conferma solo per i download di Metal e motore) e B verso `found` durante il primo avvio. |
 | [apps/mac/OortMac/Views/Setup/ArcaneWelcomeView.swift](../../apps/mac/OortMac/Views/Setup/ArcaneWelcomeView.swift) | Disegna il benvenuto in Arcane: nome nuovo, novità, offerta Steam dalla cartella scelta, Add / Not now e Open library. |
 | [apps/mac/OortMac/Views/Setup/ArcaneWelcomeView+Input.swift](../../apps/mac/OortMac/Views/Setup/ArcaneWelcomeView+Input.swift) | Gestisce focus, mouse, tastiera e controller del benvenuto. |
 | [apps/mac/OortMac/Views/Setup/FoundGamesSetupView.swift](../../apps/mac/OortMac/Views/Setup/FoundGamesSetupView.swift) | Prima pagina del Setup: la riga Steam decisa da `SteamSourceEntries` (interruttore con scelta salvata o attivazione esistente, oppure Retry), app portate e card Porting; condivide il solo disegno con la fixture. |
@@ -1782,6 +1782,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [docs/history/engine-upgrades/2026-11-12-79741184-8a5c5e7e-review.md](../history/engine-upgrades/2026-11-12-79741184-8a5c5e7e-review.md) | Adozione engine per 0.1.4.3 e limiti della validazione registrata. |
 | [docs/history/engine-upgrades/2026-11-18-8a5c5e7e-461a5f9f-review.md](../history/engine-upgrades/2026-11-18-8a5c5e7e-461a5f9f-review.md) | Revisione engine per 0.2.0, confronto con il commit già provato, scelte d'integrazione e prove del gate. |
 | [docs/history/engine-upgrades/2026-11-20-461a5f9f-99224562-review.md](../history/engine-upgrades/2026-11-20-461a5f9f-99224562-review.md) | Revisione engine per 0.2.1: superficie del contratto, delta per area, cosa non si adotta (microfono, polacco e tailandese, switch di regolazione), gate certificato e test sull'hash esatto. |
+| [docs/history/engine-upgrades/2026-12-05-mac-release-pin.md](../history/engine-upgrades/2026-12-05-mac-release-pin.md) | Mac release engine pin update: Nextendo never blocks, compatibility with warned stages, no real-game pilot. |
 | [docs/history/engine-upgrades/2026-11-30-mac-release-pin.md](../history/engine-upgrades/2026-11-30-mac-release-pin.md) | Mac release engine pin, compatibility evidence and the decision to adopt without a real-game pilot. |
 | [docs/history/reviews/2026-11-09-hotfix-0.1.4.2.md](../history/reviews/2026-11-09-hotfix-0.1.4.2.md) | Ambito della release 0.1.4.2, autorizzazione del maintainer e verifiche ancora non confermate. |
 | [docs/history/reviews/2026-11-16-ratings-metadata-evidence.md](../history/reviews/2026-11-16-ratings-metadata-evidence.md) | Prove e misure dietro le scelte di voti e metadati: abbinamenti Wikidata, console Switch 2 in IGDB, download a blocchi, movimento del selettore, sonde LaunchBox/TheGamesDB. |

@@ -67,11 +67,15 @@ final class SetupCheckModel: ObservableObject {
     private func baseItems(from probed: SetupFacts) -> [SetupItem] {
         var facts = probed
         facts.keysError = viewModel.setup.keyImportError ?? facts.keysError
+        facts.appDownloadPage = AppUpdate.repository().flatMap { URL(string: "https://github.com/\($0)/releases/latest") }
         return SetupCheck.items(from: facts)
     }
 
     #if DEBUG
     func oortProbeApply(_ facts: SetupFacts) { apply(facts) }
+    func oortProbeFail(_ id: SetupItemID, output: String) {
+        setOverride(id, .failed(SetupCheck.installFailure(id, output: output, folder: facts?.engineFolder ?? URL(fileURLWithPath: "/"))))
+    }
     #endif
 
     private func apply(_ probed: SetupFacts) {
@@ -149,14 +153,20 @@ final class SetupCheckModel: ObservableObject {
     func activate(_ id: SetupItemID) {
         guard let item = items.first(where: { $0.id == id }), item.state != .working else { return }
         if case .failed? = overrides[id] { overrides[id] = nil }
+        switch item.action {
+        case .main: break
+        case .allowUntested: allowUntestedBuilds(); return
+        case .showEngineFolder:
+            if let folder = facts?.engineFolder { viewModel.revealInFinder(url: folder) }
+            return
+        case .xcode: openXcode(); return
+        case .downloadApp:
+            if let page = facts?.appDownloadPage { NSWorkspace.shared.open(page) }
+            return
+        }
         switch id {
         case .xcode:
-            if item.state == .missing || (item.state == .needsYou && facts?.xcodeStatus != 69) {
-                NSWorkspace.shared.open(URL(string: "macappstore://apps.apple.com/app/id497799835")!)
-            } else if item.state == .needsYou {
-                let app = viewModel.setup.resolvedDeveloperDir().deletingLastPathComponent().deletingLastPathComponent()
-                NSWorkspace.shared.open(app)
-            }
+            openXcode()
         case .metal:
             guard item.actionTitle != nil || item.state == .needsYou else { return }
             perform(id) { _ in }
@@ -186,6 +196,36 @@ final class SetupCheckModel: ObservableObject {
             viewModel.selectLibraryFolder(onPick: { [weak self] in self?.refresh() })
         case .sources:
             viewModel.porting.selectGameFolder(onPick: { [weak self] in self?.refresh() })
+        }
+    }
+
+    /// The Xcode card's job, also the way out of a card whose tool comes with Xcode (git, make): the App Store
+    /// without Xcode or with one too old, else Xcode itself, which finishes installing its tools when opened.
+    private func openXcode() {
+        guard let xcode = items.first(where: { $0.id == .xcode }) else { return }
+        if xcode.state == .missing || (xcode.state == .needsYou && facts?.xcodeStatus != 69) {
+            NSWorkspace.shared.open(URL(string: "macappstore://apps.apple.com/app/id497799835")!)
+        } else {
+            let app = viewModel.setup.resolvedDeveloperDir().deletingLastPathComponent().deletingLastPathComponent()
+            NSWorkspace.shared.open(app)
+        }
+    }
+
+    /// The Metal card's way out when Apple offers no certified compiler: the same override as Settings → Engine,
+    /// saved after the same question.
+    private func allowUntestedBuilds() {
+        guard let store = viewModel.settingsStore, !viewModel.isBuilding, !viewModel.isUpdatingApp else { return }
+        viewModel.confirmSetting(L10n.text("Allow untested builds?"),
+                                 message: L10n.text("New builds use this Metal compiler and are recorded as untested. Graphics may look wrong in some games. Games you built are not changed. You can turn this off in the engine settings."),
+                                 action: L10n.text("Allow untested builds"), duringSetup: true) { [weak self] in
+            var change = AppSettingsDraft(store.settings, fields: [.init("toolchainOverride", \.toolchainOverride) { _ in "" }])
+            change.values.toolchainOverride = true
+            guard (try? store.commit(change)) != nil else {
+                self?.setOverride(.metal, .failed(L10n.text("The setting could not be saved. Try again.")))
+                return
+            }
+            self?.viewModel.setup.refreshCompatibility()
+            self?.refresh()
         }
     }
 
@@ -230,7 +270,8 @@ final class SetupCheckModel: ObservableObject {
         }
     }
 
-    private func finish(_ id: SetupItemID, _ result: CommandResult, _ name: String,
+    /// `message`: what the card says on failure when Oort NX knows it better than the output does.
+    private func finish(_ id: SetupItemID, _ result: CommandResult, _ name: String, message: String? = nil,
                         _ completion: @escaping (Bool) -> Void) {
         let output = [result.stdout, result.stderr].joined(separator: "\n")
         viewModel.logs.append(LogEntry(level: result.status == 0 ? .success : .error,
@@ -239,8 +280,8 @@ final class SetupCheckModel: ObservableObject {
             viewModel.setup.secureKeysDuringInstallation()
             setOverride(id, nil)
         } else {
-            let last = output.split(whereSeparator: { $0 == "\n" || $0 == "\r" }).last.map(String.init) ?? "exit \(result.status)"
-            setOverride(id, .failed(last))
+            let folder = facts?.engineFolder ?? URL(fileURLWithPath: viewModel.setup.nxnativePath)
+            setOverride(id, .failed(message ?? SetupCheck.installFailure(id, output: output, folder: folder)))
         }
         refresh()
         completion(result.status == 0)
@@ -281,6 +322,8 @@ final class SetupCheckModel: ObservableObject {
                 result = self.stream("/usr/bin/xcodebuild", ToolchainRequirements.anyMetalDownload, env: env, onLine: onLine)
             }
             var final = result ?? CommandResult(status: 1, stdout: "", stderr: "Apple offers no Metal \(certified) for this Xcode.")
+            var message = result == nil
+                ? L10n.format("Apple offers no Metal %@ for this Xcode. Update Xcode, or allow untested builds.", [certified]) : nil
             if final.status == 0, !allowUntested {
                 let now = (try? self.runner.run(URL(fileURLWithPath: "/usr/bin/xcrun"), ["metal", "--version"],
                                                 environment: env, currentDirectory: nil))
@@ -288,11 +331,12 @@ final class SetupCheckModel: ObservableObject {
                 if let now, now != certified {
                     final = CommandResult(status: 1, stdout: final.stdout,
                                           stderr: "This Xcode uses Metal \(now); builds wait for an update to \(AppIdentity.displayName) tested with it.")
+                    message = L10n.format("This Xcode installed Metal %@, not the tested %@. Allow untested builds to build with it.", [now, certified])
                 }
             }
             DispatchQueue.main.async {
                 self.viewModel.setup.detectEnvironment()
-                self.finish(.metal, final, "Metal compiler", completion)
+                self.finish(.metal, final, "Metal compiler", message: message, completion)
             }
         }
     }

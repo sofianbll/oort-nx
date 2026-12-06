@@ -20,7 +20,7 @@ final class ManifestTests: XCTestCase {
         XCTAssertEqual(m.configs[0].id, "main")
         XCTAssertEqual(m.settings[0].within, "args")
         XCTAssertEqual(m.prepare?.options.first?.startsOn, false, "only the player accepts a licence")
-        XCTAssertTrue(m.unsupported.isEmpty)
+        XCTAssertFalse(m.inputs.contains(where: \.placed))
     }
 
     func testTheOldGameFieldReadsAsInputs() throws {
@@ -28,7 +28,8 @@ final class ManifestTests: XCTestCase {
         XCTAssertEqual(m.inputs.map(\.id), ["game", "update"])
         XCTAssertEqual(m.inputs[0].formats.map(\.isFolder), [false, true])
         XCTAssertEqual(m.inputs[0].checkFile, "a")
-        XCTAssertTrue(m.unsupported.isEmpty, "an optional file that is not placed does not stop the game")
+        XCTAssertEqual(m.inputs[1].into, "u")
+        XCTAssertTrue(m.inputs[1].placed && m.inputs[1].optional, "an optional file that is not placed does not stop the game")
     }
 
     func testOtherFormatsAndBrokenFilesAreRefused() {
@@ -401,9 +402,11 @@ final class CompanionTests: XCTestCase {
 
         XCTAssertEqual(try ask(c, "prepare.end", merged(id, ["code": 2]))["done"], false)
         XCTAssertFalse(FileManager.default.fileExists(atPath: tmp))
-        XCTAssertEqual(try ask(c, "prepare.end", merged(id, ["code": 0]))["done"], false, "what it says it leaves is not there")
+        let short = try ask(c, "prepare.end", merged(id, ["code": 0]))
+        XCTAssertEqual([short["done"], short["missing"]], [false, ["built"]], "what it says it leaves is not there, by name")
         FileManager.default.createFile(atPath: folder + "/recompdata/built", contents: Data())
-        XCTAssertEqual(try ask(c, "prepare.end", merged(id, ["code": 0]))["done"], true)
+        let done = try ask(c, "prepare.end", merged(id, ["code": 0]))
+        XCTAssertEqual([done["done"], done["missing"]], [true, []])
         XCTAssertNotNil(try ask(c, "launch.plan", id)["program"])
         try Data("a longer program".utf8).write(to: URL(fileURLWithPath: folder + "/prep"))
         XCTAssertEqual(code(c, "launch.plan", id), "prepare-first")
@@ -416,6 +419,96 @@ final class CompanionTests: XCTestCase {
         let id = try only(c)
         XCTAssertEqual(try ask(c, "game", id)["state"], "unsupported")
         XCTAssertEqual(code(c, "launch.plan", id), "unsupported-placing")
+    }
+
+    func testFilesThePlayerCopiedIntoTheFolderMakeTheGameReady() throws {
+        let folder = try install("Copied", #"""
+        {"format":1,"inputs":[{"id":"game","label":"Disc","formats":[{"type":"folder"}],"into":"game","contains":["data.pak","Media"]},
+        {"id":"keys","label":"Keys","role":"key","formats":[{"type":"file"}],"destination":"keys/prod.keys"},
+        {"id":"tu","label":"Update","role":"update","optional":true,"formats":[{"type":"file"}],"into":"game/Content","name":"tu1.bin"}],
+        "start":{"program":["run"],"args":["--root={input:game}"]}}
+        """#)
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        let id = try only(c)
+        var game = try ask(c, "game", id)
+        XCTAssertEqual(game["state"], "unsupported")
+        XCTAssertEqual(try ask(c, "library")["games"].items[0]["reason"], "placing")
+        let disc = try XCTUnwrap(game["inputs"].items.first { $0["id"] == "game" })
+        XCTAssertEqual(disc["place"]?["folder"], .string(system(folder + "/game")))
+        XCTAssertEqual(disc["place"]?["names"], ["data.pak", "Media"])
+        XCTAssertEqual(disc["place"]?["found"], false)
+        XCTAssertEqual(try ask(c, "game.folder", merged(id, ["name": "input:game"])).stringValue, system(folder), "the nearest folder that is there")
+        XCTAssertEqual(code(c, "game.folder", merged(id, ["name": "input:nope"])), "folder-missing")
+
+        // Copied by hand, part by part: the disk is read each time, and only all of it counts.
+        try FileManager.default.createDirectory(atPath: folder + "/game/Media", withIntermediateDirectories: true)
+        XCTAssertEqual(code(c, "launch.plan", id), "unsupported-placing", "one name of two is not enough")
+        FileManager.default.createFile(atPath: folder + "/game/data.pak", contents: Data())
+        XCTAssertEqual(try ask(c, "game.folder", merged(id, ["name": "input:game"])).stringValue, system(folder + "/game"))
+        XCTAssertEqual(code(c, "launch.plan", id), "unsupported-placing", "the keys are still to copy")
+        try FileManager.default.createDirectory(atPath: folder + "/keys", withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: folder + "/keys/prod.keys", contents: Data())
+        game = try ask(c, "game", id)
+        XCTAssertEqual(game["state"], "ready", "an optional file not copied does not stop the game")
+        XCTAssertEqual(game["unsupported"], [])
+        XCTAssertEqual(try ask(c, "launch.plan", id)["args"].strings, ["--root=" + system(folder + "/game")], "the copy stands for the file")
+    }
+
+    func testAPlaceWithoutNamesCountsWhenItHoldsSomethingAndNeverOutside() throws {
+        let folder = try install("Loose", #"""
+        {"format":1,"inputs":[{"id":"game","label":"Disc","formats":[{"type":"file"}],"into":"game","extract":"iso9660"},
+        {"id":"out","label":"Out","formats":[{"type":"file"}],"destination":"../outside.bin"}],"start":{"program":["run"]}}
+        """#)
+        FileManager.default.createFile(atPath: root + "/games/outside.bin", contents: Data())
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        let id = try only(c)
+        try FileManager.default.createDirectory(atPath: folder + "/game", withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: folder + "/game/.hidden", contents: Data())
+        XCTAssertEqual(try ask(c, "game", id)["inputs"].items[0]["place"]?["found"], false, "an empty folder holds nothing")
+        FileManager.default.createFile(atPath: folder + "/game/SYSTEM.CNF", contents: Data())
+        let game = try ask(c, "game", id)
+        XCTAssertEqual(game["inputs"].items[0]["place"]?["found"], true)
+        XCTAssertNil(game["inputs"].items[1]["place"], "a place outside the game's folder is never read")
+        XCTAssertEqual(game["state"], "unsupported")
+    }
+
+    func testAMovedProgramIsChosenAgainAndStaysTheSameGame() throws {
+        let program = root + "/old/lamp", moved = root + "/new/lamp"
+        for path in [program, moved] {
+            try FileManager.default.createDirectory(atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+            FileManager.default.createFile(atPath: path, contents: Data())
+        }
+        let c = try companion()
+        _ = try ask(c, "programs.add", ["program": .string(program), "name": "Lamp"])
+        let id = try only(c)
+        _ = try ask(c, "game.favorite", merged(id, ["on": true]))
+        try FileManager.default.removeItem(atPath: program)
+        _ = try ask(c, "library.rescan")
+        let game = try ask(c, "game", id)
+        XCTAssertEqual(game["state"], "missing")
+        let key = try XCTUnwrap(game["key"])
+        XCTAssertEqual(try ask(c, "folders")["programs"].items[0]["found"], false)
+        XCTAssertEqual(code(c, "launch.plan", id), "program-missing")
+        XCTAssertEqual(code(c, "programs.relink", ["key": key, "program": .string(root + "/nowhere")]), "program-missing")
+        XCTAssertEqual(code(c, "programs.relink", ["key": "unknown", "program": .string(moved)]), "program-missing")
+        _ = try ask(c, "programs.relink", ["key": key, "program": .string(moved)])
+        let back = try ask(c, "game", id)
+        XCTAssertEqual([back["state"], back["name"], back["favorite"]], ["ready", "Lamp", true], "the same game, its name and favorite kept")
+        XCTAssertEqual(try ask(c, "launch.plan", id)["program"], .string(system(Paths.real(moved))))
+        XCTAssertEqual(try ask(c, "folders")["programs"].items[0]["id"], id["id"])
+    }
+
+    func testAFolderThatIsNotThereIsNamed() throws {
+        try install("Here", #"{"format":1,"start":{"program":["run"]}}"#)
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        XCTAssertEqual(try ask(c, "library")["missing"], [])
+        try FileManager.default.moveItem(atPath: root + "/games", toPath: root + "/unplugged")
+        let library = try ask(c, "library.rescan")
+        XCTAssertEqual(library["games"].items.count, 0)
+        XCTAssertEqual(library["missing"], [.string(system(root + "/games"))])
     }
 
     func testABrokenManifestIsShownAndSeriesSplit() throws {
