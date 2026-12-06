@@ -43,6 +43,10 @@ class NamesTests(unittest.TestCase):
         self.fixture.track("Package.swift", "// BEGIN GENERATED NAMES (x)\nlet core = \"CoreMod\"\n// END GENERATED NAMES\n")
         self.assertEqual(self.findings(), [])
 
+    def test_a_file_named_after_a_module_is_a_file_name_not_a_hand_written_name(self):
+        self.fixture.track("scripts/debt.json", '{"apps/cli/CoreMod.swift": 1}\n')
+        self.assertEqual(self.findings(), [])
+
     def test_docs_and_sources_may_name_a_module(self):
         self.fixture.track("docs/modules.md", "LibMod holds the library.\n")
         self.assertEqual(self.findings(), [])

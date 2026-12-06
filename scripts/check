@@ -76,6 +76,11 @@ RULES = [
      "cannot hold them (scripts/check release-build also scans its binary)",
      lambda base: [script("check_probe_hooks.py", "--source")],
      "scripts/tests/CIChecks/test_probe_hooks.py"),
+    ("code-rules", "R14", "Code rules a script can count (docs/working-on-it/code-rules.md): `try?`, `[String: Any]`, "
+     "`JSONSerialization`, non-final `class`, `@unchecked Sendable`, `NSLock`, `nonisolated(unsafe)`, and untyped `throws` "
+     "added to core/ (with --base); a warning until the ratchet level in scripts/code-rules-debt.json; the debt only shrinks",
+     lambda base: [script("check_code_rules.py", *(["--base", base] if base else []))],
+     "scripts/tests/CodeRulesChecks/test_code_rules.py"),
     ("python", "", "The Python tests of every check (each scripts/tests/*/test_*.py folder)",
      python_tests,
      "themselves"),
