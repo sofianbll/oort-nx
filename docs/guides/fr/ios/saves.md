@@ -10,19 +10,19 @@ captures: game-more, settings, game-more
 ---
 
 ## Où elles sont
-<!-- step where code e3cd6df1:mobile/Sources/OortMobile/GameScreens.swift -->
-Dans Fichiers : Sur mon iPhone, Oort NX, `games`, le jeu, `save`.
+<!-- step where code beb81a9b:mobile/Sources/OortMobile/GameScreens.swift -->
+Dans Fichiers : Sur mon iPhone ou iPad, Oort NX, `games`, le jeu, `save`.
 
 ![La suite de la fiche d’un jeu](../../media/ios/game-more.fr.webp)
 
 ## Suivre un dossier
-<!-- step follow code e3cd6df1:mobile/Sources/OortMobile/GameScreens.swift e3cd6df1:mobile/Sources/ShellHost/CloudSaveSyncCheck.swift -->
-Tu peux choisir un dossier de Fichiers que les sauvegardes suivent, iCloud Drive par exemple. Rien n’en sort sinon. Pas essayé en vrai.
+<!-- step follow code beb81a9b:mobile/Sources/OortMobile/GameScreens.swift beb81a9b:mobile/Sources/ShellHost/CloudSaveSyncCheck.swift -->
+Tu peux choisir un dossier de Fichiers que les sauvegardes suivent, iCloud Drive par exemple : **Suivre un dossier que tu choisis** sur la fiche du jeu, ou **Dossier suivi par les sauvegardes** dans **Réglages**. Rien n’en sort sinon. Pas essayé en vrai.
 
 ![La page Réglages](../../media/ios/settings.fr.webp)
 
 ## Avant de retirer un jeu
-<!-- step copy code e3cd6df1:mobile/Sources/OortMobile/Resources/Localizable.xcstrings -->
-Choisis **Retirer le jeu, garder ses sauvegardes**. Une sauvegarde supprimée ne revient pas.
+<!-- step copy code beb81a9b:mobile/Sources/OortMobile/Resources/Localizable.xcstrings -->
+Touche **Supprimer de cet appareil**, puis choisis **Supprimer le jeu, garder ses sauvegardes**. Une sauvegarde supprimée ne revient pas.
 
 ![La suite de la fiche d’un jeu](../../media/ios/game-more.fr.webp)
