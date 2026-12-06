@@ -10,13 +10,13 @@ captures: settings, missing:update-apk
 ---
 
 ## Regarde ta version
-<!-- step check code 1aaff5c0:android/README.md 1aaff5c0:android/app/src/main/AndroidManifest.xml -->
-Elle est dans **Réglages**. L’app n’a pas accès au réseau : elle ne peut pas chercher de mise à jour.
+<!-- step check code 2db1c5ac:android/README.md 2db1c5ac:android/app/src/main/AndroidManifest.xml -->
+Ouvre **Réglages**, puis lis la ligne **Version**, dans la section **Oort NX**. L’app n’a pas accès au réseau : elle ne peut pas chercher de mise à jour.
 
 ![La page Réglages](../../media/android/settings.fr.webp)
 
 ## Installe le nouvel APK
-<!-- step over code 1aaff5c0:android/app/build.gradle.kts https://github.com/sofianbll/oort-nx/releases/tag/android-v0.1.0-alpha.1 -->
-Prends-le sur la [page des versions](https://github.com/sofianbll/oort-nx/releases) et ouvre-le par-dessus. Cette alpha est la première : aucune mise à jour n’a été essayée.
+<!-- step over code 2db1c5ac:android/app/build.gradle.kts https://github.com/sofianbll/oort-nx/releases/tag/android-v0.1.0-alpha.1 -->
+Prends-le sur la [page des versions](https://github.com/sofianbll/oort-nx/releases) et ouvre-le par-dessus. Aucune mise à jour n’a encore été essayée.
 
 <!-- missing update-apk: Android qui propose de mettre à jour l’app. -->

@@ -46,7 +46,7 @@ Télécharge `Oort-NX-iOS-0.1.0-alpha.1-unsigned.ipa` sur la [page de la version
 <!-- missing sidestore-ipa: SideStore pendant l’ajout de l’IPA. -->
 
 ## Ouvre Oort NX
-<!-- step open checked e3cd6df1:mobile/UITests/OortUITests.swift -->
-La première page dit qu’il n’y a pas encore de jeu. C’est normal.
+<!-- step open checked beb81a9b:mobile/UITests/OortUITests.swift -->
+La première page dit **Aucun jeu ici pour l’instant**. C’est normal.
 
 ![L’app sans aucun jeu](../../media/ios/empty.fr.webp)

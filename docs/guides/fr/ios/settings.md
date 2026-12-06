@@ -10,19 +10,19 @@ captures: settings, settings-end, options
 ---
 
 ## La page Réglages
-<!-- step all checked e3cd6df1:mobile/UITests/OortUITests.swift e3cd6df1:mobile/Sources/OortMobile/SettingsScreens.swift -->
+<!-- step all checked beb81a9b:mobile/UITests/OortUITests.swift beb81a9b:mobile/Sources/OortMobile/SettingsScreens.swift -->
 Ajouter un jeu, temps de jeu, dossiers, options communes à tous les jeux.
 
 ![La page Réglages](../../media/ios/settings.fr.webp)
 
 ## Sons et vibrations
-<!-- step sounds checked e3cd6df1:mobile/UITests/OortUITests.swift e3cd6df1:mobile/Sources/OortMobile/SettingsScreens.swift -->
-Coupe-les ou change de voix. Pas écoutés sur un vrai appareil.
+<!-- step sounds checked beb81a9b:mobile/UITests/OortUITests.swift beb81a9b:mobile/Sources/OortMobile/SettingsScreens.swift -->
+**Sons et vibrations** : coupe **Sons** ou **Vibrations**, ou change de **Pack de sons**. Pas écoutés sur un vrai appareil.
 
 ![Le bas des Réglages](../../media/ios/settings-end.fr.webp)
 
 ## Options d’un jeu
-<!-- step game checked e3cd6df1:mobile/UITests/OortUITests.swift e3cd6df1:mobile/Sources/OortMobile/GameScreens.swift -->
+<!-- step game checked beb81a9b:mobile/UITests/OortUITests.swift beb81a9b:mobile/Sources/OortMobile/GameScreens.swift -->
 Elles viennent du jeu lui-même, et passent avant les réglages communs.
 
 ![Les options d’un jeu](../../media/ios/options.fr.webp)
