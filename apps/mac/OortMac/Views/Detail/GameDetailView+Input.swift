@@ -115,14 +115,8 @@ extension GameDetailView {
             return
         case .failed:
             SoundEffectService.shared.play(.click)
-            switch index {
-            case 0:
-                viewModel.porting.startBuild(for: game)
-            case 1:
-                viewModel.revealLog(for: game)
-            default:
-                viewModel.askRemoveGame(game)
-            }
+            let failed = FailedPill.pills(for: game.portingFailureReason)
+            viewModel.porting.pressFailedPill(failed[min(index, failed.count - 1)], game: game, router: router)
             return
         case .normal, .queued, .normalAfterFailure, .unavailable:
             break

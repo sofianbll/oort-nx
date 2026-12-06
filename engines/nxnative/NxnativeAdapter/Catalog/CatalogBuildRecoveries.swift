@@ -37,6 +37,7 @@ extension PortedGame {
         lastBuild = outcome.lastBuild
         portingFailure = outcome.portingFailure
         portingFailureReason = outcome.portingFailureReason
+        lastAttemptLogPath = outcome.lastAttemptLogPath
         pendingInstall = outcome.pendingInstall
         appIconPending = outcome.appIconPending
     }

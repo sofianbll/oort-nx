@@ -8,6 +8,8 @@ struct OnboardingView: View {
     var settings: AppSettingsStore
     var profiles: LocalProfileStore
     var sources: CatalogSourcesModel
+    /// The keys the Keys row reports, observed on their own.
+    @ObservedObject var setup: SetupModel
     @ObservedObject private var controller = GameControllerService.shared
     let finish: () -> Void
     /// A section of Settings, on one of its rows or at its top.
@@ -100,8 +102,10 @@ struct OnboardingView: View {
     }
 
     private func advance() {
+        // Continue without waiting: the next page, adding nothing; the games stay where they are.
         if page == .localGames, inventory == nil {
-            finish()
+            SoundEffectService.shared.play(.click)
+            if !viewModel.moveOnboarding(1) { finish() }
             return
         }
         if page == .localGames, let inventory {
@@ -121,6 +125,12 @@ struct OnboardingView: View {
     /// On the first page there is nothing to go back to: only the Skip setup button leaves the assistant.
     private func back() {
         if viewModel.moveOnboarding(-1) { SoundEffectService.shared.play(.back) }
+    }
+
+    /// The Keys row's answer: why a file was refused, else that the keys are in. A press on the row tries again.
+    private var keysNote: String? {
+        if let error = setup.keyImportError { return error }
+        return setup.keyGenerationCount.map { L10n.format("Imported: header key and %@ application key generations.", [String($0)]) }
     }
 
     private var status: String? {
@@ -169,7 +179,8 @@ struct OnboardingView: View {
                   note: viewModel.gameAppsFolder.lastPathComponent,
                   badges: GameFoldersCopy.appBadges, action: { pickFolder(apps: true) }),
             .init("keys", L10n.text(GameFoldersCopy.keysTitle), GameFoldersCopy.keysContents, .key,
-                  badges: GameFoldersCopy.keyBadges, action: { viewModel.setup.selectProdKeysFile() })
+                  setup.isProdKeysValid && setup.keyImportError == nil ? .text("✓") : .chevron,
+                  note: keysNote, badges: GameFoldersCopy.keyBadges, action: { setup.selectProdKeysFile() })
         ] + (inventory?.entries.map { entry in
             let label = entry.alreadyInLibrary ? "Already in your library" :
                 entry.isApp ? "Ready to play" : entry.game == nil ? "Identify later in Add Game" : "Game files · build later"

@@ -59,6 +59,21 @@ extension AppViewModel {
         }
     }
 
+    /// A refused build as a notice: the cause in the title, the one button that repairs it, and Back. A notice already
+    /// open keeps the screen; the refusal waits as the generic alert.
+    func showBuildRefusal(_ refusal: BuildRefusal) {
+        guard settingsNotice == nil else { alertMessage = refusal.message; return }
+        let action = refusal.action
+        guard let title = action.title, action != .none else {
+            showSettingsNotice(title: refusal.title, message: refusal.message)
+            return
+        }
+        showSettingsNotice(title: refusal.title, message: refusal.message, actionTitle: title, primaryFirst: true) { [weak self] in
+            guard let self, let router = self.router else { return }
+            self.porting.performFailureAction(action, router: router)
+        }
+    }
+
     func portingPills(_ game: PortedGame) -> PortingPills {
         // Build can fetch the game files from the cloud first, whether the app or only the files are missing.
         PortingPills.make(game: game, portingGameID: portingGameID, queued: buildQueue.contains(game.id),

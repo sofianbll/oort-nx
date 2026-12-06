@@ -61,7 +61,7 @@ extension AppShellView {
                 Group {
                     if viewModel.isGuidedSetupOpen {
                         OnboardingView(viewModel: viewModel, settings: settings, profiles: profiles, sources: sources,
-                                       finish: finishOnboarding, openSettings: openOnboardingSettings)
+                                       setup: viewModel.setup, finish: finishOnboarding, openSettings: openOnboardingSettings)
                             .id(viewModel.firstRunSetup.page)
                     } else if viewModel.firstRunSetup.page == .found {
                         FoundGamesSetupView(viewModel: viewModel, steamRoot: sources.discoveryRoot,

@@ -182,7 +182,11 @@ extension AddGameView {
         if porting.keyCheckBlocks, let readiness = porting.keyCheck?.readiness { return "\(readiness.title)." }
         if !setup.isNxnativeValid { return L10n.text("The nxnative checkout is missing.") }
         if setup.environmentStatus?.canBuild != true { return L10n.text("The build environment is incomplete.") }
-        if !setup.canPassToolchainGate { return L10n.text("The toolchain is not certified; enable the override in Settings.") }
+        if !setup.canPassToolchainGate {
+            // The gate's own words for its cause: the override for Metal, Setup for the engine's version.
+            if let hint = setup.toolchainGateSummary?.buildHint, !hint.isEmpty { return hint }
+            return L10n.text("The toolchain is not certified; enable the override in Settings.")
+        }
         return L10n.text("Not available yet.")
     }
 
@@ -209,7 +213,7 @@ extension AddGameView {
             rows.append(AddGameRow(id: "buildError", kind: .warning(action: {
                 porting.buildError = nil
                 porting.portingFailureReason = nil
-            }), title: porting.portingFailureReason?.title ?? L10n.text("The last porting failed"), about: error))
+            }), title: porting.portingFailureReason?.title ?? porting.buildRefusal?.title ?? L10n.text("The last porting failed"), about: error))
         }
         if porting.selectedSourcesRequireKeys && !setup.isProdKeysValid {
             rows.append(AddGameRow(id: "keys", kind: .action { setup.selectProdKeysFile() }, icon: .key,

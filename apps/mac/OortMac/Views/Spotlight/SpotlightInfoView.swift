@@ -121,9 +121,10 @@ struct SpotlightGameInfoView: View {
             .buttonStyle(OortPressStyle())
         case .failed(let failure):
             if failure == .failed, let reason = game.portingFailureReason {
-                Text(reason.title)
-                    .seleneFont(.text)
-                    .foregroundColor(SeleneTheme.ink82)
+                VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.tight)) {
+                    Text(reason.title).seleneFont(.text, .semibold).foregroundColor(SeleneTheme.ink82)
+                    if !reason.next.isEmpty { Text(reason.next).seleneFont(.text).foregroundColor(SeleneTheme.ink82) }
+                }
             }
         case .unavailable(let reason) where downloadItem == nil:
             Text(reason.detail).seleneFont(.text).foregroundColor(SeleneTheme.ink82)
@@ -149,11 +150,11 @@ struct SpotlightGameInfoView: View {
                 .accessibilityLabel(L10n.text("Porting, show progress"))
         case .failed:
             HStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
-                ForEach(Array(PortingPillCopy.failedTitles.enumerated()), id: \.offset) { index, title in
-                    pill(index, SelenePillButton(title: title, height: 52, focused: focusedPill == index,
-                                                 tint: PortingPillCopy.deletes(index) ? PortingPillCopy.softRed : nil) { onPill(index) })
+                ForEach(Array(FailedPill.pills(for: game.portingFailureReason).enumerated()), id: \.offset) { index, failedPill in
+                    pill(index, SelenePillButton(title: failedPill.title, height: 52, focused: focusedPill == index,
+                                                 tint: failedPill == .delete ? PortingPillCopy.softRed : nil) { onPill(index) })
                         // What deletes stands apart.
-                        .padding(.leading, PortingPillCopy.deletes(index) ? canvas.u(SeleneTokens.Space.group) : 0)
+                        .padding(.leading, failedPill == .delete ? canvas.u(SeleneTokens.Space.group) : 0)
                 }
             }
         case .normal, .queued, .normalAfterFailure, .unavailable:
@@ -284,8 +285,6 @@ private struct NowPlayingDot: View {
 
 /// Copy shared by Spotlight's and Details' porting pills.
 enum PortingPillCopy {
-    static let failedTitles = ["Try again", "Open log", "Delete"]
-    static func deletes(_ index: Int) -> Bool { failedTitles.indices.contains(index) && failedTitles[index] == "Delete" }
     /// Soft, never alarm red.
     static let softRed = Color(hex: SeleneTokens.Art.softRed)
 

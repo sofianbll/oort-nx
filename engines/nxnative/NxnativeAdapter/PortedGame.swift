@@ -24,6 +24,8 @@ public struct PortedGame: Identifiable, Codable, Equatable, Sendable {
     public var portingFailure: PortingFailure?
     /// Why the last porting failed, when Arcane recognised it; cleared with `portingFailure`.
     public var portingFailureReason: PortingFailureReason?
+    /// The log of the last build attempt, whether it worked, failed or was cancelled. `lastBuild` is the last success.
+    public var lastAttemptLogPath: String?
     /// A finished build waiting for the game to quit before it replaces the running app.
     public var pendingInstall: PendingInstall?
     /// The player chose to show Arcane's Icon pick as the game app's icon in Finder and the Dock
@@ -94,6 +96,7 @@ public struct PortedGame: Identifiable, Codable, Equatable, Sendable {
         isHidden = try c.decodeIfPresent(Bool.self, forKey: .isHidden) ?? false
         portingFailure = try c.decodeIfPresent(PortingFailure.self, forKey: .portingFailure)
         portingFailureReason = try c.decodeIfPresent(PortingFailureReason.self, forKey: .portingFailureReason)
+        lastAttemptLogPath = try c.decodeIfPresent(String.self, forKey: .lastAttemptLogPath)
         pendingInstall = try c.decodeIfPresent(PendingInstall.self, forKey: .pendingInstall)
         usesPickedAppIcon = try c.decodeIfPresent(Bool.self, forKey: .usesPickedAppIcon) ?? false
         appIconOnMac = try c.decodeIfPresent(Bool.self, forKey: .appIconOnMac)
