@@ -78,7 +78,7 @@ extension PortingModel {
         let capabilities = EngineSourceCapabilities(repo: repo)
         if allowExtractedFolder && ExtractedSourceCatalog.recognizes(folder) {
             guard capabilities.extractedFolders else {
-                throw NXLibraryError.environmentBlocked(L10n.text("This engine does not support extracted folders."))
+                throw NXLibraryError.environmentBlocked(L10n.text("This engine does not support extracted folders."), cause: .engine)
             }
             let catalog = ExtractedSourceCatalog(profiles: repo.appendingPathComponent("dm/games"),
                                                  provisional: capabilities.provisionalDumps)
@@ -91,7 +91,7 @@ extension PortingModel {
         }
         if let nup = pickedNUPs.first ?? (allowExtractedFolder ? NUPSourceCatalog.container(in: folder) : nil) {
             guard capabilities.nupContainers else {
-                throw NXLibraryError.environmentBlocked(L10n.text("This engine does not support NUP files."))
+                throw NXLibraryError.environmentBlocked(L10n.text("This engine does not support NUP files."), cause: .engine)
             }
             let reader = NUPSourceCatalog(repo: repo, toolchain: toolchain, developerDir: developerDir)
             return ScannedSources(games: [try reader.scan(nup: nup)])

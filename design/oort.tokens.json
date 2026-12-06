@@ -45,10 +45,37 @@
     "hero": {"$value": {"value": 62, "unit": "px"}}
   },
   "leading": {
-    "$description": "Browser line boxes approximate the intrinsic SwiftUI line metrics while keeping the platform faces.",
+    "$description": "Browser line boxes approximate the intrinsic SwiftUI line metrics while keeping the platform faces. `prose` is the line height of running text on a page to read, such as the documentation.",
     "$type": "number",
     "body": {"$value": 1.2},
-    "heading": {"$value": 1.17}
+    "heading": {"$value": 1.17},
+    "prose": {"$value": 1.7}
+  },
+  "font": {
+    "$description": "Geist is the one typeface on every surface. Each family lists its fallback for scripts Geist does not cover (Latin and Cyrillic only).",
+    "$type": "fontFamily",
+    "sans": {"$value": ["Geist", "system-ui", "sans-serif"]},
+    "mono": {"$value": ["Geist Mono", "ui-monospace", "monospace"]},
+    "display": {"$value": ["Geist Pixel", "Geist", "system-ui", "sans-serif"]}
+  },
+  "weight": {
+    "$description": "The weights the views name. Geist is variable from 100 to 900, so any value in between also exists.",
+    "$type": "fontWeight",
+    "regular": {"$value": 400},
+    "medium": {"$value": 500},
+    "semibold": {"$value": 600}
+  },
+  "feature": {
+    "$description": "OpenType features of Geist, named by purpose. A page turns one on with font-feature-settings: var(--feature-...). Only the features Sofian kept (5 December 2026) are tokens: figures, fractions, scripts, and three that tell look-alike characters apart in file names, versions, paths and identifiers. The stylistic sets that only restyle letters (alternate a, arrows) stay unused.",
+    "$type": "string",
+    "figures-tabular": {"$value": "tnum"},
+    "figures-proportional": {"$value": "pnum"},
+    "fractions": {"$value": "frac"},
+    "superscripts": {"$value": "sups"},
+    "subscripts": {"$value": "subs"},
+    "distinct-l": {"$value": "ss03"},
+    "distinct-i": {"$value": "ss05"},
+    "slashed-zero": {"$value": "ss09"}
   },
   "space": {
     "$description": "Selene canvas units, not fixed AppKit points.",

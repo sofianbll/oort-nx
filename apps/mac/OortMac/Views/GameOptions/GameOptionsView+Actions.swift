@@ -213,10 +213,10 @@ extension GameOptionsView {
     func rebuild(_ game: PortedGame) {
         SoundEffectService.shared.play(.click)
         if viewModel.porting.cancelCloudBuildCheck(for: game.id) { return }
-        viewModel.porting.startBuild(for: game) {
+        viewModel.porting.startBuild(for: game, onStarted: {
             onClose()
             onShowBuild()
-        }
+        }, onQueued: { onClose() })
     }
 
     var checkingRebuild: Bool {

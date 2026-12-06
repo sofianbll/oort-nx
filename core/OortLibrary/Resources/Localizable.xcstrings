@@ -7747,17 +7747,6 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "已取消"}}
       }
     },
-    "Game, app or source files not found.": {
-      "localizations": {
-        "en": {"stringUnit": {"state": "translated", "value": "Game, app or source files not found."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Gioco, app o file sorgente non trovati."}},
-        "fr": {"stringUnit": {"state": "translated", "value": "Jeu, app ou fichiers source introuvables."}},
-        "de": {"stringUnit": {"state": "translated", "value": "Spiel, App oder Quelldateien nicht gefunden."}},
-        "es": {"stringUnit": {"state": "translated", "value": "No se encontró el juego, la app o los archivos fuente."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Jogo, app ou arquivos de origem não encontrados."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "找不到游戏、应用或源文件。"}}
-      }
-    },
     "Cloud operation no longer available.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Cloud operation no longer available."}},
@@ -11378,53 +11367,6 @@
         }
       }
     },
-    "If the base and update are the ones the engine supports for this game, nothing on this Mac needs fixing: wait for an engine update. Otherwise add the supported update and port again.": {
-      "comment": "PortingFailureReason.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If the base and update are the ones the engine supports for this game, nothing on this Mac needs fixing: wait for an engine update. Otherwise add the supported update and port again."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se base e update sono quelli supportati dal motore per questo gioco, su questo Mac non c'è nulla da correggere: attendi un aggiornamento del motore. Altrimenti aggiungi l'update supportato e crea di nuovo l'app."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si la base et la mise à jour sont celles que le moteur prend en charge pour ce jeu, rien n’est à corriger sur ce Mac : attends une mise à jour du moteur. Sinon, ajoute la mise à jour prise en charge et recrée l’app."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wenn Basis und Update die sind, die die Engine für dieses Spiel unterstützt, ist auf diesem Mac nichts zu beheben: Warte auf ein Engine-Update. Sonst füge das unterstützte Update hinzu und erstelle die App erneut."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si la base y la actualización son las que el motor admite para este juego, no hay nada que corregir en este Mac: espera una actualización del motor. Si no, añade la actualización compatible y vuelve a compilar."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se a base e a atualização são as que a engine suporta para este jogo, não há nada a corrigir neste Mac: aguarde uma atualização da engine. Caso contrário, adicione a atualização suportada e compile de novo."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "如果基础游戏和更新正是引擎为此游戏支持的版本，这台 Mac 上无需修复：请等待引擎更新。否则请添加受支持的更新，然后重新移植。"
-          }
-        }
-      }
-    },
     "Open Applications": {
       "comment": "AppShellView.swift",
       "localizations": {
@@ -11750,53 +11692,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "  ·  浅色"
-          }
-        }
-      }
-    },
-    " (rewrite stopped at 0x%@)": {
-      "comment": "PortingFailureReason.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": " (rewrite stopped at 0x%@)"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": " (riscrittura interrotta a 0x%@)"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": " (réécriture arrêtée à 0x%@)"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": " (Umschreiben bei 0x%@ gestoppt)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": " (reescritura detenida en 0x%@)"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": " (reescrita interrompida em 0x%@)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "（重写停止于 0x%@）"
           }
         }
       }
@@ -13301,53 +13196,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 没有%@，这是在其“游戏选项”中设置的语言。"
-          }
-        }
-      }
-    },
-    "%@ has no verified nxnative game profile%@; the pinned engine does not support it yet.": {
-      "comment": "PortingFailureReason.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ has no verified nxnative game profile%@; the pinned engine does not support it yet."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ non ha un profilo di gioco nxnative verificato%@; il motore fissato non lo supporta ancora."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ n’a pas de profil de jeu nxnative vérifié%@ ; le moteur épinglé ne le prend pas encore en charge."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Für %@ gibt es kein verifiziertes nxnative-Spielprofil%@; die festgelegte Engine unterstützt es noch nicht."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ no tiene un perfil de juego de nxnative verificado%@; la versión fijada del motor aún no es compatible."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ não tem um perfil de jogo nxnative verificado%@; a engine fixada ainda não é compatível com ele."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 没有经过验证的 nxnative 游戏配置%@；当前锁定的引擎尚不支持它。"
           }
         }
       }
@@ -76217,53 +76065,6 @@
         }
       }
     },
-    "The engine's profile for %@ expects other shaders than these files hold: either they are another version or update than the one the profile supports, or the engine now reads them differently and the profile is not updated yet.": {
-      "comment": "PortingFailureReason.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The engine's profile for %@ expects other shaders than these files hold: either they are another version or update than the one the profile supports, or the engine now reads them differently and the profile is not updated yet."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il profilo del motore per %@ si aspetta shader diversi da quelli di questi file: o sono un'altra versione o un altro update rispetto a quelli supportati dal profilo, o il motore ora li legge in modo diverso e il profilo non è ancora aggiornato."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le profil du moteur pour %@ attend d’autres shaders que ceux de ces fichiers : soit ce sont une autre version ou une autre mise à jour que celle prise en charge par le profil, soit le moteur les lit désormais autrement et le profil n’est pas encore à jour."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das Profil der Engine für %@ erwartet andere Shader, als diese Dateien enthalten: Entweder sind es eine andere Version oder ein anderes Update als vom Profil unterstützt, oder die Engine liest sie jetzt anders und das Profil ist noch nicht aktualisiert."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El perfil del motor para %@ espera otros shaders que los de estos archivos: o son otra versión o actualización distinta de la que admite el perfil, o el motor ahora los lee de otra forma y el perfil aún no está actualizado."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O perfil da engine para %@ espera outros shaders além dos destes arquivos: ou eles são outra versão ou atualização diferente da que o perfil suporta, ou a engine agora os lê de outro jeito e o perfil ainda não foi atualizado."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "引擎为 %@ 准备的游戏配置所需的着色器与这些文件不同：要么这些文件的版本或更新与配置支持的不同，要么引擎现在以不同方式读取它们，而配置尚未更新。"
-          }
-        }
-      }
-    },
     "The library's tiles fly in with the boot sound when the app opens.": {
       "comment": "SettingsCatalog.swift",
       "localizations": {
@@ -77529,53 +77330,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建环境不完整。"
-          }
-        }
-      }
-    },
-    "The build environment is incomplete: %@": {
-      "comment": "NXLibraryError.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The build environment is incomplete: %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’ambiente di compilazione è incompleto: %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’environnement de compilation est incomplet : %@"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Build-Umgebung ist unvollständig: %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El entorno de compilación está incompleto: %@"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O ambiente de compilação está incompleto: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建环境不完整：%@"
           }
         }
       }
@@ -87583,17 +87337,6 @@
         }
       }
     },
-    "Wait for the engine change to finish.": {
-      "localizations": {
-        "en": {"stringUnit": {"state": "translated", "value": "Wait for the engine change to finish."}},
-        "fr": {"stringUnit": {"state": "translated", "value": "Attends la fin du changement de moteur."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Attendi la fine del cambio del motore."}},
-        "de": {"stringUnit": {"state": "translated", "value": "Warte, bis der Engine-Wechsel abgeschlossen ist."}},
-        "es": {"stringUnit": {"state": "translated", "value": "Espera a que termine el cambio de motor."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Aguarde o fim da troca do motor."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请等待引擎切换完成。"}}
-      }
-    },
     "Wait for the current build to finish before removing sources.": {
       "comment": "Source removal safety copy. User paths/names remain verbatim.",
       "localizations": {
@@ -88154,53 +87897,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wallpapers/%@/%@"
-          }
-        }
-      }
-    },
-    "Watch for an engine update that adds this game.": {
-      "comment": "PortingFailureReason.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Watch for an engine update that adds this game."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attendi un aggiornamento del motore che aggiunga questo gioco."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Surveille les mises à jour du moteur ajoutant la prise en charge de ce jeu."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Warte auf ein Engine-Update, das dieses Spiel unterstützt."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Espera una actualización del motor que añada compatibilidad con este juego."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aguarde uma atualização da engine que adicione este jogo."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "留意添加此游戏支持的引擎更新。"
           }
         }
       }
@@ -91130,53 +90826,6 @@
         }
       }
     },
-    "header_key does not open %@.": {
-      "comment": "PortingFailureReason.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "header_key does not open %@."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "header_key non apre %@."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "header_key ne permet pas de déchiffrer %@."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "header_key kann %@ nicht öffnen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "header_key no abre %@."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "header_key não abre %@."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "header_key 无法打开 %@。"
-          }
-        }
-      }
-    },
     "header_key present · %@ application key generations": {
       "comment": "SettingsEngineSection.swift",
       "localizations": {
@@ -92389,53 +92038,6 @@
         }
       }
     },
-    "prod.keys is missing, unreadable or has no header_key.": {
-      "comment": "PortingFailureReason.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "prod.keys is missing, unreadable or has no header_key."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "prod.keys non è disponibile, non è leggibile o non contiene header_key."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "prod.keys est absent, illisible ou ne contient pas de header_key."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "prod.keys fehlt, ist nicht lesbar oder enthält keinen header_key."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "prod.keys falta, no se puede leer o no contiene header_key."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "prod.keys está ausente, ilegível ou sem header_key."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "prod.keys 缺失、无法读取或没有 header_key。"
-          }
-        }
-      }
-    },
     "prod.keys is missing. Import it in Settings.": {
       "comment": "NXLibraryError.swift",
       "localizations": {
@@ -92624,53 +92226,6 @@
         }
       }
     },
-    "the bundled Python is missing; reinstall Arcane": {
-      "comment": "AppViewModel.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the bundled Python is missing; reinstall Arcane"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "il Python incluso non è disponibile; reinstalla Arcane"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "le Python intégré est introuvable ; réinstalle Arcane"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "das mitgelieferte Python fehlt; installiere Arcane erneut"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "falta el Python incluido; reinstala Arcane"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "o Python incluído não foi encontrado; reinstale o Arcane"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "内置的 Python 缺失；请重新安装 Arcane"
-          }
-        }
-      }
-    },
     "the drive": {
       "comment": "Display copy only; internal values and paths remain unchanged.",
       "localizations": {
@@ -92718,53 +92273,6 @@
         }
       }
     },
-    "the environment check is still running": {
-      "comment": "AppViewModel.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the environment check is still running"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "il controllo dell’ambiente è ancora in corso"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "la vérification de l’environnement est toujours en cours"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "die Umgebungsprüfung läuft noch"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "la comprobación del entorno sigue en curso"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "a verificação do ambiente ainda está em andamento"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "环境检查仍在进行"
-          }
-        }
-      }
-    },
     "the game": {
       "comment": "Fallback display name when no game name is available.",
       "localizations": {
@@ -92808,53 +92316,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "该游戏"
-          }
-        }
-      }
-    },
-    "the nxnative venv Python is missing": {
-      "comment": "AppViewModel.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the nxnative venv Python is missing"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "il Python del venv di nxnative non è disponibile"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "le Python de l’environnement venv de nxnative est introuvable"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "das Python der nxnative-venv fehlt"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "falta el Python del entorno virtual de nxnative"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "o Python do venv do nxnative não foi encontrado"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "nxnative 虚拟环境的 Python 缺失"
           }
         }
       }
@@ -93278,147 +92739,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "视频"
-          }
-        }
-      }
-    },
-    "wait for storage cleanup to finish": {
-      "comment": "AppViewModel.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "wait for storage cleanup to finish"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "attendi il termine della pulizia dello spazio di archiviazione"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "attends la fin du nettoyage du stockage"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "warte, bis die Speicherbereinigung abgeschlossen ist"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "espera a que termine la limpieza del almacenamiento"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "aguarde o término da limpeza do armazenamento"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "等待存储清理完成"
-          }
-        }
-      }
-    },
-    "wait for the app icon update to finish": {
-      "comment": "AppViewModel.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "wait for the app icon update to finish"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "attendi il termine dell’aggiornamento dell’icona dell’app"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "attends la fin de la mise à jour de l’icône de l’app"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "warte, bis das App-Symbol aktualisiert wurde"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "espera a que termine la actualización del icono de la app"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "aguarde o término da atualização do ícone do app"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "等待 App 图标更新完成"
-          }
-        }
-      }
-    },
-    "wait for the app update to finish": {
-      "comment": "AppViewModel.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "wait for the app update to finish"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "attendi il termine dell’aggiornamento dell’app"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "attends la fin de la mise à jour de l’app"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "warte, bis das App-Update abgeschlossen ist"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "espera a que termine la actualización de la app"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "aguarde o término da atualização do app"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "等待 App 更新完成"
           }
         }
       }
@@ -96192,53 +95512,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "较旧的 Metal：更新它，或在“设置”→“Switch”中使用覆盖"
-          }
-        }
-      }
-    },
-    "The nxnative checkout was not found. Choose it in Settings → Setup and engine.": {
-      "comment": "NXLibraryError.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The nxnative checkout was not found. Choose it in Settings → Switch."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il checkout di nxnative non è stato trovato. Selezionalo in Impostazioni → Cambia."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La copie de travail de nxnative est introuvable. Choisis-la dans Réglages → Changer."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der nxnative-Checkout wurde nicht gefunden. Wähle ihn unter Einstellungen → Wechseln aus."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se ha encontrado la copia local de nxnative. Selecciónala en Ajustes → Cambiar."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O checkout do nxnative não foi encontrado. Selecione-o em Ajustes → Trocar."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未找到 nxnative 检出目录。请在“设置”→“Switch”中选择。"
           }
         }
       }
@@ -99406,7 +98679,34 @@
     "The chosen program’s name, location and icon.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The chosen program’s name, location and icon."}},"fr":{"stringUnit":{"state":"translated","value":"Nom, emplacement et icône du programme choisi."}},"de":{"stringUnit":{"state":"translated","value":"Name, Speicherort und Symbol des gewählten Programms."}},"es":{"stringUnit":{"state":"translated","value":"Nombre, ubicación e icono del programa elegido."}},"it":{"stringUnit":{"state":"translated","value":"Nome, posizione e icona del programma selezionato."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Nome, local e ícone do programa escolhido."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"所选程序的名称、位置和图标。"}}}},
     "The shortcut in this library, not the program.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The shortcut in this library, not the program."}},"fr":{"stringUnit":{"state":"translated","value":"Le raccourci dans cette bibliothèque, pas le programme."}},"de":{"stringUnit":{"state":"translated","value":"Die Verknüpfung in dieser Bibliothek, nicht das Programm."}},"es":{"stringUnit":{"state":"translated","value":"El acceso directo en esta biblioteca, no el programa."}},"it":{"stringUnit":{"state":"translated","value":"Il collegamento in questa libreria, non il programma."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O atalho nesta biblioteca, não o programa."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此游戏库中的快捷方式，不修改程序。"}}}},
     "Any program with its arguments, an emulator with a game for example. Sends nothing.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Any program with its arguments, an emulator with a game for example. Sends nothing."}},"fr":{"stringUnit":{"state":"translated","value":"N’importe quel programme avec ses arguments, un émulateur avec un jeu par exemple. N’envoie rien."}},"de":{"stringUnit":{"state":"translated","value":"Ein beliebiges Programm mit seinen Argumenten, etwa ein Emulator mit einem Spiel. Sendet nichts."}},"es":{"stringUnit":{"state":"translated","value":"Cualquier programa con sus argumentos, por ejemplo un emulador con un juego. No envía nada."}},"it":{"stringUnit":{"state":"translated","value":"Qualsiasi programma con i suoi argomenti, ad esempio un emulatore con un gioco. Non invia nulla."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Qualquer programa com seus argumentos, por exemplo um emulador com um jogo. Não envia nada."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"任意程序及其参数，例如带游戏的模拟器。不发送数据。"}}}},
-    "Oort NX looks for each game’s cover, description, year and genres on the Steam store, Wikipedia and Wikidata. It sends the game’s name, or its Steam number, and your language. Like any site, they see your internet address. No account, no key, and nothing else leaves this computer.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Oort NX looks for each game’s cover, description, year and genres on the Steam store, Wikipedia and Wikidata. It sends the game’s name, or its Steam number, and your language. Like any site, they see your internet address. No account, no key, and nothing else leaves this computer."}},"fr":{"stringUnit":{"state":"translated","value":"Oort NX cherche la jaquette, la description, l’année et les genres de chaque jeu sur le magasin Steam, Wikipédia et Wikidata. Il envoie le nom du jeu, ou son numéro Steam, et ta langue. Comme tout site, ils voient ton adresse internet. Aucun compte, aucune clé, et rien d’autre ne quitte cet ordinateur."}},"de":{"stringUnit":{"state":"translated","value":"Oort NX sucht Cover, Beschreibung, Jahr und Genres jedes Spiels im Steam-Shop, auf Wikipedia und Wikidata. Es sendet den Spielnamen oder die Steam-ID und deine Sprache. Wie jede Website sehen sie deine IP-Adresse. Kein Konto, kein Schlüssel und keine weiteren Daten verlassen diesen Computer."}},"es":{"stringUnit":{"state":"translated","value":"Oort NX busca la carátula, la descripción, el año y los géneros de cada juego en la tienda de Steam, Wikipedia y Wikidata. Envía el nombre del juego o su número de Steam y tu idioma. Como cualquier sitio, ven tu dirección IP. No sale nada más de este equipo: ni cuenta ni clave."}},"it":{"stringUnit":{"state":"translated","value":"Oort NX cerca copertina, descrizione, anno e generi di ogni gioco nel negozio di Steam, su Wikipedia e su Wikidata. Invia il nome del gioco o il suo numero Steam e la tua lingua. Come ogni sito, vedono il tuo indirizzo IP. Nient’altro lascia questo computer: né account né chiavi."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Oort NX busca capa, descrição, ano e gêneros de cada jogo na loja Steam, na Wikipédia e no Wikidata. Envia o nome ou número do jogo no Steam e seu idioma. Como qualquer site, eles veem seu endereço IP. Nenhuma conta, chave ou outro dado sai deste computador."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"Oort NX 在 Steam 商店、维基百科和维基数据上查找游戏的封面、简介、年份和类型。它会发送游戏名称或 Steam 编号以及你的语言。与其他网站一样，它们能看到你的 IP 地址。这台电脑不会发送账号、密钥或其他数据。"}}}}
+    "Oort NX looks for each game’s cover, description, year and genres on the Steam store, Wikipedia and Wikidata. It sends the game’s name, or its Steam number, and your language. Like any site, they see your internet address. No account, no key, and nothing else leaves this computer.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Oort NX looks for each game’s cover, description, year and genres on the Steam store, Wikipedia and Wikidata. It sends the game’s name, or its Steam number, and your language. Like any site, they see your internet address. No account, no key, and nothing else leaves this computer."}},"fr":{"stringUnit":{"state":"translated","value":"Oort NX cherche la jaquette, la description, l’année et les genres de chaque jeu sur le magasin Steam, Wikipédia et Wikidata. Il envoie le nom du jeu, ou son numéro Steam, et ta langue. Comme tout site, ils voient ton adresse internet. Aucun compte, aucune clé, et rien d’autre ne quitte cet ordinateur."}},"de":{"stringUnit":{"state":"translated","value":"Oort NX sucht Cover, Beschreibung, Jahr und Genres jedes Spiels im Steam-Shop, auf Wikipedia und Wikidata. Es sendet den Spielnamen oder die Steam-ID und deine Sprache. Wie jede Website sehen sie deine IP-Adresse. Kein Konto, kein Schlüssel und keine weiteren Daten verlassen diesen Computer."}},"es":{"stringUnit":{"state":"translated","value":"Oort NX busca la carátula, la descripción, el año y los géneros de cada juego en la tienda de Steam, Wikipedia y Wikidata. Envía el nombre del juego o su número de Steam y tu idioma. Como cualquier sitio, ven tu dirección IP. No sale nada más de este equipo: ni cuenta ni clave."}},"it":{"stringUnit":{"state":"translated","value":"Oort NX cerca copertina, descrizione, anno e generi di ogni gioco nel negozio di Steam, su Wikipedia e su Wikidata. Invia il nome del gioco o il suo numero Steam e la tua lingua. Come ogni sito, vedono il tuo indirizzo IP. Nient’altro lascia questo computer: né account né chiavi."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Oort NX busca capa, descrição, ano e gêneros de cada jogo na loja Steam, na Wikipédia e no Wikidata. Envia o nome ou número do jogo no Steam e seu idioma. Como qualquer site, eles veem seu endereço IP. Nenhuma conta, chave ou outro dado sai deste computador."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"Oort NX 在 Steam 商店、维基百科和维基数据上查找游戏的封面、简介、年份和类型。它会发送游戏名称或 Steam 编号以及你的语言。与其他网站一样，它们能看到你的 IP 地址。这台电脑不会发送账号、密钥或其他数据。"}}}},
+    "The engine does not support %@ yet.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The engine does not support %@ yet."}},"fr":{"stringUnit":{"state":"translated","value":"Le moteur ne prend pas encore en charge %@."}},"de":{"stringUnit":{"state":"translated","value":"Die Engine unterstützt %@ noch nicht."}},"es":{"stringUnit":{"state":"translated","value":"El motor aún no es compatible con %@."}},"it":{"stringUnit":{"state":"translated","value":"Il motore non supporta ancora %@."}},"pt-BR":{"stringUnit":{"state":"translated","value":"A engine ainda não é compatível com %@."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"引擎暂不支持 %@。"}}}},
+    "The engine expects another version of %@ than these files.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The engine expects another version of %@ than these files."}},"fr":{"stringUnit":{"state":"translated","value":"Le moteur attend une autre version de %@ que ces fichiers."}},"de":{"stringUnit":{"state":"translated","value":"Die Engine erwartet eine andere Version von %@ als diese Dateien."}},"es":{"stringUnit":{"state":"translated","value":"El motor espera otra versión de %@ distinta de estos archivos."}},"it":{"stringUnit":{"state":"translated","value":"Il motore si aspetta una versione di %@ diversa da questi file."}},"pt-BR":{"stringUnit":{"state":"translated","value":"A engine espera outra versão de %@ que não a destes arquivos."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"引擎需要的 %@ 版本与这些文件不同。"}}}},
+    "prod.keys is missing, unreadable or incomplete.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"prod.keys is missing, unreadable or incomplete."}},"fr":{"stringUnit":{"state":"translated","value":"prod.keys est absent, illisible ou incomplet."}},"de":{"stringUnit":{"state":"translated","value":"prod.keys fehlt, ist nicht lesbar oder unvollständig."}},"es":{"stringUnit":{"state":"translated","value":"Falta prod.keys, no se puede leer o está incompleto."}},"it":{"stringUnit":{"state":"translated","value":"prod.keys manca, non è leggibile o è incompleto."}},"pt-BR":{"stringUnit":{"state":"translated","value":"prod.keys está ausente, ilegível ou incompleto."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"prod.keys 缺失、无法读取或不完整。"}}}},
+    "These keys do not open %@.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"These keys do not open %@."}},"fr":{"stringUnit":{"state":"translated","value":"Ces clés n’ouvrent pas %@."}},"de":{"stringUnit":{"state":"translated","value":"Diese Schlüssel öffnen %@ nicht."}},"es":{"stringUnit":{"state":"translated","value":"Estas claves no abren %@."}},"it":{"stringUnit":{"state":"translated","value":"Queste chiavi non aprono %@."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Estas chaves não abrem %@."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"这些密钥无法打开 %@。"}}}},
+    "Look for an engine update in the engine settings.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Look for an engine update in the engine settings."}},"fr":{"stringUnit":{"state":"translated","value":"Cherche une mise à jour du moteur dans les réglages du moteur."}},"de":{"stringUnit":{"state":"translated","value":"Suche in den Engine-Einstellungen nach einem Engine-Update."}},"es":{"stringUnit":{"state":"translated","value":"Busca una actualización del motor en los ajustes del motor."}},"it":{"stringUnit":{"state":"translated","value":"Cerca un aggiornamento del motore nelle impostazioni del motore."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Procure uma atualização da engine nos ajustes da engine."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在引擎设置中查看是否有引擎更新。"}}}},
+    "Add the version the engine supports and build again, or look for an engine update in the engine settings.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Add the version the engine supports and build again, or look for an engine update in the engine settings."}},"fr":{"stringUnit":{"state":"translated","value":"Ajoute la version que le moteur prend en charge et compile à nouveau, ou cherche une mise à jour du moteur dans les réglages du moteur."}},"de":{"stringUnit":{"state":"translated","value":"Füge die Version hinzu, die die Engine unterstützt, und baue erneut, oder suche in den Engine-Einstellungen nach einem Engine-Update."}},"es":{"stringUnit":{"state":"translated","value":"Añade la versión que admite el motor y compila de nuevo, o busca una actualización del motor en los ajustes del motor."}},"it":{"stringUnit":{"state":"translated","value":"Aggiungi la versione supportata dal motore e compila di nuovo, oppure cerca un aggiornamento del motore nelle impostazioni del motore."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Adicione a versão que a engine suporta e compile de novo, ou procure uma atualização da engine nos ajustes da engine."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"添加引擎支持的版本后重新编译，或在引擎设置中查看是否有引擎更新。"}}}},
+    "Open Game folders": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Open Game folders"}},"fr":{"stringUnit":{"state":"translated","value":"Ouvrir Dossiers de jeux"}},"de":{"stringUnit":{"state":"translated","value":"Spieleordner öffnen"}},"es":{"stringUnit":{"state":"translated","value":"Abrir Carpetas de juegos"}},"it":{"stringUnit":{"state":"translated","value":"Apri cartelle dei giochi"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Abrir pastas de jogos"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"打开游戏文件夹"}}}},
+    "The engine was not found": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The engine was not found"}},"fr":{"stringUnit":{"state":"translated","value":"Le moteur est introuvable"}},"de":{"stringUnit":{"state":"translated","value":"Die Engine wurde nicht gefunden"}},"es":{"stringUnit":{"state":"translated","value":"No se encontró el motor"}},"it":{"stringUnit":{"state":"translated","value":"Motore non trovato"}},"pt-BR":{"stringUnit":{"state":"translated","value":"A engine não foi encontrada"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"找不到引擎"}}}},
+    "The nxnative checkout was not found.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The nxnative checkout was not found."}},"fr":{"stringUnit":{"state":"translated","value":"Le dossier nxnative est introuvable."}},"de":{"stringUnit":{"state":"translated","value":"Der nxnative-Ordner wurde nicht gefunden."}},"es":{"stringUnit":{"state":"translated","value":"No se encontró la carpeta de nxnative."}},"it":{"stringUnit":{"state":"translated","value":"La cartella di nxnative non è stata trovata."}},"pt-BR":{"stringUnit":{"state":"translated","value":"A pasta do nxnative não foi encontrada."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"找不到 nxnative 文件夹。"}}}},
+    "Choose the engine folder in the engine settings.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose the engine folder in the engine settings."}},"fr":{"stringUnit":{"state":"translated","value":"Choisis le dossier du moteur dans les réglages du moteur."}},"de":{"stringUnit":{"state":"translated","value":"Wähle den Engine-Ordner in den Engine-Einstellungen."}},"es":{"stringUnit":{"state":"translated","value":"Elige la carpeta del motor en los ajustes del motor."}},"it":{"stringUnit":{"state":"translated","value":"Scegli la cartella del motore nelle impostazioni del motore."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Escolha a pasta da engine nos ajustes da engine."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在引擎设置中选择引擎文件夹。"}}}},
+    "The toolchain is not certified": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The toolchain is not certified"}},"fr":{"stringUnit":{"state":"translated","value":"Les outils ne sont pas certifiés"}},"de":{"stringUnit":{"state":"translated","value":"Die Toolchain ist nicht zertifiziert"}},"es":{"stringUnit":{"state":"translated","value":"Las herramientas no están certificadas"}},"it":{"stringUnit":{"state":"translated","value":"La toolchain non è certificata"}},"pt-BR":{"stringUnit":{"state":"translated","value":"As ferramentas não são certificadas"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"工具链未经认证"}}}},
+    "Use the tested engine, or allow untested toolchains, in the engine settings.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Use the tested engine, or allow untested toolchains, in the engine settings."}},"fr":{"stringUnit":{"state":"translated","value":"Utilise le moteur testé, ou autorise les outils non testés, dans les réglages du moteur."}},"de":{"stringUnit":{"state":"translated","value":"Nutze in den Engine-Einstellungen die getestete Engine oder erlaube ungetestete Toolchains."}},"es":{"stringUnit":{"state":"translated","value":"Usa el motor probado, o permite herramientas sin probar, en los ajustes del motor."}},"it":{"stringUnit":{"state":"translated","value":"Usa il motore testato, oppure consenti toolchain non testate, nelle impostazioni del motore."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Use a engine testada, ou permita ferramentas não testadas, nos ajustes da engine."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在引擎设置中使用已测试的引擎，或允许未测试的工具链。"}}}},
+    "This Mac is not ready to build": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This Mac is not ready to build"}},"fr":{"stringUnit":{"state":"translated","value":"Ce Mac n’est pas prêt à compiler"}},"de":{"stringUnit":{"state":"translated","value":"Dieser Mac ist noch nicht bereit zum Bauen"}},"es":{"stringUnit":{"state":"translated","value":"Este Mac aún no está listo para compilar"}},"it":{"stringUnit":{"state":"translated","value":"Questo Mac non è pronto per compilare"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Este Mac ainda não está pronto para compilar"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"这台 Mac 尚未准备好编译"}}}},
+    "Open Setup to see what is missing.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Open Setup to see what is missing."}},"fr":{"stringUnit":{"state":"translated","value":"Ouvre la configuration pour voir ce qui manque."}},"de":{"stringUnit":{"state":"translated","value":"Öffne die Einrichtung, um zu sehen, was fehlt."}},"es":{"stringUnit":{"state":"translated","value":"Abre la configuración inicial para ver qué falta."}},"it":{"stringUnit":{"state":"translated","value":"Apri la configurazione per vedere cosa manca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Abra a configuração para ver o que falta."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"打开配置查看缺少什么。"}}}},
+    "The Game apps folder cannot be used": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The Game apps folder cannot be used"}},"fr":{"stringUnit":{"state":"translated","value":"Le dossier des apps de jeu est inutilisable"}},"de":{"stringUnit":{"state":"translated","value":"Der Ordner für Spiel-Apps ist nicht nutzbar"}},"es":{"stringUnit":{"state":"translated","value":"No se puede usar la carpeta de apps de juego"}},"it":{"stringUnit":{"state":"translated","value":"La cartella delle app dei giochi non è utilizzabile"}},"pt-BR":{"stringUnit":{"state":"translated","value":"A pasta de apps de jogos não pode ser usada"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"无法使用游戏应用文件夹"}}}},
+    "Choose another folder in Game folders.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose another folder in Game folders."}},"fr":{"stringUnit":{"state":"translated","value":"Choisis un autre dossier dans Dossiers de jeux."}},"de":{"stringUnit":{"state":"translated","value":"Wähle in den Spieleordnern einen anderen Ordner."}},"es":{"stringUnit":{"state":"translated","value":"Elige otra carpeta en Carpetas de juegos."}},"it":{"stringUnit":{"state":"translated","value":"Scegli un'altra cartella in Cartelle dei giochi."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Escolha outra pasta em Pastas de jogos."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在“游戏文件夹”中选择其他文件夹。"}}}},
+    "This engine cannot build these files": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This engine cannot build these files"}},"fr":{"stringUnit":{"state":"translated","value":"Ce moteur ne sait pas compiler ces fichiers"}},"de":{"stringUnit":{"state":"translated","value":"Diese Engine kann diese Dateien nicht bauen"}},"es":{"stringUnit":{"state":"translated","value":"Este motor no puede compilar estos archivos"}},"it":{"stringUnit":{"state":"translated","value":"Questo motore non può compilare questi file"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Esta engine não consegue compilar estes arquivos"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此引擎无法编译这些文件"}}}},
+    "This game cannot be built": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game cannot be built"}},"fr":{"stringUnit":{"state":"translated","value":"Ce jeu ne peut pas être compilé"}},"de":{"stringUnit":{"state":"translated","value":"Dieses Spiel kann nicht gebaut werden"}},"es":{"stringUnit":{"state":"translated","value":"Este juego no se puede compilar"}},"it":{"stringUnit":{"state":"translated","value":"Questo gioco non può essere compilato"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Este jogo não pode ser compilado"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"无法编译此游戏"}}}},
+    "The engine is changing. Wait for it to finish.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The engine is changing. Wait for it to finish."}},"fr":{"stringUnit":{"state":"translated","value":"Le moteur change. Attends la fin du changement."}},"de":{"stringUnit":{"state":"translated","value":"Die Engine wird gewechselt. Warte, bis es fertig ist."}},"es":{"stringUnit":{"state":"translated","value":"El motor está cambiando. Espera a que termine."}},"it":{"stringUnit":{"state":"translated","value":"Il motore sta cambiando. Aspetta che finisca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"A engine está sendo trocada. Espere terminar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"引擎正在切换。请等待完成。"}}}},
+    "Storage is being cleaned. Wait for it to finish.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Storage is being cleaned. Wait for it to finish."}},"fr":{"stringUnit":{"state":"translated","value":"Le stockage est en cours de nettoyage. Attends la fin."}},"de":{"stringUnit":{"state":"translated","value":"Der Speicher wird bereinigt. Warte, bis es fertig ist."}},"es":{"stringUnit":{"state":"translated","value":"Se está limpiando el almacenamiento. Espera a que termine."}},"it":{"stringUnit":{"state":"translated","value":"Lo spazio è in pulizia. Aspetta che finisca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O armazenamento está sendo limpo. Espere terminar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"正在清理存储空间。请等待完成。"}}}},
+    "The app is updating. Wait for it to finish.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The app is updating. Wait for it to finish."}},"fr":{"stringUnit":{"state":"translated","value":"L’app se met à jour. Attends la fin de la mise à jour."}},"de":{"stringUnit":{"state":"translated","value":"Die App wird aktualisiert. Warte, bis es fertig ist."}},"es":{"stringUnit":{"state":"translated","value":"La app se está actualizando. Espera a que termine."}},"it":{"stringUnit":{"state":"translated","value":"L'app si sta aggiornando. Aspetta che finisca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O app está sendo atualizado. Espere terminar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"应用正在更新。请等待完成。"}}}},
+    "The app icon is being updated. Wait for it to finish.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The app icon is being updated. Wait for it to finish."}},"fr":{"stringUnit":{"state":"translated","value":"L’icône de l’app est en cours de mise à jour. Attends la fin."}},"de":{"stringUnit":{"state":"translated","value":"Das App-Symbol wird aktualisiert. Warte, bis es fertig ist."}},"es":{"stringUnit":{"state":"translated","value":"Se está actualizando el icono de la app. Espera a que termine."}},"it":{"stringUnit":{"state":"translated","value":"L'icona dell'app si sta aggiornando. Aspetta che finisca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O ícone do app está sendo atualizado. Espere terminar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"正在更新应用图标。请等待完成。"}}}},
+    "This Mac is still being checked. Try again in a moment.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This Mac is still being checked. Try again in a moment."}},"fr":{"stringUnit":{"state":"translated","value":"Ce Mac est encore en cours de vérification. Réessaie dans un instant."}},"de":{"stringUnit":{"state":"translated","value":"Dieser Mac wird noch geprüft. Versuche es gleich noch einmal."}},"es":{"stringUnit":{"state":"translated","value":"Este Mac aún se está comprobando. Inténtalo de nuevo en un momento."}},"it":{"stringUnit":{"state":"translated","value":"Questo Mac è ancora in verifica. Riprova tra un momento."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Este Mac ainda está sendo verificado. Tente de novo em instantes."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"这台 Mac 仍在检查中。请稍后再试。"}}}},
+    "The bundled Python is missing. Reinstall the app.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The bundled Python is missing. Reinstall the app."}},"fr":{"stringUnit":{"state":"translated","value":"Le Python intégré est introuvable. Réinstalle l’app."}},"de":{"stringUnit":{"state":"translated","value":"Das mitgelieferte Python fehlt. Installiere die App neu."}},"es":{"stringUnit":{"state":"translated","value":"Falta el Python incluido. Reinstala la app."}},"it":{"stringUnit":{"state":"translated","value":"Il Python incluso manca. Reinstalla l'app."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O Python incluído está ausente. Reinstale o app."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"缺少内置的 Python。请重新安装应用。"}}}},
+    "The nxnative venv Python is missing.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The nxnative venv Python is missing."}},"fr":{"stringUnit":{"state":"translated","value":"Le Python de l’environnement nxnative est introuvable."}},"de":{"stringUnit":{"state":"translated","value":"Das Python der nxnative-Umgebung fehlt."}},"es":{"stringUnit":{"state":"translated","value":"Falta el Python del entorno de nxnative."}},"it":{"stringUnit":{"state":"translated","value":"Manca il Python dell'ambiente nxnative."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O Python do ambiente do nxnative está ausente."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"缺少 nxnative 虚拟环境的 Python。"}}}},
+    "Log of %@ (last lines)": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Log of %@ (last lines)"}},"fr":{"stringUnit":{"state":"translated","value":"Journal de %@ (dernières lignes)"}},"de":{"stringUnit":{"state":"translated","value":"Protokoll von %@ (letzte Zeilen)"}},"es":{"stringUnit":{"state":"translated","value":"Registro de %@ (últimas líneas)"}},"it":{"stringUnit":{"state":"translated","value":"Log di %@ (ultime righe)"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Log de %@ (últimas linhas)"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 的日志（最后几行）"}}}},
+    "No log yet for %@.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"No log yet for %@."}},"fr":{"stringUnit":{"state":"translated","value":"Pas encore de journal pour %@."}},"de":{"stringUnit":{"state":"translated","value":"Noch kein Protokoll für %@."}},"es":{"stringUnit":{"state":"translated","value":"Aún no hay registro de %@."}},"it":{"stringUnit":{"state":"translated","value":"Ancora nessun log per %@."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Ainda não há log de %@."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 暂无日志。"}}}}
   },
   "version": "1.0"
 }

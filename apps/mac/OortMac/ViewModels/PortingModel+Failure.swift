@@ -16,6 +16,18 @@ extension PortingModel {
         startBuild(for: game, extraArguments: PortingFailureClassifier.arguments([], adding: flag))
     }
 
+    /// A failed game's pill: retry, retry past what the cause allows, fix the cause, open the log, or delete.
+    func pressFailedPill(_ pill: FailedPill, game: PortedGame, router: AppRouter) {
+        switch pill {
+        case .retry: startBuild(for: game)
+        case .portAnyway(let flag):
+            startBuild(for: game, extraArguments: PortingFailureClassifier.arguments([], adding: flag))
+        case .fix(let action): performFailureAction(action, router: router)
+        case .openLog: app.revealLog(for: game)
+        case .delete: app.askRemoveGame(game)
+        }
+    }
+
     func notifyPortingEnded(_ game: PortedGame, success: Bool, held: Bool = false) {
         let appActive = NSApp?.isActive ?? true
         guard PortingNotice.shouldNotify(success: success, cancelled: false,
@@ -46,6 +58,7 @@ extension PortingModel {
         case .openSetup: app.reopenSetup()
         case .importKeys: app.setup.selectProdKeysFile()
         case .openStorage: router.openSettings(.portingStorage)
+        case .openGameFolders: router.openSettings(.library)
         case .none: break
         }
     }

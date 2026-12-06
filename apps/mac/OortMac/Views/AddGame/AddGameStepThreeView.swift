@@ -221,6 +221,7 @@ struct AddGameStepThreeView: View {
     /// carries the reason's title.
     private func failureView(error: String) -> some View {
         let reason = porting.portingFailureReason
+        let next = reason?.next ?? porting.buildRefusal?.next
         return VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.large)) {
             HStack(alignment: .top, spacing: canvas.u(SeleneTokens.Space.pillInset)) {
                 gameTile(caption: nil)
@@ -230,7 +231,7 @@ struct AddGameStepThreeView: View {
                         .foregroundColor(SeleneTheme.ink90)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(viewModel.canRetryReadyInstall ? L10n.text("Your build has been kept. Retry installs it without porting again.")
-                         : reason?.next ?? L10n.text("The previous app was left untouched. The log has the failing command and output."))
+                         : next ?? L10n.text("The previous app was left untouched. The log has the failing command and output."))
                         .seleneFont(.text)
                         .foregroundColor(SeleneTheme.ink60)
                         .fixedSize(horizontal: false, vertical: true)
@@ -364,7 +365,7 @@ struct AddGameStepThreeView: View {
 
         if porting.buildError != nil || porting.buildState == .cancelled {
             var specs: [StepAction] = []
-            if porting.buildError != nil, let action = porting.portingFailureReason?.action,
+            if porting.buildError != nil, let action = porting.portingFailureReason?.action ?? porting.buildRefusal?.action,
                let spec = failureActionSpec(action) {
                 specs.append(spec)
             }
@@ -433,6 +434,9 @@ struct AddGameStepThreeView: View {
                               isEnabled: true, perform: perform)
         case .openStorage:
             return StepAction(id: "storage", title: L10n.text("Open Storage"), systemImage: nil, kind: .primary,
+                              isEnabled: true, perform: perform)
+        case .openGameFolders:
+            return StepAction(id: "folders", title: L10n.text("Open Game folders"), systemImage: nil, kind: .primary,
                               isEnabled: true, perform: perform)
         case .none:
             return nil

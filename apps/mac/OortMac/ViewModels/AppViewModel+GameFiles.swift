@@ -246,26 +246,31 @@ extension AppViewModel {
     }
 
     func logURL(for game: PortedGame) -> URL? {
-        if let path = game.lastBuild?.logPath, !path.isEmpty {
+        // The last attempt, not the last success: after a failure `lastBuild` still points to an older log.
+        if let path = game.lastAttemptLogPath ?? game.lastBuild?.logPath, !path.isEmpty {
             return URL(fileURLWithPath: path)
         }
         guard let titleId = game.titleId, !titleId.isEmpty else { return nil }
         return launchService.logURL(for: titleId)
     }
 
-    func revealLog(for game: PortedGame) {
+    /// Shows the end of the game's last build log in the app's console and opens it, so a controller never leaves the app.
+    func revealLog(for game: PortedGame, tailLines: Int = 40) {
         guard let url = logURL(for: game) else {
             logs.append(LogEntry(level: .warning, message: L10n.format("No log path is known for %@.", [String(describing: game.name)])))
+            router?.openConsole()
             return
         }
-        let directory = url.deletingLastPathComponent()
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        if FileManager.default.fileExists(atPath: url.path) {
-            NSWorkspace.shared.activateFileViewerSelecting([url])
-        } else {
-            NSWorkspace.shared.activateFileViewerSelecting([directory])
+        guard let text = try? String(contentsOf: url, encoding: .utf8), !text.isEmpty else {
             logs.append(LogEntry(level: .info,
-                                 message: L10n.format("No log yet for %@; opened the log folder.", [String(describing: game.name)])))
+                                 message: L10n.format("No log yet for %@.", [String(describing: game.name)])))
+            router?.openConsole()
+            return
         }
+        logs.append(LogEntry(level: .info, message: L10n.format("Log of %@ (last lines)", [String(describing: game.name)])))
+        for line in text.split(whereSeparator: \.isNewline).suffix(tailLines) {
+            logs.append(LogEntry(level: .info, message: String(line)))
+        }
+        router?.openConsole()
     }
 }

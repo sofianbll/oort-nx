@@ -16,6 +16,7 @@ static class Desk {
     [DllImport("user32.dll")] static extern bool EnumWindows(Each e, IntPtr p);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr w, out int pid);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr w);
+    [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr w, uint msg, IntPtr wp, IntPtr lp);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr w);
     [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr w, uint c);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
@@ -80,6 +81,54 @@ static class Desk {
         SetCursorPos(cursor.x, cursor.y);
     }
 
+    // The runner's own prompt: wsl.exe in this session, titled by its own path, as the hosted image leaves it. Closing it
+    // takes nothing from what the proof checks; it is no window of the app and of no game.
+    static bool RunnerWslPrompt(Process p, IntPtr w) {
+        try {
+            string wsl = System.IO.Path.Combine(Environment.GetEnvironmentVariable("SystemRoot") ?? @"C:\Windows", @"System32\wsl.exe");
+            return Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") == "github-hosted"
+                && string.Equals(p.ProcessName, "wsl", StringComparison.OrdinalIgnoreCase)
+                && p.SessionId == Process.GetCurrentProcess().SessionId
+                && string.Equals(p.MainModule.FileName, wsl, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(Title(w), wsl, StringComparison.OrdinalIgnoreCase);
+        } catch { return false; }
+    }
+
+    static bool Front(int pid) {
+        IntPtr w = Main_(pid);
+        // Restore from outside the app, without clearing its cached state via WM_SYSCOMMAND.
+        if (IsIconic(w)) ShowWindow(w, 9);
+        // Windows lets a program take the front after a key of its own (F24: nothing listens to it). What a runner
+        // leaves on its screen steps aside.
+        for (int i = 0; i < 6 && Pid(GetForegroundWindow()) != pid; i++) {
+            if (i > 0) {
+                IntPtr f = GetForegroundWindow();
+                bool startMenu = false;
+                try {
+                    var blocker = Process.GetProcessById(Pid(f));
+                    Console.WriteLine(blocker.ProcessName + " keeps the front");
+                    startMenu = blocker.ProcessName == "StartMenuExperienceHost";
+                    if (RunnerWslPrompt(blocker, f)) {
+                        // Ask it to close, as the player would; end it only if it stays.
+                        PostMessageW(f, 0x10, IntPtr.Zero, IntPtr.Zero); Thread.Sleep(500);
+                        if (GetForegroundWindow() == f) { blocker.Kill(); Thread.Sleep(600); }
+                        if (GetForegroundWindow() != f) Console.WriteLine("Closed the runner's WSL prompt (pid {0}), it had taken the front", blocker.Id);
+                    } else if (startMenu || blocker.ProcessName == "SearchHost" || Title(f) == "Microsoft account") {
+                        keybd_event(0x1B, 0, 0, UIntPtr.Zero); keybd_event(0x1B, 0, 2, UIntPtr.Zero); Thread.Sleep(200);
+                        if (startMenu && GetForegroundWindow() == f && Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") == "github-hosted")
+                            ClickCaption(w);
+                        if (!startMenu && GetForegroundWindow() == f) { blocker.Kill(); Thread.Sleep(600); }
+                    }
+                } catch { }
+                // Retry activating Oort even if Escape did not dismiss Start. Do not minimize Start itself.
+                if (!startMenu && GetForegroundWindow() == f) ShowWindow(f, 6);
+            }
+            keybd_event(0x87, 0, 0, UIntPtr.Zero); keybd_event(0x87, 0, 2, UIntPtr.Zero);
+            SetForegroundWindow(w); Thread.Sleep(300);
+        }
+        return Pid(GetForegroundWindow()) == pid;
+    }
+
     static int Main(string[] a) {
         SetProcessDPIAware();
         switch (a[0]) {
@@ -117,40 +166,18 @@ static class Desk {
                 MoveWindow(w, 0, 0, int.Parse(a[2]) + (r.r - r.l) - c.r, int.Parse(a[3]) + (r.b - r.t) - c.b, true);
                 return 0;
             }
-            case "front": {
-                IntPtr w = Main_(int.Parse(a[1]));
-                // Restore from outside the app, without clearing its cached state via WM_SYSCOMMAND.
-                if (IsIconic(w)) ShowWindow(w, 9);
-                // Windows lets a program take the front after a key of its own (F24: nothing listens to it). What a runner
-                // leaves on its screen steps aside.
-                for (int i = 0; i < 6 && Pid(GetForegroundWindow()) != int.Parse(a[1]); i++) {
-                    if (i > 0) {
-                        IntPtr f = GetForegroundWindow();
-                        bool startMenu = false;
-                        try {
-                            var blocker = Process.GetProcessById(Pid(f));
-                            Console.WriteLine(blocker.ProcessName + " keeps the front");
-                            startMenu = blocker.ProcessName == "StartMenuExperienceHost";
-                            if (startMenu || blocker.ProcessName == "SearchHost" || Title(f) == "Microsoft account") {
-                                keybd_event(0x1B, 0, 0, UIntPtr.Zero); keybd_event(0x1B, 0, 2, UIntPtr.Zero); Thread.Sleep(200);
-                                if (startMenu && GetForegroundWindow() == f && Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") == "github-hosted")
-                                    ClickCaption(w);
-                                if (!startMenu && GetForegroundWindow() == f) { blocker.Kill(); Thread.Sleep(600); }
-                            }
-                        } catch { }
-                        // Retry activating Oort even if Escape did not dismiss Start. Do not minimize Start itself.
-                        if (!startMenu && GetForegroundWindow() == f) ShowWindow(f, 6);
-                    }
-                    keybd_event(0x87, 0, 0, UIntPtr.Zero); keybd_event(0x87, 0, 2, UIntPtr.Zero);
-                    SetForegroundWindow(w); Thread.Sleep(300);
-                }
-                return Pid(GetForegroundWindow()) == int.Parse(a[1]) ? 0 : 1;
-            }
+            case "front": return Front(int.Parse(a[1])) ? 0 : 1;
             case "key": {
                 byte k = byte.Parse(a[1]);
                 uint extended = k >= 0x21 && k <= 0x2E ? 1u : 0u;
                 int before = Pid(GetForegroundWindow());
                 DateTime pressed = DateTime.UtcNow;
+                if (before != int.Parse(a[2])) {
+                    // Something took the front since the last check: win it back, verified, before pressing.
+                    Console.WriteLine("Front lost before native key 0x{0:X2}: app={1} foreground={2}", k, a[2], before);
+                    Front(int.Parse(a[2]));
+                    before = Pid(GetForegroundWindow());
+                }
                 if (before != int.Parse(a[2])) {
                     Console.WriteLine("[DEBUG-arm64] skipped native key 0x{0:X2}: app={1} foreground={2}", k, a[2], before);
                     return 0;

@@ -48,7 +48,8 @@ SCENARIOS = r'''
         let scenarios = ["online-app", "offline-local", "offline-app", "offline-cache", "reference-files",
                          "local-files", "engine-blocked", "cache-only", "unchecked",
                          "running", "verifying", "waiting", "queued", "refreshing", "blocked",
-                         "app-missing-files", "app-missing-cloud", "app-missing-nothing", "app-missing-failed"]
+                         "app-missing-files", "app-missing-cloud", "app-missing-nothing", "app-missing-failed",
+                         "failed-keys", "failed-refused"]
         SpotlightGameInfoView.oortProbeAtRest = true
         CollectionInfoView.oortProbeAtRest = true
         for state in scenarios {
@@ -59,7 +60,7 @@ SCENARIOS = r'''
             cloud.remember { $0.referenceFiles.removeAll() }
             switch state {
             case "offline-local": displayed.status = .builtSourcesMissing
-            case "local-files", "engine-blocked", "app-missing-files", "app-missing-failed":
+            case "local-files", "engine-blocked", "app-missing-files", "app-missing-failed", "failed-keys", "failed-refused":
                 displayed.sources = [.init(url: source, name: source.lastPathComponent, sizeBytes: 1, type: .base)]
                 cloud.localSourceIDs.insert(game.id)
             default: break
@@ -67,6 +68,18 @@ SCENARIOS = r'''
             // An app removed from disk: its library entry stays, with or without the game files to build it again.
             if state.hasPrefix("app-missing-") { displayed.status = .appMissing }
             if state == "app-missing-failed" { displayed.portingFailure = .failed }
+            // A failure that names its cause and fixes it from the page: wrong keys, and a build the Mac refused in the queue.
+            if state == "failed-keys" {
+                displayed.portingFailure = .failed
+                displayed.portingFailureReason = PortingFailureReason(kind: .keysWrong, detail: "Fixture.nsp")
+            }
+            if state == "failed-refused" {
+                L10n.setContext(fr)
+                displayed.portingFailure = .failed
+                displayed.portingFailureReason = .refused(NXLibraryError.environmentBlocked(
+                    L10n.format("Not enough free space at %@: %@ available, %@ needed.%@", ["/Volumes/Jeux", "3 Go", "40 Go", ""]),
+                    cause: .space).refusal)
+            }
             cloud.checkFailure = state.hasPrefix("offline-") ? .offline : nil
             cloud.update(game.id) {
                 if state == "reference-files" {
@@ -74,7 +87,7 @@ SCENARIOS = r'''
                 } else if ["offline-cache", "cache-only", "unchecked"].contains(state) {
                     $0.availability[.cache] = .nextStepFixture(.cloudOnly)
                 } else if !["offline-local", "local-files", "engine-blocked", "app-missing-files",
-                            "app-missing-nothing", "app-missing-failed"].contains(state) {
+                            "app-missing-nothing", "app-missing-failed", "failed-keys", "failed-refused"].contains(state) {
                     $0.availability[.app] = .nextStepFixture(.cloudOnly)
                 }
                 $0.refreshing = state == "refreshing"
@@ -93,7 +106,7 @@ SCENARIOS = r'''
             if state == "reference-files" { cloud.remember { $0.referenceFiles.insert(game.id) } }
             L10n.setContext(fr)
             let presentation = GameDetailPresentation(game: displayed, metadata: nil, totalPlaytime: 0, lastPlayed: nil)
-            L10n.setContext(en) // The view uses its own locale, not the previous global render's.
+            L10n.setContext(state.hasPrefix("failed-") ? fr : en) // The view uses its own locale, not the previous global render's; a failure's cause is read at render time.
             for (width, height) in [(1120, 535), (700, 335)] {
                 let scale = CGFloat(width) / 1120
                 let screen = DetailsTopBlock(game: displayed, logo: nil,
@@ -107,7 +120,7 @@ SCENARIOS = r'''
                     .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: 1920 * scale, height: 1080 * scale)))
                 try render("\(state)-\(width)", output, screen, size: .init(width: width, height: height))
             }
-            if state.hasPrefix("app-missing-") {
+            if state.hasPrefix("app-missing-") || state.hasPrefix("failed-") {
                 L10n.setContext(fr) // Spotlight reads the global locale, like the app after a language change.
                 let spotlight = SpotlightGameInfoView(game: displayed, logo: nil,
                     presentation: .init(game: displayed, metadata: nil, totalPlaytime: 0, lastPlayed: nil),
@@ -124,6 +137,27 @@ SCENARIOS = r'''
                 L10n.setContext(en)
             }
         }
+        // A refused build, before (rebuilt from the old catalog text) and after: the cause in the title, the button that fixes it.
+        L10n.setContext(fr)
+        func noticeView(_ notice: SettingsNotice) -> some View {
+            SeleneOverlay(style: .dialog, onOutside: {}) {
+                SeleneChoiceDialog(title: notice.title, message: notice.message, answers: notice.answers,
+                                   focus: .constant(notice.defaultAnswer), details: notice.choiceDetails, notes: notice.notes,
+                                   notesScrollRequest: 0, onCancel: {}, onAnswer: { _ in })
+            }
+        }
+        let tooLittle = L10n.format("Not enough free space at %@: %@ available, %@ needed.%@", ["/Volumes/Jeux", "3 Go", "40 Go", ""])
+        let before = SettingsNotice(title: "Oort NX", message: "L’environnement de compilation est incomplet : " + tooLittle,
+                                    retry: {}, actionTitle: "Open log")
+        vm.settingsNotice = nil
+        vm.showBuildRefusal(NXLibraryError.environmentBlocked(tooLittle, cause: .space).refusal)
+        let after = vm.settingsNotice!
+        precondition(after.title == "Espace disque insuffisant" && after.actionTitle == "Ouvrir Stockage", "The refusal must name its cause and its button")
+        for (name, notice) in [("notice-before", before), ("notice-after", after)] {
+            try render(name + "-fr", output, noticeView(notice).environment(\.nxAppLocale, fr)
+                .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: 1920, height: 1080))), size: .init(width: 1140, height: 480))
+        }
+        L10n.setContext(en)
         let status = SelenePillButton(title: "Play", focused: true) {}
         try render("shared-active", output, status.environment(\.nxAppLocale, fr), size: .init(width: 330, height: 90))
         try render("shared-download", output, SelenePillButton(title: "Download", focused: true, downloadFill: 0.42) {}
