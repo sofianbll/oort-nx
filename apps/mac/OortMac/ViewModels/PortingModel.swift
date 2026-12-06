@@ -36,7 +36,11 @@ final class PortingModel: ObservableObject {
     @Published var buildStages: [BuildStageItem] = []
 
     // MARK: - Outcome
-    @Published var buildError: String? = nil
+    @Published var buildError: String? = nil {
+        didSet { if buildError == nil { buildRefusal = nil } }
+    }
+    /// What a refused build says and offers (`NXLibraryError.refusal`); lives as long as `buildError`.
+    @Published var buildRefusal: BuildRefusal? = nil
     /// Why the porting on the Porting step failed, when recognised; nil otherwise.
     @Published var portingFailureReason: PortingFailureReason? = nil
     @Published var buildSuccessPath: String? = nil

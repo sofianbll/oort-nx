@@ -159,6 +159,33 @@ public enum PortingTileLook: Equatable {
 }
 
 /// The pills under the game's title on Spotlight and Details.
+/// The three pills of a failed porting. The first retries (or retries past the damage the cause allows), the second fixes
+/// the cause when a button can, else opens the log, the third deletes. The count stays three, so every input keeps its place.
+public enum FailedPill: Equatable {
+    case retry
+    case portAnyway(flag: String)
+    case fix(PortingFailureAction)
+    case openLog
+    case delete
+
+    public static func pills(for reason: PortingFailureReason?) -> [FailedPill] {
+        let action = reason?.action ?? .none
+        let first: FailedPill
+        if case .portAnyway(let flag) = action { first = .portAnyway(flag: flag) } else { first = .retry }
+        return [first, action.repairsCause ? .fix(action) : .openLog, .delete]
+    }
+
+    public var title: String {
+        switch self {
+        case .retry: return L10n.text("Try again")
+        case .portAnyway: return L10n.text("Port anyway")
+        case .fix(let action): return action.title ?? L10n.text("Open log")
+        case .openLog: return L10n.text("Open log")
+        case .delete: return L10n.text("Delete")
+        }
+    }
+}
+
 public enum PortingPills: Equatable {
     /// Play (or Build), Options, Favorite.
     case normal

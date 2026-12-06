@@ -32,6 +32,15 @@ func checkNextStepText(_ output: URL) throws {
         ("collection-app-missing-files", ["app introuvable", "fichiers du jeu"], ["indisponible"]),
         ("collection-app-missing-nothing", ["app et fichiers du jeu introuvables", "remets l'app dans son dossier"], []),
         ("collection-app-missing-failed", ["echec de la compilation"], ["pas encore compile"]),
+        // A failure says what to do and the second pill does it; the log stays one press away only when no button fixes it.
+        ("failed-keys", ["echec de la compilation", "importe prod.keys depuis la console", "reessayer", "importer prod.keys"],
+         ["ouvrir le journal"]),
+        ("failed-refused", ["echec de la compilation", "espace disque insuffisant", "libere de l'espace", "reessayer",
+                            "ouvrir stockage"], ["ouvrir le journal"]),
+        ("spotlight-failed-keys", ["echec de la compilation", "importe prod.keys depuis la console", "importer prod.keys"],
+         ["ouvrir le journal"]),
+        ("spotlight-failed-refused", ["espace disque insuffisant", "ouvrir stockage"], ["ouvrir le journal"]),
+        ("collection-failed-keys", ["echec de la compilation"], ["pas encore compile"]),
     ]
     for (state, expected, unexpected) in cases {
         let screen = try readProbeText(output, name: state + "-1120")

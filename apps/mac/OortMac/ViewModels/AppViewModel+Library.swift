@@ -337,7 +337,7 @@ extension AppViewModel {
                     }
                     guard self.porting.supportsSources(sources), SourceSelection.hasGame(sources),
                           SourceSelection.matchesNUPProgram(sources, titleID: titleId) else {
-                        throw NXLibraryError.environmentBlocked(L10n.text("These sources need an engine with extracted-folder or multi-title support."))
+                        throw NXLibraryError.environmentBlocked(L10n.text("These sources need an engine with extracted-folder or multi-title support."), cause: .engine)
                     }
                     guard self.canAdoptLocalApp, !self.buildQueue.contains(game.id) else { throw CloudArchiveError.busy }
                     let scratch = BuildScratch.choose(core: self.core, appFolder: self.gameAppsFolder)

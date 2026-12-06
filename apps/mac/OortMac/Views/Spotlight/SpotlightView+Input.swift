@@ -401,11 +401,8 @@ extension SpotlightView {
             if index == 0 { router.openAddGame() }
             return
         case .failed:
-            switch index {
-            case 0: viewModel.porting.startBuild(for: game)
-            case 1: viewModel.revealLog(for: game)
-            default: viewModel.askRemoveGame(game)
-            }
+            let failed = FailedPill.pills(for: game.portingFailureReason)
+            viewModel.porting.pressFailedPill(failed[min(index, failed.count - 1)], game: game, router: router)
             return
         case .unavailable:
             if index == 0, !runningGames.isRunning(game), downloadItem(game) == nil {

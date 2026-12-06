@@ -248,11 +248,18 @@ extension PortingModel {
     }
 
     /// A queued build starts in the background, without reopening the UI that requested it.
-    func startBuild(for game: PortedGame, extraArguments: [String] = [], onStarted: (() -> Void)? = nil) {
-        submitBuild(for: game, extraArguments: extraArguments, onStarted: onStarted)
+    /// `onQueued` runs when the build waits for another job or for the first environment check, so a panel can close
+    /// and let the game's page show its queue pill.
+    func startBuild(for game: PortedGame, extraArguments: [String] = [], onStarted: (() -> Void)? = nil,
+                    onQueued: (() -> Void)? = nil) {
+        submitBuild(for: game, extraArguments: extraArguments, onStarted: onStarted, onQueued: onQueued)
     }
 
+    /// The first environment check has not finished: a build asked for now waits for it, and starts it.
+    private var environmentCheckPending: Bool { app.setup.isNxnativeValid && app.setup.environmentStatus == nil }
+
     func submitBuild(for game: PortedGame, extraArguments: [String], onStarted: (() -> Void)?,
+                     onQueued: (() -> Void)? = nil,
                      withoutCache: Bool = false, preferLocalCache: Bool = false, request: BuildRequest? = nil) {
         let rebuild = game.url.pathExtension.lowercased() == "app" && game.cloudImportPending != true
         var request = request ?? BuildRequest(gameID: game.id, name: game.name, arguments: extraArguments,
@@ -261,8 +268,9 @@ extension PortingModel {
         guard !app.cloudLibrary.isQuitting, activeBuildRequest?.gameID != game.id,
               checkingCloudBuild?.id != game.id, !app.buildQueue.contains(game.id) else { return }
         if !hasRestoredBuildQueue || app.isBuilding || app.isCheckingCloudBuild || app.setup.isSwitchingEngine || !app.buildQueue.isEmpty ||
+            app.isCleaningStorage || app.isUpdatingApp || environmentCheckPending ||
             (app.cloudLibrary.archive != nil && !app.cloudLibrary.hasRestoredQueue) {
-            enqueueBuild(request)
+            if enqueueBuild(request) { onQueued?() }
             scheduleNextBuild()
             return
         }
@@ -341,7 +349,7 @@ extension PortingModel {
                     : (sourcesAvailable || app.canCheckCloudSources(for: game)) else {
                     return .skip
                 }
-                if sourcesAvailable && app.setup.environmentStatus == nil && app.setup.isNxnativeValid {
+                if environmentCheckPending {
                     if !app.setup.isCheckingEnvironment { app.setup.refreshCompatibility() }
                     return .wait
                 }
@@ -349,9 +357,10 @@ extension PortingModel {
                 return .start
             }) else { return }
             guard let target else {
-                let reason = L10n.text("Game, app or source files not found.")
-                logSkippedBuild(entry.value.name, reason: reason)
-                app.recordActivity(entry.value.id, job: .build(entry.value), name: entry.value.name, outcome: .failed(reason))
+                let refusal = NXLibraryError.missingSources.refusal
+                logSkippedBuild(entry.value.name, reason: refusal.what)
+                app.recordActivity(entry.value.id, job: .build(entry.value), name: entry.value.name, outcome: .failed(refusal.what))
+                recordRefusal(refusal, gameID: entry.value.gameID)
                 publishBuildQueue()
                 continue
             }
@@ -394,9 +403,19 @@ extension PortingModel {
             onStarted?()
         } catch {
             finishActivityBuild(.failed(error.localizedDescription))
-            if queued { logSkippedBuild(request.name, reason: error.localizedDescription) }
-            else { presentBuildError(error) }
+            if queued {
+                logSkippedBuild(request.name, reason: error.localizedDescription)
+                recordRefusal((error as? NXLibraryError)?.refusal, gameID: request.gameID)
+            } else { presentBuildError(error) }
         }
+    }
+
+    /// A queued build has no screen to tell the player: the refusal's cause and button go on the game's page.
+    func recordRefusal(_ refusal: BuildRefusal?, gameID: UUID) {
+        guard let refusal, var game = app.libraryGames.first(where: { $0.id == gameID }) else { return }
+        game.portingFailure = .failed
+        game.portingFailureReason = .refused(refusal)
+        _ = app.persistBuildOutcome(game)
     }
 
     func finishActivityBuild(_ outcome: ActivityHistory.Outcome) {
@@ -463,17 +482,17 @@ extension PortingModel {
     private func checkBuildIdle(for game: PortedGame) throws {
         guard !app.isBuilding else { throw NXLibraryError.buildAlreadyRunning }
         guard !app.setup.isSwitchingEngine else {
-            throw NXLibraryError.environmentBlocked(L10n.text("Wait for the engine change to finish."))
+            throw NXLibraryError.environmentBlocked(L10n.text("The engine is changing. Wait for it to finish."))
         }
         guard RunningGameMonitor.runningApplication(for: game) == nil else { throw CloudArchiveError.busy }
         guard !app.cloudLibrary.isChangingConnection,
               !app.cloudLibrary.isWorking || !app.cloudLibrary.conflicts(with: buildScope(for: game)) else {
             throw CloudArchiveError.busy
         }
-        guard !app.isCleaningStorage else { throw NXLibraryError.environmentBlocked(L10n.text("wait for storage cleanup to finish")) }
-        guard !app.isUpdatingApp else { throw NXLibraryError.environmentBlocked(L10n.text("wait for the app update to finish")) }
+        guard !app.isCleaningStorage else { throw NXLibraryError.environmentBlocked(L10n.text("Storage is being cleaned. Wait for it to finish.")) }
+        guard !app.isUpdatingApp else { throw NXLibraryError.environmentBlocked(L10n.text("The app is updating. Wait for it to finish.")) }
         guard !app.appIcon.appIconsInFlight.contains(game.id) else {
-            throw NXLibraryError.environmentBlocked(L10n.text("wait for the app icon update to finish"))
+            throw NXLibraryError.environmentBlocked(L10n.text("The app icon is being updated. Wait for it to finish."))
         }
     }
 
@@ -497,24 +516,24 @@ extension PortingModel {
         let expectedDestination = BuildOutputInstaller.expectedDestination(at: finalApp)
         let reservedScope = buildScope(for: target)
         if let problem = GameAppDestination.folderProblem(at: finalApp.deletingLastPathComponent()) {
-            throw NXLibraryError.environmentBlocked(problem)
+            throw NXLibraryError.environmentBlocked(problem, cause: .gameFolder)
         }
         let requiresKeys = SourceSelection.requiresKeys(target.sources)
         guard supportsSources(target.sources) else {
-            throw NXLibraryError.environmentBlocked(L10n.text("These sources need an engine with extracted-folder or multi-title support."))
+            throw NXLibraryError.environmentBlocked(L10n.text("These sources need an engine with extracted-folder or multi-title support."), cause: .engine)
         }
         guard SourceSelection.matchesNUPProgram(target.sources, titleID: titleId) else {
             throw NXLibraryError.environmentBlocked(L10n.text("The selected NUP program no longer matches this game. Choose the source again."))
         }
         if !requiresKeys && !app.setup.engineSourceCapabilities.extractedFolders {
-            throw NXLibraryError.environmentBlocked(L10n.text("This engine does not support extracted folders."))
+            throw NXLibraryError.environmentBlocked(L10n.text("This engine does not support extracted folders."), cause: .engine)
         }
         guard app.setup.isNxnativeValid else { throw NXLibraryError.engineMissing }
         guard let environmentStatus = app.setup.environmentStatus else {
-            throw NXLibraryError.environmentBlocked(L10n.text("the environment check is still running"))
+            throw NXLibraryError.environmentBlocked(L10n.text("This Mac is still being checked. Try again in a moment."))
         }
         guard environmentStatus.canBuild else {
-            throw NXLibraryError.environmentBlocked(environmentStatus.issues.joined(separator: "; "))
+            throw NXLibraryError.environmentBlocked(environmentStatus.issues.joined(separator: "; "), cause: .setup)
         }
 
         // Re-check at build time: the engine tree, Metal compiler or CLI may
@@ -616,7 +635,8 @@ extension PortingModel {
                     ? L10n.text(" The Game apps folder's drive can't hold build files (it needs APFS or Mac OS Extended), so the build uses this Mac's disk.")
                     : ""
                 throw NXLibraryError.environmentBlocked(
-                    L10n.format("Not enough free space at %@: %@ available, %@ needed.%@", [String(describing: volume.path), String(describing: freeText), String(describing: requiredText), String(describing: why)]))
+                    L10n.format("Not enough free space at %@: %@ available, %@ needed.%@", [String(describing: volume.path), String(describing: freeText), String(describing: requiredText), String(describing: why)]),
+                    cause: .space)
             }
         }
 
@@ -624,8 +644,8 @@ extension PortingModel {
         let toolchain = app.setup.engineToolchain
         guard FileManager.default.isExecutableFile(atPath: toolchain.python.path) else {
             throw NXLibraryError.environmentBlocked(toolchain.isBundled
-                ? L10n.text("the bundled Python is missing; reinstall Arcane")
-                : L10n.text("the nxnative venv Python is missing"))
+                ? L10n.text("The bundled Python is missing. Reinstall the app.")
+                : L10n.text("The nxnative venv Python is missing."), cause: .setup)
         }
 
         let tempRoot = scratch.temp.appendingPathComponent(UUID().uuidString)

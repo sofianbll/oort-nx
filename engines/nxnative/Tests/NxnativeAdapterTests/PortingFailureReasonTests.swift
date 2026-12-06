@@ -68,7 +68,9 @@ final class PortingFailureReasonTests: XCTestCase {
         """
         let reason = classify(log)
         XCTAssertEqual(reason, PortingFailureReason(kind: .noProfile, detail: "997b78"))
-        XCTAssertTrue(reason.what(game: "A Game").contains("0x997b78"))
+        // The address stays in the saved detail for the log; the player reads no address.
+        XCTAssertFalse(reason.what(game: "A Game").contains("997b78"))
+        XCTAssertEqual(reason.action, .openEngineSettings)
     }
 
     func testJSONWrappedLinesMatch() {
@@ -112,6 +114,88 @@ final class PortingFailureReasonTests: XCTestCase {
         failed.portingFailureReason = PortingFailureReason(kind: .diskFull, detail: "40")
         let back = try JSONDecoder().decode(PortedGame.self, from: JSONEncoder().encode(failed))
         XCTAssertEqual(back.portingFailureReason, PortingFailureReason(kind: .diskFull, detail: "40"))
+    }
+
+    // MARK: - A refused or failed build tells what to do (0.6.2, C1, C3, C4, C6, C11)
+
+    func testFailedPillsFixTheCauseOrOpenTheLog() {
+        XCTAssertEqual(FailedPill.pills(for: nil), [.retry, .openLog, .delete])
+        XCTAssertEqual(FailedPill.pills(for: PortingFailureReason(kind: .unknown)), [.retry, .openLog, .delete])
+        XCTAssertEqual(FailedPill.pills(for: PortingFailureReason(kind: .keysWrong, detail: "a.nsp")),
+                       [.retry, .fix(.importKeys), .delete])
+        XCTAssertEqual(FailedPill.pills(for: PortingFailureReason(kind: .diskFull, detail: "40")),
+                       [.retry, .fix(.openStorage), .delete])
+        XCTAssertEqual(FailedPill.pills(for: PortingFailureReason(kind: .noProfile)),
+                       [.retry, .fix(.openEngineSettings), .delete])
+        XCTAssertEqual(FailedPill.pills(for: PortingFailureReason(kind: .shaderRegression)),
+                       [.portAnyway(flag: "--allow-shader-regressions"), .openLog, .delete])
+        XCTAssertEqual(FailedPill.pills(for: PortingFailureReason(kind: .noProfile)).count, 3)
+        XCTAssertEqual(FailedPill.fix(.importKeys).title, "Import prod.keys")
+    }
+
+    func testEveryKindOffersAWayForward() {
+        for kind in PortingFailureReason.Kind.allCases {
+            let reason = PortingFailureReason(kind: kind, detail: nil)
+            XCTAssertFalse(reason.title.isEmpty, "\(kind)")
+            XCTAssertFalse(reason.what(game: "Game").isEmpty, "\(kind)")
+            XCTAssertFalse(reason.next.isEmpty, "\(kind)")
+            let pills = FailedPill.pills(for: reason)
+            XCTAssertEqual(pills.count, 3, "\(kind)")
+            XCTAssertEqual(pills.contains { if case .fix = $0 { return true } else { return false } },
+                           reason.action.repairsCause, "\(kind)")
+        }
+    }
+
+    func testNoProfileAndProfileMismatchSpeakPlainly() {
+        let noProfile = PortingFailureReason(kind: .noProfile, detail: "1a2b3c")
+        let mismatch = PortingFailureReason(kind: .unknown, detail: PortingFailureReason.profileMismatchDetail)
+        let wrongKeys = PortingFailureReason(kind: .keysWrong, detail: "a.nsp")
+        for reason in [noProfile, mismatch, wrongKeys, PortingFailureReason(kind: .keys)] {
+            let text = [reason.title, reason.what(game: "Game"), reason.next].joined(separator: " ")
+            for jargon in ["0x", "header_key", "rewrite stopped", "shader tables", "jump table"] {
+                XCTAssertFalse(text.contains(jargon), "\(reason.kind): \(jargon)")
+            }
+        }
+        XCTAssertEqual(noProfile.action, .openEngineSettings)
+        XCTAssertEqual(mismatch.action, .openEngineSettings)
+    }
+
+    func testRefusedBuildKeepsItsWordsAndButtonAfterARelaunch() throws {
+        let refusal = BuildRefusal(title: "Not enough disk space", what: "40 GB are needed.", next: "Free some space.",
+                                   action: .openStorage)
+        let reason = PortingFailureReason.refused(refusal)
+        XCTAssertEqual(reason.kind, .unknown)
+        XCTAssertEqual(reason.title, "Not enough disk space")
+        XCTAssertEqual(reason.what(game: "Game"), "40 GB are needed.")
+        XCTAssertEqual(reason.next, "Free some space.")
+        XCTAssertEqual(reason.action, .openStorage)
+        XCTAssertEqual(FailedPill.pills(for: reason), [.retry, .fix(.openStorage), .delete])
+        let back = try JSONDecoder().decode(PortingFailureReason.self, from: JSONEncoder().encode(reason))
+        XCTAssertEqual(back, reason)
+        XCTAssertEqual(back.action, .openStorage)
+        let plain = PortingFailureReason.refused(BuildRefusal(title: "T", what: "W"))
+        XCTAssertEqual(plain.next, "")
+        XCTAssertEqual(plain.action, PortingFailureAction.none)
+    }
+
+    func testPortedGameKeepsTheLogOfTheLastAttempt() throws {
+        var game = PortedGame(name: "A", url: URL(fileURLWithPath: "/a.app"), platform: .macApp, sizeBytes: 1,
+                              modificationDate: Date(timeIntervalSince1970: 0))
+        XCTAssertNil(game.lastAttemptLogPath)
+        game.lastBuild = BuildRecord(startedAt: Date(timeIntervalSince1970: 0), endedAt: Date(timeIntervalSince1970: 1),
+                                     exitCode: 0, logPath: "/old/success.log")
+        game.lastAttemptLogPath = "/new/failure.log"
+        let back = try JSONDecoder().decode(PortedGame.self, from: JSONEncoder().encode(game))
+        XCTAssertEqual(back.lastAttemptLogPath, "/new/failure.log")
+        XCTAssertEqual(back.lastBuild?.logPath, "/old/success.log")
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(game)) as! [String: Any]
+        json.removeValue(forKey: "lastAttemptLogPath")
+        let older = try JSONDecoder().decode(PortedGame.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertNil(older.lastAttemptLogPath)
+        var persisted = game
+        persisted.lastAttemptLogPath = nil
+        try persisted.applyCatalogBuildOutcome(game)
+        XCTAssertEqual(persisted.lastAttemptLogPath, "/new/failure.log")
     }
 
     func testUnmountedVolumeWinsFirst() {
@@ -264,7 +348,7 @@ final class PortingFailureReasonTests: XCTestCase {
         XCTAssertEqual(reason.title, "The engine's profile does not match these files")
         XCTAssertTrue(reason.what(game: "Pokémon Legends: Arceus").contains("Pokémon Legends: Arceus"))
         XCTAssertTrue(reason.next.contains("engine update"))
-        XCTAssertEqual(reason.action, .none)
+        XCTAssertEqual(reason.action, .openEngineSettings)
         let decoded = try JSONDecoder().decode(PortingFailureReason.self, from: JSONEncoder().encode(reason))
         XCTAssertEqual(decoded.title, reason.title)
     }
