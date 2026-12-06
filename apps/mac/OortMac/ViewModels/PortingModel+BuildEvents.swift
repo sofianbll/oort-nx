@@ -187,6 +187,7 @@ extension PortingModel {
         if var game = app.libraryGames.first(where: { $0.id == gameID }) {
             let toolchain = activeBuildToolchain ?? ToolchainInfo(engineCommit: app.setup.versions.expected, verified: false)
             let verified = toolchain.verified
+            game.lastAttemptLogPath = result.logURL.path
             let record = BuildRecord(
                 startedAt: buildStartedAt ?? Date(),
                 endedAt: Date(),
@@ -303,18 +304,26 @@ extension PortingModel {
         scheduleNextBuild()
     }
 
+    /// A build refused before it started: the cause as a title, what to do, and the button that does it. The log gets
+    /// the same words, and the alert keeps the log one press away.
     func presentBuildError(_ error: Error) {
-        let message = error.localizedDescription
+        let refusal = (error as? NXLibraryError)?.refusal
+        let message = refusal?.message ?? error.localizedDescription
         self.buildState = .failed
-        self.buildError = message
+        self.buildError = refusal?.what ?? message
         if case .keyCheck(let reason, _) = error as? NXLibraryError {
             self.portingFailureReason = reason
         } else {
             self.portingFailureReason = nil
         }
+        self.buildRefusal = refusal
         app.lastError = message
-        app.alertMessage = message
         app.logs.append(LogEntry(level: .error, message: message))
+        if let refusal {
+            app.showBuildRefusal(refusal)
+        } else {
+            app.alertMessage = message
+        }
         SoundEffectService.shared.play(.error)
     }
 

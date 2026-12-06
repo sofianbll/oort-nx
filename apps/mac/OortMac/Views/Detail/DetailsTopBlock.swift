@@ -157,7 +157,10 @@ struct DetailsTopBlock: View {
             .buttonStyle(OortPressStyle())
         case .failed(let failure):
             if failure == .failed, let reason = game.portingFailureReason {
-                Text(reason.title).seleneFont(.text).foregroundColor(SeleneTheme.ink60)
+                VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.tight)) {
+                    Text(reason.title).seleneFont(.text, .semibold).foregroundColor(SeleneTheme.ink75)
+                    if !reason.next.isEmpty { Text(reason.next).seleneFont(.text).foregroundColor(SeleneTheme.ink60) }
+                }
             }
         case .unavailable(let reason) where downloadItem == nil && storeNote == nil:
             Text(reason.detail).seleneFont(.text).foregroundColor(SeleneTheme.ink60)
@@ -183,13 +186,13 @@ struct DetailsTopBlock: View {
                 .accessibilityLabel(L10n.text("Porting, show progress"))
         case .failed:
             HStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
-                ForEach(Array(PortingPillCopy.failedTitles.enumerated()), id: \.offset) { index, title in
-                    SelenePillButton(title: title, minWidth: 200, height: 52, horizontalPadding: 36,
+                ForEach(Array(FailedPill.pills(for: game.portingFailureReason).enumerated()), id: \.offset) { index, failedPill in
+                    SelenePillButton(title: failedPill.title, minWidth: 200, height: 52, horizontalPadding: 36,
                                      focused: focusedPill == index,
-                                     tint: PortingPillCopy.deletes(index) ? PortingPillCopy.softRed : nil) { onPill(index) }
+                                     tint: failedPill == .delete ? PortingPillCopy.softRed : nil) { onPill(index) }
                         .seleneHover { onHoverPill(index) }
                         // What deletes stands apart.
-                        .padding(.leading, PortingPillCopy.deletes(index) ? canvas.u(SeleneTokens.Space.group) : 0)
+                        .padding(.leading, failedPill == .delete ? canvas.u(SeleneTokens.Space.group) : 0)
                 }
             }
         case .normal, .queued, .normalAfterFailure, .unavailable:

@@ -36,6 +36,25 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
         return String(detail.dropFirst(Self.missingLanguagePrefix.count))
     }
 
+    /// A build the Mac refused before it started (a queued one has no screen to tell the player): its words and button
+    /// are kept in `detail`, so the game's page shows the cause after a relaunch. Persisted as `unknown` for rollback.
+    static let refusedPrefix = "refused:"
+    private static let refusedSeparator = "\u{1F}"
+
+    public static func refused(_ refusal: BuildRefusal) -> PortingFailureReason {
+        let fields = [refusal.title, refusal.what, refusal.next ?? "", refusal.action.token]
+        return PortingFailureReason(kind: .unknown, detail: refusedPrefix + fields.joined(separator: refusedSeparator))
+    }
+
+    private var refusal: BuildRefusal? {
+        guard kind == .unknown, let detail, detail.hasPrefix(Self.refusedPrefix) else { return nil }
+        let fields = detail.dropFirst(Self.refusedPrefix.count)
+            .components(separatedBy: Self.refusedSeparator)
+        guard fields.count == 4 else { return nil }
+        return BuildRefusal(title: fields[0], what: fields[1], next: fields[2].isEmpty ? nil : fields[2],
+                            action: PortingFailureAction(token: fields[3]))
+    }
+
     public init(kind: Kind, detail: String? = nil) {
         self.kind = kind
         self.detail = detail
@@ -74,6 +93,7 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
         case .cloudFolder: return L10n.text("The library is in a cloud folder")
         case .noProfile: return L10n.text("This game is not supported yet")
         case .unknown:
+            if let refusal { return refusal.title }
             if isPythonLaunchFailure { return L10n.text("Python could not start") }
             if isProfileMismatch { return L10n.text("The engine's profile does not match these files") }
             return missingLanguage == nil ? L10n.text("The porting stopped") : L10n.text("The game does not have this language")
@@ -94,9 +114,9 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
         case .a32Program: return L10n.format("%@ is a 32-bit ARM program, and nxnative runs only 64-bit games.", [String(describing: game)])
         case .keys: return isMissingTicket
             ? L10n.format("The package has no common ticket needed to open %@.", [String(describing: game)])
-            : L10n.text("prod.keys is missing, unreadable or has no header_key.")
+            : L10n.text("prod.keys is missing, unreadable or incomplete.")
         case .keysTooOld: return L10n.format("%@ needs keys newer than the ones you imported.", [String(describing: game)])
-        case .keysWrong: return L10n.format("header_key does not open %@.", [String(describing: detail ?? "the game's files")])
+        case .keysWrong: return L10n.format("These keys do not open %@.", [String(describing: detail ?? "the game's files")])
         case .severalGames: return L10n.text("Each porting needs one game; this folder holds files of several.")
         case .noTitleID: return L10n.text("None of the files holds a game the engine can read.")
         case .diskFull:
@@ -105,12 +125,12 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
         case .driveMissing: return L10n.format("%@'s files are on %@ that is not connected.", [String(describing: game), String(describing: detail ?? L10n.text("a drive"))])
         case .cloudFolder: return L10n.text("Files in iCloud Drive or another synced folder carry data that code signing refuses.")
         case .noProfile:
-            let at = detail.map { L10n.format(" (rewrite stopped at 0x%@)", [String(describing: $0)]) } ?? ""
-            return L10n.format("%@ has no verified nxnative game profile%@; the pinned engine does not support it yet.", [String(describing: game), String(describing: at)])
+            return L10n.format("The engine does not support %@ yet.", [String(describing: game)])
         case .unknown:
+            if let refusal { return refusal.what }
             if isPythonLaunchFailure { return L10n.format("macOS could not launch %@.", ["Python"]) }
             if let language = missingLanguage { return L10n.format("%@ has no %@, the language set in its Game options.", [String(describing: game), String(describing: language)]) }
-            if isProfileMismatch { return L10n.format("The engine's profile for %@ expects other shaders than these files hold: either they are another version or update than the one the profile supports, or the engine now reads them differently and the profile is not updated yet.", [String(describing: game)]) }
+            if isProfileMismatch { return L10n.format("The engine expects another version of %@ than these files.", [String(describing: game)]) }
             if let detail, detail.hasPrefix(Self.nextendoFailurePrefix) {
                 return String(detail.dropFirst(Self.nextendoFailurePrefix.count))
             }
@@ -142,11 +162,12 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
         case .diskFull: return L10n.text("Free some space, then try again.")
         case .driveMissing: return L10n.format("Connect %@, then try again.", [String(describing: detail ?? L10n.text("the drive"))])
         case .cloudFolder: return L10n.text("Move the library to a folder outside iCloud Drive.")
-        case .noProfile: return L10n.text("Watch for an engine update that adds this game.")
+        case .noProfile: return L10n.text("Look for an engine update in the engine settings.")
         case .unknown:
+            if let refusal { return refusal.next ?? "" }
             if isPythonLaunchFailure { return L10n.text("Open Setup and check the nxnative engine card.") }
             if missingLanguage != nil { return L10n.text("In Game options, set Language to Game Default or to one of the game's languages, then port again.") }
-            if isProfileMismatch { return L10n.text("If the base and update are the ones the engine supports for this game, nothing on this Mac needs fixing: wait for an engine update. Otherwise add the supported update and port again.") }
+            if isProfileMismatch { return L10n.text("Add the version the engine supports and build again, or look for an engine update in the engine settings.") }
             return L10n.text("Open the log, or copy diagnostics for a bug report.")
         }
     }
@@ -155,12 +176,14 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
         switch kind {
         case .shaderRegression: return .portAnyway(flag: "--allow-shader-regressions")
         case .damagedNSP: return isUnreadableDamage ? .none : .portAnyway(flag: "--allow-damaged")
-        case .otherMetal: return .openEngineSettings
+        case .otherMetal, .noProfile: return .openEngineSettings
+        case .unknown where isProfileMismatch: return .openEngineSettings
         case .translator, .cltSelected: return .openSetup
         case .keys: return isMissingTicket ? .none : .importKeys
         case .keysTooOld, .keysWrong: return .importKeys
         case .diskFull: return .openStorage
         case .unknown where isPythonLaunchFailure: return .openSetup
+        case .unknown where refusal != nil: return refusal?.action ?? .none
         default: return .none
         }
     }
@@ -173,7 +196,53 @@ public enum PortingFailureAction: Equatable, Sendable {
     case openSetup
     case importKeys
     case openStorage
+    /// Settings → Porting → Game folders.
+    case openGameFolders
     case none
+
+    /// A short name that survives in saved data; `init(token:)` reads it back. `portAnyway` is never refused.
+    var token: String {
+        switch self {
+        case .openEngineSettings: return "engine"
+        case .openSetup: return "setup"
+        case .importKeys: return "keys"
+        case .openStorage: return "storage"
+        case .openGameFolders: return "folders"
+        case .portAnyway, .none: return "none"
+        }
+    }
+
+    init(token: String) {
+        switch token {
+        case "engine": self = .openEngineSettings
+        case "setup": self = .openSetup
+        case "keys": self = .importKeys
+        case "storage": self = .openStorage
+        case "folders": self = .openGameFolders
+        default: self = .none
+        }
+    }
+
+    /// The button's words; nil when there is nothing to press.
+    public var title: String? {
+        switch self {
+        case .portAnyway: return L10n.text("Port anyway")
+        case .openEngineSettings: return L10n.text("Open Engine settings")
+        case .openSetup: return L10n.text("Open Setup")
+        case .importKeys: return L10n.text("Import prod.keys")
+        case .openStorage: return L10n.text("Open Storage")
+        case .openGameFolders: return L10n.text("Open Game folders")
+        case .none: return nil
+        }
+    }
+
+    /// The action changes what made the build fail, so trying again alone would fail the same way.
+    public var repairsCause: Bool {
+        switch self {
+        case .openEngineSettings, .openSetup, .importKeys, .openStorage, .openGameFolders: return true
+        case .portAnyway, .none: return false
+        }
+    }
 }
 
 public enum PortingFailureClassifier {
