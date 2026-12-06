@@ -3,7 +3,9 @@
 # a card and a page for the release, the feeds and the sitemap. Nothing else changes.
 # It runs when a stable release (vX.Y.Z) is published, or by hand: `outils/site.py` and
 # `gh workflow run site.yml -f tag=vX.Y.Z -f dry_run=false`. A dry run builds the change and prints it.
-# A push made with GITHUB_TOKEN starts no other workflow, so the Firebase deploy is dispatched here.
+# Only this workflow writes to gh-pages, with the repository secret OORT_SITE_PUBLISH_TOKEN (a push made
+# with a token of the maintainer's account starts firebase.yml on gh-pages; GITHUB_TOKEN would not).
+# It reads releases but never publishes one: only release.yml may (scripts/release_metadata.py check-release).
 name: Public site
 
 'on':
@@ -25,8 +27,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
 
 jobs:
   site:
@@ -39,6 +40,7 @@ jobs:
       RELEASE_TAG: ${{ github.event.release.tag_name }}
       PRERELEASE: ${{ github.event.release.prerelease }}
       DRY_RUN: ${{ inputs.dry_run }}
+      PUBLISH_TOKEN: ${{ secrets.OORT_SITE_PUBLISH_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,6 +50,7 @@ jobs:
         with:
           ref: gh-pages
           path: site
+          token: ${{ secrets.OORT_SITE_PUBLISH_TOKEN || github.token }}
       - name: Pick the release
         id: pick
         run: |
@@ -61,22 +64,20 @@ jobs:
             dry=false
           else
             tag="$INPUT_TAG"
-            if [[ -z "$tag" ]]; then
-              tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
-            fi
             dry="${DRY_RUN:-true}"
-            [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$tag is not a stable tag (vX.Y.Z)"; exit 1; }
+            [[ -z "$tag" || "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$tag is not a stable tag (vX.Y.Z)"; exit 1; }
           fi
           echo "skip=false" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "dry=$dry" >> "$GITHUB_OUTPUT"
       - name: Update the site files
+        id: update
         if: steps.pick.outputs.skip != 'true'
-        run: python3 main/scripts/site_release.py site "${{ steps.pick.outputs.tag }}" --repo "$GITHUB_REPOSITORY"
+        run: python3 main/scripts/site_release.py site "${{ steps.pick.outputs.tag }}" --repo "$GITHUB_REPOSITORY" --out "$GITHUB_OUTPUT"
       - name: Check the result
         if: steps.pick.outputs.skip != 'true'
         run: |
-          tag="${{ steps.pick.outputs.tag }}"
+          tag="${{ steps.update.outputs.tag }}"
           git -C site status --short | head -5
           git -C site diff --stat | tail -1
           [[ "$(grep -o "releases/download/$tag/" site/index.html | wc -l)" -ge 6 ]] || { echo "::error::the home page does not link the six files of $tag"; exit 1; }
@@ -84,17 +85,15 @@ jobs:
           import re
           s = open("site/index.html", encoding="utf-8").read()
           now = re.search(r'id="v-([^"]+)"[^>]*>(?:(?!</article>).)*?class="tag now"', s, re.S)
-          assert now and now.group(1) == "${{ steps.pick.outputs.tag }}"[1:], "the Latest card is not the new release"
+          assert now and now.group(1) == "${{ steps.update.outputs.tag }}"[1:], "the Latest card is not the new release"
           PY
       - name: Publish on gh-pages
         if: steps.pick.outputs.skip != 'true' && steps.pick.outputs.dry != 'true'
         run: |
+          [[ -n "$PUBLISH_TOKEN" ]] || { echo "::error::the repository secret OORT_SITE_PUBLISH_TOKEN is not set"; exit 1; }
           cd site
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Site : Oort NX ${{ steps.pick.outputs.tag }}"
+          git commit -m "Site : Oort NX ${{ steps.update.outputs.tag }}"
           git push origin HEAD:gh-pages
-      - name: Deploy on Firebase Hosting
-        if: steps.pick.outputs.skip != 'true' && steps.pick.outputs.dry != 'true'
-        run: gh workflow run firebase.yml --repo "$GITHUB_REPOSITORY" --ref gh-pages

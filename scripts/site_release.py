@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Add a stable release to the public site (the gh-pages branch) without regenerating anything else.
 
-usage: site_release.py SITE_DIR vX.Y.Z [--repo owner/name]
+usage: site_release.py SITE_DIR vX.Y.Z [--repo owner/name] [--out FILE]
 
 SITE_DIR is a checkout of gh-pages. The published, non-prerelease GitHub release gives the notes,
 the files, their sizes and their SHA-256 digests. What changes:
@@ -122,11 +122,17 @@ def card_bounds(s, ver):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('site'); ap.add_argument('tag'); ap.add_argument('--repo', default='sofianbll/oort-nx')
+    ap.add_argument('site'); ap.add_argument('tag', help='vX.Y.Z, or empty / latest for the latest stable release')
+    ap.add_argument('--repo', default='sofianbll/oort-nx'); ap.add_argument('--out', help='file that receives tag=vX.Y.Z (GITHUB_OUTPUT)')
     a = ap.parse_args()
     site = Path(a.site)
-    if not a.tag.startswith('v'):
-        die('expected a tag like vX.Y.Z')
+    if a.tag in ('', 'latest'):
+        a.tag = gh_json(f'repos/{a.repo}/releases/latest')['tag_name']
+    if not re.fullmatch(r'v\d+\.\d+\.\d+', a.tag):
+        die(f'expected a stable tag like vX.Y.Z, got {a.tag!r}')
+    if a.out:
+        with open(a.out, 'a') as f:
+            f.write(f'tag={a.tag}\n')
     c = Ctx(); c.new = a.tag[1:]
     rel = gh_json(f'repos/{a.repo}/releases/tags/{a.tag}')
     if rel['draft'] or rel['prerelease']:

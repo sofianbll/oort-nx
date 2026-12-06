@@ -87,7 +87,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [.github/workflows/ci-windows.yml](../../.github/workflows/ci-windows.yml) | Test nativi del Core, pacchetti e prove installate x64 e ARM64. |
 | [.github/workflows/ci-mobile.yml](../../.github/workflows/ci-mobile.yml) | Controlla i port iOS e Android quando sono presenti. |
 | [.github/workflows/release.yml](../../.github/workflows/release.yml) | Confeziona DMG e ZIP Mac in CI e ne carica le prove; nessun accesso in scrittura al repository. |
-| [.github/workflows/site.yml](../../.github/workflows/site.yml) | Alla pubblicazione di una release stabile (o a mano, anche in prova) aggiorna il sito pubblico su `gh-pages` con `scripts/site_release.py`, poi avvia il deploy Firebase; non tocca nient’altro. |
+| [.github/workflows/site.yml](../../.github/workflows/site.yml) | Alla pubblicazione di una release stabile (o a mano, anche in prova) aggiorna il sito pubblico su `gh-pages` con `scripts/site_release.py` e il segreto `OORT_SITE_PUBLISH_TOKEN` (il push avvia il deploy Firebase); legge le release ma non ne pubblica; non tocca nient’altro. |
 | [.github/actions/mac-probe-tools/action.yml](../../.github/actions/mac-probe-tools/action.yml) | Prepara rclone e OCR per le sonde Mac nel workflow Checks. |
 | [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md) | Regole di condotta brevi e segnalazione privata al maintainer. |
 | [.gitignore](../../.gitignore) | Esclude output di build, bundle, cache, work e file personali dell’IDE dal versionamento. |
