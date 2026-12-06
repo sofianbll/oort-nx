@@ -10,13 +10,13 @@ captures: page, game-options
 ---
 
 ## Elles restent au jeu
-<!-- step where code f18e2119:Sources/OortCompanion/Places.swift f18e2119:Sources/OortCompanion/Companion.swift -->
+<!-- step where code 7b5fad9f:apps/pc/companion/Places.swift 7b5fad9f:apps/pc/companion/Companion.swift -->
 Oort ne lit, ne copie et ne déplace aucune sauvegarde. Elles sont là où le jeu les range.
 
 ![La fiche d’un jeu inventé](../../media/linux/page.fr.webp)
 
 ## Fais ta copie
-<!-- step copy code f18e2119:desktop/ui/app.js f18e2119:desktop/src-tauri/src/lib.rs -->
+<!-- step copy code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/src-tauri/src/lib.rs -->
 **Options › Ouvrir le dossier** ouvre le dossier du jeu. Copie toi-même ses sauvegardes ; certains jeux les gardent ailleurs.
 
 ![Les options d’un jeu inventé (capturé sous Windows)](../../media/windows/game-options.fr.webp)

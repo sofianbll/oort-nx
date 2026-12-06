@@ -10,19 +10,19 @@ captures: add, program-filled, program-icon
 ---
 
 ## Open Add game
-<!-- step add checked f18e2119:desktop/ui/app.js -->
-Choose the **+** tile, then **A program**.
+<!-- step add checked 7b5fad9f:apps/pc/ui/app.js -->
+Choose **Add game**, the **+** tile, then **A program**.
 
 ![The Add game page (captured on Windows)](../../media/windows/add.en.webp)
 
 ## Choose the file
-<!-- step program code f18e2119:desktop/ui/app.js f18e2119:Sources/OortCompanion/ProgramFile.swift -->
+<!-- step program code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/ProgramFile.swift -->
 **Program** is the file to start, or its menu entry. For an emulator, **Game file** is the game it must open.
 
 ![An invented program, its name offered (captured on Windows)](../../media/windows/program-filled.en.webp)
 
 ## Add it
-<!-- step finish code f18e2119:desktop/ui/app.js f18e2119:Sources/OortCompanion/Companion+Own.swift -->
+<!-- step finish code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/Companion+Own.swift -->
 Its name and icon come by themselves, read in its file. Change the name if you like, then **Add to the library**.
 
 ![The invented program in the library, with its icon (captured on Windows)](../../media/windows/program-icon.en.webp)
