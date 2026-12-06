@@ -16,7 +16,7 @@ description: Write or correct an Oort NX guide or doc page so it matches the cod
 2. Verify every claim against the code before writing it. Name real files and types.
 3. Write in present tense. Put history in CHANGELOG.md, in `docs/history/`, or in git. Keep the *why* in one sentence next to the choice.
 4. In the same change, update: the file-map row, the area in `architecture.md` (or the area's own page), `flows.md` if a flow changed, and `validation.md` if something awaits the maintainer's check.
-5. Use short paragraphs, lists and tables. Link to the file, not to a copy of it.
+5. Use short paragraphs, lists and tables. Link to the file, not to a copy of it. For a player guide, follow [docs/guides/writing-rules.md](../../../docs/guides/writing-rules.md).
 6. Repository docs are in English. Keep a French text only when the maintainer asks for it, or for a player-facing guide that already exists in French.
 7. Run `scripts/check docs`; check that new links resolve to existing files.
 
