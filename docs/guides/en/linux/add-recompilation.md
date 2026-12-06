@@ -10,25 +10,25 @@ captures: folder-picker, needs-files, file-chosen, prepare
 ---
 
 ## Choose the folder
-<!-- step folder checked f18e2119:desktop/ui/app.js f18e2119:Sources/OortCompanion/Manifest.swift -->
-**+** tile › **A folder of games**. Each game there is a folder with its `recomplauncher.json` file.
+<!-- step folder checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/Manifest.swift -->
+Choose the **+** tile. In **Add game**, choose **A folder of games**, then the folder. Each game there is a folder with its `recomplauncher.json` file.
 
 ![Choosing a folder (captured on Windows)](../../media/windows/folder-picker.en.webp)
 
 ## See what is missing
-<!-- step needs checked f18e2119:desktop/ui/app.js f18e2119:desktop/tests/walk.js -->
+<!-- step needs checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/tests/walk.js -->
 If a game asks for files, its button becomes **Choose files**.
 
 ![An invented game asking for a file (captured on Windows)](../../media/windows/needs-files.en.webp)
 
 ## Give your copy
-<!-- step files checked f18e2119:Sources/OortCompanion/Companion.swift f18e2119:desktop/tests/play.js -->
+<!-- step files checked 7b5fad9f:apps/pc/companion/Companion.swift 7b5fad9f:apps/pc/tests/play.js -->
 On its page, choose your own file. Oort only remembers where it is, without copying it.
 
 ![The page with a file chosen (picture in French) (captured on Windows)](../../media/windows/file-chosen.fr.webp)
 
 ## Get it ready if needed
-<!-- step prepare checked f18e2119:desktop/ui/app.js f18e2119:desktop/tests/play.js -->
+<!-- step prepare checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/tests/play.js -->
 **Get ready** runs the step the project planned. If it needs files copied or downloaded, do it in the project itself.
 
 ![The Get ready step (picture in French) (captured on Windows)](../../media/windows/prepare.fr.webp)

@@ -10,13 +10,13 @@ captures: missing:release-page, dmg, missing:gatekeeper, tour-welcome
 ---
 
 ## Download
-<!-- step download code bf0c3410:README.fr.md bf0c3410:Package.swift https://github.com/sofianbll/oort-nx/releases/tag/v0.5.0-beta.3 -->
-Take `Oort-NX-0.5.0-beta.3.dmg` from the [release page](https://github.com/sofianbll/oort-nx/releases/tag/v0.5.0-beta.3). You need an Apple silicon Mac and macOS 26 or later.
+<!-- step download code 7b5fad9f:README.fr.md 7b5fad9f:Package.swift https://github.com/sofianbll/oort-nx/releases/latest -->
+Take the `.dmg` of the latest version from the [release page](https://github.com/sofianbll/oort-nx/releases/latest). You need an Apple silicon Mac and macOS 26 or later.
 
 <!-- missing release-page: The release page, DMG visible. -->
 
 ## Drag to Applications
-<!-- step drag checked bf0c3410:scripts/build_dmg.sh bf0c3410:scripts/style_dmg.py -->
+<!-- step drag checked 7b5fad9f:scripts/build_dmg.sh 7b5fad9f:scripts/style_dmg.py -->
 Open the DMG and drop Oort NX on Applications.
 
 ![The DMG window, captured on an earlier trial](../../media/mac/dmg.webp)
@@ -28,7 +28,7 @@ Apple has not notarised the app: the first opening is refused. Go to **System Se
 <!-- missing gatekeeper: macOS refusing, then Open Anyway. -->
 
 ## Open Oort NX
-<!-- step open checked bf0c3410:Sources/NXLibrary/Views/Setup/OnboardingView.swift bf0c3410:Tests/CatalogAppChecks/run_onboarding.py -->
-The welcome tour starts. You can skip it.
+<!-- step open checked 7b5fad9f:apps/mac/OortMac/Views/Setup/OnboardingView.swift 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_onboarding.py -->
+**Welcome to Oort NX** appears. Choose **Skip setup** to skip the tour, or **Continue** to take it.
 
-![Tour, step 1: language](../../media/mac/tour-welcome.en.webp)
+![Tour, step 1: welcome and language](../../media/mac/tour-welcome.en.webp)

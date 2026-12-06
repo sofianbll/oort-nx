@@ -10,19 +10,19 @@ captures: which-games, settings, app-info
 ---
 
 ## Reads
-<!-- step reads code 1aaff5c0:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameScanner.kt 1aaff5c0:android/app/src/main/AndroidManifest.xml -->
+<!-- step reads code 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameScanner.kt 2db1c5ac:android/app/src/main/AndroidManifest.xml -->
 The list of apps Android shows in its own launcher. Oort only keeps those of nx2android games.
 
 ![The Which games Oort finds page](../../media/android/which-games.en.webp)
 
 ## Writes
-<!-- step writes code 1aaff5c0:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/Prefs.kt -->
+<!-- step writes code 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/Prefs.kt -->
 Its settings and the day each game was last started, inside the app. Nothing in your games.
 
 ![The Settings page](../../media/android/settings.en.webp)
 
 ## Sends
-<!-- step sends checked 1aaff5c0:android/app/src/main/AndroidManifest.xml 1aaff5c0:android/tools/emulator_check.py -->
+<!-- step sends checked 2db1c5ac:android/app/src/main/AndroidManifest.xml 2db1c5ac:android/tools/emulator_check.py -->
 Nothing. The app asks Android for no permission, not even the network.
 
 ![Android’s page for the app: no permission](../../media/android/app-info.en.webp)

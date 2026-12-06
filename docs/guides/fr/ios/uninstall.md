@@ -10,13 +10,13 @@ captures: game-more, picker
 ---
 
 ## Retirer un jeu
-<!-- step game code e3cd6df1:mobile/Sources/OortMobile/GameScreens.swift e3cd6df1:mobile/Sources/OortMobile/Resources/Localizable.xcstrings -->
-Sur sa fiche, **Retirer de cet appareil**, avec ou sans ses sauvegardes.
+<!-- step game code beb81a9b:mobile/Sources/OortMobile/GameScreens.swift beb81a9b:mobile/Sources/OortMobile/Resources/Localizable.xcstrings -->
+Sur sa fiche, **Supprimer de cet appareil**, puis **Supprimer le jeu, garder ses sauvegardes** ou **Supprimer le jeu et ses sauvegardes**.
 
 ![La suite de la fiche d’un jeu](../../media/ios/game-more.fr.webp)
 
 ## Retirer l’app
-<!-- step app code e3cd6df1:mobile/App/project.yml e3cd6df1:mobile/Sources/OortMobile/FrameworkImport.swift -->
+<!-- step app code beb81a9b:mobile/App/project.yml beb81a9b:mobile/Sources/OortMobile/FrameworkImport.swift -->
 iOS supprime avec elle ses jeux et ses sauvegardes. Copie d’abord le dossier Oort NX depuis Fichiers.
 
 ![Fichiers, d’Apple](../../media/ios/picker.fr.webp)

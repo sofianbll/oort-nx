@@ -10,37 +10,37 @@ captures: pictures, pictures, online-asked, online-found, online-results, integr
 ---
 
 ## Open the page
-<!-- step open code f18e2119:desktop/ui/app.js f18e2119:Sources/OortCompanion/Companion+Own.swift -->
+<!-- step open code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/Companion+Own.swift -->
 On a game: **Options › Pictures and information**.
 
 ![An invented program’s pictures and information (picture in French) (captured on Windows)](../../media/windows/pictures.fr.webp)
 
 ## Choose your own pictures
-<!-- step own code f18e2119:desktop/ui/app.js f18e2119:Sources/OortCompanion/Companion+Own.swift f18e2119:Tests/OortCompanionTests/OwnTests.swift -->
+<!-- step own code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/Companion+Own.swift 7b5fad9f:apps/pc/tests/companion/OwnTests.swift -->
 Cover, icon, background or logo: a PNG, JPEG or WebP file. It is copied into Oort’s folder; the original does not change.
 
 ![An invented program’s pictures and information (picture in French) (captured on Windows)](../../media/windows/pictures.fr.webp)
 
 ## Look online, if you say yes
-<!-- step ask code f18e2119:desktop/ui/app.js f18e2119:Sources/OortCompanion/Online.swift -->
+<!-- step ask code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/Online.swift -->
 Oort sends the game’s name or its Steam number, and your language, to the Steam store, Wikidata and Wikipedia. Checked on Windows with invented services, never with the real ones.
 
 ![The question before looking online (picture in French) (captured on Windows)](../../media/windows/online-asked.fr.webp)
 
 ## See what was found
-<!-- step found code f18e2119:desktop/ui/app.js f18e2119:Sources/OortCompanion/Online.swift -->
+<!-- step found code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/Online.swift -->
 Cover, description, year and genres come by themselves. Wikipedia limits requests: it is mostly the Steam store that answers.
 
 ![The invented program, with what was found (captured on Windows)](../../media/windows/online-found.en.webp)
 
 ## Correct it
-<!-- step right code f18e2119:desktop/ui/app.js f18e2119:Sources/OortCompanion/Online.swift -->
+<!-- step right code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/Online.swift -->
 Wrong game? **Information online**, then the right one. **None of these** removes what came from the internet for that game.
 
 ![Choosing the right game (picture in French) (captured on Windows)](../../media/windows/online-results.fr.webp)
 
 ## Turn it off or erase it
-<!-- step off code f18e2119:desktop/ui/app.js f18e2119:Sources/OortCompanion/Online.swift -->
-**Settings › Integrations** turns information online off and deletes everything that was found. Your own pictures stay.
+<!-- step off code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/Online.swift -->
+**Settings › Integrations › All integrations › Game information online**: choose **Delete what was found online**, then turn it off. Your own pictures stay.
 
 ![Settings › Integrations, information online on (picture in French) (captured on Windows)](../../media/windows/integrations-on.fr.webp)

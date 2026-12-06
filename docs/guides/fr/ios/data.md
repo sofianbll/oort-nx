@@ -10,19 +10,19 @@ captures: picker, settings, settings
 ---
 
 ## Lit
-<!-- step reads code e3cd6df1:mobile/Sources/OortMobile/FrameworkImport.swift e3cd6df1:mobile/PROVENANCE.md -->
+<!-- step reads code beb81a9b:mobile/Sources/OortMobile/FrameworkImport.swift beb81a9b:mobile/PROVENANCE.md -->
 Les jeux que tu ajoutes, et les dossiers de Fichiers que tu choisis.
 
 ![Fichiers, d’Apple](../../media/ios/picker.fr.webp)
 
 ## Écrit
-<!-- step writes code e3cd6df1:mobile/Sources/OortMobile/FrameworkImport.swift e3cd6df1:mobile/Sources/ShellHost/PlayHistoryStore.swift -->
-Son propre dossier, visible dans Fichiers : jeux, sauvegardes, réglages et temps de jeu. Plus le dossier de sauvegardes que tu as choisi.
+<!-- step writes code beb81a9b:mobile/Sources/OortMobile/FrameworkImport.swift beb81a9b:mobile/Sources/ShellHost/PlayHistoryStore.swift -->
+Son propre dossier, visible dans Fichiers : jeux, sauvegardes, réglages et temps de jeu. Dans **Réglages**, **Données et sauvegardes**, tu peux choisir un **Dossier des données de tous les jeux** et un **Dossier suivi par les sauvegardes**.
 
 ![La page Réglages](../../media/ios/settings.fr.webp)
 
 ## Envoie
-<!-- step sends code e3cd6df1:mobile/PROVENANCE.md e3cd6df1:mobile/Sources/OortMobile/Resources/Localizable.xcstrings -->
+<!-- step sends code beb81a9b:mobile/PROVENANCE.md beb81a9b:mobile/Sources/OortMobile/Resources/Localizable.xcstrings -->
 Rien : aucune requête réseau, aucun compte. L’outil qui signe l’app, lui, parle à Apple avec ton compte.
 
 ![La page Réglages](../../media/ios/settings.fr.webp)

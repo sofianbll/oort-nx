@@ -10,19 +10,19 @@ captures: settings, settings-end, options
 ---
 
 ## The Settings page
-<!-- step all checked e3cd6df1:mobile/UITests/OortUITests.swift e3cd6df1:mobile/Sources/OortMobile/SettingsScreens.swift -->
+<!-- step all checked beb81a9b:mobile/UITests/OortUITests.swift beb81a9b:mobile/Sources/OortMobile/SettingsScreens.swift -->
 Add a game, play time, folders, options shared by every game.
 
 ![The Settings page](../../media/ios/settings.en.webp)
 
 ## Sounds and touch
-<!-- step sounds checked e3cd6df1:mobile/UITests/OortUITests.swift e3cd6df1:mobile/Sources/OortMobile/SettingsScreens.swift -->
-Turn them off or change the voice. Not listened to on a real device.
+<!-- step sounds checked beb81a9b:mobile/UITests/OortUITests.swift beb81a9b:mobile/Sources/OortMobile/SettingsScreens.swift -->
+**Sounds and touch**: turn **Sounds** or **Vibrations** off, or change the **Sound pack**. Not listened to on a real device.
 
 ![The end of Settings](../../media/ios/settings-end.en.webp)
 
 ## A game’s options
-<!-- step game checked e3cd6df1:mobile/UITests/OortUITests.swift e3cd6df1:mobile/Sources/OortMobile/GameScreens.swift -->
+<!-- step game checked beb81a9b:mobile/UITests/OortUITests.swift beb81a9b:mobile/Sources/OortMobile/GameScreens.swift -->
 They come from the game itself, and win over the shared settings.
 
 ![A game’s options](../../media/ios/options.en.webp)

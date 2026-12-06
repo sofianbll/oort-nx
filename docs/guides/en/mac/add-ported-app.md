@@ -10,19 +10,19 @@ captures: settings-switch, tour-games, adopted
 ---
 
 ## Say where your apps are
-<!-- step folder code bf0c3410:Sources/NXLibrary/Views/Settings/SettingsLibrarySection.swift bf0c3410:PLAYER-GUIDE.md -->
+<!-- step folder code 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsLibrarySection.swift 7b5fad9f:PLAYER-GUIDE.md -->
 **Settings › Switch › Game folders**, **Game apps** row. Changing folder moves no app.
 
 ![Settings › Switch](../../media/mac/settings-switch.en.webp)
 
 ## Scan
-<!-- step scan code bf0c3410:Sources/NXLibraryCore/Settings/SettingsCatalog.swift bf0c3410:PLAYER-GUIDE.md -->
+<!-- step scan code 7b5fad9f:core/OortLibrary/Settings/SettingsCatalog.swift 7b5fad9f:PLAYER-GUIDE.md -->
 **Library refresh › Refresh**. A game already built starts without Xcode or its original files.
 
 ![Tour, step 4: invented games](../../media/mac/tour-games.en.webp)
 
 ## Or give a copy
-<!-- step adopt checked bf0c3410:Tests/CatalogAppChecks/run_cloud_screens.py bf0c3410:Sources/NXLibrary/Views/AddGame/AddGameRows.swift -->
+<!-- step adopt checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_cloud_screens.py 7b5fad9f:apps/mac/OortMac/Views/AddGame/AddGameRows.swift -->
 **Add game › Add ported app** copies the app and checks its signature. Only add what comes from a source you trust.
 
 ![The app added, content not verified (picture in French)](../../media/mac/adopted.fr.webp)

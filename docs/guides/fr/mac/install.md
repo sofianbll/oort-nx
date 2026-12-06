@@ -10,13 +10,13 @@ captures: missing:release-page, dmg, missing:gatekeeper, tour-welcome
 ---
 
 ## Télécharge
-<!-- step download code bf0c3410:README.fr.md bf0c3410:Package.swift https://github.com/sofianbll/oort-nx/releases/tag/v0.5.0-beta.3 -->
-Prends `Oort-NX-0.5.0-beta.3.dmg` sur la [page de la version](https://github.com/sofianbll/oort-nx/releases/tag/v0.5.0-beta.3). Il faut un Mac à puce Apple et macOS 26 ou plus récent.
+<!-- step download code 7b5fad9f:README.fr.md 7b5fad9f:Package.swift https://github.com/sofianbll/oort-nx/releases/latest -->
+Prends le `.dmg` de la dernière version sur la [page des versions](https://github.com/sofianbll/oort-nx/releases/latest). Il faut un Mac à puce Apple et macOS 26 ou plus récent.
 
 <!-- missing release-page: La page de la version, DMG visible. -->
 
 ## Glisse dans Applications
-<!-- step drag checked bf0c3410:scripts/build_dmg.sh bf0c3410:scripts/style_dmg.py -->
+<!-- step drag checked 7b5fad9f:scripts/build_dmg.sh 7b5fad9f:scripts/style_dmg.py -->
 Ouvre le DMG et dépose Oort NX sur Applications.
 
 ![La fenêtre du DMG, capture d’un essai précédent](../../media/mac/dmg.webp)
@@ -28,7 +28,7 @@ L’app n’est pas notariée par Apple : la première ouverture est refusée. V
 <!-- missing gatekeeper: Le refus de macOS, puis Ouvrir quand même. -->
 
 ## Ouvre Oort NX
-<!-- step open checked bf0c3410:Sources/NXLibrary/Views/Setup/OnboardingView.swift bf0c3410:Tests/CatalogAppChecks/run_onboarding.py -->
-L’accueil commence. Tu peux le passer.
+<!-- step open checked 7b5fad9f:apps/mac/OortMac/Views/Setup/OnboardingView.swift 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_onboarding.py -->
+**Bienvenue dans Oort NX** s’affiche. Choisis **Passer les premiers pas** pour sauter l’accueil, ou **Continuer** pour le suivre.
 
-![Accueil, étape 1 : la langue](../../media/mac/tour-welcome.fr.webp)
+![Accueil, étape 1 : bienvenue et langue](../../media/mac/tour-welcome.fr.webp)

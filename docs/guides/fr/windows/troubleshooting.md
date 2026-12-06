@@ -10,43 +10,43 @@ captures: settings-home, damaged, crash, steam-cancel, online-results, home, set
 ---
 
 ## Il manque un jeu
-<!-- step missing checked f18e2119:desktop/ui/app.js f18e2119:Sources/OortCompanion/Companion.swift -->
-**Réglages › Accueil › Relire**. Pour une recompilation, vérifie que son dossier contient `recomplauncher.json`.
+<!-- step missing checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/Companion.swift -->
+**Réglages › Accueil › Actualiser la bibliothèque**. Pour une recompilation, vérifie que son dossier contient `recomplauncher.json`.
 
 ![Réglages › Accueil](../../media/windows/settings-home.fr.webp)
 
 ## Le jeu est marqué illisible
-<!-- step unreadable checked f18e2119:desktop/ui/app.js f18e2119:desktop/tests/walk.js -->
-Son `recomplauncher.json` est abîmé ou demande un lanceur plus récent. Reprends-le dans le projet.
+<!-- step unreadable checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/tests/walk.js -->
+Oort dit **Le fichier recomplauncher.json de ce jeu est illisible.** ou **Le fichier recomplauncher.json de ce jeu demande un lanceur plus récent.** Reprends le fichier dans le projet.
 
 ![Un jeu inventé abîmé](../../media/windows/damaged.fr.webp)
 
 ## Le jeu s’arrête
-<!-- step crash checked f18e2119:desktop/src-tauri/src/lib.rs f18e2119:desktop/tests/play.js -->
-Oort montre le message que le jeu a laissé. Vérifie ensuite que le jeu démarre seul, hors d’Oort.
+<!-- step crash checked 7b5fad9f:apps/pc/src-tauri/src/lib.rs 7b5fad9f:apps/pc/tests/play.js -->
+Une fenêtre dit que le jeu s’est arrêté et montre le message qu’il a laissé. **Détails** et **Journal** en disent plus. Vérifie ensuite que le jeu démarre seul, hors d’Oort.
 
 ![Le message d’un jeu inventé qui s’arrête](../../media/windows/crash.fr.webp)
 
 ## Steam ne répond pas
-<!-- step steam checked f18e2119:desktop/tests/steam.js f18e2119:Sources/OortCompanion/SteamShelf.swift -->
-« Introuvable » : ouvre Steam une fois, puis **Réglages › Accueil › Relire**. Si l’attente dure, regarde la fenêtre de Steam : il pose sans doute une question.
+<!-- step steam checked 7b5fad9f:apps/pc/tests/steam.js 7b5fad9f:apps/pc/companion/SteamShelf.swift -->
+Lis le message : **Steam n’est pas installé sur cet ordinateur.** ou **Steam n’a pas reçu la demande. Réessaie.** Ouvre Steam une fois, puis **Réglages › Accueil › Actualiser la bibliothèque**. Si l’attente dure, regarde la fenêtre de Steam, ou choisis **Annuler**.
 
 ![L’attente de Steam, avec Annuler](../../media/windows/steam-cancel.fr.webp)
 
 ## Mauvaise jaquette, ou aucune
-<!-- step cover checked f18e2119:desktop/tests/online.js f18e2119:Sources/OortCompanion/Online.swift -->
+<!-- step cover checked 7b5fad9f:apps/pc/tests/online.js 7b5fad9f:apps/pc/companion/Online.swift -->
 **Options › Images et informations** : choisis le bon jeu, change le nom, ou prends une image à toi. Sans informations en ligne, un programme n’a que son icône.
 
 ![Le choix du bon jeu](../../media/windows/online-results.fr.webp)
 
 ## La manette n’est pas vue
-<!-- step pad code f18e2119:desktop/src-tauri/src/pad.rs f18e2119:desktop/ui/nav.js -->
+<!-- step pad code 7b5fad9f:apps/pc/src-tauri/src/pad.rs 7b5fad9f:apps/pc/ui/pads.js -->
 Appuie sur un bouton avec la fenêtre d’Oort devant, puis débranche et rebranche-la. Pas essayé avec une vraie manette.
 
 ![L’accueil avec des jeux inventés](../../media/windows/home.fr.webp)
 
 ## Raconte le problème
-<!-- step report code f18e2119:SECURITY.md f18e2119:CONTRIBUTING.md -->
-[Ouvre un signalement](https://github.com/sofianbll/oort-nx/issues) : ce que tu faisais, ce que tu as vu, ta version. N’y joins ni jeu, ni clé, ni sauvegarde.
+<!-- step report code 7b5fad9f:SECURITY.md 7b5fad9f:CONTRIBUTING.md -->
+[Ouvre un signalement](https://github.com/sofianbll/oort-nx/issues/new/choose) : ce que tu faisais, ce que tu as vu, ta version. N’y joins ni jeu, ni clé, ni sauvegarde.
 
 ![Réglages › Informations](../../media/windows/settings-about.fr.webp)

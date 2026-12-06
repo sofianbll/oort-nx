@@ -10,8 +10,8 @@ captures: empty, missing:apple-account, home
 ---
 
 ## Avant tout : à regarder, pas encore à jouer
-<!-- step know code e3cd6df1:mobile/App/project.yml e3cd6df1:mobile/Sources/OortMobile/Resources/Localizable.xcstrings https://github.com/sofianbll/oort-nx/releases/tag/ios-v0.1.0-alpha.1 -->
-Cette alpha ne contient aucun jeu, et Oort sur Mac n’en fabrique pas encore pour iPhone. Il faut iOS ou iPadOS 26 ou plus récent.
+<!-- step know code beb81a9b:mobile/App/project.yml beb81a9b:mobile/Sources/OortMobile/Resources/Localizable.xcstrings https://github.com/sofianbll/oort-nx/releases/tag/ios-v0.1.0-alpha.1 -->
+Cette alpha ne contient aucun jeu : la première page dit **Aucun jeu ici pour l’instant**. Oort sur Mac n’en fabrique pas encore pour iPhone. Il faut iOS ou iPadOS 26 ou plus récent.
 
 ![L’app sans aucun jeu](../../media/ios/empty.fr.webp)
 
