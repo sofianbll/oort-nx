@@ -82,8 +82,60 @@ func require(_ condition: Bool, _ message: String) {
                     "\(name): the build cache goes only when the confirmation says so")
             require(files.fileExists(atPath: source.path), "\(name): the game file stays")
         }
+        try gameFilesDialog(vm, root)
         if failures > 0 { exit(1) }
         print("True texts: the removal confirmations match what goes to the Trash: PASS")
+    }
+
+    /// Delete game files: a folder or a file another game uses stays, and the confirmation says so.
+    @MainActor static func gameFilesDialog(_ vm: AppViewModel, _ root: URL) throws {
+        let files = FileManager.default
+        func game(_ name: String, _ title: String, _ sources: [URL]) throws -> PortedGame {
+            let workspace = vm.core.appendingPathComponent("workspaces/\(title)")
+            try files.createDirectory(at: workspace, withIntermediateDirectories: true)
+            var game = PortedGame(name: name, url: workspace, platform: .macApp, sizeBytes: 1,
+                                  modificationDate: .now, titleId: title)
+            game.status = .notBuilt
+            game.sources = sources.map { .init(url: $0, kind: .base, titleId: title, sizeBytes: 1) }
+            game.workspacePath = workspace.path
+            // Not built from its own work folder, so that the folder can go.
+            game.url = root.appendingPathComponent("Applications/\(name).app")
+            vm.applyCatalog(try vm.catalogRepository.mergeNXNative(scanned: [game], replacingSources: true,
+                                                                    enableSource: true))
+            return vm.libraryGames.first { $0.titleId == title }!
+        }
+        func file(_ name: String) throws -> URL {
+            let url = root.appendingPathComponent("more/\(name)")
+            try files.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data([1]).write(to: url)
+            return url
+        }
+        let own = try game("Own file", "010000000000B001", [try file("own.nsp")])
+        require(vm.sourceRemovalSummary(for: own).hasPrefix("Goes to the Trash: 1 original source file"),
+                vm.sourceRemovalSummary(for: own))
+        require(!vm.sourceRemovalSummary(for: own).contains("kept"), "nothing is kept")
+
+        let folder = root.appendingPathComponent("more/extracted")
+        try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        let extracted = try game("Folder", "010000000000B002", [folder])
+        let kept = vm.sourceRemovalSummary(for: extracted)
+        require(kept == "Nothing goes to the Trash. Some items were kept: extracted is a folder", kept)
+        vm.removeSources(for: extracted)
+        require(files.fileExists(atPath: folder.path) && files.fileExists(atPath: extracted.workspacePath!),
+                "and indeed nothing left the disk")
+
+        let shared = try file("shared.nsp")
+        let one = try game("One", "010000000000B003", [try file("one.nsp"), shared])
+        _ = try game("Two", "010000000000B004", [shared])
+        let partly = vm.sourceRemovalSummary(for: one)
+        require(partly.hasPrefix("Goes to the Trash: 1 original source file")
+                && !partly.contains("Build cache")
+                && partly.hasSuffix("Some items were kept: shared.nsp is also used by another library entry"), partly)
+        vm.alertMessage = nil
+        vm.removeSources(for: one)
+        require(files.fileExists(atPath: shared.path) && files.fileExists(atPath: one.workspacePath!),
+                "the shared file and the work folder stay")
+        require(!files.fileExists(atPath: root.appendingPathComponent("more/one.nsp").path), "its own file goes")
     }
 }
 '''

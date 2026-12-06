@@ -214,6 +214,14 @@ func require(_ condition: Bool, _ message: String) {
         require(porting.buildError != nil && porting.buildWizardStep == 2, "the draft stays on Review")
         let rows = AddGameView(viewModel: vm, router: AppRouter()).rows(for: 2)
         require(!rows.contains { $0.id == "buildError" }, "another game's error is not shown on this review")
+
+        // Its cloud preparation fails: the same rule, although no build runs.
+        porting.checkingCloudBuild = (first.id, CloudWorkScope(title: first.titleId!, urls: []))
+        porting.presentBuildError(NXLibraryError.missingSources)
+        porting.checkingCloudBuild = nil
+        vm.settingsNotice = nil
+        require(!AddGameView(viewModel: vm, router: AppRouter()).rows(for: 2).contains { $0.id == "buildError" },
+                "another game's cloud error is not shown on this review")
     }
 
     /// A process that stands for the engine, so that a cancellation has something to stop.

@@ -43,8 +43,8 @@ final class PortingModel: ObservableObject {
     var opensNewDraft = false
 
     // MARK: - Outcome
-    /// The game of the last finished build, so its error does not show on another game's review; nil for a refusal
-    /// of the draft itself.
+    /// The game of the last finished or refused build, so its error does not show on another game's review; nil for a
+    /// refusal of the draft itself.
     var buildOutcomeGameID: UUID?
     @Published var buildError: String? = nil {
         didSet { if buildError == nil { buildRefusal = nil } }

@@ -166,7 +166,7 @@ extension PortingModel {
                 presentBuildError(NXLibraryError.missingSources)
                 return .stays
             }
-            // The queue downloads the missing files when this build's turn comes.
+            // At its turn the queue asks before downloading the missing files, as for any build.
             if mustQueueBuild { return queueOutcome(for: existing) }
             let selectionID = selection.id
             requestCloudBuild(for: existing, archive: archive, extraArguments: [], onStarted: nil,

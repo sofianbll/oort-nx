@@ -313,7 +313,8 @@ extension PortingModel {
         let message = refusal?.message ?? error.localizedDescription
         // Refused while another game builds: the notice and the log say it, the running build keeps its state.
         if !app.isBuilding {
-            self.buildOutcomeGameID = nil
+            // A cloud preparation fails for its own game; a refusal of the draft names none.
+            self.buildOutcomeGameID = checkingCloudBuild?.id
             self.buildState = .failed
             self.buildError = refusal?.what ?? message
             if case .keyCheck(let reason, _) = error as? NXLibraryError {

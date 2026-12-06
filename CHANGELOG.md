@@ -7,7 +7,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Fixed
 
 - On Mac, instructions lead to places that exist: the engine and folder messages name **Settings → Switch** in every language, and a game with missing files says to choose **Attach sources…** first.
-- On Mac, removing a game says what goes to the Trash, including the build cache, and offers **Remove** when nothing on this Mac is deleted. **Delete game files and build cache** says the files go to the Trash and that emptying it frees the space.
+- On Mac, removing a game says what goes to the Trash, including the build cache, and offers **Remove** when nothing on this Mac is deleted. **Delete game files and build cache** says the files go to the Trash and that emptying it frees the space; its confirmation lists only what goes, and what stays (a folder, or a file another game uses) with the reason.
 - On Mac, a game never built offers **Build** instead of **Rebuild**, and **Show in Finder** says it shows the game files. The **Game screen** default says it also applies to games already there.
 - On Mac, the engine settings, the Setup check and the cloud save messages are translated, with **OK**, **CHECK** and **BLOCKED** instead of PASS, WARN and BLOCK.
 - On Mac, a running build is not stopped by one press. Quitting, closing the window and **Cancel build** (in Add Game and in Activity) ask first, with **Stay** or **Continue** preselected. The question closes by itself if the build ends meanwhile.

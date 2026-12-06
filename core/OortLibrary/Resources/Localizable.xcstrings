@@ -98651,6 +98651,17 @@
         "pt-BR": {"stringUnit": {"state": "translated", "value": "A configuração não foi concluída. Abra a configuração."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "配置尚未完成。请打开配置。"}}
       }
+    },
+    "Nothing goes to the Trash.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Nothing goes to the Trash."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Nulla va nel Cestino."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Rien ne va à la Corbeille."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Nichts kommt in den Papierkorb."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Nada va a la Papelera."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Nada vai para o Lixo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "没有内容会移到废纸篓。"}}
+      }
     }
   },
   "version": "1.0"

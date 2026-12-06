@@ -7,68 +7,28 @@ import NxnativeAdapter
 
 /// A game's files: removing its sources, deleting it, the file pickers and its porting log.
 extension AppViewModel {
-    /// A human-readable summary for the destructive source-removal confirmation.
-    func sourceRemovalSummary(for game: PortedGame) -> String {
+    /// What deleting a game's files sends to the Trash, and what stays with its reason: the confirmation and the
+    /// removal read the same list.
+    private func sourceRemovalFiles(for game: PortedGame, among games: [PortedGame])
+        -> (sources: [URL], bytes: Int64, workspace: URL?, kept: [String]) {
         let fm = FileManager.default
-        let existingSources = game.sources.filter {
-            var isDir: ObjCBool = false
-            return fm.fileExists(atPath: $0.url.path, isDirectory: &isDir) && !isDir.boolValue
-        }
-        let sourceBytes = existingSources.reduce(Int64(0)) { $0 + $1.sizeBytes }
-        let workspaceBytes: Int64
-        if let path = game.workspacePath {
-            let workspace = URL(fileURLWithPath: path).standardizedFileURL
-            workspaceBytes = BuildScratch.isManaged(workspace, core: core)
-                ? directorySize(workspace) : 0
-        } else {
-            workspaceBytes = 0
-        }
-
-        var parts: [String] = []
-        if !existingSources.isEmpty {
-            parts.append(L10n.count("%lld original source files (%@)", existingSources.count, arguments: [Self.formatBytes(sourceBytes)]))
-        }
-        if workspaceBytes > 0 {
-            parts.append(L10n.format("Build cache (%@)", [Self.formatBytes(workspaceBytes)]))
-        }
-        let target = parts.isEmpty ? L10n.text("Remaining build data") : parts.joined(separator: ", ")
-        return L10n.format("Goes to the Trash: %@. The app, saves and logs stay. To rebuild, attach the game files again.", [target])
-    }
-
-    func removeSources(for game: PortedGame) {
-        guard !isBuilding, !isUpdatingApp, !isCleaningStorage, !isCheckingCloudBuild, !cloudLibrary.isWorking else {
-            alertMessage = L10n.text("Wait for the current build, storage operation or app update to finish.")
-            return
-        }
-        let fm = FileManager.default
-        let current: CatalogDocument
-        do { current = try catalogRepository.load() }
-        catch { reportCatalogFailure(error); return }
-        guard var updated = current.nxnativeGames.first(where: { $0.id == game.id }),
-              updated.sources == game.sources, updated.workspacePath == game.workspacePath, updated.url == game.url else {
-            alertMessage = L10n.format("Could not load the library entry for %@.", [game.name])
-            return
-        }
-        guard let release = removalLease(for: updated) else { return }
-        defer { release() }
-
-        let appPath = resolvedRemovalPath(updated.url)
-        let otherGames = current.nxnativeGames.filter { $0.id != game.id }
-        var removedBytes: Int64 = 0
-        var failures: [String] = []
+        let appPath = resolvedRemovalPath(game.url)
+        let otherGames = games.filter { $0.id != game.id }
+        var bytes: Int64 = 0
+        var kept: [String] = []
         var sources = [URL]()
 
-        for source in updated.sources {
+        for source in game.sources {
             let url = source.url.standardizedFileURL
             var isDir: ObjCBool = false
             guard fm.fileExists(atPath: url.path, isDirectory: &isDir) else { continue }
             if isDir.boolValue {
-                failures.append(L10n.format("%@ is a folder", [url.lastPathComponent]))
+                kept.append(L10n.format("%@ is a folder", [url.lastPathComponent]))
                 continue
             }
             let resolved = resolvedRemovalPath(url)
             if resolved == appPath || resolved.hasPrefix(appPath + "/") {
-                failures.append(L10n.format("%@ is inside the app", [url.lastPathComponent]))
+                kept.append(L10n.format("%@ is inside the app", [url.lastPathComponent]))
                 continue
             }
             let shared = otherGames.contains { other in
@@ -80,25 +40,63 @@ extension AppViewModel {
                 }
             }
             if shared {
-                failures.append(L10n.format("%@ is also used by another library entry", [url.lastPathComponent]))
+                kept.append(L10n.format("%@ is also used by another library entry", [url.lastPathComponent]))
                 continue
             }
             sources.append(url)
-            removedBytes += (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize)
+            bytes += (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize)
                 .map(Int64.init) ?? source.sizeBytes
         }
 
-        var files = sources
-        var removedWorkspace = false
-        if let path = updated.workspacePath, failures.isEmpty {
-            let workspace = URL(fileURLWithPath: path).standardizedFileURL
-            if BuildScratch.isManaged(workspace, core: core),
-               fm.fileExists(atPath: workspace.path),
-               workspaceCanBeTrashed(workspace, protecting: current.nxnativeGames, owner: updated) {
-                files.append(workspace)
-                removedWorkspace = true
-            }
+        // The staged work folder goes only when nothing it holds had to be kept.
+        let workspace = game.workspacePath.map { URL(fileURLWithPath: $0).standardizedFileURL }.flatMap { workspace in
+            kept.isEmpty && BuildScratch.isManaged(workspace, core: core) && fm.fileExists(atPath: workspace.path)
+                && workspaceCanBeTrashed(workspace, protecting: games, owner: game) ? workspace : nil
         }
+        return (sources, bytes, workspace, kept)
+    }
+
+    /// A human-readable summary for the destructive source-removal confirmation.
+    func sourceRemovalSummary(for game: PortedGame) -> String {
+        let files = sourceRemovalFiles(for: game, among: libraryGames)
+        var parts: [String] = []
+        if !files.sources.isEmpty {
+            parts.append(L10n.count("%lld original source files (%@)", files.sources.count, arguments: [Self.formatBytes(files.bytes)]))
+        }
+        let workspaceBytes = files.workspace.map(directorySize) ?? 0
+        if workspaceBytes > 0 {
+            parts.append(L10n.format("Build cache (%@)", [Self.formatBytes(workspaceBytes)]))
+        }
+        if parts.isEmpty && files.workspace != nil { parts.append(L10n.text("Remaining build data")) }
+        let goes = parts.isEmpty ? L10n.text("Nothing goes to the Trash.")
+            : L10n.format("Goes to the Trash: %@. The app, saves and logs stay. To rebuild, attach the game files again.",
+                          [parts.joined(separator: ", ")])
+        return files.kept.isEmpty ? goes
+            : L10n.format("%@ Some items were kept: %@", [goes, files.kept.joined(separator: "; ")])
+    }
+
+    func removeSources(for game: PortedGame) {
+        guard !isBuilding, !isUpdatingApp, !isCleaningStorage, !isCheckingCloudBuild, !cloudLibrary.isWorking else {
+            alertMessage = L10n.text("Wait for the current build, storage operation or app update to finish.")
+            return
+        }
+        let current: CatalogDocument
+        do { current = try catalogRepository.load() }
+        catch { reportCatalogFailure(error); return }
+        guard var updated = current.nxnativeGames.first(where: { $0.id == game.id }),
+              updated.sources == game.sources, updated.workspacePath == game.workspacePath, updated.url == game.url else {
+            alertMessage = L10n.format("Could not load the library entry for %@.", [game.name])
+            return
+        }
+        guard let release = removalLease(for: updated) else { return }
+        defer { release() }
+
+        let removal = sourceRemovalFiles(for: updated, among: current.nxnativeGames)
+        let sources = removal.sources
+        let removedBytes = removal.bytes
+        let failures = removal.kept
+        let files = sources + [removal.workspace].compactMap { $0 }
+        let removedWorkspace = removal.workspace != nil
 
         updated.sources.removeAll { sources.contains($0.url.standardizedFileURL) }
         if removedWorkspace {
