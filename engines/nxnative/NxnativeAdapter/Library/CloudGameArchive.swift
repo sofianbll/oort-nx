@@ -229,7 +229,7 @@ public enum CloudArchiveError: LocalizedError, Equatable {
         case .invalidApp:
             return L10n.text("The app identity or signature could not be verified.")
         case .unknownAppContents:
-            return L10n.text("Damaged files or unknown version: download it from Arcane")
+            return L10n.text("Damaged files or unknown version. Download the app from your cloud library.")
         case .excludedFiles:
             return L10n.text("This folder contains files that must stay on this Mac.")
         case .localChanged:

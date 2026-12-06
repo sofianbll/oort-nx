@@ -32,8 +32,11 @@ final class GameOptionsFiles: ObservableObject {
     /// until the engine's answer is kept: the view's task asks for it off the main thread.
     @Published var cheatsValue: String?
     @Published var modsValue: String
+    /// What Remove game would send to the Trash; it reads the disk, so not on every draw.
+    @Published var removalPlan: GameRemovalPlan
 
     init(viewModel: AppViewModel, game: PortedGame) {
+        removalPlan = viewModel.removalPlan(for: game)
         supportsRenderScale = GameOptionsRow.renderScale.settingKey.map {
             viewModel.runtimeSettings.supportsSetting($0, for: game)
         } ?? false
@@ -46,6 +49,7 @@ final class GameOptionsFiles: ObservableObject {
 
     /// After Undo or a copy changed the choices from outside the rows.
     func reload(viewModel: AppViewModel, game: PortedGame) {
+        removalPlan = viewModel.removalPlan(for: game)
         config = viewModel.runtimeSettings.loadRuntimeConfig(for: game)
         snapshot = viewModel.runtimeSettings.settingsSnapshot(for: game)
         gameDisplayOverride = game.titleId.flatMap { viewModel.settingsStore?.settings.gameDisplayOverrides[$0.uppercased()] }
@@ -173,8 +177,8 @@ struct GameOptionsView: View {
             offersStoreSearch: (store.storeMetadata[game.id]?.description ?? "").isEmpty
                 && store.nintendoStoreSearchURL(for: game) != nil,
             gameName: game.name,
-            appPath: game.url.path,
-            canDeleteBundle: game.canDeleteAppBundle(),
+            removalPlan: files.removalPlan,
+            revealsGameFiles: game.url.pathExtension.lowercased() != "app",
             cheatsValue: cheatsValue ?? "",
             modsValue: modsValue,
             settings: snapshot,

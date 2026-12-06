@@ -56,7 +56,7 @@ final class AppShellState {
         AppDelegate.showCloudQuit = { [weak model] in
             guard let model, !model.cloudQuitRequested else { return }
             model.dismissLaunchOverlay()
-            model.cloudQuitRequested = true
+            model.porting.askToQuit()
         }
         AppDelegate.isBusy = { [weak model] in
             guard let model else { return false }

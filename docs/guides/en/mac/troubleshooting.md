@@ -23,7 +23,7 @@ captures: settings-integrations, settings-engine, game-build, settings-cloud, se
 
 ## Game files not found
 <!-- step files code 7b5fad9f:PLAYER-GUIDE.md 7b5fad9f:apps/mac/OortMac/Views/GameOptions/GameOptionsView+Rows.swift -->
-To rebuild: **Game options › Edit details › Attach sources…**. To play, the app is enough.
+To rebuild: **Game options › All settings › Mac app › Attach sources…**. To play, the app is enough.
 
 ![An invented game, Build button (picture in French)](../../media/mac/game-build.fr.webp)
 

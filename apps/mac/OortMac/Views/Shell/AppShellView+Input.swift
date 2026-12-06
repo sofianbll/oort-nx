@@ -46,6 +46,8 @@ extension AppShellView {
         default:
             guard row.opensPorting else { return }
             router.closeMenu()
+            // Already on Add game with a second draft: show the build, do not stay on the draft.
+            if router.route == .addGame { viewModel.porting.showRunningBuild() }
             router.openAddGame()
         }
     }
@@ -54,7 +56,7 @@ extension AppShellView {
         guard ActivityCenterView.rows(viewModel).contains(row) else { return }
         switch row {
         case .build where viewModel.isBuilding && !viewModel.porting.isCancellingBuild && !viewModel.porting.isInstallingBuild:
-            viewModel.porting.cancelBuild()
+            viewModel.porting.askToCancelBuild()
         case .queuedBuild(let id): viewModel.porting.cancelQueuedBuild(id)
         case .cloud(let token): viewModel.cancelActiveCloudLibrary(token)
         case .queuedCloud(let token): viewModel.cancelQueuedCloudLibrary(token)
@@ -427,6 +429,11 @@ extension AppShellView {
     }
 
     func runPower(_ action: PowerAction) {
+        // A running build asks its own question on the way out: one question, not two.
+        if action == .quit, viewModel.porting.hasBuildInProgress {
+            router.closeMenu()
+            return performPower(action)
+        }
         guard let ask = action.confirmation else { return performPower(action) }
         router.closeMenu()
         viewModel.confirmSetting(ask.title, message: ask.message, action: action.title,
@@ -467,6 +474,11 @@ extension AppShellView {
         }
         guard !viewModel.cloudLibrary.isWorking else {
             viewModel.showSettingsNotice(title: L10n.text("Restart app"), message: L10n.text("After the cloud transfer"))
+            return
+        }
+        guard !viewModel.porting.hasBuildInProgress else {
+            viewModel.showSettingsNotice(title: L10n.text("Restart app"),
+                                         message: L10n.text("Available after the active build finishes or is cancelled."))
             return
         }
         guard !router.requestSettingsDeparture({ self.relaunchApp() }) else { return }

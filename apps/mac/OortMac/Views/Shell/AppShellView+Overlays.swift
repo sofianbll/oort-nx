@@ -7,16 +7,16 @@ import NxnativeAdapter
 /// The shell's dialogs and notices: settings notices, welcome, install failure, Close Game, removal and the update offer.
 extension AppShellView {
     func cloudQuitOverlay() -> some View {
-        let movingLibrary = viewModel.cloudLibrary.libraryMove != nil
+        let copy = viewModel.porting.quitDialogCopy(cloudWorking: viewModel.cloudLibrary.isWorking,
+                                                    movingLibrary: viewModel.cloudLibrary.libraryMove != nil)
         return SeleneOverlay(style: .dialog) {
-            SeleneConfirmDialog(title: movingLibrary ? "Moving the cloud library" : "A cloud transfer is in progress",
-                                message: movingLibrary
-                                    ? L10n.text("Quitting stops the move between files. Files already moved stay in the new folder.")
-                                    : L10n.text("Quitting stops the transfer. Your files and cloud copies stay intact. The next time you open Arcane, confirm uploads again from the game pages."),
+            SeleneConfirmDialog(title: copy.title, message: copy.message,
                                 confirmTitle: "Quit", cancelTitle: "Stay", destructive: true, focus: $cloudQuitFocus,
                                 onCancel: { finishCloudQuit(false) },
                                 onConfirm: { finishCloudQuit(true) })
         }
+        // A question that closed on its own must not open again with Quit selected.
+        .onAppear { cloudQuitFocus = .cancel }
     }
 
     func finishCloudQuit(_ quit: Bool) {
@@ -222,10 +222,11 @@ extension AppShellView {
     // MARK: - Delete after a failed porting
 
     func removeGameOverlay(_ game: PortedGame) -> some View {
-        SeleneOverlay(style: .dialog, onOutside: { viewModel.dismissRemoveGame() }) {
-            SeleneConfirmDialog(title: L10n.format("Delete %@?", [String(describing: game.name)]),
-                                message: L10n.text("It leaves the library. Your game files and the build cache stay on disk."),
-                                confirmTitle: "Delete",
+        let copy = GameRemovalCopy(gameName: game.name, plan: viewModel.removalPlan(for: game))
+        return SeleneOverlay(style: .dialog, onOutside: { viewModel.dismissRemoveGame() }) {
+            SeleneConfirmDialog(title: copy.title,
+                                message: copy.message,
+                                confirmTitle: copy.confirmTitle,
                                 destructive: true, focus: $viewModel.removeGameFocus,
                                 onCancel: { viewModel.dismissRemoveGame() },
                                 onConfirm: { viewModel.confirmRemoveGame() })

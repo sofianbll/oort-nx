@@ -249,6 +249,9 @@ extension PortingModel {
 
     func resetWizard() {
         self.buildWizardStep = 1
+        // The running build owns the outcome fields.
+        guard !app.isBuilding else { return }
+        self.buildOutcomeGameID = nil
         self.buildError = nil
         self.portingFailureReason = nil
         self.buildSuccessPath = nil
@@ -267,9 +270,14 @@ extension PortingModel {
     func addGameDidBecomeVisible(defaults: GameRuntimeConfig, returningFromBack: Bool,
                                         preservingSelection: Bool = false) {
         app.setup.prepareBuildEnvironmentIfNeeded()
+        if opensNewDraft {
+            opensNewDraft = false
+            startNewAddGame(defaults: defaults)
+            return
+        }
         if app.isBuilding {
-            self.buildWizardStep = 3
-            addGameSessionActive = true
+            // A draft left for Settings or Setup comes back as it was; any other entry shows the running build.
+            if !returningFromBack || !addGameSessionActive { showRunningBuild() }
             return
         }
         if (returningFromBack || preservingSelection), addGameSessionActive { return }
@@ -280,19 +288,28 @@ extension PortingModel {
         startNewAddGame(defaults: defaults)
     }
 
+    /// The Porting step of the build that runs, from Activity or the game itself.
+    func showRunningBuild() {
+        guard app.isBuilding else { return }
+        self.buildWizardStep = 3
+        addGameSessionActive = true
+    }
+
+    /// A queued build that starts must not take the screen from a draft of another game.
+    func keepsDraft(against titleID: String) -> Bool {
+        addGameSessionActive && buildWizardStep < 3
+            && selectedGame?.titleId?.caseInsensitiveCompare(titleID) != .orderedSame
+    }
+
     /// Ends the draft when the user leaves Add Game for a non-overlay route.
     func addGameDidLeave() {
-        guard !app.isBuilding else { return }
+        opensNewDraft = false
+        guard !app.isBuilding || buildWizardStep < 3 else { return }
         addGameSessionActive = false
     }
 
     /// Starts a clean wizard while remembering the folder preference for next launch.
     func startNewAddGame(defaults: GameRuntimeConfig? = nil) {
-        guard !app.isBuilding else {
-            self.buildWizardStep = 3
-            addGameSessionActive = true
-            return
-        }
         if let defaults {
             lastAddGameDefaults = defaults
         }
