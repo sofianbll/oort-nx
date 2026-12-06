@@ -199,7 +199,7 @@ Save layout facts for achievements (LinksAwakeningAchievements.swift) come from 
 docs/save-format.md. No code is included. MIT, Copyright (c) 2026 Peiikai.
 
 --------------------------------------------------------------------------------
-Swift Crypto 3.15.1
+Swift Crypto 5.2.0
 https://github.com/apple/swift-crypto
 
 Copyright 2019 The SwiftCrypto Project. Licensed under the Apache License,

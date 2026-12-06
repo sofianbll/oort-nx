@@ -12,7 +12,7 @@ from pathlib import Path
 
 # Part of Windows 10 and 11. Anything else travels with the app, the Visual C++ runtime included.
 WINDOWS = set("""advapi32 bcrypt bcryptprimitives cfgmgr32 combase comctl32 comdlg32 crypt32 cryptbase d2d1 d3d11 dbghelp dwmapi
-dwrite dxgi gdi32 hid imm32 iphlpapi kernel32 kernelbase mpr msvcrt ncrypt netapi32 normaliz ntdll ole32 oleaut32 powrprof propsys
+dwrite dxgi gdi32 hid imm32 iphlpapi kernel32 kernelbase mpr msimg32 msvcrt ncrypt netapi32 normaliz ntdll ole32 oleaut32 powrprof propsys
 psapi rpcrt4 secur32 setupapi shcore shell32 shlwapi ucrtbase user32 userenv uxtheme version winmm winspool ws2_32 wtsapi32
 xinput1_4""".split())
 
