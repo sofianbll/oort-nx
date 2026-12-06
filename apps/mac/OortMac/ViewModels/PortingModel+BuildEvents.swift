@@ -184,6 +184,7 @@ extension PortingModel {
         // Displayed state can retain a finished result for an explicit retry,
         // but is never serialized as a replacement catalog.
         var activityFailure: String?
+        buildOutcomeGameID = gameID
         if var game = app.libraryGames.first(where: { $0.id == gameID }) {
             let toolchain = activeBuildToolchain ?? ToolchainInfo(engineCommit: app.setup.versions.expected, verified: false)
             let verified = toolchain.verified
@@ -301,6 +302,7 @@ extension PortingModel {
         finishActivityBuild(result.cancelled ? .cancelled : result.success && activityFailure == nil
             ? .succeeded : .failed(activityFailure ?? L10n.text("Porting failed")))
         app.startNextCloudOperation()
+        withdrawStopQuestions()
         scheduleNextBuild()
     }
 
@@ -309,15 +311,19 @@ extension PortingModel {
     func presentBuildError(_ error: Error) {
         let refusal = (error as? NXLibraryError)?.refusal
         let message = refusal?.message ?? error.localizedDescription
-        self.buildState = .failed
-        self.buildError = refusal?.what ?? message
-        if case .keyCheck(let reason, _) = error as? NXLibraryError {
-            self.portingFailureReason = reason
-        } else {
-            self.portingFailureReason = nil
+        // Refused while another game builds: the notice and the log say it, the running build keeps its state.
+        if !app.isBuilding {
+            self.buildOutcomeGameID = nil
+            self.buildState = .failed
+            self.buildError = refusal?.what ?? message
+            if case .keyCheck(let reason, _) = error as? NXLibraryError {
+                self.portingFailureReason = reason
+            } else {
+                self.portingFailureReason = nil
+            }
+            self.buildRefusal = refusal
+            app.lastError = message
         }
-        self.buildRefusal = refusal
-        app.lastError = message
         app.logs.append(LogEntry(level: .error, message: message))
         if let refusal {
             app.showBuildRefusal(refusal)

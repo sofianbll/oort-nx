@@ -76994,53 +76994,6 @@
         }
       }
     },
-    "The build environment is incomplete.": {
-      "comment": "AddGameView+Rows.swift:177",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The build environment is incomplete."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’ambiente di compilazione è incompleto."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’environnement de compilation est incomplet."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Build-Umgebung ist unvollständig."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El entorno de compilación está incompleto."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O ambiente de compilação está incompleto."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建环境不完整。"
-          }
-        }
-      }
-    },
     "The build ran as Intel code": {
       "comment": "PortingFailureReason.swift",
       "localizations": {
@@ -80233,53 +80186,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法下载最新的 nxnative。请检查网络连接，然后重试。"
-          }
-        }
-      }
-    },
-    "The nxnative checkout is missing.": {
-      "comment": "AddGameView+Rows.swift:176",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The nxnative checkout is missing."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il checkout di nxnative non è disponibile."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La copie de travail de nxnative est introuvable."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der nxnative-Checkout fehlt."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Falta la copia local de nxnative."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O checkout do nxnative não foi encontrado."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "nxnative 检出目录缺失。"
           }
         }
       }
@@ -98612,6 +98518,138 @@
         "es": {"stringUnit": {"state": "translated", "value": "el entorno de inicio"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "o ambiente de inicialização"}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "启动环境"}}
+      }
+    },
+    "A game is being built": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "A game is being built"}},
+        "it": {"stringUnit": {"state": "translated", "value": "È in corso la creazione di un gioco"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Un jeu est en cours de compilation"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Ein Spiel wird gerade erstellt"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Se está compilando un juego"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Um jogo está sendo compilado"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "正在构建游戏"}}
+      }
+    },
+    "Quitting stops the build of %@. You will have to start it again. Game files and any installed app stay.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Quitting stops the build of %@. You will have to start it again. Game files and any installed app stay."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Uscendo si interrompe la creazione di %@. Dovrai riavviarla. I file del gioco e l’app già installata restano."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Quitter arrête la compilation de %@. Il faudra la relancer. Les fichiers du jeu et l’app déjà installée restent."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Beim Beenden wird das Erstellen von %@ abgebrochen. Du musst es neu starten. Spieldateien und eine installierte App bleiben."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Al salir se detiene la compilación de %@. Tendrás que volver a iniciarla. Los archivos del juego y la app instalada se quedan."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Ao encerrar, a compilação de %@ é interrompida. Você precisará iniciá-la de novo. Os arquivos do jogo e o app instalado permanecem."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "退出会停止构建 %@。之后需要重新开始。游戏文件和已安装的 App 保留。"}}
+      }
+    },
+    "The cloud transfer also stops.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "The cloud transfer also stops."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Si interrompe anche il trasferimento cloud."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le transfert cloud s’arrête aussi."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die Cloud-Übertragung wird ebenfalls angehalten."}},
+        "es": {"stringUnit": {"state": "translated", "value": "La transferencia en la nube también se detiene."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "A transferência na nuvem também é interrompida."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "云端传输也会停止。"}}
+      }
+    },
+    "Cancel the build of %@?": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Cancel the build of %@?"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Annullare la creazione di %@?"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Annuler la compilation de %@ ?"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Erstellen von %@ abbrechen?"}},
+        "es": {"stringUnit": {"state": "translated", "value": "¿Cancelar la compilación de %@?"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Cancelar a compilação de %@?"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "取消构建 %@？"}}
+      }
+    },
+    "The next build may start from the beginning. Game files and any installed app stay.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "The next build may start from the beginning. Game files and any installed app stay."}},
+        "it": {"stringUnit": {"state": "translated", "value": "La prossima creazione potrebbe ripartire da zero. I file del gioco e l’app già installata restano."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "La prochaine compilation peut repartir du début. Les fichiers du jeu et l’app déjà installée restent."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Der nächste Durchlauf beginnt möglicherweise von vorn. Spieldateien und eine installierte App bleiben."}},
+        "es": {"stringUnit": {"state": "translated", "value": "La próxima compilación puede empezar desde el principio. Los archivos del juego y la app instalada se quedan."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "A próxima compilação pode começar do início. Os arquivos do jogo e o app instalado permanecem."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "下次构建可能从头开始。游戏文件和已安装的 App 保留。"}}
+      }
+    },
+    "Cancel build": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Cancel build"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Annulla creazione"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Annuler la compilation"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Erstellen abbrechen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cancelar compilación"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Cancelar compilação"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "取消构建"}}
+      }
+    },
+    "Joins the queue and starts when its turn comes.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Joins the queue and starts when its turn comes."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Entra in coda e parte quando arriva il suo turno."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Rejoint la file et démarre à son tour."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Kommt in die Warteschlange und startet, wenn es an der Reihe ist."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Entra en la cola y empieza cuando llegue su turno."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Entra na fila e começa quando chegar a vez."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "加入队列，轮到时开始。"}}
+      }
+    },
+    "Not enough disk space. Open Storage.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Not enough disk space. Open Storage."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Spazio su disco insufficiente. Apri Spazio di archiviazione."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Espace disque insuffisant. Ouvre Stockage."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Nicht genügend Speicherplatz. Öffne Speicher."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Espacio en disco insuficiente. Abre Almacenamiento."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Espaço em disco insuficiente. Abra Armazenamento."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "磁盘空间不足。请打开存储空间。"}}
+      }
+    },
+    "A cloud operation is using this game's files. Wait for it to finish.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "A cloud operation is using this game's files. Wait for it to finish."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Un’operazione cloud sta usando i file di questo gioco. Attendi che finisca."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Une opération cloud utilise les fichiers de ce jeu. Attends qu’elle se termine."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Ein Cloud-Vorgang nutzt die Dateien dieses Spiels. Warte, bis er fertig ist."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Una operación en la nube está usando los archivos de este juego. Espera a que termine."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Uma operação na nuvem está usando os arquivos deste jogo. Aguarde o término."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "云端操作正在使用此游戏的文件。请等待完成。"}}
+      }
+    },
+    "This game is being built. Wait for it to finish.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "This game is being built. Wait for it to finish."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Questo gioco è in fase di creazione. Attendi che finisca."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ce jeu est en cours de compilation. Attends qu’elle se termine."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Dieses Spiel wird gerade erstellt. Warte, bis es fertig ist."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Este juego se está compilando. Espera a que termine."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Este jogo está sendo compilado. Aguarde o término."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此游戏正在构建。请等待完成。"}}
+      }
+    },
+    "The nxnative engine is missing. Open Setup.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "The nxnative engine is missing. Open Setup."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Manca il motore nxnative. Apri la configurazione."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le moteur nxnative est introuvable. Ouvre la configuration."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die nxnative-Engine fehlt. Öffne die Einrichtung."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Falta el motor nxnative. Abre la configuración inicial."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O motor nxnative está ausente. Abra a configuração."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "缺少 nxnative 引擎。请打开配置。"}}
+      }
+    },
+    "Setup is not finished. Open Setup.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Setup is not finished. Open Setup."}},
+        "it": {"stringUnit": {"state": "translated", "value": "La configurazione non è completa. Apri la configurazione."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "La configuration n’est pas terminée. Ouvre la configuration."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die Einrichtung ist nicht abgeschlossen. Öffne die Einrichtung."}},
+        "es": {"stringUnit": {"state": "translated", "value": "La configuración inicial no ha terminado. Ábrela."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "A configuração não foi concluída. Abra a configuração."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "配置尚未完成。请打开配置。"}}
       }
     }
   },

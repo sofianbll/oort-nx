@@ -136,8 +136,9 @@ extension AddGameView {
                        title: porting.selectedLibraryGame.map { L10n.text($0.isPlayableLocally ? "Rebuild" : "Build") } ?? L10n.text("Add and port"), about: buildHint, enabled: porting.canStartBuild),
             AddGameRow(id: "library", kind: .action { addSelectedGame(buildNow: false) }, icon: .add,
                        title: porting.selectedLibraryGame == nil ? L10n.text("Add to library only") : L10n.text("Save changes"),
-                       about: porting.selectedLibraryGame == nil ? L10n.text("Port later") : L10n.text("Next launch"),
-                       enabled: porting.canAddSelectedGame),
+                       about: porting.addBlocker
+                           ?? (porting.selectedLibraryGame == nil ? L10n.text("Port later") : L10n.text("Next launch")),
+                       enabled: porting.canAddSelectedGame && porting.addBlocker == nil),
             AddGameRow(id: "sources", kind: .action {
                 withAnimation(reduceMotion ? nil : SeleneTheme.standard) { porting.goToWizardStep(1) }
             }, icon: .folder, title: L10n.text("Change sources"),
@@ -175,19 +176,14 @@ extension AddGameView {
     }
 
     private var buildHint: String {
-        if viewModel.isCheckingCloudBuild { return L10n.text("Checking the cloud build cache…") }
-        if porting.canStartBuild { return L10n.text("Builds the Mac app now; you can keep using the library meanwhile.") }
-        if !porting.supportsSources(porting.selectedSources) { return L10n.text("These sources need a newer engine.") }
-        if porting.selectedSourcesRequireKeys && !setup.isProdKeysValid { return L10n.text("Import prod.keys first.") }
-        if porting.keyCheckBlocks, let readiness = porting.keyCheck?.readiness { return "\(readiness.title)." }
-        if !setup.isNxnativeValid { return L10n.text("The nxnative checkout is missing.") }
-        if setup.environmentStatus?.canBuild != true { return L10n.text("The build environment is incomplete.") }
-        if !setup.canPassToolchainGate {
-            // The gate's own words for its cause: the override for Metal, Setup for the engine's version.
-            if let hint = setup.toolchainGateSummary?.buildHint, !hint.isEmpty { return hint }
-            return L10n.text("The toolchain is not certified; enable the override in Settings.")
+        if let checking = porting.checkingCloudBuild?.id, checking == porting.selectedLibraryGame?.id {
+            return L10n.text("Checking the cloud build cache…")
         }
-        return L10n.text("Not available yet.")
+        if porting.canStartBuild {
+            return porting.mustQueueBuild ? L10n.text("Joins the queue and starts when its turn comes.")
+                : L10n.text("Builds the Mac app now; you can keep using the library meanwhile.")
+        }
+        return porting.buildBlocker ?? L10n.text("Not available yet.")
     }
 
     private var languageOptions: [(code: String, label: String)] {
@@ -200,8 +196,11 @@ extension AddGameView {
     }
 
     private func addSelectedGame(buildNow: Bool) {
-        porting.addSelectedGame(buildNow: buildNow)
-        guard porting.buildError == nil, !viewModel.isBuilding, !viewModel.isCheckingCloudBuild else { return }
+        switch porting.addSelectedGame(buildNow: buildNow) {
+        case .stays: return
+        case .queued(let id): router.requestSpotlightSelect(id)
+        case .saved: break
+        }
         router.showLibrary()
     }
 
@@ -209,7 +208,8 @@ extension AddGameView {
 
     private func readinessRows(includeBuildError: Bool) -> [AddGameRow] {
         var rows: [AddGameRow] = []
-        if includeBuildError, let error = porting.buildError {
+        if includeBuildError, let error = porting.buildError,
+           porting.buildOutcomeGameID == nil || porting.buildOutcomeGameID == porting.selectedLibraryGame?.id {
             rows.append(AddGameRow(id: "buildError", kind: .warning(action: {
                 porting.buildError = nil
                 porting.portingFailureReason = nil
@@ -231,13 +231,19 @@ extension AddGameView {
                 rows.append(AddGameRow(id: "keyCheck", kind: .note, title: "\(readiness.title). \(readiness.about)"))
             }
         }
-        if let environment = setup.environmentStatus, environment.xcodeVersion == nil {
+        let noXcode = setup.environmentStatus.map { $0.xcodeVersion == nil } == true
+        let unfinished = !setup.isSwitchingEngine && !porting.environmentCheckPending
+            && (!setup.isNxnativeValid || setup.environmentStatus?.canBuild != true)
+        if noXcode || unfinished {
             rows.append(AddGameRow(id: "xcode", kind: .action { viewModel.reopenSetup() }, icon: .checklist,
-                                   title: L10n.text("Open Setup"), about: L10n.text("Xcode is not ready; a porting needs it.")))
+                                   title: L10n.text("Open Setup"),
+                                   about: noXcode ? L10n.text("Xcode is not ready; a porting needs it.")
+                                       : L10n.text("Open Setup to see what is missing.")))
         }
         if porting.isDiskSpaceLow {
-            rows.append(AddGameRow(id: "disk", kind: .warning(action: nil), title: L10n.text("Not enough disk space"),
-                                   about: porting.diskSpaceWarningMessage))
+            rows.append(AddGameRow(id: "disk",
+                                   kind: .warning(action: { porting.performFailureAction(.openStorage, router: router) }),
+                                   title: L10n.text("Not enough disk space"), about: porting.diskSpaceWarningMessage))
         }
         return rows
     }

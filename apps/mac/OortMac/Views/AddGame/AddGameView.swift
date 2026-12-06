@@ -290,13 +290,17 @@ struct AddGameView: View {
     // MARK: - Hints
 
     private var previousWizardStep: Int? {
-        PortingModel.stepBack(from: porting.buildWizardStep, isBuilding: viewModel.isBuilding,
-                              succeeded: porting.buildSuccessPath != nil, hasSelectedGame: porting.selectedGame != nil)
+        PortingModel.stepBack(from: porting.buildWizardStep, isBuilding: showsRunningBuild,
+                              succeeded: showsSuccess, hasSelectedGame: porting.selectedGame != nil)
     }
+
+    /// Only the Porting step is the running or finished build; the other steps are a draft, also while one runs.
+    private var showsRunningBuild: Bool { porting.buildWizardStep == 3 && viewModel.isBuilding }
+    private var showsSuccess: Bool { porting.buildWizardStep == 3 && porting.buildSuccessPath != nil }
 
     private var backLabel: String {
         if editing != nil { return "Done" }
-        if viewModel.isBuilding { return "Hide" }
+        if showsRunningBuild { return "Hide" }
         return previousWizardStep != nil ? "Back" : "Close"
     }
 
@@ -307,6 +311,7 @@ struct AddGameView: View {
         case .choice: return "Change"
         case .field: return editing == row.id ? "Done" : L10n.text("Edit")
         case .action: return row.title
+        case .warning: return row.id == "disk" ? "Open Storage" : "Select"
         default: return "Select"
         }
     }
@@ -438,7 +443,7 @@ struct AddGameView: View {
 
     /// A running porting goes on and the home shows its tile.
     private func requestClose() {
-        if PortingModel.closingAsks(isBuilding: viewModel.isBuilding, succeeded: porting.buildSuccessPath != nil,
+        if PortingModel.closingAsks(isBuilding: showsRunningBuild, succeeded: showsSuccess,
                                     hasDraft: porting.selectedGameFolder != nil || !porting.selectedSources.isEmpty) {
             confirmFocus = .cancel
             confirmDiscard = true
@@ -467,8 +472,7 @@ struct AddGameView: View {
     }
 
     private func drop(_ providers: [NSItemProvider]) -> Bool {
-        guard porting.buildWizardStep == 1, !confirmDiscard, !viewModel.isBuilding,
-              viewModel.settingsNotice == nil else { return false }
+        guard porting.buildWizardStep == 1, !confirmDiscard, viewModel.settingsNotice == nil else { return false }
         var urls: [URL] = []
         let group = DispatchGroup()
         for provider in providers {

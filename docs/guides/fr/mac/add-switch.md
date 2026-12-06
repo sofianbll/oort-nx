@@ -35,6 +35,6 @@ Regarde le jeu, la mise à jour, les DLC, la destination et la place. **Ajouter 
 
 ## Compile
 <!-- step build code 7b5fad9f:apps/mac/OortMac/Views/AddGame/AddGameStepThreeView.swift 7b5fad9f:PLAYER-GUIDE.md -->
-**Ajouter et compiler** lance le moteur ; tu peux fermer l’écran, il continue. Le temps dépend du jeu et du Mac. Aucun vrai jeu n’a été compilé avec cette version.
+**Ajouter et compiler** lance le moteur, ou rejoint la file pendant qu’un autre jeu se compile ; tu peux fermer l’écran, il continue. Le temps dépend du jeu et du Mac. Aucun vrai jeu n’a été compilé avec cette version.
 
 ![Un jeu inventé, bouton Compiler](../../media/mac/game-build.fr.webp)

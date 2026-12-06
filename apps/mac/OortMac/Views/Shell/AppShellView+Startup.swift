@@ -318,9 +318,10 @@ extension AppShellView {
 
     func openFreshAddGame() {
         router.isPalettePresented = false
-        if router.route == .addGame, !viewModel.isBuilding {
+        if router.route == .addGame {
             viewModel.porting.startNewAddGame(defaults: settings.settings.gameDefaults)
         } else {
+            viewModel.porting.opensNewDraft = true
             router.openAddGame()
         }
     }

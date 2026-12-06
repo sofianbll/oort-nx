@@ -149,7 +149,7 @@ Use this workflow for games you want to port with nxnative. Arcane discovers ins
 1. Open **Add game** and choose or drop a supported file or folder.
 2. Review the detected base game, update and DLC. Arcane accepts NSP, XCI, NSZ, XCZ and Switch 2 NUP packages, plus supported source folders.
 3. Check the destination, disk estimate and game options.
-4. Choose **Add and port** to build, or **Add to library only** to keep the entry for later.
+4. Choose **Add and port** to build, or **Add to library only** to keep the entry for later. While another game builds, **Add and port** joins the queue.
 
 For a title already in the library, Review opens with that game's saved options and offers **Rebuild** or **Save changes**.
 

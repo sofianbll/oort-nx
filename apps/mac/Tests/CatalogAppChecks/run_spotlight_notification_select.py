@@ -11,6 +11,9 @@ shell = (ROOT.parent / 'Shell/AppShellView.swift').read_text()
 add_game = (ROOT.parent / 'AddGame/AddGameView.swift').read_text()
 close = add_game[add_game.index('    private func close(then'):add_game.index('    // MARK: - Input')]
 close_path = add_game[add_game.index('    private func requestClose()'):add_game.index('    private func drop(')]
+# What says whether Add game shows a running or finished build.
+close_path += '\n'.join(line for line in add_game.splitlines()
+                        if line.startswith(('    private var showsRunningBuild:', '    private var showsSuccess:')))
 porting = (ROOT.parents[1] / 'ViewModels/PortingModel+AddGame.swift').read_text()
 closing_rule = porting[porting.index('    static func closingAsks('):].split('\n    }', 1)[0] + '\n    }'
 notification = shell[shell.index('publisher(for: .nxLibraryPortingNoticeOpened)'):
@@ -53,6 +56,7 @@ struct State {
     mutating func showGameDetails() -> Bool { details = true; return true }
 }
 final class PortingModel {
+    var buildWizardStep = 3
     var buildSuccessPath: URL?
     var selectedGameFolder: URL?
     var selectedSources: [URL] = []

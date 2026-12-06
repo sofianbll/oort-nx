@@ -58,31 +58,63 @@ extension PortingModel {
         return selectedGameFolder
     }
 
-    var canStartBuild: Bool {
-        !app.isBuilding
-            && !app.setup.isSwitchingEngine
-            && !app.isCheckingCloudBuild
-            && app.buildQueue.isEmpty
-            && !app.cloudLibrary.isChangingConnection
-            && (!app.cloudLibrary.isWorking || selectedGame?.titleId.map { title in
-                let existing = selectedLibraryGame
-                let workspace = existing?.workspacePath.map { URL(fileURLWithPath: $0) } ?? selectedFolderWorkspace
-                return !app.cloudLibrary.conflicts(with: buildScope(title: title, appURL: selectedBuildAppURL,
-                    registered: [existing?.url, workspace, existing?.buildCachePath.map { URL(fileURLWithPath: $0) }]
-                        .compactMap { $0 } + selectedSources.map(\.url), workspace: workspace))
-            } == true)
-            && !app.isCleaningStorage
-            && !app.isUpdatingApp
-            && self.canAddSelectedGame
-            && supportsSources(self.selectedSources)
-            && (!self.selectedSourcesRequireKeys || app.setup.isProdKeysValid)
-            && !self.keyCheckBlocks
-            && app.setup.isNxnativeValid
-            && app.setup.environmentStatus?.canBuild == true
-            && !self.isDiskSpaceLow
-            && self.buildDestinationProblem == nil
-            && app.setup.canPassToolchainGate
+    /// The title whose build runs or is being prepared: its files and library entry are in use.
+    private var titleInProgress: String? {
+        let id = app.currentBuildGameID ?? checkingCloudBuild?.id ?? (app.isBuilding ? activeBuildRequest?.gameID : nil)
+        return app.libraryGames.first { $0.id == id }?.titleId
     }
+
+    private var cloudUsesSelectedFiles: Bool {
+        guard app.cloudLibrary.isWorking else { return false }
+        guard let title = selectedGame?.titleId else { return true }
+        let existing = selectedLibraryGame
+        let workspace = existing?.workspacePath.map { URL(fileURLWithPath: $0) } ?? selectedFolderWorkspace
+        return app.cloudLibrary.conflicts(with: buildScope(title: title, appURL: selectedBuildAppURL,
+            registered: [existing?.url, workspace, existing?.buildCachePath.map { URL(fileURLWithPath: $0) }]
+                .compactMap { $0 } + selectedSources.map(\.url), workspace: workspace))
+    }
+
+    /// Why the chosen game cannot be saved to the library now; nil when it can.
+    var addBlocker: String? {
+        if app.cloudLibrary.isChangingConnection { return L10n.text("Available after the cloud connection change.") }
+        if let title = titleInProgress, selectedGame?.titleId?.caseInsensitiveCompare(title) == .orderedSame {
+            return L10n.text("This game is being built. Wait for it to finish.")
+        }
+        if cloudUsesSelectedFiles { return L10n.text("A cloud operation is using this game's files. Wait for it to finish.") }
+        return nil
+    }
+
+    /// Why Add and port cannot build, or queue, the chosen game; nil when it can.
+    var buildBlocker: String? {
+        if let addBlocker { return addBlocker }
+        // While the engine changes, its checks wait for the build's turn.
+        let switching = app.setup.isSwitchingEngine
+        if !switching && !supportsSources(selectedSources) { return L10n.text("These sources need a newer engine.") }
+        if selectedSourcesRequireKeys && !app.setup.isProdKeysValid { return L10n.text("Import prod.keys first.") }
+        if keyCheckBlocks, let readiness = keyCheck?.readiness { return "\(readiness.title)." }
+        if !switching {
+            if !app.setup.isNxnativeValid { return L10n.text("The nxnative engine is missing. Open Setup.") }
+            if !environmentCheckPending {
+                if app.setup.environmentStatus?.canBuild != true { return L10n.text("Setup is not finished. Open Setup.") }
+                if !app.setup.canPassToolchainGate {
+                    // The gate's own words for its cause: the override for Metal, Setup for the engine's version.
+                    if let hint = app.setup.toolchainGateSummary?.buildHint, !hint.isEmpty { return hint }
+                    return L10n.text("The toolchain is not certified; enable the override in Settings.")
+                }
+            }
+        }
+        if isDiskSpaceLow { return L10n.text("Not enough disk space. Open Storage.") }
+        return buildDestinationProblem
+    }
+
+    /// A build asked for now waits for its turn.
+    var mustQueueBuild: Bool {
+        !hasRestoredBuildQueue || app.isBuilding || app.isCheckingCloudBuild || app.setup.isSwitchingEngine
+            || !app.buildQueue.isEmpty || app.isCleaningStorage || app.isUpdatingApp || environmentCheckPending
+            || (app.cloudLibrary.archive != nil && !app.cloudLibrary.hasRestoredQueue)
+    }
+
+    var canStartBuild: Bool { canAddSelectedGame && buildBlocker == nil }
 
     func buildLogTail(_ url: URL, maxBytes: Int = 64 * 1024) -> String {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return "" }
@@ -116,11 +148,15 @@ extension PortingModel {
     }
     #endif
 
-    func addSelectedGame(buildNow: Bool = false) {
-        guard !buildNow || canStartBuild else { return }
+    /// Where Add game goes next: it stays (building, or refused), or returns to the library.
+    enum AddOutcome: Equatable { case stays, saved, queued(UUID) }
+
+    @discardableResult
+    func addSelectedGame(buildNow: Bool = false) -> AddOutcome {
+        guard buildNow ? canStartBuild : addBlocker == nil else { return .stays }
         guard let selection = self.selectedGame else {
             presentBuildError(NXLibraryError.noSelectedGame)
-            return
+            return .stays
         }
         let files = self.selectedSources
         if buildNow, !files.allSatisfy({ FileManager.default.fileExists(atPath: $0.url.path) }) {
@@ -128,22 +164,24 @@ extension PortingModel {
                   app.canCheckCloudSources(for: existing),
                   Set(existing.sources.map(\.url)) == Set(files.map(\.url)) else {
                 presentBuildError(NXLibraryError.missingSources)
-                return
+                return .stays
             }
+            // The queue downloads the missing files when this build's turn comes.
+            if mustQueueBuild { return queueOutcome(for: existing) }
             let selectionID = selection.id
             requestCloudBuild(for: existing, archive: archive, extraArguments: [], onStarted: nil,
                               afterSourcesDownloaded: { [weak self] in
                 guard let self, self.selectedGame?.id == selectionID, self.selectedSources == files else { return }
                 self.addSelectedGame(buildNow: true)
             })
-            return
+            return .stays
         }
         let sources = files.compactMap(Self.detectedSource(from:))
         // A NUP with no base game has only its updates: the selected one is taken as the whole game.
         guard SourceSelection.hasGame(files),
               let baseTitleId = UInt64(selection.titleId ?? "", radix: 16) else {
             presentBuildError(NXLibraryError.baseRequired)
-            return
+            return .stays
         }
         var detected = DetectedGame(
             baseTitleId: baseTitleId,
@@ -162,24 +200,46 @@ extension PortingModel {
                 bundleId: self.bundleId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     ? nil : self.bundleId.trimmingCharacters(in: .whitespacesAndNewlines)
             )
-            // Existing titles start Review with their saved settings. The
-            // values the user confirms are the values used at the next launch.
-            if let gameSettings = app.runtimeSettings.gameSettings(for: game) {
-                try gameSettings.migrate()
-                try gameSettings.apply(pendingRuntimeConfig, changedFrom: gameSettings.runtimeConfig())
-            } else {
-                try pendingRuntimeConfig.save(for: game)
-            }
+            try saveReviewedSettings(for: game)
             app.librarySelection.selectedGameID = game.id
             app.logs.append(LogEntry(level: .success, message: L10n.format("Added %@ to the library.", [String(describing: game.name)])))
             if buildNow {
                 startBuild(for: game)
-            } else {
-                self.resetWizard()
+                return app.buildQueue.contains(game.id) ? leaveDraft(.queued(game.id)) : .stays
             }
+            return leaveDraft(.saved)
         } catch {
             presentBuildError(error)
+            return .stays
         }
+    }
+
+    /// Existing titles start Review with their saved settings. The values the user confirms are the values used at the
+    /// next launch.
+    private func saveReviewedSettings(for game: PortedGame) throws {
+        if let gameSettings = app.runtimeSettings.gameSettings(for: game) {
+            try gameSettings.migrate()
+            try gameSettings.apply(pendingRuntimeConfig, changedFrom: gameSettings.runtimeConfig())
+        } else {
+            try pendingRuntimeConfig.save(for: game)
+        }
+    }
+
+    private func queueOutcome(for game: PortedGame) -> AddOutcome {
+        do { try saveReviewedSettings(for: game) }
+        catch {
+            presentBuildError(error)
+            return .stays
+        }
+        startBuild(for: game)
+        return app.buildQueue.contains(game.id) ? leaveDraft(.queued(game.id)) : .stays
+    }
+
+    /// The draft is spent; a running build keeps its own state.
+    private func leaveDraft(_ outcome: AddOutcome) -> AddOutcome {
+        resetWizard()
+        addGameSessionActive = false
+        return outcome
     }
 
     @discardableResult
@@ -256,7 +316,7 @@ extension PortingModel {
     }
 
     /// The first environment check has not finished: a build asked for now waits for it, and starts it.
-    private var environmentCheckPending: Bool { app.setup.isNxnativeValid && app.setup.environmentStatus == nil }
+    var environmentCheckPending: Bool { app.setup.isNxnativeValid && app.setup.environmentStatus == nil }
 
     func submitBuild(for game: PortedGame, extraArguments: [String], onStarted: (() -> Void)?,
                      onQueued: (() -> Void)? = nil,
@@ -267,9 +327,7 @@ extension PortingModel {
         if preferLocalCache { request.preferLocalCache = true }
         guard !app.cloudLibrary.isQuitting, activeBuildRequest?.gameID != game.id,
               checkingCloudBuild?.id != game.id, !app.buildQueue.contains(game.id) else { return }
-        if !hasRestoredBuildQueue || app.isBuilding || app.isCheckingCloudBuild || app.setup.isSwitchingEngine || !app.buildQueue.isEmpty ||
-            app.isCleaningStorage || app.isUpdatingApp || environmentCheckPending ||
-            (app.cloudLibrary.archive != nil && !app.cloudLibrary.hasRestoredQueue) {
+        if mustQueueBuild {
             if enqueueBuild(request) { onQueued?() }
             scheduleNextBuild()
             return
@@ -469,6 +527,7 @@ extension PortingModel {
         cloudBuildCheckTask = nil
         checkingCloudBuild = nil
         app.isCheckingCloudBuild = false
+        withdrawStopQuestions()
         scheduleNextBuild()
     }
 
@@ -708,7 +767,8 @@ extension PortingModel {
         currentBuildCacheURL = workDir ?? workspace.buildCache
         activeCloudBuildScope = reservedScope
         isPollingPipelineArchive = false
-        self.buildWizardStep = 3
+        if !keepsDraft(against: titleId) { self.buildWizardStep = 3 }
+        buildOutcomeGameID = nil
         app.currentBuildGameID = target.id
         app.lastBuildGameID = target.id
         app.isBuilding = true
@@ -762,6 +822,7 @@ extension PortingModel {
                         guard let self, let service, self.buildService === service else { return }
                         self.stopStageElapsedTimer()
                         self.isInstallingBuild = true
+                        self.withdrawStopQuestions()
                     }
                 },
                 eventHandler: { [weak self, weak service] event in
