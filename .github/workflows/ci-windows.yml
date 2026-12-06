@@ -60,7 +60,7 @@ jobs:
         name: Swift
         run: ./scripts/ci/install_swift.ps1 -Arch ${{ matrix.arch }}
       - &vs_environment
-        uses: compnerd/gha-setup-vsdevenv@f1ba60d553a3216ce1b89abe0201213536bc7557 # v6
+        uses: compnerd/gha-setup-vsdevenv@452f99effa381b81c025ccfbdccaca509bff1b29 # v7
         with:
           arch: ${{ matrix.swift_arch }}
           host_arch: ${{ matrix.swift_arch }}
@@ -103,7 +103,7 @@ jobs:
     steps:
       - name: The tree as committed
         run: git config --global core.autocrlf false
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - *install_swift
@@ -167,7 +167,7 @@ jobs:
           $digest = (Get-FileHash -Algorithm SHA256 "dist/$name").Hash.ToLowerInvariant()
           [IO.File]::WriteAllText((Join-Path $PWD "dist/packages-windows-${{ matrix.arch }}.sha256"), "$digest  $name`n")
           Write-Host "$digest  $name"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: oort-nx-windows-${{ matrix.arch }}
           path: |
@@ -190,10 +190,10 @@ jobs:
     env:
       PYTHONUTF8: '1'
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: oort-nx-windows-${{ matrix.arch }}
           path: package
@@ -223,7 +223,7 @@ jobs:
           }
           Write-Host "Verified before installation: $digest  $name"
           ./apps/pc/tests/windows/prove.ps1 -Installer $installer -Out proof -Version $version -Before $before -BeforeAlpha2 $beforeAlpha2
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: proof-windows-${{ matrix.arch }}

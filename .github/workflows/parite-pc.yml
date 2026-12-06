@@ -23,17 +23,17 @@ jobs:
     container: swift:6.4.3-bookworm
     timeout-minutes: 75
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.sha }}
           path: candidate
           persist-credentials: false
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: 2a7160887629cac5eaaad5ba14b87e183e96c0dc
           path: reference
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22.16.0'
       - name: Tools and evidence identity
@@ -89,7 +89,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/$name.zip" -d "$RUNNER_TEMP"
           OORT_TEST_RCLONE="$RUNNER_TEMP/$name/rclone" python3 scripts/trash_guard.py -- \
             swift test --build-system native --skip-build --filter OortSystemTests.testRCConfigMutationTransfersParametersOverStdinToLocalFixture
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: pc-parity-${{ github.sha }}
@@ -115,7 +115,7 @@ jobs:
           persist-credentials: false
       - name: Compare the same screen bank and verify Trash isolation
         run: bash candidate/scripts/ci/pc-parity/mac.sh "$GITHUB_WORKSPACE/reference" "$GITHUB_WORKSPACE/candidate" "$RUNNER_TEMP/mac-proof"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: mac-parity-${{ github.sha }}
