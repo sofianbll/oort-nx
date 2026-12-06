@@ -10,7 +10,7 @@ captures: home, prompts-playstation, search-pad, settings-controllers
 ---
 
 ## Les touches utiles
-<!-- step keys checked f18e2119:desktop/ui/app.js f18e2119:desktop/tests/pad.js -->
+<!-- step keys checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/tests/pad.js -->
 Les rappels sont en bas de l’écran.
 
 | Action | Xbox | Clavier |
@@ -22,25 +22,26 @@ Les rappels sont en bas de l’écran.
 | Grille ou à la une | View | V |
 | Changer d’onglet | LB / RB | Q / E |
 | Trier | Stick droit | F3 |
-| Réglages | Menu | M |
+| Options | Menu | M ou Ctrl O |
+| Réglages | Maintenir Home | Ctrl , |
 | Plein écran | | F11 |
 
 ![L’accueil avec des jeux inventés](../../media/linux/home.fr.webp)
 
 ## Ta manette
-<!-- step prompts checked f18e2119:desktop/ui/nav.js f18e2119:desktop/tests/pad.js -->
+<!-- step prompts checked 7b5fad9f:apps/pc/ui/pads.js 7b5fad9f:apps/pc/tests/pad.js -->
 Son nom s’affiche en haut à gauche et les rappels prennent ses boutons : Xbox, PlayStation ou Nintendo. Vérifié avec des manettes simulées, pas encore avec une vraie.
 
 ![Les rappels PlayStation (capturé sous Windows)](../../media/windows/prompts-playstation.fr.webp)
 
 ## Écrire à la manette
-<!-- step type checked f18e2119:desktop/ui/app.js f18e2119:desktop/tests/pad.js -->
+<!-- step type checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/tests/pad.js -->
 La recherche ouvre un clavier à l’écran. **X** efface.
 
 ![Le clavier à l’écran (capturé sous Windows)](../../media/windows/search-pad.fr.webp)
 
 ## Changer les noms des boutons
-<!-- step change checked f18e2119:Sources/OortCompanion/SettingRows.swift -->
+<!-- step change checked 7b5fad9f:apps/pc/companion/SettingRows.swift -->
 **Réglages › Manettes › Noms des boutons**. Changer les touches d’un jeu se fait dans le jeu.
 
 ![Réglages › Manettes (capturé sous Windows)](../../media/windows/settings-controllers.fr.webp)
