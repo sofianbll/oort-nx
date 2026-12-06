@@ -14,6 +14,30 @@ public enum SeleneTokens {
     public enum Leading {
         public static let body: Double = 1.2
         public static let heading: Double = 1.17
+        public static let prose: Double = 1.7
+    }
+
+    public enum Face {
+        public static let sans: String = "Geist"
+        public static let mono: String = "Geist Mono"
+        public static let display: String = "Geist Pixel"
+    }
+
+    public enum Weight {
+        public static let regular: Int = 400
+        public static let medium: Int = 500
+        public static let semibold: Int = 600
+    }
+
+    public enum Feature {
+        public static let figuresTabular: String = "tnum"
+        public static let figuresProportional: String = "pnum"
+        public static let fractions: String = "frac"
+        public static let superscripts: String = "sups"
+        public static let subscripts: String = "subs"
+        public static let distinctL: String = "ss03"
+        public static let distinctI: String = "ss05"
+        public static let slashedZero: String = "ss09"
     }
 
     public enum Space {

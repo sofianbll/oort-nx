@@ -17,11 +17,14 @@ Name branches after the work, not after the tool that made them.
 ## `main`
 
 1. Review the change and wait for its targeted checks to pass.
-2. Prepare the merge commit with the current `main` as first parent and the approved branch head as second parent. Push that commit once to `ci/candidate/<SHA>`. If either parent changes, prepare and test a new candidate.
-3. Wait for the explicit **`Oort CI / Complete`** success on that SHA in [complete CI](../../.github/workflows/ci-complete.yml). A skipped, missing or stale result does not count.
-4. Advance `main` to that commit without recreating it. Run the normal post-push confirmation.
+2. Bring the pull request branch up to date with the current `main`.
+3. Push the head commit of that pull request once to `ci/candidate/<SHA>`, where `<SHA>` is the full SHA of the pull request head. If `main` or the head changes, the candidate is stale: update the branch and push a new one.
+4. Wait for the explicit **`Oort CI / Complete`** success on that SHA in [complete CI](../../.github/workflows/ci-complete.yml). A skipped, missing or stale result does not count.
+5. Merge with the GitHub button. The protection reads the status on the pull request head, so the green candidate is the exact commit that merges.
 
-Protection requires that GitHub Actions check, includes administrators, and bars force-push and deletion. It permits a fast-forward of the tested merge commit.
+Only when `main` is advanced by a direct push (not the usual path) is the older form used: prepare a merge commit with the current `main` as first parent and the approved branch head as second parent, push that commit once to `ci/candidate/<SHA>`, and advance `main` to it without recreating it.
+
+Protection requires that GitHub Actions check, includes administrators, and bars force-push and deletion. It permits the merge of a pull request whose head is the tested candidate, and a fast-forward of a tested merge commit.
 
 ## Tags and releases
 
