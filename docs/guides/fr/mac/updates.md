@@ -10,19 +10,19 @@ captures: settings-about, missing:update-dialog, dmg
 ---
 
 ## Cherche
-<!-- step check checked bf0c3410:Tests/CatalogAppChecks/run_settings_confirmations.py bf0c3410:Sources/NXLibraryCore/Settings/SettingsCatalog.swift -->
-**Réglages › Informations › Vérifier maintenant**. Oort regarde aussi seul, une fois par jour au plus.
+<!-- step check checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py 7b5fad9f:core/OortLibrary/Settings/SettingsCatalog.swift -->
+**Réglages › Informations › Vérifier maintenant**. Si une version existe, **Voir la mise à jour** puis **Mise à jour** l’installe. Oort regarde aussi seul, une fois par jour au plus.
 
 ![Réglages › Informations, dans une copie d’essai](../../media/mac/settings-about.fr.webp)
 
 ## Installe
-<!-- step install code bf0c3410:docs/how-it-works/flows.md bf0c3410:CHANGELOG.md -->
+<!-- step install code 7b5fad9f:docs/how-it-works/flows.md 7b5fad9f:CHANGELOG.md -->
 **Mise à jour** télécharge, vérifie, remplace et rouvre Oort. Cela attend la fin d’une compilation ou d’une partie.
 
 <!-- missing update-dialog: La fenêtre de mise à jour avec une version inventée. -->
 
 ## Depuis la 0.3.0
-<!-- step old code bf0c3410:CHANGELOG.md bf0c3410:PLAYER-GUIDE.fr.md -->
+<!-- step old code 7b5fad9f:CHANGELOG.md 7b5fad9f:PLAYER-GUIDE.fr.md -->
 Elle ne sait pas passer seule à cette version : installe le DMG une fois.
 
 ![La fenêtre du DMG, capture d’un essai précédent](../../media/mac/dmg.webp)

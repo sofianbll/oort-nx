@@ -10,19 +10,19 @@ captures: settings-about, missing:update-dialog, dmg
 ---
 
 ## Check
-<!-- step check checked bf0c3410:Tests/CatalogAppChecks/run_settings_confirmations.py bf0c3410:Sources/NXLibraryCore/Settings/SettingsCatalog.swift -->
-**Settings › About › Check now**. Oort also looks by itself, once a day at most.
+<!-- step check checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py 7b5fad9f:core/OortLibrary/Settings/SettingsCatalog.swift -->
+**Settings › About › Check now**. If a version exists, **View update** then **Update** installs it. Oort also looks by itself, once a day at most.
 
 ![Settings › About, in a trial copy](../../media/mac/settings-about.en.webp)
 
 ## Install
-<!-- step install code bf0c3410:docs/how-it-works/flows.md bf0c3410:CHANGELOG.md -->
+<!-- step install code 7b5fad9f:docs/how-it-works/flows.md 7b5fad9f:CHANGELOG.md -->
 **Update** downloads, checks, replaces and reopens Oort. It waits for a build or a game to end.
 
 <!-- missing update-dialog: The update window with an invented version. -->
 
 ## From 0.3.0
-<!-- step old code bf0c3410:CHANGELOG.md bf0c3410:PLAYER-GUIDE.fr.md -->
+<!-- step old code 7b5fad9f:CHANGELOG.md 7b5fad9f:PLAYER-GUIDE.fr.md -->
 It cannot move to this version by itself: install the DMG once.
 
 ![The DMG window, captured on an earlier trial](../../media/mac/dmg.webp)
