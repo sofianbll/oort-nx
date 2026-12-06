@@ -23,7 +23,7 @@ captures: settings-integrations, settings-engine, game-build, settings-cloud, se
 
 ## Fichiers du jeu introuvables
 <!-- step files code 7b5fad9f:PLAYER-GUIDE.md 7b5fad9f:apps/mac/OortMac/Views/GameOptions/GameOptionsView+Rows.swift -->
-Pour recompiler : **Options du jeu › Modifier les détails › Associer les sources…**. Pour jouer, l’app suffit.
+Pour recompiler : **Options du jeu › Tous les réglages › App Mac › Associer les sources…**. Pour jouer, l’app suffit.
 
 ![Un jeu inventé, bouton Compiler](../../media/mac/game-build.fr.webp)
 

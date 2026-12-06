@@ -106,4 +106,17 @@ final class EnvironmentTests: XCTestCase {
         let issues = NXNativeEnvironment(repoURL: repo, toolchain: toolchain, runner: FakeRunner()).inspect().issues
         XCTAssertFalse(issues.contains { $0.contains(".NET") })
     }
+
+    /// Settings → Switch → Engine shows these to the player: sentences, in their language.
+    func testIssuesAreSentencesInThePlayersLanguage() throws {
+        let old = L10n.context
+        defer { L10n.setContext(old) }
+        L10n.setContext(AppLocale(language: .french, region: "FR"))
+        let repo = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString)
+        let toolchain = EngineToolchain.resolve(runtime: nil, repo: repo)
+        let issues = NXNativeEnvironment(repoURL: repo, toolchain: toolchain, runner: FakeRunner()).inspect().issues
+        XCTAssertTrue(issues.contains("Moteur nxnative introuvable dans \(repo.path)."), "\(issues)")
+        XCTAssertTrue(issues.contains { $0.hasPrefix("Python introuvable dans ") }, "\(issues)")
+        XCTAssertTrue(issues.allSatisfy { $0.hasSuffix(".") }, "\(issues)")
+    }
 }

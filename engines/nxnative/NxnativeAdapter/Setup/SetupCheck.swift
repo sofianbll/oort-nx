@@ -265,7 +265,7 @@ public enum SetupCheck {
                                  detail: L10n.format("This version of Arcane uses nxnative %@; the engine here is at %@. Update downloads it and switches to it. Games you built keep playing.", [String(describing: short), String(describing: head.prefix(7))]),
                                  actionTitle: L10n.text("Update"))
             case .checkout:
-                return ready(id, L10n.text("nxnative engine"), about, "At \(short) in \(f.engineFolder.path).")
+                return ready(id, L10n.text("nxnative engine"), about, L10n.format("At %@ in %@.", [String(describing: short), f.engineFolder.path]))
             }
         case .runtime:
             let about = L10n.text("Python 3.14 with its modules, zstd and glslang, inside Arcane.")

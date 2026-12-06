@@ -35,7 +35,17 @@ final class PortingModel: ObservableObject {
     @Published var etaSeconds: Double? = nil
     @Published var buildStages: [BuildStageItem] = []
 
+    // MARK: - Stop questions and a second draft
+    /// The cancel question on screen, and whether the quit question is about a build (`PortingModel+StopQuestions`).
+    var cancelQuestionID: UUID?
+    var quitAsksForBuild = false
+    /// Add game was asked for, not the running build: the next visit starts a new draft even while one runs.
+    var opensNewDraft = false
+
     // MARK: - Outcome
+    /// The game of the last finished or refused build, so its error does not show on another game's review; nil for a
+    /// refusal of the draft itself.
+    var buildOutcomeGameID: UUID?
     @Published var buildError: String? = nil {
         didSet { if buildError == nil { buildRefusal = nil } }
     }
@@ -204,7 +214,8 @@ final class PortingModel: ObservableObject {
     }
 
     var canAddSelectedGame: Bool {
-        guard !app.isBuilding, !app.isCheckingCloudBuild, !isScanningGameFolder, let game = selectedGame else { return false }
+        // A running build does not stop a second game: it joins the queue.
+        guard !isScanningGameFolder, let game = selectedGame else { return false }
         return game.hasGame
             && SourceSelection.hasGame(selectedSources)
             && selectedSourcesSizeBytes > 0

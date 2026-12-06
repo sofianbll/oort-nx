@@ -309,7 +309,7 @@ private struct StatusChip: View {
     }
 
     static func stateName(_ item: SetupItem) -> String {
-        item.chip.replacingOccurrences(of: "✓ ", with: "").capitalized
+        item.chip.replacingOccurrences(of: "✓ ", with: "")
     }
 
     var body: some View {

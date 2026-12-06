@@ -22,12 +22,12 @@ extension GameOptionsView {
     private func confirmCopy(_ target: ConfirmTarget) -> (title: String, message: String, confirm: String) {
         switch target {
         case .removeGame:
-            let copy = presentation.removal
+            // Read again: a build may have made an app or a cache since the panel opened.
+            let copy = GameRemovalCopy(gameName: current.name, plan: viewModel.removalPlan(for: current))
             return (copy.title, copy.message, copy.confirmTitle)
         case .removeSources:
-            let info = presentation.info(.removeSources) ?? ""
-            return (L10n.text("Remove sources and build cache?"),
-                    info + "\n\n" + viewModel.sourceRemovalSummary(for: current),
+            return (L10n.text("Delete game files and build cache?"),
+                    viewModel.sourceRemovalSummary(for: current),
                     "Delete")
         }
     }

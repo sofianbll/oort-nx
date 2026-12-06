@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 30 novembre 2026. Il repository versiona **1902 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 30 novembre 2026. Il repository versiona **1905 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -241,6 +241,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [apps/mac/OortMac/ViewModels/PortingModel+BuildEvents.swift](../../apps/mac/OortMac/ViewModels/PortingModel+BuildEvents.swift) | Eventi del motore, timer, adozione cache in background, diagnosi da log e codice di uscita e salvataggio dell'esito. |
 | [apps/mac/OortMac/ViewModels/PortingModel+Failure.swift](../../apps/mac/OortMac/ViewModels/PortingModel+Failure.swift) | Port anyway con override nella singola richiesta, notifica di fine e azioni dell’errore. |
 | [apps/mac/OortMac/ViewModels/PortingModel+Folders.swift](../../apps/mac/OortMac/ViewModels/PortingModel+Folders.swift) | Cartelle della build, spazio libero, sorgenti supportate e durata delle fasi finali per la stima. |
+| [apps/mac/OortMac/ViewModels/PortingModel+StopQuestions.swift](../../apps/mac/OortMac/ViewModels/PortingModel+StopQuestions.swift) | Domanda prima di uscire o annullare una compilazione, testo della conferma di uscita e ritiro della domanda quando la compilazione finisce. |
 | [apps/mac/OortMac/ViewModels/RuntimeSettingsModel.swift](../../apps/mac/OortMac/ViewModels/RuntimeSettingsModel.swift) | Scelte per Game Options, More settings e default dei nuovi giochi. Copia il piano confermato; Undo rispetta le modifiche successive. |
 | [apps/mac/OortMac/ViewModels/SavePanelModel.swift](../../apps/mac/OortMac/ViewModels/SavePanelModel.swift) | Gestisce backup, anteprime e recupero con un percorso fissato dal lease; rifiuta le azioni se il profilo non si legge. |
 | [apps/mac/OortMac/ViewModels/SetupCheckModel.swift](../../apps/mac/OortMac/ViewModels/SetupCheckModel.swift) | Esegue probe e installazioni del Setup, chiede conferma con il percorso per cambiare un checkout, inoltra l’errore di importazione delle chiavi e fa le azioni di uscita delle schede (override, Finder, Xcode, pagina di download). |
@@ -1568,13 +1569,15 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [run_artwork_return.py](../../apps/mac/Tests/CatalogAppChecks/run_artwork_return.py) | Viste, task e host Mods reali su fixture: primo body con arte warm, scelte personali, aggiornamenti Steam nello stesso percorso, badge dopo rimozione, cambi abbinamento e snapshot completato fuori ordine; nessuna finestra o rendering. |
 | [run_nested_bundles.py](../../apps/mac/Tests/CatalogAppChecks/run_nested_bundles.py) | App sintetiche con bundle dati annidati e firme reali: installazione, icona, rollback, copia forzata, ripresa e rifiuto di dati alterati; nessuna UI. |
 | [run_nup_programs.py](../../apps/mac/Tests/CatalogAppChecks/run_nup_programs.py) | Esegue il probe NUP opzionale su snapshot sintetico, convertitori UI reali, persistenza e argv del rebuild. |
+| [run_true_texts.py](../../apps/mac/Tests/CatalogAppChecks/run_true_texts.py) | Rimuove un gioco in ognuno dei casi e confronta la frase della conferma con ciò che lascia il disco; Cestino proprio, nessuna finestra. |
 | [run_add_game_back.py](../../apps/mac/Tests/CatalogAppChecks/run_add_game_back.py) | Esegue le regole di Back e verifica che poco spazio per compilare non blocchi l'aggiunta alla libreria. Nessuna finestra. |
 | [run_build_cache_thread.py](../../apps/mac/Tests/CatalogAppChecks/run_build_cache_thread.py) | Verifica che l’adozione della cache a fine porting non venga eseguita sul thread dell’interfaccia. |
 | [run_build_gates.py](../../apps/mac/Tests/CatalogAppChecks/run_build_gates.py) | Verifica il cambio motore e i limiti di annullamento per installazione e spostamento nel centro attività. |
 | [run_controller_identity.py](../../apps/mac/Tests/CatalogAppChecks/run_controller_identity.py) | Compila la verifica dei pad con il servizio effettivo e senza periferiche fisiche. |
 | [run_players_screen.py](../../apps/mac/Tests/CatalogAppChecks/run_players_screen.py) | Prova focus e stati con controller sintetici; rende anche Giocatori aperto da Impostazioni e Opzioni con sfondi a contrasto. |
 | [run_build_queue_engine.py](../../apps/mac/Tests/CatalogAppChecks/run_build_queue_engine.py) | Verifica il collegamento tra la fine del cambio motore e il risveglio della coda, anche quando il clone non produce un motore valido. |
-| [run_guest_quit.py](../../apps/mac/Tests/CatalogAppChecks/run_guest_quit.py) | Esegue il veto durante l’adozione della cache, la conferma ospite e l’uscita con esiti sintetici. |
+| [run_guest_quit.py](../../apps/mac/Tests/CatalogAppChecks/run_guest_quit.py) | Esegue il veto durante l’adozione della cache, la conferma ospite, la domanda durante una compilazione e l’uscita con esiti sintetici. |
+| [run_protected_builds.py](../../apps/mac/Tests/CatalogAppChecks/run_protected_builds.py) | Secondo gioco aggiunto durante una compilazione, domande prima di uscire, chiudere o annullare; modelli e delegate reali, `/bin/sleep` al posto del motore, nessuna finestra mostrata. |
 | [run_profile_collection_game.py](../../apps/mac/Tests/CatalogAppChecks/run_profile_collection_game.py) | Verifica la selezione dei giochi Switch e Steam nel menu nativo della Collection di un profilo. |
 | [run_logo_cancellation.py](../../apps/mac/Tests/CatalogAppChecks/run_logo_cancellation.py) | Verifica il recupero del logo tornando prima che la ricerca annullata finisca, senza rete. |
 | [run_metadata_preload.py](../../apps/mac/Tests/CatalogAppChecks/run_metadata_preload.py) | Verifica le letture fuori dal main thread, la pubblicazione sul main thread e lo scarto dei risultati dopo lo svuotamento (EN/FR). |

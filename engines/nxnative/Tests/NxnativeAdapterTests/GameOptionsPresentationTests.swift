@@ -27,11 +27,12 @@ final class GameOptionsPresentationTests: XCTestCase {
 
     private func presentation(renderScale: Bool = true, playable: Bool = true,
                               detached: Bool = false, blocked: Bool = false,
-                              store: Bool = false, search: Bool = false, bundle: Bool = false) -> GameOptionsPresentation {
+                              store: Bool = false, search: Bool = false, bundle: Bool = false,
+                              cache: Bool = false, files: Bool = false) -> GameOptionsPresentation {
         GameOptionsPresentation(supportsRenderScale: renderScale, isPlayable: playable,
                                 sourcesDetached: detached, toolchainBlocked: blocked,
                                 hasStorePage: store, offersStoreSearch: search, gameName: "Game",
-                                appPath: "/Applications/Game.app", canDeleteBundle: bundle)
+                                removalPlan: .init(app: bundle, buildCache: cache), revealsGameFiles: files)
     }
 
     /// All settings: a row that cannot run looks dim and says why, instead of looking ready.
@@ -259,32 +260,72 @@ final class GameOptionsPresentationTests: XCTestCase {
         XCTAssertEqual(presentation().rebuildAbout,
                        "Build a new app; the old app stays if the build fails.")
         XCTAssertEqual(presentation(detached: true).rebuildAbout,
-                       "Game files are missing or not attached. Attach sources in Edit details.")
+                       "Game files are missing or not attached. Choose Attach sources… first.")
         XCTAssertEqual(presentation(blocked: true).rebuildAbout,
-                       "Blocked by the Metal gate. See Settings → Switch.")
+                       "The Metal check blocks builds. See Settings → Switch.")
         let newer = GameOptionsPresentation(supportsRenderScale: true, isPlayable: true, sourcesDetached: false,
                                             toolchainBlocked: true,
-                                            toolchainHint: "Newer Metal: turn on the override in Settings → Switch")
-        XCTAssertEqual(newer.rebuildAbout, "Newer Metal: turn on the override in Settings → Switch.")
+                                            toolchainHint: "Metal is newer than tested. Turn on the override in Settings → Switch.")
+        XCTAssertEqual(newer.rebuildAbout, "Metal is newer than tested. Turn on the override in Settings → Switch.")
+        let engine = GameOptionsPresentation(supportsRenderScale: true, isPlayable: true, sourcesDetached: false,
+                                             toolchainBlocked: true, toolchainHint: "Engine not the tested version: update it in Setup")
+        XCTAssertEqual(engine.rebuildAbout, "Engine not the tested version: update it in Setup.")
         XCTAssertEqual(presentation(detached: true).attachAbout,
                        "Game files are missing or not attached. Attach them to rebuild.")
         XCTAssertEqual(presentation().attachAbout,
                        "Sources attached. Rebuild without touching saves.")
     }
 
-    func testRemovalCopyForLibraryOnlyRemoval() {
-        let copy = presentation(bundle: false).removal
-        XCTAssertEqual(copy.title, "Remove Game?")
-        XCTAssertEqual(copy.confirmTitle, "Remove")
-        XCTAssertEqual(copy.message,
-                       "This removes the library record only; /Applications/Game.app stays on disk.")
+    /// The four cases of what goes to the Trash; run_true_texts.py compares them with what really leaves the disk.
+    func testRemovalCopySaysWhatGoesToTheTrash() {
+        let cases: [(app: Bool, cache: Bool, title: String, button: String, message: String)] = [
+            (true, true, "Delete Game?", "Delete", "Game and its build cache go to the Trash. Your game files and saves stay."),
+            (true, false, "Delete Game?", "Delete", "Game goes to the Trash. Your game files and saves stay."),
+            (false, true, "Delete Game?", "Delete",
+             "The game leaves the library and its build cache goes to the Trash. Your game files and saves stay."),
+            (false, false, "Remove Game?", "Remove", "The game leaves the library. Nothing is deleted from this Mac."),
+        ]
+        for expected in cases {
+            let copy = presentation(bundle: expected.app, cache: expected.cache).removal
+            XCTAssertEqual(copy.title, expected.title)
+            XCTAssertEqual(copy.confirmTitle, expected.button)
+            XCTAssertEqual(copy.message, expected.message)
+        }
     }
 
-    func testRemovalCopyForBundleDeletion() {
-        let copy = presentation(bundle: true).removal
-        XCTAssertEqual(copy.title, "Delete Game?")
-        XCTAssertEqual(copy.confirmTitle, "Delete")
-        XCTAssertTrue(copy.message.hasPrefix("This deletes /Applications/Game.app."))
+    func testAGameNeverBuiltSaysBuildAndShowsItsFiles() {
+        let never = presentation(playable: false, files: true)
+        XCTAssertEqual(never.title(.rebuild), "Build")
+        XCTAssertEqual(never.rebuildAbout, "Build the Mac app for this game.")
+        XCTAssertEqual(never.about(.showInFinder), "Shows the game files in Finder.")
+        let built = presentation()
+        XCTAssertEqual(built.title(.rebuild), "Rebuild")
+        XCTAssertEqual(built.about(.showInFinder), "Reveal the app in Finder.")
+        XCTAssertEqual(built.title(.removeSources), "Delete game files and build cache")
+        XCTAssertEqual(built.about(.removeSources), "Moves this game's files and build cache to the Trash. The app and saves stay.")
+    }
+
+    /// The sidebar section is named Switch in every language: no text may send the player to a translation of it.
+    func testNoTextRenamesTheSwitchSection() {
+        let keys = [
+            "Build blocked — Settings → Setup and engine", "Blocked by the Metal gate. See Settings → Setup and engine.",
+            "Newer Metal: turn on the override in Settings → Setup and engine",
+            "Older Metal: update it, or use the override in Settings → Setup and engine",
+            "Install the certified compiler from Setup, or allow untested toolchains in Settings → Setup and engine.",
+            "At %@, %@ of the tested %@, chosen in Settings → Setup and engine.",
+            "Choose a folder with your %@. Existing apps play without these files. Change it later in Settings → Porting → Game folders.",
+            "Choose where to keep your game apps. Put any existing nxnative games (.app) here. Change it later in Settings → Porting → Game folders.",
+            "Existing game apps play without sources. Choose later in Settings → Porting → Game folders.",
+            "The Game apps folder is unavailable. Reconnect it or choose another in Settings → Porting → Game folders.",
+        ]
+        for language in AppLanguage.allCases {
+            let locale = AppLocale(language: language, region: "FR")
+            let section = SettingsCategory.switch.title(in: locale)
+            for key in keys {
+                let text = L10n.text(key, context: locale)
+                XCTAssertTrue(text.contains(section), "\(language): \(text)")
+            }
+        }
     }
 
     func testInfoTooltipsExistForLongExplanations() {

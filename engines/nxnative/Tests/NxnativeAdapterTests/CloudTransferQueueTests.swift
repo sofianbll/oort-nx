@@ -173,6 +173,10 @@ final class CloudTransferQueueTests: XCTestCase {
         XCTAssertEqual(CloudQuitDecision.resolve(isWorking: true, hasQueueWrites: true,
                                                  isQuitting: true, cleanupComplete: true), .quit)
         XCTAssertEqual(CloudQuitDecision.resolve(), .quit)
+        XCTAssertEqual(CloudQuitDecision.resolve(isBuilding: true), .confirm, "a build alone asks")
+        XCTAssertEqual(CloudQuitDecision.resolve(isBuilding: true, hasQueueWrites: true), .confirm)
+        XCTAssertEqual(CloudQuitDecision.resolve(isBuilding: true, isQuitting: true), .cancel)
+        XCTAssertEqual(CloudQuitDecision.resolve(isBuilding: true, cleanupComplete: true), .quit, "confirmed")
     }
 
     func testRoundTripKeepsInterruptedTransferFirstAndFiltersMissingGames() async throws {

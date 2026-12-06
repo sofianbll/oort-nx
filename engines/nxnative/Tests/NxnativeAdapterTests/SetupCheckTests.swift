@@ -58,6 +58,8 @@ final class SetupCheckTests: XCTestCase {
         XCTAssertEqual(item(.xcode) { $0.xcodeStatus = 69 }.state, .needsYou)
         XCTAssertEqual(item(.xcode) { $0.xcodeStatus = 69 }.chip, "Open Xcode once")
         XCTAssertEqual(item(.xcode).chip, "✓ Ready")
+        let engine = item(.engine)
+        XCTAssertTrue(engine.detail.hasPrefix("At ") && engine.detail.hasSuffix("."), engine.detail)
 
         let old = item(.xcode) { $0.xcodeVersion = "26.4" }
         XCTAssertEqual(old.state, .needsYou)
