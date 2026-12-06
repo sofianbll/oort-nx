@@ -370,7 +370,7 @@ Cartella `core/OortLibrary/App/`.
 | [core/OortLibrary/App/DisplayNameCache.swift](../../core/OortLibrary/App/DisplayNameCache.swift) | Nomi visualizzati di cartelle e volumi letti una volta per URL: la pagina si ricostruisce a ogni disegno e un disco esterno in stop bloccherebbe ogni volta. |
 | [core/OortLibrary/App/AppIdentity.swift](../../core/OortLibrary/App/AppIdentity.swift) | Distingue Oort NX (nome visibile) da Arcane (identità e User-Agent), con vecchio nome, modulo Porting e pagine del progetto e del finanziamento. |
 | [core/OortLibrary/App/Credits+Bundled.swift](../../core/OortLibrary/App/Credits+Bundled.swift) | I crediti inclusi nell’app. |
-| [core/OortLibrary/App/AppDataProfile.swift](../../core/OortLibrary/App/AppDataProfile.swift) | Policy di percorsi e preferenze; separa release, Dev, essai 2 e fixture Debug. |
+| [core/OortLibrary/App/AppDataProfile.swift](../../core/OortLibrary/App/AppDataProfile.swift) | Policy di percorsi e preferenze; separa release, Dev, essai 2 e fixture Debug, ed elenca gli identificativi dell’app (release, successore, storico). |
 | [core/OortLibrary/App/LibraryMove.swift](../../core/OortLibrary/App/LibraryMove.swift) | Copia verificata della libreria precedente; conserva il registro di rimozione come documento inattivo. |
 | [core/OortLibrary/App/LibraryPaths.swift](../../core/OortLibrary/App/LibraryPaths.swift) | File della libreria con percorsi, nomi dei registri di rimozione e collegamenti morti dei workspace. I percorsi dei log conservano il profilo d'origine. |
 | [core/OortLibrary/App/LibraryPathRepair.swift](../../core/OortLibrary/App/LibraryPathRepair.swift) | Riparazione ripetibile di una libreria già copiata: isola il registro ereditato, conserva gli originali e sposta i percorsi verificati. |

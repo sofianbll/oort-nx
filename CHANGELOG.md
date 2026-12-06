@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Changed
+
+- On Mac, from this version, updates keep working when Oort NX moves to `oortnx/oortnx-app` on GitHub and when the app takes the identifier `app.oortnx.mac`. Any other repository or identifier is still refused. Nothing changes on screen.
+
 ### Fixed
 
 - On Mac, a build the app refuses before it starts says why and offers the button that fixes it, instead of "The build environment is incomplete" with only **Open log**: **Import prod.keys** for the keys, **Open Setup** for Xcode, Metal and Python, **Open Storage** for disk space, **Open Game folders** for the Game apps folder, **Open Engine settings** for the engine. When a task is running, the build waits its turn. Pressing Play before the first check of this Mac has finished queues the build and starts the check, instead of saying it is still running.

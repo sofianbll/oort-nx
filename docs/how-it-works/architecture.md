@@ -1139,9 +1139,9 @@ Nel repository, `.build/` contiene gli output SwiftPM, `work/Runtime` il runtime
 - Il gate si verifica prima del download e prima dell'installazione. Se un gioco o un altro lavoro blocca l'installazione dopo la verifica, il dialogo indica che l'aggiornamento è pronto. Il tasto Install riprende dallo stesso ZIP, ripete la verifica in locale e ricontrolla il gate; non riscarica il pacchetto.
 
 **Download e verifica.**
-- `AppUpdater` interroga `sofianbll/NxLibrary` senza autenticazione, seguendo il normale reindirizzamento GitHub. Le regole di versione, requisiti, digest, identità del bundle e installazione sono in `AppUpdate`.
+- `AppUpdater` interroga `sofianbll/oort-nx` senza autenticazione, seguendo il normale reindirizzamento GitHub. Le regole di versione, requisiti, digest, identità del bundle e installazione sono in `AppUpdate`.
 - Una prerelease consulta una pagina di 100 versioni perché il repository è condiviso; `AppUpdate` ignora le versioni degli altri sistemi e mantiene il limite JSON di 1 MiB. Una versione stabile usa ancora `releases/latest`.
-- Lo zip resta `NXLibrary-<versione>.zip`. Il suo percorso accetta il nome esatto `sofianbll/NxLibrary` o il successore esplicito `sofianbll/oort-nx`; non accetta altri proprietari né varianti di maiuscole. La vecchia 0.2.1.20261129 non conosce il successore.
+- Lo zip è `Oort-NX-<versione>.zip`. Il suo percorso accetta il nome esatto `sofianbll/oort-nx` o il successore `oortnx/oortnx-app`; non accetta altri proprietari, nomi vicini né varianti di maiuscole. L'app contenuta deve avere uno degli `AppDataProfile.releaseIdentifiers` (`io.github.sofianbll.oortnx` o `app.oortnx.mac`). *Perché:* è la copia installata a giudicare l'aggiornamento, quindi deve conoscere i nuovi nomi prima del cambio.
 - `AppUpdateDownload` limita il trasferimento alla dimensione dichiarata e agli host HTTPS di GitHub.
 - `validate_update.py` verifica struttura e percorsi, poi estrae contando i dati davvero decompressi tramite il Python incluso. Prima della sostituzione si controllano versione, marker, identificativo e firma del bundle.
 - La firma ad hoc protegge il contenuto sigillato ma non identifica da sola il maintainer.

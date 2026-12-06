@@ -55,7 +55,7 @@ final class DevelopmentStartup: ObservableObject {
                 return
             }
             // Services and SwiftUI StateObjects are created only after the profile transaction finishes.
-            if [AppDataProfile.identifier, AppDataProfile.legacyIdentifier].flatMap(NSRunningApplication.runningApplications(withBundleIdentifier:))
+            if AppDataProfile.appIdentifiers.flatMap(NSRunningApplication.runningApplications(withBundleIdentifier:))
                 .contains(where: { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }) {
                 throw DevelopmentStartupFailure.otherCopyRunning
             }

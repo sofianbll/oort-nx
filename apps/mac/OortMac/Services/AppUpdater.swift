@@ -211,11 +211,10 @@ final class AppUpdater: ObservableObject {
 
     private func verifyAndInstall(zip: URL, release: AppUpdate.Release, folder: URL) {
         state = .verifying
-        let expectedID = Bundle.main.bundleIdentifier ?? AppDataProfile.identifier
         let runningOS = ProcessInfo.processInfo.operatingSystemVersion
         Task {
             let prepared = await Task.detached(priority: .userInitiated) {
-                Self.prepare(zip: zip, release: release, folder: folder, expectedID: expectedID, runningOS: runningOS)
+                Self.prepare(zip: zip, release: release, folder: folder, runningOS: runningOS)
             }.value
             switch prepared {
             case .failure(let error): fail(error.message)
@@ -229,7 +228,7 @@ final class AppUpdater: ObservableObject {
     }
 
     nonisolated private static func prepare(zip: URL, release: AppUpdate.Release, folder: URL,
-                                           expectedID: String, runningOS: OperatingSystemVersion) -> Result<URL, PreparationError> {
+                                           runningOS: OperatingSystemVersion) -> Result<URL, PreparationError> {
         guard AppUpdate.checkDigest(zip, expected: release.digest) == .match else {
             return .failure(.init(message: L10n.text("The download did not match the release; nothing was changed.")))
         }
@@ -246,7 +245,7 @@ final class AppUpdater: ObservableObject {
             return .failure(.init(message: L10n.text("The update archive could not be verified; nothing was changed.")))
         }
         let staged = unpacked.appendingPathComponent(AppUpdate.bundleName)
-        if let problem = AppUpdate.bundleProblem(staged, expectedID: expectedID, version: release.version, runningOS: runningOS) {
+        if let problem = AppUpdate.bundleProblem(staged, version: release.version, runningOS: runningOS) {
             if case .needsNewerMacOS(let minimum) = problem {
                 return .failure(.init(message: L10n.format("Arcane %@ needs macOS %@ or later; nothing was changed.", [String(describing: release.version), String(describing: minimum)])))
             }
