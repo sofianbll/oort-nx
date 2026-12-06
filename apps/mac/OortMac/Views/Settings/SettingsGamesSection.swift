@@ -27,7 +27,7 @@ struct SettingsGamesSection: View {
                             subtitle: "Launch mode",
                             isOn: $settings.settings.gameDefaults.fullscreen)
 
-            SeleneCycleRow(GameDisplay.title, subtitle: display.missing ? GameDisplay.disconnected : "Screen used to open ported games.",
+            SeleneCycleRow(GameDisplay.title, subtitle: display.missing ? GameDisplay.disconnected : "Used by every game without its own screen choice.",
                            value: displays.first { $0.id == display.id }?.name
                                ?? L10n.text(GameDisplay.likeArcane, context: localization),
                            verbatimValue: true, cycle: stepDisplay)

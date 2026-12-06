@@ -67,37 +67,37 @@ public final class NXNativeEnvironment {
         let script = repoURL.appendingPathComponent("scripts/build_ipa_from_nsp.py")
         let dm = repoURL.appendingPathComponent("dm")
         if !fm.fileExists(atPath: script.path) || !fm.fileExists(atPath: dm.path) {
-            issues.append("nxnative repo not found at \(repoURL.path)")
+            issues.append(L10n.format("nxnative engine not found in %@.", [repoURL.path]))
         }
         if !fm.fileExists(atPath: pythonURL.path) {
-            issues.append("venv Python not found at \(pythonURL.path)")
+            issues.append(L10n.format("Python not found in %@.", [pythonURL.deletingLastPathComponent().path]))
         } else {
             let version = run(pythonURL.path, ["-c", "import sys; print(f'{sys.version_info[0]}.{sys.version_info[1]}')"])
                 .stdout.trimmingCharacters(in: .whitespacesAndNewlines)
             if !version.isEmpty, !Self.pythonAtLeast312(version) {
-                issues.append("venv Python \(version) is too old; nxnative needs Python 3.12+ for RomFS image builds (3.14 recommended)")
+                issues.append(L10n.format("Python %@ is too old. nxnative needs 3.12 or later.", [version]))
             }
             // The engine README's packages: zbic reads system 22.0.0+ code, nsz converts NSZ / XCZ files.
             let probe = run(pythonURL.path, ["-c", "import lz4.block, capstone, fontTools, zbic, nsz\nimport sys\ntry:\n import compression.zstd\nexcept ImportError:\n import backports.zstd"])
             if probe.status != 0 {
-                issues.append("Python is missing lz4/capstone/fontTools/zbic/nsz or zstd (stdlib on Python 3.14, backports.zstd before)")
+                issues.append(L10n.text("Python lacks one of these modules: lz4, capstone, fontTools, zbic, nsz, zstd."))
             } else {
                 // nxnative's rewriter needs Capstone 5.x; Capstone 6 renamed the ARM64 names it uses.
                 let capstone = run(pythonURL.path, ["-c", "import capstone; print(capstone.cs_version()[0], capstone.__version__)"])
                     .stdout.trimmingCharacters(in: .whitespacesAndNewlines)
                 if let major = capstone.split(separator: " ").first, major != "5" {
                     let installed = capstone.split(separator: " ").dropFirst().joined()
-                    issues.append("venv has Capstone \(installed); nxnative needs 5.x (pip install 'capstone>=5,<6')")
+                    issues.append(L10n.format("Capstone %@ is installed. nxnative needs version 5. Run pip install 'capstone>=5,<6'.", [installed]))
                 }
             }
         }
 
         let xcode = run("/usr/bin/xcodebuild", ["-version"])
         let xcodeVersion = xcode.stdout.split(separator: "\n").first.map(String.init)
-        if xcode.status != 0 { issues.append("xcodebuild is not available") }
+        if xcode.status != 0 { issues.append(L10n.text("Xcode is not available.")) }
 
         let metal = MetalVersion.parse(run("/usr/bin/xcrun", ["metal", "--version"]).stdout)
-        if metal == nil { issues.append("Metal compiler not found") }
+        if metal == nil { issues.append(L10n.text("Metal compiler not found.")) }
 
         // Since nxnative 641636e2 the shader translator and nx_extract are committed native executables: no .NET.
 
@@ -108,8 +108,8 @@ public final class NXNativeEnvironment {
             let result = run("/usr/bin/env", [tool, "--version"])
             let ok = result.status == 0
             tools.append(ToolStatus(id: tool, name: tool, ok: ok,
-                                    detail: ok ? L10n.text("available") : L10n.text("missing")))
-            if !ok { issues.append("\(tool) is missing") }
+                                    detail: ok ? L10n.text("available") : L10n.text("not found")))
+            if !ok { issues.append(L10n.format("%@ is missing.", [tool])) }
         }
 
         let developer = developerDir ?? URL(fileURLWithPath:

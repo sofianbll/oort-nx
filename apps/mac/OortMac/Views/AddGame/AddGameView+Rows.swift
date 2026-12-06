@@ -133,7 +133,7 @@ extension AddGameView {
     private var reviewRows: [AddGameRow] {
         var rows: [AddGameRow] = [
             AddGameRow(id: "build", kind: .action { addSelectedGame(buildNow: true) }, icon: .build,
-                       title: porting.selectedLibraryGame == nil ? L10n.text("Add and port") : L10n.text("Rebuild"), about: buildHint, enabled: porting.canStartBuild),
+                       title: porting.selectedLibraryGame.map { L10n.text($0.isPlayableLocally ? "Rebuild" : "Build") } ?? L10n.text("Add and port"), about: buildHint, enabled: porting.canStartBuild),
             AddGameRow(id: "library", kind: .action { addSelectedGame(buildNow: false) }, icon: .add,
                        title: porting.selectedLibraryGame == nil ? L10n.text("Add to library only") : L10n.text("Save changes"),
                        about: porting.selectedLibraryGame == nil ? L10n.text("Port later") : L10n.text("Next launch"),

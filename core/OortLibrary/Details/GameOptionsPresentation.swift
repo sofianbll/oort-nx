@@ -58,7 +58,7 @@ public enum GameOptionsRow: String, CaseIterable, Sendable {
         case .searchStore: return L10n.text("Search Nintendo Store")
         case .attachSources: return L10n.text("Attach sources…")
         case .openLog: return L10n.text("Open log")
-        case .removeSources: return L10n.text("Remove sources & build cache")
+        case .removeSources: return L10n.text("Delete game files and build cache")
         }
     }
 
@@ -160,11 +160,39 @@ public enum GameOptionsEntry: Equatable, Sendable {
     case gap
 }
 
-/// Copy for the removal confirmation dialog (Remove game).
+/// What removing a game from the library sends to the Trash. Game files and saves never go with it.
+public struct GameRemovalPlan: Equatable, Sendable {
+    public let app: Bool
+    public let buildCache: Bool
+
+    public init(app: Bool, buildCache: Bool) {
+        self.app = app
+        self.buildCache = buildCache
+    }
+}
+
+/// Copy for the removal confirmation dialog (Remove game, and Delete after a failed porting). What goes to the Trash
+/// says Delete; what only leaves the list says Remove.
 public struct GameRemovalCopy: Equatable, Sendable {
     public let title: String
     public let confirmTitle: String
     public let message: String
+
+    public init(gameName: String, plan: GameRemovalPlan) {
+        let trashes = plan.app || plan.buildCache
+        title = L10n.format(trashes ? "Delete %@?" : "Remove %@?", [gameName])
+        confirmTitle = trashes ? "Delete" : "Remove"
+        switch (plan.app, plan.buildCache) {
+        case (true, true):
+            message = L10n.format("%@ and its build cache go to the Trash. Your game files and saves stay.", [gameName])
+        case (true, false):
+            message = L10n.format("%@ goes to the Trash. Your game files and saves stay.", [gameName])
+        case (false, true):
+            message = L10n.text("The game leaves the library and its build cache goes to the Trash. Your game files and saves stay.")
+        case (false, false):
+            message = L10n.text("The game leaves the library. Nothing is deleted from this Mac.")
+        }
+    }
 }
 
 /// What a build's settings decide about Game Options' rows: which setting keys the env file fixes, which keys the
@@ -196,8 +224,9 @@ public struct GameOptionsPresentation: Equatable {
     /// The game has no description: Edit details offers a Nintendo store search.
     public let offersStoreSearch: Bool
     public let gameName: String
-    public let appPath: String
-    public let canDeleteBundle: Bool
+    public let removalPlan: GameRemovalPlan
+    /// A game never built has no app: Show in Finder opens its game files.
+    public let revealsGameFiles: Bool
     public let resolutionNote: String
     /// The Cheats row's value (CheatStatus.rowValue).
     public let cheatsValue: String
@@ -212,7 +241,8 @@ public struct GameOptionsPresentation: Equatable {
     public init(supportsRenderScale: Bool, isPlayable: Bool, sourcesDetached: Bool,
                 toolchainBlocked: Bool = false, toolchainHint: String? = nil, hasStorePage: Bool = false,
                 offersStoreSearch: Bool = false,
-                gameName: String = "", appPath: String = "", canDeleteBundle: Bool = false,
+                gameName: String = "",
+                removalPlan: GameRemovalPlan = .init(app: false, buildCache: false), revealsGameFiles: Bool = false,
                 cheatsValue: String = "None", modsValue: String = "None", buildSettings: GameOptionsBuildSettings? = nil,
                 onlineRiskMods: Bool = false, supportsGameDisplay: Bool = false) {
         self.cheatsValue = cheatsValue
@@ -228,8 +258,8 @@ public struct GameOptionsPresentation: Equatable {
         self.hasStorePage = hasStorePage
         self.offersStoreSearch = offersStoreSearch
         self.gameName = gameName
-        self.appPath = appPath
-        self.canDeleteBundle = canDeleteBundle
+        self.removalPlan = removalPlan
+        self.revealsGameFiles = revealsGameFiles
         self.resolutionNote = L10n.text("Output follows the window or display. This build has no 3D render scale; the game keeps its own internal resolution.")
     }
 
@@ -241,9 +271,19 @@ public struct GameOptionsPresentation: Equatable {
 
     /// Says where to fix a dimmed Rebuild: the sources or the Metal gate.
     public var rebuildAbout: String {
-        if sourcesDetached { return L10n.text("Game files are missing or not attached. Attach sources in Edit details.") }
-        if toolchainBlocked { return toolchainHint.map { $0 + "." } ?? L10n.text("Blocked by the Metal gate. See Settings → Setup and engine.") }
-        return L10n.text("Build a new app; the old app stays if the build fails.")
+        if sourcesDetached { return L10n.text("Game files are missing or not attached. Choose Attach sources… first.") }
+        if toolchainBlocked {
+            // Some of the gate's lines are sentences, some are not.
+            return toolchainHint.map { $0.hasSuffix(".") || $0.hasSuffix("。") ? $0 : $0 + "." }
+                ?? L10n.text("Blocked by the Metal gate. See Settings → Setup and engine.")
+        }
+        return canPlay ? L10n.text("Build a new app; the old app stays if the build fails.")
+            : L10n.text("Build the Mac app for this game.")
+    }
+
+    /// The row's name here: without an app there is nothing to build again.
+    public func title(_ row: GameOptionsRow) -> String {
+        row == .rebuild && !canPlay ? L10n.text("Build") : row.title
     }
 
     public var attachAbout: String {
@@ -252,18 +292,7 @@ public struct GameOptionsPresentation: Equatable {
             : L10n.text("Sources attached. Rebuild without touching saves.")
     }
 
-    public var removal: GameRemovalCopy {
-        if canDeleteBundle {
-            return GameRemovalCopy(
-                title: L10n.format("Delete %@?", [String(describing: gameName)]),
-                confirmTitle: "Delete",
-                message: L10n.format("This deletes %@. Sources, saves and the build cache are not deleted.", [String(describing: appPath)]))
-        }
-        return GameRemovalCopy(
-            title: L10n.format("Remove %@?", [String(describing: gameName)]),
-            confirmTitle: "Remove",
-            message: L10n.format("This removes the library record only; %@ stays on disk.", [String(describing: appPath)]))
-    }
+    public var removal: GameRemovalCopy { GameRemovalCopy(gameName: gameName, plan: removalPlan) }
 
     /// A row that looks disabled. It still takes focus, and its action explains why it cannot run.
     public func isDimmed(_ row: GameOptionsRow) -> Bool {
@@ -312,7 +341,8 @@ public struct GameOptionsPresentation: Equatable {
         case .renderScale: return L10n.text("Internal resolution")
         case .restoreDefaults: return L10n.text("Copy current defaults")
         case .rebuild: return rebuildAbout
-        case .showInFinder: return L10n.text("Reveal the app in Finder.")
+        case .showInFinder: return revealsGameFiles ? L10n.text("Shows the game files in Finder.")
+            : L10n.text("Reveal the app in Finder.")
         case .openSaves: return L10n.text("Back up, import and restore progress.")
         case .editDetails: return L10n.text("Artwork, metadata, store page, sources and the build log.")
         case .removeGame: return removal.message
@@ -322,7 +352,7 @@ public struct GameOptionsPresentation: Equatable {
         case .searchStore: return L10n.text("Find this game on the Nintendo store.")
         case .attachSources: return attachAbout
         case .openLog: return L10n.text("Reveal the latest build log.")
-        case .removeSources: return L10n.text("Deletes only the source files named in this game and its app-owned workspace. The app and saves stay.")
+        case .removeSources: return L10n.text("Moves this game's files and build cache to the Trash. The app and saves stay.")
         }
     }
 
@@ -344,7 +374,7 @@ public struct GameOptionsPresentation: Equatable {
         case .restoreDefaults:
             return L10n.text("Copies your defaults for new games once. Later changes to those defaults leave this game unchanged.")
         case .removeSources:
-            return L10n.text("Frees disk space by deleting original NSP/XCI dump files and the compilation cache workspace. The installed game app and all your save files are completely safe.")
+            return L10n.text("Moves the game files and build cache to the Trash. Empty the Trash to free the space.")
         default:
             return nil
         }

@@ -222,10 +222,11 @@ extension AppShellView {
     // MARK: - Delete after a failed porting
 
     func removeGameOverlay(_ game: PortedGame) -> some View {
-        SeleneOverlay(style: .dialog, onOutside: { viewModel.dismissRemoveGame() }) {
-            SeleneConfirmDialog(title: L10n.format("Delete %@?", [String(describing: game.name)]),
-                                message: L10n.text("It leaves the library. Your game files and the build cache stay on disk."),
-                                confirmTitle: "Delete",
+        let copy = GameRemovalCopy(gameName: game.name, plan: viewModel.removalPlan(for: game))
+        return SeleneOverlay(style: .dialog, onOutside: { viewModel.dismissRemoveGame() }) {
+            SeleneConfirmDialog(title: copy.title,
+                                message: copy.message,
+                                confirmTitle: copy.confirmTitle,
                                 destructive: true, focus: $viewModel.removeGameFocus,
                                 onCancel: { viewModel.dismissRemoveGame() },
                                 onConfirm: { viewModel.confirmRemoveGame() })

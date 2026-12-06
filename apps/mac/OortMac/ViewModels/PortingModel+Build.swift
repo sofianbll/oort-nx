@@ -533,7 +533,7 @@ extension PortingModel {
             throw NXLibraryError.environmentBlocked(L10n.text("This Mac is still being checked. Try again in a moment."))
         }
         guard environmentStatus.canBuild else {
-            throw NXLibraryError.environmentBlocked(environmentStatus.issues.joined(separator: "; "), cause: .setup)
+            throw NXLibraryError.environmentBlocked(environmentStatus.issues.joined(separator: " "), cause: .setup)
         }
 
         // Re-check at build time: the engine tree, Metal compiler or CLI may

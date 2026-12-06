@@ -92,7 +92,7 @@ struct SettingsEngineSection: View {
                     Divider().overlay(SeleneTheme.ink15)
                     buildRow("Xcode", ok: environment.xcodeVersion != nil,
                              detail: environment.xcodeVersion ?? L10n.text("not found"))
-                    buildRow("Metal compiler", ok: environment.metalVersion != nil,
+                    buildRow(L10n.text("Metal compiler"), ok: environment.metalVersion != nil,
                              detail: environment.metalVersion ?? L10n.text("not found"))
                     buildRow(L10n.text("Python and build tools"), ok: environment.pythonURL != nil,
                              detail: runtimeDetail(environment))
@@ -101,7 +101,7 @@ struct SettingsEngineSection: View {
                     }
 
                     if !environment.issues.isEmpty {
-                        Text(environment.issues.joined(separator: " · "))
+                        Text(environment.issues.joined(separator: " "))
                             .seleneFont(.badge, .regular, design: .monospaced)
                             .foregroundColor(SeleneTheme.untested)
                             .fixedSize(horizontal: false, vertical: true)
@@ -479,12 +479,12 @@ struct SettingsEngineSection: View {
         switch metal {
         case .newer: return ("info.circle.fill", SeleneTheme.glyph, L10n.text("NEWER"))
         case .older: return ("exclamationmark.triangle.fill", SeleneTheme.untested, L10n.text("OLDER"))
-        default: return (icon(for: status), color(for: status), status.rawValue.uppercased())
+        default: return (icon(for: status), color(for: status), badge(for: status))
         }
     }
 
     private func runtimeDetail(_ environment: EnvironmentStatus) -> String {
-        guard let python = environment.pythonURL else { return "missing" }
+        guard let python = environment.pythonURL else { return L10n.text("not found") }
         if setup.engineToolchain.isBundled {
             return BundledRuntime.locate()?.versionSummary() ?? L10n.text("Included in Arcane")
         }
@@ -507,6 +507,14 @@ struct SettingsEngineSection: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer(minLength: 0)
+        }
+    }
+
+    private func badge(for status: CheckStatus) -> String {
+        switch status {
+        case .pass: return L10n.text("OK")
+        case .warn: return L10n.text("CHECK")
+        case .block: return L10n.text("BLOCKED")
         }
     }
 

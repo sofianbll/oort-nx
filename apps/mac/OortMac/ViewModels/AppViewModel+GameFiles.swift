@@ -32,7 +32,7 @@ extension AppViewModel {
             parts.append(L10n.format("Build cache (%@)", [Self.formatBytes(workspaceBytes)]))
         }
         let target = parts.isEmpty ? L10n.text("Remaining build data") : parts.joined(separator: ", ")
-        return L10n.format("Move to Trash: %@. The installed app, saves and logs stay. Rebuilds will be disabled until you attach the sources again.", [target])
+        return L10n.format("Goes to the Trash: %@. The app, saves and logs stay. To rebuild, attach the game files again.", [target])
     }
 
     func removeSources(for game: PortedGame) {
@@ -181,6 +181,33 @@ extension AppViewModel {
         bytes.formatted(.byteCount(style: .file).locale(L10n.context.formatLocale))
     }
 
+    /// The app bundle belongs to this removal: it is a game app, and none of the game files is inside it.
+    private func removesAppBundle(of game: PortedGame) -> Bool {
+        let appPath = resolvedRemovalPath(game.url)
+        return game.canDeleteAppBundle() && !game.sources.contains {
+            let path = resolvedRemovalPath($0.url)
+            return path == appPath || path.hasPrefix(appPath + "/")
+        }
+    }
+
+    /// What deleting a game sends to the Trash. Only the app-owned staged workspace goes with it: a folder-mode game's
+    /// workspace is the user's source folder and must never be touched.
+    private func removalFiles(for game: PortedGame, among games: [PortedGame]) -> (app: URL?, workspace: URL?) {
+        let app = removesAppBundle(of: game) && FileManager.default.fileExists(atPath: game.url.path) ? game.url : nil
+        let workspace = game.workspacePath.map { URL(fileURLWithPath: $0).standardizedFileURL }.flatMap { workspace in
+            BuildScratch.isManaged(workspace, core: core) && FileManager.default.fileExists(atPath: workspace.path)
+                && workspaceCanBeTrashed(workspace, protecting: games, owner: game) ? workspace : nil
+        }
+        return (app, workspace)
+    }
+
+    /// The same rule as `deletePortedGame`, for what its confirmation says.
+    func removalPlan(for game: PortedGame) -> GameRemovalPlan {
+        let current = libraryGames.first { $0.id == game.id } ?? game
+        let files = removalFiles(for: current, among: libraryGames)
+        return GameRemovalPlan(app: files.app != nil, buildCache: files.workspace != nil)
+    }
+
     func deletePortedGame(_ game: PortedGame) {
         guard !isBuilding, !isUpdatingApp, !isCleaningStorage, !isCheckingCloudBuild, !cloudLibrary.isWorking else {
             alertMessage = L10n.text("Wait for the current build, storage operation or app update to finish.")
@@ -197,25 +224,10 @@ extension AppViewModel {
             }
             guard let release = removalLease(for: current) else { return }
             defer { release() }
-            let appPath = resolvedRemovalPath(current.url)
-            let deleteBundle = current.canDeleteAppBundle() && !current.sources.contains {
-                let path = resolvedRemovalPath($0.url)
-                return path == appPath || path.hasPrefix(appPath + "/")
-            }
-            var files = deleteBundle && FileManager.default.fileExists(atPath: game.url.path) ? [game.url] : []
-
-            // Remove only the app-owned staged workspace. A folder-mode game's
-            // workspace is the user's source folder and must never be touched.
-            var removedWorkspace = false
-            if let path = game.workspacePath {
-                let workspace = URL(fileURLWithPath: path).standardizedFileURL
-                if BuildScratch.isManaged(workspace, core: core),
-                   FileManager.default.fileExists(atPath: workspace.path),
-                   workspaceCanBeTrashed(workspace, protecting: games, owner: current) {
-                    files.append(workspace)
-                    removedWorkspace = true
-                }
-            }
+            let deleteBundle = removesAppBundle(of: current)
+            let trashed = removalFiles(for: current, among: games)
+            let files = [trashed.app, trashed.workspace].compactMap { $0 }
+            let removedWorkspace = trashed.workspace != nil
 
             applyCatalog(try catalogRepository.removeNXNativeFiles(id: game.id, from: catalog, files: files, keeping: nil) {
                 guard RunningGameMonitor.runningApplication(for: current) == nil else { throw CatalogRemovalFailure.gameBusy }

@@ -10444,17 +10444,6 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法验证应用的身份或签名。"}}
       }
     },
-    "Damaged files or unknown version: download it from Arcane": {
-      "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Beschädigte Dateien oder unbekannte Version: Lade die App über Arcane herunter"}},
-        "en": {"stringUnit": {"state": "translated", "value": "Damaged files or unknown version: download it from Arcane"}},
-        "es": {"stringUnit": {"state": "translated", "value": "Archivos dañados o versión desconocida: descárgala desde Arcane"}},
-        "fr": {"stringUnit": {"state": "translated", "value": "Fichiers abîmés ou version inconnue : télécharge l’app depuis Arcane"}},
-        "it": {"stringUnit": {"state": "translated", "value": "File danneggiati o versione sconosciuta: scaricala da Arcane"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Arquivos danificados ou versão desconhecida: baixe o app pelo Arcane"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "文件已损坏或版本未知：请通过 Arcane 下载"}}
-      }
-    },
     "Content not verified": {
       "localizations": {
         "de": {"stringUnit": {"state": "translated", "value": "Inhalt nicht überprüft"}},
@@ -33423,53 +33412,6 @@
         }
       }
     },
-    "Deletes only the source files named in this game and its app-owned workspace. The app and saves stay.": {
-      "comment": "GameOptionsPresentation.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deletes only the source files named in this game and its app-owned workspace. The app and saves stay."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elimina solo i file sorgente indicati in questo gioco e la sua area di lavoro gestita dall’app. L’app e i salvataggi restano."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supprime uniquement les fichiers sources référencés pour ce jeu et son espace de travail géré par l’app. L’app et les sauvegardes restent en place."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Löscht nur die diesem Spiel zugeordneten Quelldateien und sein app-eigenes Arbeitsverzeichnis. App und Spielstände bleiben erhalten."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elimina solo los archivos de origen indicados en este juego y su espacio de trabajo propiedad de la app. La app y las partidas guardadas se conservan."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apaga apenas os arquivos de origem indicados neste jogo e sua área de trabalho pertencente ao app. O app e os dados salvos são mantidos."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只删除此游戏中列出的源文件及其 App 专属工作区。App 和存档会保留。"
-          }
-        }
-      }
-    },
     "Deleting files…": {
       "comment": "SettingsStorageSection.swift",
       "localizations": {
@@ -39110,53 +39052,6 @@
         }
       }
     },
-    "Frees disk space by deleting original NSP/XCI dump files and the compilation cache workspace. The installed game app and all your save files are completely safe.": {
-      "comment": "GameOptionsPresentation.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Frees disk space by deleting original NSP/XCI dump files and the compilation cache workspace. The installed game app and all your save files are completely safe."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Libera spazio su disco eliminando i file dump NSP/XCI originali e l’area di lavoro della cache di compilazione. L’app del gioco installata e tutti i salvataggi sono completamente al sicuro."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Libère de l’espace disque en supprimant les fichiers d’origine extraits NSP/XCI et le cache de compilation de l’espace de travail. L’app de jeu installée et toutes tes sauvegardes restent entièrement préservées."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gibt Speicherplatz frei, indem ursprüngliche NSP/XCI-Dump-Dateien und das Arbeitsverzeichnis des Kompilierungscaches gelöscht werden. Die installierte Spiele-App und alle deine Spielstände bleiben vollständig erhalten."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Libera espacio en disco eliminando los volcados originales NSP/XCI y el espacio de trabajo de la caché de compilación. La app del juego instalada y todas tus partidas guardadas están completamente a salvo."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Libera espaço em disco apagando os arquivos originais de cópia extraída NSP/XCI e a área de trabalho do cache de compilação. O app do jogo instalado e todos os seus arquivos de dados salvos ficam totalmente preservados."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除原始 NSP/XCI 转储文件和编译缓存工作区以释放磁盘空间。已安装的游戏 App 和你的所有存档文件都完全安全。"
-          }
-        }
-      }
-    },
     "From": {
       "comment": "SaveImportDetails.swift:22",
       "localizations": {
@@ -40140,53 +40035,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "游戏文件"
-          }
-        }
-      }
-    },
-    "Game files are missing or not attached. Attach sources in Edit details.": {
-      "comment": "GameOptionsPresentation.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Game files are missing or not attached. Attach sources in Edit details."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I file del gioco non sono disponibili o non sono collegati. Collega le sorgenti in Modifica dettagli."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les fichiers du jeu sont introuvables ou non associés. Associe les sources dans Modifier les détails."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spieldateien fehlen oder sind nicht zugeordnet. Ordne die Quellen unter „Details bearbeiten“ zu."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los archivos del juego faltan o no están vinculados. Vincula los archivos de origen en Editar detalles."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Os arquivos do jogo não foram encontrados ou não estão vinculados. Vincule-os em Editar detalhes."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "游戏文件缺失或未附加。请在“编辑详细信息”中附加源文件。"
           }
         }
       }
@@ -46955,53 +46803,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "这是正确的游戏吗？"
-          }
-        }
-      }
-    },
-    "It leaves the library. Your game files and the build cache stay on disk.": {
-      "comment": "AppShellView.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It leaves the library. Your game files and the build cache stay on disk."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Viene rimosso dalla libreria. I file del gioco e la cache di compilazione restano sul disco."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le jeu quitte la bibliothèque. Tes fichiers de jeu et le cache de compilation restent sur le disque."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das Spiel wird aus der Bibliothek entfernt. Deine Spieldateien und der Build-Cache bleiben auf dem Datenträger."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se quita de la biblioteca. Los archivos del juego y la caché de compilación se conservan en el disco."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O jogo sairá da biblioteca. Seus arquivos de jogo e o cache de compilação permanecerão no disco."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "它将离开游戏库。你的游戏文件和构建缓存会保留在磁盘上。"
           }
         }
       }
@@ -66104,100 +65905,6 @@
         }
       }
     },
-    "Remove sources & build cache": {
-      "comment": "GameOptionsPresentation.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove sources & build cache"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rimuovi sorgenti e cache di compilazione"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supprimer les sources et le cache de compilation"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quellen & Build-Cache entfernen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eliminar archivos de origen y caché de compilación"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remover arquivos de origem e cache de compilação"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移除来源和构建缓存"
-          }
-        }
-      }
-    },
-    "Remove sources and build cache?": {
-      "comment": "GameOptionsView.swift:434",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remove sources and build cache?"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rimuovere sorgenti e cache di compilazione?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supprimer les sources et le cache de compilation ?"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quellen und Build-Cache entfernen?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Eliminar los archivos de origen y la caché de compilación?"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remover arquivos de origem e cache de compilação?"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移除来源和构建缓存？"
-          }
-        }
-      }
-    },
     "Remove this picture?": {
       "comment": "ThemePickerView.swift:828",
       "localizations": {
@@ -83134,53 +82841,6 @@
         }
       }
     },
-    "This deletes %@. Sources, saves and the build cache are not deleted.": {
-      "comment": "GameOptionsPresentation.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This deletes %@. Sources, saves and the build cache are not deleted."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Viene eliminato %@. Sorgenti, salvataggi e cache di compilazione non vengono eliminati."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cette action supprime %@. Les sources, les sauvegardes et le cache de compilation ne sont pas supprimés."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dadurch wird %@ gelöscht. Quellen, Spielstände und Build-Cache werden nicht gelöscht."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esto elimina %@. No se eliminan los archivos de origen, las partidas guardadas ni la caché de compilación."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Isso apaga %@. Os arquivos de origem, os dados salvos e o cache de compilação não serão apagados."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这会删除 %@。来源、存档和构建缓存不会被删除。"
-          }
-        }
-      }
-    },
     "This development copy can check releases but cannot replace itself.": {
       "comment": "AppUpdateDialog.swift",
       "localizations": {
@@ -83787,100 +83447,6 @@
         "es": {"stringUnit": {"state": "translated", "value": "Solo se puede copiar si este perfil no tiene partidas guardadas de este juego."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Só é possível copiar se este perfil não tiver saves deste jogo."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "只有尚无此游戏存档的玩家档案才能接收副本。"}}
-      }
-    },
-    "Move to Trash: %@. The installed app, saves and logs stay. Rebuilds will be disabled until you attach the sources again.": {
-      "comment": "Source removal safety copy. User paths/names remain verbatim.",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move to Trash: %@. The installed app, saves and logs stay. Rebuilds will be disabled until you attach the sources again."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sposta nel Cestino: %@. L’app installata, i salvataggi e i log vengono conservati. Non potrai ricompilare finché non colleghi di nuovo le sorgenti."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déplacer à la Corbeille : %@. L’app installée, les sauvegardes et les journaux sont conservés. La recompilation sera désactivée jusqu’à ce que tu rattaches les sources."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In den Papierkorb verschieben: %@. Die installierte App, Spielstände und Protokolle bleiben erhalten. Neue Builds sind erst wieder möglich, wenn du die Quelldateien erneut verknüpfst."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mover a la papelera: %@. Se conservan la app instalada, las partidas guardadas y los registros. No podrás recompilar hasta que vuelvas a vincular los archivos de origen."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mover para o Lixo: %@. O app instalado, os saves e os logs são mantidos. Novas compilações ficam desativadas até você vincular os arquivos de origem novamente."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移到废纸篓：%@。已安装的 App、存档和日志会保留。在你重新附加来源之前，无法重新构建。"
-          }
-        }
-      }
-    },
-    "This removes the library record only; %@ stays on disk.": {
-      "comment": "GameOptionsPresentation.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This removes the library record only; %@ stays on disk."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Viene rimossa solo la voce della libreria; %@ resta sul disco."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cette action retire uniquement l’entrée de la bibliothèque ; %@ reste sur le disque."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dadurch wird nur der Bibliothekseintrag entfernt; %@ bleibt auf dem Datenträger."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo se quita la entrada de la biblioteca; %@ permanece en el disco."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Isso remove apenas o registro na biblioteca; %@ permanece no disco."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这只会移除游戏库记录；%@ 会保留在磁盘上。"
-          }
-        }
       }
     },
     "This save location contains a link or an unsafe path. Manage it in Finder.": {
@@ -95246,31 +94812,31 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Al commit %@, %@ rispetto al commit testato %@, scelto in Impostazioni → Cambia."
+            "value": "Al commit %@, %@ rispetto al commit testato %@, scelto in Impostazioni → Switch."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Au commit %@, %@ par rapport au commit testé %@, choisi dans Réglages → Changer."
+            "value": "Au commit %@, %@ par rapport au commit testé %@, choisi dans Réglages → Switch."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stand %@, %@ (getestet: %@), gewählt unter Einstellungen → Wechseln."
+            "value": "Stand %@, %@ (getestet: %@), gewählt unter Einstellungen → Switch."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En %@, %@ de la versión probada %@, elegido en Ajustes → Cambiar."
+            "value": "En %@, %@ de la versión probada %@, elegido en Ajustes → Switch."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Em %@, %@ em relação à versão testada %@, escolhido em Ajustes → Trocar."
+            "value": "Em %@, %@ em relação à versão testada %@, escolhido em Ajustes → Switch."
           }
         },
         "zh-Hans": {
@@ -95287,43 +94853,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Blocked by the Metal gate. See Settings → Switch."
+            "value": "The Metal check blocks builds. See Settings → Switch."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bloccato dal controllo Metal. Vedi Impostazioni → Cambia."
+            "value": "Il controllo Metal blocca la compilazione. Vedi Impostazioni → Switch."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bloqué par le contrôle Metal. Consulte Réglages → Changer."
+            "value": "Le contrôle Metal bloque la compilation. Consulte Réglages → Switch."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Durch die Metal-Prüfung gesperrt. Siehe Einstellungen → Wechseln."
+            "value": "Die Metal-Prüfung sperrt das Kompilieren. Siehe Einstellungen → Switch."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bloqueado por el control de Metal. Consulta Ajustes → Cambiar."
+            "value": "El control de Metal bloquea la compilación. Consulta Ajustes → Switch."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bloqueado pela verificação do Metal. Veja Ajustes → Trocar."
+            "value": "A verificação do Metal bloqueia a compilação. Veja Ajustes → Switch."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "被 Metal 检查阻止。请查看“设置”→“Switch”。"
+            "value": "Metal 检查阻止了构建。请查看“设置”→“Switch”。"
           }
         }
       }
@@ -95334,43 +94900,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Build blocked — Settings → Switch"
+            "value": "Build blocked. See Settings → Switch."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compilazione bloccata — Impostazioni → Cambia"
+            "value": "Compilazione bloccata. Vedi Impostazioni → Switch."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compilation bloquée — Réglages → Changer"
+            "value": "Compilation bloquée. Consulte Réglages → Switch."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Build gesperrt — Einstellungen → Wechseln"
+            "value": "Build gesperrt. Siehe Einstellungen → Switch."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compilación bloqueada — Ajustes → Cambiar"
+            "value": "Compilación bloqueada. Consulta Ajustes → Switch."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compilação bloqueada — Ajustes → Trocar"
+            "value": "Compilação bloqueada. Veja Ajustes → Switch."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建被阻止 — “设置”→“Switch”"
+            "value": "构建被阻止。请查看“设置”→“Switch”。"
           }
         }
       }
@@ -95387,31 +94953,31 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installa il compilatore certificato da Configurazione oppure consenti le toolchain non testate in Impostazioni → Cambia."
+            "value": "Installa il compilatore certificato da Configurazione oppure consenti le toolchain non testate in Impostazioni → Switch."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installe le compilateur certifié depuis Configuration, ou autorise les chaînes d’outils non testées dans Réglages → Changer."
+            "value": "Installe le compilateur certifié depuis Configuration, ou autorise les chaînes d’outils non testées dans Réglages → Switch."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installiere den zertifizierten Compiler über die Einrichtung oder erlaube ungetestete Toolchains unter Einstellungen → Wechseln."
+            "value": "Installiere den zertifizierten Compiler über die Einrichtung oder erlaube ungetestete Toolchains unter Einstellungen → Switch."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instala el compilador certificado desde Configuración inicial o permite cadenas de herramientas no probadas en Ajustes → Cambiar."
+            "value": "Instala el compilador certificado desde Configuración inicial o permite cadenas de herramientas no probadas en Ajustes → Switch."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instale o compilador certificado em Configuração ou permita conjuntos de ferramentas não testados em Ajustes → Trocar."
+            "value": "Instale o compilador certificado em Configuração ou permita conjuntos de ferramentas não testados em Ajustes → Switch."
           }
         },
         "zh-Hans": {
@@ -95428,43 +94994,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Newer Metal: turn on the override in Settings → Switch"
+            "value": "Metal is newer than tested. Turn on the override in Settings → Switch."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal più recente: ignora il controllo in Impostazioni → Cambia"
+            "value": "Metal è più recente della versione testata. Attiva l’eccezione in Impostazioni → Switch."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal plus récent : active la dérogation dans Réglages → Changer"
+            "value": "Metal est plus récent que la version testée. Active la dérogation dans Réglages → Switch."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neueres Metal: Ausnahme unter Einstellungen → Wechseln aktivieren"
+            "value": "Metal ist neuer als die getestete Version. Aktiviere die Ausnahme unter Einstellungen → Switch."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal más reciente: activa la excepción en Ajustes → Cambiar"
+            "value": "Metal es más reciente que la versión probada. Activa la excepción en Ajustes → Switch."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal mais recente: ative a exceção em Ajustes → Trocar"
+            "value": "O Metal é mais recente que a versão testada. Ative a exceção em Ajustes → Switch."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "较新的 Metal：在“设置”→“Switch”中开启覆盖"
+            "value": "Metal 比已测试的版本新。请在“设置”→“Switch”中开启覆盖。"
           }
         }
       }
@@ -95475,43 +95041,43 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Older Metal: update it, or use the override in Settings → Switch"
+            "value": "Metal is older than tested. Update it, or use the override in Settings → Switch."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal precedente: aggiornalo oppure ignora il controllo in Impostazioni → Cambia"
+            "value": "Metal è meno recente della versione testata. Aggiornalo o usa l’eccezione in Impostazioni → Switch."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal plus ancien : mets-le à jour ou utilise la dérogation dans Réglages → Changer"
+            "value": "Metal est plus ancien que la version testée. Mets-le à jour ou utilise la dérogation dans Réglages → Switch."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Älteres Metal: aktualisieren oder Ausnahme unter Einstellungen → Wechseln verwenden"
+            "value": "Metal ist älter als die getestete Version. Aktualisiere es oder nutze die Ausnahme unter Einstellungen → Switch."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal anterior: actualízalo o usa la excepción en Ajustes → Cambiar"
+            "value": "Metal es anterior a la versión probada. Actualízalo o usa la excepción en Ajustes → Switch."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal mais antigo: atualize ou use a exceção em Ajustes → Trocar"
+            "value": "O Metal é mais antigo que a versão testada. Atualize-o ou use a exceção em Ajustes → Switch."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "较旧的 Metal：更新它，或在“设置”→“Switch”中使用覆盖"
+            "value": "Metal 比已测试的版本旧。请更新，或在“设置”→“Switch”中使用覆盖。"
           }
         }
       }
@@ -95528,31 +95094,31 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli una cartella con i tuoi %@. Le app esistenti funzionano senza questi file. Puoi cambiarla in seguito in Impostazioni → Cambia."
+            "value": "Scegli una cartella con i tuoi %@. Le app esistenti funzionano senza questi file. Puoi cambiarla in seguito in Impostazioni → Switch."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisis un dossier contenant tes %@. Les apps existantes fonctionnent sans ces fichiers. Tu pourras modifier ce choix dans Réglages → Changer."
+            "value": "Choisis un dossier contenant tes %@. Les apps existantes fonctionnent sans ces fichiers. Tu pourras modifier ce choix dans Réglages → Switch."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle einen Ordner mit deinen %@. Vorhandene Apps lassen sich ohne diese Dateien spielen. Du kannst den Ordner später unter Einstellungen → Wechseln ändern."
+            "value": "Wähle einen Ordner mit deinen %@. Vorhandene Apps lassen sich ohne diese Dateien spielen. Du kannst den Ordner später unter Einstellungen → Switch ändern."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige una carpeta con tus %@. Las apps existentes se pueden ejecutar sin estos archivos. Puedes cambiarlo más tarde en Ajustes → Cambiar."
+            "value": "Elige una carpeta con tus %@. Las apps existentes se pueden ejecutar sin estos archivos. Puedes cambiarlo más tarde en Ajustes → Switch."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escolha uma pasta com seus %@. Apps existentes funcionam sem esses arquivos. Altere depois em Ajustes → Trocar."
+            "value": "Escolha uma pasta com seus %@. Apps existentes funcionam sem esses arquivos. Altere depois em Ajustes → Switch."
           }
         },
         "zh-Hans": {
@@ -95575,31 +95141,31 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli dove conservare le app dei giochi. Inserisci qui eventuali giochi nxnative (.app) esistenti. Puoi cambiarla in seguito in Impostazioni → Cambia."
+            "value": "Scegli dove conservare le app dei giochi. Inserisci qui eventuali giochi nxnative (.app) esistenti. Puoi cambiarla in seguito in Impostazioni → Switch."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisis où conserver tes apps de jeux. Places-y tes jeux nxnative existants (.app). Tu pourras modifier ce choix dans Réglages → Changer."
+            "value": "Choisis où conserver tes apps de jeux. Places-y tes jeux nxnative existants (.app). Tu pourras modifier ce choix dans Réglages → Switch."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle, wo deine Spiele-Apps gespeichert werden. Lege hier auch vorhandene nxnative-Spiele (.app) ab. Du kannst den Ordner später unter Einstellungen → Wechseln ändern."
+            "value": "Wähle, wo deine Spiele-Apps gespeichert werden. Lege hier auch vorhandene nxnative-Spiele (.app) ab. Du kannst den Ordner später unter Einstellungen → Switch ändern."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige dónde guardar tus apps de juegos. Coloca aquí tus juegos existentes de nxnative (.app). Puedes cambiarlo más tarde en Ajustes → Cambiar."
+            "value": "Elige dónde guardar tus apps de juegos. Coloca aquí tus juegos existentes de nxnative (.app). Puedes cambiarlo más tarde en Ajustes → Switch."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escolha onde manter os apps dos seus jogos. Coloque aqui os jogos existentes do nxnative (.app). Altere depois em Ajustes → Trocar."
+            "value": "Escolha onde manter os apps dos seus jogos. Coloque aqui os jogos existentes do nxnative (.app). Altere depois em Ajustes → Switch."
           }
         },
         "zh-Hans": {
@@ -95622,31 +95188,31 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le app dei giochi esistenti funzionano senza sorgenti. Puoi scegliere più tardi in Impostazioni → Cambia."
+            "value": "Le app dei giochi esistenti funzionano senza sorgenti. Puoi scegliere più tardi in Impostazioni → Switch."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les apps de jeux existantes fonctionnent sans sources. Tu pourras choisir plus tard dans Réglages → Changer."
+            "value": "Les apps de jeux existantes fonctionnent sans sources. Tu pourras choisir plus tard dans Réglages → Switch."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vorhandene Spiele-Apps lassen sich ohne Quellen spielen. Wähle sie später unter Einstellungen → Wechseln aus."
+            "value": "Vorhandene Spiele-Apps lassen sich ohne Quellen spielen. Wähle sie später unter Einstellungen → Switch aus."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las apps de juegos existentes se pueden ejecutar sin sus archivos de origen. Puedes elegirlos más tarde en Ajustes → Cambiar."
+            "value": "Las apps de juegos existentes se pueden ejecutar sin sus archivos de origen. Puedes elegirlos más tarde en Ajustes → Switch."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps de jogos existentes funcionam sem os arquivos de origem. Escolha depois em Ajustes → Trocar."
+            "value": "Apps de jogos existentes funcionam sem os arquivos de origem. Escolha depois em Ajustes → Switch."
           }
         },
         "zh-Hans": {
@@ -95669,31 +95235,31 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La cartella App dei giochi non è disponibile. Ricollegala o scegline un’altra in Impostazioni → Cambia."
+            "value": "La cartella App dei giochi non è disponibile. Ricollegala o scegline un’altra in Impostazioni → Switch."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le dossier Apps de jeux est indisponible. Reconnecte-le ou choisis-en un autre dans Réglages → Changer."
+            "value": "Le dossier Apps de jeux est indisponible. Reconnecte-le ou choisis-en un autre dans Réglages → Switch."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Spiele-App-Ordner ist nicht verfügbar. Verbinde ihn erneut oder wähle unter Einstellungen → Wechseln einen anderen."
+            "value": "Der Spiele-App-Ordner ist nicht verfügbar. Verbinde ihn erneut oder wähle unter Einstellungen → Switch einen anderen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La carpeta Apps de juegos no está disponible. Vuelve a conectarla o elige otra en Ajustes → Cambiar."
+            "value": "La carpeta Apps de juegos no está disponible. Vuelve a conectarla o elige otra en Ajustes → Switch."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A pasta de Apps de jogos está indisponível. Reconecte ou escolha outra em Ajustes → Trocar."
+            "value": "A pasta de Apps de jogos está indisponível. Reconecte ou escolha outra em Ajustes → Switch."
           }
         },
         "zh-Hans": {
@@ -98706,7 +98272,348 @@
     "The bundled Python is missing. Reinstall the app.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The bundled Python is missing. Reinstall the app."}},"fr":{"stringUnit":{"state":"translated","value":"Le Python intégré est introuvable. Réinstalle l’app."}},"de":{"stringUnit":{"state":"translated","value":"Das mitgelieferte Python fehlt. Installiere die App neu."}},"es":{"stringUnit":{"state":"translated","value":"Falta el Python incluido. Reinstala la app."}},"it":{"stringUnit":{"state":"translated","value":"Il Python incluso manca. Reinstalla l'app."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O Python incluído está ausente. Reinstale o app."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"缺少内置的 Python。请重新安装应用。"}}}},
     "The nxnative venv Python is missing.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The nxnative venv Python is missing."}},"fr":{"stringUnit":{"state":"translated","value":"Le Python de l’environnement nxnative est introuvable."}},"de":{"stringUnit":{"state":"translated","value":"Das Python der nxnative-Umgebung fehlt."}},"es":{"stringUnit":{"state":"translated","value":"Falta el Python del entorno de nxnative."}},"it":{"stringUnit":{"state":"translated","value":"Manca il Python dell'ambiente nxnative."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O Python do ambiente do nxnative está ausente."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"缺少 nxnative 虚拟环境的 Python。"}}}},
     "Log of %@ (last lines)": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Log of %@ (last lines)"}},"fr":{"stringUnit":{"state":"translated","value":"Journal de %@ (dernières lignes)"}},"de":{"stringUnit":{"state":"translated","value":"Protokoll von %@ (letzte Zeilen)"}},"es":{"stringUnit":{"state":"translated","value":"Registro de %@ (últimas líneas)"}},"it":{"stringUnit":{"state":"translated","value":"Log di %@ (ultime righe)"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Log de %@ (últimas linhas)"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 的日志（最后几行）"}}}},
-    "No log yet for %@.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"No log yet for %@."}},"fr":{"stringUnit":{"state":"translated","value":"Pas encore de journal pour %@."}},"de":{"stringUnit":{"state":"translated","value":"Noch kein Protokoll für %@."}},"es":{"stringUnit":{"state":"translated","value":"Aún no hay registro de %@."}},"it":{"stringUnit":{"state":"translated","value":"Ancora nessun log per %@."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Ainda não há log de %@."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 暂无日志。"}}}}
+    "No log yet for %@.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"No log yet for %@."}},"fr":{"stringUnit":{"state":"translated","value":"Pas encore de journal pour %@."}},"de":{"stringUnit":{"state":"translated","value":"Noch kein Protokoll für %@."}},"es":{"stringUnit":{"state":"translated","value":"Aún no hay registro de %@."}},"it":{"stringUnit":{"state":"translated","value":"Ancora nessun log per %@."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Ainda não há log de %@."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 暂无日志。"}}}},
+    "Game files are missing or not attached. Choose Attach sources… first.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Game files are missing or not attached. Choose Attach sources… first."}},
+        "it": {"stringUnit": {"state": "translated", "value": "I file del gioco mancano o non sono collegati. Prima scegli Collega sorgenti…."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Les fichiers du jeu sont introuvables ou non associés. Choisis d’abord Associer les sources…."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die Spieldateien fehlen oder sind nicht verknüpft. Wähle zuerst „Quellen zuordnen …“."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Faltan los archivos del juego o no están vinculados. Primero elige Vincular archivos de origen…."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Os arquivos do jogo estão ausentes ou não vinculados. Primeiro escolha Vincular arquivos de origem…."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "游戏文件缺失或未关联。请先选择“附加源文件…”。"}}
+      }
+    },
+    "Build the Mac app for this game.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Build the Mac app for this game."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Crea l’app per Mac di questo gioco."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Compile l’app Mac de ce jeu."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Erstelle die Mac-App dieses Spiels."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Compila la app para Mac de este juego."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Compile o app para Mac deste jogo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "构建此游戏的 Mac App。"}}
+      }
+    },
+    "Shows the game files in Finder.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Shows the game files in Finder."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Mostra i file del gioco nel Finder."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Affiche les fichiers du jeu dans le Finder."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Zeigt die Spieldateien im Finder."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Muestra los archivos del juego en el Finder."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Mostra os arquivos do jogo no Finder."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "在访达中显示游戏文件。"}}
+      }
+    },
+    "%@ and its build cache go to the Trash. Your game files and saves stay.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "%@ and its build cache go to the Trash. Your game files and saves stay."}},
+        "it": {"stringUnit": {"state": "translated", "value": "%@ e la relativa cache di compilazione vanno nel Cestino. I file del gioco e i salvataggi restano."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%@ et son cache de compilation vont à la Corbeille. Tes fichiers de jeu et tes sauvegardes restent."}},
+        "de": {"stringUnit": {"state": "translated", "value": "%@ und der Build-Cache kommen in den Papierkorb. Deine Spieldateien und Spielstände bleiben."}},
+        "es": {"stringUnit": {"state": "translated", "value": "%@ y su caché de compilación van a la Papelera. Tus archivos del juego y tus partidas se quedan."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%@ e o cache de compilação vão para o Lixo. Seus arquivos do jogo e saves permanecem."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "%@ 及其构建缓存将移到废纸篓。游戏文件和存档保留。"}}
+      }
+    },
+    "%@ goes to the Trash. Your game files and saves stay.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "%@ goes to the Trash. Your game files and saves stay."}},
+        "it": {"stringUnit": {"state": "translated", "value": "%@ va nel Cestino. I file del gioco e i salvataggi restano."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%@ va à la Corbeille. Tes fichiers de jeu et tes sauvegardes restent."}},
+        "de": {"stringUnit": {"state": "translated", "value": "%@ kommt in den Papierkorb. Deine Spieldateien und Spielstände bleiben."}},
+        "es": {"stringUnit": {"state": "translated", "value": "%@ va a la Papelera. Tus archivos del juego y tus partidas se quedan."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%@ vai para o Lixo. Seus arquivos do jogo e saves permanecem."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "%@ 将移到废纸篓。游戏文件和存档保留。"}}
+      }
+    },
+    "The game leaves the library and its build cache goes to the Trash. Your game files and saves stay.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "The game leaves the library and its build cache goes to the Trash. Your game files and saves stay."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Il gioco esce dalla libreria e la sua cache di compilazione va nel Cestino. I file del gioco e i salvataggi restano."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le jeu quitte la bibliothèque et son cache de compilation va à la Corbeille. Tes fichiers de jeu et tes sauvegardes restent."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Das Spiel verlässt die Mediathek und sein Build-Cache kommt in den Papierkorb. Deine Spieldateien und Spielstände bleiben."}},
+        "es": {"stringUnit": {"state": "translated", "value": "El juego sale de la biblioteca y su caché de compilación va a la Papelera. Tus archivos del juego y tus partidas se quedan."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O jogo sai da biblioteca e o cache de compilação vai para o Lixo. Seus arquivos do jogo e saves permanecem."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "游戏将从资料库移除，其构建缓存移到废纸篓。游戏文件和存档保留。"}}
+      }
+    },
+    "The game leaves the library. Nothing is deleted from this Mac.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "The game leaves the library. Nothing is deleted from this Mac."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Il gioco esce dalla libreria. Nulla viene eliminato da questo Mac."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le jeu quitte la bibliothèque. Rien n’est supprimé de ce Mac."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Das Spiel verlässt die Mediathek. Auf diesem Mac wird nichts gelöscht."}},
+        "es": {"stringUnit": {"state": "translated", "value": "El juego sale de la biblioteca. No se elimina nada de este Mac."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O jogo sai da biblioteca. Nada é apagado deste Mac."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "游戏将从资料库移除。这台 Mac 上不会删除任何内容。"}}
+      }
+    },
+    "Delete game files and build cache": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Delete game files and build cache"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Elimina file del gioco e cache di compilazione"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Supprimer les fichiers du jeu et le cache de compilation"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Spieldateien und Build-Cache löschen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Eliminar archivos del juego y caché de compilación"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Apagar arquivos do jogo e cache de compilação"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "删除游戏文件和构建缓存"}}
+      }
+    },
+    "Moves this game's files and build cache to the Trash. The app and saves stay.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Moves this game's files and build cache to the Trash. The app and saves stay."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Sposta nel Cestino i file del gioco e la cache di compilazione. L’app e i salvataggi restano."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Met à la Corbeille les fichiers du jeu et le cache de compilation. L’app et les sauvegardes restent."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Legt die Spieldateien und den Build-Cache in den Papierkorb. App und Spielstände bleiben."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Mueve a la Papelera los archivos del juego y la caché de compilación. La app y las partidas se quedan."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Move para o Lixo os arquivos do jogo e o cache de compilação. O app e os saves permanecem."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "将此游戏的文件和构建缓存移到废纸篓。App 和存档保留。"}}
+      }
+    },
+    "Moves the game files and build cache to the Trash. Empty the Trash to free the space.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Moves the game files and build cache to the Trash. Empty the Trash to free the space."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Sposta nel Cestino i file del gioco e la cache di compilazione. Svuota il Cestino per liberare lo spazio."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Met à la Corbeille les fichiers du jeu et le cache de compilation. Vide la Corbeille pour libérer l’espace."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Legt die Spieldateien und den Build-Cache in den Papierkorb. Leere den Papierkorb, um den Platz freizugeben."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Mueve a la Papelera los archivos del juego y la caché de compilación. Vacía la Papelera para liberar el espacio."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Move para o Lixo os arquivos do jogo e o cache de compilação. Esvazie o Lixo para liberar o espaço."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "将游戏文件和构建缓存移到废纸篓。清倒废纸篓后才能释放空间。"}}
+      }
+    },
+    "Delete game files and build cache?": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Delete game files and build cache?"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Eliminare file del gioco e cache di compilazione?"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Supprimer les fichiers du jeu et le cache de compilation ?"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Spieldateien und Build-Cache löschen?"}},
+        "es": {"stringUnit": {"state": "translated", "value": "¿Eliminar los archivos del juego y la caché de compilación?"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Apagar os arquivos do jogo e o cache de compilação?"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "删除游戏文件和构建缓存？"}}
+      }
+    },
+    "Goes to the Trash: %@. The app, saves and logs stay. To rebuild, attach the game files again.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Goes to the Trash: %@. The app, saves and logs stay. To rebuild, attach the game files again."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Va nel Cestino: %@. L’app, i salvataggi e i registri restano. Per ricompilare, collega di nuovo i file del gioco."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Va à la Corbeille : %@. L’app, les sauvegardes et les journaux restent. Pour recompiler, associe de nouveau les fichiers du jeu."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Kommt in den Papierkorb: %@. App, Spielstände und Protokolle bleiben. Zum erneuten Erstellen verknüpfe die Spieldateien wieder."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Va a la Papelera: %@. La app, las partidas y los registros se quedan. Para recompilar, vuelve a vincular los archivos del juego."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Vai para o Lixo: %@. O app, os saves e os registros permanecem. Para recompilar, vincule os arquivos do jogo novamente."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "移到废纸篓：%@。App、存档和日志保留。要重新构建，请重新关联游戏文件。"}}
+      }
+    },
+    "Used by every game without its own screen choice.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Used by every game without its own screen choice."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Vale per tutti i giochi senza una propria scelta dello schermo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Sert à tous les jeux qui n’ont pas leur propre choix d’écran."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Gilt für alle Spiele ohne eigene Bildschirmwahl."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Se aplica a todos los juegos sin su propia elección de pantalla."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Vale para todos os jogos sem uma escolha de tela própria."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "用于所有未单独选择显示器的游戏。"}}
+      }
+    },
+    "At %@ in %@.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "At %@ in %@."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Al commit %@ in %@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Au commit %@ dans %@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Stand %@ in %@."}},
+        "es": {"stringUnit": {"state": "translated", "value": "En el commit %@, en %@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "No commit %@ em %@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "当前提交 %1$@，位于 %2$@。"}}
+      }
+    },
+    "OK": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "OK"}},
+        "it": {"stringUnit": {"state": "translated", "value": "OK"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "OK"}},
+        "de": {"stringUnit": {"state": "translated", "value": "OK"}},
+        "es": {"stringUnit": {"state": "translated", "value": "OK"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "OK"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "正常"}}
+      }
+    },
+    "CHECK": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "CHECK"}},
+        "it": {"stringUnit": {"state": "translated", "value": "DA CONTROLLARE"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "À VÉRIFIER"}},
+        "de": {"stringUnit": {"state": "translated", "value": "PRÜFEN"}},
+        "es": {"stringUnit": {"state": "translated", "value": "REVISAR"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "VERIFICAR"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "需检查"}}
+      }
+    },
+    "BLOCKED": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "BLOCKED"}},
+        "it": {"stringUnit": {"state": "translated", "value": "BLOCCATO"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "BLOQUÉ"}},
+        "de": {"stringUnit": {"state": "translated", "value": "GESPERRT"}},
+        "es": {"stringUnit": {"state": "translated", "value": "BLOQUEADO"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "BLOQUEADO"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "已阻止"}}
+      }
+    },
+    "nxnative engine not found in %@.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "nxnative engine not found in %@."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Motore nxnative non trovato in %@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Moteur nxnative introuvable dans %@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "nxnative-Engine in %@ nicht gefunden."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se encontró el motor nxnative en %@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Motor nxnative não encontrado em %@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "在 %@ 中找不到 nxnative 引擎。"}}
+      }
+    },
+    "Python not found in %@.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Python not found in %@."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Python non trovato in %@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Python introuvable dans %@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Python in %@ nicht gefunden."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se encontró Python en %@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Python não encontrado em %@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "在 %@ 中找不到 Python。"}}
+      }
+    },
+    "Python %@ is too old. nxnative needs 3.12 or later.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Python %@ is too old. nxnative needs 3.12 or later."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Python %@ è troppo vecchio. nxnative richiede la versione 3.12 o successiva."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Python %@ est trop ancien. nxnative demande la version 3.12 ou plus récente."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Python %@ ist zu alt. nxnative benötigt 3.12 oder neuer."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Python %@ es demasiado antiguo. nxnative necesita la versión 3.12 o posterior."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O Python %@ é antigo demais. O nxnative precisa da versão 3.12 ou mais recente."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Python %@ 版本过旧。nxnative 需要 3.12 或更高版本。"}}
+      }
+    },
+    "Python lacks one of these modules: lz4, capstone, fontTools, zbic, nsz, zstd.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Python lacks one of these modules: lz4, capstone, fontTools, zbic, nsz, zstd."}},
+        "it": {"stringUnit": {"state": "translated", "value": "A Python manca uno di questi moduli: lz4, capstone, fontTools, zbic, nsz, zstd."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Il manque à Python un de ces modules : lz4, capstone, fontTools, zbic, nsz, zstd."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Python fehlt eines dieser Module: lz4, capstone, fontTools, zbic, nsz, zstd."}},
+        "es": {"stringUnit": {"state": "translated", "value": "A Python le falta uno de estos módulos: lz4, capstone, fontTools, zbic, nsz, zstd."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Falta ao Python um destes módulos: lz4, capstone, fontTools, zbic, nsz, zstd."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Python 缺少以下模块之一：lz4、capstone、fontTools、zbic、nsz、zstd。"}}
+      }
+    },
+    "Capstone %@ is installed. nxnative needs version 5. Run pip install 'capstone>=5,<6'.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Capstone %@ is installed. nxnative needs version 5. Run pip install 'capstone>=5,<6'."}},
+        "it": {"stringUnit": {"state": "translated", "value": "È installato Capstone %@. nxnative richiede la versione 5. Esegui pip install 'capstone>=5,<6'."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Capstone %@ est installé. nxnative demande la version 5. Lance pip install 'capstone>=5,<6'."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Capstone %@ ist installiert. nxnative benötigt Version 5. Führe pip install 'capstone>=5,<6' aus."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Está instalado Capstone %@. nxnative necesita la versión 5. Ejecuta pip install 'capstone>=5,<6'."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O Capstone %@ está instalado. O nxnative precisa da versão 5. Execute pip install 'capstone>=5,<6'."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "已安装 Capstone %@。nxnative 需要版本 5。请运行 pip install 'capstone>=5,<6'。"}}
+      }
+    },
+    "Xcode is not available.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Xcode is not available."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Xcode non è disponibile."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Xcode n’est pas disponible."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Xcode ist nicht verfügbar."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Xcode no está disponible."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O Xcode não está disponível."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Xcode 不可用。"}}
+      }
+    },
+    "Metal compiler not found.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Metal compiler not found."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Compilatore Metal non trovato."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Compilateur Metal introuvable."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Metal-Compiler nicht gefunden."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se encontró el compilador Metal."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Compilador Metal não encontrado."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "找不到 Metal 编译器。"}}
+      }
+    },
+    "%@ is missing.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "%@ is missing."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Manca %@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Il manque %@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "%@ fehlt."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Falta %@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Falta %@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "缺少 %@。"}}
+      }
+    },
+    "Damaged files or unknown version. Download the app from your cloud library.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Damaged files or unknown version. Download the app from your cloud library."}},
+        "it": {"stringUnit": {"state": "translated", "value": "File danneggiati o versione sconosciuta. Scarica l’app dalla tua libreria cloud."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Fichiers abîmés ou version inconnue. Télécharge l’app depuis ta bibliothèque cloud."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Beschädigte Dateien oder unbekannte Version. Lade die App aus deiner Cloud-Mediathek."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Archivos dañados o versión desconocida. Descarga la app desde tu biblioteca en la nube."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Arquivos danificados ou versão desconhecida. Baixe o app da sua biblioteca na nuvem."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "文件损坏或版本未知。请从云端资料库下载 App。"}}
+      }
+    },
+    "Settings → Saves": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Settings → Saves"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Impostazioni → Salvataggi"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Réglages → Sauvegardes"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Einstellungen → Spielstände"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Ajustes → Partidas guardadas"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Ajustes → Dados salvos"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "“设置”→“存档”"}}
+      }
+    },
+    "the game's Cloud saves settings": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "the game's Cloud saves settings"}},
+        "it": {"stringUnit": {"state": "translated", "value": "le impostazioni dei salvataggi cloud del gioco"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "les réglages de sauvegarde cloud du jeu"}},
+        "de": {"stringUnit": {"state": "translated", "value": "den Cloud-Speicherstand-Einstellungen des Spiels"}},
+        "es": {"stringUnit": {"state": "translated", "value": "los ajustes de partidas en la nube del juego"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "os ajustes de saves na nuvem do jogo"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此游戏的云存档设置"}}
+      }
+    },
+    "the game's env.txt": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "the game's env.txt"}},
+        "it": {"stringUnit": {"state": "translated", "value": "il file env.txt del gioco"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "le fichier env.txt du jeu"}},
+        "de": {"stringUnit": {"state": "translated", "value": "der env.txt des Spiels"}},
+        "es": {"stringUnit": {"state": "translated", "value": "el archivo env.txt del juego"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "o arquivo env.txt do jogo"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此游戏的 env.txt"}}
+      }
+    },
+    "the app's env.txt": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "the app's env.txt"}},
+        "it": {"stringUnit": {"state": "translated", "value": "il file env.txt dell’app"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "le fichier env.txt de l’app"}},
+        "de": {"stringUnit": {"state": "translated", "value": "der env.txt der App"}},
+        "es": {"stringUnit": {"state": "translated", "value": "el archivo env.txt de la app"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "o arquivo env.txt do app"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此 App 的 env.txt"}}
+      }
+    },
+    "the launch environment": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "the launch environment"}},
+        "it": {"stringUnit": {"state": "translated", "value": "l’ambiente di avvio"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "l’environnement de lancement"}},
+        "de": {"stringUnit": {"state": "translated", "value": "der Startumgebung"}},
+        "es": {"stringUnit": {"state": "translated", "value": "el entorno de inicio"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "o ambiente de inicialização"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "启动环境"}}
+      }
+    }
   },
   "version": "1.0"
 }

@@ -6,6 +6,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Fixed
 
+- On Mac, instructions lead to places that exist: the engine and folder messages name **Settings → Switch** in every language, and a game with missing files says to choose **Attach sources…** first.
+- On Mac, removing a game says what goes to the Trash, including the build cache, and offers **Remove** when nothing on this Mac is deleted. **Delete game files and build cache** says the files go to the Trash and that emptying it frees the space.
+- On Mac, a game never built offers **Build** instead of **Rebuild**, and **Show in Finder** says it shows the game files. The **Game screen** default says it also applies to games already there.
+- On Mac, the engine settings, the Setup check and the cloud save messages are translated, with **OK**, **CHECK** and **BLOCKED** instead of PASS, WARN and BLOCK.
 - On Mac, a build the app refuses before it starts says why and offers the button that fixes it, instead of "The build environment is incomplete" with only **Open log**: **Import prod.keys** for the keys, **Open Setup** for Xcode, Metal and Python, **Open Storage** for disk space, **Open Game folders** for the Game apps folder, **Open Engine settings** for the engine. When a task is running, the build waits its turn. Pressing Play before the first check of this Mac has finished queues the build and starts the check, instead of saying it is still running.
 - On Mac, a failed build shows what to do on the game's page, and the second button fixes the cause when it can (keys, space, engine). **Open log** opens the log of the last attempt, in the app, not an old one in Finder. A queued build that is refused leaves its reason on the game's page. **Rebuild** while another build runs closes the panel and shows the game as queued. "No profile" and "profile differs" failures no longer quote addresses or `header_key`, and offer **Open Engine settings**.
 

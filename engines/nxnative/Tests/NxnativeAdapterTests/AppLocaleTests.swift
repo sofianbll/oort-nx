@@ -15,9 +15,14 @@ final class AppLocaleTests: XCTestCase {
         XCTAssertEqual(AppIdentity.userAgent(version: "0.2"), "Arcane/0.2 (macOS; +https://github.com/sofianbll/oort-nx)")
     }
 
-    func testCloudSaveErrorBrandsTheSettingsOrigin() {
-        let reason = SaveFailure.cloudEnabled("Arcane → Settings → Cloud saves")
-        XCTAssertTrue(reason.localizedDescription.contains("Oort NX → Settings → Cloud saves"))
+    func testCloudSaveErrorNamesTheSettingsPageInEveryLanguage() {
+        let old = L10n.context
+        defer { L10n.setContext(old) }
+        L10n.setContext(AppLocale(language: .french, region: "FR"))
+        XCTAssertTrue(SaveFailure.cloudEnabled("Settings → Saves").localizedDescription.contains("Réglages → Sauvegardes"))
+        XCTAssertTrue(SaveFailure.cloudEnabled("the game's env.txt").localizedDescription.contains("le fichier env.txt du jeu"))
+        XCTAssertEqual(CloudArchiveError.unknownAppContents.localizedDescription,
+                       "Fichiers abîmés ou version inconnue. Télécharge l’app depuis ta bibliothèque cloud.")
     }
 
     func testProfileBrandInEveryLanguageWithoutChangingUserNames() {
