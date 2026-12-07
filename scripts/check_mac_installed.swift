@@ -18,6 +18,10 @@ guard target.path.hasPrefix(runnerTemp.path + "/"), let bundle = Bundle(url: tar
       let identifier = bundle.bundleIdentifier else {
     fail("the installed app must be a bundle copied to runner temporary storage")
 }
+// AppDataProfile.releaseIdentifiers: this script runs without the app's modules.
+guard ["io.github.sofianbll.oortnx", "app.oortnx.mac"].contains(identifier) else {
+    fail("not a release identifier: \(identifier)")
+}
 let home = runnerTemp.appendingPathComponent("oort-launch-\(UUID().uuidString)")
 try FileManager.default.createDirectory(at: home, withIntermediateDirectories: false)
 

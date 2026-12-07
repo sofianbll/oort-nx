@@ -27,10 +27,11 @@ extension AppUpdate {
     }
 
     /// Whether `app` is Arcane `version` as a release copy that opens on `runningOS`.
-    public static func bundleProblem(_ app: URL, expectedID: String, version: String,
+    public static func bundleProblem(_ app: URL, version: String,
                                      runningOS: OperatingSystemVersion) -> BundleProblem? {
         guard let info = info(app) else { return .noInfo }
-        guard !expectedID.isEmpty, info["CFBundleIdentifier"] as? String == expectedID else { return .wrongIdentifier }
+        guard let identifier = info["CFBundleIdentifier"] as? String,
+              AppDataProfile.releaseIdentifiers.contains(identifier) else { return .wrongIdentifier }
         guard let exe = info["CFBundleExecutable"] as? String, !exe.isEmpty, !exe.contains("/"),
               FileManager.default.isExecutableFile(atPath: app.appendingPathComponent("Contents/MacOS/" + exe).path)
         else { return .noExecutable }

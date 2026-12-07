@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Changed
+
+- On Mac, from this version, updates keep working when Oort NX moves to `oortnx/oortnx-app` on GitHub and when the app takes the identifier `app.oortnx.mac`. Any other repository or identifier is still refused. Nothing changes on screen.
+
 ### Fixed
 
 - On Mac, instructions lead to places that exist: the engine and folder messages name **Settings → Switch** in every language, and a game with missing files says to choose **Attach sources…** first.
