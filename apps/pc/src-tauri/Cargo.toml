@@ -1,6 +1,6 @@
 [package]
 name = "oort-desktop"
-version = "0.6.1"
+version = "0.6.2"
 description = "Oort NX for Windows and Linux"
 edition = "2021"
 license = "MIT"
