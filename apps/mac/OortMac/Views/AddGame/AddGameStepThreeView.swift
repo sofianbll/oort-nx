@@ -311,7 +311,7 @@ struct AddGameStepThreeView: View {
                            systemImage: "stop.circle.fill",
                            kind: .destructive,
                            isEnabled: !porting.isCancellingBuild) {
-                    porting.cancelBuild()
+                    porting.askToCancelBuild()
                 },
                 StepAction(id: "openLog", title: L10n.text("Open log"),
                            systemImage: "doc.text.magnifyingglass",

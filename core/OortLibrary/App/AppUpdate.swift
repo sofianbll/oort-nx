@@ -9,8 +9,8 @@ import Crypto
 /// bundles in a temporary folder, never on the running app or the network.
 ///
 /// - What is installed is what GitHub says the release is: the zip's SHA-256 matches the asset's
-///   `digest`, and the app inside carries this app's bundle identifier, an executable, the
-///   release's version and the release marker.
+///   `digest`, and the app inside carries one of `AppDataProfile.releaseIdentifiers`, an executable,
+///   the release's version and the release marker.
 /// - Only a release copy (`NXLibraryRelease` in its Info.plist, written by scripts/build_app.sh)
 ///   replaces itself; a developer's `build_app.sh` build never does.
 /// - A failure anywhere leaves a working app where it was.
@@ -19,8 +19,8 @@ public enum AppUpdate {
     public static let defaultRepository: String? = "sofianbll/oort-nx"
     /// A UserDefaults override of `defaultRepository`, for testing before publishing.
     public static let repositoryOverrideKey = "NXLibrary_UpdateRepository"
-    /// The name this repository would have after a rename on GitHub, whose asset URLs then use it.
-    public static let successorRepository: String? = nil
+    /// The name this repository takes when it moves on GitHub, whose asset URLs then use it.
+    public static let successorRepository: String? = "oortnx/oortnx-app"
     /// The update's archive, and the app inside it.
     public static func archiveName(_ version: String) -> String { "Oort-NX-\(version).zip" }
     public static let bundleName = "Oort NX.app"

@@ -200,14 +200,18 @@ final class AppUpdateTests: XCTestCase {
 
     func testForkReleaseAcceptsOnlyItsExactRepository() throws {
         let fork = try XCTUnwrap(AppUpdate.defaultRepository)
-        XCTAssertNil(AppUpdate.successorRepository)
-        for (assetRepository, accepted) in [(fork, true), ("sofianbll/NxLibrary", false),
+        XCTAssertEqual(AppUpdate.successorRepository, "oortnx/oortnx-app")
+        for (assetRepository, accepted) in [(fork, true), ("oortnx/oortnx-app", true), ("sofianbll/NxLibrary", false),
+                                            ("Oortnx/oortnx-app", false), ("oortnx/Oortnx-app", false),
+                                            ("oortnx/oortnx-site", false), ("oortnx/oortnx-app-alpha", false),
+                                            ("oortnx/oort-nx", false), ("sofianbll/oortnx-app", false),
                                             ("SomeoneElse/oort-nx", false), ("sofianbll/Oort-NX", false),
                                             ("Sofianbll/oort-nx", false), ("sofianbll/nxlibrary", false)] {
             let data = try changingAsset {
                 $0["browser_download_url"] = "https://github.com/\(assetRepository)/releases/download/v0.3.0/Oort-NX-0.3.0.zip"
             }
             XCTAssertEqual(AppUpdate.parseRelease(data, repository: fork) != nil, accepted, assetRepository)
+            XCTAssertEqual(AppUpdate.parseReleases(data, repository: fork) != nil, accepted, assetRepository)
         }
     }
 

@@ -24,6 +24,22 @@ final class DevelopmentProfileTests: XCTestCase {
             XCTAssertThrowsError(try AppData.validateBuildIdentity(invalid))
         }
     }
+    func testReleaseIdentityMayBeTheNextIdentifierButNeverADevelopmentCopy() throws {
+        XCTAssertNoThrow(try AppData.validateBuildIdentity(["CFBundleIdentifier": "app.oortnx.mac", "NXLibraryRelease": true]))
+        // allowed: validateBuildIdentity reads an Info.plist dictionary
+        for invalid: [String: Any] in [["CFBundleIdentifier": "app.oortnx.mac"],
+                                     ["CFBundleIdentifier": "app.oortnx.mac", "NXLibraryDevelopmentProfile": true],
+                                     ["CFBundleIdentifier": "app.oortnx.mac", "NXLibraryRelease": true, "NXLibraryDevelopmentProfile": true],
+                                     ["CFBundleIdentifier": "app.oortnx.mac.dev", "NXLibraryRelease": true],
+                                     ["CFBundleIdentifier": "app.oortnx", "NXLibraryRelease": true],
+                                     ["CFBundleIdentifier": "local.nxlibrary", "NXLibraryRelease": true]] {
+            XCTAssertThrowsError(try AppData.validateBuildIdentity(invalid), "\(invalid)")
+        }
+    }
+    /// The startup check for another open copy and the app scan read this one list.
+    func testTheAppRecognisesItselfUnderEveryIdentifierItHas() {
+        XCTAssertEqual(AppDataProfile.appIdentifiers, ["io.github.sofianbll.oortnx", "app.oortnx.mac", "local.nxlibrary"])
+    }
     func testProfileSeparatesSupportCachesAndPreferenceDomain() throws {
         let (home, dev) = try fixture()
         let stable = AppDataProfile(home: home, isDevelopment: false)

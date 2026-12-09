@@ -114,6 +114,15 @@ def make_bump(c):
     return bump
 
 
+def card_labels(page):
+    """The three group titles of a page. A release may leave a group out: take the newest card that has all three."""
+    for card in re.findall(r'<article class="rel".*?</article>', page, re.S):
+        h = re.findall(r'<section class="grp"><h4>([^<]*)</h4>', card)
+        if len(h) == 3:
+            return dict(zip(('new', 'better', 'fixed'), h))
+    die('group labels not found in any release card')
+
+
 def card_bounds(s, ver):
     i = s.index(f'<article class="rel" id="v-{ver}"')
     j = s.index('</article>', i) + len('</article>')
@@ -165,18 +174,12 @@ def main():
     bump = make_bump(c)
     changed = []
 
-    def card_labels(s):
-        h = re.findall(r'<section class="grp"><h4>([^<]*)</h4>', s)
-        if len(h) != 3:
-                        die('group labels not found in the "Latest" card')
-        return dict(zip(('new', 'better', 'fixed'), h))
-
     for lang, base in (('fr', ''), ('en', 'en/')):
         p = site / base / 'index.html'
         s = p.read_text()
         i, j = card_bounds(s, c.old)
         oldcard = s[i:j]
-        labels = card_labels(oldcard)
+        labels = card_labels(s)
         sec = notes[lang]
         n = sum(len(sec[g]) for g in ('new', 'better', 'fixed'))
         # --- new card

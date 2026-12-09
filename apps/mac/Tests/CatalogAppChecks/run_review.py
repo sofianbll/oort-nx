@@ -809,7 +809,8 @@ host = host.replace('// ACTUAL_GO_TO_WIZARD_STEP', '\n'.join(
                       '    static func stepBack(', '    static func closingAsks(')))
 host = host.replace('// ACTUAL_WIZARD_NAVIGATION', '\n'.join(
     declaration('apps/mac/OortMac/Views/AddGame/AddGameView.swift', signature)
-    for signature in ('    private var previousWizardStep:', '    private var backLabel:', '    private func handleBack(',
+    for signature in ('    private var showsRunningBuild:', '    private var showsSuccess:',
+                      '    private var previousWizardStep:', '    private var backLabel:', '    private func handleBack(',
                       '    private func requestClose(', '    private func dismissDiscard(',
                       '    private func close(then ', '    private func leave(')))
 host = host.replace('// ACTUAL_RESUME', declaration(

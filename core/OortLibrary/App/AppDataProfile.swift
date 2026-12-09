@@ -6,10 +6,16 @@ public struct AppDataProfile: Sendable {
     public let home: URL
     public let isDevelopment: Bool
     public let isTrial2: Bool
-    /// Oort NX's own identity, for good: macOS ties permissions, preferences and updates to it.
+    /// Oort NX's own identity: macOS ties permissions, preferences and updates to it.
     public static let identifier = "io.github.sofianbll.oortnx"
+    /// The identity a later release takes. A copy has to know it beforehand: the installed app judges the update.
+    public static let successorIdentifier = "app.oortnx.mac"
+    /// What a release copy may be named. An update under any other identifier is not Oort NX.
+    public static let releaseIdentifiers = [identifier, successorIdentifier]
     /// Arcane's, which Oort NX used up to 0.3.0. `LibraryMove` reads its folder and preferences once.
     public static let legacyIdentifier = "local.nxlibrary"
+    /// Every identity this app has installed or runs under, to recognise another copy of itself.
+    public static let appIdentifiers = releaseIdentifiers + [legacyIdentifier]
     private static let devIdentifier = identifier + ".dev"
     private static let trial2Identifier = devIdentifier + ".trial2"
 
@@ -98,7 +104,7 @@ public enum AppData {
         let release = info["NXLibraryRelease"] as? Bool == true
         let identifier = info["CFBundleIdentifier"] as? String
         guard (development && !release && AppDataProfile.isDevelopmentIdentifier(identifier))
-                || (release && !development && identifier == AppDataProfile.identifier) else {
+                || (release && !development && AppDataProfile.releaseIdentifiers.contains(identifier ?? "")) else {
             throw DevelopmentProfileError.invalidConfiguration
         }
     }

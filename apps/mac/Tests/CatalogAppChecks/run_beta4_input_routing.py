@@ -87,6 +87,8 @@ enum ScreenView { static func keyAction(_ code: UInt16) -> GamepadAction? { nil 
     final class Profiles { var guest: Int? }
     final class Cloud { var isWorking = false }
     final class Model {
+        struct Porting { var hasBuildInProgress = false }
+        var porting = Porting()
         var alertMessage: String?
         let cloudLibrary = Cloud()
         var launchOverlay: Int?
@@ -135,13 +137,18 @@ enum ScreenView { static func keyAction(_ code: UInt16) -> GamepadAction? { nil 
         router.finishSettingsDecision(proceed: true)
         let rechecked = Process.starts == 0 && viewModel.notices == 1
         viewModel.cloudLibrary.isWorking = false
+        // A running build refuses the restart, which would stop it without its question.
+        viewModel.porting.hasBuildInProgress = true
+        relaunchApp()
+        let building = Process.starts == 0 && !AppDelegate.relaunchScheduled && viewModel.notices == 2
+        viewModel.porting.hasBuildInProgress = false
         dirty = true
         relaunchApp()
         dirty = false
         router.finishSettingsDecision(proceed: true)
         let allowed = Process.starts == 1 && AppDelegate.relaunchScheduled && NSApplication.shared.quits == 1
-        print("Fake restart: deferred=\(deferred), cancelled=\(cancelled), guard rechecked=\(rechecked), allowed=\(allowed)")
-        return deferred && cancelled && rechecked && allowed
+        print("Fake restart: deferred=\(deferred), cancelled=\(cancelled), guard rechecked=\(rechecked), building=\(building), allowed=\(allowed)")
+        return deferred && cancelled && rechecked && building && allowed
     }
 
     func repeatKeys() -> Bool {

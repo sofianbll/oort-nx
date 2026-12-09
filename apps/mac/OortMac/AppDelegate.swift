@@ -56,7 +56,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // .terminateLater runs a modal loop that stalls shell input and main-actor cleanup.
         let activity = Self.activityOwner
         if activity?.porting.isAdoptingBuildCache == true { return .terminateCancel }
-        let decision = CloudQuitDecision.resolve(isWorking: cloud.isWorking, hasQueueWrites: cloud.hasQueueWrites
+        let decision = CloudQuitDecision.resolve(isWorking: cloud.isWorking,
+                                            isBuilding: activity?.porting.hasBuildInProgress == true,
+                                            hasQueueWrites: cloud.hasQueueWrites
                                             || cloud.driveToolTask != nil
                                             || activity?.hasActivityWrites == true || activity?.porting.hasBuildQueueWrites == true
                                             || activity?.buildQueue.isEmpty == false || activity?.activityResults.entries.isEmpty == false,

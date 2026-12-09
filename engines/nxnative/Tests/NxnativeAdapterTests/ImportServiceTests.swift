@@ -387,6 +387,14 @@ final class ImportServiceTests: XCTestCase {
         ], format: .xml, options: 0)
     }
 
+    func testTheAppItselfIsNeverAGameUnderAnyOfItsIdentifiers() {
+        for bundleID in ["io.github.sofianbll.oortnx", "app.oortnx.mac", "local.nxlibrary"] {
+            XCTAssertNil(ImportService.titleID(in: ["CFBundleIdentifier": bundleID, "DMTitleID": "01007EF00011E000"]), bundleID)
+        }
+        XCTAssertEqual(ImportService.titleID(in: ["CFBundleIdentifier": "app.oortnx.mac2", "DMTitleID": "01007EF00011E000"]),
+                       "01007EF00011E000")
+    }
+
     func testRejectsInvalidTitleIdsAndFallsBackToBundleSuffix() throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("NXImportIDs-\(UUID().uuidString)")

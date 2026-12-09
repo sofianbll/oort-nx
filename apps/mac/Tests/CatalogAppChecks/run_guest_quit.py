@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Execute the delegate's quit path with synthetic guest and activity state."""
+"""Execute the delegate's quit path with synthetic guest, activity and build state."""
 from pathlib import Path
 import json
 import subprocess
@@ -15,7 +15,9 @@ properties = '\n'.join(line for line in delegate.splitlines() if '@MainActor sta
                        or '@MainActor static weak var' in line or '@MainActor private static var' in line)
 overlays = (ROOT / 'apps/mac/OortMac/Views/Shell/AppShellView+Overlays.swift').read_text()
 cloud_quit = overlays[overlays.index('    func finishCloudQuit('):overlays.index('    // MARK: - Retry')]
-dialog = overlays[overlays.index('    func cloudQuitOverlay('):overlays.index('    func finishCloudQuit(')]
+dialog = (ROOT / 'apps/mac/OortMac/ViewModels/PortingModel+StopQuestions.swift').read_text()
+inputs = (ROOT / 'apps/mac/OortMac/Views/Shell/AppShellView+Input.swift').read_text()
+quit_input = inputs[inputs.index('    func cloudQuitInput('):inputs.index('    private func cloudQuitKey(')]
 copy = (
     "Quitting stops the transfer. Your files and cloud copies stay intact. The next time you open Arcane, "
     "confirm uploads again from the game pages."
@@ -68,14 +70,21 @@ final class AppViewModel {
         let hasBuildQueueWrites = false
         let buildQueueStore = Store()
         var isAdoptingBuildCache = false
+        var hasBuildInProgress = false
     }
 }
 @MainActor final class AppDelegate {
     // PRODUCTION
 }
+enum SeleneConfirmButton { case cancel, confirm; static let left = cancel, right = confirm }
+enum GamepadAction { case navigateLeft, navigateRight, confirm, cancel }
+final class SoundEffectService {
+    enum Cue { case focus }
+    @MainActor static let shared = SoundEffectService()
+    func play(_ cue: Cue) {}
+}
 @MainActor struct Shell {
-    enum Focus { case cancel }
-    var cloudQuitFocus = Focus.cancel
+    var cloudQuitFocus = SeleneConfirmButton.cancel
     let viewModel: Model
     var NSApp: NSApplication { .shared }
     @MainActor final class Model {
@@ -84,6 +93,7 @@ final class AppViewModel {
         init(_ cloud: CloudLibraryModel) { cloudLibrary = cloud }
     }
     // CLOUD_QUIT
+    // QUIT_INPUT
 }
 @main struct Check {
     @MainActor static func main() async {
@@ -125,6 +135,14 @@ final class AppViewModel {
         var shell = Shell(viewModel: .init(cloud))
         shell.finishCloudQuit(false)
         cloud.isWorking = false
+        // A build alone asks too, and Return or A on the preselected Stay keeps it.
+        owner.porting.hasBuildInProgress = true
+        AppDelegate.quitAfterGuestConfirmation()
+        guard cloudPrompts == 2, !cloud.isQuitting, app.quits == 0 else { exit(8) }
+        var stay = Shell(viewModel: .init(cloud))
+        stay.cloudQuitInput(.confirm)
+        guard !stay.viewModel.cloudQuitRequested, !cloud.isQuitting, app.quits == 0 else { exit(9) }
+        owner.porting.hasBuildInProgress = false
         cloud.driveToolTask = Task { try? await Task.sleep(for: .seconds(30)) }
         app.terminate(nil)
         guard guestPrompts == 3, !cloud.isQuitting, cloud.driveToolTask?.isCancelled == false else { exit(4) }
@@ -140,6 +158,8 @@ with tempfile.TemporaryDirectory(prefix='oort-guest-quit-') as directory:
     source = Path(directory) / 'Check.swift'
     executable = Path(directory) / 'check'
     source.write_text(host.replace('// PRODUCTION', properties + '\n' + methods)
-                      .replace('// CLOUD_QUIT', cloud_quit.replace('func finishCloudQuit', 'mutating func finishCloudQuit')) + decision)
+                      .replace('// CLOUD_QUIT', cloud_quit.replace('func finishCloudQuit', 'mutating func finishCloudQuit'))
+                      .replace('// QUIT_INPUT', quit_input.replace('func cloudQuitInput', 'mutating func cloudQuitInput'))
+                      + decision)
     subprocess.run(['xcrun', 'swiftc', '-parse-as-library', source, '-o', executable], check=True)
     subprocess.run([executable], check=True)

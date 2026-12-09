@@ -35,6 +35,6 @@ Look at the game, update, DLC, destination and space. **Add to library only** ke
 
 ## Build
 <!-- step build code 7b5fad9f:apps/mac/OortMac/Views/AddGame/AddGameStepThreeView.swift 7b5fad9f:PLAYER-GUIDE.md -->
-**Add and port** starts the engine; you can close the screen, it goes on. How long depends on the game and the Mac. No real game was built with this version.
+**Add and port** starts the engine, or joins the queue while another game builds; you can close the screen, it goes on. How long depends on the game and the Mac. No real game was built with this version.
 
 ![An invented game, Build button (picture in French)](../../media/mac/game-build.fr.webp)

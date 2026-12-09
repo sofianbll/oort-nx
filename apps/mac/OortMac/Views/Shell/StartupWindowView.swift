@@ -102,7 +102,8 @@ private final class CloudWindowCloseGuard: NSObject, NSWindowDelegate {
     weak var original: NSWindowDelegate?
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        if AppDelegate.cloudLibrary?.isWorking == true || AppDelegate.settingsStore?.draft?.hasChanges == true {
+        if AppDelegate.cloudLibrary?.isWorking == true || AppDelegate.settingsStore?.draft?.hasChanges == true
+            || AppDelegate.activityOwner?.porting.hasBuildInProgress == true {
             NSApp.terminate(nil)
             return false
         }

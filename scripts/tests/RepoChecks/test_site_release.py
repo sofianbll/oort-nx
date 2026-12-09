@@ -69,6 +69,15 @@ class SiteReleaseTests(unittest.TestCase):
         self.assertIn('data-i="2"', html)
         self.assertIn("<summary>Fold", html)
 
+    def test_group_titles_come_from_a_card_that_has_all_three(self):
+        def card(*titles):
+            groups = "".join(f'<section class="grp"><h4>{t}</h4></section>' for t in titles)
+            return f'<article class="rel" id="v-x">{groups}</article>'
+        page = card("Better", "Fixed") + card("New", "Better", "Fixed")
+        self.assertEqual(site.card_labels(page), {"new": "New", "better": "Better", "fixed": "Fixed"})
+        with self.assertRaises(SystemExit):
+            site.card_labels(card("Better", "Fixed"))
+
     def test_dates_follow_each_language(self):
         self.assertEqual(site.fmt_date("fr", "2026-12-05"), "5 décembre 2026")
         self.assertEqual(site.fmt_date("en", "2026-12-05"), "December 5, 2026")

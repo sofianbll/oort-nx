@@ -85,7 +85,7 @@ extension GameOptionsView {
 
     private func fullSettingsItem(_ row: GameOptionsRow) -> GameSettingsItem {
         let fixed = presentation.isFixed(row) || (row == .gameDisplay && fileGameDisplay != nil)
-        return .init(id: row.rawValue, title: row.title, about: fixed ? L10n.text("Set in env.txt") : presentation.about(row),
+        return .init(id: row.rawValue, title: presentation.title(row), about: fixed ? L10n.text("Set in env.txt") : presentation.about(row),
                      value: accessibilityValue(row), fixed: fixed, dimmed: presentation.isDimmed(row),
                      activate: { activate(row) }, cycle: row.isChoice ? { adjust(row, by: $0) } : nil)
     }

@@ -18,7 +18,7 @@ final class AppUpdateInstallTests: XCTestCase {
 
     /// A minimal app bundle: Info.plist and an executable script.
     @discardableResult
-    private func makeApp(_ name: String = "NXLibrary.app", in folder: URL? = nil, id: String = "local.nxlibrary",
+    private func makeApp(_ name: String = "NXLibrary.app", in folder: URL? = nil, id: String = AppDataProfile.identifier,
                          version: String = "0.2.0", release: Bool = true, minimumOS: String? = nil,
                          executable: Bool = true, marker: String = "new") throws -> URL {
         let app = (folder ?? dir).appendingPathComponent(name)
@@ -63,20 +63,31 @@ final class AppUpdateInstallTests: XCTestCase {
 
     func testBundleChecks() throws {
         let good = try makeApp("Good.app")
-        XCTAssertNil(AppUpdate.bundleProblem(good, expectedID: "local.nxlibrary", version: "0.2.0", runningOS: os))
+        XCTAssertNil(AppUpdate.bundleProblem(good, version: "0.2.0", runningOS: os))
         let other = try makeApp("Other.app", id: "com.example")
-        XCTAssertEqual(AppUpdate.bundleProblem(other, expectedID: "local.nxlibrary", version: "0.2.0", runningOS: os),
+        XCTAssertEqual(AppUpdate.bundleProblem(other, version: "0.2.0", runningOS: os),
                        .wrongIdentifier)
         let noExe = try makeApp("NoExe.app", executable: false)
-        XCTAssertEqual(AppUpdate.bundleProblem(noExe, expectedID: "local.nxlibrary", version: "0.2.0", runningOS: os),
+        XCTAssertEqual(AppUpdate.bundleProblem(noExe, version: "0.2.0", runningOS: os),
                        .noExecutable)
-        XCTAssertEqual(AppUpdate.bundleProblem(good, expectedID: "local.nxlibrary", version: "0.3.0", runningOS: os),
+        XCTAssertEqual(AppUpdate.bundleProblem(good, version: "0.3.0", runningOS: os),
                        .wrongVersion)
         let future = try makeApp("Future.app", minimumOS: "28.0")
-        XCTAssertEqual(AppUpdate.bundleProblem(future, expectedID: "local.nxlibrary", version: "0.2.0", runningOS: os),
+        XCTAssertEqual(AppUpdate.bundleProblem(future, version: "0.2.0", runningOS: os),
                        .needsNewerMacOS("28.0"))
-        XCTAssertEqual(AppUpdate.bundleProblem(dir.appendingPathComponent("Missing.app"), expectedID: "local.nxlibrary",
-                                               version: "0.2.0", runningOS: os), .noInfo)
+        XCTAssertEqual(AppUpdate.bundleProblem(dir.appendingPathComponent("Missing.app"), version: "0.2.0", runningOS: os), .noInfo)
+    }
+
+    func testInstallsUnderTheCurrentAndTheNextIdentifierAndNoOther() throws {
+        for (index, (id, accepted)) in [("io.github.sofianbll.oortnx", true), ("app.oortnx.mac", true),
+                               ("local.nxlibrary", false), ("io.github.sofianbll.oortnx.dev", false),
+                               ("io.github.sofianbll.oortnx.dev.trial2", false), ("app.oortnx.mac.dev", false),
+                               ("app.oortnx", false), ("app.oortnx.mac2", false), ("App.oortnx.mac", false),
+                               ("", false)].enumerated() {
+            let app = try makeApp("Identity\(index).app", id: id)
+            XCTAssertEqual(AppUpdate.bundleProblem(app, version: "0.2.0", runningOS: os),
+                           accepted ? nil : .wrongIdentifier, id)
+        }
     }
 
     func testDevelopmentDataMarkerCannotShipAsAnUpdate() throws {
@@ -85,13 +96,13 @@ final class AppUpdateInstallTests: XCTestCase {
         var info = try XCTUnwrap(PropertyListSerialization.propertyList(from: Data(contentsOf: file), format: nil) as? [String: Any])
         info["NXLibraryDevelopmentProfile"] = true
         try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: file)
-        XCTAssertEqual(AppUpdate.bundleProblem(app, expectedID: "local.nxlibrary", version: "0.2.0", runningOS: os), .notRelease)
+        XCTAssertEqual(AppUpdate.bundleProblem(app, version: "0.2.0", runningOS: os), .notRelease)
         XCTAssertEqual(AppUpdate.installability(app), .developer)
     }
 
     func testBundleWithoutMarkerIsRefused() throws {
         let dev = try makeApp("Dev.app", release: false)
-        XCTAssertEqual(AppUpdate.bundleProblem(dev, expectedID: "local.nxlibrary", version: "0.2.0", runningOS: os),
+        XCTAssertEqual(AppUpdate.bundleProblem(dev, version: "0.2.0", runningOS: os),
                        .notRelease)
     }
 
