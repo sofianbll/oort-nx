@@ -3,6 +3,8 @@ import Foundation
 /// Safe cloud recovery information. Never retain rclone output: OAuth errors can contain secrets.
 public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
     case offline, authentication, folderMissing, quotaFull, macFull, queueNotSaved, unavailable, requiresDrive, incomplete, scopeChanged
+    /// Google asked to slow down (403 `userRateLimitExceeded` or `rateLimitExceeded`, 429): wait, then retry.
+    case rateLimited
     case volumeFull(String)
     case referenceOverlap
 
@@ -23,7 +25,7 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
 
     public var action: Action {
         switch self {
-        case .offline, .unavailable, .incomplete: return .retry
+        case .offline, .unavailable, .incomplete, .rateLimited: return .retry
         case .authentication: return .reconnect
         case .folderMissing, .scopeChanged, .referenceOverlap: return .chooseFolder
         case .quotaFull: return .manageDriveStorage
@@ -40,7 +42,8 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
         case .quotaFull: return "Google Drive is full."
         case .macFull, .volumeFull: return "Not enough space on this Mac."
         case .queueNotSaved: return "The cloud queue could not be saved. Transfers continue, but may not resume after quitting."
-        case .unavailable: return "Cloud storage is unavailable. Check rclone and try again."
+        // Shares the unavailable text until the rate-limit screen (E09) is validated.
+        case .unavailable, .rateLimited: return "Cloud storage is unavailable. Check rclone and try again."
         case .requiresDrive: return "Choose a Google Drive connection configured directly in rclone."
         case .incomplete: return "The cloud check is incomplete. Previous results were kept."
         case .scopeChanged: return "The Google Drive account or folder changed. Check the cloud settings."
@@ -80,16 +83,46 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
         return (ns.userInfo[NSUnderlyingErrorKey] as? Error).flatMap { localWriteFailure($0, at: location) }
     }
 
-    package static func rclone(_ stderr: String, status: Int32, listingFolder: Bool = false) -> Self? {
+    /// Attempts the caller makes after a rate limit, spaced by `rateLimitDelay`.
+    package static let rateLimitAttempts = 5
+
+    /// Seconds to wait before retry number `attempt` (0-based): `base` doubled each time, at most `cap`, plus up to one
+    /// second of `jitter`. Nil once the attempts are spent. Google gives no duration, only "use exponential backoff"
+    /// (Drive API guide "Resolve errors").
+    package static func rateLimitDelay(attempt: Int, base: TimeInterval = 2, cap: TimeInterval = 60,
+                                       jitter: Double = .random(in: 0..<1)) -> TimeInterval? {
+        guard (0..<rateLimitAttempts).contains(attempt) else { return nil }
+        return min(cap, base * pow(2, Double(attempt))) + min(max(jitter, 0), 1)
+    }
+
+    /// The Google code of a rate limit in `text` (lowercased rclone output), nothing else of it.
+    private static func rateLimitCode(in text: String) -> String? {
+        func has(_ markers: String...) -> Bool { markers.contains { text.contains($0) } }
+        if has("userratelimitexceeded", "user rate limit exceeded") { return "userRateLimitExceeded" }
+        if has("ratelimitexceeded", "rate_limit_exceeded", "rate limit exceeded") { return "rateLimitExceeded" }
+        if has("error 429", "429 too many requests", "status code: 429", #""code": 429"#) { return "429" }
+        return nil
+    }
+
+    private static func journalRateLimit(_ code: String) {
+        OortSystem.logError(subsystem: AppDataProfile.identifier, category: "cloud", "Google Drive rate limit: \(code)")
+    }
+
+    /// `log` receives the rate-limit code only; the output itself is never written, it can hold OAuth secrets.
+    package static func rclone(_ stderr: String, status: Int32, listingFolder: Bool = false,
+                               log: (String) -> Void = journalRateLimit) -> Self? {
         let text = stderr.lowercased()
         func contains(_ markers: String...) -> Bool { markers.contains { text.contains($0) } }
         if contains("invalid_grant", "token expired", "token has expired", "token is expired", "token has been revoked",
                     "token revoked", "error 401", "401 unauthorized", "status code: 401", #"\"code\": 401"#) {
             return .authentication
         }
-        if contains("storagequotaexceeded", "storage quota", "drive is full")
-            || (text.contains("403") && text.contains("quota")
-                && !contains("rate limit", "ratelimit", "downloadquota", "daily limit", "dailyquota")) {
+        if contains("storagequotaexceeded", "storage quota", "drive is full") { return .quotaFull }
+        if let code = rateLimitCode(in: text) {
+            log(code)
+            return .rateLimited
+        }
+        if text.contains("403"), text.contains("quota"), !contains("downloadquota", "daily limit", "dailyquota") {
             return .quotaFull
         }
         if contains("no space left on device", "no space left", "enospc") { return .macFull }
@@ -99,7 +132,7 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
                     "temporary failure in name resolution", "error 502", "error 503", "error 504") {
             return .offline
         }
-        if contains("error 403", "403 forbidden", "ratelimitexceeded") { return .unavailable }
+        if contains("error 403", "403 forbidden") { return .unavailable }
         if listingFolder && (status == 3 || status == 4 || text.contains("directory not found")) { return .folderMissing }
         return nil
     }
