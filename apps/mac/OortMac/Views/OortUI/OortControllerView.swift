@@ -117,10 +117,12 @@ struct OortControllerView: View {
             }
         }
         for shoulder in shape.shoulders {
-            let amount = light(shoulder.button)
+            // A trigger pulled part way fills from its outer end as far as it goes; a press lights all of it.
+            let pressed = light(shoulder.button), pulled = Double(live.triggers[shoulder.button] ?? 0)
             for row in 0..<shoulder.rows {
                 for step in 0...26 {
                     let t = Double(step) / 26
+                    let amount = pressed > 0.04 ? pressed : (t <= pulled ? pulled : 0)
                     dot(shoulder.from.x + (shoulder.to.x - shoulder.from.x) * t,
                         shoulder.from.y + (shoulder.to.y - shoulder.from.y) * (1 - pow(1 - t, 2.2)) + Double(row) * 0.018,
                         1.05 + amount * 0.9, amount > 0.04 ? lit : mark, SeleneTokens.Alpha.veil + 0.4 * t * (1 - amount) + amount)

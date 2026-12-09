@@ -41,6 +41,7 @@ struct ControllerRoster {
         let named = entries.compactMap { entry in entry.controller.modelKey.map { ($0, entry) } }
         var hidden: Set<ObjectIdentifier> = []
         var secondaryGCIDs: [ObjectIdentifier: ObjectIdentifier] = [:]
+        var transports: [ObjectIdentifier: ControllerTransport] = [:]
         for (model, group) in Dictionary(grouping: named, by: { $0.0 }) {
             let gc = group.map(\.1).filter { !$0.isHID }
             let hid = group.map(\.1).filter(\.claimedByGC)
@@ -52,11 +53,16 @@ struct ControllerRoster {
             if keepHID, gc.count == 1, !ambiguousModels.contains(model) {
                 secondaryGCIDs[hid[0].controller.id] = gc[0].controller.id
             }
+            // One pad of this model in each source: the hidden HID view of the kept GameController one says its link.
+            if !keepHID, gc.count == 1, hid.count == 1, !ambiguousModels.contains(model), let link = hid[0].controller.transport {
+                transports[gc[0].controller.id] = link
+            }
         }
         return entries.compactMap { entry in
             guard !hidden.contains(entry.controller.id) else { return nil }
             var entry = entry
             entry.secondaryGCID = secondaryGCIDs[entry.controller.id]
+            if entry.controller.transport == nil { entry.controller.transport = transports[entry.controller.id] }
             return entry
         }
     }
@@ -67,7 +73,7 @@ struct ControllerRoster {
             let strong = pad.stableID.flatMap { ambiguousHardwareIDs.contains($0) ? nil : $0 }
             return ConnectedController(id: entry.connectionID, name: pad.name, kind: pad.brand, modelKey: pad.modelKey,
                                        identity: strong.map(ConnectedController.Identity.hardware) ?? .sameModelCannotTellApart,
-                                       status: status(entry))
+                                       status: status(entry), transport: pad.transport)
         }
     }
 }

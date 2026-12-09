@@ -81,6 +81,8 @@ final class GameControllerService: ObservableObject {
     }
     private var roster = ControllerRoster()
     private var visibleControllers: [ControllerRoster.Entry] = []
+    /// Each connected controller's own hands, by connection, once something draws it (`live(for:)`).
+    private var lives: [String: ControllerLive] = [:]
     private var sleeping = false
     private var statusTimer: Timer?
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
@@ -131,6 +133,8 @@ final class GameControllerService: ObservableObject {
                 service.isAppActive = false
                 service.finishAssignment(event: .cancelled)
                 service.resetInput()
+                let lives = Array(service.lives.values)
+                service.onMain { lives.forEach { $0.reset() } }
             }
             let workspace = NSWorkspace.shared.notificationCenter
             observe(workspace, NSWorkspace.willSleepNotification) { $0.suspendControllers() }
@@ -301,7 +305,12 @@ final class GameControllerService: ObservableObject {
             } else {
                 gcPads.removeValue(forKey: id)
             }
+        case let .trigger(id, button, value):
+            draw(id, fromHID: false, trigger: true) { $0.pull(button, value) }
+            if activePad?.id == id, isAppActive { onLive { $0.pull(button, value) } }
+            return
         case let .input(id, input):
+            draw(id, fromHID: fromHID) { $0.receive(input) }
             if let waiting = assignment {
                 if case let .button(button, true) = input {
                     if button == .b, id == activePad?.id {
@@ -385,9 +394,42 @@ final class GameControllerService: ObservableObject {
 
     private func source(for entry: ControllerRoster.Entry) -> ControllerSource { entry.isHID ? hidSource : gcSource }
 
+    /// What a connected controller's hands are doing, for its own drawing. Every controller is read, not only the one
+    /// that navigates; nothing here moves the focus.
+    @MainActor func live(for connectionID: String) -> ControllerLive {
+        if let live = lives[connectionID] { return live }
+        let live = ControllerLive()
+        lives[connectionID] = live
+        return live
+    }
+
+    /// A HID pad paired with its GameController view draws from HID only, so two calibrations never fight over its
+    /// sticks; the GameController view still gives the triggers' values, which HID does not report.
+    private func draw(_ id: ObjectIdentifier, fromHID: Bool, trigger: Bool = false,
+                      _ change: @escaping @MainActor (ControllerLive) -> Void) {
+        guard isAppActive, !lives.isEmpty,
+              let entry = visibleControllers.first(where: { $0.controller.id == id || $0.secondaryGCID == id }),
+              trigger || fromHID == entry.isHID,
+              let live = lives[entry.connectionID] else { return }
+        onMain { change(live) }
+    }
+
+    /// Lights each controller's player number (`ControllerPlayerNumbers`), by connection; no number turns them off.
+    /// Only while Oort is in front: in a game, the engine lights them itself. A pad read only through HID has no
+    /// lights here, as the launcher sends it no output report.
+    func showPlayerNumbers(_ numbers: [String: Int]) {
+        guard isAppActive, !sleeping else { return }
+        for entry in visibleControllers {
+            guard let id = entry.isHID ? entry.secondaryGCID : entry.controller.id else { continue }
+            gcSource.showPlayer(id, numbers[entry.connectionID])
+        }
+    }
+
     private func updateRoster() {
         let visible = roster.visible
         visibleControllers = visible
+        let present = Set(visible.map(\.connectionID))
+        lives = lives.filter { present.contains($0.key) }
         hidSource.observe(Set(visible.filter(\.isHID).map(\.controller.id)))
         let current = roster.snapshot(visible) { entry in
             let primary = source(for: entry).status(entry.controller.id)
@@ -460,10 +502,14 @@ final class GameControllerService: ObservableObject {
 
     /// Sources report on the main thread; a late one waits its turn rather than stopping the app.
     private func onLive(_ change: @escaping @MainActor (ControllerLive) -> Void) {
+        onMain { change(.shared) }
+    }
+
+    private func onMain(_ change: @escaping @MainActor () -> Void) {
         if Thread.isMainThread {
-            MainActor.assumeIsolated { change(.shared) }
+            MainActor.assumeIsolated { change() }
         } else {
-            DispatchQueue.main.async { change(.shared) }
+            DispatchQueue.main.async { change() }
         }
     }
 

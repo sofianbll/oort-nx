@@ -28,6 +28,17 @@ extension AppViewModel {
 
     @MainActor func watchPlayerPads() {
         Self.playerPads.watch(GameControllerService.shared)
+        ControllerPlayerLights.shared.gameRunning = { [weak self] in (self?.runningGameCount ?? 0) > 0 }
+        ControllerPlayerLights.shared.watch(GameControllerService.shared)
+        refreshPlayerLights()
+    }
+
+    /// The lights follow the saved plan; an unreadable one leaves the controllers in the order they connected.
+    @MainActor func refreshPlayerLights() {
+        Task { @MainActor in
+            // ignored: an unreadable plan is said where it is edited (Players); the lights fall back to the order.
+            ControllerPlayerLights.shared.plan = try? await readPlayerPlan()
+        }
     }
 
     @MainActor func readPlayerPlan() async throws -> PlayerPlan? {
@@ -45,6 +56,7 @@ extension AppViewModel {
         } else {
             try await Self.playerPlanLibrary.save(plan)
         }
+        ControllerPlayerLights.shared.plan = plan
     }
 
     @MainActor func unlockPlayerProfile(_ id: UUID, pin: String, for plan: PlayerPlan) async throws -> Bool {
