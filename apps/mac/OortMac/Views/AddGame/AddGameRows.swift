@@ -27,6 +27,8 @@ struct AddGameRow: Identifiable {
     var compact = false
     /// A check at the end (the selected game of a folder).
     var checked = false
+    /// The pointer's tooltip and VoiceOver's help: a note's full path, when its title names only the folder.
+    var help: String? = nil
 
     var focusable: Bool {
         switch kind {
@@ -63,6 +65,7 @@ struct AddGameRowView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, canvas.u(SeleneTokens.Space.small))
                 .padding(.top, canvas.u(SeleneTokens.Space.small))
+                .help(row.help ?? "")
         case .warning:
             warning
         default:

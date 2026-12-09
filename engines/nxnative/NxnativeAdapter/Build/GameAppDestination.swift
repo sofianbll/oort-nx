@@ -44,6 +44,11 @@ public enum GameAppDestination {
         return candidate
     }
 
+    /// The name of the folder an app installs to, as Settings → Game folders names it; the full path stays in tooltips.
+    public static func folderName(of app: URL) -> String {
+        app.deletingLastPathComponent().lastPathComponent
+    }
+
     /// Check before starting the engine. In particular, never recreate a disconnected destination.
     public static func folderProblem(at folder: URL, fileManager fm: FileManager = .default) -> String? {
         var isDirectory: ObjCBool = false

@@ -23,6 +23,13 @@ final class GameAppDestinationTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: apps.path))
     }
 
+    /// Add a game names the folder as Settings does, never a raw temporary path (F2, 0.6.4).
+    func testTheDestinationIsNamedByItsFolder() {
+        let app = URL(fileURLWithPath: "/private/var/folders/xy/T/protected-builds/Applications/Coral Station.app")
+        XCTAssertEqual(GameAppDestination.folderName(of: app), "Applications")
+        XCTAssertEqual(GameAppDestination.folderName(of: URL(fileURLWithPath: "/Volumes/Games/Switch/Coral Station.app")), "Switch")
+    }
+
     override func setUpWithError() throws {
         root = FileManager.default.temporaryDirectory.appendingPathComponent("NXDestination-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
