@@ -4,20 +4,22 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+## 0.6.2 — 2026-12-07
+
 ### Changed
 
-- On Mac, from this version, updates keep working when Oort NX moves to `oortnx/oortnx-app` on GitHub and when the app takes the identifier `app.oortnx.mac`. Any other repository or identifier is still refused. Nothing changes on screen.
+- On Mac, updates will keep working after Oort NX moves to `oortnx/oortnx-app` on GitHub and the app takes the identifier `app.oortnx.mac`. Any other repository or identifier is still refused. Nothing changes on screen.
 
 ### Fixed
 
-- On Mac, instructions lead to places that exist: the engine and folder messages name **Settings → Switch** in every language, and a game with missing files says to choose **Attach sources…** first.
-- On Mac, removing a game says what goes to the Trash, including the build cache, and offers **Remove** when nothing on this Mac is deleted. **Delete game files and build cache** says the files go to the Trash and that emptying it frees the space; its confirmation lists only what goes, and what stays (a folder, or a file another game uses) with the reason.
-- On Mac, a game never built offers **Build** instead of **Rebuild**, and **Show in Finder** says it shows the game files. The **Game screen** default says it also applies to games already there.
-- On Mac, the engine settings, the Setup check and the cloud save messages are translated, with **OK**, **CHECK** and **BLOCKED** instead of PASS, WARN and BLOCK.
-- On Mac, a running build is not stopped by one press. Quitting, closing the window and **Cancel build** (in Add Game and in Activity) ask first, with **Stay** or **Continue** preselected. The question closes by itself if the build ends meanwhile.
-- On Mac, you can add a game while another one builds: **Add a game** opens a new draft, **Add and port** joins the queue and the library marks the game **Queued**. The running build stays reachable from Activity and its own tile. When something does block the build, Add Game names it, with **Open Setup** or **Open Storage**.
-- On Mac, a build the app refuses before it starts says why and offers the button that fixes it, instead of "The build environment is incomplete" with only **Open log**: **Import prod.keys** for the keys, **Open Setup** for Xcode, Metal and Python, **Open Storage** for disk space, **Open Game folders** for the Game apps folder, **Open Engine settings** for the engine. When a task is running, the build waits its turn. Pressing Play before the first check of this Mac has finished queues the build and starts the check, instead of saying it is still running.
-- On Mac, a failed build shows what to do on the game's page, and the second button fixes the cause when it can (keys, space, engine). **Open log** opens the log of the last attempt, in the app, not an old one in Finder. A queued build that is refused leaves its reason on the game's page. **Rebuild** while another build runs closes the panel and shows the game as queued. "No profile" and "profile differs" failures no longer quote addresses or `header_key`, and offer **Open Engine settings**.
+- On Mac, a build that Oort NX refuses to start now says why and offers the button that fixes it, instead of "The build environment is incomplete" with only **Open log**: **Import prod.keys** for the keys, **Open Setup** for Xcode, Metal and Python, **Open Storage** for disk space, **Open Game folders** for the Game apps folder, **Open Engine settings** for the engine. When another task is running, the build waits its turn. If you press Play before the first check of this Mac has finished, the build is queued and the check starts.
+- On Mac, a failed build says what to do on the game's page, and the second button fixes the cause when it can (keys, space, engine). **Open log** opens the log of the last attempt inside the app, not an old one in Finder. A queued build that is refused leaves its reason on the game's page. **Rebuild** during another build closes the panel and shows the game as queued. The "No profile" and "profile differs" failures no longer quote addresses or `header_key`, and offer **Open Engine settings**.
+- On Mac, one press no longer stops a running build. Quitting, closing the window and **Cancel build** (in Add Game and in Activity) ask first, with **Stay** or **Continue** preselected. The question closes by itself if the build ends in the meantime.
+- On Mac, you can add a game while another one builds: **Add a game** opens a new draft, **Add and port** joins the queue and the library marks the game **Queued**. The running build stays reachable from Activity and from its own tile. When something blocks a build, Add Game names it, with **Open Setup** or **Open Storage**.
+- On Mac, instructions now point to places that exist: the engine and folder messages name **Settings → Switch** in every language, and a game with missing files tells you to choose **Attach sources…** first.
+- On Mac, removing a game says what goes to the Trash, including the build cache, and the button reads **Remove** when nothing on this Mac is deleted. **Delete game files and build cache** says the files go to the Trash and that emptying it frees the space. Its confirmation lists what goes, and what stays (a folder, or a file another game uses) with the reason.
+- On Mac, a game you never built offers **Build** instead of **Rebuild**, and **Show in Finder** says that it shows the game files. The default **Game screen** setting says that it also applies to games already in your library.
+- On Mac, the engine settings, the Setup check and the cloud save messages are translated, and the checks read **OK**, **CHECK** and **BLOCKED** instead of PASS, WARN and BLOCK.
 
 ## 0.6.1 — 2026-12-05
 
