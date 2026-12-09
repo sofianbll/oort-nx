@@ -347,6 +347,8 @@ struct GameDetailView: View {
                             cloud: cloud,
                             showsCloudPill: showsCloudPill,
                             downloadEnabled: downloadAllowed,
+                            downloadWait: downloadAllowed ? nil
+                                : downloadItem.flatMap { viewModel.cloudChangeWait($0.downloadAction, for: game)?.downloadKey },
                             canCheckCloudSources: viewModel.canCheckCloudSources(for: game),
                             onPill: { pressPill($0) },
                             onOpenLog: { viewModel.revealLog(for: game) })

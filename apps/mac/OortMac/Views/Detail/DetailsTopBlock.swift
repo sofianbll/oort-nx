@@ -37,6 +37,8 @@ struct DetailsTopBlock: View {
     @ObservedObject var cloud: CloudLibraryModel
     let showsCloudPill: Bool
     var downloadEnabled = false
+    /// What a blocked download waits for (`CloudChangeWait.downloadKey`), said under Download.
+    var downloadWait: String? = nil
     var canCheckCloudSources = false
     var onPill: (Int) -> Void = { _ in }
     var onOpenLog: () -> Void = {}
@@ -221,7 +223,7 @@ struct DetailsTopBlock: View {
                 } else {
                     SelenePillButton(title: primaryTitle, minWidth: 200, height: 52,
                                      horizontalPadding: 36, focused: focusedPill == 0,
-                                     action: onPrimary)
+                                     enabled: !reconnects, action: onPrimary)
                 }
             }
             .seleneHover { if downloadStatus == nil { onHoverPill(0) } }
@@ -249,7 +251,9 @@ struct DetailsTopBlock: View {
     private var primaryTitle: String {
         if isRunning { return "Resume" }
         if let downloadItem { return downloadItem == .app ? "Download app" : downloadItem.primaryDownloadTitle }
+        if reconnects { return "Download" }
         if presentation.canPlay { return "Play" }
+        if waitsForCloud { return "Refresh" }
         // Nothing can make it playable: the button attaches the sources, the line says what is missing.
         if pillSet.unavailableReason != nil || (!presentation.canRebuild && !canCheckCloudSources) { return "Attach sources…" }
         return "Build"
@@ -258,6 +262,21 @@ struct DetailsTopBlock: View {
     private var downloadItem: CloudLibraryItem? {
         isRunning ? nil : cloud.downloadItem(for: game)
     }
+
+    /// E06: Drive is not connected and the last listing had this game's app: Download stays, dim, and its press
+    /// opens the cloud library to reconnect. Game files on this Mac keep Build first.
+    static func reconnects(_ game: PortedGame, cloud: CloudLibraryModel, presentation: GameDetailPresentation,
+                           running: Bool) -> Bool {
+        !running && cloud.downloadItem(for: game) == nil && !presentation.canRebuild && cloud.appInCloudWhileDisconnected(game)
+    }
+
+    /// E08: a game imported from the cloud whose files the cloud has not listed yet: Refresh gets it.
+    static func waitsForCloud(_ game: PortedGame, cloud: CloudLibraryModel) -> Bool {
+        game.cloudImportPending == true && game.sources.isEmpty && !game.isPlayableLocally && cloud.downloadItem(for: game) == nil
+    }
+
+    private var reconnects: Bool { Self.reconnects(game, cloud: cloud, presentation: presentation, running: isRunning) }
+    private var waitsForCloud: Bool { !isRunning && Self.waitsForCloud(game, cloud: cloud) }
 
     private var showsDownloadPill: Bool {
         downloadItem != nil && pillSet != .queued && pillSet != .porting && !pillSet.isFailed
@@ -281,7 +300,7 @@ struct DetailsTopBlock: View {
             return "Preparing cloud operation…"
         }
         if transferState.refreshing { return "Checking…" }
-        return "Download unavailable"
+        return downloadWait ?? "Download unavailable"
     }
 
     private var downloadFill: Double? {
@@ -320,9 +339,14 @@ struct DetailsTopBlock: View {
             if !primaryEnabled { return origin + " · " + text("Check the engine before building") }
             return origin
         }
+        if reconnects { return text("Google Drive is not connected") + " · " + text("Reconnect to download the app") }
         if unverified || state.sourceFailure != nil || state.referenceSourcesUnverified || cloud.startupFailure != nil {
-            return text("Cloud unavailable")
+            // The cause, not "Cloud unavailable": offline says when to refresh, an expired sign-in says so.
+            let failure = cloud.startupFailure ?? cloud.checkFailure ?? cloud.connectionCheck?.failure
+                ?? cloud.referenceCheck?.failure ?? state.failure ?? state.sourceFailure
+            return failure?.pageLine(context: localization) ?? text("Cloud unavailable")
         }
+        if waitsForCloud { return text("Waiting for the cloud") + " · " + text("Refresh the cloud library to get this game") }
         if cloud.archive != nil && !cloud.catalogChecked { return text("Cloud not verified") }
         if canCheckCloudSources { return nil }
         guard let reason = pillSet.unavailableReason else { return GameUnavailableReason.sourcesMissing.detail(in: localization) }

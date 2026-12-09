@@ -95,7 +95,8 @@ struct SettingsCloudLibrarySection: View {
     private var referenceStatus: String {
         guard let result = model.referenceCheck else {
             if !selection.enabled { return text("The cloud library is turned off.") }
-            if model.needsDriveTool || model.connectionCheck?.failure != nil { return text("Connection status unavailable") }
+            if model.needsDriveTool { return text("Connection status unavailable") }
+            if let failure = model.connectionCheck?.failure { return text(failure.connectionStatusKey) }
             return text("Checking…")
         }
         if let failure = result.failure {
@@ -116,7 +117,7 @@ struct SettingsCloudLibrarySection: View {
         if testTask != nil { return text("Checking…") }
         if selection.remote == nil { return text("Not connected yet") }
         guard let result = model.connectionCheck else { return text("Connection not tested") }
-        if result.failure != nil { return text(result.failure == .offline ? "Offline" : "Connection status unavailable") }
+        if let failure = result.failure { return text(failure.connectionStatusKey) }
         return text("Connection OK")
     }
 
@@ -144,6 +145,12 @@ struct SettingsCloudLibrarySection: View {
     var body: some View {
         OortSettingsGroup {
             SettingsSubheading("Your account")
+            // N3: while a build, an app update or a transfer runs, the dim buttons say what to wait for.
+            if !viewModel.canConfigureCloudLibrary, let wait = viewModel.cloudSettingsWait {
+                Text(wait.message(context: localization)).seleneFont(.text).foregroundColor(SeleneTheme.ink75)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             accountRows
             SettingsSubheading("In my cloud")
             folderRows

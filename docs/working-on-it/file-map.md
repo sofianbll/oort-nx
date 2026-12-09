@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 30 novembre 2026. Il repository versiona **1905 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 30 novembre 2026. Il repository versiona **1907 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -433,7 +433,8 @@ Cartella `core/OortLibrary/Library/`.
 | [core/OortLibrary/Library/DirectorySize.swift](../../core/OortLibrary/Library/DirectorySize.swift) | Misura le cartelle con fts; il modulo Porting può contare anche i file nascosti nelle cartelle cache ignorate. |
 | [core/OortLibrary/App/FileHandle+Chunks.swift](../../core/OortLibrary/App/FileHandle+Chunks.swift) | Legge a blocchi, rilasciandoli uno alla volta durante il calcolo delle impronte. |
 | [core/OortLibrary/Library/StorageBackend.swift](../../core/OortLibrary/Library/StorageBackend.swift) | Contratto oggetti remoti: chiavi e impronte serializzabili, trasferimenti, avanzamento e lease condiviso. |
-| [core/OortLibrary/Library/CloudLibraryFailure.swift](../../core/OortLibrary/Library/CloudLibraryFailure.swift) | Cause e recupero cloud: distingue volume locale pieno, quota Drive e rete; non riporta l'output di rclone. |
+| [core/OortLibrary/Library/CloudLibraryFailure.swift](../../core/OortLibrary/Library/CloudLibraryFailure.swift) | Cause e recupero cloud: distingue volume locale pieno, quota Drive e rete; non riporta l'output di rclone. Dà anche lo stato della connessione in Settings, la riga della pagina del gioco e, per un errore sconosciuto, il rimando al log. |
+| [core/OortLibrary/Library/CloudLibraryWait.swift](../../core/OortLibrary/Library/CloudLibraryWait.swift) | Cosa aspetta un cambio cloud bloccato: sotto Download della pagina del gioco (`CloudChangeWait`) e sotto i pulsanti di Settings → Cloud library (`CloudSettingsWait`). |
 | [core/OortLibrary/Library/RcloneStorageBackend.swift](../../core/OortLibrary/Library/RcloneStorageBackend.swift) | Finds rclone only in explicit or absolute paths, verifies exact Drive IDs and confines a read-only reference to local copy destinations. |
 | [core/OortLibrary/Library/VolumeSpace.swift](../../core/OortLibrary/Library/VolumeSpace.swift) | Spazio libero di un disco: dove macOS risponde 0 per l’uso importante (exFAT, FAT32) vale la cifra semplice. |
 | [core/OortLibrary/Library/RcloneDownload.swift](../../core/OortLibrary/Library/RcloneDownload.swift) | Dopo il consenso verifica l’origine e scrive i blocchi di rclone entro il limite atteso, senza accodare il corpo in memoria. Verifica hash e firma prima di pubblicare e avvia lo snapshot dei byte approvati. |
