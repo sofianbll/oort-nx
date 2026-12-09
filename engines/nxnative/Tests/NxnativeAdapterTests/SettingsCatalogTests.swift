@@ -42,7 +42,7 @@ final class SettingsCatalogTests: XCTestCase {
         "gameDefaults.renderScale", "controllerStatus", "buttonLayout", "controllerLayout", "controllerDeadzone", "inGameHomeButton", "gameDefaults.rumble",
         "gameDefaults.rumbleGain", "gameFolder", "libraryFolder", "gameInboxEnabled", "libraryRefresh", "notifyPortingEnds",
         "integrations", "interfaceZoom", "platformCardInfo", "macShortcutAdd", "steamSource", "steamRefresh", "steamFolder", "steamInBackground", "storageUsage", "buildCaches", "logs",
-        "controllerLayout", "metadataCache", "artworkCache", "saveBackups", "console", "engineFolder", "engineStatus",
+        "controllerLayout", "metadataCache", "artworkCache", "saveBackups", "console", "askPermissions", "engineFolder", "engineStatus",
         "toolchainOverride", "upstream", "newestEngine", "compare", "keys", "setup", "diagnostics", "appUpdates",
         "projectDocs", "multiplayerVPN", "multiplayerDefault", "multiplayerLocalMode", "multiplayerAdapter",
         "nextendoPlayers.tile", "nextendoPlayers.selectedGame", "nextendoPlayers.details", "nextendoPlayers.gamePage",
@@ -93,7 +93,7 @@ final class SettingsCatalogTests: XCTestCase {
             [.startUp, .navigation, .spotlight, .soundMusic, .look, .controllers, .multiplayer, .apiServices],
             [.sources, .libraryGames, .storage],
             [.engine, .keys, .library, .games, .cloudSaves, .cloudLibrary, .portingStorage],
-            [.about, .console],
+            [.about, .console, .permissions],
         ])
         XCTAssertEqual(groups.map(\.isPlatform), [false, false, false, false, true, false])
         XCTAssertEqual(SettingsSection.allCases, groups.flatMap(\.sections), "allCases follows the sidebar")
@@ -101,7 +101,7 @@ final class SettingsCatalogTests: XCTestCase {
 
     func testVisibleCategoriesCoverEachLegacySectionExactlyOnce() {
         let groups = SettingsCategory.groups.map { $0.categories }
-        XCTAssertEqual(groups.map(\.count), [4, 3, 5, 4])
+        XCTAssertEqual(groups.map(\.count), [5, 3, 5, 4])
         XCTAssertEqual(groups.flatMap { $0 }, SettingsCategory.allCases)
         let sections = groups.flatMap { $0 }.flatMap(\.sections)
         XCTAssertEqual(sections.count, SettingsSection.allCases.count - 2)
@@ -220,7 +220,7 @@ final class SettingsCatalogTests: XCTestCase {
         "cloudLibraryService", "cloudLibraryDisconnect", "cloudLibraryFolder", "cloudSourcesRoot", "cloudLibraryEnabled",
         "cloudLibraryImport", "showsCloudPlayIcon", "showsCloudDetailsLink", "cloudTileBadges", "cloudLibraryAdvanced",
         "cloudLibraryTool", "cloudLibraryTest", "cloudReferenceFolder", "buildCaches", "diagnostics",
-        "appUpdates", "projectDocs", "console"
+        "appUpdates", "projectDocs", "console", "askPermissions"
         ])
     }
 

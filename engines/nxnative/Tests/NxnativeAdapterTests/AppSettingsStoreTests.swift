@@ -400,7 +400,7 @@ final class SettingsSectionTests: XCTestCase {
             "Search", "Changed", "Identity", "Theme and background", "Security", "Nextendo", "Profile page",
             "Start-up", "Navigation", "Spotlight", "Sound & music", "Look", "Controllers",
             "Play together", "Online services", "Sources", "Games", "Storage", "Setup and engine", "Keys", "Game folders", "New games",
-            "Cloud saves", "Cloud library", "Porting storage", "About", "Console"
+            "Cloud saves", "Cloud library", "Porting storage", "About", "Console", "Permissions"
         ])
         XCTAssertTrue(SettingsSection.allCases.allSatisfy { !$0.icon.rawValue.isEmpty })
     }
