@@ -4,6 +4,15 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Fixed
+
+- On Mac, a message that arrives while a dialog is open waits for it: the controller and the keyboard keep acting on the dialog you see.
+- On Mac, Play is no longer refused for ever after Oort NX quit or crashed during a launch. At start, Oort NX drops the launch locks of games that are not running.
+- On Mac, the page of a game that was removed goes back to the screen you opened it from (Collection or Spotlight), not always to Spotlight.
+- On Mac, "Checking for updates…" and the update dialog's **Close** appear in your language.
+- On Mac, the app update knows the macOS a release needs before downloading it, and downloads nothing on a Mac that cannot open it.
+- On Mac, when Google Drive limits requests, Oort NX waits and tries again a few times, longer each time, before reporting it. The Google code is written to the system log.
+
 ## 0.6.2 — 2026-12-07
 
 ### Changed
