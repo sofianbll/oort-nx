@@ -1,6 +1,6 @@
 # Player guides
 
-One guide per system and subject, in French and English, with a picture per step. The site reads these files; nothing is written twice. [features.json](../features.json) says what each system can do. [writing-rules.md](writing-rules.md) says how a guide is written and kept true.
+One guide per system and subject, in French and English, with a picture per step. The site reads these files; nothing is written twice. A guide `docs/guides/fr/<system>/<topic>.md` is the page `https://oortnx.app/guides/<system>/<topic>/`, and `en/` is under `/en/guides/`. [features.json](../features.json) says what each system can do. [writing-rules.md](writing-rules.md) says how a guide is written and kept true.
 
 ```
 docs/features.json                     the matrix: feature, system, state, version, proof
@@ -50,6 +50,10 @@ Invented games only: no real cover, name, account, key or personal path. WebP, a
 | `windows/`, `linux/` | The proofs of `desktop/tests` at `f18e2119`. Linux steps without a picture of their own use the Windows one, and say so. |
 | `android/` | `android/tools/emulator_check.py` at `1aaff5c0`, Android 16. |
 | `ios/` | `mobile/UITests` at `e3cd6df1`, simulator. |
+
+## The site
+
+[site/docs](../../site/docs) builds these pages with Astro and Starlight, from these files. To see them: `npm ci && npm run dev` in that folder (Node 26), or `npm run build` for `site/docs/dist`. The workflow `site.yml` puts the build on the public site at each stable release, or alone with `docs_only`. Each `<!-- step -->` line becomes a folded line under its step title: how the step is known, and its proofs. A `<!-- missing -->` picture is not shown.
 
 ## After a release
 

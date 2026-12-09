@@ -1,0 +1,41 @@
+---
+// /guides/systemes/ and /en/guides/systems/: docs/features.json, one table per family of features.
+// A state is said in words and with a shape, never by colour alone.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { SYSTEMS, href, matrix, systemName, words, type Lang } from '../data';
+
+const { lang } = Astro.props as { lang: Lang };
+const w = words[lang];
+const mark: Record<string, string> = { yes: '●', partly: '◐', 'not-yet': '○', na: '–' };
+const groups = Object.entries(matrix.groups).map(([key, name]) => ({ key, name: name[lang], features: matrix.features.filter((f) => f.group === key) }))
+	.filter((g) => g.features.length);
+const headings = groups.map((g) => ({ depth: 2, slug: g.key, text: g.name }));
+---
+
+<StarlightPage frontmatter={{ title: w.matrix, description: w.matrixLead }} headings={headings}>
+	<ul class="legende">
+		{Object.entries(matrix.states).map(([state, name]) => <li><span class="etat-mark" aria-hidden="true">{mark[state]}</span> {name[lang]}</li>)}
+	</ul>
+	<p class="etat">{SYSTEMS.map((s, i) => <>{i > 0 && ' · '}<a id={s} href={href(lang, `guides/${s}/`)}>{systemName(lang, s)}</a></>)}</p>
+	{groups.map((g) => (
+		<>
+			<h2 id={g.key}>{g.name}</h2>
+			<div class="table-scroll" tabindex="0" role="region" aria-label={g.name}>
+			<table class="matrice">
+				<thead><tr><th scope="col">{w.feature}</th>{SYSTEMS.map((s) => <th scope="col">{systemName(lang, s)}</th>)}</tr></thead>
+				<tbody>
+					{g.features.map((f) => (
+						<tr>
+							<th scope="row"><span class="nom">{f.name[lang]}</span><span class="texte">{f.text[lang]}</span></th>
+							{SYSTEMS.map((s) => {
+								const cell = f.systems[s];
+								return <td data-state={cell.state}><span class="etat-mark" aria-hidden="true">{mark[cell.state]}</span> {matrix.states[cell.state][lang]}{cell.note && <span class="note">{cell.note[lang]}</span>}</td>;
+							})}
+						</tr>
+					))}
+				</tbody>
+			</table>
+			</div>
+		</>
+	))}
+</StarlightPage>

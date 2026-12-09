@@ -309,7 +309,7 @@ Il dettaglio di ogni revisione è in [upstream-upgrades](../history/engine-upgra
 
 | Pin | Versione | Stato |
 |---|---|---|
-| [Mac release pin](../history/engine-upgrades/2026-12-05-mac-release-pin.md) (Metal 32023.922, Xcode 27.2) | Unreleased | Adoption requested on 5 Dec 2026 without a real-game pilot, after the pin of the [30 Nov note](../history/engine-upgrades/2026-11-30-mac-release-pin.md). Installed game apps keep their bundled engine. |
+| [Mac release pin](../history/engine-upgrades/2026-12-09-mac-release-pin.md) (Metal 32023.922, Xcode 27.2) | Unreleased | Adoption requested on 9 Dec 2026 without a real-game pilot, after the pins of 5 Dec and [30 Nov](../history/engine-upgrades/2026-11-30-mac-release-pin.md). Installed game apps keep their bundled engine. |
 | `99224562` (Metal 32023.922, Xcode 27.2) | 0.2.1, default Dev | adottato su decisione del maintainer: l'ultimo commit disponibile («ci fidiamo di NXNative»). Gate certificato e test automatici sull'hash esatto passati. Nessun porting su questo hash, per scelta del maintainer; rebuild e avvio fatti su `e59c910a`, 6 commit prima, con Newest engine il 20 nov 2026 («funziona»). |
 | `461a5f9f` (Metal 32023.922, Xcode 27.2) | 0.2.0 | adottato su richiesta del maintainer. Gate certificato e test automatici passati. Rebuild e avvio sull'esatto hash non eseguiti per la decisione del maintainer. |
 | `8a5c5e7e` (Metal 32023.922, Xcode 27.2) | 0.1.4.3 | adottato su richiesta del maintainer; build e avvio sull'esatto hash da confermare |

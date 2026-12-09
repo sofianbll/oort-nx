@@ -1,0 +1,39 @@
+---
+// /guides/<system>/: where to start, then every guide of the system by family.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { GROUPS, firstSteps, guideHref, guides, href, matrix, systemName, systemVersion, words, type Lang, type System } from '../data';
+
+const { lang, system } = Astro.props as { lang: Lang; system: System };
+const w = words[lang];
+const own = (await guides(lang)).filter((g) => g.data.system === system);
+const first = firstSteps(own);
+let left = [...own];
+const families = [...GROUPS, ['more', () => true] as const].map(([key, test]) => {
+	const mine = left.filter((g) => test(g.data.topic));
+	left = left.filter((g) => !mine.includes(g));
+	return { key, mine };
+}).filter((f) => f.mine.length);
+const headings = [{ depth: 2, slug: 'start', text: w.start }, ...families.map((f) => ({ depth: 2, slug: f.key, text: w.groups[f.key] }))];
+---
+
+<StarlightPage frontmatter={{ title: systemName(lang, system), description: w.needs(matrix.systems[system].needs[lang]) }} headings={headings}>
+	<p class="etat">
+		<a href={matrix.systems[system].release}>{w.release} {systemVersion(system)}</a> · {w.guideCount(own.length)}
+	</p>
+	<h2 id="start">{w.start}</h2>
+	<p>{w.startLead}</p>
+	<ol class="parcours">
+		{first.map((g, i) => (
+			<li><a href={guideHref(lang, g)}><span class="n" aria-hidden="true">{i + 1}</span><span class="t"><strong>{g.data.title}</strong><em>{w.guideLabel} · {w.minutes(g.data.minutes)}</em></span></a></li>
+		))}
+	</ol>
+	{families.map((f) => (
+		<>
+			<h2 id={f.key}>{w.groups[f.key]}</h2>
+			<ul class="liste-guides">
+				{f.mine.map((g) => <li><a href={guideHref(lang, g)}>{g.data.title}</a> <span class="etat">{w.minutes(g.data.minutes)}</span></li>)}
+			</ul>
+		</>
+	))}
+	<p><a href={href(lang, `guides/${w.matrixSlug}/#${system}`)}>{w.matrix}</a></p>
+</StarlightPage>

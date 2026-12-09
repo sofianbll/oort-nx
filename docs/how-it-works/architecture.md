@@ -1171,6 +1171,11 @@ Nel repository, `.build/` contiene gli output SwiftPM, `work/Runtime` il runtime
   In release confronta anche licenze, avvisi e sorgenti previsti dal manifesto
   con il bundle in staging e con quello estratto dallo ZIP.
 
+**Sito pubblico e documentazione.**
+- oortnx.app è il ramo `gh-pages`, pubblicato da Firebase Hosting (e in copia da GitHub Pages). Solo `site.yml` lo scrive: `site_release.py` porta home, versioni, feed e sitemap a una release; `site_docs.py` vi mette la documentazione costruita da `site/docs`.
+- La documentazione è Astro con Starlight e legge le guide dove sono, in `docs/guides`: nessun testo è copiato. Gli indirizzi restano quelli di prima (`/guides/<sistema>/<argomento>/`, `/en/guides/…`); la pagina dei sistemi ha un nome per lingua e l'altro nome vi rimanda. *Perché:* una sola fonte per le guide, e nessun link esterno rotto.
+- `site_docs.py check` rifiuta un indirizzo della sitemap senza pagina o un link interno senza file; gira in `docs-site.yml` su ogni PR che tocca guide, matrice o sito, e prima di ogni pubblicazione.
+
 ## Verifica e manutenzione
 
 **Test.**

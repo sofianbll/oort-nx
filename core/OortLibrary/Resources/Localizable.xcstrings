@@ -1,6 +1,51 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "TV resolution": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"TV resolution"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Définition en mode TV"}},
+      "de":{"stringUnit":{"state":"translated","value":"TV-Auflösung"}},
+      "es":{"stringUnit":{"state":"translated","value":"Resolución de TV"}},
+      "it":{"stringUnit":{"state":"translated","value":"Risoluzione TV"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Resolução da TV"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"电视分辨率"}}
+    }},
+    "Higher renders more pixels: slower and warmer.": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Higher renders more pixels: slower and warmer."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Une définition plus haute calcule plus de pixels : plus lent et plus chaud."}},
+      "de":{"stringUnit":{"state":"translated","value":"Höhere Werte berechnen mehr Pixel: langsamer und wärmer."}},
+      "es":{"stringUnit":{"state":"translated","value":"Una resolución más alta calcula más píxeles: más lento y más calor."}},
+      "it":{"stringUnit":{"state":"translated","value":"Una risoluzione più alta calcola più pixel: più lenta e più calda."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Resolução maior renderiza mais pixels: mais lento e mais quente."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"分辨率越高，渲染的像素越多：速度更慢、发热更多。"}}
+    }},
+    "720p": {"comment":"Engine setting option display label.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"720p"}},
+      "fr":{"stringUnit":{"state":"translated","value":"720p"}},
+      "de":{"stringUnit":{"state":"translated","value":"720p"}},
+      "es":{"stringUnit":{"state":"translated","value":"720p"}},
+      "it":{"stringUnit":{"state":"translated","value":"720p"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"720p"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"720p"}}
+    }},
+    "1080p": {"comment":"Engine setting option display label.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"1080p"}},
+      "fr":{"stringUnit":{"state":"translated","value":"1080p"}},
+      "de":{"stringUnit":{"state":"translated","value":"1080p"}},
+      "es":{"stringUnit":{"state":"translated","value":"1080p"}},
+      "it":{"stringUnit":{"state":"translated","value":"1080p"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"1080p"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"1080p"}}
+    }},
+    "1440p": {"comment":"Engine setting option display label.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"1440p"}},
+      "fr":{"stringUnit":{"state":"translated","value":"1440p"}},
+      "de":{"stringUnit":{"state":"translated","value":"1440p"}},
+      "es":{"stringUnit":{"state":"translated","value":"1440p"}},
+      "it":{"stringUnit":{"state":"translated","value":"1440p"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"1440p"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"1440p"}}
+    }},
     "Nextendo could not be reached. Offline and local play are unchanged; rebuild while online to play on Nextendo.": {"comment":"Build warning: a Nextendo stage ended warned because Nextendo did not answer; the game was built and plays offline.","localizations":{
       "en":{"stringUnit":{"state":"translated","value":"Nextendo could not be reached. Offline and local play are unchanged; rebuild while online to play on Nextendo."}},
       "fr":{"stringUnit":{"state":"translated","value":"Nextendo est injoignable. Le jeu hors ligne et local ne change pas ; recompile en étant connecté pour jouer sur Nextendo."}},

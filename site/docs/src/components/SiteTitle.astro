@@ -1,0 +1,34 @@
+---
+// The site title, after a button that folds the menu on a wide screen. The reader's choice is kept in localStorage
+// and applied before the page is drawn (the `early` script of astro.config.mjs).
+import Default from '@astrojs/starlight/components/SiteTitle.astro';
+import { langOf } from '../data';
+
+const lang = langOf(Astro.locals.starlightRoute.locale);
+const fold = lang === 'fr' ? ['Replier le menu', 'Déplier le menu'] : ['Fold the menu', 'Unfold the menu'];
+---
+
+{Astro.locals.starlightRoute.hasSidebar && (
+	<button id="sb-toggle" type="button" aria-expanded="true" aria-label={fold[0]} data-labels={fold.join('|')}>
+		<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M9 4v16"></path></svg>
+	</button>
+)}
+<Default />
+
+<script>
+	const button = document.getElementById('sb-toggle');
+	const root = document.documentElement;
+	const show = (state: string) => {
+		root.setAttribute('data-sb', state);
+		if (!button) return;
+		const [fold, unfold] = (button.dataset.labels ?? '|').split('|');
+		button.setAttribute('aria-expanded', String(state === 'on'));
+		button.setAttribute('aria-label', state === 'on' ? fold : unfold);
+	};
+	show(root.getAttribute('data-sb') ?? 'on');
+	button?.addEventListener('click', () => {
+		const next = root.getAttribute('data-sb') === 'on' ? 'off' : 'on';
+		localStorage.setItem('oort-sidebar', next);
+		show(next);
+	});
+</script>
