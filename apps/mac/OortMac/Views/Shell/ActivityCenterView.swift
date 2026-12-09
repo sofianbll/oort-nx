@@ -31,7 +31,18 @@ struct ActivityCenterView: View {
             queuedBuilds: viewModel.buildQueue, activeCloud: cloud.active?.request.token,
             queuedCloud: cloud.queue.map(\.token), move: cloud.libraryMove?.id,
             refresh: viewModel.libraryRefresh.current?.id, results: results, undo: viewModel.undoOffers.offer != nil)
-        return results.count == 1 && results.first == cloud.pendingMove?.id ? rows.filter { $0 != .clearAll } : rows
+        return ActivityCenterFocus.shown(results.count == 1 && results.first == cloud.pendingMove?.id ? rows.filter { $0 != .clearAll } : rows)
+    }
+
+    /// Nothing runs: the active profile's last visible game, and the saves line with the cloud connected and idle.
+    static func idle(_ viewModel: AppViewModel) -> ActivityIdle {
+        let cloud = viewModel.cloudLibrary
+        let history = viewModel.playSessionStore
+        let cloudIdle = cloud.preference.remote != nil && cloud.active == nil && cloud.queue.isEmpty
+            && cloud.checkFailure == nil && cloud.queueFailure == nil && cloud.startupFailure == nil
+            && cloud.queuePause == nil && cloud.recovery == nil
+        return ActivityIdle(games: viewModel.visibleCatalogGames.map { ($0.id, $0.name) },
+                            lastPlayed: { history?.lastPlayed(for: $0) }, savesUpToDate: cloudIdle)
     }
 
     static func selectedRow(_ focus: ActivityCenterFocus, in rows: [ActivityCenterFocus.Row]) -> ActivityCenterFocus.Row {
@@ -68,7 +79,9 @@ struct ActivityCenterView: View {
                 // The list takes its own height up to the cap, then scrolls; the inset keeps focus glows unclipped.
                 // Keep the indentation below: run_cloud_screens.py, run_cloud_pause.py and run_profiles.py still patch
                 // it by regex, until they render through oortProbeRendersFlat like run_cloud_queue_pause.py.
-                if Self.rendersFlat {
+                if rows == [.idle] {
+                    idleContent(Self.idle(viewModel)).padding(focusInset)
+                } else if Self.rendersFlat {
                     sections(rows, focused: focused).padding(focusInset)
                 } else {
                 ScrollViewReader { scroll in
@@ -110,8 +123,27 @@ struct ActivityCenterView: View {
         }
     }
 
+    /// One sentence and one action, the action focused (F4): Resume the last game, or Add a game on the first day.
+    private func idleContent(_ idle: ActivityIdle) -> some View {
+        VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.panel)) {
+            VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.hairline)) {
+                Text(idle.title).seleneFont(.text, .semibold).foregroundColor(SeleneTheme.ink)
+                Text(idle.detail(now: Date())).seleneFont(.text).foregroundColor(SeleneTheme.ink75)
+            }
+            OortButton(title: idle.actionKey, arguments: idle.actionArguments, focused: true, preset: .compact) {
+                onOpen(.idle)
+            }
+            if let footer = idle.footer {
+                Text(footer).seleneFont(.text).foregroundColor(SeleneTheme.ink60)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private func hints(_ row: ActivityCenterFocus.Row) -> [HintItem] {
         switch row {
+        case .idle:
+            return [HintItem(.a, Self.idle(viewModel).action, action: { onOpen(row) })]
         case .result(let id):
             return [
                 result(id)?.canRetry == true ? HintItem(.a, "Retry", action: { onOpen(row) }) : nil,
@@ -274,7 +306,7 @@ struct ActivityCenterView: View {
             return (title(.move(move.request), name: move.request.destination),
                     detail(text(move.isVerifying ? "Verifying the move…" : move.isCancelling ? "Cancelling…" : "Moving games…"), move.fraction, nil),
                     move.fraction, true)
-        case .refresh, .undo, .result, .clearAll, .close: return ("", nil, nil, false)
+        case .refresh, .undo, .result, .clearAll, .close, .idle: return ("", nil, nil, false)
         }
     }
 

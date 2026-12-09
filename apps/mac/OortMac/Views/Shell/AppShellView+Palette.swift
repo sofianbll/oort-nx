@@ -164,8 +164,9 @@ extension AppShellView {
         }
     }
 
-    /// A on the game's tile, whichever screen is under the palette.
-    private func activate(_ record: CatalogGame) {
+    /// A on the game's tile, whichever screen is under the palette, and Resume in the empty Activity center: play what
+    /// can be played, else the game's page.
+    func activate(_ record: CatalogGame) {
         guard let game = record.nxnativeGame else {
             if viewModel.engine.supports(record.integration) { viewModel.pressPlay(record) }
             else { router.showDetail(record.id) }

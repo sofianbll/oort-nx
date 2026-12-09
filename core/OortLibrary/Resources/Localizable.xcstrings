@@ -1,6 +1,51 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Nothing running.": {"comment":"Activity center with nothing running: its first line.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Nothing running."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Rien en cours."}},
+      "de":{"stringUnit":{"state":"translated","value":"Gerade läuft nichts."}},
+      "es":{"stringUnit":{"state":"translated","value":"Nada en curso."}},
+      "it":{"stringUnit":{"state":"translated","value":"Niente in corso."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Nada em andamento."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"当前没有进行中的任务。"}}
+    }},
+    "Your last game: %@, %@.": {"comment":"Activity center with nothing running: the active profile's last game, then when (\"2d ago\").","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Your last game: %@, %@."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Ta dernière partie : %@, %@."}},
+      "de":{"stringUnit":{"state":"translated","value":"Dein letztes Spiel: %@, %@."}},
+      "es":{"stringUnit":{"state":"translated","value":"Tu última partida: %@, %@."}},
+      "it":{"stringUnit":{"state":"translated","value":"La tua ultima partita: %@, %@."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Sua última partida: %@, %@."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"你上次玩的是：%@，%@。"}}
+    }},
+    "Resume %@": {"comment":"Activity center with nothing running: the button that plays the last game again. %@ is the game's name.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Resume %@"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Reprendre %@"}},
+      "de":{"stringUnit":{"state":"translated","value":"%@ fortsetzen"}},
+      "es":{"stringUnit":{"state":"translated","value":"Reanudar %@"}},
+      "it":{"stringUnit":{"state":"translated","value":"Riprendi %@"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Retomar %@"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"继续玩 %@"}}
+    }},
+    "Saves up to date. No build waiting.": {"comment":"Activity center with nothing running, cloud connected and nothing waiting.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Saves up to date. No build waiting."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Sauvegardes à jour. Aucune compilation en attente."}},
+      "de":{"stringUnit":{"state":"translated","value":"Spielstände sind aktuell. Keine Kompilierung wartet."}},
+      "es":{"stringUnit":{"state":"translated","value":"Partidas guardadas al día. Ninguna compilación en espera."}},
+      "it":{"stringUnit":{"state":"translated","value":"Salvataggi aggiornati. Nessuna compilazione in attesa."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Dados salvos em dia. Nenhuma compilação na fila."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"存档已是最新。没有等待中的编译。"}}
+    }},
+    "Builds, downloads and cloud copies show here.": {"comment":"Activity center with nothing running and no game played yet.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Builds, downloads and cloud copies show here."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Les compilations, téléchargements et copies cloud s’affichent ici."}},
+      "de":{"stringUnit":{"state":"translated","value":"Kompilierungen, Downloads und Cloud-Kopien erscheinen hier."}},
+      "es":{"stringUnit":{"state":"translated","value":"Aquí aparecen las compilaciones, descargas y copias en la nube."}},
+      "it":{"stringUnit":{"state":"translated","value":"Compilazioni, download e copie cloud compaiono qui."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Compilações, downloads e cópias na nuvem aparecem aqui."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"编译、下载和云端副本会显示在这里。"}}
+    }},
     "Game page: Not played yet": {"comment":"Game page stats: the one cell of a game never played, under PLAYTIME (singular, one game).","localizations":{
       "en":{"stringUnit":{"state":"translated","value":"Not played yet"}},
       "fr":{"stringUnit":{"state":"translated","value":"Pas encore joué"}},
