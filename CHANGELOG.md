@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Changed
+
+- On Windows and Linux, the app takes the identifier `app.oortnx.desktop`, and its folder follows: `%LOCALAPPDATA%\app.oortnx.desktop` and `~/.local/share/app.oortnx.desktop`. The first start copies your games, play time and settings from the previous folder, which stays as it was. Uninstalling with "Delete the application data" removes both.
+
 ### Fixed
 
 - On Mac, a message that arrives while a dialog is open waits for it: the controller and the keyboard keep acting on the dialog you see.

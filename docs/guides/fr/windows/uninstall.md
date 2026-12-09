@@ -16,6 +16,6 @@ captures: missing:uninstall, missing:data-folder
 
 ## Efface ta bibliothèque si tu veux
 <!-- step library checked 7b5fad9f:apps/pc/tests/windows/prove.ps1 7b5fad9f:apps/pc/src-tauri/src/lib.rs -->
-Elle reste dans `%LOCALAPPDATA%\io.github.sofianbll.oort-nx.desktop`. Supprime ce dossier pour oublier tes réglages et ton temps de jeu.
+Elle reste dans `%LOCALAPPDATA%\app.oortnx.desktop`. Supprime ce dossier pour oublier tes réglages et ton temps de jeu. Une copie d’avant la 0.6.3 a aussi laissé `%LOCALAPPDATA%\io.github.sofianbll.oort-nx.desktop` : supprime-le aussi.
 
 <!-- missing data-folder: Le dossier de données, avec une bibliothèque inventée. -->

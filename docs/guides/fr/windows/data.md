@@ -16,7 +16,7 @@ Les dossiers et les programmes que tu ajoutes, dont le nom et l’icône dans le
 
 ## Écrit
 <!-- step writes code 7b5fad9f:apps/pc/companion/Store.swift 7b5fad9f:apps/pc/companion/Places.swift -->
-Son dossier `%LOCALAPPDATA%\io.github.sofianbll.oort-nx.desktop` et les fichiers de réglages qu’un jeu recompilé déclare. Rien chez Steam.
+Son dossier `%LOCALAPPDATA%\app.oortnx.desktop` et les fichiers de réglages qu’un jeu recompilé déclare. Rien chez Steam.
 
 ![Réglages › Informations](../../media/windows/settings-about.fr.webp)
 
