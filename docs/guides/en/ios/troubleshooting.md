@@ -3,7 +3,6 @@ title: Troubleshooting
 system: ios
 topic: troubleshooting
 order: 12
-version: 0.1.0-alpha.1
 minutes: 3
 tried: Tried only in a simulator (iPhone and iPad, iOS 27.2) with invented games. Never on a real device.
 captures: settings-end, code-refused, damaged, settings-end

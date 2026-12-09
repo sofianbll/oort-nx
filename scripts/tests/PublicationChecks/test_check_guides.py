@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location("check_guides", ROOT / "scripts/check_guides.py")
 guides = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(guides)
+guides_module = guides
 
 
 class CheckGuidesTests(unittest.TestCase):
@@ -20,6 +21,7 @@ class CheckGuidesTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         shutil.copytree(ROOT / "docs/guides", self.root / "docs/guides")
         shutil.copyfile(ROOT / "docs/features.json", self.root / "docs/features.json")
+        shutil.copyfile(ROOT / "VERSION", self.root / "VERSION")
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
         self.page = self.root / "docs/guides/fr/windows/play.md"
 
@@ -59,9 +61,23 @@ class CheckGuidesTests(unittest.TestCase):
         picture.unlink()
         self.refuses("does not exist")
 
-    def test_an_old_version(self):
-        self.edit(next(x for x in self.page.read_text().splitlines() if x.startswith("version: ")), "version: 0.0.9")
-        self.refuses("check the guide again")
+    def test_a_guide_has_no_version_of_its_own(self):
+        self.edit("order: ", "version: 0.0.9\norder: ")
+        self.refuses("header fields must be")
+
+    def test_guides_and_cells_follow_the_system(self):
+        report, matrix, guides = guides_module.check(self.root)
+        release = (self.root / "VERSION").read_text().strip()
+        self.assertEqual(matrix["systems"]["windows"]["version"], release)
+        self.assertEqual(guides["fr"]["windows", "play"]["header"]["version"], release)
+        self.assertEqual(matrix["features"][0]["systems"]["windows"]["version"], release)
+
+    def test_a_cell_at_another_version_is_refused(self):
+        path = self.root / "docs/features.json"
+        matrix = json.loads(path.read_text())
+        matrix["features"][0]["systems"]["mac"]["version"] = "0.0.9"
+        path.write_text(json.dumps(matrix))
+        self.refuses("its version is not the system's")
 
     def test_a_promise(self):
         self.edit("Choisis **Jouer**.", "Bientôt, choisis **Jouer**.")

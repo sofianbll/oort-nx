@@ -3,7 +3,6 @@ title: Installer : choisis ta façon
 system: ios
 topic: install
 order: 1
-version: 0.1.0-alpha.1
 minutes: 4
 tried: Jamais essayé par nous. Les étapes viennent des pages officielles, lues le 25 novembre 2026.
 captures: empty, missing:apple-account, home

@@ -3,7 +3,6 @@ title: Controller and touch
 system: android
 topic: controls
 order: 5
-version: 0.1.0-alpha.1
 minutes: 3
 tried: Tried in an emulator (Android 10, 14 and 16) with invented games. Never on a real phone.
 captures: home, pad-home, pad-held, controllers

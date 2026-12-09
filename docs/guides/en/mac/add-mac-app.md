@@ -3,7 +3,6 @@ title: Add a Mac app
 system: mac
 topic: add-mac-app
 order: 6
-version: 0.5.0-beta.3
 minutes: 2
 tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
 captures: settings-integrations, missing:mac-app-tile

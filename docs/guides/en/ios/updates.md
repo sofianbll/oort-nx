@@ -3,7 +3,6 @@ title: Update and refresh
 system: ios
 topic: updates
 order: 10
-version: 0.1.0-alpha.1
 minutes: 3
 tried: Never tried by us. The steps come from the official pages, read on 25 November 2026.
 captures: missing:sidestore-refresh, settings-end

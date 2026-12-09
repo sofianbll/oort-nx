@@ -3,7 +3,6 @@ title: Installer sans ordinateur (iOS 27 ou plus récent)
 system: ios
 topic: install-alone
 order: 3
-version: 0.1.0-alpha.1
 minutes: 20
 tried: Jamais essayé par nous. Les étapes viennent des pages officielles, lues le 25 novembre 2026.
 captures: missing:official-site, missing:alone-apps, missing:sideinstaller, missing:altload, home

@@ -3,7 +3,6 @@ title: Add a Switch game to build
 system: mac
 topic: add-switch
 order: 3
-version: 0.5.0-beta.3
 minutes: 15
 tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
 captures: tools, settings-engine, add-menu, missing:add-review, game-build

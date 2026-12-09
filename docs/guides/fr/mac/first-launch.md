@@ -3,7 +3,6 @@ title: Premier lancement
 system: mac
 topic: first-launch
 order: 2
-version: 0.5.0-beta.3
 minutes: 4
 tried: Vérifié par des contrôles automatiques avec des jeux inventés. Ni vrai jeu lancé, ni vrai transfert Drive, ni vraie manette avec cette version.
 captures: missing:library-copy, tour-controller, tour-games, tour-services, tour-look

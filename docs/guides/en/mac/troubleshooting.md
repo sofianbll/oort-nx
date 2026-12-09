@@ -3,7 +3,6 @@ title: Troubleshooting
 system: mac
 topic: troubleshooting
 order: 14
-version: 0.5.0-beta.3
 minutes: 5
 tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
 captures: settings-integrations, settings-engine, game-build, settings-cloud, settings-about

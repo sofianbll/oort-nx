@@ -3,7 +3,6 @@ title: Install
 system: linux
 topic: install
 order: 1
-version: 0.1.0-alpha.2
 minutes: 5
 tried: Tried on a fresh GitHub machine (Ubuntu 24.04), with invented games and an invented Steam. Never on a player’s computer.
 captures: missing:release-page, missing:checksum, missing:apt-install, setup-welcome

@@ -3,7 +3,6 @@ title: Jouer et revenir
 system: windows
 topic: play
 order: 6
-version: 0.1.0-alpha.2
 minutes: 3
 tried: Essayé sur une machine neuve de GitHub, avec des jeux inventés, un faux Steam et de faux services. Un joueur a lancé un jeu sur son PC avec l’alpha.1, pas encore avec celle-ci.
 captures: launch, session-card, running

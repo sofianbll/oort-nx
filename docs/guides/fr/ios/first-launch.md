@@ -3,7 +3,6 @@ title: Premier lancement
 system: ios
 topic: first-launch
 order: 4
-version: 0.1.0-alpha.1
 minutes: 2
 tried: Essayé seulement sur simulateur (iPhone et iPad, iOS 27.2) avec des jeux inventés. Jamais sur un vrai appareil.
 captures: empty, home-swiped, library

@@ -3,7 +3,6 @@ title: Jouer et revenir
 system: android
 topic: play
 order: 4
-version: 0.1.0-alpha.1
 minutes: 2
 tried: Essayé dans un émulateur (Android 10, 14 et 16) avec des jeux inventés. Jamais sur un vrai téléphone.
 captures: game, in-game, game-bottom

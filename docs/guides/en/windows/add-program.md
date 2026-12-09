@@ -3,7 +3,6 @@ title: Add a program or an emulator
 system: windows
 topic: add-program
 order: 3
-version: 0.1.0-alpha.2
 minutes: 3
 tried: Tried on a fresh GitHub machine, with invented games, an invented Steam and invented services. A player started a game on their PC with alpha.1, not yet with this one.
 captures: add, program-filled, program-icon

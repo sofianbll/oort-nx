@@ -3,7 +3,6 @@ title: Dépannage
 system: ios
 topic: troubleshooting
 order: 12
-version: 0.1.0-alpha.1
 minutes: 3
 tried: Essayé seulement sur simulateur (iPhone et iPad, iOS 27.2) avec des jeux inventés. Jamais sur un vrai appareil.
 captures: settings-end, code-refused, damaged, settings-end

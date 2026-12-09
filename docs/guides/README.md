@@ -18,7 +18,6 @@ title: Installer
 system: windows
 topic: install
 order: 1
-version: 0.1.0-alpha.2
 minutes: 5
 tried: One sentence: what was tried, and what was not.
 captures: first-empty, missing:smartscreen
@@ -54,6 +53,8 @@ Invented games only: no real cover, name, account, key or personal path. WebP, a
 
 ## After a release
 
-1. Change the version and commit of the system in `features.json`, look at each of its cells again, then write the new version in them.
-2. Do the same for its guides.
+A guide has no version of its own: it shows its system's version in `features.json`, and so does each cell of the matrix. Mac, Windows and Linux are set to `"release"` and follow the `VERSION` file. Android and iPhone keep a version written by hand, as their releases are separate.
+
+1. Android or iPhone: change the version, commit and release address of the system in `features.json`. Mac, Windows and Linux follow `VERSION`.
+2. Look at the guides of the system again. A cell that needs a different version than its system's says so with its own `version`.
 3. Run `python3 scripts/check_guides.py --strict`. `--json <file>` writes everything the site needs.

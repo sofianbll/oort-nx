@@ -3,7 +3,6 @@ title: Update
 system: mac
 topic: updates
 order: 12
-version: 0.5.0-beta.3
 minutes: 2
 tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
 captures: settings-about, missing:update-dialog, dmg

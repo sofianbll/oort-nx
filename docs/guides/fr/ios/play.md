@@ -3,7 +3,6 @@ title: Jouer et revenir
 system: ios
 topic: play
 order: 6
-version: 0.1.0-alpha.1
 minutes: 2
 tried: Essayé seulement sur simulateur (iPhone et iPad, iOS 27.2) avec des jeux inventés. Jamais sur un vrai appareil.
 captures: game, in-game, back

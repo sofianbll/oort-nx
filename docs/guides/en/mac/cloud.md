@@ -3,7 +3,6 @@ title: Cloud library (Google Drive)
 system: mac
 topic: cloud
 order: 10
-version: 0.5.0-beta.3
 minutes: 10
 tried: Never tried with a real Google Drive in this version: only against a fake Drive.
 captures: settings-cloud, settings-cloud, cloud-account, cloud-folder, cloud-tab, settings-cloud

@@ -3,7 +3,6 @@ title: Add a game already built (.app)
 system: mac
 topic: add-ported-app
 order: 4
-version: 0.5.0-beta.3
 minutes: 3
 tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
 captures: settings-switch, tour-games, adopted

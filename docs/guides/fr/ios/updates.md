@@ -3,7 +3,6 @@ title: Mettre à jour et rafraîchir
 system: ios
 topic: updates
 order: 10
-version: 0.1.0-alpha.1
 minutes: 3
 tried: Jamais essayé par nous. Les étapes viennent des pages officielles, lues le 25 novembre 2026.
 captures: missing:sidestore-refresh, settings-end
