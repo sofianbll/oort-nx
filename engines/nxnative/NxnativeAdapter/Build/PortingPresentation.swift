@@ -201,14 +201,12 @@ public enum PortingPills: Equatable {
     /// sources, and a short reason says what is missing.
     case unavailable(GameUnavailableReason)
 
-    /// `fetchesSources`: Build can bring the game files from the cloud first, so neither reason holds.
+    /// The pills of the game's `GameLifecycle`. `fetchesSources`: Build can bring the game files from the cloud first,
+    /// so neither reason holds.
     public static func make(game: PortedGame, portingGameID: UUID?, queued: Bool = false,
                             fetchesSources: Bool = false) -> PortingPills {
-        if game.id == portingGameID { return .porting }
-        if queued { return .queued }
-        if !fetchesSources, let reason = GameResourceState.unavailableReason(for: game) { return .unavailable(reason) }
-        guard let failure = game.portingFailure else { return .normal }
-        return game.isPlayableLocally ? .normalAfterFailure(failure) : .failed(failure)
+        GameLifecycle.pills(of: game, fetchesSources: fetchesSources,
+                            work: game.id == portingGameID ? .porting : queued ? .queued : nil)
     }
 
     public var count: Int { self == .porting ? 1 : 3 }

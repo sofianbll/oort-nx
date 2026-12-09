@@ -74,17 +74,23 @@ extension AppViewModel {
         }
     }
 
-    func portingPills(_ game: PortedGame) -> PortingPills {
+    /// Where the game stands: the one computation its pills and its main button come from.
+    func lifecycle(for game: PortedGame) -> GameLifecycle {
         // Build can fetch the game files from the cloud first, whether the app or only the files are missing.
-        PortingPills.make(game: game, portingGameID: portingGameID, queued: buildQueue.contains(game.id),
-                          fetchesSources: canCheckCloudSources(for: game))
+        GameLifecycle.observing(game, fetchesSources: canCheckCloudSources(for: game), work: work(for: game))
+    }
+
+    private func work(for game: PortedGame) -> GameWork? {
+        game.id == portingGameID ? .porting : buildQueue.contains(game.id) ? .queued : nil
+    }
+
+    /// The lifecycle's pills; a game that is porting or queued does not read the disk for them.
+    func portingPills(_ game: PortedGame) -> PortingPills {
+        GameLifecycle.pills(of: game, fetchesSources: canCheckCloudSources(for: game), work: work(for: game))
     }
 
     /// What the main button does at rest, the same on Spotlight, Details and Collection.
-    func primaryStep(for game: PortedGame) -> GamePrimaryStep {
-        GamePrimaryStep.decide(unavailable: portingPills(game).unavailableReason != nil, playable: game.isPlayableLocally,
-                               sourcesAvailable: GameResourceState.sourcesAvailable(for: game) || canCheckCloudSources(for: game))
-    }
+    func primaryStep(for game: PortedGame) -> GamePrimaryStep { lifecycle(for: game).primary }
 
     /// The Metal gate refuses new builds: known only once the compatibility report is there.
     var buildsBlockedByToolchain: Bool { setup.compatibilityReport != nil && !setup.canPassToolchainGate }

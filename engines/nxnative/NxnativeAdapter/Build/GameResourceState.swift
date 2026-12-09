@@ -34,13 +34,9 @@ public enum GameResourceState {
         return game.sources.allSatisfy { fileManager.fileExists(atPath: $0.url.path) }
     }
 
+    /// What is missing when nothing on this Mac can make the game playable (`GameLifecycle.notFound`).
     public static func unavailableReason(for game: PortedGame) -> GameUnavailableReason? {
-        if game.isPlayableLocally { return nil }
-        if game.cloudImportPending == true && game.sources.isEmpty { return .sourcesMissing }
-        // Game files here build the app again: Build stays the next step.
-        if game.status == .appMissing { return sourcesAvailable(for: game) ? nil : .appMissing }
-        if !game.sources.isEmpty, !sourcesAvailable(for: game) { return .sourcesMissing }
-        return nil
+        GameLifecycle.observing(game).unavailableReason
     }
 
     /// Beside Build, why Play became Build: the app is gone, and whether the game files that make it again are here.
@@ -83,12 +79,7 @@ public enum GameResourceState {
 
 /// What a Switch game's main button does at rest, the same on Spotlight, Details and Collection: play it, build it
 /// when its game files are here or can come from the cloud, or attach its sources when nothing else can make it playable.
+/// `GameLifecycle.primary` decides it.
 public enum GamePrimaryStep: Equatable, Sendable {
     case play, build, attachSources
-
-    public static func decide(unavailable: Bool, playable: Bool, sourcesAvailable: Bool) -> GamePrimaryStep {
-        if unavailable { return .attachSources }
-        if playable { return .play }
-        return sourcesAvailable ? .build : .attachSources
-    }
 }

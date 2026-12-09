@@ -86,8 +86,7 @@ final class CatalogModelTests: XCTestCase {
         let game = CatalogTestSupport.completeLegacyGame()
         XCTAssertEqual(CatalogGamePresentation(game: .init(nxnative: game), sourceEnabled: true).launchTarget,
                        .nxnative(appURL: game.url))
-        XCTAssertEqual(GamePrimaryStep.decide(unavailable: false, playable: game.isPlayableLocally,
-                                              sourcesAvailable: false), .play)
+        XCTAssertEqual(GameLifecycle(game: game, filesHere: false).primary, .play)
     }
 
     func testUnknownIntegrationTagCannotBeDecodedAsAnEmptyOrLegacyGame() throws {
