@@ -134,10 +134,12 @@ public enum AppUpdate {
                                         currentEngine: String) -> [String] {
         var notes: [String] = []
         if let minimum = neededXcode(requirements, installedXcode: installedXcode), let installed = installedXcode {
-            notes.append("New portings need Xcode \(minimum); this Mac has \(installed). Update Xcode from the App Store first. Your games keep playing.")
+            notes.append(L10n.format("New portings need Xcode %@; this Mac has %@. Update Xcode from the App Store first. Your games keep playing.",
+                                     [minimum, installed]))
         }
         if let engine = requirements.engineCommit, !engine.isEmpty, engine != currentEngine {
-            notes.append("It comes with nxnative \(engine.prefix(7)): after the restart, Setup downloads it in one step.")
+            notes.append(L10n.format("It comes with nxnative %@: after the restart, Setup downloads it in one step.",
+                                     [String(engine.prefix(7))]))
         }
         return notes
     }
