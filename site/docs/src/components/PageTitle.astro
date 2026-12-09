@@ -1,0 +1,46 @@
+---
+// The title of a page and, for a guide, what a reader needs before the steps: the version it describes, how long
+// it takes, what was tried (a step only read in the code is said here, at the start), and the same guide elsewhere.
+import { SYSTEMS, compareVersions, guideHref, guideVersion, guides, href, langOf, newest, systemName, words, type Guide } from '../data';
+
+const route = Astro.locals.starlightRoute;
+const { title, description } = route.entry.data;
+const lang = langOf(route.locale);
+const w = words[lang];
+const all = await guides(lang);
+const guide = all.find((g) => g.id === route.id) as Guide | undefined;
+const version = guide && guideVersion(guide);
+const now = guide && newest(guide.data.system);
+const outdated = guide && version && now && compareVersions(version, now) < 0;
+const elsewhere = guide ? SYSTEMS.filter((s) => s !== guide.data.system)
+	.map((s) => all.find((g) => g.data.system === s && g.data.topic === guide.data.topic)).filter((g): g is Guide => Boolean(g)) : [];
+---
+
+<h1 id="_top">{title}</h1>
+{description && <p class="lead">{description}</p>}
+{guide && (
+	<div class="guide-head">
+		<p class="guide-meta">
+			<span>{systemName(lang, guide.data.system)}</span>
+			<span><span class="sr-only">{w.version} : </span>{version}</span>
+			<span>{w.minutes(guide.data.minutes)}</span>
+		</p>
+		{outdated && (
+			<p class="guide-outdated">{w.outdated(version, now)} <a href={href(lang, `versions/${now}/`)}>{w.whatChanged}</a></p>
+		)}
+		<aside class="guide-tried" aria-label={w.tried}>
+			<p><strong>{w.tried}</strong> {guide.data.tried}</p>
+		</aside>
+		{elsewhere.length > 0 && (
+			<nav class="guide-elsewhere" aria-label={w.alsoOn}>
+				<span>{w.alsoOn}</span>
+				{elsewhere.map((g) => <a href={guideHref(lang, g)}>{systemName(lang, g.data.system)}</a>)}
+			</nav>
+		)}
+	</div>
+)}
+
+<style>
+	h1 { margin-top: 1rem; font-size: var(--sl-text-h1); line-height: var(--sl-line-height-headings); font-weight: 600; color: var(--sl-color-white); }
+	.lead { margin-top: 1rem; font-size: 1.25rem; line-height: 1.6; color: var(--sl-color-gray-3); max-width: 44rem; }
+</style>

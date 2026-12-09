@@ -1,0 +1,149 @@
+// What the pages need besides the guides: the feature matrix (docs/features.json), the app version (VERSION)
+// and the few words the site itself writes. The guides' own words stay in docs/guides.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+// `npm run build` runs in site/docs: the repository is two folders up.
+const ROOT = resolve(process.cwd(), '../..');
+
+export type Lang = 'fr' | 'en';
+export type System = 'mac' | 'windows' | 'linux' | 'android' | 'ios';
+export type Guide = CollectionEntry<'docs'>;
+type Words = { fr: string; en: string };
+
+export const SYSTEMS: System[] = ['mac', 'windows', 'linux', 'android', 'ios'];
+export const REPO = 'https://github.com/sofianbll/oort-nx';
+export const VERSION = readFileSync(resolve(ROOT, 'VERSION'), 'utf8').trim();
+export const matrix = JSON.parse(readFileSync(resolve(ROOT, 'docs/features.json'), 'utf8')) as {
+	states: Record<string, Words>;
+	tried: Record<string, Words>;
+	systems: Record<System, { name: Words; version: string; commit: string; needs: Words; release: string }>;
+	groups: Record<string, Words>;
+	features: {
+		id: string;
+		group: string;
+		name: Words;
+		text: Words;
+		systems: Record<System, { state: string; tried?: string; note?: Words }>;
+	}[];
+};
+
+/** A system's version; "release" means the VERSION file, the line Mac, Windows and Linux share. */
+export function systemVersion(system: System) {
+	const version = matrix.systems[system].version;
+	return version === 'release' ? VERSION : version;
+}
+
+/** The version a guide describes: its own header, or its system's. */
+export function guideVersion(guide: Guide) {
+	return guide.data.version ?? systemVersion(guide.data.system);
+}
+
+/** The newest version a system has, when the site can know it: the shared desktop line is VERSION. */
+export function newest(system: System) {
+	return ['mac', 'windows', 'linux'].includes(system) ? VERSION : systemVersion(system);
+}
+
+function parts(version: string) {
+	const [core, pre = ''] = version.split('-');
+	return { core: core.split('.').map(Number), pre };
+}
+
+/** Negative when a is older than b (semver order, enough for x.y.z and x.y.z-alpha.n). */
+export function compareVersions(a: string, b: string) {
+	const x = parts(a), y = parts(b);
+	for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i] - y.core[i];
+	if (x.pre === y.pre) return 0;
+	if (!x.pre) return 1;
+	if (!y.pre) return -1;
+	return x.pre.localeCompare(y.pre, 'en', { numeric: true });
+}
+
+export const langOf = (locale: string | undefined): Lang => (locale === 'en' ? 'en' : 'fr');
+/** An address of the public site in a language: home('fr', 'guides/') is /guides/, in English /en/guides/. */
+export const href = (lang: Lang, path = '') => (lang === 'fr' ? '/' : '/en/') + path;
+export const systemName = (lang: Lang, system: System) => matrix.systems[system].name[lang];
+
+let cache: Promise<Guide[]> | undefined;
+/** Every guide in one language, in each system's order. */
+export async function guides(lang: Lang) {
+	cache ??= getCollection('docs');
+	const all = await cache;
+	return all
+		.filter((g) => (lang === 'en') === g.id.startsWith('en/'))
+		.sort((a, b) => SYSTEMS.indexOf(a.data.system) - SYSTEMS.indexOf(b.data.system) || a.data.order - b.data.order);
+}
+
+export const guideHref = (lang: Lang, g: Guide) => href(lang, `guides/${g.data.system}/${g.data.topic}/`);
+
+// Topic families, in the order a player meets them. A topic not listed lands in "more".
+export const GROUPS: [string, (t: string) => boolean][] = [
+	['begin', (t) => t.startsWith('install') || t === 'first-launch'],
+	['games', (t) => t.startsWith('add-') || t === 'play'],
+	['set', (t) => t === 'controls' || t.startsWith('settings')],
+	['keep', (t) => ['cloud', 'saves', 'data'].includes(t)],
+	['care', (t) => ['updates', 'troubleshooting', 'uninstall'].includes(t)],
+];
+
+/** The first four guides of a system, in the order of a first evening: install, open, add a game, play. */
+export function firstSteps(list: Guide[]) {
+	const pick = (test: (t: string) => boolean) => list.find((g) => test(g.data.topic));
+	return [pick((t) => t === 'install'), pick((t) => t === 'first-launch'), pick((t) => t.startsWith('add-')), pick((t) => t === 'play')]
+		.filter((g): g is Guide => Boolean(g));
+}
+
+export const words = {
+	fr: {
+		guides: 'Les guides',
+		guidesLead: 'Choisis ton système. Une image par étape, et ce qui a été essayé.',
+		systems: 'Systèmes',
+		matrix: 'Ce que fait chaque système',
+		matrixSlug: 'systemes',
+		matrixLead: 'Les fonctions d’Oort NX, système par système : ce qui marche, en partie, ou pas encore.',
+		feature: 'Fonction',
+		guideCount: (n: number) => (n === 1 ? 'un guide' : `${n} guides`),
+		minutes: (n: number) => `${n} min`,
+		needs: (what: string) => `Il te faut ${what}.`,
+		start: 'Je débute',
+		startLead: 'Dans l’ordre, jusqu’à ta première partie.',
+		every: 'Tous les guides',
+		groups: { begin: 'Commencer', games: 'Tes jeux', set: 'À ta main', keep: 'Ce qui est à toi', care: 'Entretenir', more: 'Aussi' } as Record<string, string>,
+		otherSystems: 'Autres systèmes',
+		alsoOn: 'Le même guide pour',
+		tried: 'Ce qui a été essayé',
+		version: 'Version décrite',
+		outdated: (old: string, now: string) => `Ce guide décrit la ${old}. La ${now} est sortie depuis.`,
+		whatChanged: 'Ce qui change',
+		proofs: 'D’où ça vient',
+		download: 'Télécharger',
+		guideLabel: 'Guide',
+		release: 'Notes de version',
+	},
+	en: {
+		guides: 'The guides',
+		guidesLead: 'Choose your system. A picture per step, and what has been tried.',
+		systems: 'Systems',
+		matrix: 'What each system does',
+		matrixSlug: 'systems',
+		matrixLead: 'The features of Oort NX, system by system: what works, partly works, or not yet.',
+		feature: 'Feature',
+		guideCount: (n: number) => (n === 1 ? 'one guide' : `${n} guides`),
+		minutes: (n: number) => `${n} min`,
+		needs: (what: string) => `You need ${what}.`,
+		start: 'I’m new',
+		startLead: 'In order, up to your first game.',
+		every: 'Every guide',
+		groups: { begin: 'Getting started', games: 'Your games', set: 'Your way', keep: 'What is yours', care: 'Upkeep', more: 'Also' } as Record<string, string>,
+		otherSystems: 'Other systems',
+		alsoOn: 'The same guide for',
+		tried: 'What has been tried',
+		version: 'Version described',
+		outdated: (old: string, now: string) => `This guide describes ${old}. Version ${now} came out after it.`,
+		whatChanged: 'What changed',
+		proofs: 'Where this comes from',
+		download: 'Download',
+		guideLabel: 'Guide',
+		release: 'Release notes',
+	},
+};

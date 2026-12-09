@@ -1,0 +1,26 @@
+---
+// /guides/ and /en/guides/: choose a system.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { SYSTEMS, guides, href, matrix, systemName, systemVersion, words, type Lang } from '../data';
+
+const { lang } = Astro.props as { lang: Lang };
+const w = words[lang];
+const all = await guides(lang);
+---
+
+<StarlightPage frontmatter={{ title: w.guides, description: w.guidesLead, template: 'splash', hero: { title: w.guides, tagline: w.guidesLead } }}>
+	<h2>{w.systems}</h2>
+	<div class="tuiles">
+		{SYSTEMS.map((s) => (
+			<a class="tuile" href={href(lang, `guides/${s}/`)}>
+				<strong>{systemName(lang, s)}</strong>
+				<span>{w.guideCount(all.filter((g) => g.data.system === s).length)} · <span class="num">{systemVersion(s)}</span></span>
+				<span>{matrix.systems[s].needs[lang]}</span>
+			</a>
+		))}
+		<a class="tuile" href={href(lang, `guides/${w.matrixSlug}/`)}>
+			<strong>{w.matrix}</strong>
+			<span>{w.matrixLead}</span>
+		</a>
+	</div>
+</StarlightPage>

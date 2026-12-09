@@ -6,6 +6,8 @@
 # Only this workflow writes to gh-pages, with the repository secret OORT_SITE_PUBLISH_TOKEN (a push made
 # with a token of the maintainer's account starts firebase.yml on gh-pages; GITHUB_TOKEN would not).
 # It reads releases but never publishes one: only release.yml may (scripts/release_metadata.py check-release).
+# Then it rebuilds the documentation (site/docs, from docs/guides) and puts it in place of guides/ and
+# en/guides/ (scripts/site_docs.py). `docs_only` rebuilds the documentation alone, without a release.
 name: Public site
 
 'on':
@@ -21,6 +23,10 @@ name: Public site
         description: 'Build and show the change without pushing'
         required: false
         default: 'true'
+      docs_only:
+        description: 'Rebuild only the documentation (guides) from the chosen branch; the release cards stay as they are'
+        required: false
+        default: 'false'
 
 concurrency:
   group: public-site
@@ -40,6 +46,7 @@ jobs:
       RELEASE_TAG: ${{ github.event.release.tag_name }}
       PRERELEASE: ${{ github.event.release.prerelease }}
       DRY_RUN: ${{ inputs.dry_run }}
+      DOCS_ONLY: ${{ inputs.docs_only }}
       PUBLISH_TOKEN: ${{ secrets.OORT_SITE_PUBLISH_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,12 +77,13 @@ jobs:
           echo "skip=false" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "dry=$dry" >> "$GITHUB_OUTPUT"
+          if [[ "$EVENT" != release && "$DOCS_ONLY" == true ]]; then echo "docs_only=true" >> "$GITHUB_OUTPUT"; else echo "docs_only=false" >> "$GITHUB_OUTPUT"; fi
       - name: Update the site files
         id: update
-        if: steps.pick.outputs.skip != 'true'
+        if: steps.pick.outputs.skip != 'true' && steps.pick.outputs.docs_only != 'true'
         run: python3 main/scripts/site_release.py site "${{ steps.pick.outputs.tag }}" --repo "$GITHUB_REPOSITORY" --out "$GITHUB_OUTPUT"
       - name: Check the result
-        if: steps.pick.outputs.skip != 'true'
+        if: steps.pick.outputs.skip != 'true' && steps.pick.outputs.docs_only != 'true'
         run: |
           tag="${{ steps.update.outputs.tag }}"
           git -C site status --short | head -5
@@ -87,6 +95,24 @@ jobs:
           now = re.search(r'id="v-([^"]+)"[^>]*>(?:(?!</article>).)*?class="tag now"', s, re.S)
           assert now and now.group(1) == "${{ steps.update.outputs.tag }}"[1:], "the Latest card is not the new release"
           PY
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.pick.outputs.skip != 'true'
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: main/site/docs/package-lock.json
+      - name: Build the documentation
+        if: steps.pick.outputs.skip != 'true'
+        working-directory: main/site/docs
+        run: |
+          npm ci
+          npm run build
+      - name: Put the documentation on the site
+        if: steps.pick.outputs.skip != 'true'
+        run: |
+          python3 main/scripts/site_docs.py put site main/site/docs/dist
+          python3 main/scripts/site_docs.py check site
+          git -C site status --short | tail -3
       - name: Publish on gh-pages
         if: steps.pick.outputs.skip != 'true' && steps.pick.outputs.dry != 'true'
         run: |
@@ -95,5 +121,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Site : Oort NX ${{ steps.update.outputs.tag }}"
+          if git diff --cached --quiet; then echo "::notice::the site is already up to date"; exit 0; fi
+          if [[ "${{ steps.pick.outputs.docs_only }}" == true ]]; then
+            git commit -m "Site : documentation (${GITHUB_SHA::8})"
+          else
+            git commit -m "Site : Oort NX ${{ steps.update.outputs.tag }}"
+          fi
           git push origin HEAD:gh-pages
