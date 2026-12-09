@@ -185,6 +185,11 @@ final class PreferencesAdoptionTests: XCTestCase {
         return values
     }
 
+    /// Same keys, same values as text: NSDictionary's equality differs between Apple's Foundation and Linux's.
+    private func same(_ a: PreferencesAdoption.Domain, _ b: PreferencesAdoption.Domain) -> Bool {
+        a.keys.sorted() == b.keys.sorted() && a.allSatisfy { key, value in String(describing: value) == b[key].map { String(describing: $0) } }
+    }
+
     private final class Domains {
         var store: [String: PreferencesAdoption.Domain]
         var saves = 0
@@ -216,13 +221,13 @@ final class PreferencesAdoptionTests: XCTestCase {
         XCTAssertEqual(copied, 41)
         let adopted = domains.read(new)
         for (key, value) in previous where !LibraryMove.skippedPreferences.contains(key) && !key.hasPrefix("com.apple.") {
-            XCTAssertEqual(adopted[key] as? NSObject, value as? NSObject, key)
+            XCTAssertEqual(adopted[key].map { String(describing: $0) }, String(describing: value), key)
         }
         XCTAssertTrue(LibraryMove.skippedPreferences.allSatisfy { adopted[$0] == nil })
         XCTAssertNil(adopted["com.apple.fixture"])
         XCTAssertEqual(adopted[PreferencesAdoption.marker] as? String, old)
         XCTAssertEqual(adopted[PreferencesAdoption.noticeKey] as? Bool, true, "the shell says it once")
-        XCTAssertTrue(NSDictionary(dictionary: domains.read(old)).isEqual(to: previous))
+        XCTAssertTrue(same(domains.read(old), previous))
         // Once marked, never again: a later change in the previous version does not come back.
         domains.store[old]?["Oort.Fixture0"] = 99
         XCTAssertNil(try PreferencesAdoption.prepare(successor, read: domains.read, save: domains.save(into: new)))
@@ -241,7 +246,7 @@ final class PreferencesAdoptionTests: XCTestCase {
         XCTAssertEqual(try PreferencesAdoption.prepare(successor, read: domains.read, save: domains.save(into: new)), 0)
         XCTAssertEqual(domains.read(new)["Oort.Fixture1"] as? String, "chosen after")
         XCTAssertNotNil(domains.read(new)[PreferencesAdoption.marker])
-        XCTAssertTrue(NSDictionary(dictionary: domains.read(old)).isEqual(to: previous))
+        XCTAssertTrue(same(domains.read(old), previous))
     }
 
     func testAnEmptyPreviousDomainIsAdoptedLaterNotMarkedAway() throws {
@@ -276,12 +281,10 @@ final class PreferencesAdoptionTests: XCTestCase {
 
     func testADevelopmentCopyImportsTheReleaseSettingsWhereverTheyAre() {
         let previous: PreferencesAdoption.Domain = ["Oort.Fixture": "previous"]
-        XCTAssertTrue(NSDictionary(dictionary: PreferencesAdoption.releaseSettings { $0 == self.old ? previous : [:] })
-            .isEqual(to: previous))
+        XCTAssertTrue(same(PreferencesAdoption.releaseSettings { $0 == self.old ? previous : [:] }, previous))
         let current: PreferencesAdoption.Domain = ["Oort.Fixture": "current", PreferencesAdoption.marker: old,
                                                    PreferencesAdoption.noticeKey: true]
         let read = { (name: String) -> PreferencesAdoption.Domain in name == self.new ? current : previous }
-        XCTAssertTrue(NSDictionary(dictionary: PreferencesAdoption.releaseSettings(read: read))
-            .isEqual(to: ["Oort.Fixture": "current"]))
+        XCTAssertTrue(same(PreferencesAdoption.releaseSettings(read: read), ["Oort.Fixture": "current"]))
     }
 }
