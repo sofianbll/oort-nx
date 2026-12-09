@@ -103,7 +103,10 @@ final class DevelopmentStartup: ObservableObject {
             let removal = fm.fileExists(atPath: AppData.supportRoot.appendingPathComponent(LibraryPaths.inheritedRemoval).path)
                 && fm.fileExists(atPath: AppData.profile.legacySupportRoot.appendingPathComponent(LibraryPaths.removalJournal).path)
             if let notice = Self.libraryMoveNotice(removal: removal, pendingBuild: prepared.keptPreviousBuild) {
-                state.viewModel.alertMessage = [state.viewModel.alertMessage, notice].compactMap { $0 }.joined(separator: "\n")
+                let previous = AppData.profile.legacySupportRoot
+                state.viewModel.showSettingsNotice(title: AppIdentity.displayName, message: notice, actionTitle: "Show in Finder",
+                                                   primaryFirst: true,
+                                                   retry: { NSWorkspace.shared.activateFileViewerSelecting([previous]) })
             }
             shell = state
             logger.notice("Shell models ready")
@@ -121,11 +124,20 @@ final class DevelopmentStartup: ObservableObject {
         }
     }
 
-    static func libraryMoveNotice(removal: Bool, pendingBuild: Bool) -> String? {
+    /// Work that Oort NX 0.3.0 or earlier left in its own folder (`legacySupportRoot`), which only that version can
+    /// finish: the notice names the version and the folder.
+    static func libraryMoveNotice(removal: Bool, pendingBuild: Bool,
+                                  previousFolder: URL = AppData.profile.legacySupportRoot) -> String? {
         var messages: [String] = []
-        if removal { messages.append(L10n.text("Open the previous version to undo the interrupted removal.")) }
-        if pendingBuild { messages.append(L10n.text("Open the previous version to finish installing the game.")) }
-        return messages.isEmpty ? nil : messages.joined(separator: "\n")
+        if removal {
+            messages.append(L10n.text("A removal started by Oort NX 0.3.0 or earlier was interrupted. To undo it, open that version again."))
+        }
+        if pendingBuild {
+            messages.append(L10n.text("A game installation started by Oort NX 0.3.0 or earlier was not finished. To finish it, open that version again."))
+        }
+        guard !messages.isEmpty else { return nil }
+        let folder = (previousFolder.path as NSString).abbreviatingWithTildeInPath
+        return (messages + [L10n.format("Its data is in %@.", [folder])]).joined(separator: " ")
     }
 
     func chooseLibraryCopy(_ copy: Bool) async {

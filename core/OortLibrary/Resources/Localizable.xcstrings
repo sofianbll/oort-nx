@@ -12249,6 +12249,28 @@
         }
       }
     },
+    "New portings need Xcode %@; this Mac has %@. Update Xcode from the App Store first. Your games keep playing.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Neue Portierungen benötigen Xcode %@; dieser Mac hat %@. Aktualisiere Xcode zuerst über den App Store. Deine Spiele bleiben spielbar."}},
+        "en": {"stringUnit": {"state": "translated", "value": "New portings need Xcode %@; this Mac has %@. Update Xcode from the App Store first. Your games keep playing."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Las nuevas adaptaciones necesitan Xcode %@; este Mac tiene %@. Actualiza Xcode desde la App Store primero. Tus juegos se pueden seguir jugando."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Les nouvelles créations d’apps Mac nécessitent Xcode %@ ; ce Mac a %@. Mets d’abord Xcode à jour depuis l’App Store. Tes jeux restent jouables."}},
+        "it": {"stringUnit": {"state": "translated", "value": "I nuovi porting richiedono Xcode %@; questo Mac ha %@. Aggiorna prima Xcode dall’App Store. I tuoi giochi restano giocabili."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Novas adaptações precisam do Xcode %@; este Mac tem o %@. Atualize o Xcode pela App Store primeiro. Seus jogos continuam jogáveis."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "新的移植需要 Xcode %@；这台 Mac 上是 %@。请先通过 App Store 更新 Xcode。你的游戏仍可正常游玩。"}}
+      }
+    },
+    "It comes with nxnative %@: after the restart, Setup downloads it in one step.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Es kommt mit nxnative %@: Nach dem Neustart lädt die Einrichtung es in einem Schritt herunter."}},
+        "en": {"stringUnit": {"state": "translated", "value": "It comes with nxnative %@: after the restart, Setup downloads it in one step."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Incluye nxnative %@: después del reinicio, la configuración lo descarga en un solo paso."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Elle arrive avec nxnative %@ : après le redémarrage, la configuration le télécharge en une étape."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Include nxnative %@: dopo il riavvio, la configurazione lo scarica in un solo passaggio."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Vem com o nxnative %@: depois de reiniciar, a configuração o baixa em uma etapa."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此版本附带 nxnative %@：重启后，“设置”会一步完成下载。"}}
+      }
+    },
     "%1$@, %2$d of %3$d": {
       "comment": "VoiceOver: a tier crystal's count, e.g. \"Radiant, 4 of 6\".",
       "localizations": {
@@ -60569,24 +60591,6 @@
         }
       }
     },
-    "Open the previous version to finish installing the game.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Open the previous version to finish installing the game."}},
-      "it": {"stringUnit":{"state":"translated","value":"Apri la versione precedente per finire di installare il gioco."}},
-      "fr": {"stringUnit":{"state":"translated","value":"Ouvre la version précédente pour terminer l’installation du jeu."}},
-      "de": {"stringUnit":{"state":"translated","value":"Öffne die vorige Version, um die Installation des Spiels abzuschließen."}},
-      "es": {"stringUnit":{"state":"translated","value":"Abre la versión anterior para terminar de instalar el juego."}},
-      "pt-BR": {"stringUnit":{"state":"translated","value":"Abra a versão anterior para concluir a instalação do jogo."}},
-      "zh-Hans": {"stringUnit":{"state":"translated","value":"打开旧版以完成游戏安装。"}}
-    }},
-    "Open the previous version to undo the interrupted removal.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Open the previous version to undo the interrupted removal."}},
-      "it": {"stringUnit":{"state":"translated","value":"Apri la versione precedente per annullare la rimozione interrotta."}},
-      "fr": {"stringUnit":{"state":"translated","value":"Ouvre la version précédente pour annuler la suppression interrompue."}},
-      "de": {"stringUnit":{"state":"translated","value":"Öffne die vorige Version, um die unterbrochene Löschung rückgängig zu machen."}},
-      "es": {"stringUnit":{"state":"translated","value":"Abre la versión anterior para deshacer la eliminación interrumpida."}},
-      "pt-BR": {"stringUnit":{"state":"translated","value":"Abra a versão anterior para desfazer a exclusão interrompida."}},
-      "zh-Hans": {"stringUnit":{"state":"translated","value":"打开旧版以撤销中断的删除。"}}
-    }},
     "Open the log, or copy diagnostics for a bug report.": {
       "comment": "PortingFailureReason.swift",
       "localizations": {
@@ -71812,6 +71816,39 @@
         }
       }
     },
+    "A removal started by Oort NX 0.3.0 or earlier was interrupted. To undo it, open that version again.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Eine Löschung, die Oort NX 0.3.0 oder älter begonnen hat, wurde unterbrochen. Um sie rückgängig zu machen, öffne diese Version erneut."}},
+        "en": {"stringUnit": {"state": "translated", "value": "A removal started by Oort NX 0.3.0 or earlier was interrupted. To undo it, open that version again."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Se interrumpió una eliminación iniciada por Oort NX 0.3.0 o anterior. Para deshacerla, vuelve a abrir esa versión."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Une suppression commencée par Oort NX 0.3.0 ou plus ancien a été interrompue. Pour l’annuler, rouvre cette version."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Un’eliminazione avviata da Oort NX 0.3.0 o precedente è stata interrotta. Per annullarla, riapri quella versione."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Uma remoção iniciada pelo Oort NX 0.3.0 ou anterior foi interrompida. Para desfazê-la, abra essa versão de novo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "由 Oort NX 0.3.0 或更早版本开始的删除操作被中断。要撤销它，请再次打开该版本。"}}
+      }
+    },
+    "A game installation started by Oort NX 0.3.0 or earlier was not finished. To finish it, open that version again.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Eine Spielinstallation, die Oort NX 0.3.0 oder älter begonnen hat, wurde nicht abgeschlossen. Um sie abzuschließen, öffne diese Version erneut."}},
+        "en": {"stringUnit": {"state": "translated", "value": "A game installation started by Oort NX 0.3.0 or earlier was not finished. To finish it, open that version again."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No terminó una instalación de juego iniciada por Oort NX 0.3.0 o anterior. Para terminarla, vuelve a abrir esa versión."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Une installation de jeu commencée par Oort NX 0.3.0 ou plus ancien n’est pas terminée. Pour la terminer, rouvre cette version."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Un’installazione di gioco avviata da Oort NX 0.3.0 o precedente non è terminata. Per completarla, riapri quella versione."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Uma instalação de jogo iniciada pelo Oort NX 0.3.0 ou anterior não terminou. Para concluí-la, abra essa versão de novo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "由 Oort NX 0.3.0 或更早版本开始的游戏安装未完成。要完成它，请再次打开该版本。"}}
+      }
+    },
+    "Its data is in %@.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Ihre Daten liegen in %@."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Its data is in %@."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Sus datos están en %@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ses données sont dans %@."}},
+        "it": {"stringUnit": {"state": "translated", "value": "I suoi dati sono in %@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Os dados dela estão em %@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "其数据位于 %@。"}}
+      }
+    },
     "Show in library": {
       "comment": "AddGameStepThreeView.swift",
       "localizations": {
@@ -77603,6 +77640,39 @@
             "value": "下载内容与发布版本不匹配；未做任何更改。"
           }
         }
+      }
+    },
+    "The download did not finish. Nothing was changed.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Der Download wurde nicht abgeschlossen. Es wurde nichts geändert."}},
+        "en": {"stringUnit": {"state": "translated", "value": "The download did not finish. Nothing was changed."}},
+        "es": {"stringUnit": {"state": "translated", "value": "La descarga no ha terminado. No se ha cambiado nada."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le téléchargement n’est pas allé au bout. Rien n’a été modifié."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Il download non è stato completato. Non è stato modificato nulla."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O download não terminou. Nada foi alterado."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "下载未完成。未做任何更改。"}}
+      }
+    },
+    "This copy cannot install updates. Download a release copy to Applications.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Diese Kopie kann keine Updates installieren. Lade eine veröffentlichte Kopie in den Ordner „Programme“."}},
+        "en": {"stringUnit": {"state": "translated", "value": "This copy cannot install updates. Download a release copy to Applications."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Esta copia no puede instalar actualizaciones. Descarga una copia publicada en Aplicaciones."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Cette copie ne peut pas installer de mise à jour. Télécharge une copie publiée dans Applications."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Questa copia non può installare aggiornamenti. Scarica una copia pubblicata in Applicazioni."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Esta cópia não pode instalar atualizações. Baixe uma cópia publicada em Aplicativos."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此副本无法安装更新。请将发布的副本下载到“应用程序”文件夹。"}}
+      }
+    },
+    "Oort NX could not be replaced. Your current version is unchanged.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Oort NX konnte nicht ersetzt werden. Deine aktuelle Version bleibt unverändert."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Oort NX could not be replaced. Your current version is unchanged."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se ha podido sustituir Oort NX. Tu versión actual no cambia."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Oort NX n’a pas pu être remplacé. Ta version actuelle reste en place."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Non è stato possibile sostituire Oort NX. La versione attuale resta invariata."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não foi possível substituir o Oort NX. Sua versão atual continua a mesma."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法替换 Oort NX。你当前的版本保持不变。"}}
       }
     },
     "The download didn't finish.": {
@@ -85021,6 +85091,61 @@
             "value": "更新不可用"
           }
         }
+      }
+    },
+    "GitHub did not answer. Check your connection, then try again.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "GitHub antwortet nicht. Prüfe deine Verbindung und versuche es dann erneut."}},
+        "en": {"stringUnit": {"state": "translated", "value": "GitHub did not answer. Check your connection, then try again."}},
+        "es": {"stringUnit": {"state": "translated", "value": "GitHub no responde. Comprueba tu conexión e inténtalo de nuevo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "GitHub ne répond pas. Vérifie ta connexion, puis réessaie."}},
+        "it": {"stringUnit": {"state": "translated", "value": "GitHub non risponde. Controlla la connessione, poi riprova."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O GitHub não responde. Confira sua conexão e tente de novo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "GitHub 没有响应。请检查网络连接，然后重试。"}}
+      }
+    },
+    "GitHub returned error %@. Try again later.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "GitHub hat den Fehler %@ zurückgegeben. Versuche es später erneut."}},
+        "en": {"stringUnit": {"state": "translated", "value": "GitHub returned error %@. Try again later."}},
+        "es": {"stringUnit": {"state": "translated", "value": "GitHub ha devuelto el error %@. Inténtalo más tarde."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "GitHub a renvoyé l’erreur %@. Réessaie plus tard."}},
+        "it": {"stringUnit": {"state": "translated", "value": "GitHub ha restituito l’errore %@. Riprova più tardi."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O GitHub retornou o erro %@. Tente mais tarde."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "GitHub 返回了错误 %@。请稍后再试。"}}
+      }
+    },
+    "Update installed": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Update installiert"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Update installed"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Actualización instalada"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Mise à jour installée"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Aggiornamento installato"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Atualização instalada"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "更新已安装"}}
+      }
+    },
+    "Oort NX %@ is installed. Quit and open Oort NX again to finish.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Oort NX %@ ist installiert. Beende Oort NX und öffne es erneut, um abzuschließen."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Oort NX %@ is installed. Quit and open Oort NX again to finish."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Oort NX %@ está instalado. Sal de Oort NX y vuelve a abrirlo para terminar."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Oort NX %@ est installé. Quitte et rouvre Oort NX pour terminer."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Oort NX %@ è installato. Esci da Oort NX e riaprilo per finire."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O Oort NX %@ está instalado. Saia do Oort NX e abra-o de novo para concluir."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Oort NX %@ 已安装。请退出并重新打开 Oort NX 以完成更新。"}}
+      }
+    },
+    "Quit Oort NX": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Oort NX beenden"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Quit Oort NX"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Salir de Oort NX"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Quitter Oort NX"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Esci da Oort NX"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Sair do Oort NX"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "退出 Oort NX"}}
       }
     },
     "Updated %@": {

@@ -4,6 +4,12 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Fixed
+
+- On Mac, an update that is installed but did not reopen by itself now reads **Update installed**, with **Quit Oort NX** and **Later**, instead of "Update unavailable" with a **Retry** that installed it again.
+- On Mac, the update messages appear in your language: GitHub out of reach, a GitHub error, a download that did not finish, a copy that cannot update itself, an app that could not be replaced, and the Xcode and engine lines of the update dialog.
+- On Mac, work left by Oort NX 0.3.0 or earlier names that version and the folder that holds its data, with **Show in Finder**.
+
 ## 0.6.2 — 2026-12-07
 
 ### Changed

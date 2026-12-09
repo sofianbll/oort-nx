@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 30 novembre 2026. Il repository versiona **1905 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 30 novembre 2026. Il repository versiona **1906 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -201,7 +201,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [core/OortLibrary/Selene/ActivityCenterFocus.swift](../../core/OortLibrary/Selene/ActivityCenterFocus.swift) | Identità e navigazione delle righe attive, in coda, concluse e del comando Clear all. |
 | [core/OortLibrary/OortLibrary.swift](../../core/OortLibrary/OortLibrary.swift) | Espone la versione nominale del modulo Core. |
 | [LaunchReveal.swift](../../apps/mac/OortMac/Views/Launch/LaunchReveal.swift) | Rende visibile la finestra al primo frame del moonlight, con dissolvenza e scadenza, poi consente il fullscreen; integra il bootstrap con un NSView non interattivo. |
-| [DevelopmentStartupView.swift](../../apps/mac/OortMac/Views/Launch/DevelopmentStartupView.swift) | Avvio asincrono: blocco del profilo, copia prima degli scrittori, avanzamento, recupero e conflitto legacy; segnala i lavori lasciati alla versione precedente. |
+| [DevelopmentStartupView.swift](../../apps/mac/OortMac/Views/Launch/DevelopmentStartupView.swift) | Avvio asincrono: blocco del profilo, copia prima degli scrittori, avanzamento, recupero e conflitto legacy; segnala i lavori lasciati da Oort NX 0.3.0 o precedente, con la cartella e Show in Finder. |
 | [DowngradeWarningView.swift](../../apps/mac/OortMac/Views/Launch/DowngradeWarningView.swift) | Avvisi Selene sul ritorno a 0.3.0, gruppi omessi, spazio insufficiente e scelte con mouse, tastiera e controller. |
 | [AppShellState.swift](../../apps/mac/OortMac/Views/Shell/AppShellState.swift) | Prepara coordinatore, router, fonti, lingua e tema. Collega le impostazioni al router e al delegato, che riceve anche le attività per la chiusura. |
 
@@ -268,7 +268,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 
 | File | Responsabilità |
 |---|---|
-| [apps/mac/OortMac/Services/AppUpdater.swift](../../apps/mac/OortMac/Services/AppUpdater.swift) | Coordina aggiornamento e riavvio; se il gate blocca l'installazione, conserva lo ZIP verificato per il tentativo successivo. |
+| [apps/mac/OortMac/Services/AppUpdater.swift](../../apps/mac/OortMac/Services/AppUpdater.swift) | Coordina aggiornamento e riavvio; se il gate blocca l'installazione, conserva lo ZIP verificato per il tentativo successivo. Un'app sostituita che non si riapre resta `installed`: Quit Oort NX, mai un nuovo controllo. |
 | [apps/mac/OortMac/Services/AppUpdate+Install.swift](../../apps/mac/OortMac/Services/AppUpdate+Install.swift) | L'installazione dell'aggiornamento dell'app Mac: bundle sigillato e firma, App Translocation, scambio atomico con la copia in esecuzione, Cestino della copia precedente e riavvio. |
 | [apps/mac/OortMac/Services/ConnectivityWatcher.swift](../../apps/mac/OortMac/Services/ConnectivityWatcher.swift) | Avvisa sul main thread quando il Mac torna online, perché il giro delle descrizioni riprenda da solo; la prima lettura non conta. |
 | [apps/mac/OortMac/Services/MacCodeSignatureVerifier.swift](../../apps/mac/OortMac/Services/MacCodeSignatureVerifier.swift) | La firma Apple del rclone scaricato (`ExecutableVerifier`): il controllo di sempre, spostato dal Core. |
@@ -365,7 +365,7 @@ Cartella `core/OortLibrary/App/`.
 | [core/OortLibrary/App/DiagnosticsReport.swift](../../core/OortLibrary/App/DiagnosticsReport.swift) | Genera il rapporto diagnostico, con i collegamenti dei workspace che non portano a nulla, e rimuove percorso home e valori riconosciuti come chiavi. |
 | [core/OortLibrary/App/AppUpdate.swift](../../core/OortLibrary/App/AppUpdate.swift) | Definisce repository, versioni, pagina condivisa per le prerelease, verifica del download e sostituzione atomica; riconosce App Translocation. |
 | [core/OortLibrary/App/AppBundleRename.swift](../../core/OortLibrary/App/AppBundleRename.swift) | Decide se una copia release che si chiama ancora `NX Library.app` diventa `Oort NX.app` alla chiusura, e fa lo spostamento nella stessa cartella. |
-| [core/OortLibrary/App/AppUpdatePresentation.swift](../../core/OortLibrary/App/AppUpdatePresentation.swift) | Definisce gli stati dell’updater e il gate di installazione per versione e tipo di copia. |
+| [core/OortLibrary/App/AppUpdatePresentation.swift](../../core/OortLibrary/App/AppUpdatePresentation.swift) | Definisce gli stati dell’updater (anche `installed`, in attesa di riapertura) e il gate di installazione per versione e tipo di copia. |
 | [core/OortLibrary/App/AppUpdateDownload.swift](../../core/OortLibrary/App/AppUpdateDownload.swift) | Scarica gli aggiornamenti con limiti di dimensione, redirect HTTPS vincolati a GitHub e gestione del file temporaneo. |
 | [core/OortLibrary/App/BoundedDownload.swift](../../core/OortLibrary/App/BoundedDownload.swift) | Lettura HTTP limitata a blocchi e senza redirect, condivisa fra base e modulo per i provider, Steam e Nextendo. |
 | [core/OortLibrary/App/DisplayNameCache.swift](../../core/OortLibrary/App/DisplayNameCache.swift) | Nomi visualizzati di cartelle e volumi letti una volta per URL: la pagina si ricostruisce a ogni disegno e un disco esterno in stop bloccherebbe ogni volta. |
@@ -1515,6 +1515,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [CatalogBuildRecoveryTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/CatalogBuildRecoveryTests.swift) | Vecchia build persistita e nuova conservata, sospensione automatica e conferme obsolete. |
 | [run_notices.py](../../apps/mac/Tests/CatalogAppChecks/run_notices.py) | Esegue il modello e i metodi reali degli avvisi e del ponte legacy senza finestre, dopo swift test. |
 | [run_onscreen_keyboard.py](../../apps/mac/Tests/CatalogAppChecks/run_onscreen_keyboard.py) | Avvia la prova della tastiera a schermo su una home isolata. |
+| [run_update_causes.py](../../apps/mac/Tests/CatalogAppChecks/run_update_causes.py) | Dialogo di aggiornamento senza rete e dopo un'installazione che non si è riaperta, righe dei requisiti e avviso dei lavori lasciati da 0.3.0: testi, pulsanti e assenza di un nuovo controllo, in inglese e francese. |
 | [run_update_wait.py](../../apps/mac/Tests/CatalogAppChecks/run_update_wait.py) | Bundle di prova: conserva l'aggiornamento verificato mentre un gioco o un lease blocca; riprende dallo ZIP senza rete e rifiuta modifiche. |
 | [run_review.py](../../apps/mac/Tests/CatalogAppChecks/run_review.py) | Verifica senza finestre achievement, loghi, focus, input del centro e di Integrations, badge mod in Online, priorità dei dialoghi e Steam durante Play. |
 | [screen_host.py](../../apps/mac/Tests/CatalogAppChecks/screen_host.py) | L'host delle schermate cloud (`run_cloud_screens.HOST`) per una sonda sulla build Debug condivisa: import `@testable`, catture, font e icona nella home della fixture. |

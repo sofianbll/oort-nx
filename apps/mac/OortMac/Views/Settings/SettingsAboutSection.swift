@@ -220,13 +220,14 @@ struct SettingsAboutSection: View {
         case .verifying: return L10n.text("Checking download…")
         case .installing: return L10n.text("Installing…")
         case .failed(let message): return message
+        case .installed(let version): return L10n.format("Oort NX %@ is installed. Quit and open Oort NX again to finish.", [version])
         }
     }
 
     private var updateActions: [UpdateAction] {
         let checkNow = UpdateAction(title: L10n.text("Check now")) { updater.checkNow() }
         switch updater.state {
-        case .hidden, .checking, .downloading, .verifying, .installing:
+        case .hidden, .checking, .downloading, .verifying, .installing, .installed:
             return []
         case .readOnly:
             return [checkNow, UpdateAction(title: L10n.text("Reveal in Finder")) {

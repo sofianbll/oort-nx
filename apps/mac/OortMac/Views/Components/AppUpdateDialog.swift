@@ -7,11 +7,13 @@ struct AppUpdateDialog: View {
     let requirementNotes: [String]
     let blockedReason: String?
 
-    private var primaryTitle: String {
+    // Not private: the screen probes read what each state says.
+    var primaryTitle: String {
         switch updater.state {
         case .available where updater.canInstallRelease: return L10n.text("Update")
         case .readyToInstall where updater.canInstallRelease: return L10n.text("Install")
         case .failed: return L10n.text("Retry")
+        case .installed: return L10n.text("Quit Oort NX")
         default: return "Close"
         }
     }
@@ -21,7 +23,7 @@ struct AppUpdateDialog: View {
         default: return true
         }
     }
-    private var title: String {
+    var title: String {
         switch updater.state {
         case .checking: return L10n.text("Checking for updates")
         case .upToDate: return L10n.text("You’re up to date")
@@ -31,10 +33,11 @@ struct AppUpdateDialog: View {
         case .verifying: return L10n.text("Verifying update")
         case .installing: return L10n.text("Installing update")
         case .failed: return L10n.text("Update unavailable")
+        case .installed: return L10n.text("Update installed")
         default: return L10n.text("App updates")
         }
     }
-    private var message: String {
+    var message: String {
         switch updater.state {
         case .checking: return L10n.text("Looking for a new release…")
         case .upToDate: return L10n.format("You have Arcane %@. No newer release is available.", [String(describing: updater.currentVersion)])
@@ -54,15 +57,22 @@ struct AppUpdateDialog: View {
         case .verifying: return L10n.text("Checking the download before installing.")
         case .installing: return L10n.text("Arcane will reopen automatically.")
         case .failed(let message): return message
+        case .installed(let version): return L10n.format("Oort NX %@ is installed. Quit and open Oort NX again to finish.", [version])
         case .developer: return L10n.text("This development copy can check releases but cannot replace itself.")
         case .readOnly: return L10n.text("Move Arcane to Applications before updating.")
         default: return L10n.text("Updates are currently unavailable.")
         }
     }
 
+    /// Later puts off what is still to do: an offer, or the restart of an installed version.
+    var cancelTitle: String {
+        if case .installed = updater.state { return "Later" }
+        return updater.offer == nil ? "Close" : "Later"
+    }
+
     var body: some View {
         SeleneConfirmDialog(title: title, message: message,
-            confirmTitle: primaryTitle, cancelTitle: updater.dialogHasSecondaryButton ? L10n.text(updater.offer == nil ? "Close" : "Later") : nil,
+            confirmTitle: primaryTitle, cancelTitle: updater.dialogHasSecondaryButton ? L10n.text(cancelTitle) : nil,
             confirmEnabled: canConfirm,
             focus: $updater.offerFocus, onCancel: updater.later, onConfirm: updater.confirmDialog) {
                 if case .checking = updater.state { ProgressView().padding(.top, SeleneTokens.Space.medium) }

@@ -64,15 +64,15 @@ func require(_ condition: Bool, _ message: String) {
 
             // E16 · U3: the version and the folder of the interrupted work.
             let previous = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support/NXLibrary")
-            let removal = DevelopmentStartupView.libraryMoveNotice(removal: true, pendingBuild: false, previousFolder: previous)
+            let removal = DevelopmentStartup.libraryMoveNotice(removal: true, pendingBuild: false, previousFolder: previous)
             require(removal == P("A removal started by Oort NX 0.3.0 or earlier was interrupted. To undo it, open that version again. Its data is in ~/Library/Application Support/NXLibrary.",
                                  "Une suppression commencée par Oort NX 0.3.0 ou plus ancien a été interrompue. Pour l’annuler, rouvre cette version. Ses données sont dans ~/Library/Application Support/NXLibrary."),
                     "E16 removal: \(removal ?? "nil")")
-            let build = DevelopmentStartupView.libraryMoveNotice(removal: false, pendingBuild: true, previousFolder: previous)
+            let build = DevelopmentStartup.libraryMoveNotice(removal: false, pendingBuild: true, previousFolder: previous)
             require(build == P("A game installation started by Oort NX 0.3.0 or earlier was not finished. To finish it, open that version again. Its data is in ~/Library/Application Support/NXLibrary.",
                                "Une installation de jeu commencée par Oort NX 0.3.0 ou plus ancien n’est pas terminée. Pour la terminer, rouvre cette version. Ses données sont dans ~/Library/Application Support/NXLibrary."),
                     "E16 installation: \(build ?? "nil")")
-            require(DevelopmentStartupView.libraryMoveNotice(removal: false, pendingBuild: false, previousFolder: previous) == nil,
+            require(DevelopmentStartup.libraryMoveNotice(removal: false, pendingBuild: false, previousFolder: previous) == nil,
                     "E16: nothing left, no notice")
         }
         if failures > 0 { exit(1) }
