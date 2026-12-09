@@ -55,8 +55,19 @@ moved() {
   [ -n "$window" ]; check $? "moved: the window opens"
   sleep 3; xdotool windowclose "$window" 2>/dev/null; sleep 3
   kill $pid 2>/dev/null; wait $pid 2>/dev/null; pkill -x oort-desktop 2>/dev/null; sleep 1
-  [ "$(printf '%s\n' "$digests" | wc -l)" -ge 2 ] && (cd "$after" && printf '%s\n' "$digests" | sha256sum -c --quiet); check $? "moved: the library and settings are copied into app.oortnx.desktop"
   (cd "$before" && printf '%s\n' "$digests" | sha256sum -c --quiet); check $? "moved: the previous folder is left as it was"
+  python3 - "$before" "$after" "$home" <<'PY'
+import json, subprocess, sys
+def read(folder):
+    asks = ['{"id":1,"method":"folders"}', '{"id":2,"method":"library","params":{"tab":"All games"}}', '{"id":3,"method":"hello"}']
+    out = subprocess.run(["/usr/bin/oort-core", "--data", folder, "--system", "linux", "--home", sys.argv[3]],
+                         input="\n".join(asks) + "\n", capture_output=True, text=True, check=True).stdout.splitlines()
+    folders, library, hello = (json.loads(line)["result"] for line in out[:3])
+    return folders["folders"], sorted(g["id"] for g in library["games"]), hello["guide"]
+before, after = read(sys.argv[1]), read(sys.argv[2])
+assert before == after and before[1], (before, after)
+PY
+  check $? "moved: the folders, games and first steps are read from app.oortnx.desktop"
 }
 moved
 

@@ -22,6 +22,7 @@
     "values": {
       "\"identifier\": \"app.oortnx.desktop\"": ["apps/pc/src-tauri/tauri.conf.json"],
       "PREVIOUS_IDENTIFIER: &str = \"io.github.sofianbll.oort-nx.desktop\"": ["apps/pc/src-tauri/src/lib.rs"],
+      "RmDir /r \"$LOCALAPPDATA\\io.github.sofianbll.oort-nx.desktop\"": ["apps/pc/src-tauri/windows/hooks.nsh"],
       "identifier = \"io.github.sofianbll.oortnx\"": ["core/OortLibrary/App/AppDataProfile.swift"],
       "successorIdentifier = \"app.oortnx.mac\"": ["core/OortLibrary/App/AppDataProfile.swift"],
       "[\"io.github.sofianbll.oortnx\", \"app.oortnx.mac\"]": ["scripts/check_mac_installed.swift"],

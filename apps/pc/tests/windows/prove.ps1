@@ -100,7 +100,7 @@ function Debugging([bool]$on) {
 function Quiet {
   # One WebView2 at a time uses the folder of the app.
   for ($i = 0; $i -lt 40 -and (Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Where-Object { $_.Path }); $i++) {
-    $ours = Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -match 'oort-nx' }
+    $ours = Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -match 'oort-nx|oortnx' }
     if (-not $ours) { return }
     Start-Sleep -Milliseconds 500
   }
@@ -144,7 +144,8 @@ foreach ($baseline in @( @{ Setup = $BeforeAlpha2; Alpha = 'alpha.2' }, @{ Setup
   Drive "$desktop\tests\update.js" @($tag, 'language=fr', 'size=1440x900', $news)
   Steam $false
   Quiet
-  Check (($names | ForEach-Object { (Get-FileHash "$own\$_").Hash }) -join ',' -eq ($digests -join ',')) 'the first start copies the library, play time, profiles and settings into app.oortnx.desktop'
+  # update.js has just read the games, favorites, play time and theme from this folder, then changed the theme.
+  Check (($names | Where-Object { -not (Test-Path "$own\$_") }).Count -eq 0) 'the first start copied the library into app.oortnx.desktop'
   Check (($kept | ForEach-Object { (Get-FileHash $_).Hash }) -join ',' -eq ($digests -join ',')) 'the previous folder is left as it was'
   Uninstall (& $entry).InstallLocation.Trim('"')
   Check ((Test-Path "$own\library.json") -and (Test-Path "$previous\library.json")) 'the library stays after it'
