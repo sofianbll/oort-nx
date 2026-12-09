@@ -201,12 +201,15 @@ struct SeleneButtonRow: View {
     let verbatimSubtitle: Bool
     private let truncateSubtitleInMiddle: Bool
     private let platform: PlatformKind?
+    /// The button looks dim; a press still runs `action`, which says why it cannot act.
+    let dimmed: Bool
     let action: () -> Void
 
     init(_ title: String, id: String? = nil, subtitle: String? = nil, info: String? = nil,
          verbatimTitle: Bool = false, verbatimSubtitle: Bool = false,
          truncateSubtitleInMiddle: Bool = false, platform: PlatformKind? = nil,
-                buttonTitle: String, action: @escaping () -> Void) {
+                buttonTitle: String, dimmed: Bool = false, action: @escaping () -> Void) {
+        self.dimmed = dimmed
         self.rowID = id ?? title
         self.title = title
         self.subtitle = subtitle
@@ -225,8 +228,15 @@ struct SeleneButtonRow: View {
             Button(L10n.text(buttonTitle, context: localization), action: action)
                 .buttonStyle(.plain)
                 .seleneFont(.text, .semibold)
-                .foregroundColor(SeleneTheme.glyph)
+                .seleneDimmedAction(dimmed, color: SeleneTheme.glyph)
         }
+    }
+}
+
+extension View {
+    /// A text action that cannot act now: it keeps its place and its focus, looks dim, and its action says why.
+    func seleneDimmedAction(_ dimmed: Bool, color: Color) -> some View {
+        foregroundColor(dimmed ? SeleneTheme.ink60 : color).opacity(dimmed ? SeleneTokens.Alpha.muted : 1)
     }
 }
 

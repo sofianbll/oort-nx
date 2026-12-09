@@ -98871,6 +98871,72 @@
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Abrir Biblioteca na nuvem"}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "打开云端游戏库"}}
       }
+    },
+    "This game’s app is missing. These settings apply once the game is built again.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "This game’s app is missing. These settings apply once the game is built again."}},
+        "it": {"stringUnit": {"state": "translated", "value": "L’app di questo gioco non si trova. Queste impostazioni varranno quando il gioco sarà creato di nuovo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "L’app de ce jeu est introuvable. Ces réglages s’appliqueront quand le jeu sera compilé à nouveau."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die App dieses Spiels fehlt. Diese Einstellungen gelten, sobald das Spiel wieder als App erstellt ist."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se encuentra la app de este juego. Estos ajustes se aplicarán cuando el juego se vuelva a compilar."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O app deste jogo não foi encontrado. Estes ajustes valerão quando o jogo for compilado de novo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "找不到此游戏的 App。重新构建游戏后，这些设置才会生效。"}}
+      }
+    },
+    "No build log yet. One is written at the next build.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "No build log yet. One is written at the next build."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Ancora nessun log di compilazione. Verrà scritto alla prossima compilazione."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Aucun journal de compilation pour l’instant. Il sera écrit à la prochaine compilation."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Noch kein Build-Protokoll. Es wird beim nächsten Erstellen geschrieben."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Aún no hay registro de compilación. Se escribirá en la próxima compilación."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Ainda não há log de compilação. Ele será gravado na próxima compilação."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "暂无构建日志。下次构建时会写入。"}}
+      }
+    },
+    "Oort NX looks for the missing game files in your cloud first.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Oort NX looks for the missing game files in your cloud first."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Oort NX cerca prima nel tuo cloud i file del gioco mancanti."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Oort NX cherche d’abord les fichiers du jeu manquants dans ton cloud."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Oort NX sucht die fehlenden Spieldateien zuerst in deiner Cloud."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Oort NX busca primero en tu nube los archivos del juego que faltan."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O Oort NX procura primeiro na sua nuvem os arquivos do jogo que faltam."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Oort NX 会先在你的云端查找缺失的游戏文件。"}}
+      }
+    },
+    "Press again to cancel.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Press again to cancel."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Premi di nuovo per annullare."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Appuie à nouveau pour annuler."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Drücke erneut, um abzubrechen."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Vuelve a pulsar para cancelar."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Pressione de novo para cancelar."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "再按一次即可取消。"}}
+      }
+    },
+    "not saved": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "not saved"}},
+        "it": {"stringUnit": {"state": "translated", "value": "non salvato"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "non enregistré"}},
+        "de": {"stringUnit": {"state": "translated", "value": "nicht gespeichert"}},
+        "es": {"stringUnit": {"state": "translated", "value": "sin guardar"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "não salvo"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "未保存"}}
+      }
+    },
+    "Save first.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Save first."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Prima salva."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Enregistre d’abord."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Speichere zuerst."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Guarda primero."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Salve primeiro."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请先保存。"}}
+      }
     }
   },
   "version": "1.0"
