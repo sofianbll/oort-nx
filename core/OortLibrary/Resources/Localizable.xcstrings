@@ -99274,6 +99274,56 @@
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Salve primeiro."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "请先保存。"}}
       }
+    },
+    "On-screen keyboard": {"comment":"Settings › Controllers: the row that picks the letters of the keyboard a controller types on (SettingsControllersSection.swift).","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "On-screen keyboard"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Clavier à l’écran"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Tastiera a schermo"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Bildschirmtastatur"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Teclado en pantalla"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Teclado na tela"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "屏幕键盘"}}
+      }
+    },
+    "The letters of the keyboard you type on with a controller.": {"comment":"Settings › Controllers › On-screen keyboard, the row's help.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The letters of the keyboard you type on with a controller."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Les lettres du clavier où tu écris à la manette."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Le lettere della tastiera su cui scrivi con il controller."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die Buchstaben der Tastatur, auf der du mit dem Controller schreibst."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Las letras del teclado en el que escribes con el mando."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "As letras do teclado em que você digita com o controle."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "用手柄输入时键盘的字母排列。"}}
+      }
+    },
+    "Like this Mac (%@)": {"comment":"Settings › Controllers › On-screen keyboard: the value that follows the Mac's keyboard; %@ is its family, such as AZERTY (MacKeyboardLayout.swift).","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Like this Mac (%@)"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Comme ce Mac (%@)"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Come questo Mac (%@)"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Wie dieser Mac (%@)"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Como este Mac (%@)"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Como este Mac (%@)"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "与此 Mac 相同（%@）"}}
+      }
+    },
+    "%@, like this Mac. Settings › Controllers › On-screen keyboard.": {"comment":"Under the on-screen keyboard's keys; %@ is the keyboard's family, such as AZERTY (OortKeyboard.swift).","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "%@, like this Mac. Settings › Controllers › On-screen keyboard."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%@, comme ce Mac. Réglages › Manettes › Clavier à l’écran."}},
+        "it": {"stringUnit": {"state": "translated", "value": "%@, come questo Mac. Impostazioni › Controller › Tastiera a schermo."}},
+        "de": {"stringUnit": {"state": "translated", "value": "%@, wie dieser Mac. Einstellungen › Controller › Bildschirmtastatur."}},
+        "es": {"stringUnit": {"state": "translated", "value": "%@, como este Mac. Ajustes › Mandos › Teclado en pantalla."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%@, como este Mac. Ajustes › Controles › Teclado na tela."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "%@，与此 Mac 相同。设置 › 手柄 › 屏幕键盘。"}}
+      }
+    },
+    "%@. Settings › Controllers › On-screen keyboard.": {"comment":"Under the on-screen keyboard's keys when the player picked its family; %@ is that family, such as QWERTY (OortKeyboard.swift).","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "%@. Settings › Controllers › On-screen keyboard."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%@. Réglages › Manettes › Clavier à l’écran."}},
+        "it": {"stringUnit": {"state": "translated", "value": "%@. Impostazioni › Controller › Tastiera a schermo."}},
+        "de": {"stringUnit": {"state": "translated", "value": "%@. Einstellungen › Controller › Bildschirmtastatur."}},
+        "es": {"stringUnit": {"state": "translated", "value": "%@. Ajustes › Mandos › Teclado en pantalla."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%@. Ajustes › Controles › Teclado na tela."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "%@。设置 › 手柄 › 屏幕键盘。"}}
+      }
     }
   },
   "version": "1.0"

@@ -188,6 +188,8 @@ public enum SettingsCatalog {
                "Thumbstick threshold for library navigation; does not alter game input."),
         row("inGameHomeButton", .controllers, "Home button in games",
             "Auto follows the controller layout.", \.inGameHomeButton),
+        row("onScreenKeyboard", .controllers, "On-screen keyboard",
+            "The letters of the keyboard you type on with a controller.", \.onScreenKeyboard),
 
         // Steam
         action("integrations", .sources, "All integrations", "See what each one reads, writes and sends."),
