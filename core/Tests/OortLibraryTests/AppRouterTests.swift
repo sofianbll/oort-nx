@@ -140,6 +140,14 @@ final class AppRouterTests: XCTestCase {
         router.back()
         XCTAssertEqual(router.route, .library)
 
+        let removed = UUID()
+        let twice = AppRouter()
+        twice.openCollection()
+        twice.showDetail(removed)
+        twice.showDetail(UUID())
+        twice.leaveMissingDetail { $0 == .detail(removed) }
+        XCTAssertEqual(twice.route, .collection)
+
         let alone = AppRouter()
         alone.setInitialRoute(.detail(UUID()))
         alone.leaveMissingDetail()

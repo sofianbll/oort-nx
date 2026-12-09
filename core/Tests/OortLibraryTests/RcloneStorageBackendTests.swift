@@ -292,6 +292,21 @@ final class RcloneStorageBackendTests: XCTestCase {
         XCTAssertEqual(commands, CloudLibraryFailure.rateLimitAttempts + 1)
     }
 
+    func testAWriteToDriveIsNotRepeatedAfterARateLimit() async throws {
+        let calls = Calls()
+        var backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, args, _ in
+            guard args.first == "deletefile" else { return .init(status: 0, stdout: "", stderr: "") }
+            _ = await calls.command()
+            return .init(status: 1, stdout: "", stderr: "googleapi: Error 403: User Rate Limit Exceeded, userRateLimitExceeded")
+        }
+        backend.rateLimitPause = { await calls.pause($0) }
+        do { try await backend.delete(StorageObjectKey("fixture/entry")); XCTFail("must fail") }
+        catch { XCTAssertEqual(error as? CloudLibraryFailure, .rateLimited) }
+        let pauses = await calls.pauses, commands = await calls.commands
+        XCTAssertEqual(pauses, [], "Google may have applied the write before refusing")
+        XCTAssertEqual(commands, 1)
+    }
+
     func testOtherFailuresAreNotRetried() async throws {
         let calls = Calls()
         var backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, args, _ in

@@ -706,7 +706,9 @@ public struct RcloneStorageBackend: StorageBackend {
     package var transferTool: URL? { try? binary() }
 
     /// Google answers a rate limit with "use exponential backoff" and no duration (Drive API guide "Resolve
-    /// errors"); rclone runs here with one low-level retry, so the wait between attempts is Oort's.
+    /// errors"); rclone runs here with one low-level retry, so the wait between attempts is Oort's. Only the
+    /// command the caller asked for waits: its inner probes fail at once and the whole command is tried again. A
+    /// command that writes to Drive is not repeated, because Google may have applied it before refusing.
     private func run(_ arguments: [String], progress: (@Sendable (StorageProgress) -> Void)? = nil,
                      listingFolder: Bool = false, localDestination: URL? = nil,
                      checkingConfiguration: Bool = false, scopeProbe: Bool = false,
@@ -720,10 +722,19 @@ public struct RcloneStorageBackend: StorageBackend {
                                          scopeProbe: scopeProbe, probingParent: probingParent, diagnostic: diagnostic,
                                          usingConfigSnapshot: usingConfigSnapshot)
             } catch CloudLibraryFailure.rateLimited {
-                guard let delay = CloudLibraryFailure.rateLimitDelay(attempt: attempt) else { throw CloudLibraryFailure.rateLimited }
+                guard !scopeProbe, !checkingConfiguration, !usingConfigSnapshot, !isDriveWrite(arguments),
+                      let delay = CloudLibraryFailure.rateLimitDelay(attempt: attempt) else { throw CloudLibraryFailure.rateLimited }
                 attempt += 1
                 try await rateLimitPause(delay)
             }
+        }
+    }
+
+    private func isDriveWrite(_ arguments: [String]) -> Bool {
+        switch arguments.first {
+        case "deletefile", "moveto": return true
+        case "copy", "copyto": return arguments.count > 2 && arguments[2].hasPrefix(remote + ":")
+        default: return false
         }
     }
 
@@ -733,12 +744,7 @@ public struct RcloneStorageBackend: StorageBackend {
                          probingParent: String? = nil, diagnostic: Bool = false,
                          usingConfigSnapshot: Bool = false) async throws -> String {
         try Task.checkCancellation()
-        let writesToDrive: Bool
-        switch arguments.first {
-        case "deletefile", "moveto": writesToDrive = true
-        case "copy", "copyto": writesToDrive = arguments.count > 2 && arguments[2].hasPrefix(remote + ":")
-        default: writesToDrive = false
-        }
+        let writesToDrive = isDriveWrite(arguments)
         guard listing == nil || !writesToDrive else { throw StorageBackendError.invalidConfiguration }
         if writesToDrive, !isReference, let scope = driveScope, commandOverride == nil, !usingConfigSnapshot {
             let executable = try binary()
