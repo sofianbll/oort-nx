@@ -46,20 +46,16 @@ function Steam([bool]$on) {
 foreach ($p in Get-Process | Where-Object MainWindowTitle) { Write-Host "open window: $($p.ProcessName), $($p.MainWindowTitle.Split('\')[0])" }
 Get-Process | Where-Object MainWindowTitle -eq 'Microsoft account' | Stop-Process -Force -ErrorAction SilentlyContinue
 if ($env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
-  # The hosted runner can leave its WSL update prompt behind Oort; it takes the foreground when the game exits.
-  $sessionId = (Get-Process -Id $PID).SessionId
-  $wslPath = Join-Path $env:SystemRoot 'System32\wsl.exe'
-  foreach ($wsl in Get-Process wsl -ErrorAction SilentlyContinue | Where-Object {
-    $_.SessionId -eq $sessionId -and $_.MainWindowTitle -eq $wslPath -and $_.Path -eq $wslPath
-  }) {
+  # The hosted agent runs wsl.exe every 30 s; on the arm64 image it opens a WSL update prompt that takes the foreground
+  # (actions/runner-images#14264). It is sent to systray.exe, a stub that exits; Desk closes a prompt already open.
+  foreach ($software in 'SOFTWARE', 'SOFTWARE\WOW6432Node') {
     try {
-      if (-not $wsl.CloseMainWindow()) { throw 'close request refused' }
-      Wait-Process -InputObject $wsl -Timeout 5
-      Write-Host "Closed the runner's WSL prompt (pid $($wsl.Id))"
-    } catch {
-      Write-Warning "Runner setup: WSL prompt not closed (pid $($wsl.Id)): $($_.Exception.Message)"
-    }
+      $key = "HKLM:\$software\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe"
+      New-Item $key -Force | Out-Null
+      Set-ItemProperty $key Debugger "$env:SystemRoot\System32\systray.exe"
+    } catch { Write-Warning "Runner setup: wsl.exe not redirected in $($software): $($_.Exception.Message)" }
   }
+  Start-Process "$tools\Desk.exe" -ArgumentList 'watch-wsl', $PID -NoNewWindow | Out-Null
 }
 
 Write-Host "Windows $([Environment]::OSVersion.Version), $((Get-CimInstance Win32_OperatingSystem).Caption)"
