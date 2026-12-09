@@ -94,7 +94,11 @@ The shared source is `core/OortLibrary/Resources/Localizable.xcstrings`. It cove
 - Leave product names, technical identifiers and user content unchanged.
 - Record the language in the pull request and whether a fluent speaker reviewed it.
 
-Run `scripts/check strings` after any edit.
+English is the primary language. Every new text is written in English first and is the source of truth; French and the other languages translate it. Write code, comments, commits, issues and pull requests in English too; French is welcome in discussions.
+
+A machine translation is allowed, but it is marked `needs_review` in the catalogue until a fluent speaker has read it and sets it to `translated`. The pull request that adds it states the language, the number of strings and a sample for the reviewer. English and French are never left in `needs_review`.
+
+Run `scripts/check strings` after any edit. It lists how many strings each language still has waiting for review.
 
 ## What we refuse
 

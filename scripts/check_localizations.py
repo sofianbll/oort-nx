@@ -12,7 +12,9 @@ import names  # architecture/names.json
 
 LANGUAGES = ('en', 'it', 'fr', 'de', 'es', 'pt-BR', 'zh-Hans')
 PC_ONLY = "PC: "
-PC_LANGUAGES = ("en", "fr")  # The published PC shell has these two languages; the shared/Mac catalogue still has seven.
+PC_LANGUAGES = ("en", "fr")  # The published PC shell ships these two languages; the catalogue holds all seven for every key.
+# A machine translation waits for a fluent speaker in this state (Xcode's own); a person who has read it sets "translated".
+REVIEW_STATE = 'needs_review'
 BUNDLE = names.RESOURCE_BUNDLE
 PLACEHOLDER = re.compile(r'%(?:(\d+)\$)?(lld|ld|d|@|(?:\.\d+)?f)')
 # SF Symbol names are identifiers: translated, they name no symbol and the icon disappears.
@@ -41,7 +43,7 @@ def check_catalog(path):
     if catalog.get('sourceLanguage') != 'en':
         errors.append('Catalog source language must be en')
     for key, item in catalog.get('strings', {}).items():
-        for language in (PC_LANGUAGES if key.startswith(PC_ONLY) else LANGUAGES):
+        for language in LANGUAGES:
             entry = item.get('localizations', {}).get(language)
             if entry is None:
                 errors.append(f'{language}: missing translation for {key!r}')
@@ -52,13 +54,26 @@ def check_catalog(path):
                 errors.append(f'{language}: incomplete plurals for {key!r}')
             for unit in units:
                 value = unit.get('value', '')
-                if not value.strip() or unit.get('state') != 'translated':
+                if not value.strip() or unit.get('state') not in ('translated', REVIEW_STATE):
                     errors.append(f'{language}: unfinished translation for {key!r}')
                 if placeholders(value) != placeholders(key):
                     errors.append(f'{language}: placeholder mismatch for {key!r}')
+                if unit.get('state') == REVIEW_STATE and language in ('en', 'fr'):
+                    errors.append(f'{language}: only the other languages wait for review, for {key!r}')
                 if language == 'fr' and formal_french(value):
                     errors.append(f'fr: use « tu », not {", ".join(formal_french(value))}, for {key!r}')
     return errors
+
+
+def awaiting_review(path):
+    """How many strings each language still has waiting for a fluent speaker."""
+    counts = Counter()
+    for item in json.loads(path.read_text()).get('strings', {}).values():
+        for language, entry in item.get('localizations', {}).items():
+            variants = entry.get('variations', {}).get('plural')
+            units = [v.get('stringUnit', {}) for v in variants.values()] if variants else [entry.get('stringUnit', {})]
+            counts[language] += any(unit.get('state') == REVIEW_STATE for unit in units)
+    return {language: count for language, count in sorted(counts.items()) if count}
 
 
 def check_achievements(root):
@@ -115,6 +130,9 @@ def main():
         for error in errors:
             print(error)
         return 1
+    waiting = awaiting_review(args.catalog)
+    if waiting:
+        print('Awaiting a fluent speaker: ' + ', '.join(f'{language} {count}' for language, count in waiting.items()))
     print(f'Localization checks passed ({len(LANGUAGES)} languages, placeholders, plurals, symbol names and French « tu »).')
     return 0
 
