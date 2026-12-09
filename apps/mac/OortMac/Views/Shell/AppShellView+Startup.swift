@@ -37,6 +37,14 @@ extension AppShellView {
         }
     }
 
+    /// Once, after the first launch under `app.oortnx.mac`: macOS may ask for its permissions again.
+    func presentIdentifierNotice() {
+        guard viewModel.settingsNotice == nil, PreferencesAdoption.takeNotice(AppData.preferences) else { return }
+        viewModel.showSettingsNotice(title: L10n.text("macOS may ask you again"),
+            message: L10n.text("This version of Oort NX uses a new identifier on this Mac. Your library and settings are kept. macOS may ask again to allow notifications and controllers, and to let Oort NX read its Google Drive connection in your keychain."),
+            cancelTitle: L10n.text("OK"))
+    }
+
     func startRuntime() {
         AppDelegate.requestGuestQuit = requestGuestQuit
         if profiles.failed {
@@ -44,6 +52,7 @@ extension AppShellView {
                                          message: L10n.text("Defaults are in use. Your previous settings file has been kept."))
         }
         presentLegacyNotice()
+        presentIdentifierNotice()
         askToMoveIfTranslocated()
         viewModel.bindPlaySessions(playSessions, settings: settings)
         releaseOrphanedPlayLocks()

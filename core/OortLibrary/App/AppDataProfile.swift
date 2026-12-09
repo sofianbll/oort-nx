@@ -170,6 +170,8 @@ public enum PreferencesAdoption {
     /// A preferences domain as UserDefaults gives it: a property list, not a type of ours.
     public typealias Domain = [String: Any] // allowed: UserDefaults persistent domains are untyped property lists
     static let marker = "Oort.PreferencesAdoptedFrom"
+    /// Written with the mark: the shell says once that macOS may ask for its permissions again.
+    public static let noticeKey = "Oort.NewIdentifierNoticePending"
 
     /// The values to copy into `current`; nil once `current` is marked.
     static func values(previous: Domain, current: Domain) -> Domain? {
@@ -191,13 +193,20 @@ public enum PreferencesAdoption {
               let values = values(previous: previous, current: read(profile.preferencesDomain))
         else { return nil }
         if !values.isEmpty { try save(values) }
-        try save([marker: AppDataProfile.identifier])
+        try save([marker: AppDataProfile.identifier, noticeKey: true])
         return values.count
+    }
+
+    /// True once, after an adoption: the caller shows the notice, and it is not shown again.
+    public static func takeNotice(_ defaults: UserDefaults) -> Bool {
+        guard defaults.bool(forKey: noticeKey) else { return false }
+        defaults.removeObject(forKey: noticeKey)
+        return true
     }
 
     /// The release copy's settings, for a development copy's first import.
     static func releaseSettings(read: (String) -> Domain) -> Domain {
         let current = read(AppDataProfile.successorIdentifier)
-        return current.isEmpty ? read(AppDataProfile.identifier) : current.filter { $0.key != marker }
+        return current.isEmpty ? read(AppDataProfile.identifier) : current.filter { $0.key != marker && $0.key != noticeKey }
     }
 }

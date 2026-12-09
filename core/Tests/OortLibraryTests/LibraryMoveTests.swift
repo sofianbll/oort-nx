@@ -221,6 +221,7 @@ final class PreferencesAdoptionTests: XCTestCase {
         XCTAssertTrue(LibraryMove.skippedPreferences.allSatisfy { adopted[$0] == nil })
         XCTAssertNil(adopted["com.apple.fixture"])
         XCTAssertEqual(adopted[PreferencesAdoption.marker] as? String, old)
+        XCTAssertEqual(adopted[PreferencesAdoption.noticeKey] as? Bool, true, "the shell says it once")
         XCTAssertTrue(NSDictionary(dictionary: domains.read(old)).isEqual(to: previous))
         // Once marked, never again: a later change in the previous version does not come back.
         domains.store[old]?["Oort.Fixture0"] = 99
@@ -234,6 +235,7 @@ final class PreferencesAdoptionTests: XCTestCase {
         domains.failAt = 2 // the values are saved, the mark is not
         XCTAssertThrowsError(try PreferencesAdoption.prepare(successor, read: domains.read, save: domains.save(into: new)))
         XCTAssertNil(domains.read(new)[PreferencesAdoption.marker])
+        XCTAssertNil(domains.read(new)[PreferencesAdoption.noticeKey])
         domains.store[new]?["Oort.Fixture1"] = "chosen after"
         domains.failAt = nil
         XCTAssertEqual(try PreferencesAdoption.prepare(successor, read: domains.read, save: domains.save(into: new)), 0)
@@ -262,11 +264,22 @@ final class PreferencesAdoptionTests: XCTestCase {
         XCTAssertEqual(domains.saves, 0)
     }
 
+    func testTheNoticeIsTakenOnce() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) } // ignored: a temporary folder
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
+        XCTAssertFalse(PreferencesAdoption.takeNotice(defaults))
+        defaults.set(true, forKey: PreferencesAdoption.noticeKey)
+        XCTAssertTrue(PreferencesAdoption.takeNotice(defaults))
+        XCTAssertFalse(PreferencesAdoption.takeNotice(defaults))
+    }
+
     func testADevelopmentCopyImportsTheReleaseSettingsWhereverTheyAre() {
         let previous: PreferencesAdoption.Domain = ["Oort.Fixture": "previous"]
         XCTAssertTrue(NSDictionary(dictionary: PreferencesAdoption.releaseSettings { $0 == self.old ? previous : [:] })
             .isEqual(to: previous))
-        let current: PreferencesAdoption.Domain = ["Oort.Fixture": "current", PreferencesAdoption.marker: old]
+        let current: PreferencesAdoption.Domain = ["Oort.Fixture": "current", PreferencesAdoption.marker: old,
+                                                   PreferencesAdoption.noticeKey: true]
         let read = { (name: String) -> PreferencesAdoption.Domain in name == self.new ? current : previous }
         XCTAssertTrue(NSDictionary(dictionary: PreferencesAdoption.releaseSettings(read: read))
             .isEqual(to: ["Oort.Fixture": "current"]))
