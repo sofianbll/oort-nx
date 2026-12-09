@@ -125,14 +125,17 @@ final class PlayEngineTests: XCTestCase {
         }
         var kept: Set<String> = ["running.held", "fresh.held", "oversized.held", "garbage.held", "Bad Name.held",
                                  request.lastPathComponent]
-        #if !os(Windows)
-        // An unreadable lock: Windows has no permission that stops its owner from reading a file.
+        // An unreadable lock, where the system can make one: Windows has no permission that stops its owner reading.
+        let denied = directory.appendingPathComponent("denied.held")
         try put("denied.held", uuid)
-        try FileManager.default.setAttributes([.modificationDate: old],
-                                              ofItemAtPath: directory.appendingPathComponent("denied.held").path)
-        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: directory.appendingPathComponent("denied.held").path)
-        kept.insert("denied.held")
-        #endif
+        try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: denied.path)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: denied.path)
+        if FileManager.default.isReadableFile(atPath: denied.path) {
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: denied.path)
+            try FileManager.default.removeItem(at: denied)
+        } else {
+            kept.insert("denied.held")
+        }
         let cutoff = Date().addingTimeInterval(-60)
 
         let removed = PlayEngine.releaseOrphanedHandoffs(running: ["running"], launchedBefore: cutoff, directory: directory)
