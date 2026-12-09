@@ -252,11 +252,14 @@ struct DetailsTopBlock: View {
         if isRunning { return "Resume" }
         if let downloadItem { return downloadItem == .app ? "Download app" : downloadItem.primaryDownloadTitle }
         if reconnects { return "Download" }
-        if presentation.canPlay { return "Play" }
-        if waitsForCloud { return "Refresh" }
+        let primary = GameLifecycle.observing(game, fetchesSources: canCheckCloudSources).primary
+        if primary != .play && waitsForCloud { return "Refresh" }
         // Nothing can make it playable: the button attaches the sources, the line says what is missing.
-        if pillSet.unavailableReason != nil || (!presentation.canRebuild && !canCheckCloudSources) { return "Attach sources…" }
-        return "Build"
+        switch primary {
+        case .play: return "Play"
+        case .build: return "Build"
+        case .attachSources: return "Attach sources…"
+        }
     }
 
     private var downloadItem: CloudLibraryItem? {

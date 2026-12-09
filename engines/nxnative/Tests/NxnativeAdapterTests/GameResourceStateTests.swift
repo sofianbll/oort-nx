@@ -65,7 +65,7 @@ final class GameResourceStateTests: XCTestCase {
         XCTAssertEqual(PortingPills.make(game: missing, portingGameID: nil), .unavailable(.appMissing))
         missing.portingFailure = .cancelled
         XCTAssertEqual(PortingPills.make(game: missing, portingGameID: nil), .unavailable(.appMissing))
-        XCTAssertEqual(GamePrimaryStep.decide(unavailable: true, playable: false, sourcesAvailable: false), .attachSources)
+        XCTAssertEqual(GameLifecycle.observing(missing).primary, .attachSources)
         // Game files Build can bring from the cloud: the failure shows again, with Try again.
         XCTAssertEqual(PortingPills.make(game: missing, portingGameID: nil, fetchesSources: true), .failed(.cancelled))
         missing.portingFailure = nil
@@ -88,8 +88,7 @@ final class GameResourceStateTests: XCTestCase {
         let presentation = GameDetailPresentation(game: removed, metadata: nil, totalPlaytime: 0, lastPlayed: nil)
         XCTAssertFalse(presentation.canPlay)
         XCTAssertTrue(presentation.canRebuild)
-        XCTAssertEqual(GamePrimaryStep.decide(unavailable: false, playable: removed.isPlayableLocally,
-                                              sourcesAvailable: GameResourceState.sourcesAvailable(for: removed)), .build)
+        XCTAssertEqual(GameLifecycle.observing(removed).primary, .build)
         let english = AppLocale(language: .english, region: "US")
         let old = L10n.context
         defer { L10n.setContext(old) }
