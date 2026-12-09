@@ -3,7 +3,6 @@ title: Installer
 system: mac
 topic: install
 order: 1
-version: 0.5.0-beta.3
 minutes: 5
 tried: Vérifié par des contrôles automatiques avec des jeux inventés. Ni vrai jeu lancé, ni vrai transfert Drive, ni vraie manette avec cette version.
 captures: missing:release-page, dmg, missing:gatekeeper, tour-welcome

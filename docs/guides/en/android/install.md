@@ -3,7 +3,6 @@ title: Install
 system: android
 topic: install
 order: 1
-version: 0.1.0-alpha.1
 minutes: 4
 tried: Tried in an emulator (Android 10, 14 and 16) with invented games. Never on a real phone.
 captures: missing:release-page, missing:unknown-source, app-info, home

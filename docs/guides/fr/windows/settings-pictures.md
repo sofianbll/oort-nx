@@ -3,7 +3,6 @@ title: Images et informations d’un jeu
 system: windows
 topic: settings-pictures
 order: 9
-version: 0.1.0-alpha.2
 minutes: 3
 tried: Essayé sur une machine neuve de GitHub, avec des jeux inventés, un faux Steam et de faux services. Un joueur a lancé un jeu sur son PC avec l’alpha.1, pas encore avec celle-ci.
 captures: pictures, pictures, online-asked, online-found, online-results, integrations-on

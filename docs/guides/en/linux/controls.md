@@ -3,7 +3,6 @@ title: Controller and keyboard
 system: linux
 topic: controls
 order: 7
-version: 0.1.0-alpha.2
 minutes: 4
 tried: Tried on a fresh GitHub machine (Ubuntu 24.04), with invented games and an invented Steam. Never on a player’s computer.
 captures: home, prompts-playstation, search-pad, settings-controllers

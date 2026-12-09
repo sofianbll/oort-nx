@@ -3,7 +3,6 @@ title: First launch
 system: mac
 topic: first-launch
 order: 2
-version: 0.5.0-beta.3
 minutes: 4
 tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
 captures: missing:library-copy, tour-controller, tour-games, tour-services, tour-look

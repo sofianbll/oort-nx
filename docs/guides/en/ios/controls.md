@@ -3,7 +3,6 @@ title: Controller and touch
 system: ios
 topic: controls
 order: 7
-version: 0.1.0-alpha.1
 minutes: 3
 tried: Tried only in a simulator (iPhone and iPad, iOS 27.2) with invented games. Never on a real device.
 captures: ipad-home, controllers, mapping, controllers

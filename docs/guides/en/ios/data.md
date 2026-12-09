@@ -3,7 +3,6 @@ title: What Oort reads, writes and sends
 system: ios
 topic: data
 order: 13
-version: 0.1.0-alpha.1
 minutes: 2
 tried: Tried only in a simulator (iPhone and iPad, iOS 27.2) with invented games. Never on a real device.
 captures: picker, settings, settings

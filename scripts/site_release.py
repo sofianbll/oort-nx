@@ -8,6 +8,7 @@ the files, their sizes and their SHA-256 digests. What changes:
 - the "Latest" card becomes a past release; a card and a versions/X.Y.Z/ page (fr and en) are added;
 - the current links, numbers, sizes and digests (home page, 404, guide notices) move to the new version;
 - the Atom feeds and the sitemap get the new entry.
+The address (oortnx.app) and the guide notices are refreshed on every page, also when the site is on the tag already.
 Nothing else. Stops with exit code 1 on any unexpected format, before the caller commits.
 """
 import argparse, html, json, re, subprocess, sys
@@ -114,6 +115,37 @@ def make_bump(c):
     return bump
 
 
+OLD_HOST, HOST = 'https://oortnx.web.app', 'https://oortnx.app'
+TEXT = ('.html', '.js', '.json', '.xml', '.txt', '.webmanifest')
+ANCIEN = re.compile(r'<p class="ancien"><span>([^<]*)</span>[^<]*<a [^>]*>[^<]*</a></p>')
+
+
+def rehost(text):
+    """The address the pages call themselves: canonical, og:url, alternates, feeds, sitemap, robots.txt."""
+    return text.replace(OLD_HOST, HOST)
+
+
+def drop_current_notice(text):
+    """"This guide describes X. Y is out since" goes when X and Y are the same version: the guide follows the release."""
+    def keep(m):
+        return '' if len(set(re.findall(r'\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.\d+)?', m.group(1)))) == 1 else m.group(0)
+    return ANCIEN.sub(keep, text)
+
+
+def finish(site, changed):
+    """The address and the guide notices, on every page of the site (idempotent)."""
+    for f in sorted(site.rglob('*')):
+        rel_p = f.relative_to(site).as_posix()
+        if not f.is_file() or rel_p.startswith('.git') or f.suffix not in TEXT:
+            continue
+        t = f.read_text()
+        u = drop_current_notice(rehost(t))
+        if u != t:
+            f.write_text(u)
+            if rel_p not in changed and str(f) not in changed:
+                changed.append(rel_p)
+
+
 def card_labels(page):
     """The three group titles of a page. A release may leave a group out: take the newest card that has all three."""
     for card in re.findall(r'<article class="rel".*?</article>', page, re.S):
@@ -153,7 +185,12 @@ def main():
         die('the "Latest" card was not found')
     c.old = m.group(1)
     if c.old == c.new:
-        die(f'the site is already at {c.new}')
+        # The site is on this release already: only the address and the guide notices are brought up to date.
+        changed = []
+        finish(site, changed)
+        print('\n'.join(changed))
+        print(f'OK : {c.new} kept, address and guide notices refreshed')
+        return
     if (site / 'versions' / c.new).exists():
         die(f'versions/{c.new} already exists')
     old_rel = gh_json(f'repos/{a.repo}/releases/tags/v{c.old}')
@@ -255,6 +292,7 @@ def main():
         if tok.search(t):
             lang = 'en' if rel_p.startswith('en/') else 'fr'
             f.write_text(bump(t, lang)); changed.append(rel_p)
+    finish(site, changed)
     print('\n'.join(changed))
     print(f'OK : {c.old} -> {c.new} ({c.date})')
 

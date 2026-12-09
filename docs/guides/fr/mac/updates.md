@@ -3,7 +3,6 @@ title: Mettre à jour
 system: mac
 topic: updates
 order: 12
-version: 0.5.0-beta.3
 minutes: 2
 tried: Vérifié par des contrôles automatiques avec des jeux inventés. Ni vrai jeu lancé, ni vrai transfert Drive, ni vraie manette avec cette version.
 captures: settings-about, missing:update-dialog, dmg

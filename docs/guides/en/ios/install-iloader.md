@@ -3,7 +3,6 @@ title: Install with a computer (iloader, SideStore)
 system: ios
 topic: install-iloader
 order: 2
-version: 0.1.0-alpha.1
 minutes: 20
 tried: Never tried by us. The steps come from the official pages, read on 25 November 2026.
 captures: missing:localdevvpn, missing:iloader, missing:iloader-install, missing:trust, missing:sidestore, missing:sidestore-ipa, empty

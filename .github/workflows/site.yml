@@ -1,5 +1,5 @@
 # Moves the public site (the gh-pages branch, served by GitHub Pages and by Firebase Hosting at
-# oortnx.web.app) to a new stable release: download links, version numbers, sizes, SHA-256 digests,
+# oortnx.app and oortnx.web.app) to a new stable release: download links, version numbers, sizes, SHA-256 digests,
 # a card and a page for the release, the feeds and the sitemap. Nothing else changes.
 # It runs when a stable release (vX.Y.Z) is published, or by hand: `outils/site.py` and
 # `gh workflow run site.yml -f tag=vX.Y.Z -f dry_run=false`. A dry run builds the change and prints it.

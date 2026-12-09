@@ -3,7 +3,6 @@ title: Désinstaller
 system: mac
 topic: uninstall
 order: 13
-version: 0.5.0-beta.3
 minutes: 2
 tried: Vérifié par des contrôles automatiques avec des jeux inventés. Ni vrai jeu lancé, ni vrai transfert Drive, ni vraie manette avec cette version.
 captures: missing:trash, missing:finder-library, missing:finder-saves

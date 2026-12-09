@@ -3,7 +3,6 @@ title: Uninstall
 system: mac
 topic: uninstall
 order: 13
-version: 0.5.0-beta.3
 minutes: 2
 tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
 captures: missing:trash, missing:finder-library, missing:finder-saves

@@ -3,7 +3,6 @@ title: Réglages essentiels
 system: linux
 topic: settings
 order: 8
-version: 0.1.0-alpha.2
 minutes: 4
 tried: Essayé sur une machine neuve de GitHub (Ubuntu 24.04), avec des jeux inventés et un faux Steam. Jamais sur l’ordinateur d’un joueur.
 captures: settings-appearance, settings-save, settings-home, settings-profile, game-options

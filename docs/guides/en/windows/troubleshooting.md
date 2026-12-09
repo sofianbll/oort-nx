@@ -3,7 +3,6 @@ title: Troubleshooting
 system: windows
 topic: troubleshooting
 order: 13
-version: 0.1.0-alpha.2
 minutes: 5
 tried: Tried on a fresh GitHub machine, with invented games, an invented Steam and invented services. A player started a game on their PC with alpha.1, not yet with this one.
 captures: settings-home, damaged, crash, steam-cancel, online-results, home, settings-about

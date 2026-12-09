@@ -3,7 +3,6 @@ title: Sauvegardes
 system: ios
 topic: saves
 order: 9
-version: 0.1.0-alpha.1
 minutes: 3
 tried: Essayé seulement sur simulateur (iPhone et iPad, iOS 27.2) avec des jeux inventés. Jamais sur un vrai appareil.
 captures: game-more, settings, game-more

@@ -98,6 +98,19 @@ class SiteReleaseTests(unittest.TestCase):
         self.assertIn("v0.6.0-alpha.1/Oort-NX-0.6.0-alpha.1.dmg", out)
         self.assertIn('<p class="st">0.6.1 · 5 décembre 2026</p>', out)
 
+    def test_pages_call_themselves_oortnx_app(self):
+        page = '<link rel="canonical" href="https://oortnx.web.app/en/guides/">Sitemap: https://oortnx.web.app/sitemap.xml'
+        out = site.rehost(page)
+        self.assertNotIn("web.app", out)
+        self.assertEqual(site.rehost(out), out)
+        self.assertIn("https://oortnx.app/en/guides/", out)
+
+    def test_a_guide_notice_goes_when_the_versions_are_the_same(self):
+        same = '<p class="ancien"><span>Ce guide décrit la 0.6.2. La 0.6.2 est sortie depuis.</span> <a href="x/">Voir</a></p>'
+        older = same.replace("décrit la 0.6.2", "décrit la 0.5.0-beta.3")
+        self.assertEqual(site.drop_current_notice("a" + same + "b"), "ab")
+        self.assertEqual(site.drop_current_notice(older), older)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -3,7 +3,6 @@ title: Essential settings
 system: android
 topic: settings
 order: 6
-version: 0.1.0-alpha.1
 minutes: 2
 tried: Tried in an emulator (Android 10, 14 and 16) with invented games. Never on a real phone.
 captures: settings, sounds, cloud-look, thanks

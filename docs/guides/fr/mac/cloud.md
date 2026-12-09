@@ -3,7 +3,6 @@ title: Bibliothèque cloud (Google Drive)
 system: mac
 topic: cloud
 order: 10
-version: 0.5.0-beta.3
 minutes: 10
 tried: Jamais essayée avec un vrai Google Drive dans cette version : seulement contre un faux Drive.
 captures: settings-cloud, settings-cloud, cloud-account, cloud-folder, cloud-tab, settings-cloud

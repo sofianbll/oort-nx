@@ -3,7 +3,6 @@ title: A game’s pictures and information
 system: windows
 topic: settings-pictures
 order: 9
-version: 0.1.0-alpha.2
 minutes: 3
 tried: Tried on a fresh GitHub machine, with invented games, an invented Steam and invented services. A player started a game on their PC with alpha.1, not yet with this one.
 captures: pictures, pictures, online-asked, online-found, online-results, integrations-on

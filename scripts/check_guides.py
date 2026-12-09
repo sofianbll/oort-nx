@@ -17,7 +17,7 @@ LANGS = ("fr", "en")
 SYSTEMS = ("mac", "windows", "linux", "android", "ios")
 # Every system answers these; "add-" is one guide per kind of game.
 TOPICS = ("install", "first-launch", "add-", "play", "controls", "settings", "saves", "updates", "uninstall", "troubleshooting", "data")
-FIELDS = ("title", "system", "topic", "order", "version", "minutes", "tried", "captures")
+FIELDS = ("title", "system", "topic", "order", "minutes", "tried", "captures")
 # How a step is known: a person did it; an automatic check did it with invented games; read in the published code; someone else's page.
 STATES = ("played", "checked", "code", "elsewhere")
 CELLS = ("yes", "partly", "not-yet", "na")
@@ -60,6 +60,7 @@ def read_guide(path):
         if not header[key].isdigit():
             raise ValueError(f"{key} must be a number")
         header[key] = int(header[key])
+    header["version"] = None  # the system's version in docs/features.json, set by check()
     header["captures"] = [x.strip() for x in header["captures"].split(",") if x.strip()]
     intro, *blocks = re.split(r"^## ", match[2], flags=re.M)
     if intro.strip():
@@ -167,6 +168,10 @@ def check_matrix(root, report, proofs):
         report.error("docs/features.json", str(error))
         return {"systems": {}, "features": []}
     where = "docs/features.json"
+    for about in matrix.get("systems", {}).values():
+        # "release" follows the VERSION file: the desktop apps ship with each release.
+        if about.get("version") == "release":
+            about["version"] = (root / "VERSION").read_text(encoding="utf-8").strip()
     if tuple(matrix.get("systems", {})) != SYSTEMS:
         report.error(where, f"systems must be {', '.join(SYSTEMS)}")
     for system, about in matrix.get("systems", {}).items():
@@ -198,8 +203,9 @@ def check_matrix(root, report, proofs):
             spot = f"{here}, {system}"
             if cell.get("state") not in CELLS:
                 report.error(spot, f"state {cell.get('state')!r} is not one of {', '.join(CELLS)}")
-            if cell.get("version") != matrix["systems"].get(system, {}).get("version"):
-                report.error(spot, "its version is not the system's: look at it again, then write the new one")
+            cell.setdefault("version", matrix["systems"].get(system, {}).get("version"))  # a cell is at its system's version
+            if cell["version"] != matrix["systems"].get(system, {}).get("version"):
+                report.error(spot, "its version is not the system's: look at it again, or leave it out")
             if cell.get("state") in ("yes", "partly") and cell.get("tried") not in STATES:
                 report.error(spot, "say how it is known: played, checked, code or elsewhere")
             if cell.get("state") == "partly" and not cell.get("note"):
@@ -236,8 +242,7 @@ def check(root, strict=False):
                 report.error(where, "system and topic must be the folder and the file")
             if not any(topic == t or t.endswith("-") and topic.startswith(t) or topic.startswith(t + "-") for t in TOPICS + ("cloud",)):
                 report.error(where, f"unknown topic {topic!r}")
-            if header["version"] != matrix["systems"].get(system, {}).get("version"):
-                report.error(where, f"version {header['version']} is not the one of docs/features.json: check the guide again")
+            header["version"] = matrix["systems"].get(system, {}).get("version")
             if not 1 <= header["minutes"] <= 60:
                 report.error(where, "minutes: from 1 to 60")
             if header["captures"] != [capture_id(s) for s in steps]:

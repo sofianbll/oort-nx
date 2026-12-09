@@ -3,7 +3,6 @@ title: Install
 system: windows
 topic: install
 order: 1
-version: 0.1.0-alpha.2
 minutes: 5
 tried: Tried on a fresh GitHub machine, with invented games, an invented Steam and invented services. A player started a game on their PC with alpha.1, not yet with this one.
 captures: missing:release-page, missing:checksum, missing:smartscreen, missing:installer, setup-welcome

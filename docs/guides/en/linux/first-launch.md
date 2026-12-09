@@ -3,7 +3,6 @@ title: First launch
 system: linux
 topic: first-launch
 order: 2
-version: 0.1.0-alpha.2
 minutes: 3
 tried: Tried on a fresh GitHub machine (Ubuntu 24.04), with invented games and an invented Steam. Never on a player’s computer.
 captures: setup-welcome, setup-controller, setup-games, setup-online, setup-done, home

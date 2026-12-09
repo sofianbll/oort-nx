@@ -3,7 +3,6 @@ title: Réglages essentiels
 system: android
 topic: settings
 order: 6
-version: 0.1.0-alpha.1
 minutes: 2
 tried: Essayé dans un émulateur (Android 10, 14 et 16) avec des jeux inventés. Jamais sur un vrai téléphone.
 captures: settings, sounds, cloud-look, thanks
