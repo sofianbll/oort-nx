@@ -360,12 +360,10 @@ struct DetailsTopBlock: View {
 
     // MARK: - Stats
 
-    /// PLAYTIME · LAST PLAYED · RELEASED · CHEATS · PLATFORM, 28 either side of each rule.
+    /// PLAYTIME · LAST PLAYED · RELEASED · CHEATS · PLATFORM, 28 either side of each rule; a game never played
+    /// shows one PLAYTIME cell, « Not played yet » (`GameDetailPresentation.playStats`).
     private var stats: some View {
-        var items = [
-            SeleneStat.text(text("PLAYTIME"), presentation.playtime),
-            SeleneStat.text(text("LAST PLAYED"), presentation.lastPlayed)
-        ]
+        var items = presentation.playStats(context: localization).map { SeleneStat.text(text($0.label), $0.value) }
         if let released = presentation.released {
             items.append(SeleneStat.text(text("RELEASED"), released))
         }

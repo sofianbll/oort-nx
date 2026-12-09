@@ -1,6 +1,15 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Game page: Not played yet": {"comment":"Game page stats: the one cell of a game never played, under PLAYTIME (singular, one game).","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Not played yet"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Pas encore joué"}},
+      "de":{"stringUnit":{"state":"translated","value":"Noch nicht gespielt"}},
+      "es":{"stringUnit":{"state":"translated","value":"Aún sin jugar"}},
+      "it":{"stringUnit":{"state":"translated","value":"Non ancora giocato"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Ainda não jogado"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"尚未游玩"}}
+    }},
     "Installs to your “%@” folder. If the build fails or is canceled, the previous app stays as it was.": {"comment":"Add a game, review: where the app installs. %@ is the folder's own name (Settings → Game folders); the full path is in the tooltip.","localizations":{
       "en":{"stringUnit":{"state":"translated","value":"Installs to your “%@” folder. If the build fails or is canceled, the previous app stays as it was."}},
       "fr":{"stringUnit":{"state":"translated","value":"S’installe dans ton dossier « %@ ». En cas d’échec ou d’annulation, l’app précédente reste inchangée."}},
