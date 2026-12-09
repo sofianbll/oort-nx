@@ -21,6 +21,8 @@ final class SavePanelModel: ObservableObject {
     struct Issue {
         let title: String
         let message: String
+        /// The volume is full: the dialog offers Storage, where Oort NX frees space.
+        var opensStorage = false
     }
     @Published private(set) var busy = false
     @Published private(set) var activity: Activity = .refresh
@@ -80,7 +82,8 @@ final class SavePanelModel: ObservableObject {
     private func report(_ error: Error, during activity: Activity) {
         message = nil
         importSuccess = nil
-        issue = Issue(title: activity.failureTitle, message: error.localizedDescription)
+        issue = Issue(title: activity.failureTitle, message: error.localizedDescription,
+                      opensStorage: error as? SaveFailure == .noSpace)
     }
     private func acquire(activity: Activity = .refresh, recovering: Bool = false) -> Bool {
         do { try viewModel.requireReadableSaveProfile() }

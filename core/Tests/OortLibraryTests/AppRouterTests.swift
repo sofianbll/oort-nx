@@ -131,6 +131,29 @@ final class AppRouterTests: XCTestCase {
         XCTAssertEqual(router.route, .library)
     }
 
+    func testAPageWhoseGameIsGoneReturnsWhereItWasOpened() {
+        let router = AppRouter()
+        router.openCollection()
+        router.showDetail(UUID())
+        router.leaveMissingDetail()
+        XCTAssertEqual(router.route, .collection)
+        router.back()
+        XCTAssertEqual(router.route, .library)
+
+        let removed = UUID()
+        let twice = AppRouter()
+        twice.openCollection()
+        twice.showDetail(removed)
+        twice.showDetail(UUID())
+        twice.leaveMissingDetail { $0 == .detail(removed) }
+        XCTAssertEqual(twice.route, .collection)
+
+        let alone = AppRouter()
+        alone.setInitialRoute(.detail(UUID()))
+        alone.leaveMissingDetail()
+        XCTAssertEqual(alone.route, .library)
+    }
+
     func testCollectionAndBackToSpotlight() {
         let router = AppRouter()
         router.openCollection()

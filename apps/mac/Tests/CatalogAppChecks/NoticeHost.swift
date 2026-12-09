@@ -9,6 +9,7 @@ final class AppViewModel {
     var logs: [LogEntry] = []
     var alertMessage: String?
     var settingsNotice: SettingsNotice?
+    var pendingNotice: (() -> Void)?
     var isBuilding = false
     var router: AppRouter?
     init(_ repository: CatalogRepository) { catalogRepository = repository }

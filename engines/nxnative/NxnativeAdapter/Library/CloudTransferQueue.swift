@@ -128,7 +128,7 @@ public final class CloudTransferQueue: Sendable {
     }
 
     package static func waitsForConnection(after error: Error) -> Bool {
-        if let failure = error as? CloudLibraryFailure { return failure == .offline || failure == .unavailable }
+        if let failure = error as? CloudLibraryFailure { return [.offline, .unavailable, .rateLimited].contains(failure) }
         if let storage = error as? StorageBackendError {
             switch storage {
             case .backendUnavailable, .processFailed: return true

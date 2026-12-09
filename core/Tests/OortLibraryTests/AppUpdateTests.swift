@@ -249,6 +249,47 @@ final class AppUpdateTests: XCTestCase {
         XCTAssertEqual(AppUpdate.requirements(in: line).0, AppUpdate.Requirements(minimumXcode: "27.1", engineCommit: "abc"))
     }
 
+    func testRequirementsReadTheMinimumMacOSAndIgnoreWhatIsMalformed() {
+        func macOS(_ value: String) -> String? {
+            AppUpdate.requirements(in: "<!-- nxlibrary-requires xcode=27.2 engine=abc macos=\(value) -->").0.minimumMacOS
+        }
+        XCTAssertEqual(macOS("27"), "27")
+        XCTAssertEqual(macOS("26.1"), "26.1")
+        XCTAssertEqual(macOS("26.0.1"), "26.0.1")
+        for bad in ["", "x", "26.", ".26", "-26", "+26", "26.1.2.3", "26..1", "26.1-beta", "٢٦", "99999999999999999999"] {
+            XCTAssertNil(macOS(bad), bad)
+        }
+        let before = AppUpdate.requirements(in: "<!-- nxlibrary-requires xcode=27.2 engine=abc -->").0
+        XCTAssertNil(before.minimumMacOS, "a release published before the key reads as before")
+        XCTAssertEqual(before, AppUpdate.Requirements(minimumXcode: "27.2", engineCommit: "abc"))
+        XCTAssertEqual(AppUpdate.requirements(in: "<!-- nxlibrary-requires macos=27 -->").0,
+                       AppUpdate.Requirements(minimumMacOS: "27"))
+    }
+
+    func testRequirementsLineWritesTheMinimumMacOSWhenGiven() {
+        let line = AppUpdate.requirementsLine(minimumXcode: "27.1", engineCommit: "abc", minimumMacOS: "26.0")
+        XCTAssertEqual(line, "<!-- nxlibrary-requires xcode=27.1 engine=abc macos=26.0 -->")
+        XCTAssertEqual(AppUpdate.requirements(in: line).0,
+                       AppUpdate.Requirements(minimumXcode: "27.1", engineCommit: "abc", minimumMacOS: "26.0"))
+    }
+
+    func testNeededMacOSComparesWithTheRunningSystem() {
+        func needed(_ minimum: String?, _ major: Int, _ minor: Int = 0, _ patch: Int = 0) -> String? {
+            AppUpdate.neededMacOS(AppUpdate.Requirements(minimumMacOS: minimum),
+                                  running: OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: patch))
+        }
+        XCTAssertEqual(needed("27", 26, 6, 1), "27", "older")
+        XCTAssertEqual(needed("26.1", 26, 0, 9), "26.1")
+        XCTAssertEqual(needed("26.1.2", 26, 1, 1), "26.1.2")
+        XCTAssertNil(needed("27", 27), "equal, one number")
+        XCTAssertNil(needed("26.1", 26, 1), "equal, two numbers")
+        XCTAssertNil(needed("26.1.2", 26, 1, 2), "equal, three numbers")
+        XCTAssertNil(needed("26", 27, 2), "newer")
+        XCTAssertNil(needed("26.1", 27, 0))
+        XCTAssertNil(needed("26.1.2", 26, 2))
+        XCTAssertNil(needed(nil, 10), "no key: as before")
+    }
+
     func testParseReleaseSplitsRequirementsFromNotes() throws {
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(releaseJSON.utf8)) as? [String: Any])
         object["body"] = "Notes.\n<!-- nxlibrary-requires xcode=27.2 engine=abc -->"

@@ -18,9 +18,11 @@
                   "model": "oort.desktop", "entry": "apps/pc/cli/OortCore.swift"}
   },
   "frozen": {
-    "about": "Players' data and settings depend on these values: bundle identifiers, data folders, Info.plist and preference keys, the app's name. scripts/check_names.py holds each one in the files listed; never change one. LICENSE is held to its digest by scripts/check_publication.py.",
+    "about": "Players' data and settings depend on these values: bundle identifiers, data folders, Info.plist and preference keys, the app's name. scripts/check_names.py holds each one in the files listed; never change one. A value that must change leaves only through `retired`, with the decision and the way players' data follow. LICENSE is held to its digest by scripts/check_publication.py.",
     "values": {
-      "\"identifier\": \"io.github.sofianbll.oort-nx.desktop\"": ["apps/pc/src-tauri/tauri.conf.json"],
+      "\"identifier\": \"app.oortnx.desktop\"": ["apps/pc/src-tauri/tauri.conf.json"],
+      "PREVIOUS_IDENTIFIER: &str = \"io.github.sofianbll.oort-nx.desktop\"": ["apps/pc/src-tauri/src/lib.rs"],
+      "RmDir /r \"$LOCALAPPDATA\\io.github.sofianbll.oort-nx.desktop\"": ["apps/pc/src-tauri/windows/hooks.nsh"],
       "identifier = \"io.github.sofianbll.oortnx\"": ["core/OortLibrary/App/AppDataProfile.swift"],
       "successorIdentifier = \"app.oortnx.mac\"": ["core/OortLibrary/App/AppDataProfile.swift"],
       "[\"io.github.sofianbll.oortnx\", \"app.oortnx.mac\"]": ["scripts/check_mac_installed.swift"],
@@ -76,6 +78,9 @@
       "\"NXLibrary_UpdateLaterVersion\"": ["apps/mac/OortMac/Services/AppUpdater.swift", "core/OortLibrary/App/DevelopmentProfileImporter.swift", "core/OortLibrary/App/LibraryMove.swift"],
       "\"NXLibrary_UpdateRepository\"": ["core/OortLibrary/App/AppUpdate.swift", "core/OortLibrary/App/DevelopmentProfileImporter.swift", "core/OortLibrary/App/LibraryMove.swift"],
       "\"NXLibrary_UpstreamStatus\"": ["core/OortLibrary/App/DevelopmentProfileImporter.swift", "engines/nxnative/NxnativeAdapter/Setup/UpstreamChecker.swift"]
+    },
+    "retired": {
+      "\"identifier\": \"io.github.sofianbll.oort-nx.desktop\"": "From 0.6.3 Windows and Linux are app.oortnx.desktop (maintainer's decision, 9 Dec 2026); the first start copies the previous data folder, which stays untouched and keeps its name in PREVIOUS_IDENTIFIER."
     }
   },
   "former": [

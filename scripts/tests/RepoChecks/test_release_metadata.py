@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
@@ -154,6 +155,23 @@ class ReleaseMetadataTests(unittest.TestCase):
             metadata.verify_app(self.root, app, public=True)
         self.assertIn("1.2.3 / " + newer, proof.getvalue())
 
+    def test_notes_line_carries_xcode_engine_and_the_macos_the_app_declares(self):
+        self.write(metadata.TOOLCHAIN, '    minimumXcode: "27.2",\n')
+        self.write(metadata.BUILD_SCRIPT, 'set -euo pipefail\nMIN_MACOS="26.0"\n<key>LSMinimumSystemVersion</key><string>$MIN_MACOS</string>\n')
+        self.assertEqual(metadata.notes_line(self.root),
+                         f"<!-- nxlibrary-requires xcode=27.2 engine={self.pin} macos=26.0 -->")
+        self.write(metadata.BUILD_SCRIPT, 'MIN_MACOS="26.0"\nMIN_MACOS="27"\n')
+        with self.assertRaisesRegex(ValueError, "MIN_MACOS"):
+            metadata.notes_line(self.root)
+        self.write(metadata.BUILD_SCRIPT, 'MIN_MACOS="latest"\n')
+        with self.assertRaisesRegex(ValueError, "MIN_MACOS"):
+            metadata.notes_line(self.root)
+
+    def test_the_real_notes_line_matches_the_info_plist_source(self):
+        self.assertRegex(metadata.notes_line(ROOT), r" macos=[0-9]+(\.[0-9]+){0,2} -->$")
+        self.assertIn("<key>LSMinimumSystemVersion</key><string>$MIN_MACOS</string>",
+                      (ROOT / metadata.BUILD_SCRIPT).read_text())
+
     def test_local_release_has_no_publish_argument_and_refuses_dirty_tree(self):
         script = self.write("scripts/release", (ROOT / "scripts/release").read_text())
         result = subprocess.run(["bash", str(script), "--publish"], capture_output=True, text=True)
@@ -188,6 +206,7 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.write("scripts/release", (ROOT / "scripts/release").read_text())
         self.write("scripts/release_metadata.py", (ROOT / "scripts/release_metadata.py").read_text())
         self.write(metadata.TOOLCHAIN, '    minimumXcode: "27.2",\n')
+        self.write(metadata.BUILD_SCRIPT, 'MIN_MACOS="26.0"\n')
         self.write("scripts/check_publication.py", "")
         self.write(".gitignore", "/work/\n/bin/\n")
         self.write("work/Runtime/.fixture", "")

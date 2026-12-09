@@ -7,6 +7,30 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Changed
 
 - **Switch on Mac:** new builds use an nxnative engine with five upstream fixes: the controller bus no longer stops a game when absent, Stadia controllers rumble, a crash with some Joy-Con setups is fixed, the picture keeps its pace on slower screens, and Switch 2 games gain a **TV resolution** setting (720p to 4K) under **Picture** in the game options. Installed game apps keep their current engine until you compile them again.
+- On Windows and Linux, the app takes the identifier `app.oortnx.desktop`, and its folder follows: `%LOCALAPPDATA%\app.oortnx.desktop` and `~/.local/share/app.oortnx.desktop`. The first start copies your games, play time and settings from the previous folder, which stays as it was. Uninstalling with "Delete the application data" removes both.
+
+### Fixed
+
+- On Mac, a message that arrives while a dialog is open waits for it: the controller and the keyboard keep acting on the dialog you see.
+- On Mac, Play is no longer refused for ever after Oort NX quit or crashed during a launch. At start, Oort NX drops the launch locks of games that are not running.
+- On Mac, the page of a game that was removed goes back to the screen you opened it from (Collection or Spotlight), not always to Spotlight.
+- On Mac, "Checking for updates…" and the update dialog's **Close** appear in your language.
+- On Mac, the app update knows the macOS a release needs before downloading it, and downloads nothing on a Mac that cannot open it.
+- On Mac, when Google Drive limits requests, Oort NX waits and tries again a few times, longer each time, before reporting it. The Google code is written to the system log.
+- On Mac, cloud messages say the cause and the action that works. With Google Drive disconnected, a game whose app is in your cloud keeps **Download**, dim, and says to reconnect; pressing it opens Cloud library. Offline, the game's page says so and when to refresh. A game imported from the cloud but not listed yet offers **Refresh** instead of "Game files not found". When **Download** cannot start, the page says why (game open, saves in use, library refresh, app update, a build of these files, the game icon, storage cleanup).
+- On Mac, an unknown Google Drive error asks you to try again and offers **Open log**, instead of "Check rclone". A connection that is not Google Drive offers **Change connection**. **Download** no longer does nothing when the Google Drive tool has moved: it says so and opens Cloud library.
+- On Mac, Settings → Cloud library says what to wait for while a build, an app update or a transfer keeps its buttons dim, and **Reconnect** from a message always opens the page. An expired sign-in reads as such instead of "Connection status unavailable". In a game's cloud panel, files that differ from the cloud say how to send them again with **Show in Finder**, and a copy not checked yet reads **Not checked yet** with **Refresh**.
+- On Mac, Settings no longer act on a folder you have not saved: after choosing another engine folder, the path reads **not saved**, and **Reveal** and **Re-check** stay dim and say **Save first.** when pressed. **Library refresh** does the same after choosing another Game apps folder.
+- On Mac, in a game's settings, **Open log** is dim when no build has written a log yet, and says one is written at the next build, instead of opening an empty console. When the game's app is missing, the Picture note says the settings apply once the game is built again. In **All settings → Mac app**, **Rebuild** says that Oort NX looks for the missing game files in your cloud first, and how to cancel the search, as the short panel does.
+- On Mac, when Oort NX cannot tell whether the last start of a game finished, Play says so and offers **Try again**, instead of doing nothing.
+- On Mac, the **Play** button of a Switch game reads **Starting…**, dimmed, from the press until the launch screen.
+- On Mac, the notice about the controller's Home button gives the path in System Settings and says that a mouse or a keyboard is needed there. Its button reads **Open System Settings**, or only **OK** when Oort NX cannot open them.
+- On Mac, a save recovery that failed says so at Play, with **Try again**, **Open copies** and **Open log**, instead of asking you to wait again.
+- On Mac, when cloud saves cannot be set for a launch, a notice gives the cause and **Open Saves settings** once the launch screen has gone. The game starts with the save on this Mac.
+- On Mac, a save that cannot be copied for lack of space says so in your language and offers **Open Storage**. Other copy failures quote macOS.
+- On Mac, an update that is installed but did not reopen by itself now reads **Update installed**, with **Quit Oort NX** and **Later**, instead of "Update unavailable" with a **Retry** that installed it again.
+- On Mac, the update messages appear in your language: GitHub out of reach, a GitHub error, a download that did not finish, a copy that cannot update itself, an app that could not be replaced, and the Xcode and engine lines of the update dialog.
+- On Mac, work left by Oort NX 0.3.0 or earlier names that version and the folder that holds its data, with **Show in Finder**.
 
 ## 0.6.2 — 2026-12-07
 

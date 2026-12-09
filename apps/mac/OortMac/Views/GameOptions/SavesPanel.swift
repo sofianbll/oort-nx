@@ -13,6 +13,8 @@ struct SavesPanel: View {
     @State private var confirmFocus: SeleneConfirmButton = .cancel
     /// Opening the settings or the file risks nothing: the question opens on it.
     @State private var cloudFocus: SeleneConfirmButton = .confirm
+    /// Opening Storage risks nothing: a full disk opens on it.
+    @State private var storageFocus: SeleneConfirmButton = .confirm
     @State private var keyMonitor: Any?
     @State private var cloudPrompt = false
     @State private var copyFrom: [LocalProfile] = []
@@ -81,6 +83,7 @@ struct SavesPanel: View {
         .onDisappear { if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }; keyMonitor = nil; model.close() }
         .onChange(of: model.preview) { confirmFocus = .cancel }
         .onChange(of: model.restorePreview) { confirmFocus = .cancel }
+        .onChange(of: model.issue?.opensStorage) { storageFocus = .confirm }
         .task(id: model.importSuccess) {
             guard model.importSuccess != nil else { return }
             do { try await Task.sleep(nanoseconds: 3_000_000_000) }
@@ -182,7 +185,10 @@ struct SavesPanel: View {
     }
 
     @ViewBuilder private var confirmation: some View {
-        if let issue = model.issue {
+        if let issue = model.issue, issue.opensStorage {
+            SeleneConfirmDialog(title: issue.title, message: issue.message, confirmTitle: L10n.text("Open Storage"),
+                                cancelTitle: "Back", focus: $storageFocus, onCancel: close, onConfirm: openStorage)
+        } else if let issue = model.issue {
             SeleneChoiceDialog(title: issue.title, message: issue.message, choices: [L10n.text("Back")],
                                focus: .constant(0), onCancel: close, onChoose: { _ in close() })
         } else if let preview = model.preview, let context = model.context {
@@ -228,6 +234,12 @@ struct SavesPanel: View {
         case "the app's env.txt": NSWorkspace.shared.activateFileViewerSelecting([game.url.appendingPathComponent("Contents/Resources/dm/env.txt")])
         default: break
         }
+    }
+    /// Settings → Storage, where Oort NX frees the space its caches take.
+    private func openStorage() {
+        model.dismissIssue()
+        viewModel.gameForSettingsSheet = nil
+        viewModel.router?.openSettings(.portingStorage)
     }
     private func activate(_ row: Row) {
         guard !confirming, description(row).enabled else { return }
@@ -283,13 +295,16 @@ struct SavesPanel: View {
                 return
             }
             switch action {
+            case .navigateLeft where model.issue?.opensStorage == true: storageFocus = .left
+            case .navigateRight where model.issue?.opensStorage == true: storageFocus = .right
             case .navigateLeft where cloudPrompt: if cloudHelp.button != "OK" { cloudFocus = .left }
             case .navigateRight where cloudPrompt: cloudFocus = .right
             case .navigateLeft, .navigateRight:
                 confirmFocus = action == .navigateLeft ? .left : .right
             case .cancel: close()
             case .confirm:
-                if model.issue != nil { model.dismissIssue() }
+                if model.issue?.opensStorage == true, storageFocus == .confirm { openStorage() }
+                else if model.issue != nil { model.dismissIssue() }
                 else if (cloudPrompt ? cloudFocus : confirmFocus) == .cancel { close() }
                 else if model.preview != nil { model.confirmImport() }
                 else if model.restorePreview != nil { model.confirmRestore() }

@@ -120,7 +120,7 @@ final class ThemeStore {
         let languages = Set(["en", "fr", "de", "es", "it", "pt-BR", "zh-Hans"])
         for key in Set(GamepadLayout.allCases.flatMap { $0.guide().flatMap { [$0.tap.guideTitle, $0.hold?.guideTitle].compactMap { $0 } } })
             .union(["Controller layout", "While browsing", "Home Button Overrides", "Hold: %@", "Hold: Close",
-                    "Hold: Control center", "Home opens the Apple overlay", "Give it to Oort", "Keep Apple"]) {
+                    "Hold: Control center", "Home opens the Apple overlay", "Open System Settings", "Keep Apple’s action"]) {
             let localizations = strings[key]?["localizations"] as? [String: Any] ?? [:]
             precondition(languages.isSubset(of: Set(localizations.keys)), "Untranslated controller string: \(key)")
         }

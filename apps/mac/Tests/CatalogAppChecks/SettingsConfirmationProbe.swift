@@ -310,7 +310,7 @@ import NxnativeAdapter
 
         for language in [locale, AppLocale(language: .english, region: "US")] {
             L10n.setContext(language)
-            vm.alertMessage = DevelopmentStartup.libraryMoveNotice(removal: true, pendingBuild: true)
+            vm.queueLibraryMoveNotice(DevelopmentStartup.libraryMoveNotice(removal: true, pendingBuild: true)!)
             input.presentLegacyNotice()
             try render("previous-library", input.settingsNoticeOverlay(vm.settingsNotice!), context: language)
             input.settingsNoticeInput(.cancel)

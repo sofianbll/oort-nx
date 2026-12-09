@@ -43,6 +43,34 @@ top() { import -window root png:- | convert png:- -gravity North -crop 700x70+0+
 # The first hint, where the page draws it (app.css): in from the left, up from the bottom, by the canvas unit.
 back() { local WIDTH HEIGHT; eval "$(xdotool getwindowgeometry --shell "$1" | grep -E '^(WIDTH|HEIGHT)=')"; xdotool mousemove --window "$1" $(python3 -c "u=min($WIDTH/1920,$HEIGHT/1080); print(round(82*u+60), round($HEIGHT-28*u-11))") click 1; sleep 1.2; }
 
+# Up to 0.6.2 the app's folder was named after the previous identifier: the first start of this version copies it
+# into ~/.local/share/app.oortnx.desktop and leaves it as it was.
+moved() {
+  local home="$run/home-moved" window=""
+  local before="$home/.local/share/io.github.sofianbll.oort-nx.desktop" after="$home/.local/share/app.oortnx.desktop"
+  setup "$before"
+  local digests; digests=$(cd "$before" && find . -type f ! -name oort.lock -print0 | sort -z | xargs -0 sha256sum)
+  env -i PATH=/usr/bin:/bin HOME="$home" DISPLAY=$DISPLAY OORT_LANGUAGE=fr dbus-run-session -- $app > "$out/moved.txt" 2>&1 & local pid=$!
+  for _ in $(seq 60); do window=$(xdotool search --onlyvisible --name '^Oort NX$' 2>/dev/null | head -1); [ -n "$window" ] && break; sleep 0.5; done
+  [ -n "$window" ]; check $? "moved: the window opens"
+  sleep 3; xdotool windowclose "$window" 2>/dev/null; sleep 3
+  kill $pid 2>/dev/null; wait $pid 2>/dev/null; pkill -x oort-desktop 2>/dev/null; sleep 1
+  (cd "$before" && printf '%s\n' "$digests" | sha256sum -c --quiet); check $? "moved: the previous folder is left as it was"
+  python3 - "$before" "$after" "$home" <<'PY'
+import json, subprocess, sys
+def read(folder):
+    asks = ['{"id":1,"method":"folders"}', '{"id":2,"method":"library","params":{"tab":"All games"}}', '{"id":3,"method":"hello"}']
+    out = subprocess.run(["/usr/bin/oort-core", "--data", folder, "--system", "linux", "--home", sys.argv[3]],
+                         input="\n".join(asks) + "\n", capture_output=True, text=True, check=True).stdout.splitlines()
+    folders, library, hello = (json.loads(line)["result"] for line in out[:3])
+    return folders["folders"], sorted(g["id"] for g in library["games"]), hello["guide"]
+before, after = read(sys.argv[1]), read(sys.argv[2])
+assert before == after and before[1], (before, after)
+PY
+  check $? "moved: the folders, games and first steps are read from app.oortnx.desktop"
+}
+moved
+
 try() { # name, program
   local name=$1; shift
   local data="$run/data-$name"; setup "$data"

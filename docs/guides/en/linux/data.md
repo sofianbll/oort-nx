@@ -16,7 +16,7 @@ The folders and programs you add, with the name and icon in their file. If Steam
 
 ## Writes
 <!-- step writes code 7b5fad9f:apps/pc/companion/Store.swift 7b5fad9f:apps/pc/companion/Places.swift -->
-Its folder `~/.local/share/io.github.sofianbll.oort-nx.desktop` and the settings files a recompiled game declares. Nothing in Steam.
+Its folder `~/.local/share/app.oortnx.desktop` and the settings files a recompiled game declares. Nothing in Steam.
 
 ![Settings › About (captured on Windows)](../../media/windows/settings-about.en.webp)
 

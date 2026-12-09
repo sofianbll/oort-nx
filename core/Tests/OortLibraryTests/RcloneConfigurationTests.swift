@@ -261,7 +261,8 @@ final class RcloneConfigurationTests: XCTestCase {
             (3, "directory not found", .folderMissing, .chooseFolder),
             (1, "googleapi: Error 403: storageQuotaExceeded", .quotaFull, .manageDriveStorage),
             (1, "googleapi: Error 403: Drive storage quota exceeded", .quotaFull, .manageDriveStorage),
-            (1, "googleapi: Error 403: rateLimitExceeded", .unavailable, .retry),
+            (1, "googleapi: Error 403: rateLimitExceeded", .rateLimited, .retry),
+            (1, "googleapi: Error 403: Forbidden", .unavailable, .retry),
         ]
         for (status, stderr, failure, action) in samples {
             let fixture = Fixture([.ok(Self.list), .init(status: status, stdout: "", stderr: stderr)])

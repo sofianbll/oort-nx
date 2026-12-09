@@ -18,6 +18,25 @@ extension AppViewModel {
 
 /// What the shell starts when it appears, and the first launch's choices and the last home screen.
 extension AppShellView {
+    /// A launch lock left by a quit or crash would refuse Play for ever. Drop the locks of apps that are not
+    /// running (the main thread only lists the running bundles; the disk is read off it).
+    /// A Steam game that Steam is still starting has no process yet, so its lock can go; Steam then takes the next request.
+    /// The date is fixed at the first call, so a later `onAppear` never releases a lock this run wrote.
+    private static let firstStartup = Date()
+
+    private func releaseOrphanedPlayLocks() {
+        let launched = Self.firstStartup
+        let bundles = NSWorkspace.shared.runningApplications.compactMap(\.bundleURL)
+        // The system log only: the in-app console is read by players.
+        Task.detached(priority: .utility) {
+            let released = PlayEngine.releaseOrphanedHandoffs(running: Set(bundles.compactMap { NativePlayTarget($0)?.scope }),
+                                                              launchedBefore: launched)
+            for scope in released {
+                OortSystem.logError(subsystem: AppDataProfile.identifier, category: "Play", "Released an orphaned launch lock: \(scope)")
+            }
+        }
+    }
+
     func startRuntime() {
         AppDelegate.requestGuestQuit = requestGuestQuit
         if profiles.failed {
@@ -27,6 +46,7 @@ extension AppShellView {
         presentLegacyNotice()
         askToMoveIfTranslocated()
         viewModel.bindPlaySessions(playSessions, settings: settings)
+        releaseOrphanedPlayLocks()
         playSessions.profileID = profiles.active?.id == profiles.originalID ? nil : profiles.active?.id
         viewModel.settingsStore = settings
         if let profile = profiles.active, settings.settings.launcherChoices.gamepadLayout != profile.gamepadLayout {
@@ -135,10 +155,8 @@ extension AppShellView {
                   !viewModel.showSetupCheck, !showsWelcome, !viewModel.profileOwnsInput,
                   router.settingsDecision == nil, !viewModel.isGameOptionsOpen else { return false }
             AppData.preferences.set(true, forKey: seenKey)
-            viewModel.showSettingsNotice(title: L10n.text("Home opens the Apple overlay"),
-                message: L10n.text("Change Home Button Overrides in System Settings, or keep Apple’s action."),
-                actionTitle: "Give it to Oort", cancelTitle: "Keep Apple",
-                retry: controller.openHomeSettings)
+            viewModel.showHomeButtonNotice(canOpenSettings: controller.canOpenHomeSettings,
+                                           openSettings: controller.openHomeSettings)
             return true
         }
         GameControllerService.shared.onAction = { [weak viewModel, weak router] action in

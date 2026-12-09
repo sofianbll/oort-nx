@@ -245,6 +245,8 @@ final class CloudLibraryModel: ObservableObject {
     private static let scopeKey = "NXLibrary_CloudDriveScope"
     private static let connectionKey = "NXLibrary_CloudSettingsConnection"
     @Published private(set) var lastKnown = LastKnown(scope: [])
+    /// The last listing saved for this library and folders, kept while the Drive connection is gone (N1).
+    @Published private(set) var lastKnownWhileDisconnected: LastKnown?
     var localSourceIDs: Set<UUID> = []
     private var sourcesBinding: CloudLibraryPreference.SourcesBinding?
     private var pendingLegacySources: CloudLibraryPreference.SourcesBinding?
@@ -396,6 +398,13 @@ final class CloudLibraryModel: ObservableObject {
         guard archive != nil, !game.isPlayableLocally else { return false }
         return states[game.id]?.appIsCloudOnly == true || lastKnown.personalApps.contains(game.id)
             || lastKnown.referenceApps.contains(game.id)
+    }
+
+    /// With the connection gone (no archive), the app the last listing of this library had in the cloud: the game's
+    /// page keeps Download, dim, and says to reconnect.
+    func appInCloudWhileDisconnected(_ game: PortedGame) -> Bool {
+        guard archive == nil, !game.isPlayableLocally, let known = lastKnownWhileDisconnected else { return false }
+        return known.personalApps.contains(game.id) || known.referenceApps.contains(game.id)
     }
 
     func downloadItem(for game: PortedGame) -> CloudLibraryItem? {
@@ -853,6 +862,7 @@ final class CloudLibraryModel: ObservableObject {
                 if [.scopeChanged, .folderMissing, .authentication, .requiresDrive].contains(failure) {
                     self.installScope(nil, backend: nil)
                 }
+                if failure == .authentication { self.keepListingWhileSignedOut() }
                 self.connectionCheck = .init(date: .now, failure: failure, explicit: explicit, scopeCheck: true)
             }
         }
@@ -876,9 +886,8 @@ final class CloudLibraryModel: ObservableObject {
         }
         driveScope = scope
         let fingerprint = availabilityScope
-        lastKnown = AppData.preferences.data(forKey: Self.lastKnownKey)
-            .flatMap { try? JSONDecoder().decode(LastKnown.self, from: $0) }
-            .flatMap { $0.scope == fingerprint ? $0 : nil } ?? .init(scope: fingerprint)
+        lastKnown = savedLastKnown().flatMap { $0.scope == fingerprint ? $0 : nil } ?? .init(scope: fingerprint)
+        lastKnownWhileDisconnected = nil
         self.backend = backend
         let wanted = preference.sourcesRootOverride
         sourceArchive = sourcesNeedConfirmation || ((wanted != nil || scope?.approvedSources != nil) && scope?.sources == nil) ? nil : backend.map {
@@ -889,6 +898,18 @@ final class CloudLibraryModel: ObservableObject {
         referenceArchive = referenceBackend.map { CloudGameArchive(backend: $0) }
         referenceSourceArchive = referenceBackend.map { CloudGameSources(backend: $0, root: "GameFiles", usesDefaultRoot: true) }
         archive = backend.map { CloudGameArchive(backend: $0) }
+    }
+
+    private func savedLastKnown() -> LastKnown? {
+        guard let data = AppData.preferences.data(forKey: Self.lastKnownKey) else { return nil }
+        do { return try JSONDecoder().decode(LastKnown.self, from: data) } catch { return nil }
+    }
+
+    /// The sign-in expired or was revoked (N1): the library is the same, only the connection is gone. Keep the last
+    /// listing saved for this library and folders, for navigation only, until the connection comes back.
+    private func keepListingWhileSignedOut() {
+        let folders = Array(availabilityScope.prefix(3))
+        lastKnownWhileDisconnected = savedLastKnown().flatMap { Array($0.scope.prefix(3)) == folders ? $0 : nil }
     }
 
     var transferTool: URL? { backend?.transferTool }
@@ -1644,13 +1665,32 @@ extension AppViewModel {
     }
 
     @MainActor func canChangeCloudLibrary(_ action: CloudLibraryAction, for game: PortedGame) -> Bool {
-        guard game.titleId != nil else { return false }
-        return porting.cloudBuildScope?.overlaps(CloudWorkScope(game)) != true &&
-            !isCleaningStorage && !isUpdatingApp && !isScanningLibrary &&
-            !cloudLibrary.isChangingConnection &&
-            !appIcon.appIconsInFlight.contains(game.id) && game.pendingInstall == nil &&
-            !savesAreBusy(for: game) &&
-            (action.allowsPlay || RunningGameMonitor.runningApplication(for: game) == nil)
+        cloudChangeWait(action, for: game) == nil
+    }
+
+    /// What a cloud change for this game waits for, nil when it can start; the game's page names it under Download.
+    @MainActor func cloudChangeWait(_ action: CloudLibraryAction, for game: PortedGame) -> CloudChangeWait? {
+        guard game.titleId != nil else { return .other }
+        if !action.allowsPlay && RunningGameMonitor.runningApplication(for: game) != nil { return .gameRunning }
+        if savesAreBusy(for: game) { return .savesInUse }
+        if isScanningLibrary { return .libraryRefresh }
+        if isUpdatingApp { return .appUpdate }
+        if porting.cloudBuildScope?.overlaps(CloudWorkScope(game)) == true { return .buildOfTheseFiles }
+        if appIcon.appIconsInFlight.contains(game.id) { return .gameIcon }
+        if isCleaningStorage { return .storageCleanup }
+        if cloudLibrary.isChangingConnection || game.pendingInstall != nil { return .other }
+        return nil
+    }
+
+    /// What Settings → Cloud library waits for while it cannot change (N3), nil when nothing it can name.
+    @MainActor var cloudSettingsWait: CloudSettingsWait? {
+        if isBuilding || isCheckingCloudBuild, let id = currentBuildGameID ?? porting.checkingCloudBuild?.id,
+           let game = libraryGames.first(where: { $0.id == id }) {
+            return .build(game.name)
+        }
+        if isUpdatingApp { return .appUpdate }
+        if cloudLibrary.isWorking || cloudLibrary.isRestoringQueue { return .cloudTransfers }
+        return nil
     }
 
     @MainActor func startCloudBuild(for game: PortedGame, archive: CloudGameArchive, extraArguments: [String],
@@ -1827,7 +1867,8 @@ extension AppViewModel {
                     }
                 }
                 if queued { self.cloudLibraryGameID = game.id }
-                else { self.porting.presentBuildError(CloudArchiveError.busy) }
+                // Without the Drive tool, enqueueing already said so (N6); "busy" would hide it.
+                else if self.cloudLibrary.transferToolIdentity != nil { self.porting.presentBuildError(CloudArchiveError.busy) }
             }
     }
 
@@ -1878,7 +1919,8 @@ extension AppViewModel {
                     }
                     if queued {
                         self.cloudLibraryGameID = game.id
-                    } else {
+                    } else if self.cloudLibrary.transferToolIdentity != nil {
+                        // Without the Drive tool, enqueueing already said so (N6); "busy" would replace it.
                         self.showSettingsNotice(title: title, message: self.cloudMessage(for: CloudArchiveError.busy))
                     }
                 }
@@ -2243,7 +2285,14 @@ extension AppViewModel {
             }
         }
         guard sourceReference == nil || sourceReference == cloudLibrary.preference.referenceFolder else { return false }
-        guard let toolIdentity = cloudLibrary.transferToolIdentity else { return false }
+        guard let toolIdentity = cloudLibrary.transferToolIdentity else {
+            showSettingsNotice(title: game.name,
+                               message: L10n.text("The Google Drive tool is no longer where Oort NX expects it. Open Cloud library to set it up again."),
+                               actionTitle: L10n.text("Open Cloud library"), primaryFirst: true) { [weak self] in
+                self?.router?.openSettings(.cloudLibrary)
+            }
+            return false
+        }
         switch (action, retryToken != nil) {
         case (_, true): break // Retry rechecks current copies under the lease, after the FIFO wait.
         case (.upload(let kind), false):
@@ -2973,7 +3022,7 @@ extension AppViewModel {
         if error as? StorageBackendError == .hashMismatch {
             return L10n.text("The cloud copy could not be verified.")
         }
-        return L10n.text("Cloud storage is unavailable. Check rclone and try again.")
+        return CloudLibraryFailure.unavailable.message()
     }
 
     private func cloudFailure(for error: Error, destination: URL? = nil) -> CloudLibraryFailure? {
@@ -2992,10 +3041,12 @@ extension AppViewModel {
     @MainActor func recoverCloud(_ action: CloudLibraryFailure.Action, sourceFolder: Bool = false, retry: () -> Void) {
         switch action {
         case .retry: retry()
-        case .reconnect, .chooseFolder:
-            guard canConfigureCloudLibrary, let router else { return }
+        case .reconnect, .chooseFolder, .changeConnection:
+            guard let router else { return }
             router.openSettings(.cloudLibrary)
-            cloudLibrary.recovery = action == .reconnect ? .reconnect : (sourceFolder ? .sourceFolder : .archiveFolder)
+            // During a build, an app update or a transfer the page opens all the same and says what to wait for.
+            guard canConfigureCloudLibrary else { return }
+            cloudLibrary.recovery = action == .chooseFolder ? (sourceFolder ? .sourceFolder : .archiveFolder) : .reconnect
         case .manageDriveStorage:
             NSWorkspace.shared.open(URL(string: "https://one.google.com/storage/management")!)
         case .freeMacStorage: router?.openSettings(.portingStorage)
@@ -3008,8 +3059,10 @@ extension AppViewModel {
         let action = failure.action
         if action == .dismiss { showSettingsNotice(title: title, message: failure.message(), cancelTitle: action.titleKey) }
         else {
+            let log: [(title: String, run: () -> Void)] = failure.offersLog
+                ? [(L10n.text("Open log"), { [weak self] in self?.router?.openConsole() })] : []
             showSettingsNotice(title: title, message: failure.message(),
-                               actionTitle: action.titleKey, cancelTitle: "Cancel") { [weak self] in
+                               actionTitle: action.titleKey, cancelTitle: "Cancel", alternatives: log) { [weak self] in
                 self?.recoverCloud(action, sourceFolder: sourceFolder, retry: retry)
             }
         }
@@ -3061,6 +3114,13 @@ extension CloudLibraryModel {
     static let oortProbeNoDriveTool = OSAllocatedUnfairLock(initialState: false)
     // A synthetic assistant session chooses its own executable, or has none while drawing.
     static let oortProbeAssistantTool = OSAllocatedUnfairLock(initialState: (enabled: false, url: URL?.none))
+
+    /// Probes only (E06): the sign-in expired, as the Drive scope check reports it.
+    @MainActor func oortProbeSignedOut() {
+        installScope(nil, backend: nil)
+        keepListingWhileSignedOut()
+        connectionCheck = .init(date: .now, failure: .authentication, scopeCheck: true)
+    }
 
     @MainActor func oortProbeKnown() {
         lastKnown = .init(scope: [], personalApps: [UUID()], personalFiles: Set((0..<15).map { _ in UUID() }),
