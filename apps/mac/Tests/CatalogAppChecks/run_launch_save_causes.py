@@ -27,9 +27,10 @@ func require(_ condition: Bool, _ message: String) {
     return (notice.title, notice.message, answers, answers[notice.initialFocus])
 }
 
-@MainActor func wait(_ done: () -> Bool) {
+/// The recovery ends on the main queue: wait by leaving the main actor free, never in a nested run loop.
+@MainActor func wait(_ done: () -> Bool) async {
     var turns = 0
-    while !done() && turns < 400 { RunLoop.main.run(until: Date().addingTimeInterval(0.025)); turns += 1 }
+    while !done() && turns < 400 { try? await Task.sleep(nanoseconds: 25_000_000); turns += 1 }
 }
 
 @main struct LaunchSaveCausesProbe {
@@ -105,7 +106,7 @@ func require(_ condition: Bool, _ message: String) {
             require(vm.alertMessage?.hasPrefix(P("This game’s save needs recovery.", "La sauvegarde de ce jeu doit être récupérée.")) == true,
                     "E03: during the recovery the message stays: \(vm.alertMessage ?? "-")")
             vm.alertMessage = nil
-            wait { vm.failedSaveRecoveries.contains("0100000000002000") && !vm.saveGate.isBusy(titleID: "0100000000002000") }
+            await wait { vm.failedSaveRecoveries.contains("0100000000002000") && !vm.saveGate.isBusy(titleID: "0100000000002000") }
             require(!vm.savesPermitPlay(saved), "E03: Play stays off")
             let failed = shown(vm)
             require(failed?.title == P("The save of Solar Garden could not be recovered", "La sauvegarde de Solar Garden n’a pas pu être récupérée"),
@@ -123,7 +124,7 @@ func require(_ condition: Bool, _ message: String) {
             require(vm.alertMessage?.hasPrefix(P("This game’s save needs recovery.", "La sauvegarde de ce jeu doit être récupérée.")) == true,
                     "E03 Try again: \(vm.alertMessage ?? "-")")
             vm.alertMessage = nil
-            wait { vm.failedSaveRecoveries.contains("0100000000002000") && !vm.saveGate.isBusy(titleID: "0100000000002000") }
+            await wait { vm.failedSaveRecoveries.contains("0100000000002000") && !vm.saveGate.isBusy(titleID: "0100000000002000") }
             try FileManager.default.removeItem(at: location.root.appendingPathComponent(".nxlibrary-save-transaction.json"))
             vm.failedSaveRecoveries = []
 
