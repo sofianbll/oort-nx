@@ -19,14 +19,4 @@ extension AppViewModel {
         let selected = games.first { $0.id == librarySelection.selectedGameID } ?? games.first
         return selected?.nxnativeGame
     }
-
-    /// The first press of a controller whose Home button macOS keeps. The override is set in System Settings, where a
-    /// controller does nothing: the notice says the path and that a mouse or a keyboard is needed there. Without a way
-    /// to open System Settings, it only says the path.
-    func showHomeButtonNotice(canOpenSettings: Bool, openSettings: @escaping () -> Void) {
-        showSettingsNotice(title: L10n.text("Home opens the Apple overlay"),
-                           message: L10n.text("To use the Home button in Oort NX, open System Settings › Game Controllers, choose your controller, then add Oort NX to Home Button Overrides. You will need a mouse or a keyboard there."),
-                           actionTitle: "Open System Settings", cancelTitle: canOpenSettings ? "Keep Apple’s action" : "OK",
-                           retry: canOpenSettings ? openSettings : nil)
-    }
 }
