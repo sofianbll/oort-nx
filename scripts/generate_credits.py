@@ -37,7 +37,7 @@ SPDX = {"MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "0BS
         "LicenseRef-Microsoft-WebView2", "LicenseRef-Microsoft-Visual-Studio"}
 BEGIN, END = "BEGIN GENERATED CREDITS (design/credits.json, scripts/generate_credits.py)", "END GENERATED CREDITS"
 # Addresses in the code that name no third party: the app itself, a test, a template.
-OWN_HOSTS = {"localhost", "127.0.0.1", "cdn", "github", "fr.wikipedia.org", "xwikipedia.org", "steamstatic.com.x.org", "sofianbll.github.io",
+OWN_HOSTS = {"localhost", "127.0.0.1", "cdn", "github", "fr.wikipedia.org", "xwikipedia.org", "steamstatic.com.x.org", "sofianbll.github.io", "oortnx.app",
              "www.apple.com", "developer.apple.com", "apps.apple.com", "support.apple.com", "schemas.android.com"}
 # The maintainer's public profile is handed to the browser, not called by the app.
 PROJECT_LINK = "https://ko-fi.com/sofianbll"
