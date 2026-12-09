@@ -32,7 +32,7 @@ func require(_ condition: Bool, _ message: String) {
             var turns = 0
             while turns < 700 {
                 if case .failed = updater.state { break }
-                RunLoop.main.run(until: Date().addingTimeInterval(0.05)); turns += 1
+                try? await Task.sleep(nanoseconds: 50_000_000); turns += 1
             }
             let offline = AppUpdateDialog(updater: updater, requirementNotes: [], blockedReason: nil)
             require(offline.title == P("Update unavailable", "Mise à jour indisponible"), "E15 title: \(offline.title)")
