@@ -77,8 +77,8 @@ let macTargets: [Target] = []
 let package = Package(
     name: packageName,
     defaultLocalization: "en",
-    // iOS: the iPhone and iPad app (mobile/Package.swift) builds the portable core and nothing else of this package.
-    platforms: [.macOS("26.0"), .iOS("26.0")],
+    // iOS and Mac Catalyst: the iPhone and iPad app (mobile/Package.swift) builds the portable core and nothing else here.
+    platforms: [.macOS("26.0"), .iOS("26.0"), .macCatalyst("26.0")],
     products: [.library(name: core.name, targets: [core.name]),
                .library(name: library.name, targets: [library.name]),
                .executable(name: pcCommand.product, targets: [pcCommand.name])] + macProducts,

@@ -327,7 +327,6 @@ with tempfile.TemporaryDirectory(prefix='arcane-theme-check-') as folder:
     executable = scratch / 'check'
     subprocess.run(['xcrun', 'swiftc', '-parse-as-library', '-I', str(BIN), str(swift),
                     str(ROOT / 'apps/mac/OortMac/Views/Theme/MoonlightRenderer.swift'),
-                    str(ROOT / 'core/OortCore/MoonlightShaders.swift'),
                     *probe_start.core(BIN),
                     '-o', str(executable)], cwd=ROOT, check=True)
     subprocess.run([str(executable), str(scratch)], cwd=ROOT, check=True,
