@@ -38,9 +38,7 @@ extension AppUpdate {
         guard info["CFBundleShortVersionString"] as? String == version else { return .wrongVersion }
         guard info[releaseMarker] as? Bool == true, info["NXLibraryDevelopmentProfile"] as? Bool != true else { return .notRelease }
         if let text = info["LSMinimumSystemVersion"] as? String, let minimum = numbers(text) {
-            let running = [runningOS.majorVersion, runningOS.minorVersion, runningOS.patchVersion]
-            let padded = minimum + Array(repeating: 0, count: max(0, 3 - minimum.count))
-            if running.lexicographicallyPrecedes(padded.prefix(3)) { return .needsNewerMacOS(text) }
+            if isOlder(runningOS, than: minimum) { return .needsNewerMacOS(text) }
         }
         return nil
     }

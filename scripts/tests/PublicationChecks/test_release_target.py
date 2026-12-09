@@ -302,7 +302,8 @@ if [ "$1" = swift ]; then
   printf '%s' "$NX_TEST_ENGINE_REPO" > "$FIXTURE/engine-tested"
 fi
 """).chmod(0o755)
-        self.write("scripts/build_app.sh", """python3 - "$1" <<'PY'
+        self.write("scripts/build_app.sh", """MIN_MACOS="26.0"
+python3 - "$1" <<'PY'
 import pathlib, plistlib, subprocess, sys
 out = pathlib.Path(sys.argv[1]) / "Contents"
 runtime = out / "Resources/Runtime/python/bin"

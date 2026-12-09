@@ -40,7 +40,7 @@ Based on Arcane 0.2.1.
 
 Not tried with a real game.
 
-<!-- nxlibrary-requires xcode=27.2 -->
+<!-- nxlibrary-requires xcode=27.2 engine=abc macos=26.0 -->
 """
 
 
@@ -52,6 +52,8 @@ class SiteReleaseTests(unittest.TestCase):
         self.assertEqual(notes["fr"]["know"], ["Pas essayé avec un vrai jeu."])
         self.assertEqual(notes["en"]["fixed"], ["A game starts again.", "Another one."])
         self.assertEqual(notes["en"]["new"], [])
+        self.assertNotIn("nxlibrary", repr(notes), "the compatibility line is never shown on the site")
+        self.assertNotIn("macos", repr(notes))
 
     def test_an_unknown_section_stops_the_run(self):
         with self.assertRaises(SystemExit):

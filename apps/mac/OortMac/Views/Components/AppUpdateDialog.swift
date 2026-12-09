@@ -12,7 +12,7 @@ struct AppUpdateDialog: View {
         case .available where updater.canInstallRelease: return L10n.text("Update")
         case .readyToInstall where updater.canInstallRelease: return L10n.text("Install")
         case .failed: return L10n.text("Retry")
-        default: return "Close"
+        default: return L10n.text("Close")
         }
     }
     private var canConfirm: Bool {

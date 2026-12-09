@@ -139,6 +139,7 @@ final class CloudTransferQueueTests: XCTestCase {
         XCTAssertFalse(CloudTransferQueue.waitsForConnection(after: CancellationError()))
         XCTAssertFalse(CloudTransferQueue.waitsForConnection(after: CloudLibraryFailure.volumeFull("Fixture")))
         XCTAssertFalse(CloudTransferQueue.waitsForConnection(after: CloudLibraryFailure.quotaFull))
+        XCTAssertTrue(CloudTransferQueue.waitsForConnection(after: CloudLibraryFailure.rateLimited))
     }
     func testQueueSaveFailureReportsOnceAndLaterSnapshotsStillWrite() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
