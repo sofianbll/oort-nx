@@ -183,8 +183,7 @@ struct SpotlightGameInfoView: View {
     private var primaryTitle: String {
         if isRunning { return L10n.text("Resume") }
         if let downloadItem { return downloadItem.primaryDownloadTitle }
-        switch GamePrimaryStep.decide(unavailable: pillSet.unavailableReason != nil, playable: game.isPlayableLocally,
-                                      sourcesAvailable: canCheckCloudSources || GameResourceState.sourcesAvailable(for: game)) {
+        switch GameLifecycle.observing(game, fetchesSources: canCheckCloudSources).primary {
         case .play: return L10n.text("Play")
         case .build: return "Build"
         case .attachSources: return "Attach sources…"
