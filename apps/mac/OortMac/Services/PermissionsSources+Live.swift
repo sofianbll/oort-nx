@@ -24,19 +24,23 @@ extension PermissionsSources {
             access: { await readAccess($0) },
             isRemovable: { isRemovableVolume($0) },
             hasDriveConnection: { viewModel.cloudLibrary.preference.remote != nil },
-            readDrivePassword: { await MacKeychainSecretStore.canReadPassword(service: RcloneConfiguration.service, account: RcloneConfiguration.account) },
+            readDrivePassword: { await MacKeychainSecretStore.readPassword() },
             open: { NSWorkspace.shared.open($0) })
     }
 
-    /// Opens the folder, which is what makes macOS ask for a protected one or a removable volume. Off the main thread.
+    /// Opens the folder, which is what makes macOS ask for a protected one or a removable volume. `opendir` can block (a
+    /// network volume, a prompt left open): it runs on its own queue, and the model stops waiting after its limit.
     static func readAccess(_ folder: URL) async -> FolderAccess {
-        await Task.detached(priority: .utility) {
-            guard let directory = opendir(folder.path) else {
-                return errno == EPERM || errno == EACCES ? FolderAccess.denied : .missing
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .utility).async {
+                guard let directory = opendir(folder.path) else {
+                    continuation.resume(returning: errno == EPERM || errno == EACCES ? .denied : .missing)
+                    return
+                }
+                closedir(directory)
+                continuation.resume(returning: .allowed)
             }
-            closedir(directory)
-            return .allowed
-        }.value
+        }
     }
 
     /// A folder on an external disk, a card or a network volume. A path under /Volumes counts when the disk is gone.

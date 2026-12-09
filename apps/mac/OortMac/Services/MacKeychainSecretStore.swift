@@ -37,20 +37,36 @@ struct MacKeychainSecretStore: SecretStore {
 }
 
 extension MacKeychainSecretStore {
-    /// Whether the login keychain hands out the connection password to `/usr/bin/security`, the command rclone runs
-    /// (`MacPlatformServices`). Only the exit status is kept: the value goes to the null device, never into the app.
-    /// A password that cannot be read leaves the connection locked; this is the read that tells.
-    static func canReadPassword(service: String, account: String) async -> Bool {
-        await Task.detached(priority: .utility) {
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/security")
-            process.arguments = ["find-generic-password", "-a", account, "-s", service, "-w"]
-            process.standardInput = FileHandle.nullDevice
-            process.standardOutput = FileHandle.nullDevice
-            process.standardError = FileHandle.nullDevice
-            do { try process.run() } catch { return false }
-            process.waitUntilExit()
-            return process.terminationStatus == 0
-        }.value
+    /// What `security` exits with when the item does not exist: `errSecItemNotFound` is -25300 (Apple, Security
+    /// framework result codes), and the tool reports a status as its low byte, 44 (seen on macOS 27 with an unknown
+    /// service). `man security` does not list the codes.
+    static let itemNotFoundStatus: Int32 = 44
+
+    /// Reads the connection password the way rclone does, and keeps only the exit status: the value goes to the null
+    /// device, never into the app. The wait runs on its own queue, not in the cooperative pool: a locked keychain waits
+    /// for the player. Cancelling the task ends the command.
+    static func readPassword() async -> PasswordRead {
+        let command = MacPlatformServices.rclonePasswordArguments
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: command[0])
+        process.arguments = Array(command.dropFirst())
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                DispatchQueue.global(qos: .utility).async {
+                    do { try process.run() } catch { return continuation.resume(returning: .refused) }
+                    process.waitUntilExit()
+                    switch process.terminationStatus {
+                    case 0: continuation.resume(returning: .read)
+                    case itemNotFoundStatus: continuation.resume(returning: .absent)
+                    default: continuation.resume(returning: .refused)
+                    }
+                }
+            }
+        } onCancel: {
+            if process.isRunning { process.terminate() }
+        }
     }
 }

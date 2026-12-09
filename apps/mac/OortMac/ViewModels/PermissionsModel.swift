@@ -1,11 +1,15 @@
 import Foundation
 import Combine
+import os
 
 /// What macOS says about notifications; read without asking.
 enum NotificationStatus: Equatable { case notAsked, allowed, denied }
 
 /// The answer to a read of one folder: the only way to know what macOS lets Oort NX open.
 enum FolderAccess: Equatable { case allowed, denied, missing }
+
+/// The answer to a read of the connection password. `absent` is not a refusal: there is nothing to read.
+enum PasswordRead: Equatable { case read, refused, absent }
 
 /// The panes of System Settings a refusal is changed in. One table: these addresses are not documented by Apple
 /// (OBS and Rectangle use the same), so `PermissionsModel` falls back on the System Settings app when one does not open.
@@ -28,6 +32,13 @@ struct PermissionsFolder: Equatable {
     let isAppsFolder: Bool
 }
 
+/// How long an ask waits before the row goes back to "not checked yet". A folder on a locked or network volume and a
+/// locked keychain can block; a macOS prompt waits for the player, who gets longer.
+struct PermissionsTimeouts {
+    var folder: Duration = .seconds(10)
+    var player: Duration = .seconds(30)
+}
+
 /// What the page reads and does outside the app: every one is replaced in a test, none runs at launch.
 struct PermissionsSources {
     var notificationStatus: () async -> NotificationStatus
@@ -41,12 +52,13 @@ struct PermissionsSources {
     /// An rclone connection is configured.
     var hasDriveConnection: () -> Bool
     /// Reads the connection password the way rclone does; the value never reaches the app.
-    var readDrivePassword: () async -> Bool
+    var readDrivePassword: () async -> PasswordRead
     var open: (URL) -> Bool
 }
 
 /// Settings → Permissions: what macOS lets Oort NX do, row by row, and the asks it makes one at a time.
-/// Nothing here runs on its own: a read of a state is silent, an ask only follows a press.
+/// Nothing here runs on its own: a read of a state is silent, an ask only follows a press. One ask runs at a time, whether
+/// it is a row's or the chain's; leaving the page cancels it.
 @MainActor
 final class PermissionsModel: ObservableObject {
     enum Row: CaseIterable, Identifiable {
@@ -64,7 +76,7 @@ final class PermissionsModel: ObservableObject {
         }
     }
 
-    /// `notNeeded` asks nothing: no external drive in use, or no folder to read.
+    /// `notNeeded` asks nothing: no external drive in use, no folder to read, no password to read.
     enum State: Equatable { case notAsked, allowed, denied, notNeeded }
 
     @Published private(set) var states: [Row: State] = [:]
@@ -75,11 +87,16 @@ final class PermissionsModel: ObservableObject {
     @Published private(set) var refusedFolders: [PermissionsFolder] = []
 
     private let sources: PermissionsSources
+    private let timeouts: PermissionsTimeouts
     /// A result that comes back after the folders changed is dropped.
     private var generation = 0
+    private var job: Task<Void, Never>?
+    /// The player was sent to System Settings from a row: the folder rows that were refused are to be checked again.
+    private var sentToSettings = false
 
-    init(sources: PermissionsSources) {
+    init(sources: PermissionsSources, timeouts: PermissionsTimeouts = .init()) {
         self.sources = sources
+        self.timeouts = timeouts
         for row in Row.allCases { states[row] = .notAsked }
         loadFolders()
         resetFolderStates()
@@ -87,8 +104,8 @@ final class PermissionsModel: ObservableObject {
 
     func state(_ row: Row) -> State { states[row] ?? .notAsked }
 
-    /// The Google Drive row only exists when a connection is configured.
-    var showsDrive: Bool { sources.hasDriveConnection() }
+    /// The Google Drive row only exists when a connection is configured and its password is there to read.
+    var showsDrive: Bool { sources.hasDriveConnection() && state(.googleDrive) != .notNeeded }
 
     /// Rows still refused: what is left to change in System Settings.
     var refused: [Row] { Row.allCases.filter { state($0) == .denied } }
@@ -114,16 +131,81 @@ final class PermissionsModel: ObservableObject {
         }
     }
 
-    /// Back from System Settings: a refusal may have been lifted. Folders ask nothing after a refusal, so this is
-    /// silent; the keychain would ask again and the notification state is a plain read.
-    func recheckRefusals() async {
+    /// The app is active again. Only what reads without asking is read: the notification state. A folder's state cannot be
+    /// read without opening it, and opening it can make macOS ask (after a reset of the permission), so a refused folder
+    /// row comes back to "not checked yet" only when the player was sent to System Settings from it, and is read on a press.
+    func appBecameActive() async {
+        guard !isAsking else { return }
         await refresh()
-        for row in [Row.gameFolders, .externalDrives] where state(row) == .denied { await ask(row) }
+        guard sentToSettings else { return }
+        sentToSettings = false
+        let again = [Row.gameFolders, .externalDrives].filter { state($0) == .denied }
+        for row in again { states[row] = .notAsked }
+        if !again.isEmpty { refusedFolders = [] }
     }
 
-    /// The row's button: ask, check, or open System Settings after a refusal.
+    // MARK: Presses
+
+    /// A press on a row's button: ask, check, or open System Settings after a refusal. Nil when an ask is running.
+    @discardableResult
+    func press(_ row: Row) -> Task<Void, Never>? {
+        guard begin() else { return nil }
+        let task = Task { [self] in
+            defer { end() }
+            await act(row)
+        }
+        job = task
+        return task
+    }
+
+    /// A press on "Ask for everything missing".
+    @discardableResult
+    func pressAskAll() -> Task<Void, Never>? {
+        guard begin() else { return nil }
+        let task = Task { [self] in
+            defer { end() }
+            await chain()
+        }
+        job = task
+        return task
+    }
+
+    /// The page is gone: the running ask stops, between two rows or at the answer it waits for.
+    func cancel() { job?.cancel() }
+
     func perform(_ row: Row) async {
-        guard !isAsking else { return }
+        guard begin() else { return }
+        defer { end() }
+        await act(row)
+    }
+
+    /// Each macOS request in turn, in the order of the rows, waiting for each answer. What is already allowed,
+    /// refused or not needed is skipped; a refusal does not stop the next row, and stays on its row.
+    func askForEverythingMissing() async {
+        guard begin() else { return }
+        defer { end() }
+        await chain()
+    }
+
+    func openSettings(_ pane: SystemSettingsPane) {
+        sentToSettings = true
+        if !sources.open(pane.url) { _ = sources.open(SystemSettingsPane.app) }
+    }
+
+    // MARK: Asking
+
+    private func begin() -> Bool {
+        guard !isAsking else { return false }
+        isAsking = true
+        return true
+    }
+
+    private func end() {
+        isAsking = false
+        job = nil
+    }
+
+    private func act(_ row: Row) async {
         if state(row) == .denied, let pane = row.pane {
             openSettings(pane)
             return
@@ -131,19 +213,12 @@ final class PermissionsModel: ObservableObject {
         await ask(row)
     }
 
-    /// Each macOS request in turn, in the order of the rows, waiting for each answer. What is already allowed,
-    /// refused or not needed is skipped; a refusal does not stop the next row, and stays on its row.
-    func askForEverythingMissing() async {
-        guard !isAsking else { return }
-        isAsking = true
-        defer { isAsking = false }
-        for row in Row.allCases where state(row) == .notAsked && (row != .googleDrive || showsDrive) {
+    private func chain() async {
+        for row in Row.allCases {
+            if Task.isCancelled { return }
+            guard state(row) == .notAsked, row != .googleDrive || showsDrive else { continue }
             await ask(row)
         }
-    }
-
-    func openSettings(_ pane: SystemSettingsPane) {
-        if !sources.open(pane.url) { _ = sources.open(SystemSettingsPane.app) }
     }
 
     private func resetFolderStates() {
@@ -161,13 +236,21 @@ final class PermissionsModel: ObservableObject {
     private func ask(_ row: Row) async {
         switch row {
         case .notifications:
-            await sources.requestNotifications()
-            await refresh()
+            // An unanswered prompt leaves the state as macOS says it: not asked.
+            _ = await within(timeouts.player) { await self.sources.requestNotifications() }
+            if !Task.isCancelled { await refresh() }
         case .gameFolders: await read(.gameFolders, internalFolders)
         case .externalDrives: await read(.externalDrives, externalFolders)
         case .googleDrive:
             guard sources.hasDriveConnection() else { return }
-            states[.googleDrive] = await sources.readDrivePassword() ? .allowed : .denied
+            let answer = await within(timeouts.player) { await self.sources.readDrivePassword() }
+            if Task.isCancelled { return }
+            switch answer {
+            case .read?: states[.googleDrive] = .allowed
+            case .refused?: states[.googleDrive] = .denied
+            case .absent?: states[.googleDrive] = .notNeeded
+            case nil: states[.googleDrive] = .notAsked
+            }
         }
     }
 
@@ -176,10 +259,16 @@ final class PermissionsModel: ObservableObject {
         var refused: [PermissionsFolder] = []
         var read = 0
         for folder in folders {
-            switch await sources.access(folder.url) {
-            case .allowed: read += 1
-            case .denied: refused.append(folder)
-            case .missing: break
+            let access = await within(timeouts.folder) { await self.sources.access(folder.url) }
+            if Task.isCancelled { return }
+            switch access {
+            case .allowed?: read += 1
+            case .denied?: refused.append(folder)
+            case .missing?: break
+            case nil:
+                // No answer in time: the row is not checked, and a late answer is never applied.
+                if started == generation { states[row] = .notAsked }
+                return
             }
         }
         guard started == generation else { return }
@@ -187,5 +276,49 @@ final class PermissionsModel: ObservableObject {
         states[row] = !refused.isEmpty ? .denied : read > 0 ? .allowed : .notNeeded
         let others = refusedFolders.filter { folder in !folders.contains(folder) }
         refusedFolders = others + refused
+    }
+
+    // MARK: Waiting
+
+    private struct Race<T> {
+        var continuation: CheckedContinuation<T?, Never>?
+        var tasks: [Task<Void, Never>] = []
+        var done = false
+    }
+
+    /// The answer of `work`, or nil after `limit` or when the caller is cancelled. `work` is cancelled then, and its
+    /// late answer is dropped. The wait never holds a thread: a source that blocks (a locked keychain, a network volume)
+    /// runs on its own queue (`PermissionsSources+Live`).
+    private func within<T>(_ limit: Duration, _ work: @escaping () async -> T) async -> T? {
+        let race = OSAllocatedUnfairLock(initialState: Race<T>())
+        @Sendable func finish(_ value: T?) {
+            let (continuation, tasks) = race.withLock { state -> (CheckedContinuation<T?, Never>?, [Task<Void, Never>]) in
+                defer { state.continuation = nil; state.tasks = []; state.done = true }
+                return state.done ? (nil, []) : (state.continuation, state.tasks)
+            }
+            tasks.forEach { $0.cancel() }
+            continuation?.resume(returning: value)
+        }
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
+                let finished = race.withLock { state -> Bool in
+                    if !state.done { state.continuation = continuation }
+                    return state.done
+                }
+                if finished { continuation.resume(returning: nil); return }
+                let job = Task { finish(await work()) }
+                let timer = Task {
+                    try? await Task.sleep(for: limit) // ignored: a cancelled sleep means the answer came first
+                    finish(nil)
+                }
+                let late = race.withLock { state -> Bool in
+                    if !state.done { state.tasks = [job, timer] }
+                    return state.done
+                }
+                if late { job.cancel(); timer.cancel() }
+            }
+        } onCancel: {
+            finish(nil)
+        }
     }
 }

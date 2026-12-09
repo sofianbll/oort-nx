@@ -30,10 +30,7 @@ struct SettingsPermissionsSection: View {
         VStack(alignment: .leading, spacing: SeleneTokens.Space.large) {
             OortReadout(text: L10n.text("What macOS lets Oort NX do on this Mac. Each permission is asked once by macOS; after a refusal, only System Settings can change it."))
             OortSettingsGroup {
-                SeleneButtonRow(L10n.text("Ask for everything missing"), id: Self.askID,
-                                subtitle: L10n.text("Shows the macOS requests one after the other, then lists what is left for System Settings."),
-                                verbatimTitle: true, verbatimSubtitle: true,
-                                buttonTitle: model.isAsking ? "Asking…" : "Ask", action: askAll)
+                askRow
                 SettingsSubheading("Permissions")
                 notifications
                 gameFolders
@@ -45,8 +42,9 @@ struct SettingsPermissionsSection: View {
         }
         .task { await model.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            Task { await model.recheckRefusals() }
+            Task { await model.appBecameActive() }
         }
+        .onDisappear { model.cancel() }
         .onAppear(perform: publishActions)
         .onChange(of: model.states) { publishActions() }
         .onChange(of: model.isAsking) { publishActions() }
@@ -54,6 +52,18 @@ struct SettingsPermissionsSection: View {
     }
 
     static let askID = "askPermissions"
+
+    /// With nothing left to ask there is no button: the row only says what it does.
+    @ViewBuilder private var askRow: some View {
+        let title = L10n.text("Ask for everything missing")
+        let subtitle = L10n.text("Shows the macOS requests one after the other, then lists what is left for System Settings.")
+        if model.isAsking || model.canAskAll {
+            SeleneButtonRow(title, id: Self.askID, subtitle: subtitle, verbatimTitle: true, verbatimSubtitle: true,
+                            buttonTitle: model.isAsking ? "Asking…" : "Ask", action: askAll)
+        } else {
+            SeleneRow(title, id: Self.askID, subtitle: subtitle, verbatimTitle: true, verbatimSubtitle: true) { EmptyView() }
+        }
+    }
 
     // MARK: Rows
 
@@ -165,11 +175,12 @@ struct SettingsPermissionsSection: View {
         }
     }
 
-    private func press(_ row: Row) { Task { await model.perform(row) } }
-    private func askAll() { Task { await model.askForEverythingMissing() } }
+    private func press(_ row: Row) { model.press(row) }
+    private func askAll() { model.pressAskAll() }
 
     private func publishActions() {
-        var actions: [SettingsRowAction] = [.init(id: Self.askID, title: "Ask for everything missing", rowID: Self.askID, activate: askAll)]
+        var actions: [SettingsRowAction] = [.init(id: Self.askID, title: "Ask for everything missing", rowID: Self.askID,
+                                                     isEnabled: model.canAskAll, activate: askAll)]
         let rows: [(Row, String, Bool)] = [(.notifications, "Notifications", true), (.gameFolders, "Game folders", true),
                                            (.externalDrives, "External drives", true),
                                            (.googleDrive, "Google Drive connection", model.showsDrive)]
