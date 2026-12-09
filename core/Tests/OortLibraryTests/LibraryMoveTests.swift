@@ -168,3 +168,107 @@ final class LibraryMoveTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: new.deletingLastPathComponent().path).sorted(), ["NXLibrary", "Oort NX"])
     }
 }
+
+/// Oort NX 0.6.3 runs as `app.oortnx.mac`: its first launch copies the previous preferences domain.
+final class PreferencesAdoptionTests: XCTestCase {
+    private let old = AppDataProfile.identifier, new = AppDataProfile.successorIdentifier
+    private let successor = AppDataProfile(home: URL(fileURLWithPath: "/nonexistent"), isDevelopment: false,
+                                           releaseIdentifier: AppDataProfile.successorIdentifier)
+
+    /// Forty settings of a fictional player, with the update choices that name the old repository.
+    private func previousDomain() -> PreferencesAdoption.Domain {
+        var values: PreferencesAdoption.Domain = [:]
+        for index in 0..<40 { values["Oort.Fixture\(index)"] = index.isMultiple(of: 2) ? index : "value \(index)" }
+        values["NXLibrary_AllowUntestedToolchain"] = true
+        for key in LibraryMove.skippedPreferences { values[key] = "previous" }
+        values["com.apple.fixture"] = 1
+        return values
+    }
+
+    private final class Domains {
+        var store: [String: PreferencesAdoption.Domain]
+        var saves = 0
+        var failAt: Int?
+        init(_ store: [String: PreferencesAdoption.Domain]) { self.store = store }
+        func read(_ name: String) -> PreferencesAdoption.Domain { store[name] ?? [:] }
+        func save(into domain: String) -> (PreferencesAdoption.Domain) throws -> Void {
+            { values in
+                self.saves += 1
+                if self.saves == self.failAt { throw LibraryMove.Failure.preferencesUnavailable }
+                self.store[domain, default: [:]].merge(values) { _, new in new }
+            }
+        }
+    }
+
+    func testTheProfileFollowsTheIdentifierItRunsUnder() {
+        XCTAssertEqual(successor.preferencesDomain, new)
+        XCTAssertEqual(AppDataProfile(isDevelopment: false).preferencesDomain, old)
+        XCTAssertEqual(AppDataProfile(isDevelopment: false, releaseIdentifier: "app.oortnx").preferencesDomain, old)
+        XCTAssertEqual(AppDataProfile(isDevelopment: true, releaseIdentifier: new).preferencesDomain, old + ".dev")
+        XCTAssertEqual(AppDataProfile(isDevelopment: true, isTrial2: true, releaseIdentifier: new).preferencesDomain,
+                       old + ".dev.trial2")
+    }
+
+    func testEverySettingIsCopiedOnceExceptTheUpdateChoicesAndTheOldDomainIsOnlyRead() throws {
+        let previous = previousDomain()
+        let domains = Domains([old: previous])
+        let copied = try PreferencesAdoption.prepare(successor, read: domains.read, save: domains.save(into: new))
+        XCTAssertEqual(copied, 41)
+        let adopted = domains.read(new)
+        for (key, value) in previous where !LibraryMove.skippedPreferences.contains(key) && !key.hasPrefix("com.apple.") {
+            XCTAssertEqual(adopted[key] as? NSObject, value as? NSObject, key)
+        }
+        XCTAssertTrue(LibraryMove.skippedPreferences.allSatisfy { adopted[$0] == nil })
+        XCTAssertNil(adopted["com.apple.fixture"])
+        XCTAssertEqual(adopted[PreferencesAdoption.marker] as? String, old)
+        XCTAssertTrue(NSDictionary(dictionary: domains.read(old)).isEqual(to: previous))
+        // Once marked, never again: a later change in the previous version does not come back.
+        domains.store[old]?["Oort.Fixture0"] = 99
+        XCTAssertNil(try PreferencesAdoption.prepare(successor, read: domains.read, save: domains.save(into: new)))
+        XCTAssertEqual(domains.read(new)["Oort.Fixture0"] as? Int, 0)
+    }
+
+    func testAnInterruptedCopyLeavesNoMarkAndFinishesNextTimeWithoutUndoingNewChoices() throws {
+        let previous = previousDomain()
+        let domains = Domains([old: previous])
+        domains.failAt = 2 // the values are saved, the mark is not
+        XCTAssertThrowsError(try PreferencesAdoption.prepare(successor, read: domains.read, save: domains.save(into: new)))
+        XCTAssertNil(domains.read(new)[PreferencesAdoption.marker])
+        domains.store[new]?["Oort.Fixture1"] = "chosen after"
+        domains.failAt = nil
+        XCTAssertEqual(try PreferencesAdoption.prepare(successor, read: domains.read, save: domains.save(into: new)), 0)
+        XCTAssertEqual(domains.read(new)["Oort.Fixture1"] as? String, "chosen after")
+        XCTAssertNotNil(domains.read(new)[PreferencesAdoption.marker])
+        XCTAssertTrue(NSDictionary(dictionary: domains.read(old)).isEqual(to: previous))
+    }
+
+    func testAnEmptyPreviousDomainIsAdoptedLaterNotMarkedAway() throws {
+        let domains = Domains([:])
+        XCTAssertNil(try PreferencesAdoption.prepare(successor, read: domains.read, save: domains.save(into: new)))
+        XCTAssertEqual(domains.saves, 0)
+        XCTAssertNil(domains.store[new])
+        XCTAssertNil(domains.store[old])
+        // Read empty by mistake the first time: the settings are still copied at the next launch.
+        domains.store[old] = ["Oort.Fixture": "kept"]
+        XCTAssertEqual(try PreferencesAdoption.prepare(successor, read: domains.read, save: domains.save(into: new)), 1)
+        XCTAssertEqual(domains.read(new)["Oort.Fixture"] as? String, "kept")
+    }
+
+    func testOnlyTheSuccessorReleaseAdopts() throws {
+        let domains = Domains([old: previousDomain()])
+        for profile in [AppDataProfile(isDevelopment: false), AppDataProfile(isDevelopment: true, releaseIdentifier: new)] {
+            XCTAssertNil(try PreferencesAdoption.prepare(profile, read: domains.read, save: domains.save(into: new)))
+        }
+        XCTAssertEqual(domains.saves, 0)
+    }
+
+    func testADevelopmentCopyImportsTheReleaseSettingsWhereverTheyAre() {
+        let previous: PreferencesAdoption.Domain = ["Oort.Fixture": "previous"]
+        XCTAssertTrue(NSDictionary(dictionary: PreferencesAdoption.releaseSettings { $0 == self.old ? previous : [:] })
+            .isEqual(to: previous))
+        let current: PreferencesAdoption.Domain = ["Oort.Fixture": "current", PreferencesAdoption.marker: old]
+        let read = { (name: String) -> PreferencesAdoption.Domain in name == self.new ? current : previous }
+        XCTAssertTrue(NSDictionary(dictionary: PreferencesAdoption.releaseSettings(read: read))
+            .isEqual(to: ["Oort.Fixture": "current"]))
+    }
+}

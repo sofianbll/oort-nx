@@ -6,6 +6,8 @@ public struct AppDataProfile: Sendable {
     public let home: URL
     public let isDevelopment: Bool
     public let isTrial2: Bool
+    /// The release identifier this copy runs under; it names the release preferences domain.
+    public let releaseIdentifier: String
     /// Oort NX's own identity: macOS ties permissions, preferences and updates to it.
     public static let identifier = "io.github.sofianbll.oortnx"
     /// The identity a later release takes. A copy has to know it beforehand: the installed app judges the update.
@@ -19,10 +21,12 @@ public struct AppDataProfile: Sendable {
     private static let devIdentifier = identifier + ".dev"
     private static let trial2Identifier = devIdentifier + ".trial2"
 
-    public init(home: URL = FileManager.default.homeDirectoryForCurrentUser, isDevelopment: Bool, isTrial2: Bool = false) {
+    public init(home: URL = FileManager.default.homeDirectoryForCurrentUser, isDevelopment: Bool, isTrial2: Bool = false,
+                releaseIdentifier: String = identifier) {
         self.home = home
         self.isDevelopment = isDevelopment
         self.isTrial2 = isDevelopment && isTrial2
+        self.releaseIdentifier = Self.releaseIdentifiers.contains(releaseIdentifier) ? releaseIdentifier : Self.identifier
     }
     /// Folders are built as folders (`isDirectory: true`), never by asking the disk, so a root is the same URL
     /// before and after it is created: equal to `file.deletingLastPathComponent()` on a fresh Mac too.
@@ -35,7 +39,7 @@ public struct AppDataProfile: Sendable {
     public var cacheRoot: URL { home.appendingPathComponent("Library/Caches/" + folder, isDirectory: true) }
     private var folder: String { isTrial2 ? "Oort NX Dev Trial2" : isDevelopment ? "Oort NX Dev" : "Oort NX" }
     public var preferencesDomain: String {
-        isTrial2 ? Self.trial2Identifier : isDevelopment ? Self.devIdentifier : Self.identifier
+        isTrial2 ? Self.trial2Identifier : isDevelopment ? Self.devIdentifier : releaseIdentifier
     }
 
     fileprivate static func isTrial2Identifier(_ identifier: String?) -> Bool { identifier == trial2Identifier }
@@ -55,7 +59,8 @@ public enum AppData {
         if AppDataProfile.isTrial2Identifier(Bundle.main.bundleIdentifier) {
             return AppDataProfile(isDevelopment: true, isTrial2: true)
         }
-        return AppDataProfile(isDevelopment: Bundle.main.object(forInfoDictionaryKey: "NXLibraryDevelopmentProfile") as? Bool == true)
+        return AppDataProfile(isDevelopment: Bundle.main.object(forInfoDictionaryKey: "NXLibraryDevelopmentProfile") as? Bool == true,
+                              releaseIdentifier: Bundle.main.bundleIdentifier ?? AppDataProfile.identifier)
     }
     public static var supportRoot: URL { profile.supportRoot }
     public static var cacheRoot: URL { profile.cacheRoot }
@@ -129,26 +134,70 @@ public enum AppData {
         try validateBuildIdentity(Bundle.main.infoDictionary ?? [:])
         if !profile.isDevelopment {
             let defaults = preferences
+            let savePreferences: (PreferencesAdoption.Domain) throws -> Void = { values in
+                for (key, value) in values { defaults.set(value, forKey: key) }
+                guard OortSystem.synchronizePreferences(domain: profile.preferencesDomain) else { throw LibraryMove.Failure.preferencesUnavailable }
+            }
+            try PreferencesAdoption.prepare(profile, read: { UserDefaults.standard.persistentDomain(forName: $0) ?? [:] },
+                                            save: savePreferences)
             try adoptLegacyLibrary(profile, checks: checks, legacyPreferences: {
                 UserDefaults.standard.persistentDomain(forName: AppDataProfile.legacyIdentifier) ?? [:]
             }, preferences: {
                 UserDefaults.standard.persistentDomain(forName: profile.preferencesDomain) ?? [:]
-            }, savePreferences: { values in
-                for (key, value) in values { defaults.set(value, forKey: key) }
-                guard OortSystem.synchronizePreferences(domain: profile.preferencesDomain) else { throw LibraryMove.Failure.preferencesUnavailable }
-            })
+            }, savePreferences: savePreferences)
         }
         // The trial's stable data copy is explicit; opening it never runs the legacy import.
         guard profile.isDevelopment, !profile.isTrial2 else { return }
         let defaults = preferences
         _ = try DevelopmentProfileImporter(checks: checks).prepare(profile: profile, contents: contents,
                                                                    sanitizeLibrary: sanitizeLibrary, sourcePreferences: {
-            UserDefaults.standard.persistentDomain(forName: AppDataProfile.identifier) ?? [:]
+            // The release copy's settings: under its new identifier once it has run there, else under the previous one.
+            PreferencesAdoption.releaseSettings { UserDefaults.standard.persistentDomain(forName: $0) ?? [:] }
         }, savePreferences: { values in
             defaults.setPersistentDomain(values, forName: profile.preferencesDomain)
             guard OortSystem.synchronizePreferences(domain: profile.preferencesDomain) else {
                 throw DevelopmentProfileError.preferencesUnavailable
             }
         })
+    }
+}
+
+/// macOS names the preferences domain after the bundle identifier, so a release packaged as `app.oortnx.mac` starts
+/// with an empty one. Its first launch copies what the previous domain holds and the new one lacks, except the update
+/// choices, then marks the new domain. The previous domain is only read: the previous version keeps its settings and
+/// stays the way back. An interrupted copy has no mark and is completed at the next launch.
+public enum PreferencesAdoption {
+    /// A preferences domain as UserDefaults gives it: a property list, not a type of ours.
+    public typealias Domain = [String: Any] // allowed: UserDefaults persistent domains are untyped property lists
+    static let marker = "Oort.PreferencesAdoptedFrom"
+
+    /// The values to copy into `current`; nil once `current` is marked.
+    static func values(previous: Domain, current: Domain) -> Domain? {
+        guard current[marker] == nil else { return nil }
+        return previous.filter { key, _ in
+            current[key] == nil && key != marker && !LibraryMove.skippedPreferences.contains(key) && !key.hasPrefix("com.apple.")
+        }
+    }
+
+    /// Copies, then marks, in two saves: the mark is written only once the values are. Returns how many values were
+    /// copied, nil when this profile has nothing to adopt.
+    @discardableResult
+    static func prepare(_ profile: AppDataProfile, read: (String) -> Domain,
+                        save: (Domain) throws -> Void) throws -> Int? {
+        let previous = read(AppDataProfile.identifier)
+        // An empty previous domain is not marked: a fresh install costs one read per launch, and a domain read
+        // empty by mistake is adopted later instead of being lost.
+        guard !profile.isDevelopment, profile.preferencesDomain == AppDataProfile.successorIdentifier, !previous.isEmpty,
+              let values = values(previous: previous, current: read(profile.preferencesDomain))
+        else { return nil }
+        if !values.isEmpty { try save(values) }
+        try save([marker: AppDataProfile.identifier])
+        return values.count
+    }
+
+    /// The release copy's settings, for a development copy's first import.
+    static func releaseSettings(read: (String) -> Domain) -> Domain {
+        let current = read(AppDataProfile.successorIdentifier)
+        return current.isEmpty ? read(AppDataProfile.identifier) : current.filter { $0.key != marker }
     }
 }
