@@ -4,6 +4,11 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Fixed
+
+- On Mac, Settings no longer act on a folder you have not saved: after choosing another engine folder, the path reads **not saved**, and **Reveal** and **Re-check** stay dim and say **Save first.** when pressed. **Library refresh** does the same after choosing another Game apps folder.
+- On Mac, in a game's settings, **Open log** is dim when no build has written a log yet, and says one is written at the next build, instead of opening an empty console. When the game's app is missing, the Picture note says the settings apply once the game is built again. In **All settings → Mac app**, **Rebuild** says that Oort NX looks for the missing game files in your cloud first, and how to cancel the search, as the short panel does.
+
 ## 0.6.2 — 2026-12-07
 
 ### Changed

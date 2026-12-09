@@ -200,6 +200,11 @@ extension GameOptionsView {
             SoundEffectService.shared.play(.click)
             viewModel.locateSources(for: current)
         case .openLog:
+            // Dim without a log: the row says when one is written, the console has nothing to show.
+            guard viewModel.hasBuildLog(for: current) else {
+                SoundEffectService.shared.play(.error)
+                return
+            }
             SoundEffectService.shared.play(.click)
             viewModel.revealLog(for: current)
         case .removeSources:

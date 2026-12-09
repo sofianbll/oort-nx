@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 30 novembre 2026. Il repository versiona **1905 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 30 novembre 2026. Il repository versiona **1907 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -566,6 +566,7 @@ Cartella `core/OortLibrary/Settings/`. Il catalogo dei testi sta in `Resources/`
 | [core/OortLibrary/Settings/AppSettings.swift](../../core/OortLibrary/Settings/AppSettings.swift) | Impostazioni globali e decodifica compatibile, anche per Inbox, Compilati di recente (attivi per default), Home in gioco e scelta VPN da ZeroTier Automatico. Tiene le chiavi del modulo come JSON e ignora chiavi e card Spotlight sconosciute. |
 | [core/OortLibrary/Settings/AppSettingsStore.swift](../../core/OortLibrary/Settings/AppSettingsStore.swift) | Separa bozza, anteprime e valori applicati; salva settings.json con lock, sostituzione atomica e rilettura. Conserva un file illeggibile e scrive l'ultima selezione in background. |
 | [core/OortLibrary/Settings/AppSettingsDraft.swift](../../core/OortLibrary/Settings/AppSettingsDraft.swift) | Confronta ogni campo modificabile con l'originale, espone i cambi e unisce le modifiche senza sovrascrivere un conflitto. |
+| [core/OortLibrary/Settings/SettingsFolderDraft.swift](../../core/OortLibrary/Settings/SettingsFolderDraft.swift) | Una cartella scelta in Settings e non ancora salvata: il segno «not saved» accanto al percorso e la chiave «Save first.» dei pulsanti che agiscono ancora sulla cartella salvata. |
 | [core/OortLibrary/Settings/SettingsRowAction.swift](../../core/OortLibrary/Settings/SettingsRowAction.swift) | Identifica azioni e righe Settings, mantenendo una sola azione primaria per riga senza accorpare giochi omonimi. |
 | [core/OortLibrary/Settings/IntegrationCatalog.swift](../../core/OortLibrary/Settings/IntegrationCatalog.swift) | Ordine, sezioni, voci in arrivo (Ryujinx-Nextendo dove gira), nomi, capacità, interruttore sulla riga, testo di Link, titoli dei tre riquadri e testo di consenso delle informazioni online; condiviso da Mac e PC. |
 | [core/OortLibrary/Settings/IntegrationFacts.swift](../../core/OortLibrary/Settings/IntegrationFacts.swift) | Osservazioni dei proprietari (`SteamFacts`, `OnlineFacts`, motore, Drive, Nextendo…) e fatti del sistema; `row` decide una volta stato, tono, Link, Continue, lettura/scrittura/invio di ogni voce offerta. |
