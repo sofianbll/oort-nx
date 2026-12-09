@@ -64,7 +64,7 @@ public enum SettingsSection: String, CaseIterable, Identifiable, Equatable, Send
         case .look: return L10n.text("How Arcane looks and moves.")
         case .multiplayer: return L10n.text("Choose how your ported games connect to other players.")
         case .apiServices: return L10n.text("Optional connections for ratings and game artwork.")
-        case .controllers: return L10n.text("Gamepad, button layout and stick deadzone for the library.")
+        case .controllers: return L10n.text("Your controllers and their players, the keyboard, and the library controls.")
         case .sources: return L10n.text("Steam libraries, refresh and how Play opens Steam.")
         case .libraryGames: return L10n.text("Launch screen, Surprise me, session card and hidden game apps.")
         case .storage: return L10n.text("Storage usage, logs, metadata and artwork caches, save backups.")

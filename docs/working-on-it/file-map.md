@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 9 dicembre 2026. Il repository versiona **1950 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 9 dicembre 2026. Il repository versiona **1951 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -1005,7 +1005,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/OortMac/Views/Settings/SettingsGamesSection.swift](../../apps/mac/OortMac/Views/Settings/SettingsGamesSection.swift) | Porting → New games: default dei nuovi giochi, vibrazione e schermo globale applicato al Play. |
 | [apps/mac/OortMac/Views/Settings/SettingsLibraryGamesSection.swift](../../apps/mac/OortMac/Views/Settings/SettingsLibraryGamesSection.swift) | Library → Games: schermata di lancio, Surprise me, card della sessione e app di gioco portate nascoste. |
 | [apps/mac/OortMac/Views/Settings/SettingsCloudSavesSection.swift](../../apps/mac/OortMac/Views/Settings/SettingsCloudSavesSection.swift) | Porting → Cloud saves: scelta e cartella; chiarisce che sincronizzano solo primario e device. |
-| [apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift](../../apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift) | Espone disposizione del profilo, riepilogo dei tasti, sostituzioni Home di macOS, zona morta, Players e tre scelte per Home in gioco. |
+| [apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift](../../apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift) | Controller e giocatori: una scheda per manetta con disegno vivo, giocatore, batteria e Identifica, griglia secondo il numero (T8), tastiera (fascia o scheda), «La tastiera gioca», poi disposizione, tastiera a schermo, sostituzioni Home, zona morta, Players e Home in gioco. |
 | [apps/mac/OortMac/Views/Settings/SettingsLibrarySection.swift](../../apps/mac/OortMac/Views/Settings/SettingsLibrarySection.swift) | Porting → Game folders: cartelle, interruttore Inbox, scansione e notifiche dei porting. |
 | [apps/mac/OortMac/Views/Settings/SettingsStorageSection.swift](../../apps/mac/OortMac/Views/Settings/SettingsStorageSection.swift) | Library → Storage: spazio occupato, log, cache di metadati e artwork, cartella comune dei backup verificati. |
 | [apps/mac/OortMac/Views/Settings/SettingsPortingStorageSection.swift](../../apps/mac/OortMac/Views/Settings/SettingsPortingStorageSection.swift) | Porting → Porting storage: dimensioni e conferma per spostare nel Cestino la cache di uno o di tutti i giochi. |
@@ -1071,6 +1071,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/OortMac/Services/ControllerPlayerLights.swift](../../apps/mac/OortMac/Services/ControllerPlayerLights.swift) | Numero del giocatore sulle luci di ogni controller GameController mentre Oort è in primo piano, dal piano salvato e dall'ordine. |
 | [apps/mac/OortMac/Views/OortUI/OortControllerView.swift](../../apps/mac/OortMac/Views/OortUI/OortControllerView.swift) | Controller disegnato a punti, con gli ingressi reali accesi, e la sua mappa dei comandi. |
 | [apps/mac/OortMac/Views/OortUI/OortFitWidth.swift](../../apps/mac/OortMac/Views/OortUI/OortFitWidth.swift) | Larghezza secondo il contenuto fra un minimo e un massimo (T1); l'altezza segue la larghezza ottenuta. |
+| [apps/mac/OortMac/Views/OortUI/OortControllerCard.swift](../../apps/mac/OortMac/Views/OortUI/OortControllerCard.swift) | Scheda di una manetta composta per angoli (numero, batteria e collegamento, disegno con Identifica, modello, giocatore), taglie 1/2/4/8, tastiera disegnata, fascia della tastiera e scheda «Aggiungi». |
 | [apps/mac/OortMac/Views/OortUI/OortMeter.swift](../../apps/mac/OortMac/Views/OortUI/OortMeter.swift) | Barra di avanzamento, misurata o indeterminata. |
 | [apps/mac/OortMac/Views/OortUI/OortSearchField.swift](../../apps/mac/OortMac/Views/OortUI/OortSearchField.swift) | Campo di ricerca condiviso. |
 | [apps/mac/OortMac/Views/OortUI/OortSetupCard.swift](../../apps/mac/OortMac/Views/OortUI/OortSetupCard.swift) | Scheda di scelta della prima configurazione. |

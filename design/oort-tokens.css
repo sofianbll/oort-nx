@@ -58,6 +58,12 @@
   --space-tip-width-max: calc(700 * var(--u));
   --space-notice-width-min: calc(360 * var(--u));
   --space-notice-width-max: calc(720 * var(--u));
+  --space-controller-drawing-wide: calc(520 * var(--u));
+  --space-controller-drawing-large: calc(400 * var(--u));
+  --space-controller-drawing-medium: calc(330 * var(--u));
+  --space-controller-drawing-compact: calc(200 * var(--u));
+  --space-keyboard-banner-drawing: calc(190 * var(--u));
+  --space-player-portrait-small: calc(36 * var(--u));
   --space-assistant-rail: calc(260 * var(--u));
   --space-question-measure: calc(900 * var(--u));
   --space-key-detail-measure: calc(220 * var(--u));

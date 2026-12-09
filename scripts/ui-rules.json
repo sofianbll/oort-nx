@@ -514,9 +514,6 @@
     "height:34": 3,
     "minWidth:96": 3
    },
-   "apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift": {
-    "width:360": 1
-   },
    "apps/mac/OortMac/Views/Settings/SettingsEngineSection.swift": {
     "height:8": 2,
     "maxWidth:300": 1,
@@ -1164,7 +1161,8 @@
    "rb Next": "the sidebar is clickable",
    "x Reset this setting": "the hint is a button and stays visible while the focused setting differs from its default",
    "y Save": "the hints stay shown while changes wait",
-   "x Reset group": "the page's last row"
+   "x Reset group": "the page's last row",
+   "x L10n.text(alternate.title(rowButton))": "the row's own button: Identify on a controller card, Keys on the keyboard's; a right click on a compact card"
   },
   "apps/mac/OortMac/Views/Shell/ActivityCenterView.swift": {
    "lb Previous": "the control center icons are clickable",

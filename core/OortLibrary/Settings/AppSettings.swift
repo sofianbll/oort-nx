@@ -204,6 +204,25 @@ public enum InGameHomeButton: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// Who the Mac's keyboard plays for in a game. On its own it is player 1 and the controllers follow from player 2
+/// (nxnative `DM_KBD_PLAYER=own`); the engine has no other place for it.
+public enum KeyboardPlays: String, Codable, CaseIterable, Sendable {
+    case withPlayerOne, ownPlayer
+
+    public var title: String {
+        switch self {
+        case .withPlayerOne: "With player 1"
+        case .ownPlayer: "As its own player"
+        }
+    }
+
+    public func stepped(_ step: Int) -> Self { step % 2 == 0 ? self : self == .withPlayerOne ? .ownPlayer : .withPlayerOne }
+
+    /// The engine's option, set only when the player asked for it.
+    public static let engineKey = "DM_KBD_PLAYER"
+    public var engineValue: String? { self == .ownPlayer ? "own" : nil }
+}
+
 /// Launcher choices moved here from separate stores. Missing fields fall back to the older store.
 public struct LauncherSettingsChoices: Codable, Equatable, Sendable {
     public init() {}
@@ -240,6 +259,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var appRegion: String? = nil
     public var inGameHomeButton: InGameHomeButton = .auto
     public var onScreenKeyboard: OnScreenKeyboardChoice = .likeTheMac
+    public var keyboardPlays: KeyboardPlays = .withPlayerOne
     public var multiplayerVPN: MultiplayerVPN = .none
     public var multiplayerDefault: MultiplayerMode = .offline
     public var multiplayerLocalMode: MultiplayerLocalMode = .auto
@@ -432,7 +452,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey, CaseIterable {
         case launcherChoices
         case appLanguage, appRegion, remotePlayMode
-        case inGameHomeButton, onScreenKeyboard
+        case inGameHomeButton, onScreenKeyboard, keyboardPlays
         case multiplayerVPN, multiplayerDefault, multiplayerLocalMode, multiplayerAdapter, onlinePlayersDisplay
         case backgroundShade, readableText, reduceMotion, showButtonHints, showClock
         case restoreLastGame, checkEngineAtLaunch, refreshLibraryAtLaunch, lastSelectedGameID
@@ -464,6 +484,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         inGameHomeButton = (try? container.decode(InGameHomeButton.self, forKey: .inGameHomeButton)) ?? .auto
         // ignored: a missing or unknown choice follows the Mac's own layout.
         onScreenKeyboard = (try? container.decode(OnScreenKeyboardChoice.self, forKey: .onScreenKeyboard)) ?? .likeTheMac
+        // ignored: a missing or unknown choice keeps the engine's own way, the keyboard with player 1.
+        keyboardPlays = (try? container.decode(KeyboardPlays.self, forKey: .keyboardPlays)) ?? .withPlayerOne
         multiplayerVPN = (try? container.decode(MultiplayerVPN.self, forKey: .multiplayerVPN))
             ?? ((try? container.decode(String.self, forKey: .remotePlayMode)) == "automatic" ? .zeroTier : .none)
         multiplayerDefault = (try? container.decode(MultiplayerMode.self, forKey: .multiplayerDefault)) ?? .offline
@@ -549,6 +571,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try c.encodeIfPresent(appRegion, forKey: .appRegion)
         try c.encode(inGameHomeButton, forKey: .inGameHomeButton)
         try c.encode(onScreenKeyboard, forKey: .onScreenKeyboard)
+        try c.encode(keyboardPlays, forKey: .keyboardPlays)
         try c.encode(backgroundShade, forKey: .backgroundShade)
         try c.encode(readableText, forKey: .readableText)
         try c.encode(reduceMotion, forKey: .reduceMotion)

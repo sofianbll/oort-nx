@@ -75,6 +75,12 @@ public enum SeleneTokens {
         public static let tipWidthMax: CGFloat = 700
         public static let noticeWidthMin: CGFloat = 360
         public static let noticeWidthMax: CGFloat = 720
+        public static let controllerDrawingWide: CGFloat = 520
+        public static let controllerDrawingLarge: CGFloat = 400
+        public static let controllerDrawingMedium: CGFloat = 330
+        public static let controllerDrawingCompact: CGFloat = 200
+        public static let keyboardBannerDrawing: CGFloat = 190
+        public static let playerPortraitSmall: CGFloat = 36
         public static let assistantRail: CGFloat = 260
         public static let questionMeasure: CGFloat = 900
         public static let keyDetailMeasure: CGFloat = 220
