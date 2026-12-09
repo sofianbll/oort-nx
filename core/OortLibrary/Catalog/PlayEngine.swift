@@ -269,19 +269,25 @@ fileprivate struct PlayJournal: Sendable {
     }
 
     func releaseOrphans(running: Set<String>, launchedBefore: Date) -> [String] {
+        // ignored: no folder means no lock; an unreadable one keeps its locks, which only refuse Play as before
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: directory.path) else { return [] }
         var released: [String] = []
         for name in names.sorted() where name.hasSuffix(".held") {
             let scope = String(name.dropLast(".held".count))
+            // ignored: each failure below keeps the lock, the prudent reading (an uncertain request is not repeated)
             guard !running.contains(scope), let url = try? lock(scope),
+                  // ignored: no date, no proof the lock is older than this run: it stays
                   let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
                   modified < launchedBefore,
+                  // ignored: an unreadable lock stays, like `held` reads it
                   let bytes = try? InstallationFileSnapshot.read(at: url, maximumBytes: 64).data,
                   UUID(uuidString: String(decoding: bytes, as: UTF8.self)) != nil,
+                  // ignored: a lock that cannot be removed stays and is tried again at the next start
                   (try? FileManager.default.removeItem(at: url)) != nil
             else { continue }
             released.append(scope)
         }
+        // ignored: the removals are done; a later write in this folder synchronizes it again
         if !released.isEmpty { try? CatalogPublication.synchronize(directory) }
         return released
     }

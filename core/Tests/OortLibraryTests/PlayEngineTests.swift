@@ -88,7 +88,7 @@ final class PlayEngineTests: XCTestCase {
 
     @MainActor func testOrphanedHandoffIsReleasedAtLaunchSoPlayIsNoLongerRefused() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: directory) }
+        defer { try? FileManager.default.removeItem(at: directory) } // ignored: a temporary folder
         let adapter = FixtureAdapter(source: FixtureRecord.integration, acceptance: .pending)
         let target = PlayTarget(game: .init(record: FixtureRecord(), personalizationKey: "one"), sourceEnabled: true)
         let profile = PlayProfile(id: nil, isGuest: false, blocksPlay: false)
@@ -106,7 +106,7 @@ final class PlayEngineTests: XCTestCase {
 
     func testReleaseKeepsRunningFreshUnreadableAndUnexpectedLocksAndRequests() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: directory) }
+        defer { try? FileManager.default.removeItem(at: directory) } // ignored: a temporary folder
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let uuid = Data(UUID().uuidString.utf8)
         func put(_ name: String, _ bytes: Data) throws { try bytes.write(to: directory.appendingPathComponent(name)) }
