@@ -64,7 +64,7 @@ func require(_ condition: Bool, _ message: String) {
 
             // E01 · M2: a start whose outcome is unknown (its lock is still on disk) refuses Play with a notice.
             let scope = NativePlayTarget(built.url)!.scope
-            let locks = PlayEngine.defaultDirectory
+            let locks = AppData.supportRoot.appendingPathComponent("PlayRequests")
             try FileManager.default.createDirectory(at: locks, withIntermediateDirectories: true)
             try Data(UUID().uuidString.utf8).write(to: locks.appendingPathComponent(scope + ".held"))
             vm.settingsNotice = nil
