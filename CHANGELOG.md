@@ -7,10 +7,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Fixed
 
 - On Mac, when Oort NX cannot tell whether the last start of a game finished, Play says so and offers **Try again**, instead of doing nothing.
-- On Mac, Play reads **Starting…** from the press until the launch screen, so a second press no longer seems lost.
+- On Mac, the **Play** button of a Switch game reads **Starting…**, dimmed, from the press until the launch screen.
 - On Mac, the notice about the controller's Home button gives the path in System Settings and says that a mouse or a keyboard is needed there. Its button reads **Open System Settings**, or only **OK** when Oort NX cannot open them.
 - On Mac, a save recovery that failed says so at Play, with **Try again**, **Open copies** and **Open log**, instead of asking you to wait again.
-- On Mac, when cloud saves cannot be set for a launch, the notice gives the cause and **Open Saves settings**. The game starts with the save on this Mac.
+- On Mac, when cloud saves cannot be set for a launch, a notice gives the cause and **Open Saves settings** once the launch screen has gone. The game starts with the save on this Mac.
 - On Mac, a save that cannot be copied for lack of space says so in your language and offers **Open Storage**. Other copy failures quote macOS.
 
 ## 0.6.2 — 2026-12-07

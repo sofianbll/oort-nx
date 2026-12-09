@@ -171,6 +171,10 @@ extension AppViewModel {
     /// The cloud saves folder could not be set for this launch: the cause, that the game still starts with this Mac's
     /// save, and the settings that repair it.
     func showCloudSavesNotUpdated(_ error: Error) {
+        guard launchOverlay == nil else {
+            afterLaunchNotice = { [weak self] in self?.showCloudSavesNotUpdated(error) }
+            return
+        }
         showSettingsNotice(title: L10n.text("Cloud saves not updated"),
                            message: error.localizedDescription + " " + L10n.text("The game starts with the save on this Mac."),
                            actionTitle: "Open Saves settings", primaryFirst: true,
@@ -361,6 +365,8 @@ extension AppViewModel {
                     self.lastError = nil
                     gesture.finish(.accepted(.gameOpened))
                 case .failed(let error):
+                    // The game did not start: the failure alone is said, not that it starts with this Mac's save.
+                    self.afterLaunchNotice = nil
                     self.resetPlay(game, titleId: titleId, token: saveLaunchToken)
                     let message = error ?? NXLibraryError.launchFailed(game.name).localizedDescription
                     self.lastError = message

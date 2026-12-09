@@ -106,7 +106,7 @@ func require(_ condition: Bool, _ message: String) {
             require(vm.alertMessage?.hasPrefix(P("This game’s save needs recovery.", "La sauvegarde de ce jeu doit être récupérée.")) == true,
                     "E03: during the recovery the message stays: \(vm.alertMessage ?? "-")")
             vm.alertMessage = nil
-            await wait { vm.failedSaveRecoveries.contains("0100000000002000") && !vm.saveGate.isBusy(titleID: "0100000000002000") }
+            await wait { vm.failedSaveRecoveries.contains(location.root.path) && !vm.saveGate.isBusy(titleID: "0100000000002000") }
             require(!vm.savesPermitPlay(saved), "E03: Play stays off")
             let failed = shown(vm)
             require(failed?.title == P("The save of Solar Garden could not be recovered", "La sauvegarde de Solar Garden n’a pas pu être récupérée"),
@@ -124,13 +124,17 @@ func require(_ condition: Bool, _ message: String) {
             require(vm.alertMessage?.hasPrefix(P("This game’s save needs recovery.", "La sauvegarde de ce jeu doit être récupérée.")) == true,
                     "E03 Try again: \(vm.alertMessage ?? "-")")
             vm.alertMessage = nil
-            await wait { vm.failedSaveRecoveries.contains("0100000000002000") && !vm.saveGate.isBusy(titleID: "0100000000002000") }
+            await wait { vm.failedSaveRecoveries.contains(location.root.path) && !vm.saveGate.isBusy(titleID: "0100000000002000") }
             try FileManager.default.removeItem(at: location.root.appendingPathComponent(".nxlibrary-save-transaction.json"))
             vm.failedSaveRecoveries = []
 
-            // E04 · N4: cloud saves at launch name their cause and open the Saves settings.
+            // E04 · N4: cloud saves at launch name their cause and open the Saves settings, once the launch screen
+            // that would hide the notice has gone.
             vm.settingsNotice = nil
+            vm.launchOverlay = LaunchOverlayState(game: .nxnative(built))
             vm.showCloudSavesNotUpdated(CloudSavesPreferences.Failure.iCloudDriveOff)
+            require(vm.settingsNotice == nil, "E04: nothing under the launch screen")
+            vm.launchOverlay = nil
             let cloud = shown(vm)
             require(cloud?.title == P("Cloud saves not updated", "Sauvegardes cloud non mises à jour"), "E04 title: \(cloud?.title ?? "no notice")")
             require(cloud?.message == P("iCloud Drive is not on for this Mac. Turn it on in System Settings › Apple Account › iCloud, or choose a folder. The game starts with the save on this Mac.",

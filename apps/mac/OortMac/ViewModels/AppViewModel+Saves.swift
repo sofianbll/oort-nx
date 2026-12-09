@@ -112,7 +112,7 @@ extension AppViewModel {
         }
         let location = try? defaultSaveLocation(for: game)
         if let location, SaveTransaction.needsRecovery(location: location) {
-            if failedSaveRecoveries.contains(tid.uppercased()), !saveGate.isBusy(titleID: tid) {
+            if failedSaveRecoveries.contains(location.root.path), !saveGate.isBusy(titleID: tid) {
                 showSaveRecoveryFailure(game)
                 return false
             }
@@ -140,7 +140,7 @@ extension AppViewModel {
 
     /// Recovery runs again; meanwhile Play asks to wait, as for the first recovery.
     func retrySaveRecovery(_ game: PortedGame) {
-        if let tid = game.titleId { failedSaveRecoveries.remove(tid.uppercased()) }
+        if let location = try? defaultSaveLocation(for: game) { failedSaveRecoveries.remove(location.root.path) }
         _ = savesPermitPlay(game)
     }
 
@@ -170,11 +170,12 @@ extension AppViewModel {
                 do { try SaveTransaction(store: store, isRunning: { RunningGameMonitor.runningApplication(for: game) != nil }).recover(location: location) }
                 catch { failure = error }
                 self.saveGate.setRecoveryBlocked(failure != nil, location: location)
-                self.saveGate.end(titleID: location.titleID, token: token)
                 let message = failure?.localizedDescription
                 DispatchQueue.main.async {
-                    if message != nil { self.failedSaveRecoveries.insert(location.titleID.uppercased()) }
-                    else { self.failedSaveRecoveries.remove(location.titleID.uppercased()) }
+                    // The outcome is known before the lease ends: Play never sees a finished recovery as running.
+                    if message != nil { self.failedSaveRecoveries.insert(location.root.path) }
+                    else { self.failedSaveRecoveries.remove(location.root.path) }
+                    self.saveGate.end(titleID: location.titleID, token: token)
                     if let message {
                         self.logs.append(LogEntry(level: .error, message: L10n.format("Save recovery for %@: %@ Backups: %@", [game.name, message, backupRoot.path])))
                     } else {

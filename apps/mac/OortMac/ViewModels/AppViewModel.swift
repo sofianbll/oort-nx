@@ -61,7 +61,7 @@ final class AppViewModel: ObservableObject {
     /// The automatic Icon's online lookup, shared by Switch and Steam games' Change artwork.
     static let automaticIconArtwork = ArtworkStore()
     let saveGate = SaveOperationGate()
-    /// Title IDs (uppercased) whose last save recovery failed: Play says so instead of asking to wait again.
+    /// Save folders (one per game and profile) whose last recovery failed: Play says so instead of asking to wait again.
     var failedSaveRecoveries: Set<String> = []
     let cloudLibrary: CloudLibraryModel
     @Published var activityResults = ActivityHistory()
@@ -362,8 +362,14 @@ final class AppViewModel: ObservableObject {
         didSet {
             SoundEffectService.shared.setQuietLaunch(
                 launchOverlay != nil && (settingsStore?.settings.quietLaunch ?? true))
+            if launchOverlay == nil, let notice = afterLaunchNotice {
+                afterLaunchNotice = nil
+                notice()
+            }
         }
     }
+    /// A notice about the launch that the launch screen would hide: it opens once the screen has gone.
+    var afterLaunchNotice: (() -> Void)?
     var launchProbeTask: Task<Void, Never>?
 
     var playSessionStore: PlaySessionStore?
