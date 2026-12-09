@@ -255,8 +255,7 @@ struct DetailsTopBlock: View {
         if let downloadItem { return downloadItem == .app ? "Download app" : downloadItem.primaryDownloadTitle }
         if reconnects { return "Download" }
         let primary = GameLifecycle.observing(game, fetchesSources: canCheckCloudSources).primary
-        if primary == .play { return "Play" }
-        if waitsForCloud { return "Refresh" }
+        if primary != .play && waitsForCloud { return "Refresh" }
         // Nothing can make it playable: the button attaches the sources, the line says what is missing.
         switch primary {
         case .play: return "Play"
