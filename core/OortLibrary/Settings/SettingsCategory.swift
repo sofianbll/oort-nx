@@ -2,7 +2,7 @@ import Foundation
 
 /// Visible navigation only. `SettingsSection` still owns routes, search rows and reset scope.
 public enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
-    case general, appearance, sound, controllers
+    case general, appearance, sound, controllers, permissions
     case account, profilePage, multiplayer
     case home, library, `switch`, saves, cloudLibrary
     case integrations, storage, logs, about
@@ -10,7 +10,7 @@ public enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
     public var id: Self { self }
 
     public static let groups: [(heading: String?, categories: [Self])] = [
-        (nil, [.general, .appearance, .sound, .controllers]),
+        (nil, [.general, .appearance, .sound, .controllers, .permissions]),
         ("Settings navigation: Profile", [.account, .profilePage, .multiplayer]),
         ("Settings navigation: Games", [.home, .library, .switch, .saves, .cloudLibrary]),
         ("Oort", [.integrations, .storage, .logs, .about])
@@ -22,6 +22,7 @@ public enum SettingsCategory: String, CaseIterable, Identifiable, Sendable {
         case .appearance: [.look, .profileLook]
         case .sound: [.soundMusic]
         case .controllers: [.controllers, .navigation]
+        case .permissions: [.permissions]
         case .account: [.profileIdentity, .profileSecurity, .profileNextendo]
         case .profilePage: [.profileCards]
         case .multiplayer: [.multiplayer]

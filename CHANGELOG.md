@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Added
+
+- On Mac, **Settings → Permissions** shows what macOS lets Oort NX do on this Mac: notifications, your game folders, external drives, the Google Drive connection password in your keychain and the controller Home button. Each row says where it stands and has the next step: **Allow** or **Check** (macOS asks once), or **Open System Settings** after a refusal. **Ask for everything missing** goes through the macOS requests one after the other, then leaves the refused ones listed. Nothing is asked when the app starts or when the page opens. The notice that says macOS may ask again now has **See permissions**, which opens this page, and **Later**.
+
 ### Changed
 
 - **Switch on Mac:** new builds use an nxnative engine with five upstream fixes: the controller bus no longer stops a game when absent, Stadia controllers rumble, a crash with some Joy-Con setups is fixed, the picture keeps its pace on slower screens, and Switch 2 games gain a **TV resolution** setting (720p to 4K) under **Picture** in the game options. Installed game apps keep their current engine until you compile them again.

@@ -21,10 +21,26 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func requestAuthorization() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, error in
-            if let error = error {
-                Self.log.error("Notification authorization failed: \(error.localizedDescription, privacy: .public)")
-            }
+        Task { _ = await authorize() }
+    }
+
+    /// The macOS request, answered: also the one Settings → Permissions makes. macOS asks once; a refusal stays.
+    func authorize() async -> Bool {
+        do {
+            return try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+        } catch {
+            Self.log.error("Notification authorization failed: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+    }
+
+    /// What macOS says now, without asking.
+    func status() async -> NotificationStatus {
+        switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
+        case .notDetermined: .notAsked
+        case .denied: .denied
+        case .authorized, .provisional, .ephemeral: .allowed
+        @unknown default: .notAsked
         }
     }
 

@@ -35,3 +35,22 @@ struct MacKeychainSecretStore: SecretStore {
         guard status == errSecSuccess || status == errSecDuplicateItem else { throw KeychainFailure() }
     }
 }
+
+extension MacKeychainSecretStore {
+    /// Whether the login keychain hands out the connection password to `/usr/bin/security`, the command rclone runs
+    /// (`MacPlatformServices`). Only the exit status is kept: the value goes to the null device, never into the app.
+    /// A password that cannot be read leaves the connection locked; this is the read that tells.
+    static func canReadPassword(service: String, account: String) async -> Bool {
+        await Task.detached(priority: .utility) {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/security")
+            process.arguments = ["find-generic-password", "-a", account, "-s", service, "-w"]
+            process.standardInput = FileHandle.nullDevice
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            do { try process.run() } catch { return false }
+            process.waitUntilExit()
+            return process.terminationStatus == 0
+        }.value
+    }
+}
