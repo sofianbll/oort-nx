@@ -206,6 +206,28 @@ static class Desk {
                 Console.WriteLine("[DEBUG-arm64] could not observe native lunar exit");
                 return 1;
             }
+            case "watch-wsl": {
+                // The hosted image opens its WSL prompt at any time during the job, behind Oort; it takes the front when
+                // Oort leaves full screen or a game exits. Closed whenever it appears, until the proof (a[1]) ends.
+                Process proof = Process.GetProcessById(int.Parse(a[1]));
+                while (!proof.WaitForExit(500)) {
+                    var prompts = new List<IntPtr>();
+                    EnumWindows((w, unused) => { if (IsWindowVisible(w)) prompts.Add(w); return true; }, IntPtr.Zero);
+                    foreach (IntPtr w in prompts) {
+                        try {
+                            using (var p = Process.GetProcessById(Pid(w))) {
+                                if (!RunnerWslPrompt(p, w)) continue;
+                                bool front = GetForegroundWindow() == w;
+                                // Ask it to close, as the player would; end it only if it stays.
+                                PostMessageW(w, 0x10, IntPtr.Zero, IntPtr.Zero);
+                                if (!p.WaitForExit(2000)) { p.Kill(); p.WaitForExit(2000); }
+                                Console.WriteLine("Closed the runner's WSL prompt (pid {0}) at {1:O}{2}", p.Id, DateTime.UtcNow, front ? ", it had the front" : "");
+                            }
+                        } catch (ArgumentException) { } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
+                    }
+                }
+                return 0;
+            }
             case "count": {
                 // Programs run from a folder.
                 int n = 0;
