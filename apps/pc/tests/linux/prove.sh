@@ -43,6 +43,23 @@ top() { import -window root png:- | convert png:- -gravity North -crop 700x70+0+
 # The first hint, where the page draws it (app.css): in from the left, up from the bottom, by the canvas unit.
 back() { local WIDTH HEIGHT; eval "$(xdotool getwindowgeometry --shell "$1" | grep -E '^(WIDTH|HEIGHT)=')"; xdotool mousemove --window "$1" $(python3 -c "u=min($WIDTH/1920,$HEIGHT/1080); print(round(82*u+60), round($HEIGHT-28*u-11))") click 1; sleep 1.2; }
 
+# Up to 0.6.2 the app's folder was named after the previous identifier: the first start of this version copies it
+# into ~/.local/share/app.oortnx.desktop and leaves it as it was.
+moved() {
+  local home="$run/home-moved" window=""
+  local before="$home/.local/share/io.github.sofianbll.oort-nx.desktop" after="$home/.local/share/app.oortnx.desktop"
+  setup "$before"
+  local digests; digests=$(cd "$before" && find . -type f ! -name oort.lock -print0 | sort -z | xargs -0 sha256sum)
+  env -i PATH=/usr/bin:/bin HOME="$home" DISPLAY=$DISPLAY OORT_LANGUAGE=fr dbus-run-session -- $app > "$out/moved.txt" 2>&1 & local pid=$!
+  for _ in $(seq 60); do window=$(xdotool search --onlyvisible --name '^Oort NX$' 2>/dev/null | head -1); [ -n "$window" ] && break; sleep 0.5; done
+  [ -n "$window" ]; check $? "moved: the window opens"
+  sleep 3; xdotool windowclose "$window" 2>/dev/null; sleep 3
+  kill $pid 2>/dev/null; wait $pid 2>/dev/null; pkill -x oort-desktop 2>/dev/null; sleep 1
+  [ "$(printf '%s\n' "$digests" | wc -l)" -ge 2 ] && (cd "$after" && printf '%s\n' "$digests" | sha256sum -c --quiet); check $? "moved: the library and settings are copied into app.oortnx.desktop"
+  (cd "$before" && printf '%s\n' "$digests" | sha256sum -c --quiet); check $? "moved: the previous folder is left as it was"
+}
+moved
+
 try() { # name, program
   local name=$1; shift
   local data="$run/data-$name"; setup "$data"

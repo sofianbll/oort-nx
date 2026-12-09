@@ -83,7 +83,9 @@ function Uninstall([string]$from) {
   for ($i = 0; $i -lt 60 -and ((Test-Path $from) -or (& $entry)); $i++) { Start-Sleep 1 }
   Check (-not (Test-Path $from)) 'the folder of the program is gone'
 }
-$own = "$env:LOCALAPPDATA\io.github.sofianbll.oort-nx.desktop"
+$own = "$env:LOCALAPPDATA\app.oortnx.desktop"
+# Up to 0.6.2 the folder was named after the previous identifier; the first start of a later version copies it.
+$previous = "$env:LOCALAPPDATA\io.github.sofianbll.oort-nx.desktop"
 # WebView2 takes the debugging port from its own policy, for this program only; nothing of the app is changed. The
 # variable of the same name is not read for a program run as administrator, as the runner's are.
 $policies = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments', 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
@@ -128,7 +130,8 @@ foreach ($baseline in @( @{ Setup = $BeforeAlpha2; Alpha = 'alpha.2' }, @{ Setup
   $tag = "tag=update-$($baseline.Alpha)-"
   Drive "$desktop\tests\alpha2.js" @($tag, 'language=fr', 'size=1440x900')
   Quiet
-  $kept = @('library.json', 'sessions.json', 'profiles.json', 'settings.json') | ForEach-Object { "$own\$_" }
+  $names = @('library.json', 'sessions.json', 'profiles.json', 'settings.json')
+  $kept = $names | ForEach-Object { "$previous\$_" }
   $digests = $kept | ForEach-Object { (Get-FileHash $_).Hash }
   Steam $true
   Install
@@ -141,9 +144,11 @@ foreach ($baseline in @( @{ Setup = $BeforeAlpha2; Alpha = 'alpha.2' }, @{ Setup
   Drive "$desktop\tests\update.js" @($tag, 'language=fr', 'size=1440x900', $news)
   Steam $false
   Quiet
+  Check (($names | ForEach-Object { (Get-FileHash "$own\$_").Hash }) -join ',' -eq ($digests -join ',')) 'the first start copies the library, play time, profiles and settings into app.oortnx.desktop'
+  Check (($kept | ForEach-Object { (Get-FileHash $_).Hash }) -join ',' -eq ($digests -join ',')) 'the previous folder is left as it was'
   Uninstall (& $entry).InstallLocation.Trim('"')
-  Check (Test-Path "$own\library.json") 'the library stays after it'
-  Remove-Item $own -Recurse -Force
+  Check ((Test-Path "$own\library.json") -and (Test-Path "$previous\library.json")) 'the library stays after it'
+  Remove-Item $own, $previous -Recurse -Force
 }
 
 Install
