@@ -1,5 +1,4 @@
 import Foundation
-import OortCore
 
 /// The three house moods of the interface: the same notes and the same timing as the other Oort voices,
 /// with their own tone, click and room.

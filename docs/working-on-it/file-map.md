@@ -315,6 +315,12 @@ Cartella `core/OortCore/`, senza risorse né dipendenze.
 | [VersionNumber.swift](../../core/OortCore/VersionNumber.swift) | Confronta numeri di versione puntati parte per parte. |
 | [Convolution.swift](../../core/OortCore/Convolution.swift) | Convoluzione lineare per FFT in Swift puro, per la stanza dei suoni senza Accelerate. |
 | [Inflate.swift](../../core/OortCore/Inflate.swift) | Decodifica DEFLATE grezzo (voci ZIP dei pacchetti audio) e CRC-32, senza zlib: dimensione esatta, nessun dato in coda. |
+| [SeleneTokens.swift](../../core/OortCore/SeleneTokens.swift) | Ruoli Selene generati: testo, spazi, raggi, effetti, colore, durata e riferimento di distanza. |
+| [OortSynth.swift](../../core/OortCore/OortSynth.swift) | Calcola i suoni delle voci Oort: note, clic, stanza, Sole e sequenze di Compose. |
+| [OortAmbiance.swift](../../core/OortCore/OortAmbiance.swift) | Timbri e stanza degli ambienti Frost, Mist e Nucleus e livello allineato alla voce Oort. |
+| [MoonlightAppearance.swift](../../core/OortCore/MoonlightAppearance.swift) | Identità delle superfici classica/Arcane/Flow e campionamento dei colori locali condiviso fra shader e fallback. |
+| [MoonlightShaders.swift](../../core/OortCore/MoonlightShaders.swift) | Contiene gli shader Metal del Moonlight, superfici analitiche Arcane/Flow, filamenti sottili antialias piegati da onde viaggianti e particelle morbide, compilati a runtime. |
+| [SoundPackEvent.swift](../../core/OortCore/SoundPackEvent.swift) | Elenca i momenti che l’interfaccia fa suonare; ogni sistema li suona a modo suo. |
 
 ## Core · sistema
 
@@ -458,7 +464,6 @@ Cartella `core/OortLibrary/Selene/`.
 | [core/OortLibrary/Selene/BackdropArt.swift](../../core/OortLibrary/Selene/BackdropArt.swift) | Regola che tiene l’arte del gioco precedente sullo sfondo Spotlight (`BackdropArtRule`) dissolvenza di un layer calcolata sull’orologio (`OpacityFade`) e livelli ormai coperti da togliere (`ArtStack`). |
 | [core/OortLibrary/Selene/TileMotion.swift](../../core/OortLibrary/Selene/TileMotion.swift) | Curve e campioni dei loop di ring, bagliore e riflesso della tile selezionata, sull'orologio condiviso. |
 | [core/OortLibrary/Selene/DownloadCloudMotion.swift](../../core/OortLibrary/Selene/DownloadCloudMotion.swift) | Traiettoria smorzata del download, onda calma, assestamento, glifo Oort e bande a dissolvenza. |
-| [core/OortLibrary/Selene/SeleneTokens.swift](../../core/OortLibrary/Selene/SeleneTokens.swift) | Ruoli Selene generati: testo, spazi, raggi, effetti, colore, durata e riferimento di distanza. |
 | [core/OortLibrary/Selene/SeleneOverlayStyle.swift](../../core/OortLibrary/Selene/SeleneOverlayStyle.swift) | Associa ogni overlay ai ruoli di velo e sfocatura. |
 | [core/Tests/OortLibraryTests/Selene/SeleneOverlayStyleTests.swift](../../core/Tests/OortLibraryTests/Selene/SeleneOverlayStyleTests.swift) | Veli e sfocature diversi per menu, opzioni, ricerca e livello profondo. |
 | [core/OortLibrary/Selene/TextScroll.swift](../../core/OortLibrary/Selene/TextScroll.swift) | Scorrimento della colonna del pannello della mod: altezza della descrizione dopo Read more, limiti, riga a fuoco mostrata intera e passo Su/Giù che legge prima della riga seguente. |
@@ -466,8 +471,6 @@ Cartella `core/OortLibrary/Selene/`.
 | [core/OortLibrary/Selene/OnlineBackgrounds.swift](../../core/OortLibrary/Selene/OnlineBackgrounds.swift) | Modella sorgenti e risultati e interpreta le risposte dei provider di sfondi fissi e video. |
 | [core/OortLibrary/Selene/SeleneImporter.swift](../../core/OortLibrary/Selene/SeleneImporter.swift) | Importa suoni e wallpaper dalla cartella Selene dell’utente e risolve cue e fallback. |
 | [core/OortLibrary/Selene/SoundPack.swift](../../core/OortLibrary/Selene/SoundPack.swift) | Valida manifesti, archivi e audio, sceglie le varianti, pubblica solo copie locali confermate e divide le scelte fra le voci della riga e Other. |
-| [core/OortLibrary/Selene/OortSynth.swift](../../core/OortLibrary/Selene/OortSynth.swift) | Calcola i suoni delle voci Oort: note, clic, stanza, Sole e sequenze di Compose. |
-| [core/OortLibrary/Selene/OortAmbiance.swift](../../core/OortLibrary/Selene/OortAmbiance.swift) | Timbri e stanza degli ambienti Frost, Mist e Nucleus e livello allineato alla voce Oort. |
 | [core/OortLibrary/Selene/ButtonPrompts.swift](../../core/OortLibrary/Selene/ButtonPrompts.swift) | Traduce azioni e direzioni, incluse Su/Giù, in simboli per tastiera e controller Switch, Xbox e PlayStation. |
 | [core/OortLibrary/Selene/InputInHand.swift](../../core/OortLibrary/Selene/InputInHand.swift) | Decide quale dispositivo è in mano (controller, tastiera o puntatore) senza sfarfallii: stick nella zona morta e piccoli spostamenti non contano. |
 | [core/OortLibrary/Selene/LaunchExit.swift](../../core/OortLibrary/Selene/LaunchExit.swift) | Dopo quattro secondi dice come uscire dalla schermata di avvio: B o Esc se Oort riceve i tasti, altrimenti il clic. |
@@ -475,7 +478,6 @@ Cartella `core/OortLibrary/Selene/`.
 | [core/OortLibrary/Selene/OnScreenKeyboard.swift](../../core/OortLibrary/Selene/OnScreenKeyboard.swift) | Pagine, tasti, maiuscole e spostamento del focus della tastiera a schermo. |
 | [core/OortLibrary/Selene/MaterialIcon.swift](../../core/OortLibrary/Selene/MaterialIcon.swift) | Elenca i glifi del font incluso, compresi cancellazione e conferma del PIN. |
 | [core/OortLibrary/Selene/MenuSelectionModel.swift](../../core/OortLibrary/Selene/MenuSelectionModel.swift) | Gestisce icone, voci delle schede e pillole Power; salta l'Inbox disattivata e lascia il focus sull'icona alla chiusura. |
-| [core/OortLibrary/Selene/MoonlightAppearance.swift](../../core/OortLibrary/Selene/MoonlightAppearance.swift) | Identità delle superfici classica/Arcane/Flow e campionamento dei colori locali condiviso fra shader e fallback. |
 | [core/OortLibrary/Selene/ScreenshotViewerState.swift](../../core/OortLibrary/Selene/ScreenshotViewerState.swift) | Mantiene indice e limiti della navigazione nel visualizzatore screenshot. |
 | [core/OortLibrary/Selene/SeleneCanvas.swift](../../core/OortLibrary/Selene/SeleneCanvas.swift) | Dimensioni e coordinate portabili (`SeleneSize`, `SelenePoint`), scala uniforme, stage centrato e unità del canvas 1920×1080. |
 | [core/OortLibrary/Selene/SelenePalette.swift](../../core/OortLibrary/Selene/SelenePalette.swift) | Decodifica palette e metadato moonlight; ordina Oort per prima, la usa come fallback e distingue l’ID del blu classico. |
@@ -1113,7 +1115,6 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/OortMac/Views/Theme/SeleneCanvasEnvironment.swift](../../apps/mac/OortMac/Views/Theme/SeleneCanvasEnvironment.swift) | Pubblica il canvas, scala unità e font e applica le sfumature sui bordi orizzontali richiesti. |
 | [apps/mac/OortMac/Views/Theme/SeleneBackdrop.swift](../../apps/mac/OortMac/Views/Theme/SeleneBackdrop.swift) | Nella shell dichiara la richiesta di sfondo condiviso, fuori dalla shell disegna; consuma lo snapshot completo della palette e compone gradiente, wallpaper e Moonlight a particelle morbide; conserva le immagini decodificate e il fallback statico. |
 | [apps/mac/OortMac/Views/Theme/MoonlightRenderer.swift](../../apps/mac/OortMac/Views/Theme/MoonlightRenderer.swift) | Gestisce Metal, il `CAMetalDisplayLink` e il rendering live/statico. Disegna solo il link, anche il frame fermo, e il primo drawable presentato sblocca `LaunchReveal`; nella Dev registra creazione e prima presentazione. |
-| [apps/mac/OortMac/Views/Theme/MoonlightShaders.swift](../../apps/mac/OortMac/Views/Theme/MoonlightShaders.swift) | Contiene gli shader Metal del Moonlight, superfici analitiche Arcane/Flow, filamenti sottili antialias piegati da onde viaggianti e particelle morbide, compilati a runtime. |
 | [apps/mac/OortMac/Views/Theme/LiveBackdrop.swift](../../apps/mac/OortMac/Views/Theme/LiveBackdrop.swift) | Integra video AVFoundation in loop e adatta riproduzione e frame alla visibilità della finestra. |
 | [apps/mac/OortMac/Views/Theme/OnlineBrowsePanel.swift](../../apps/mac/OortMac/Views/Theme/OnlineBrowsePanel.swift) | Mantiene stato di ricerca e download e presenta griglia e miniature degli sfondi online. |
 | [apps/mac/OortMac/Views/Theme/ThemePickerView.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView.swift) | Presenta i colori con anteprima viva nel primo passo; sfondi, provider e destinazione nel passo successivo. Il file tiene stato, `body`, transizioni, intestazione, griglia, `TileFocus` e `WallpaperThumb`; il resto sta nelle estensioni qui sotto. |

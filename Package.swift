@@ -77,8 +77,10 @@ let macTargets: [Target] = []
 let package = Package(
     name: packageName,
     defaultLocalization: "en",
-    platforms: [.macOS("26.0")],
-    products: [.library(name: library.name, targets: [library.name]),
+    // iOS: the iPhone and iPad app (mobile/Package.swift) builds the portable core and nothing else of this package.
+    platforms: [.macOS("26.0"), .iOS("26.0")],
+    products: [.library(name: core.name, targets: [core.name]),
+               .library(name: library.name, targets: [library.name]),
                .executable(name: pcCommand.product, targets: [pcCommand.name])] + macProducts,
     // On Apple systems Crypto is CryptoKit; elsewhere it is the same API on BoringSSL.
     dependencies: [.package(url: "https://github.com/apple/swift-crypto.git", exact: "5.2.0")],

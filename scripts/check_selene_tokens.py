@@ -16,7 +16,7 @@ from repo_model import renamed  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / "scripts/selene-token-debt.json"
-TOKENS = {"core/OortLibrary/Selene/SeleneTokens.swift"}
+TOKENS = {"core/OortCore/SeleneTokens.swift"}
 VIEWS = "apps/mac/OortMac/Views/"
 LIBRARY = VIEWS + "OortUI/"
 VERSION = 3
