@@ -61,6 +61,8 @@ final class AppViewModel: ObservableObject {
     /// The automatic Icon's online lookup, shared by Switch and Steam games' Change artwork.
     static let automaticIconArtwork = ArtworkStore()
     let saveGate = SaveOperationGate()
+    /// Title IDs (uppercased) whose last save recovery failed: Play says so instead of asking to wait again.
+    var failedSaveRecoveries: Set<String> = []
     let cloudLibrary: CloudLibraryModel
     @Published var activityResults = ActivityHistory()
     let activityStore = ActivityQueueFile<ActivityHistory.Result>(file: AppData.supportRoot.appendingPathComponent("activity-results.json"))

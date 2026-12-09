@@ -168,6 +168,15 @@ extension AppViewModel {
                          gesture: gesture)
     }
 
+    /// The cloud saves folder could not be set for this launch: the cause, that the game still starts with this Mac's
+    /// save, and the settings that repair it.
+    func showCloudSavesNotUpdated(_ error: Error) {
+        showSettingsNotice(title: L10n.text("Cloud saves not updated"),
+                           message: error.localizedDescription + " " + L10n.text("The game starts with the save on this Mac."),
+                           actionTitle: "Open Saves settings", primaryFirst: true,
+                           retry: { [weak self] in self?.router?.openSettings(.cloudSaves) })
+    }
+
     func showMultiplayerVPNFallback(_ proceed: @escaping () -> Void) {
         showSettingsNotice(title: "VPN unavailable",
                            message: L10n.text("This game can start on your local network instead. Players on the VPN will not be reachable."),
@@ -209,8 +218,7 @@ extension AppViewModel {
                 try cloudSavesPreferences.applyBeforeLaunch(choice, domain: domain)
             } catch {
                 logs.append(LogEntry(level: .warning, message: L10n.format("Cloud saves: %@", [String(describing: error.localizedDescription)])))
-                showSettingsNotice(title: L10n.text("Cloud unavailable"),
-                                   message: L10n.text("Cloud sync could not be updated for this launch. Check Games → Cloud saves."))
+                showCloudSavesNotUpdated(error)
             }
         }
 

@@ -189,6 +189,7 @@ extension SpotlightView {
                         totalPlaytime: playSessions.totalDuration(for: game.id),
                         lastPlayed: playSessions.lastPlayed(for: game.id)),
                     isRunning: runningGames.isRunning(game),
+                    isStarting: viewModel.launchingGameId == game.id,
                     focusedPill: state.focus == .pills ? state.pillIndex : nil,
                     onPill: { index in
                         guard !state.isLifted else { return }

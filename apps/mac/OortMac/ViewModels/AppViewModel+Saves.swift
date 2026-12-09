@@ -112,6 +112,10 @@ extension AppViewModel {
         }
         let location = try? defaultSaveLocation(for: game)
         if let location, SaveTransaction.needsRecovery(location: location) {
+            if failedSaveRecoveries.contains(tid.uppercased()), !saveGate.isBusy(titleID: tid) {
+                showSaveRecoveryFailure(game)
+                return false
+            }
             recoverSavesAtStartup()
             alertMessage = L10n.format("This game’s save needs recovery. Wait for recovery to finish, then press Play again. Backups are in %@.", [saveBackupRoot.path])
             return false
@@ -122,6 +126,33 @@ extension AppViewModel {
         }
         return true
     }
+    /// A recovery that failed keeps Play off: the notice says so, tries again, or opens the copies kept before the
+    /// problem or the log that holds the cause.
+    func showSaveRecoveryFailure(_ game: PortedGame) {
+        showSettingsNotice(title: L10n.format("The save of %@ could not be recovered", [game.name]),
+                           message: L10n.text("Play stays off until the save is recovered. Oort NX kept copies of the save from before the problem."),
+                           actionTitle: "Try again",
+                           alternatives: [("Open copies", { [weak self] in self?.showSaveBackups(for: game) }),
+                                          ("Open log", { [weak self] in self?.router?.openSettings(.console) })],
+                           primaryFirst: true,
+                           retry: { [weak self] in self?.retrySaveRecovery(game) })
+    }
+
+    /// Recovery runs again; meanwhile Play asks to wait, as for the first recovery.
+    func retrySaveRecovery(_ game: PortedGame) {
+        if let tid = game.titleId { failedSaveRecoveries.remove(tid.uppercased()) }
+        _ = savesPermitPlay(game)
+    }
+
+    /// The game's own backup folder, where recovery keeps the save from before the problem.
+    func showSaveBackups(for game: PortedGame) {
+        let opened: Bool
+        do { opened = NSWorkspace.shared.open(try SaveSnapshotStore(root: saveBackupRoot).backupFolder(titleID: game.titleId ?? "")) }
+        catch { opened = false }
+        if opened { return }
+        showSettingsNotice(title: L10n.text("Folder unavailable"), message: L10n.text("The backup folder could not be opened."))
+    }
+
     /// Only app-owned journals for known games; no startup walk through save contents.
     func recoverSavesAtStartup() {
         // Imported launcher records do not authorize repair of a real game save.
@@ -142,6 +173,8 @@ extension AppViewModel {
                 self.saveGate.end(titleID: location.titleID, token: token)
                 let message = failure?.localizedDescription
                 DispatchQueue.main.async {
+                    if message != nil { self.failedSaveRecoveries.insert(location.titleID.uppercased()) }
+                    else { self.failedSaveRecoveries.remove(location.titleID.uppercased()) }
                     if let message {
                         self.logs.append(LogEntry(level: .error, message: L10n.format("Save recovery for %@: %@ Backups: %@", [game.name, message, backupRoot.path])))
                     } else {

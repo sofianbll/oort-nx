@@ -332,6 +332,7 @@ struct GameDetailView: View {
             DetailsTopBlock(game: game, logo: art.logo(for: game),
                             presentation: model.presentation,
                             isRunning: runningGames.isRunning(game),
+                            isStarting: viewModel.launchingGameId == game.id,
                             cheatsOn: cheatsOn,
                             focusedPill: focus.zone == DetailsFocus.topZone && !readMoreFocused ? focus.pill : nil,
                             primaryEnabled: model.primaryEnabled,

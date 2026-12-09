@@ -3688,6 +3688,39 @@
     "%@: default settings restored": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"%@: default settings restored"}},"it":{"stringUnit":{"state":"translated","value":"%@: impostazioni predefinite ripristinate"}},"fr":{"stringUnit":{"state":"translated","value":"%@ : réglages par défaut remis"}},"de":{"stringUnit":{"state":"translated","value":"%@: Standardeinstellungen wiederhergestellt"}},"es":{"stringUnit":{"state":"translated","value":"%@: ajustes predeterminados restaurados"}},"pt-BR":{"stringUnit":{"state":"translated","value":"%@: ajustes padrão restaurados"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@：已恢复默认设置"}}}},
     "Choose the folder containing your game apps, rather than a whole disk.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose the folder containing your game apps, rather than a whole disk."}},"it":{"stringUnit":{"state":"translated","value":"Scegli la cartella con le app dei giochi, non un intero disco."}},"fr":{"stringUnit":{"state":"translated","value":"Choisis le dossier qui contient tes jeux, pas un disque entier."}},"de":{"stringUnit":{"state":"translated","value":"Wähle den Ordner mit deinen Spiele-Apps, nicht das ganze Laufwerk."}},"es":{"stringUnit":{"state":"translated","value":"Elige la carpeta que contiene tus juegos, no un disco entero."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Escolha a pasta com seus jogos, não um disco inteiro."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"请选择包含游戏应用的文件夹，而不是整个磁盘。"}}}},
     "This game’s save needs recovery. Wait for recovery to finish, then press Play again. Backups are in %@.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game’s save needs recovery. Wait for recovery to finish, then press Play again. Backups are in %@."}},"it":{"stringUnit":{"state":"translated","value":"Il salvataggio di questo gioco va recuperato. Attendi la fine, poi premi di nuovo Gioca. I backup sono in %@."}},"fr":{"stringUnit":{"state":"translated","value":"La sauvegarde de ce jeu doit être récupérée. Attends la fin, puis appuie à nouveau sur Jouer. Les copies sont dans %@."}},"de":{"stringUnit":{"state":"translated","value":"Der Spielstand muss wiederhergestellt werden. Warte, bis das fertig ist, und drücke erneut auf Spielen. Sicherungen liegen in %@."}},"es":{"stringUnit":{"state":"translated","value":"La partida de este juego debe recuperarse. Espera a que termine y pulsa Jugar de nuevo. Las copias están en %@."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O save deste jogo precisa ser recuperado. Espere terminar e pressione Jogar de novo. Os backups estão em %@."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此游戏的存档需要恢复。请等待恢复完成后再次点按“开始游戏”。备份位于 %@。"}}}},
+    "The save of %@ could not be recovered": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Der Spielstand von %@ konnte nicht wiederhergestellt werden"}},
+        "en": {"stringUnit": {"state": "translated", "value": "The save of %@ could not be recovered"}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se ha podido recuperar la partida de %@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "La sauvegarde de %@ n’a pas pu être récupérée"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Non è stato possibile recuperare il salvataggio di %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não foi possível recuperar o save de %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法恢复 %@ 的存档"}}
+      }
+    },
+    "Play stays off until the save is recovered. Oort NX kept copies of the save from before the problem.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "„Spielen“ bleibt deaktiviert, bis der Spielstand wiederhergestellt ist. Oort NX hat Kopien des Spielstands von vor dem Problem aufbewahrt."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Play stays off until the save is recovered. Oort NX kept copies of the save from before the problem."}},
+        "es": {"stringUnit": {"state": "translated", "value": "«Jugar» seguirá desactivado hasta que se recupere la partida. Oort NX guardó copias de la partida de antes del problema."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "« Jouer » reste désactivé tant que la sauvegarde n’est pas récupérée. Oort NX a gardé des copies de la sauvegarde d’avant le problème."}},
+        "it": {"stringUnit": {"state": "translated", "value": "«Gioca» resta disattivato finché il salvataggio non viene recuperato. Oort NX ha conservato copie del salvataggio di prima del problema."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "“Jogar” fica desativado até o save ser recuperado. O Oort NX guardou cópias do save de antes do problema."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "在存档恢复之前，“开始游戏”保持停用。Oort NX 保留了出问题前的存档副本。"}}
+      }
+    },
+    "Open copies": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Kopien öffnen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Open copies"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Abrir las copias"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ouvrir les copies"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Apri le copie"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Abrir cópias"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "打开副本"}}
+      }
+    },
     "This game’s saves are being managed or need recovery. Finish that operation, then press Play.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game’s saves are being managed or need recovery. Finish that operation, then press Play."}},"it":{"stringUnit":{"state":"translated","value":"I salvataggi di questo gioco sono in uso o vanno recuperati. Completa l’operazione, poi premi Gioca."}},"fr":{"stringUnit":{"state":"translated","value":"Les sauvegardes de ce jeu sont en cours d’utilisation ou à récupérer. Termine cette opération, puis appuie sur Jouer."}},"de":{"stringUnit":{"state":"translated","value":"Die Spielstände werden gerade verwendet oder müssen wiederhergestellt werden. Schließe das ab und drücke dann auf Spielen."}},"es":{"stringUnit":{"state":"translated","value":"Las partidas de este juego están en uso o deben recuperarse. Termina esa operación y pulsa Jugar."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Os saves deste jogo estão em uso ou precisam ser recuperados. Conclua a operação e pressione Jogar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此游戏的存档正在处理或需要恢复。完成该操作后再点按“开始游戏”。"}}}},
     "%@ is not the nxnative engine folder. Choose the folder that contains scripts and dm.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"%@ is not the nxnative engine folder. Choose the folder that contains scripts and dm."}},"it":{"stringUnit":{"state":"translated","value":"%@ non è la cartella del motore nxnative. Scegli la cartella che contiene scripts e dm."}},"fr":{"stringUnit":{"state":"translated","value":"%@ n’est pas le dossier du moteur nxnative. Choisis le dossier qui contient scripts et dm."}},"de":{"stringUnit":{"state":"translated","value":"%@ ist nicht der Ordner der nxnative-Engine. Wähle den Ordner mit scripts und dm."}},"es":{"stringUnit":{"state":"translated","value":"%@ no es la carpeta del motor nxnative. Elige la carpeta que contiene scripts y dm."}},"pt-BR":{"stringUnit":{"state":"translated","value":"%@ não é a pasta do motor nxnative. Escolha a pasta que contém scripts e dm."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 不是 nxnative 引擎文件夹。请选择包含 scripts 和 dm 的文件夹。"}}}},
     "Recent searches": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Recent searches"}},"it":{"stringUnit":{"state":"translated","value":"Ricerche recenti"}},"fr":{"stringUnit":{"state":"translated","value":"Recherches récentes"}},"de":{"stringUnit":{"state":"translated","value":"Letzte Suchen"}},"es":{"stringUnit":{"state":"translated","value":"Búsquedas recientes"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Buscas recentes"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"最近搜索"}}}},
@@ -3782,14 +3815,30 @@
       "en":{"stringUnit":{"state":"translated","value":"Home is available to Oort"}},"fr":{"stringUnit":{"state":"translated","value":"Home est disponible pour Oort"}},"de":{"stringUnit":{"state":"translated","value":"Home ist für Oort verfügbar"}},"es":{"stringUnit":{"state":"translated","value":"Oort puede usar Home"}},"it":{"stringUnit":{"state":"translated","value":"Home è disponibile per Oort"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Home está disponível para o Oort"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"Oort 可以使用 Home 按钮"}}}},
     "No Home button": {"localizations": {
       "en":{"stringUnit":{"state":"translated","value":"No Home button"}},"fr":{"stringUnit":{"state":"translated","value":"Pas de bouton Home"}},"de":{"stringUnit":{"state":"translated","value":"Keine Home-Taste"}},"es":{"stringUnit":{"state":"translated","value":"Sin botón de inicio"}},"it":{"stringUnit":{"state":"translated","value":"Nessun tasto Home"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Sem botão de início"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"没有 Home 按钮"}}}},
-    "Keep Apple": {"localizations": {
-      "en":{"stringUnit":{"state":"translated","value":"Keep Apple"}},"fr":{"stringUnit":{"state":"translated","value":"Garder Apple"}},"de":{"stringUnit":{"state":"translated","value":"Apple beibehalten"}},"es":{"stringUnit":{"state":"translated","value":"Mantener Apple"}},"it":{"stringUnit":{"state":"translated","value":"Mantieni Apple"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Manter Apple"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"保留 Apple"}}}},
-    "Give it to Oort": {"localizations": {
-      "en":{"stringUnit":{"state":"translated","value":"Give it to Oort"}},"fr":{"stringUnit":{"state":"translated","value":"Le donner à Oort"}},"de":{"stringUnit":{"state":"translated","value":"Oort überlassen"}},"es":{"stringUnit":{"state":"translated","value":"Asignarlo a Oort"}},"it":{"stringUnit":{"state":"translated","value":"Assegna a Oort"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Atribuir ao Oort"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"交给 Oort"}}}},
-    "Change Home Button Overrides in System Settings, or keep Apple’s action.": {"localizations": {
-      "en":{"stringUnit":{"state":"translated","value":"Change Home Button Overrides in System Settings, or keep Apple’s action."}},"fr":{"stringUnit":{"state":"translated","value":"Modifie les substitutions du bouton principal dans Réglages Système, ou garde l’action d’Apple."}},"de":{"stringUnit":{"state":"translated","value":"Ändere die Belegung der Home-Taste in den Systemeinstellungen oder behalte die Apple-Aktion."}},"es":{"stringUnit":{"state":"translated","value":"Cambia la acción del botón de inicio en Ajustes del Sistema o conserva la de Apple."}},"it":{"stringUnit":{"state":"translated","value":"Cambia le sostituzioni del tasto Home nelle Impostazioni di Sistema o mantieni l’azione Apple."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Altere as substituições do botão de início nos Ajustes do Sistema ou mantenha a ação da Apple."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在“系统设置”中更改主屏幕按钮的替换操作，或保留 Apple 的操作。"}}}},
     "Home opens the Apple overlay": {"localizations": {
       "en":{"stringUnit":{"state":"translated","value":"Home opens the Apple overlay"}},"fr":{"stringUnit":{"state":"translated","value":"Home ouvre la superposition d’Apple"}},"de":{"stringUnit":{"state":"translated","value":"Home öffnet das Apple-Overlay"}},"es":{"stringUnit":{"state":"translated","value":"Home abre la superposición de Apple"}},"it":{"stringUnit":{"state":"translated","value":"Home apre l’overlay di Apple"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Home abre a sobreposição da Apple"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"Home 按钮打开 Apple 叠层"}}}},
+    "Keep Apple’s action": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Apple-Aktion beibehalten"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Keep Apple’s action"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Conservar la acción de Apple"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Garder l’action d’Apple"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Mantieni l’azione Apple"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Manter a ação da Apple"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "保留 Apple 的操作"}}
+      }
+    },
+    "To use the Home button in Oort NX, open System Settings › Game Controllers, choose your controller, then add Oort NX to Home Button Overrides. You will need a mouse or a keyboard there.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Um die Home-Taste in Oort NX zu nutzen, öffne Systemeinstellungen › Gamecontroller, wähle deinen Controller und füge Oort NX unter Belegung der Home-Taste hinzu. Dort brauchst du eine Maus oder eine Tastatur."}},
+        "en": {"stringUnit": {"state": "translated", "value": "To use the Home button in Oort NX, open System Settings › Game Controllers, choose your controller, then add Oort NX to Home Button Overrides. You will need a mouse or a keyboard there."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Para usar el botón de inicio en Oort NX, abre Ajustes del Sistema › Mandos de videojuegos, elige tu mando y añade Oort NX a Acciones personalizadas del botón de inicio. Ahí necesitarás un ratón o un teclado."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Pour utiliser le bouton Home dans Oort NX, ouvre Réglages Système › Manettes de jeu, choisis ta manette, puis ajoute Oort NX aux substitutions du bouton principal. Il faudra une souris ou un clavier."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Per usare il tasto Home in Oort NX, apri Impostazioni di Sistema › Controller di gioco, scegli il tuo controller, poi aggiungi Oort NX a Sostituzioni del tasto Home. Lì servirà un mouse o una tastiera."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Para usar o botão de início no Oort NX, abra Ajustes do Sistema › Controles de Jogo, escolha seu controle e adicione o Oort NX a Substituições do botão de início. Lá você vai precisar de um mouse ou de um teclado."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "要在 Oort NX 中使用主屏幕按钮，请打开“系统设置”›“游戏控制器”，选择你的控制器，然后将 Oort NX 添加到“主屏幕按钮替换操作”。在那里需要使用鼠标或键盘。"}}
+      }
+    },
     "Home Button Overrides": {"localizations": {
       "en":{"stringUnit":{"state":"translated","value":"Home Button Overrides"}},"fr":{"stringUnit":{"state":"translated","value":"Substitutions du bouton principal"}},"de":{"stringUnit":{"state":"translated","value":"Belegung der Home-Taste"}},"es":{"stringUnit":{"state":"translated","value":"Acciones personalizadas del botón de inicio"}},"it":{"stringUnit":{"state":"translated","value":"Sostituzioni del tasto Home"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Substituições do botão de início"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"主屏幕按钮替换操作"}}}},
     "Auto follows the controller layout.": {"localizations": {
@@ -5528,6 +5577,28 @@
       "pt-BR":{"stringUnit":{"state":"translated","value":"O comprovante de inicialização não está disponível. O Oort não repetirá um pedido de resultado incerto. Verifique o app no Finder."}},
       "zh-Hans":{"stringUnit":{"state":"translated","value":"无法获取启动回执。Oort 不会重复结果不明的请求。请在访达中检查该应用。"}}
     }},
+    "%@ did not start": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "%@ wurde nicht gestartet"}},
+        "en": {"stringUnit": {"state": "translated", "value": "%@ did not start"}},
+        "es": {"stringUnit": {"state": "translated", "value": "%@ no se ha iniciado"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%@ n’a pas démarré"}},
+        "it": {"stringUnit": {"state": "translated", "value": "%@ non è stato avviato"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%@ não foi iniciado"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "%@ 未启动"}}
+      }
+    },
+    "Oort NX cannot tell whether the last start of this game finished. Check that the game is closed, then try again.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Oort NX kann nicht feststellen, ob der letzte Start dieses Spiels abgeschlossen wurde. Prüfe, ob das Spiel geschlossen ist, und versuche es dann erneut."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Oort NX cannot tell whether the last start of this game finished. Check that the game is closed, then try again."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Oort NX no puede saber si el último inicio de este juego terminó. Comprueba que el juego esté cerrado e inténtalo de nuevo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Oort NX ne sait pas si le dernier lancement de ce jeu s’est terminé. Vérifie que le jeu est fermé, puis réessaie."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Oort NX non sa se l’ultimo avvio di questo gioco è terminato. Controlla che il gioco sia chiuso, poi riprova."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O Oort NX não consegue saber se o último início deste jogo terminou. Confira se o jogo está fechado e tente de novo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Oort NX 无法确定此游戏上次启动是否已完成。请确认游戏已关闭，然后重试。"}}
+      }
+    },
     "Tile options": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Tile options"}}, "it": {"stringUnit":{"state":"translated","value":"Opzioni della tessera"}}, "fr": {"stringUnit":{"state":"translated","value":"Options de la tuile"}}, "de": {"stringUnit":{"state":"translated","value":"Kacheloptionen"}}, "es": {"stringUnit":{"state":"translated","value":"Opciones de la ficha"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Opções do bloco"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"磁贴选项"}}
     }},
@@ -29555,53 +29626,6 @@
         }
       }
     },
-    "Cloud sync could not be updated for this launch. Check Games → Cloud saves.": {
-      "comment": "AppViewModel.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cloud sync could not be updated for this launch. Check Games → Cloud saves."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non è stato possibile aggiornare la sincronizzazione cloud per questo avvio. Controlla Giochi → Salvataggi cloud."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La synchronisation cloud n’a pas pu être actualisée pour ce lancement. Vérifie Jeux → Sauvegardes dans le cloud."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Cloud-Synchronisierung konnte für diesen Start nicht aktualisiert werden. Prüfe Spiele → Cloud-Spielstände."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se ha podido actualizar la sincronización en la nube para este inicio. Revisa Juegos → Partidas en la nube."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Não foi possível atualizar a sincronização na nuvem para esta abertura. Verifique Jogos → Dados salvos na nuvem."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本次启动无法更新云同步。请检查“游戏”→“云存档”。"
-          }
-        }
-      }
-    },
     "Cloud unavailable": {
       "comment": "AppViewModel.swift",
       "localizations": {
@@ -39003,6 +39027,28 @@
             "value": "请释放一些空间，然后再试。"
           }
         }
+      }
+    },
+    "There is not enough space on this Mac to copy the save. Free some space, then try again.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Auf diesem Mac ist nicht genug Platz, um den Spielstand zu kopieren. Gib Speicherplatz frei und versuche es erneut."}},
+        "en": {"stringUnit": {"state": "translated", "value": "There is not enough space on this Mac to copy the save. Free some space, then try again."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No hay suficiente espacio en este Mac para copiar la partida. Libera espacio e inténtalo de nuevo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Il n’y a pas assez d’espace sur ce Mac pour copier la sauvegarde. Libère de l’espace, puis réessaie."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Su questo Mac non c’è abbastanza spazio per copiare il salvataggio. Libera un po’ di spazio, poi riprova."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não há espaço suficiente neste Mac para copiar o save. Libere espaço e tente novamente."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "这台 Mac 上没有足够的空间来复制存档。请释放一些空间，然后再试。"}}
+      }
+    },
+    "The save could not be copied. macOS says: %@": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Der Spielstand konnte nicht kopiert werden. macOS meldet: %@"}},
+        "en": {"stringUnit": {"state": "translated", "value": "The save could not be copied. macOS says: %@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se ha podido copiar la partida. macOS indica: %@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "La sauvegarde n’a pas pu être copiée. macOS indique : %@"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Non è stato possibile copiare il salvataggio. macOS indica: %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não foi possível copiar o save. O macOS informa: %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法复制存档。macOS 提示：%@"}}
       }
     },
     "Free with a SteamGridDB account.": {
@@ -73657,6 +73703,17 @@
         }
       }
     },
+    "Starting…": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Wird gestartet …"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Starting…"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Iniciando…"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Lancement…"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Avvio…"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Iniciando…"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "正在启动…"}}
+      }
+    },
     "Starting language": {
       "comment": "SettingsGamesSection.swift",
       "localizations": {
@@ -90484,6 +90541,39 @@
             "value": "这台 Mac 未开启 iCloud 云盘。请在“系统设置”›“Apple 账户”›“iCloud”中开启，或选择一个文件夹。"
           }
         }
+      }
+    },
+    "Cloud saves not updated": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Cloud-Spielstände nicht aktualisiert"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Cloud saves not updated"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Partidas en la nube sin actualizar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Sauvegardes cloud non mises à jour"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Salvataggi cloud non aggiornati"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Dados salvos na nuvem não atualizados"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "云存档未更新"}}
+      }
+    },
+    "The game starts with the save on this Mac.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Das Spiel startet mit dem Spielstand auf diesem Mac."}},
+        "en": {"stringUnit": {"state": "translated", "value": "The game starts with the save on this Mac."}},
+        "es": {"stringUnit": {"state": "translated", "value": "El juego se inicia con la partida de este Mac."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le jeu démarre avec la sauvegarde de ce Mac."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Il gioco si avvia con il salvataggio di questo Mac."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O jogo começa com o save deste Mac."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "游戏将使用这台 Mac 上的存档启动。"}}
+      }
+    },
+    "Open Saves settings": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Spielstand-Einstellungen öffnen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Open Saves settings"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Abrir los ajustes de Partidas guardadas"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ouvrir les réglages Sauvegardes"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Apri le impostazioni Salvataggi"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Abrir ajustes de Dados salvos"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "打开存档设置"}}
       }
     },
     "iPhone Duo screen (1.43:1)": {

@@ -17,16 +17,26 @@ extension AppViewModel {
               observe: PlayObserver? = nil) -> PlayResult {
         let result = engine.play(playTarget(for: game, resumeOnly: resumeOnly), profile: playProfile, request: request) {
             [weak self] fact in
-            if fact.event == .result(.refused(.outcomeUnknown)) || fact.event == .receiptUnavailable {
-                self?.reportUncertainPlay()
-            }
+            if fact.event == .result(.refused(.outcomeUnknown)) { self?.reportUncertainPlay(game) }
+            else if fact.event == .receiptUnavailable { self?.logUncertainReceipt() }
             observe?(fact.event)
         }.admission
-        if result == .refused(.outcomeUnknown) { reportUncertainPlay() }
+        if result == .refused(.outcomeUnknown) { reportUncertainPlay(game) }
         return result
     }
 
-    private func reportUncertainPlay() {
+    /// Play was refused because the last start of this game may still be running: the player sees why and tries
+    /// again once the game is closed. Oort never repeats an uncertain request by itself.
+    @MainActor func reportUncertainPlay(_ game: CatalogGame) {
+        logUncertainReceipt()
+        showSettingsNotice(title: L10n.format("%@ did not start", [game.name]),
+                           message: L10n.text("Oort NX cannot tell whether the last start of this game finished. Check that the game is closed, then try again."),
+                           actionTitle: "Try again", primaryFirst: true,
+                           retry: { [weak self] in self?.pressPlay(game) })
+    }
+
+    /// A receipt that could not be written after the game opened: the game may be running, so only the log says it.
+    private func logUncertainReceipt() {
         logs.append(LogEntry(level: .warning,
                              message: L10n.text("Play receipt unavailable. Oort will not repeat an uncertain request. Check the app in the Finder.")))
     }
