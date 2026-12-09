@@ -84,7 +84,7 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
     }
 
     /// Attempts the caller makes after a rate limit, spaced by `rateLimitDelay`.
-    package static let rateLimitAttempts = 5
+    package static let rateLimitAttempts = 4
 
     /// Seconds to wait before retry number `attempt` (0-based): `base` doubled each time, at most `cap`, plus up to one
     /// second of `jitter`. Nil once the attempts are spent. Google gives no duration, only "use exponential backoff"

@@ -20,6 +20,8 @@ public struct RcloneStorageBackend: StorageBackend {
     let control: RcloneRemoteControl
     private let reader: RcloneReader
     package let leases: CloudTitleLeases
+    /// The wait before a command Google refused for its rate is tried again; tests replace it.
+    package var rateLimitPause: @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(nanoseconds: UInt64($0 * 1_000_000_000)) }
 
     /// `remote` is a configured rclone name (e.g. `gdrive`) or `:local:` with an absolute `root`.
     /// Credentials and unlocking stay in rclone's configuration, not the arguments or Arcane preferences.
@@ -61,6 +63,7 @@ public struct RcloneStorageBackend: StorageBackend {
                            referenceID: referenceID)
         backend.driveScope = driveScope
         backend.listing = listing
+        backend.rateLimitPause = rateLimitPause
         return backend
     }
 
@@ -103,6 +106,7 @@ public struct RcloneStorageBackend: StorageBackend {
                            referenceID: folderID)
         backend.driveScope = driveScope
         backend.listing = listing
+        backend.rateLimitPause = rateLimitPause
         return backend
     }
 
@@ -701,11 +705,33 @@ public struct RcloneStorageBackend: StorageBackend {
 
     package var transferTool: URL? { try? binary() }
 
+    /// Google answers a rate limit with "use exponential backoff" and no duration (Drive API guide "Resolve
+    /// errors"); rclone runs here with one low-level retry, so the wait between attempts is Oort's.
     private func run(_ arguments: [String], progress: (@Sendable (StorageProgress) -> Void)? = nil,
-                      listingFolder: Bool = false, localDestination: URL? = nil,
-                      checkingConfiguration: Bool = false, scopeProbe: Bool = false,
-                      probingParent: String? = nil, diagnostic: Bool = false,
-                      usingConfigSnapshot: Bool = false) async throws -> String {
+                     listingFolder: Bool = false, localDestination: URL? = nil,
+                     checkingConfiguration: Bool = false, scopeProbe: Bool = false,
+                     probingParent: String? = nil, diagnostic: Bool = false,
+                     usingConfigSnapshot: Bool = false) async throws -> String {
+        var attempt = 0
+        while true {
+            do {
+                return try await runOnce(arguments, progress: progress, listingFolder: listingFolder,
+                                         localDestination: localDestination, checkingConfiguration: checkingConfiguration,
+                                         scopeProbe: scopeProbe, probingParent: probingParent, diagnostic: diagnostic,
+                                         usingConfigSnapshot: usingConfigSnapshot)
+            } catch CloudLibraryFailure.rateLimited {
+                guard let delay = CloudLibraryFailure.rateLimitDelay(attempt: attempt) else { throw CloudLibraryFailure.rateLimited }
+                attempt += 1
+                try await rateLimitPause(delay)
+            }
+        }
+    }
+
+    private func runOnce(_ arguments: [String], progress: (@Sendable (StorageProgress) -> Void)? = nil,
+                         listingFolder: Bool = false, localDestination: URL? = nil,
+                         checkingConfiguration: Bool = false, scopeProbe: Bool = false,
+                         probingParent: String? = nil, diagnostic: Bool = false,
+                         usingConfigSnapshot: Bool = false) async throws -> String {
         try Task.checkCancellation()
         let writesToDrive: Bool
         switch arguments.first {
@@ -721,8 +747,9 @@ public struct RcloneStorageBackend: StorageBackend {
                 try await RcloneDownload.runCancellable($0, $1, environment: $2)
             }
             defer { withExtendedLifetime(snapshot) {} }
-            let checked = Self(remote: remote, root: root, executable: executable, config: snapshot.config).scoped(scope)
-            return try await checked.run(arguments, progress: progress, listingFolder: listingFolder,
+            var checked = Self(remote: remote, root: root, executable: executable, config: snapshot.config).scoped(scope)
+            checked.rateLimitPause = rateLimitPause
+            return try await checked.runOnce(arguments, progress: progress, listingFolder: listingFolder,
                                          localDestination: localDestination, usingConfigSnapshot: true)
         }
         let flags = ["--use-json-log", "--stats", "1s", "--stats-log-level", "NOTICE"] + Self.flags
