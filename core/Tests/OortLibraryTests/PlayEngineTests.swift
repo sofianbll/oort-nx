@@ -85,6 +85,63 @@ final class PlayEngineTests: XCTestCase {
         XCTAssertEqual(restarted.play(alias, profile: profile, request: RequestID(UUID())).admission, .refused(.outcomeUnknown))
         XCTAssertEqual(adapter.attempts, 1)
     }
+
+    @MainActor func testOrphanedHandoffIsReleasedAtLaunchSoPlayIsNoLongerRefused() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let adapter = FixtureAdapter(source: FixtureRecord.integration, acceptance: .pending)
+        let target = PlayTarget(game: .init(record: FixtureRecord(), personalizationKey: "one"), sourceEnabled: true)
+        let profile = PlayProfile(id: nil, isGuest: false, blocksPlay: false)
+        let crashed = PlayEngine([adapter], directory: directory)
+        _ = crashed.play(target, profile: profile, request: RequestID(UUID()))
+        let reserved = await adapter.submission?.value
+        XCTAssertEqual(reserved, true)
+        let restarted = PlayEngine([adapter], directory: directory)
+        XCTAssertEqual(restarted.play(target, profile: profile, request: RequestID(UUID())).admission, .refused(.outcomeUnknown))
+
+        let later = Date().addingTimeInterval(60)
+        XCTAssertEqual(PlayEngine.releaseOrphanedHandoffs(running: [], launchedBefore: later, directory: directory), ["fixture-app"])
+        XCTAssertEqual(restarted.play(target, profile: profile, request: RequestID(UUID())).admission, .accepted(.pending))
+    }
+
+    func testReleaseKeepsRunningFreshUnreadableAndUnexpectedLocksAndRequests() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let uuid = Data(UUID().uuidString.utf8)
+        func put(_ name: String, _ bytes: Data) throws { try bytes.write(to: directory.appendingPathComponent(name)) }
+        try put("running.held", uuid)
+        try put("fresh.held", uuid)
+        try put("oversized.held", Data(repeating: 97, count: 200))
+        try put("garbage.held", Data("not a request".utf8))
+        try put("Bad Name.held", uuid)
+        try put("denied.held", uuid)
+        try put("orphan.held", uuid)
+        let request = directory.appendingPathComponent(UUID().uuidString + ".json")
+        try Data("{}".utf8).write(to: request)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: directory.appendingPathComponent("denied.held").path)
+        let old = Date().addingTimeInterval(-3600)
+        for name in ["running", "oversized", "garbage", "denied", "orphan"] {
+            try FileManager.default.setAttributes([.modificationDate: old],
+                                                  ofItemAtPath: directory.appendingPathComponent(name + ".held").path)
+        }
+        try FileManager.default.setAttributes([.modificationDate: old],
+                                              ofItemAtPath: directory.appendingPathComponent("Bad Name.held").path)
+        let cutoff = Date().addingTimeInterval(-60)
+
+        let removed = PlayEngine.releaseOrphanedHandoffs(running: ["running"], launchedBefore: cutoff, directory: directory)
+
+        XCTAssertEqual(removed, ["orphan"])
+        let names = Set(try FileManager.default.contentsOfDirectory(atPath: directory.path))
+        XCTAssertEqual(names, ["running.held", "fresh.held", "oversized.held", "garbage.held", "Bad Name.held",
+                               "denied.held", request.lastPathComponent])
+    }
+
+    func testReleaseWithoutDirectoryDoesNothing() {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        XCTAssertEqual(PlayEngine.releaseOrphanedHandoffs(running: [], launchedBefore: Date(), directory: directory), [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
+    }
 }
 
 @MainActor private final class FixtureAdapter: PlayAdapter {
