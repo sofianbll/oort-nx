@@ -3,7 +3,6 @@ title: Mettre à jour
 system: android
 topic: updates
 order: 8
-version: 0.1.0-alpha.1
 minutes: 2
 tried: Essayé dans un émulateur (Android 10, 14 et 16) avec des jeux inventés. Jamais sur un vrai téléphone.
 captures: settings, missing:update-apk

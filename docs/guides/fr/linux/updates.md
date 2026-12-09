@@ -3,7 +3,6 @@ title: Mettre à jour
 system: linux
 topic: updates
 order: 11
-version: 0.1.0-alpha.2
 minutes: 2
 tried: Essayé sur une machine neuve de GitHub (Ubuntu 24.04), avec des jeux inventés et un faux Steam. Jamais sur l’ordinateur d’un joueur.
 captures: settings-about, whats-new

@@ -3,7 +3,6 @@ title: Installer
 system: linux
 topic: install
 order: 1
-version: 0.1.0-alpha.2
 minutes: 5
 tried: Essayé sur une machine neuve de GitHub (Ubuntu 24.04), avec des jeux inventés et un faux Steam. Jamais sur l’ordinateur d’un joueur.
 captures: missing:release-page, missing:checksum, missing:apt-install, setup-welcome

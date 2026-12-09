@@ -3,7 +3,6 @@ title: Ajouter tes jeux Steam
 system: mac
 topic: add-steam
 order: 5
-version: 0.5.0-beta.3
 minutes: 3
 tried: Vérifié par des contrôles automatiques avec des jeux inventés. Ni vrai jeu lancé, ni vrai transfert Drive, ni vraie manette avec cette version.
 captures: settings-integrations, settings-integrations, steam-spotlight

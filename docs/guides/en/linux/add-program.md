@@ -3,7 +3,6 @@ title: Add a program or an emulator
 system: linux
 topic: add-program
 order: 3
-version: 0.1.0-alpha.2
 minutes: 3
 tried: Tried on a fresh GitHub machine (Ubuntu 24.04), with invented games and an invented Steam. Never on a player’s computer.
 captures: add, program-filled, program-icon

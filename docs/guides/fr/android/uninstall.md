@@ -3,7 +3,6 @@ title: Désinstaller
 system: android
 topic: uninstall
 order: 9
-version: 0.1.0-alpha.1
 minutes: 1
 tried: Essayé dans un émulateur (Android 10, 14 et 16) avec des jeux inventés. Jamais sur un vrai téléphone.
 captures: app-info, game-bottom

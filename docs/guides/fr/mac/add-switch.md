@@ -3,7 +3,6 @@ title: Ajouter un jeu Switch à compiler
 system: mac
 topic: add-switch
 order: 3
-version: 0.5.0-beta.3
 minutes: 15
 tried: Vérifié par des contrôles automatiques avec des jeux inventés. Ni vrai jeu lancé, ni vrai transfert Drive, ni vraie manette avec cette version.
 captures: tools, settings-engine, add-menu, missing:add-review, game-build

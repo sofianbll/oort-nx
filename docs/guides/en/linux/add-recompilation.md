@@ -3,7 +3,6 @@ title: Add a recompilation
 system: linux
 topic: add-recompilation
 order: 4
-version: 0.1.0-alpha.2
 minutes: 5
 tried: Tried on a fresh GitHub machine (Ubuntu 24.04), with invented games and an invented Steam. Never on a player’s computer.
 captures: folder-picker, needs-files, file-chosen, prepare

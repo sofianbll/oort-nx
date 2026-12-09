@@ -3,7 +3,6 @@ title: Troubleshooting
 system: linux
 topic: troubleshooting
 order: 13
-version: 0.1.0-alpha.2
 minutes: 5
 tried: Tried on a fresh GitHub machine (Ubuntu 24.04), with invented games and an invented Steam. Never on a player’s computer.
 captures: settings-home, damaged, crash, steam-cancel, online-results, home, settings-about

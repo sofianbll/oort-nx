@@ -3,7 +3,6 @@ title: Manette et clavier
 system: mac
 topic: controls
 order: 8
-version: 0.5.0-beta.3
 minutes: 4
 tried: Vérifié par des contrôles automatiques avec des jeux inventés. Ni vrai jeu lancé, ni vrai transfert Drive, ni vraie manette avec cette version.
 captures: hints-keyboard, settings-controllers, settings-controllers, settings-controllers

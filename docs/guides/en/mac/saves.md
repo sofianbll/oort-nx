@@ -3,7 +3,6 @@ title: Saves
 system: mac
 topic: saves
 order: 11
-version: 0.5.0-beta.3
 minutes: 4
 tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
 captures: missing:saves-panel, missing:save-import, settings-saves, settings-integrations

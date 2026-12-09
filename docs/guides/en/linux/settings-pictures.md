@@ -3,7 +3,6 @@ title: A game’s pictures and information
 system: linux
 topic: settings-pictures
 order: 9
-version: 0.1.0-alpha.2
 minutes: 3
 tried: Tried on a fresh GitHub machine (Ubuntu 24.04), with invented games and an invented Steam. Never on a player’s computer.
 captures: pictures, pictures, online-asked, online-found, online-results, integrations-on

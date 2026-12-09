@@ -3,7 +3,6 @@ title: Essential settings
 system: mac
 topic: settings
 order: 9
-version: 0.5.0-beta.3
 minutes: 4
 tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
 captures: settings-switch, settings-appearance, settings-sound, settings-home, settings-ask-save

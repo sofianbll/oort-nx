@@ -3,7 +3,6 @@ title: Jouer et revenir
 system: mac
 topic: play
 order: 7
-version: 0.5.0-beta.3
 minutes: 3
 tried: Vérifié par des contrôles automatiques avec des jeux inventés. Ni vrai jeu lancé, ni vrai transfert Drive, ni vraie manette avec cette version.
 captures: game-play, missing:session-card, players

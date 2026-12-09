@@ -3,7 +3,6 @@ title: Controller and keyboard
 system: mac
 topic: controls
 order: 8
-version: 0.5.0-beta.3
 minutes: 4
 tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
 captures: hints-keyboard, settings-controllers, settings-controllers, settings-controllers
