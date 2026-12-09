@@ -9,7 +9,7 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
     case referenceOverlap
 
     public enum Action: Equatable, Sendable {
-        case retry, reconnect, chooseFolder, manageDriveStorage, freeMacStorage, dismiss
+        case retry, reconnect, chooseFolder, manageDriveStorage, freeMacStorage, changeConnection, dismiss
 
         public var titleKey: String {
             switch self {
@@ -18,6 +18,7 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
             case .chooseFolder: return "Choose a folder"
             case .manageDriveStorage: return "Manage Google storage"
             case .freeMacStorage: return "Open Storage"
+            case .changeConnection: return "Change connection"
             case .dismiss: return "Close"
             }
         }
@@ -30,20 +31,22 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
         case .folderMissing, .scopeChanged, .referenceOverlap: return .chooseFolder
         case .quotaFull: return .manageDriveStorage
         case .macFull, .volumeFull: return .freeMacStorage
-        case .queueNotSaved, .requiresDrive: return .dismiss
+        case .requiresDrive: return .changeConnection
+        case .queueNotSaved: return .dismiss
         }
     }
 
     public var messageKey: String {
         switch self {
-        case .offline: return "Offline — Google Drive is unreachable."
+        case .offline: return "Offline. Google Drive is unreachable."
         case .authentication: return "Google Drive sign-in expired or was revoked."
         case .folderMissing: return "Cloud folder not found."
         case .quotaFull: return "Google Drive is full."
         case .macFull, .volumeFull: return "Not enough space on this Mac."
         case .queueNotSaved: return "The cloud queue could not be saved. Transfers continue, but may not resume after quitting."
-        // Shares the unavailable text until the rate-limit screen (E09) is validated.
-        case .unavailable, .rateLimited: return "Cloud storage is unavailable. Check rclone and try again."
+        // Unknown to Oort: what the player can do is try again, then read the log; rclone is not theirs to check.
+        // A rate limit shares this text until the rate-limit screen (E09) is validated.
+        case .unavailable, .rateLimited: return "Google Drive did not answer as expected. Try again. If it happens again, open the log."
         case .requiresDrive: return "Choose a Google Drive connection configured directly in rclone."
         case .incomplete: return "The cloud check is incomplete. Previous results were kept."
         case .scopeChanged: return "The Google Drive account or folder changed. Check the cloud settings."
@@ -59,6 +62,27 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
     }
 
     public var errorDescription: String? { message() }
+
+    /// An unknown failure also offers the log, where its details are.
+    public var offersLog: Bool { self == .unavailable || self == .rateLimited }
+
+    /// Settings → Cloud library: the connection's status after a check that failed.
+    public var connectionStatusKey: String {
+        switch self {
+        case .offline: return "Offline"
+        case .authentication: return messageKey
+        case .folderMissing, .quotaFull, .macFull, .queueNotSaved, .unavailable, .rateLimited, .requiresDrive,
+             .incomplete, .scopeChanged, .volumeFull, .referenceOverlap:
+            return "Connection status unavailable"
+        }
+    }
+
+    /// A game's page, when the cloud cannot be read: the cause and, offline, what to do next.
+    public func pageLine(context: AppLocale = L10n.context) -> String {
+        let cause = message(context: context).trimmingCharacters(in: CharacterSet(charactersIn: ".。"))
+        guard self == .offline else { return cause }
+        return cause + " · " + L10n.text("Refresh once you are back online", context: context)
+    }
 
     package static func diskFull(at destination: URL?) -> Self {
         guard var url = destination, url.isFileURL else { return .macFull }

@@ -12,6 +12,9 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, "Checking for updates…" and the update dialog's **Close** appear in your language.
 - On Mac, the app update knows the macOS a release needs before downloading it, and downloads nothing on a Mac that cannot open it.
 - On Mac, when Google Drive limits requests, Oort NX waits and tries again a few times, longer each time, before reporting it. The Google code is written to the system log.
+- On Mac, cloud messages say the cause and the action that works. With Google Drive disconnected, a game whose app is in your cloud keeps **Download**, dim, and says to reconnect; pressing it opens Cloud library. Offline, the game's page says so and when to refresh. A game imported from the cloud but not listed yet offers **Refresh** instead of "Game files not found". When **Download** cannot start, the page says why (game open, saves in use, library refresh, app update, a build of these files, the game icon, storage cleanup).
+- On Mac, an unknown Google Drive error asks you to try again and offers **Open log**, instead of "Check rclone". A connection that is not Google Drive offers **Change connection**. **Download** no longer does nothing when the Google Drive tool has moved: it says so and opens Cloud library.
+- On Mac, Settings → Cloud library says what to wait for while a build, an app update or a transfer keeps its buttons dim, and **Reconnect** from a message always opens the page. An expired sign-in reads as such instead of "Connection status unavailable". In a game's cloud panel, files that differ from the cloud say how to send them again with **Show in Finder**, and a copy not checked yet reads **Not checked yet** with **Refresh**.
 
 ## 0.6.2 — 2026-12-07
 

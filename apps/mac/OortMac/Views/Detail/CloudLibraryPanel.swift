@@ -41,7 +41,7 @@ struct CloudLibraryPanel: View {
 
     private enum Control: Hashable {
         case upload(CloudArtifactKind?), download(CloudArtifactKind), uploadSources, downloadSources
-        case free, cancel, refresh, settings, close, advanced, pause, resume, previousApp
+        case free, cancel, refresh, settings, close, advanced, pause, resume, previousApp, revealSources
         case recover(CloudLibraryFailure, CloudLibraryItem?)
         case retry(UUID)
     }
@@ -199,6 +199,7 @@ struct CloudLibraryPanel: View {
                     if downloading, !checkingDownload, control == .cancel {
                         downloadButton(nil, fill: downloadFill ?? 0, ready: ready)
                     }
+                    if conflictsWithCloud(item) { button(.revealSources, "Show in Finder") }
                     if let control {
                         switch control {
                         case .cancel: artifactButton(control, "Cancel", icon: .close)
@@ -329,6 +330,17 @@ struct CloudLibraryPanel: View {
     /// Where the panel opens: never on what moves files to the Trash.
     private var startControl: Control? { controls.first { $0 != .free } }
 
+    /// N8: the game files here differ from the copy in the cloud; nothing is overwritten, the files are shown in Finder.
+    private func conflictsWithCloud(_ item: CloudLibraryItem) -> Bool {
+        item == .sources && state.action == nil && CloudLibraryIndicator(state: state, item: item).copy == .newerOnThisMac
+            && game.sources.first != nil
+    }
+
+    /// N9: a copy not checked yet offers Refresh, not only in Advanced.
+    private var hasUncheckedCopy: Bool {
+        !state.refreshing && visibleItems.contains { CloudLibraryIndicator(state: state, item: $0).copy == .unknown }
+    }
+
     /// The foot as drawn: Free up space apart on the left, Close, then Send last.
     private var foot: [OortActionBar.Action] {
         let keys: [(Control, String, ActionBarRole)] = [(.free, "Free up space", .destructive), (.close, "Close", .back),
@@ -355,6 +367,7 @@ struct CloudLibraryPanel: View {
         if model.archive == nil { return close + [.settings] }
         if unavailable != nil { return close }
         let artifacts = visibleItems.compactMap(artifactControl) + (state.previousApp == nil ? [] : [.previousApp])
+            + (visibleItems.contains(where: conflictsWithCloud) ? [.revealSources] : [])
         if state.refreshing { return artifacts + close + [.advanced] }
         var buttons = artifacts + close + [.advanced]
         if let failure = state.failure ?? (state.message == nil && state.issue == nil && state.sourcesMessage == nil
@@ -373,7 +386,7 @@ struct CloudLibraryPanel: View {
         if (state.message != nil && state.failure == nil) || (state.sourcesMessage != nil && state.sourceFailure == nil) {
             buttons.append(.settings)
         }
-        if advanced && !buttons.contains(where: {
+        if (advanced || hasUncheckedCopy) && !buttons.contains(where: {
             if case .recover(let failure, _) = $0 { return failure.action == .retry }
             return false
         }) { buttons.append(.refresh) }
@@ -387,7 +400,7 @@ struct CloudLibraryPanel: View {
 
     private func canRecover(_ failure: CloudLibraryFailure) -> Bool {
         switch failure.action {
-        case .reconnect, .chooseFolder: return viewModel.canConfigureCloudLibrary
+        case .reconnect, .chooseFolder, .changeConnection: return viewModel.canConfigureCloudLibrary
         default: return true
         }
     }
@@ -471,6 +484,8 @@ struct CloudLibraryPanel: View {
             if let interrupted { viewModel.resumeCloudTransfer(interrupted.token) }
         case .previousApp:
             if let previous = state.previousApp { viewModel.revealInFinder(url: previous) }
+        case .revealSources:
+            if let files = game.sources.first?.url { viewModel.revealInFinder(url: files) }
         case .refresh:
             refreshRevision += 1
         case .advanced:
@@ -482,7 +497,7 @@ struct CloudLibraryPanel: View {
             if failure.action == .retry, global {
                 viewModel.retryCloudCheck()
             }
-            if failure.action == .reconnect || failure.action == .chooseFolder || failure.action == .freeMacStorage { close() }
+            if [.reconnect, .chooseFolder, .changeConnection, .freeMacStorage].contains(failure.action) { close() }
             viewModel.recoverCloud(failure.action, sourceFolder: item == .sources || (global && model.checkFailureOnSources)) {
                 refreshRevision += 1
             }
@@ -856,9 +871,11 @@ struct CloudLibraryIndicator {
         case .synchronized: key = "Synchronized"
         case .cloudOnly: key = "Cloud only"
         case .newerOnThisMac:
-            key = item == .sources ? "Different in the cloud. Nothing is overwritten." : "Newer on this Mac"
+            key = item == .sources
+                ? "Another copy of these files is in your cloud. Nothing is overwritten. Rename or move the files on this Mac, then send them again."
+                : "Newer on this Mac"
         case .notInCloud: key = "Not in the cloud"
-        case .unknown: key = state.refreshing ? "Checking…" : "Cloud status unknown"
+        case .unknown: key = state.refreshing ? "Checking…" : "Not checked yet"
         }
         return L10n.text(key, context: context)
     }

@@ -8515,17 +8515,6 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "游戏源文件"}}
       }
     },
-    "Different in the cloud. Nothing is overwritten.": {
-      "localizations": {
-        "en": {"stringUnit": {"state": "translated", "value": "Different in the cloud. Nothing is overwritten."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Diversi nel cloud: non viene sovrascritto nulla."}},
-        "fr": {"stringUnit": {"state": "translated", "value": "Différent dans le cloud, rien n’est écrasé."}},
-        "de": {"stringUnit": {"state": "translated", "value": "In der Cloud abweichend. Nichts wird überschrieben."}},
-        "es": {"stringUnit": {"state": "translated", "value": "Son distintos en la nube. No se sobrescribe nada."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Diferentes na nuvem. Nada é sobrescrito."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "与云端副本不同。不会覆盖任何文件。"}}
-      }
-    },
     "Moves to the Trash. Empty it to reclaim space. Everything stays available to download.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Moves to the Trash. Empty it to reclaim space. Everything stays available to download."}},
@@ -10031,17 +10020,6 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "不在云端"}}
       }
     },
-    "Cloud status unknown": {
-      "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Cloud-Status unbekannt"}},
-        "en": {"stringUnit": {"state": "translated", "value": "Cloud status unknown"}},
-        "es": {"stringUnit": {"state": "translated", "value": "Estado de la nube desconocido"}},
-        "fr": {"stringUnit": {"state": "translated", "value": "État cloud inconnu"}},
-        "it": {"stringUnit": {"state": "translated", "value": "Stato cloud sconosciuto"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Status na nuvem desconhecido"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "云端状态未知"}}
-      }
-    },
     "Cloud operation failed": {
       "localizations": {
         "de": {"stringUnit": {"state": "translated", "value": "Cloud-Vorgang fehlgeschlagen"}},
@@ -10170,15 +10148,15 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "云端存储不可用。请检查 rclone 后重试。"}}
       }
     },
-    "Offline — Google Drive is unreachable.": {
+    "Offline. Google Drive is unreachable.": {
       "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Offline – Google Drive ist nicht erreichbar."}},
-        "en": {"stringUnit": {"state": "translated", "value": "Offline — Google Drive is unreachable."}},
-        "es": {"stringUnit": {"state": "translated", "value": "Sin conexión: no se puede acceder a Google Drive."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Offline. Google Drive ist nicht erreichbar."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Offline. Google Drive is unreachable."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Sin conexión. No se puede acceder a Google Drive."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Hors ligne : Google Drive est injoignable."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Offline: Google Drive non è raggiungibile."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Offline: não foi possível acessar o Google Drive."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "离线：无法连接到 Google Drive。"}}
+        "it": {"stringUnit": {"state": "translated", "value": "Offline. Google Drive non è raggiungibile."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Offline. Não foi possível acessar o Google Drive."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "离线。无法连接到 Google Drive。"}}
       }
     },
     "Google Drive sign-in expired or was revoked.": {
@@ -98661,6 +98639,237 @@
         "es": {"stringUnit": {"state": "translated", "value": "Nada va a la Papelera."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Nada vai para o Lixo."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "没有内容会移到废纸篓。"}}
+      }
+    },
+    "Google Drive did not answer as expected. Try again. If it happens again, open the log.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Google Drive did not answer as expected. Try again. If it happens again, open the log."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Google Drive non ha risposto come previsto. Riprova. Se succede di nuovo, apri il log."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Google Drive n’a pas répondu comme prévu. Réessaie. Si cela recommence, ouvre le journal."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Google Drive hat nicht wie erwartet geantwortet. Versuche es erneut. Wenn es wieder passiert, öffne das Protokoll."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Google Drive no respondió como se esperaba. Vuelve a intentarlo. Si vuelve a pasar, abre el registro."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O Google Drive não respondeu como esperado. Tente de novo. Se acontecer de novo, abra o log."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Google Drive 未按预期响应。请重试。如果再次出现，请打开日志。"}}
+      }
+    },
+    "Change connection": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Change connection"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Cambia connessione"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Changer de connexion"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Verbindung ändern"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cambiar conexión"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Trocar conexão"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "更换连接"}}
+      }
+    },
+    "Refresh once you are back online": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Refresh once you are back online"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Aggiorna quando sei di nuovo online"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Actualise une fois de nouveau en ligne"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Aktualisiere, sobald du wieder online bist"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Actualiza cuando vuelvas a estar en línea"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Atualize quando estiver online de novo"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "恢复联网后请刷新"}}
+      }
+    },
+    "Close the game to download": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Close the game to download"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Chiudi il gioco per scaricare"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ferme le jeu pour télécharger"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Schließe das Spiel, um herunterzuladen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cierra el juego para descargar"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Feche o jogo para baixar"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "关闭游戏后即可下载"}}
+      }
+    },
+    "Saves in use. Try again in a moment": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Saves in use. Try again in a moment"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Salvataggi in uso. Riprova tra un momento"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Sauvegardes en cours d’utilisation. Réessaie dans un instant"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Spielstände werden verwendet. Versuche es gleich noch einmal"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Partidas guardadas en uso. Vuelve a intentarlo en un momento"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Dados salvos em uso. Tente de novo daqui a pouco"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "存档正在使用中。请稍后重试"}}
+      }
+    },
+    "Wait for the library refresh": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Wait for the library refresh"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Attendi la fine dell’aggiornamento della libreria"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Attends la fin de l’actualisation de la bibliothèque"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Warte, bis die Bibliothek aktualisiert ist"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Espera a que termine la actualización de la biblioteca"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Aguarde o fim da atualização da biblioteca"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请等待游戏库刷新完成"}}
+      }
+    },
+    "Wait for the app update": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Wait for the app update"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Attendi la fine dell’aggiornamento dell’app"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Attends la fin de la mise à jour de l’app"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Warte, bis die App aktualisiert ist"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Espera a que termine la actualización de la app"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Aguarde o fim da atualização do app"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请等待 App 更新完成"}}
+      }
+    },
+    "Wait for the build of these files": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Wait for the build of these files"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Attendi la fine della compilazione di questi file"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Attends la fin de la compilation de ces fichiers"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Warte, bis das Erstellen mit diesen Dateien fertig ist"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Espera a que termine la compilación de estos archivos"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Aguarde o fim da compilação destes arquivos"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请等待这些文件的构建完成"}}
+      }
+    },
+    "Preparing the game icon…": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Preparing the game icon…"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Preparazione dell’icona del gioco…"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Préparation de l’icône du jeu…"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Spielsymbol wird vorbereitet…"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Preparando el icono del juego…"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Preparando o ícone do jogo…"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "正在准备游戏图标…"}}
+      }
+    },
+    "Wait for the storage cleanup": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Wait for the storage cleanup"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Attendi la fine della pulizia dello spazio"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Attends la fin du nettoyage du stockage"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Warte, bis der Speicher bereinigt ist"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Espera a que termine la limpieza del almacenamiento"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Aguarde o fim da limpeza do armazenamento"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请等待存储清理完成"}}
+      }
+    },
+    "Wait for the build of %@ to finish to change the cloud library.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Wait for the build of %@ to finish to change the cloud library."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Attendi la fine della compilazione di %@ per modificare la libreria cloud."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Attends la fin de la compilation de %@ pour modifier la bibliothèque cloud."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Warte, bis %@ erstellt ist, um die Cloud-Bibliothek zu ändern."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Espera a que termine la compilación de %@ para cambiar la biblioteca en la nube."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Aguarde o fim da compilação de %@ para alterar a biblioteca na nuvem."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请等待 %@ 构建完成，再更改云端游戏库。"}}
+      }
+    },
+    "Wait for the app update to finish to change the cloud library.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Wait for the app update to finish to change the cloud library."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Attendi la fine dell’aggiornamento dell’app per modificare la libreria cloud."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Attends la fin de la mise à jour de l’app pour modifier la bibliothèque cloud."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Warte, bis die App aktualisiert ist, um die Cloud-Bibliothek zu ändern."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Espera a que termine la actualización de la app para cambiar la biblioteca en la nube."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Aguarde o fim da atualização do app para alterar a biblioteca na nuvem."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请等待 App 更新完成，再更改云端游戏库。"}}
+      }
+    },
+    "Wait for the cloud transfers to finish to change the cloud library.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Wait for the cloud transfers to finish to change the cloud library."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Attendi la fine dei trasferimenti cloud per modificare la libreria cloud."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Attends la fin des transferts cloud pour modifier la bibliothèque cloud."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Warte, bis die Cloud-Übertragungen fertig sind, um die Cloud-Bibliothek zu ändern."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Espera a que terminen las transferencias en la nube para cambiar la biblioteca en la nube."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Aguarde o fim das transferências na nuvem para alterar a biblioteca na nuvem."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请等待云端传输完成，再更改云端游戏库。"}}
+      }
+    },
+    "Another copy of these files is in your cloud. Nothing is overwritten. Rename or move the files on this Mac, then send them again.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Another copy of these files is in your cloud. Nothing is overwritten. Rename or move the files on this Mac, then send them again."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Nel tuo cloud c’è un’altra copia di questi file. Non viene sovrascritto nulla. Rinomina o sposta i file su questo Mac, poi inviali di nuovo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Une autre copie de ces fichiers est dans ton cloud. Rien n’est écrasé. Renomme ou déplace les fichiers sur ce Mac, puis renvoie-les."}},
+        "de": {"stringUnit": {"state": "translated", "value": "In deiner Cloud liegt eine andere Kopie dieser Dateien. Nichts wird überschrieben. Benenne die Dateien auf diesem Mac um oder verschiebe sie und sende sie dann erneut."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Hay otra copia de estos archivos en tu nube. No se sobrescribe nada. Cambia el nombre de los archivos de este Mac o muévelos y vuelve a enviarlos."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Há outra cópia destes arquivos na sua nuvem. Nada é sobrescrito. Renomeie ou mova os arquivos neste Mac e envie-os de novo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的云端已有这些文件的另一份副本。不会覆盖任何文件。请在此 Mac 上重命名或移动这些文件，然后重新发送。"}}
+      }
+    },
+    "Not checked yet": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Not checked yet"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Non ancora verificato"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Pas encore vérifié"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Noch nicht geprüft"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Aún sin comprobar"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Ainda não verificado"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "尚未检查"}}
+      }
+    },
+    "Google Drive is not connected": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Google Drive is not connected"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Google Drive non è connesso"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Google Drive n’est pas connecté"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Google Drive ist nicht verbunden"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Google Drive no está conectado"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O Google Drive não está conectado"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Google Drive 未连接"}}
+      }
+    },
+    "Reconnect to download the app": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Reconnect to download the app"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Riconnettiti per scaricare l’app"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Reconnecte-toi pour télécharger l’app"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Melde dich erneut an, um die App herunterzuladen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Vuelve a conectarte para descargar la app"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Reconecte-se para baixar o app"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "重新连接后即可下载 App"}}
+      }
+    },
+    "Waiting for the cloud": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Waiting for the cloud"}},
+        "it": {"stringUnit": {"state": "translated", "value": "In attesa del cloud"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "En attente du cloud"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Wartet auf die Cloud"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Esperando a la nube"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Aguardando a nuvem"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "正在等待云端"}}
+      }
+    },
+    "Refresh the cloud library to get this game": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Refresh the cloud library to get this game"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Aggiorna la libreria cloud per ottenere questo gioco"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Actualise la bibliothèque cloud pour récupérer ce jeu"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Aktualisiere die Cloud-Bibliothek, um dieses Spiel zu holen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Actualiza la biblioteca en la nube para obtener este juego"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Atualize a biblioteca na nuvem para obter este jogo"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "刷新云端游戏库即可获取此游戏"}}
+      }
+    },
+    "The Google Drive tool is no longer where Oort NX expects it. Open Cloud library to set it up again.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "The Google Drive tool is no longer where Oort NX expects it. Open Cloud library to set it up again."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Lo strumento di Google Drive non è più dove Oort NX lo cerca. Apri Libreria cloud per configurarlo di nuovo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "L’outil Google Drive n’est plus là où Oort NX l’attend. Ouvre Bibliothèque cloud pour le configurer à nouveau."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Das Google-Drive-Werkzeug ist nicht mehr dort, wo Oort NX es erwartet. Öffne die Cloud-Bibliothek, um es neu einzurichten."}},
+        "es": {"stringUnit": {"state": "translated", "value": "La herramienta de Google Drive ya no está donde Oort NX la espera. Abre Biblioteca en la nube para configurarla de nuevo."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "A ferramenta do Google Drive não está mais onde o Oort NX espera. Abra Biblioteca na nuvem para configurá-la de novo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Google Drive 工具已不在 Oort NX 预期的位置。请打开“云端游戏库”重新设置。"}}
+      }
+    },
+    "Open Cloud library": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Open Cloud library"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Apri Libreria cloud"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ouvrir Bibliothèque cloud"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Cloud-Bibliothek öffnen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Abrir Biblioteca en la nube"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Abrir Biblioteca na nuvem"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "打开云端游戏库"}}
       }
     }
   },
