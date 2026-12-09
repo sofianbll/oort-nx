@@ -64,7 +64,7 @@ Use synthetic fixtures in tests. Never commit a game, a key, a save, an extracte
 
 - Use synthetic data only: the headless harness and the fixtures in `Tests/`.
 - Crop to the changed screen. Remove personal paths, account names, serial numbers and notifications.
-- For a visual change, show each changed screen before and after, in French and in English when the text changed.
+- For a visual change, show each changed screen before and after, in English, and in French when the text changed.
 - Prepare publishable images as described in [docs/media](docs/media/README.md). Do not commit a screenshot unless it illustrates the documentation.
 
 ## Credits and licences
@@ -92,11 +92,10 @@ The shared source is `core/OortLibrary/Resources/Localizable.xcstrings`. It cove
 - Keep keys stable and every typed placeholder.
 - Provide quantity variants where the text counts things.
 - Leave product names, technical identifiers and user content unchanged.
-- Record the language in the pull request and whether a fluent speaker reviewed it.
 
 English is the primary language. Every new text is written in English first and is the source of truth; French and the other languages translate it. Write code, comments, commits, issues and pull requests in English too; French is welcome in discussions.
 
-A machine translation is allowed, but it is marked `needs_review` in the catalogue until a fluent speaker has read it and sets it to `translated`. The pull request that adds it states the language, the number of strings and a sample for the reviewer. English and French are never left in `needs_review`.
+A machine translation is allowed, but it is marked `needs_review` in the catalogue until a fluent speaker has read it and sets it to `translated`. The pull request that adds it states the language, whether a fluent speaker reviewed it, the number of strings and a sample for the reviewer. English and French are never left in `needs_review`.
 
 Run `scripts/check strings` after any edit. It lists how many strings each language still has waiting for review.
 
