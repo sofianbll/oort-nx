@@ -12,6 +12,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, the page of a game never played says **Not played yet** under Playtime, instead of « — » and « Never ».
 - On Mac, the Activity center with nothing running says so, names your last game and when, and offers **Resume** it; on the first day it says what shows there and offers **Add a game**.
 - On Mac, when Google Drive still limits access after Oort NX's own tries, the message says how many tries were made and when the next one runs, five minutes later, with **Try now**. A refused upload is still never repeated.
+- On Mac, **Remove** leaves time to undo: the game leaves your library when the countdown on the notice ends, 10 seconds by default, and its files go to the Trash only then. The countdown stops while you are on the notice. Settings → Library → Games → **Time to undo a removal** sets the time, or None.
 
 ### Fixed
 

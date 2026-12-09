@@ -10,6 +10,7 @@ import NxnativeAdapter
 struct CollectionCoverRow: View {
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.seleneReduceMotion) private var reduceMotion
+    @Environment(\.leavingGameID) private var leavingGameID
 
     let games: [CatalogGame]
     let selectedID: UUID?
@@ -77,6 +78,9 @@ struct CollectionCoverRow: View {
                                       boxArt: boxArt, artwork: artwork, indexVersion: boxArtIndexVersion,
                                       cloudTile: .init(state: cloudState, buildLook: tileLook(native),
                                                        cornerRadius: canvas.u(SeleneTokens.Radius.content)))
+                        // Its removal waits for the Undo time: dimmed in place, as on Spotlight.
+                        .opacity(leavingGameID == game.id ? 0.5 : 1)
+                        .animation(Motion.toast(reduceMotion), value: leavingGameID == game.id)
                 } else {
                     CatalogNativeArtwork(game: game, look: PortingTileLook.make(catalog: game))
                         .frame(width: w, height: h)

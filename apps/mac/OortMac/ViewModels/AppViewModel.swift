@@ -703,4 +703,6 @@ final class AppViewModel: ObservableObject {
     /// The one try scheduled after Oort's own Google Drive retries, and its timer (`showRateLimit`).
     var cloudRateLimitRetry = CloudRateLimitRetry()
     var cloudRateLimitTask: Task<Void, Never>?
+    /// Wakes when a waiting removal's time is up (`armUndoCountdown`).
+    var undoCountdownTask: Task<Void, Never>?
 }

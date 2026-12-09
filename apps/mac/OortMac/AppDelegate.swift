@@ -27,6 +27,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// A release copy still called "NX Library.app" takes its current name on its way out
     /// (`AppBundleRename`); a failure is logged and never holds up quitting.
     func applicationWillTerminate(_ notification: Notification) {
+        // The player confirmed the removal: it happens before the app closes, as a sent mail does.
+        Self.activityOwner?.undoOffers.finish()
         SystemCommandRunner.stopCloudProcesses()
         Self.settingsStore?.flushPendingSelection()
         let bundle = Bundle.main.bundleURL

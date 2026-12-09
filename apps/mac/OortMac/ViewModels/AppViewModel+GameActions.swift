@@ -101,7 +101,51 @@ extension AppViewModel {
     func confirmRemoveGame() {
         guard let game = gameToRemove else { return }
         dismissRemoveGame()
+        removeGame(game)
+    }
+
+    /// Remove, once confirmed: the game waits Settings → Library → Games → Time to undo a removal before it leaves,
+    /// its tile dimmed and Play off, while the Undo notice counts down. Its files go to the Trash only then
+    /// (`deletePortedGame`). The time, another gesture, another profile or quitting finish it (`UndoOffers.finish`);
+    /// a crash leaves the game in the library. None, or a moment when nothing can be removed, acts at once as before.
+    func removeGame(_ game: PortedGame) {
+        // Already waiting: a second Remove of the same game must not end the first at once.
+        guard undoOffers.pendingSubject != game.id else { return }
+        let delay = settingsStore?.settings.removeUndoDelay ?? .ten
+        // What would refuse the removal at the end refuses it now, while the player is still there (game open, build).
+        guard delay != RemovalUndoDelay.off, removalBlocker == nil,
+              RunningGameMonitor.runningApplication(for: game) == nil else { return deletePortedGame(game) }
+        undoOffers.offer(L10n.format("%@ leaves your library", [game.name]), about: game.id, lasting: delay.seconds,
+                         undo: { [weak self] in self?.armUndoCountdown() },
+                         commit: { [weak self] in self?.finishRemoval(game) })
+        armUndoCountdown()
+    }
+
+    /// The time is up: the removal happens, or says which game stayed and why when something started meanwhile.
+    private func finishRemoval(_ game: PortedGame) {
+        if let removalBlocker {
+            alertMessage = L10n.format("%@ is still in your library. %@", [game.name, removalBlocker])
+            return
+        }
         deletePortedGame(game)
+    }
+
+    /// Sleeps until the waiting removal's time is up; paused, nothing wakes until `pauseUndoCountdown(false)`.
+    func armUndoCountdown() {
+        undoCountdownTask?.cancel()
+        undoCountdownTask = nil
+        guard let ends = undoOffers.countdown?.endsAt else { return }
+        undoCountdownTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(max(0, ends.timeIntervalSinceNow) * 1_000_000_000))
+            guard let self, !Task.isCancelled else { return }
+            if !undoOffers.finishIfDue() { armUndoCountdown() }
+        }
+    }
+
+    /// The player is on the notice (chosen, under the pointer, read by VoiceOver): the time stops, then goes on.
+    func pauseUndoCountdown(_ paused: Bool) {
+        if paused { undoOffers.pause() } else { undoOffers.resume() }
+        armUndoCountdown()
     }
 
     /// A library that could not be written: what the player sees would be gone at the next start, so say so once

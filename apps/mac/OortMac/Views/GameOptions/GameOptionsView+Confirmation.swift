@@ -53,7 +53,7 @@ extension GameOptionsView {
             viewModel.removeSources(for: current)
             onClose()
         case .removeGame:
-            viewModel.deletePortedGame(current)
+            viewModel.removeGame(current)
             onClose()
         }
     }

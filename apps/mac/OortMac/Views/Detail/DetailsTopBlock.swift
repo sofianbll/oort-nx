@@ -10,6 +10,7 @@ import NxnativeAdapter
 struct DetailsTopBlock: View {
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.nxAppLocale) private var localization
+    @Environment(\.leavingGameID) private var leavingGameID
 
     let game: PortedGame
     let logo: NSImage?
@@ -225,7 +226,7 @@ struct DetailsTopBlock: View {
                 } else {
                     SelenePillButton(title: isStarting ? "Starting…" : primaryTitle, minWidth: 200, height: 52,
                                      horizontalPadding: 36, focused: focusedPill == 0,
-                                     enabled: !isStarting && !reconnects, action: onPrimary)
+                                     enabled: !isStarting && !reconnects && leavingGameID != game.id, action: onPrimary)
                 }
             }
             .seleneHover { if downloadStatus == nil { onHoverPill(0) } }

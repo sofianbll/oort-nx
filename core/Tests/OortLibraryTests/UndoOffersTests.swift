@@ -37,6 +37,75 @@ import XCTest
         XCTAssertEqual(offers.offer?.message, "show")
     }
 
+    // MARK: - A removal that waits (F1, 0.6.4)
+
+    private let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func testAWaitingRemovalHappensOnlyWhenItsTimeIsUp() async {
+        let offers = UndoOffers(), game = UUID()
+        var removed = 0, undone = 0
+        offers.offer("Solar Garden leaves your library", about: game, lasting: 10, now: start,
+                     undo: { undone += 1 }, commit: { removed += 1 })
+        XCTAssertEqual(offers.pendingSubject, game)
+        XCTAssertEqual(offers.countdown?.seconds(at: start), 10)
+        XCTAssertEqual(offers.countdown?.seconds(at: start.addingTimeInterval(3.2)), 7)
+        XCTAssertFalse(offers.finishIfDue(at: start.addingTimeInterval(9.9)))
+        offers.hide(offers.offer!.id)
+        XCTAssertTrue(offers.isShown, "the countdown keeps its notice until the time is up")
+        XCTAssertTrue(offers.finishIfDue(at: start.addingTimeInterval(10)))
+        XCTAssertEqual([removed, undone], [1, 0])
+        XCTAssertNil(offers.offer)
+        XCTAssertNil(offers.pendingSubject)
+        XCTAssertFalse(offers.perform(), "once removed, there is no way back from the notice")
+        XCTAssertFalse(offers.finish())
+        XCTAssertEqual(removed, 1, "nothing is removed twice")
+    }
+
+    func testUndoCancelsTheWaitingRemoval() async {
+        let offers = UndoOffers()
+        var removed = 0, undone = 0
+        offers.offer("leaves", about: UUID(), lasting: 10, now: start, undo: { undone += 1 }, commit: { removed += 1 })
+        XCTAssertTrue(offers.perform())
+        XCTAssertFalse(offers.finishIfDue(at: start.addingTimeInterval(60)))
+        XCTAssertFalse(offers.finish())
+        XCTAssertEqual([removed, undone], [0, 1])
+        XCTAssertNil(offers.pendingSubject)
+    }
+
+    func testThePlayerOnTheNoticePausesTheCountdown() async {
+        let offers = UndoOffers()
+        var removed = 0
+        offers.offer("leaves", about: UUID(), lasting: 10, now: start, undo: {}, commit: { removed += 1 })
+        offers.pause(at: start.addingTimeInterval(3))
+        XCTAssertEqual(offers.countdown?.seconds(at: start.addingTimeInterval(60)), 7)
+        XCTAssertFalse(offers.finishIfDue(at: start.addingTimeInterval(60)))
+        offers.resume(at: start.addingTimeInterval(60))
+        XCTAssertEqual(offers.countdown?.seconds(at: start.addingTimeInterval(62)), 5)
+        XCTAssertFalse(offers.finishIfDue(at: start.addingTimeInterval(66.9)))
+        XCTAssertTrue(offers.finishIfDue(at: start.addingTimeInterval(67)))
+        XCTAssertEqual(removed, 1)
+    }
+
+    func testAnotherGestureAProfileChangeOrQuittingFinishTheRemovalFirst() async {
+        let offers = UndoOffers()
+        var removed: [String] = []
+        func remove(_ name: String) {
+            offers.offer("\(name) leaves", about: UUID(), lasting: 10, now: start, undo: {}, commit: { removed.append(name) })
+        }
+        remove("a")
+        offers.offer("b is hidden") {}
+        XCTAssertEqual(removed, ["a"], "one notice at a time: the removal happens before another gesture's notice")
+        XCTAssertNil(offers.pendingSubject)
+        remove("c")
+        remove("d")
+        XCTAssertEqual(removed, ["a", "c"], "a second removal ends the first at once")
+        offers.drop()
+        XCTAssertEqual(removed, ["a", "c", "d"], "another profile: the removal happens, its way back goes")
+        remove("e")
+        XCTAssertTrue(offers.finish())
+        XCTAssertEqual(removed.last, "e", "quitting ends the removal before the app closes")
+    }
+
     func testActivityListsTheWayBackWithTheResults() async {
         let result = UUID()
         XCTAssertEqual(ActivityCenterFocus.rows(isBuilding: false, undo: true), [.undo])

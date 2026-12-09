@@ -94,7 +94,7 @@ extension GameOptionsView {
         }
         switch row {
         case .play:
-            guard presentation.canPlay else {
+            guard presentation.canPlay, viewModel.undoOffers.pendingSubject != current.id else {
                 SoundEffectService.shared.play(.error)
                 return
             }

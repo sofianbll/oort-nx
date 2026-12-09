@@ -217,8 +217,10 @@ struct ActivityCenterView: View {
                         }
                     case .undo:
                         if let offer = viewModel.undoOffers.offer {
-                            ActivityRow(title: offer.message, detail: nil, fraction: nil, status: text("Succeeded"),
-                                        color: CloudLibraryStatus.synchronized.color, focused: focused == row,
+                            // A removal that waits for its time is pending, not done.
+                            let waits = viewModel.undoOffers.countdown != nil
+                            ActivityRow(title: offer.message, detail: nil, fraction: nil, status: text(waits ? "Pending" : "Succeeded"),
+                                        color: (waits ? CloudLibraryStatus.pending : CloudLibraryStatus.synchronized).color, focused: focused == row,
                                         open: nil, cancel: nil, retry: { onOpen(row) }, retryTitle: "Undo", clear: nil)
                         }
                     case .result(let id):
