@@ -45,8 +45,18 @@ function Steam([bool]$on) {
 # The runner's own welcome window, where there is one, is not part of a player's screen.
 foreach ($p in Get-Process | Where-Object MainWindowTitle) { Write-Host "open window: $($p.ProcessName), $($p.MainWindowTitle.Split('\')[0])" }
 Get-Process | Where-Object MainWindowTitle -eq 'Microsoft account' | Stop-Process -Force -ErrorAction SilentlyContinue
-# The hosted runner opens its WSL prompt during the job, not only before it: Desk closes it each time it appears.
-if ($env:RUNNER_ENVIRONMENT -eq 'github-hosted') { Start-Process "$tools\Desk.exe" -ArgumentList 'watch-wsl', $PID -NoNewWindow | Out-Null }
+if ($env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
+  # The hosted agent runs wsl.exe every 30 s; on the arm64 image it opens a WSL update prompt that takes the foreground
+  # (actions/runner-images#14264). It is sent to systray.exe, a stub that exits; Desk closes a prompt already open.
+  foreach ($software in 'SOFTWARE', 'SOFTWARE\WOW6432Node') {
+    try {
+      $key = "HKLM:\$software\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe"
+      New-Item $key -Force | Out-Null
+      Set-ItemProperty $key Debugger "$env:SystemRoot\System32\systray.exe"
+    } catch { Write-Warning "Runner setup: wsl.exe not redirected in $($software): $($_.Exception.Message)" }
+  }
+  Start-Process "$tools\Desk.exe" -ArgumentList 'watch-wsl', $PID -NoNewWindow | Out-Null
+}
 
 Write-Host "Windows $([Environment]::OSVersion.Version), $((Get-CimInstance Win32_OperatingSystem).Caption)"
 foreach ($key in 'HKLM:\SOFTWARE\WOW6432Node', 'HKLM:\SOFTWARE', 'HKCU:\Software') {
