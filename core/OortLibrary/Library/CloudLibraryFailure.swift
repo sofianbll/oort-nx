@@ -5,6 +5,9 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
     case offline, authentication, folderMissing, quotaFull, macFull, queueNotSaved, unavailable, requiresDrive, incomplete, scopeChanged
     /// Google asked to slow down (403 `userRateLimitExceeded` or `rateLimitExceeded`, 429): wait, then retry.
     case rateLimited
+    /// The same, once Oort has retried a read `rateLimitAttempts` times: one more try is scheduled
+    /// (`CloudRateLimitRetry`). A write is never repeated, so it stays `rateLimited`.
+    case rateLimitedAfterRetries
     case volumeFull(String)
     case referenceOverlap
 
@@ -26,7 +29,7 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
 
     public var action: Action {
         switch self {
-        case .offline, .unavailable, .incomplete, .rateLimited: return .retry
+        case .offline, .unavailable, .incomplete, .rateLimited, .rateLimitedAfterRetries: return .retry
         case .authentication: return .reconnect
         case .folderMissing, .scopeChanged, .referenceOverlap: return .chooseFolder
         case .quotaFull: return .manageDriveStorage
@@ -48,6 +51,9 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
         case .unavailable: return "Google Drive did not answer as expected. Try again. If it happens again, open the log."
         // Retried a few times already, longer each time (rateLimitDelay): what is left is to wait.
         case .rateLimited: return "Google Drive is limiting access for now. Try again in a few minutes."
+        // Read through `rateLimitMessage`: the number of tries and, while one is scheduled, its time.
+        case .rateLimitedAfterRetries:
+            return "Google Drive is limiting access for now. Oort NX already tried %@ more times. Try again later."
         case .requiresDrive: return "Choose a Google Drive connection configured directly in rclone."
         case .incomplete: return "The cloud check is incomplete. Previous results were kept."
         case .scopeChanged: return "The Google Drive account or folder changed. Check the cloud settings."
@@ -59,6 +65,7 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
         if case .volumeFull(let name) = self {
             return L10n.format("Not enough space on %@.", [name], context: context)
         }
+        if self == .rateLimitedAfterRetries { return Self.rateLimitMessage(nextTry: nil, context: context) }
         return L10n.text(messageKey, context: context)
     }
 
@@ -72,7 +79,7 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
         switch self {
         case .offline: return "Offline"
         case .authentication: return messageKey
-        case .folderMissing, .quotaFull, .macFull, .queueNotSaved, .unavailable, .rateLimited, .requiresDrive,
+        case .folderMissing, .quotaFull, .macFull, .queueNotSaved, .unavailable, .rateLimited, .rateLimitedAfterRetries, .requiresDrive,
              .incomplete, .scopeChanged, .volumeFull, .referenceOverlap:
             return "Connection status unavailable"
         }
@@ -118,6 +125,26 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
                                        jitter: Double = .random(in: 0..<1)) -> TimeInterval? {
         guard (0..<rateLimitAttempts).contains(attempt) else { return nil }
         return min(cap, base * pow(2, Double(attempt))) + min(max(jitter, 0), 1)
+    }
+
+    /// After Oort's own retries of a read: how many, and the time of the scheduled try in the Mac's clock format
+    /// (« 21:47 », « 9:47 PM »), or « Try again later » once that try has run.
+    public static func rateLimitMessage(nextTry: Date?, context: AppLocale = L10n.context,
+                                        clock: Locale = .autoupdatingCurrent) -> String {
+        let tries = rateLimitAttempts.formatted(.number.locale(context.formatLocale))
+        guard let nextTry else {
+            return L10n.format(rateLimitedAfterRetries.messageKey, [tries], context: context)
+        }
+        let time = nextTry.formatted(.dateTime.hour().minute().locale(clockLocale(context, system: clock)))
+        return L10n.format("Google Drive is limiting access for now. Oort NX already tried %@ more times. Next try at %@.",
+                           [tries, time], context: context)
+    }
+
+    /// The app's language with the Mac's choice of a 12- or 24-hour clock (System Settings → Date & Time).
+    package static func clockLocale(_ context: AppLocale, system: Locale) -> Locale {
+        var components = Locale.Components(locale: context.formatLocale)
+        components.hourCycle = system.hourCycle
+        return Locale(components: components)
     }
 
     /// The Google code of a rate limit in `text` (lowercased rclone output), nothing else of it.

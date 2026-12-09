@@ -1,6 +1,33 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Google Drive is limiting access for now. Oort NX already tried %@ more times. Next try at %@.": {"comment":"Cloud notice: Google Drive still limits access after Oort's own retries of a read. The first %@ is the number of retries (4), the second the time of the one try Oort scheduled, in the Mac's clock format.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Google Drive is limiting access for now. Oort NX already tried %@ more times. Next try at %@."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Google Drive limite l’accès pour le moment. Oort NX a déjà réessayé %@ fois. Prochain essai à %@."}},
+      "de":{"stringUnit":{"state":"translated","value":"Google Drive schränkt den Zugriff gerade ein. Oort NX hat es schon %@-mal erneut versucht. Nächster Versuch um %@."}},
+      "es":{"stringUnit":{"state":"translated","value":"Google Drive está limitando el acceso por ahora. Oort NX ya lo intentó %@ veces más. Próximo intento: %@."}},
+      "it":{"stringUnit":{"state":"translated","value":"Google Drive sta limitando l’accesso per ora. Oort NX ha già riprovato %@ volte. Prossimo tentativo: %@."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"O Google Drive está limitando o acesso no momento. O Oort NX já tentou mais %@ vezes. Próxima tentativa: %@."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"Google Drive 暂时限制了访问。Oort NX 已经又尝试了 %@ 次。下次尝试时间：%@。"}}
+    }},
+    "Google Drive is limiting access for now. Oort NX already tried %@ more times. Try again later.": {"comment":"Cloud notice: the same, once the scheduled try has run and failed too; nothing else is scheduled. %@ is the number of retries (4).","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Google Drive is limiting access for now. Oort NX already tried %@ more times. Try again later."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Google Drive limite l’accès pour le moment. Oort NX a déjà réessayé %@ fois. Réessaie plus tard."}},
+      "de":{"stringUnit":{"state":"translated","value":"Google Drive schränkt den Zugriff gerade ein. Oort NX hat es schon %@-mal erneut versucht. Versuche es später erneut."}},
+      "es":{"stringUnit":{"state":"translated","value":"Google Drive está limitando el acceso por ahora. Oort NX ya lo intentó %@ veces más. Vuelve a intentarlo más tarde."}},
+      "it":{"stringUnit":{"state":"translated","value":"Google Drive sta limitando l’accesso per ora. Oort NX ha già riprovato %@ volte. Riprova più tardi."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"O Google Drive está limitando o acesso no momento. O Oort NX já tentou mais %@ vezes. Tente de novo mais tarde."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"Google Drive 暂时限制了访问。Oort NX 已经又尝试了 %@ 次。请稍后重试。"}}
+    }},
+    "Try now": {"comment":"Cloud notice: runs at once the try Oort scheduled after a Google Drive rate limit.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Try now"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Réessayer maintenant"}},
+      "de":{"stringUnit":{"state":"translated","value":"Jetzt versuchen"}},
+      "es":{"stringUnit":{"state":"translated","value":"Intentar ahora"}},
+      "it":{"stringUnit":{"state":"translated","value":"Riprova ora"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Tentar agora"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"立即重试"}}
+    }},
     "Nothing running.": {"comment":"Activity center with nothing running: its first line.","localizations":{
       "en":{"stringUnit":{"state":"translated","value":"Nothing running."}},
       "fr":{"stringUnit":{"state":"translated","value":"Rien en cours."}},
