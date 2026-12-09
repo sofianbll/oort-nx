@@ -115,26 +115,31 @@ final class PlayEngineTests: XCTestCase {
         try put("oversized.held", Data(repeating: 97, count: 200))
         try put("garbage.held", Data("not a request".utf8))
         try put("Bad Name.held", uuid)
-        try put("denied.held", uuid)
         try put("orphan.held", uuid)
         let request = directory.appendingPathComponent(UUID().uuidString + ".json")
         try Data("{}".utf8).write(to: request)
-        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: directory.appendingPathComponent("denied.held").path)
         let old = Date().addingTimeInterval(-3600)
-        for name in ["running", "oversized", "garbage", "denied", "orphan"] {
+        for name in ["running", "oversized", "garbage", "orphan", "Bad Name"] {
             try FileManager.default.setAttributes([.modificationDate: old],
                                                   ofItemAtPath: directory.appendingPathComponent(name + ".held").path)
         }
+        var kept: Set<String> = ["running.held", "fresh.held", "oversized.held", "garbage.held", "Bad Name.held",
+                                 request.lastPathComponent]
+        #if !os(Windows)
+        // An unreadable lock: Windows has no permission that stops its owner from reading a file.
+        try put("denied.held", uuid)
         try FileManager.default.setAttributes([.modificationDate: old],
-                                              ofItemAtPath: directory.appendingPathComponent("Bad Name.held").path)
+                                              ofItemAtPath: directory.appendingPathComponent("denied.held").path)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: directory.appendingPathComponent("denied.held").path)
+        kept.insert("denied.held")
+        #endif
         let cutoff = Date().addingTimeInterval(-60)
 
         let removed = PlayEngine.releaseOrphanedHandoffs(running: ["running"], launchedBefore: cutoff, directory: directory)
 
         XCTAssertEqual(removed, ["orphan"])
         let names = Set(try FileManager.default.contentsOfDirectory(atPath: directory.path))
-        XCTAssertEqual(names, ["running.held", "fresh.held", "oversized.held", "garbage.held", "Bad Name.held",
-                               "denied.held", request.lastPathComponent])
+        XCTAssertEqual(names, kept)
     }
 
     func testReleaseWithoutDirectoryDoesNothing() {
