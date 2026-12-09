@@ -229,7 +229,9 @@ final class RcloneStorageBackendTests: XCTestCase {
             XCTAssertEqual(journal, [code], output)
         }
         XCTAssertEqual(CloudLibraryFailure.rateLimited.action, .retry)
-        XCTAssertEqual(CloudLibraryFailure.rateLimited.messageKey, CloudLibraryFailure.unavailable.messageKey)
+        XCTAssertEqual(CloudLibraryFailure.rateLimited.messageKey,
+                       "Google Drive is limiting access for now. Try again in a few minutes.")
+        XCTAssertFalse(CloudLibraryFailure.rateLimited.offersLog)
         // A refused quota or a plain 403 keeps its own meaning; nothing is logged.
         let others: [(String, CloudLibraryFailure)] = [
             ("googleapi: Error 403: storageQuotaExceeded", .quotaFull),

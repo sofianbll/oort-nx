@@ -45,8 +45,9 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
         case .macFull, .volumeFull: return "Not enough space on this Mac."
         case .queueNotSaved: return "The cloud queue could not be saved. Transfers continue, but may not resume after quitting."
         // Unknown to Oort: what the player can do is try again, then read the log; rclone is not theirs to check.
-        // A rate limit shares this text until the rate-limit screen (E09) is validated.
-        case .unavailable, .rateLimited: return "Google Drive did not answer as expected. Try again. If it happens again, open the log."
+        case .unavailable: return "Google Drive did not answer as expected. Try again. If it happens again, open the log."
+        // Retried a few times already, longer each time (rateLimitDelay): what is left is to wait.
+        case .rateLimited: return "Google Drive is limiting access for now. Try again in a few minutes."
         case .requiresDrive: return "Choose a Google Drive connection configured directly in rclone."
         case .incomplete: return "The cloud check is incomplete. Previous results were kept."
         case .scopeChanged: return "The Google Drive account or folder changed. Check the cloud settings."
@@ -64,7 +65,7 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
     public var errorDescription: String? { message() }
 
     /// An unknown failure also offers the log, where its details are.
-    public var offersLog: Bool { self == .unavailable || self == .rateLimited }
+    public var offersLog: Bool { self == .unavailable }
 
     /// Settings → Cloud library: the connection's status after a check that failed.
     public var connectionStatusKey: String {

@@ -10208,17 +10208,6 @@
       "pt-BR": {"stringUnit": {"state": "translated", "value": "Nenhum jogo adicionado."}},
       "zh-Hans": {"stringUnit": {"state": "translated", "value": "未添加游戏。"}}
     }},
-    "Cloud storage is unavailable. Check rclone and try again.": {
-      "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Der Cloud-Speicher ist nicht verfügbar. Prüfe rclone und versuche es erneut."}},
-        "en": {"stringUnit": {"state": "translated", "value": "Cloud storage is unavailable. Check rclone and try again."}},
-        "es": {"stringUnit": {"state": "translated", "value": "El almacenamiento en la nube no está disponible. Comprueba rclone y vuelve a intentarlo."}},
-        "fr": {"stringUnit": {"state": "translated", "value": "Le stockage cloud est indisponible. Vérifie rclone et réessaie."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Lo spazio cloud non è disponibile. Controlla rclone e riprova."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "O armazenamento na nuvem está indisponível. Verifique o rclone e tente novamente."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "云端存储不可用。请检查 rclone 后重试。"}}
-      }
-    },
     "Offline. Google Drive is unreachable.": {
       "localizations": {
         "de": {"stringUnit": {"state": "translated", "value": "Offline. Google Drive ist nicht erreichbar."}},
@@ -98920,6 +98909,17 @@
         "es": {"stringUnit": {"state": "translated", "value": "Google Drive no respondió como se esperaba. Vuelve a intentarlo. Si vuelve a pasar, abre el registro."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "O Google Drive não respondeu como esperado. Tente de novo. Se acontecer de novo, abra o log."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "Google Drive 未按预期响应。请重试。如果再次出现，请打开日志。"}}
+      }
+    },
+    "Google Drive is limiting access for now. Try again in a few minutes.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Google Drive is limiting access for now. Try again in a few minutes."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Google Drive sta limitando l’accesso per ora. Riprova tra qualche minuto."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Google Drive limite l’accès pour le moment. Réessaie dans quelques minutes."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Google Drive schränkt den Zugriff gerade ein. Versuche es in ein paar Minuten erneut."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Google Drive está limitando el acceso por ahora. Vuelve a intentarlo en unos minutos."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O Google Drive está limitando o acesso no momento. Tente de novo em alguns minutos."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Google Drive 暂时限制了访问。请几分钟后重试。"}}
       }
     },
     "Change connection": {
