@@ -22188,6 +22188,17 @@
         }
       }
     },
+    "Backup failed": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Sicherung fehlgeschlagen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Backup failed"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Error al crear la copia"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Échec de la copie de sauvegarde"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Backup non riuscito"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Falha no backup"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "备份失败"}}
+      }
+    },
     "Back up, import and restore progress.": {
       "comment": "GameOptionsPresentation.swift",
       "localizations": {
@@ -45020,6 +45031,17 @@
         }
       }
     },
+    "Import failed": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Import fehlgeschlagen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Import failed"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Error al importar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Échec de l’importation"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Importazione non riuscita"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Falha na importação"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "导入失败"}}
+      }
+    },
     "Import your keys on their card if needed.": {
       "comment": "SetupCheckView.swift",
       "localizations": {
@@ -67197,6 +67219,28 @@
             "value": "恢复此备份？"
           }
         }
+      }
+    },
+    "Restore failed": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Wiederherstellung fehlgeschlagen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Restore failed"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Error al restaurar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Échec de la restauration"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Ripristino non riuscito"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Falha na restauração"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "恢复失败"}}
+      }
+    },
+    "Refresh failed": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Aktualisierung fehlgeschlagen"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Refresh failed"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Error al actualizar"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Échec de l’actualisation"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Aggiornamento non riuscito"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Falha ao atualizar"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "刷新失败"}}
       }
     },
     "Pause": {

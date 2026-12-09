@@ -146,6 +146,8 @@ func require(_ condition: Bool, _ message: String) {
             require(SaveFailure.noSpace.localizedDescription == P("There is not enough space on this Mac to copy the save. Free some space, then try again.",
                                                                     "Il n’y a pas assez d’espace sur ce Mac pour copier la sauvegarde. Libère de l’espace, puis réessaie."),
                     "E05 message: \(SaveFailure.noSpace.localizedDescription)")
+            require(L10n.text(SavePanelModel.Activity.backup.failureTitle) == P("Backup failed", "Échec de la copie de sauvegarde"),
+                    "E05 title: \(L10n.text(SavePanelModel.Activity.backup.failureTitle))")
             let other = SaveFailure.copy(errno: EACCES).localizedDescription
             require(other.hasPrefix(P("The save could not be copied. macOS says: ", "La sauvegarde n’a pas pu être copiée. macOS indique : "))
                     && other.count > 45, "E05 other failure: \(other)")
