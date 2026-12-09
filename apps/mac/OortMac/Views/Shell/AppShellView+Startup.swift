@@ -155,10 +155,8 @@ extension AppShellView {
                   !viewModel.showSetupCheck, !showsWelcome, !viewModel.profileOwnsInput,
                   router.settingsDecision == nil, !viewModel.isGameOptionsOpen else { return false }
             AppData.preferences.set(true, forKey: seenKey)
-            viewModel.showSettingsNotice(title: L10n.text("Home opens the Apple overlay"),
-                message: L10n.text("Change Home Button Overrides in System Settings, or keep Apple’s action."),
-                actionTitle: "Give it to Oort", cancelTitle: "Keep Apple",
-                retry: controller.openHomeSettings)
+            viewModel.showHomeButtonNotice(canOpenSettings: controller.canOpenHomeSettings,
+                                           openSettings: controller.openHomeSettings)
             return true
         }
         GameControllerService.shared.onAction = { [weak viewModel, weak router] action in

@@ -16,6 +16,8 @@ struct DetailsTopBlock: View {
     let presentation: GameDetailPresentation
     /// The game is running: the primary pill reads Resume and the second reads Close Game.
     let isRunning: Bool
+    /// Play was pressed and the launch screen has not come yet: the primary pill reads Starting…, dim.
+    var isStarting = false
     /// The quiet "Cheats on" stat: cheats on and at least one switch on (CheatsModel.cheatsOn).
     var cheatsOn = false
     /// The focused pill, or nil when the block has no focus.
@@ -221,9 +223,9 @@ struct DetailsTopBlock: View {
                         .frame(minWidth: canvas.u(200), minHeight: canvas.u(52), alignment: .leading)
                     }
                 } else {
-                    SelenePillButton(title: primaryTitle, minWidth: 200, height: 52,
+                    SelenePillButton(title: isStarting ? "Starting…" : primaryTitle, minWidth: 200, height: 52,
                                      horizontalPadding: 36, focused: focusedPill == 0,
-                                     enabled: !reconnects, action: onPrimary)
+                                     enabled: !isStarting && !reconnects, action: onPrimary)
                 }
             }
             .seleneHover { if downloadStatus == nil { onHoverPill(0) } }

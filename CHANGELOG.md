@@ -17,6 +17,12 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, Settings → Cloud library says what to wait for while a build, an app update or a transfer keeps its buttons dim, and **Reconnect** from a message always opens the page. An expired sign-in reads as such instead of "Connection status unavailable". In a game's cloud panel, files that differ from the cloud say how to send them again with **Show in Finder**, and a copy not checked yet reads **Not checked yet** with **Refresh**.
 - On Mac, Settings no longer act on a folder you have not saved: after choosing another engine folder, the path reads **not saved**, and **Reveal** and **Re-check** stay dim and say **Save first.** when pressed. **Library refresh** does the same after choosing another Game apps folder.
 - On Mac, in a game's settings, **Open log** is dim when no build has written a log yet, and says one is written at the next build, instead of opening an empty console. When the game's app is missing, the Picture note says the settings apply once the game is built again. In **All settings → Mac app**, **Rebuild** says that Oort NX looks for the missing game files in your cloud first, and how to cancel the search, as the short panel does.
+- On Mac, when Oort NX cannot tell whether the last start of a game finished, Play says so and offers **Try again**, instead of doing nothing.
+- On Mac, the **Play** button of a Switch game reads **Starting…**, dimmed, from the press until the launch screen.
+- On Mac, the notice about the controller's Home button gives the path in System Settings and says that a mouse or a keyboard is needed there. Its button reads **Open System Settings**, or only **OK** when Oort NX cannot open them.
+- On Mac, a save recovery that failed says so at Play, with **Try again**, **Open copies** and **Open log**, instead of asking you to wait again.
+- On Mac, when cloud saves cannot be set for a launch, a notice gives the cause and **Open Saves settings** once the launch screen has gone. The game starts with the save on this Mac.
+- On Mac, a save that cannot be copied for lack of space says so in your language and offers **Open Storage**. Other copy failures quote macOS.
 
 ## 0.6.2 — 2026-12-07
 
