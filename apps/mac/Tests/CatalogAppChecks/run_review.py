@@ -116,6 +116,7 @@ struct SpotlightPageModel { var links = [1]; var more: [Int] = [] }
     var profileOwnsInput = false
     var isGameOptionsOpen = false
     var alertMessage: String?
+    var settingsNotice: Int?
     var gameToClose: Int?
     var gameToRemove: Int?
     var cloudLibraryGameID: UUID?
@@ -669,6 +670,20 @@ func withAnimation(_ animation: Int?, _ update: () -> Void) { update() }
             received.actions = []
             input.dialogActions = []
         }
+        // A message that arrives under a visible notice waits its turn: the notice keeps the controller.
+        input.viewModel.settingsNotice = 1
+        input.showsSettingsNotice = true
+        input.isCloseGameOpen = true
+        input.viewModel.alertMessage = "Fixture queued alert"
+        for action: GamepadAction in [.navigateRight, .confirm, .cancel] { GameControllerService.shared.onAction?(action) }
+        require(input.dialogActions == [.navigateRight, .confirm, .cancel] && received.actions.isEmpty,
+                "A visible notice must keep the controller while another message waits behind it")
+        require(!input.availability().general, "Native menu commands stay off under the visible notice")
+        input.viewModel.alertMessage = nil
+        input.viewModel.settingsNotice = nil
+        input.showsSettingsNotice = false
+        input.isCloseGameOpen = false
+        input.dialogActions = []
         input.showsUpdateOffer = true
         input.isCloseGameOpen = true
         input.viewModel.noticeFocus.enter(keys: 1)
