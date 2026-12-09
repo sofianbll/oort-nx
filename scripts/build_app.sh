@@ -20,7 +20,7 @@ NXNATIVE_MODULE="NxnativeAdapter"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 if [ "${NX_RELEASE:-0}" = "1" ]; then
   NAME="Oort NX"
-  BUNDLE_ID="io.github.sofianbll.oortnx"
+  BUNDLE_ID="app.oortnx.mac"
   APP="${1:-$HOME/Applications/$NAME.app}"
 else
   NAME="Oort NX Dev"
