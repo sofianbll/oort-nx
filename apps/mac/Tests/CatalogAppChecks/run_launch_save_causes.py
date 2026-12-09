@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Play, the controller's Home button and the saves say their cause and offer the action that works (0.6.3, L6).
+
+The real view model on a synthetic library, in the shared probe home: no window, no sound, no network, no game. A
+launch lock left by an unknown start, a save journal that cannot be recovered and a full disk are written by the probe.
+Needs a debug build of the app (`scripts/check swift`).
+"""
+from audit_probe_host import run_host
+from run_protected_builds import FIXTURE
+from screen_host import package_name
+
+HOST = r'''
+import AppKit
+@testable import OortLibrary
+@testable import NxnativeAdapter
+@testable import OortMac
+
+var failures = 0
+func require(_ condition: Bool, _ message: String) {
+    if !condition { print("FAIL: " + message); failures += 1 }
+}
+
+/// The notice on screen, as the player reads it: title, message, the answers in order and the focused one.
+@MainActor func shown(_ vm: AppViewModel) -> (title: String, message: String, answers: [String], focus: String)? {
+    guard let notice = vm.settingsNotice else { return nil }
+    let answers = notice.answers.map { L10n.text($0.title) }
+    return (notice.title, notice.message, answers, answers[notice.initialFocus])
+}
+
+@MainActor func wait(_ done: () -> Bool) {
+    var turns = 0
+    while !done() && turns < 400 { RunLoop.main.run(until: Date().addingTimeInterval(0.025)); turns += 1 }
+}
+
+@main struct LaunchSaveCausesProbe {
+    @MainActor static func main() async throws {
+        suppressProbeNotifications()
+        assertFixtureHome()
+        let (vm, _, root) = try makeModel()
+        try readyEngine(vm, root)
+        try? await Task.sleep(nanoseconds: 300_000_000)
+
+        // A built game: its app is on disk, so Play reaches the launch lock.
+        let app = root.appendingPathComponent("Applications/Lunar Observatory.app")
+        try FileManager.default.createDirectory(at: app.appendingPathComponent("Contents/MacOS"), withIntermediateDirectories: true)
+        try (["CFBundleIdentifier": "org.nxnative.0100000000001000", "CFBundleName": "Lunar Observatory",
+              "CFBundleExecutable": "Lunar", "CFBundleShortVersionString": "1.0"] as NSDictionary)
+            .write(to: app.appendingPathComponent("Contents/Info.plist"))
+        try Data("#!/bin/sh\n".utf8).write(to: app.appendingPathComponent("Contents/MacOS/Lunar"))
+        var built = PortedGame(name: "Lunar Observatory", url: app, platform: .macApp, sizeBytes: 1_000,
+                               modificationDate: .now, titleId: "0100000000001000")
+        built.status = .built
+        var saved = PortedGame(name: "Solar Garden", url: root.appendingPathComponent("Applications/Solar Garden.app"),
+                               platform: .macApp, sizeBytes: 1_000, modificationDate: .now, titleId: "0100000000002000")
+        saved.status = .built
+        vm.applyCatalog(try vm.catalogRepository.mergeNXNative(scanned: [built, saved], enableSource: true))
+        built = vm.libraryGames.first { $0.titleId == built.titleId }!
+        saved = vm.libraryGames.first { $0.titleId == saved.titleId }!
+
+        for locale in [AppLocale(language: .english, region: "US"), AppLocale(language: .french, region: "FR")] {
+            L10n.setContext(locale)
+            let french = locale.language == .french
+            func P(_ en: String, _ fr: String) -> String { french ? fr : en }
+
+            // E01 · M2: a start whose outcome is unknown (its lock is still on disk) refuses Play with a notice.
+            let scope = NativePlayTarget(built.url)!.scope
+            let locks = PlayEngine.defaultDirectory
+            try FileManager.default.createDirectory(at: locks, withIntermediateDirectories: true)
+            try Data(UUID().uuidString.utf8).write(to: locks.appendingPathComponent(scope + ".held"))
+            vm.settingsNotice = nil
+            vm.alertMessage = nil
+            vm.pressPlay(CatalogGame(nxnative: built))
+            let uncertain = shown(vm)
+            require(uncertain?.title == P("Lunar Observatory did not start", "Lunar Observatory n’a pas démarré"),
+                    "E01 title: \(uncertain?.title ?? "no notice")")
+            require(uncertain?.message == P("Oort NX cannot tell whether the last start of this game finished. Check that the game is closed, then try again.",
+                                            "Oort NX ne sait pas si le dernier lancement de ce jeu s’est terminé. Vérifie que le jeu est fermé, puis réessaie."),
+                    "E01 message: \(uncertain?.message ?? "-")")
+            require(uncertain?.answers == [P("Back", "Retour"), P("Try again", "Réessayer")] && uncertain?.focus == P("Try again", "Réessayer"),
+                    "E01 answers: \(uncertain?.answers ?? []) focus \(uncertain?.focus ?? "-")")
+            require(vm.launchingGameId == nil && vm.launchOverlay == nil, "E01: nothing starts")
+            try FileManager.default.removeItem(at: locks.appendingPathComponent(scope + ".held"))
+
+            // E02 · M3: the Home button notice names the path; without System Settings, only OK.
+            vm.settingsNotice = nil
+            vm.showHomeButtonNotice(canOpenSettings: true, openSettings: {})
+            let home = shown(vm)
+            require(home?.message == P("To use the Home button in Oort NX, open System Settings › Game Controllers, choose your controller, then add Oort NX to Home Button Overrides. You will need a mouse or a keyboard there.",
+                                       "Pour utiliser le bouton Home dans Oort NX, ouvre Réglages Système › Manettes de jeu, choisis ta manette, puis ajoute Oort NX aux substitutions du bouton principal. Il faudra une souris ou un clavier."),
+                    "E02 message: \(home?.message ?? "no notice")")
+            require(home?.answers == [P("Keep Apple’s action", "Garder l’action d’Apple"), P("Open System Settings", "Ouvrir Réglages Système")]
+                    && home?.focus == P("Keep Apple’s action", "Garder l’action d’Apple"),
+                    "E02 answers: \(home?.answers ?? []) focus \(home?.focus ?? "-")")
+            vm.settingsNotice = nil
+            vm.showHomeButtonNotice(canOpenSettings: false, openSettings: {})
+            require(shown(vm)?.answers == ["OK"], "E02 without System Settings: \(shown(vm)?.answers ?? [])")
+
+            // E03 · N2: a recovery that fails says so at the next Play, with its four answers.
+            let location = try vm.defaultSaveLocation(for: saved)
+            try FileManager.default.createDirectory(at: location.root, withIntermediateDirectories: true)
+            try Data("not a journal".utf8).write(to: location.root.appendingPathComponent(".nxlibrary-save-transaction.json"))
+            vm.settingsNotice = nil
+            vm.alertMessage = nil
+            require(!vm.savesPermitPlay(saved), "E03: Play waits for the recovery")
+            require(vm.alertMessage?.hasPrefix(P("This game’s save needs recovery.", "La sauvegarde de ce jeu doit être récupérée.")) == true,
+                    "E03: during the recovery the message stays: \(vm.alertMessage ?? "-")")
+            vm.alertMessage = nil
+            wait { vm.failedSaveRecoveries.contains("0100000000002000") && !vm.saveGate.isBusy(titleID: "0100000000002000") }
+            require(!vm.savesPermitPlay(saved), "E03: Play stays off")
+            let failed = shown(vm)
+            require(failed?.title == P("The save of Solar Garden could not be recovered", "La sauvegarde de Solar Garden n’a pas pu être récupérée"),
+                    "E03 title: \(failed?.title ?? "no notice")")
+            require(failed?.message == P("Play stays off until the save is recovered. Oort NX kept copies of the save from before the problem.",
+                                         "« Jouer » reste désactivé tant que la sauvegarde n’est pas récupérée. Oort NX a gardé des copies de la sauvegarde d’avant le problème."),
+                    "E03 message: \(failed?.message ?? "-")")
+            require(failed?.answers == [P("Try again", "Réessayer"), P("Open copies", "Ouvrir les copies"), P("Open log", "Ouvrir le journal"), P("Back", "Retour")]
+                    && failed?.focus == P("Try again", "Réessayer"),
+                    "E03 answers: \(failed?.answers ?? []) focus \(failed?.focus ?? "-")")
+            require(vm.alertMessage == nil, "E03: no second message")
+            // Try again runs the recovery again; meanwhile Play asks to wait, as the first time.
+            vm.settingsNotice?.runAnswer(.retry)
+            vm.settingsNotice = nil
+            require(vm.alertMessage?.hasPrefix(P("This game’s save needs recovery.", "La sauvegarde de ce jeu doit être récupérée.")) == true,
+                    "E03 Try again: \(vm.alertMessage ?? "-")")
+            vm.alertMessage = nil
+            wait { vm.failedSaveRecoveries.contains("0100000000002000") && !vm.saveGate.isBusy(titleID: "0100000000002000") }
+            try FileManager.default.removeItem(at: location.root.appendingPathComponent(".nxlibrary-save-transaction.json"))
+            vm.failedSaveRecoveries = []
+
+            // E04 · N4: cloud saves at launch name their cause and open the Saves settings.
+            vm.settingsNotice = nil
+            vm.showCloudSavesNotUpdated(CloudSavesPreferences.Failure.iCloudDriveOff)
+            let cloud = shown(vm)
+            require(cloud?.title == P("Cloud saves not updated", "Sauvegardes cloud non mises à jour"), "E04 title: \(cloud?.title ?? "no notice")")
+            require(cloud?.message == P("iCloud Drive is not on for this Mac. Turn it on in System Settings › Apple Account › iCloud, or choose a folder. The game starts with the save on this Mac.",
+                                        "iCloud Drive n’est pas activé sur ce Mac. Active-le dans Réglages Système › Compte Apple › iCloud, ou choisis un dossier. Le jeu démarre avec la sauvegarde de ce Mac."),
+                    "E04 message: \(cloud?.message ?? "-")")
+            require(cloud?.answers == [P("Back", "Retour"), P("Open Saves settings", "Ouvrir les réglages Sauvegardes")]
+                    && cloud?.focus == P("Open Saves settings", "Ouvrir les réglages Sauvegardes"),
+                    "E04 answers: \(cloud?.answers ?? []) focus \(cloud?.focus ?? "-")")
+            vm.settingsNotice = nil
+
+            // E05 · N10: a save copy refused for space says so in the player's language; another failure quotes macOS.
+            require(SaveFailure.copy(errno: ENOSPC) == .noSpace, "E05: ENOSPC is a full disk")
+            require(SaveFailure.noSpace.localizedDescription == P("There is not enough space on this Mac to copy the save. Free some space, then try again.",
+                                                                    "Il n’y a pas assez d’espace sur ce Mac pour copier la sauvegarde. Libère de l’espace, puis réessaie."),
+                    "E05 message: \(SaveFailure.noSpace.localizedDescription)")
+            let other = SaveFailure.copy(errno: EACCES).localizedDescription
+            require(other.hasPrefix(P("The save could not be copied. macOS says: ", "La sauvegarde n’a pas pu être copiée. macOS indique : "))
+                    && other.count > 45, "E05 other failure: \(other)")
+        }
+        if failures > 0 { exit(1) }
+        print("Launch and save causes: every refusal says its cause and offers the action that works: PASS")
+    }
+}
+'''
+
+run_host(HOST + FIXTURE, save_model=True, environment={"OORT_HEADLESS_INPUT": "1"}, package_name=package_name())
