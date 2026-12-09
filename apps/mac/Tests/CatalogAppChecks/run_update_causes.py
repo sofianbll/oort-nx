@@ -7,10 +7,12 @@ reached, as offline. No window, no sound, no download. Needs a debug build of th
 """
 from audit_probe_host import run_host
 from screen_host import package_name
+from run_protected_builds import FIXTURE
 
 HOST = r'''
 import AppKit
 @testable import OortLibrary
+@testable import NxnativeAdapter
 @testable import OortMac
 
 var failures = 0
@@ -74,6 +76,16 @@ func require(_ condition: Bool, _ message: String) {
                     "E16 installation: \(build ?? "nil")")
             require(DevelopmentStartup.libraryMoveNotice(removal: false, pendingBuild: false, previousFolder: previous) == nil,
                     "E16: nothing left, no notice")
+            // The notice waits for the shell, so a later startup notice never replaces it.
+            let (vm, _, _) = try makeModel()
+            vm.queueLibraryMoveNotice(removal!, previousFolder: previous)
+            require(vm.settingsNotice == nil && vm.pendingNotice != nil, "E16: the notice waits for the shell")
+            vm.pendingNotice?()
+            let notice = vm.settingsNotice
+            require(notice?.title == "Oort NX" && notice?.message == removal
+                    && notice.map { $0.answers.map { L10n.text($0.title) } } == [P("Back", "Retour"), P("Show in Finder", "Afficher dans le Finder")]
+                    && notice.map { L10n.text($0.answers[$0.initialFocus].title) } == P("Show in Finder", "Afficher dans le Finder"),
+                    "E16 notice: \(notice?.title ?? "none") \(notice?.answers.map(\.title) ?? [])")
         }
         if failures > 0 { exit(1) }
         print("Update causes: every update state says what happened and what to do, in the player's language: PASS")
@@ -81,4 +93,4 @@ func require(_ condition: Bool, _ message: String) {
 }
 '''
 
-run_host(HOST, save_model=True, package_name=package_name())
+run_host(HOST + FIXTURE, save_model=True, package_name=package_name())

@@ -14,7 +14,7 @@ struct AppUpdateDialog: View {
         case .readyToInstall where updater.canInstallRelease: return L10n.text("Install")
         case .failed: return L10n.text("Retry")
         case .installed: return L10n.text("Quit Oort NX")
-        default: return "Close"
+        default: return L10n.text("Close")
         }
     }
     private var canConfirm: Bool {

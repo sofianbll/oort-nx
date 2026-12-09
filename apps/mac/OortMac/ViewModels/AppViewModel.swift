@@ -87,6 +87,9 @@ final class AppViewModel: ObservableObject {
             }
         }
     }
+    /// A notice prepared before the shell is up (the startup's library notice): the shell shows it when no other
+    /// notice is open, as it shows `alertMessage`, so a later startup notice never replaces it.
+    var pendingNotice: (() -> Void)?
     @Published var settingsNoticeAnswer = SettingsNotice.AnswerID.back
     @Published var settingsNoticeNotesScroll = 0
     var settingsNoticeFocus: Int {

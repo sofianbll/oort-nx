@@ -132,7 +132,7 @@ final class AppUpdater: ObservableObject {
                     return
                 }
                 guard let release = AppUpdate.parseReleases(data, repository: repository) else {
-                    state = .failed("The update could not be verified. Try again later.")
+                    state = .failed(L10n.text("The update could not be verified. Try again later."))
                     return
                 }
                 checkedRelease = release
@@ -283,6 +283,9 @@ final class AppUpdater: ObservableObject {
                         NSApp.terminate(nil)
                     } else {
                         self.state = .installed(version: release.version)
+                        // The dialog may have been closed during the download: what to do now is shown again.
+                        self.offerFocus = .confirm
+                        self.isCheckPresented = true
                     }
                 case .failure:
                     self.fail(L10n.text("Oort NX could not be replaced. Your current version is unchanged."))

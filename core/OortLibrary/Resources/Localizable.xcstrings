@@ -71818,7 +71818,7 @@
     },
     "A removal started by Oort NX 0.3.0 or earlier was interrupted. To undo it, open that version again.": {
       "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Eine Löschung, die Oort NX 0.3.0 oder älter begonnen hat, wurde unterbrochen. Um sie rückgängig zu machen, öffne diese Version erneut."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Eine Löschung, die von Oort NX 0.3.0 oder einer älteren Version begonnen wurde, wurde unterbrochen. Um sie rückgängig zu machen, öffne diese Version erneut."}},
         "en": {"stringUnit": {"state": "translated", "value": "A removal started by Oort NX 0.3.0 or earlier was interrupted. To undo it, open that version again."}},
         "es": {"stringUnit": {"state": "translated", "value": "Se interrumpió una eliminación iniciada por Oort NX 0.3.0 o anterior. Para deshacerla, vuelve a abrir esa versión."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Une suppression commencée par Oort NX 0.3.0 ou plus ancien a été interrompue. Pour l’annuler, rouvre cette version."}},
@@ -71829,7 +71829,7 @@
     },
     "A game installation started by Oort NX 0.3.0 or earlier was not finished. To finish it, open that version again.": {
       "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Eine Spielinstallation, die Oort NX 0.3.0 oder älter begonnen hat, wurde nicht abgeschlossen. Um sie abzuschließen, öffne diese Version erneut."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Eine Spielinstallation, die von Oort NX 0.3.0 oder einer älteren Version begonnen wurde, wurde nicht abgeschlossen. Um sie abzuschließen, öffne diese Version erneut."}},
         "en": {"stringUnit": {"state": "translated", "value": "A game installation started by Oort NX 0.3.0 or earlier was not finished. To finish it, open that version again."}},
         "es": {"stringUnit": {"state": "translated", "value": "No terminó una instalación de juego iniciada por Oort NX 0.3.0 o anterior. Para terminarla, vuelve a abrir esa versión."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Une installation de jeu commencée par Oort NX 0.3.0 ou plus ancien n’est pas terminée. Pour la terminer, rouvre cette version."}},
@@ -71840,7 +71840,7 @@
     },
     "Its data is in %@.": {
       "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Ihre Daten liegen in %@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die Daten dieser Version liegen in %@."}},
         "en": {"stringUnit": {"state": "translated", "value": "Its data is in %@."}},
         "es": {"stringUnit": {"state": "translated", "value": "Sus datos están en %@."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Ses données sont dans %@."}},
@@ -77651,6 +77651,17 @@
         "it": {"stringUnit": {"state": "translated", "value": "Il download non è stato completato. Non è stato modificato nulla."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "O download não terminou. Nada foi alterado."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "下载未完成。未做任何更改。"}}
+      }
+    },
+    "The update could not be verified. Try again later.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Das Update konnte nicht überprüft werden. Versuche es später erneut."}},
+        "en": {"stringUnit": {"state": "translated", "value": "The update could not be verified. Try again later."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se ha podido verificar la actualización. Inténtalo más tarde."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "La mise à jour n’a pas pu être vérifiée. Réessaie plus tard."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Non è stato possibile verificare l’aggiornamento. Riprova più tardi."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não foi possível verificar a atualização. Tente mais tarde."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法验证此更新。请稍后再试。"}}
       }
     },
     "This copy cannot install updates. Download a release copy to Applications.": {
