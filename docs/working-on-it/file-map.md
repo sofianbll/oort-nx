@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 30 novembre 2026. Il repository versiona **1905 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 9 dicembre 2026. Il repository versiona **1931 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -87,7 +87,8 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [.github/workflows/ci-windows.yml](../../.github/workflows/ci-windows.yml) | Test nativi del Core, pacchetti e prove installate x64 e ARM64. |
 | [.github/workflows/ci-mobile.yml](../../.github/workflows/ci-mobile.yml) | Controlla i port iOS e Android quando sono presenti. |
 | [.github/workflows/release.yml](../../.github/workflows/release.yml) | Confeziona DMG e ZIP Mac in CI e ne carica le prove; nessun accesso in scrittura al repository. |
-| [.github/workflows/site.yml](../../.github/workflows/site.yml) | Alla pubblicazione di una release stabile (o a mano, anche in prova) aggiorna il sito pubblico su `gh-pages` con `scripts/site_release.py` e il segreto `OORT_SITE_PUBLISH_TOKEN` (il push avvia il deploy Firebase); legge le release ma non ne pubblica; non tocca nient’altro. |
+| [.github/workflows/site.yml](../../.github/workflows/site.yml) | Alla pubblicazione di una release stabile (o a mano, anche in prova) aggiorna il sito pubblico su `gh-pages` con `scripts/site_release.py`, poi ricostruisce la documentazione (`site/docs`) e la mette al posto di `guides/` e `en/guides/` con `scripts/site_docs.py`; `docs_only` ricostruisce solo la documentazione. Usa il segreto `OORT_SITE_PUBLISH_TOKEN` (il push avvia il deploy Firebase); legge le release ma non ne pubblica. |
+| [.github/workflows/docs-site.yml](../../.github/workflows/docs-site.yml) | Su una PR o su `main` che tocca guide, matrice, sito o token: costruisce la documentazione, la mette in una copia di `gh-pages` e verifica sitemap e link interni; non pubblica nulla. |
 | [.github/actions/mac-probe-tools/action.yml](../../.github/actions/mac-probe-tools/action.yml) | Prepara rclone e OCR per le sonde Mac nel workflow Checks. |
 | [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md) | Regole di condotta brevi e segnalazione privata al maintainer. |
 | [.gitignore](../../.gitignore) | Esclude output di build, bundle, cache, work e file personali dell’IDE dal versionamento. |
@@ -1239,6 +1240,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/tests/PublicationChecks/test_publication.py](../../scripts/tests/PublicationChecks/test_publication.py) | Esegue il controllo in repository temporanee: file vietati, chiavi sintetiche redatte, runtime non conforme e testi o sorgenti mancanti o alterati. |
 | [scripts/tests/RepoChecks/test_release_metadata.py](../../scripts/tests/RepoChecks/test_release_metadata.py) | Verifica con fixture il tag, la fonte del pin, il plist, il limite di pubblicazione e il rifiuto di un pin fuori dai branch pubblici. |
 | [scripts/tests/RepoChecks/test_site_release.py](../../scripts/tests/RepoChecks/test_site_release.py) | Esempio rosso: note raggruppate senza markdown, sezione sconosciuta o lingue discordanti che fermano l’aggiornamento, date per lingua, link correnti spostati e link alpha intatti. |
+| [scripts/tests/RepoChecks/test_site_docs.py](../../scripts/tests/RepoChecks/test_site_docs.py) | Esempio rosso: la documentazione sostituisce solo ciò che possiede, una build che scrive altrove non cambia nulla, un indirizzo perso o un link rotto vengono trovati. |
 | [scripts/tests/PublicationChecks/test_release_target.py](../../scripts/tests/PublicationChecks/test_release_target.py) | Verifica il preflight di pubblicazione senza rete e il packaging con un engine locale e strumenti sostitutivi. |
 | [scripts/tests/PublicationChecks/test_update_archive.py](../../scripts/tests/PublicationChecks/test_update_archive.py) | Verifica il controllo ZIP reale con bundle sintetici, symlink, percorsi non sicuri, collisioni Unicode, header incoerenti e dimensioni eccessive. |
 
@@ -1627,6 +1629,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/bundle_runtime.sh](../../scripts/bundle_runtime.sh) | Prepara e firma il runtime dalle versioni bloccate, verifica hash e avvio, scarta il percorso home del costruttore Python. |
 | [scripts/release](../../scripts/release) | Verifica versione e changelog prima del tag, oppure genera ZIP di aggiornamento e DMG firmati con il pin verificato; non pubblica. |
 | [scripts/site_release.py](../../scripts/site_release.py) | Porta il checkout di `gh-pages` a una release stabile: link, numeri, dimensioni e impronte correnti, scheda e pagina della versione (fr, en), feed e sitemap. Si ferma al primo formato inatteso. |
+| [scripts/site_docs.py](../../scripts/site_docs.py) | Mette la build di `site/docs` in un checkout di `gh-pages` (solo `guides/`, `en/guides/`, `_astro/`, `pagefind/`) e verifica che ogni indirizzo della sitemap abbia la sua pagina e che ogni link interno porti a un file. |
 | [scripts/release_metadata.py](../../scripts/release_metadata.py) | Legge VERSION e il pin, verifica il plist e applica R9 e R12. |
 | [scripts/check_release_promotion.py](../../scripts/check_release_promotion.py) | Verifica in sola lettura destinazione, commit, tag e run CI dei sei pacchetti. |
 | [scripts/generate_pc_version.py](../../scripts/generate_pc_version.py) | Allinea le versioni della sidecar Swift, di Tauri, del pacchetto Cargo e del suo lock a `VERSION`. |
@@ -1734,6 +1737,24 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | File | Responsabilità |
 |---|---|
 | [docs/guides/README.md](../guides/README.md) | Formato delle guide per sistema in `docs/guides/<fr\|en>/<sistema>/`, immagini in `docs/guides/media/` e passi dopo una release. Le singole guide e immagini non hanno una riga propria: le verifica `check_guides.py`. |
+| [site/docs/package.json](../../site/docs/package.json) | Astro 7 e Starlight, versioni esatte (con `package-lock.json`); `npm ci && npm run build` con Node 26 scrive `site/docs/dist`. |
+| [site/docs/package-lock.json](../../site/docs/package-lock.json) | Le versioni esatte di tutti i pacchetti della documentazione. |
+| [site/docs/astro.config.mjs](../../site/docs/astro.config.mjs) | La documentazione di oortnx.app: Starlight in francese (`/guides/`) e inglese (`/en/guides/`), Sätteri con il plugin delle guide, componenti sostituiti, script iniziale (palette, menu ripiegato, specchio GitHub Pages inviato a oortnx.app). |
+| [site/docs/src/content.config.ts](../../site/docs/src/content.config.ts) | Legge le guide da `docs/guides` senza copiarle, con la stessa regola d'intestazione di `check_guides.py`; `fr/mac/install.md` diventa `/guides/mac/install/`. |
+| [site/docs/src/guide-steps.mjs](../../site/docs/src/guide-steps.mjs) | Plugin Sätteri: passi in lista numerata con l'id del passo come àncora, «come lo sappiamo» e prove sotto il titolo, foto mancanti nascoste, link fra guide, tabelle scorrevoli raggiungibili da tastiera. |
+| [site/docs/src/data.ts](../../site/docs/src/data.ts) | Matrice, `VERSION`, versione di ogni guida, ordine dei sistemi e delle famiglie di guide, parole del sito in francese e inglese. |
+| [site/docs/src/route-data.ts](../../site/docs/src/route-data.ts) | Menu, precedente e successivo per sistema, link di modifica verso `docs/guides`. |
+| [site/docs/src/components/PageTitle.astro](../../site/docs/src/components/PageTitle.astro) | Titolo di una guida con sistema, versione, durata, ciò che è stato provato, avviso di versione superata e la stessa guida sugli altri sistemi. |
+| [site/docs/src/components/SiteTitle.astro](../../site/docs/src/components/SiteTitle.astro) | Pulsante che ripiega il menu su schermo largo, poi il titolo del sito. |
+| [site/docs/src/components/SocialIcons.astro](../../site/docs/src/components/SocialIcons.astro) | Pulsante Scarica verso la sezione download della home, poi GitHub. |
+| [site/docs/src/components/Footer.astro](../../site/docs/src/components/Footer.astro) | Piè di pagina di Starlight seguito dai link di tutte le pagine del sito pubblico. |
+| [site/docs/src/components/Hub.astro](../../site/docs/src/components/Hub.astro) | `/guides/`: un riquadro per sistema e la matrice. |
+| [site/docs/src/components/SystemPage.astro](../../site/docs/src/components/SystemPage.astro) | `/guides/<sistema>/`: i primi quattro passi, poi tutte le guide per famiglia. |
+| [site/docs/src/components/Matrix.astro](../../site/docs/src/components/Matrix.astro) | `/guides/systemes/` e `/en/guides/systems/`: `docs/features.json`, una tabella per famiglia, stato in parole e forma. |
+| [site/docs/src/pages/guides/index.astro](../../site/docs/src/pages/guides/index.astro) | Le pagine del sito che non vengono da una guida (hub, sistemi, matrice), una per lingua in `src/pages/guides/` e `src/pages/en/guides/`. |
+| [site/docs/src/styles/oort.css](../../site/docs/src/styles/oort.css) | Tema validato della documentazione, tutto dai token di `design/oort-tokens.css`; tema chiaro provvisorio; passi, prove, matrice, piè di pagina. |
+| [site/docs/src/styles/fonts.css](../../site/docs/src/styles/fonts.css) | Geist Sans, Mono e Pixel dal pacchetto npm `geist` (OFL-1.1). |
+| [site/docs/src/assets/glyphe.svg](../../site/docs/src/assets/glyphe.svg) | Il glifo del sito, logo dell'intestazione. |
 | [docs/features.json](../features.json) | Matrice delle funzioni per sistema, con versione e prova. |
 | [docs/media/README.md](../media/README.md) | Registra i media del README e la loro posizione. |
 | [docs/media/spotlight.webp](../media/spotlight.webp) | Presenta Spotlight e la libreria nell'apertura del README. |

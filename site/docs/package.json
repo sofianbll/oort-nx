@@ -1,0 +1,16 @@
+{
+  "name": "oort-nx-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/markdown-satteri": "0.4.10",
+    "@astrojs/starlight": "0.43.2",
+    "astro": "7.4.14",
+    "geist": "1.9.2"
+  }
+}

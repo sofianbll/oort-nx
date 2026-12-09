@@ -1,0 +1,23 @@
+---
+// Starlight's footer (edit link, previous and next), then the links every page of the public site ends with.
+import Default from '@astrojs/starlight/components/Footer.astro';
+import { REPO, href, langOf } from '../data';
+
+const lang = langOf(Astro.locals.starlightRoute.locale);
+const links = lang === 'fr'
+	? [['Accueil', href(lang)], ['Guides', href(lang, 'guides/')], ['Aide', href(lang, 'aide/')], ['Confidentialité', href(lang, 'confidentialite/')],
+		['Code source', REPO], ['Signaler un souci', `${REPO}/issues`], ['Licence MIT', `${REPO}/blob/main/LICENSE`]]
+	: [['Home', href(lang)], ['Guides', href(lang, 'guides/')], ['Help', href(lang, 'help/')], ['Privacy', href(lang, 'privacy/')],
+		['Source code', REPO], ['Report a problem', `${REPO}/issues`], ['MIT license', `${REPO}/blob/main/LICENSE`]];
+const note = lang === 'fr'
+	? 'Sans lien avec un fabricant de console ou un magasin de jeux. Les jeux montrés sont inventés. Le site n’utilise ni cookie ni suivi.'
+	: 'Not affiliated with any console maker or game store. The games shown are made up. The site uses no cookies and no tracking.';
+---
+
+<Default />
+<div class="site-foot">
+	<nav aria-label="Oort NX">
+		<ul>{links.map(([label, to]) => <li><a href={to}>{label}</a></li>)}</ul>
+	</nav>
+	<p>{note}</p>
+</div>
