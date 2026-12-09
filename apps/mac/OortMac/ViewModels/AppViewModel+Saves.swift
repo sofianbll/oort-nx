@@ -140,6 +140,7 @@ extension AppViewModel {
 
     /// Recovery runs again; meanwhile Play asks to wait, as for the first recovery.
     func retrySaveRecovery(_ game: PortedGame) {
+        // ignored: without a readable location, savesPermitPlay below says why Play waits
         if let location = try? defaultSaveLocation(for: game) { failedSaveRecoveries.remove(location.root.path) }
         _ = savesPermitPlay(game)
     }
