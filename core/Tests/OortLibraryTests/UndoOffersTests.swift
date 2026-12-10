@@ -86,6 +86,34 @@ import XCTest
         XCTAssertEqual(removed, 1)
     }
 
+    /// The validated screen says « final at 0 »: another Undo gesture (a favorite, a reset) waits its turn.
+    func testAnotherUndoGestureDoesNotEndTheRemovalBeforeItsTime() async {
+        let offers = UndoOffers()
+        var removed = 0, other = 0
+        offers.offer("X leaves your library", about: UUID(), lasting: 10, now: start, undo: {}, commit: { removed += 1 })
+        offers.offer("Y left your favorites") { other += 1 }
+        XCTAssertEqual(removed, 0, "a favorite does not make the removal final")
+        XCTAssertEqual(offers.offer?.message, "X leaves your library", "the countdown keeps its notice")
+        XCTAssertNotNil(offers.countdown)
+        XCTAssertTrue(offers.finishIfDue(at: start.addingTimeInterval(10)))
+        XCTAssertEqual(removed, 1)
+        XCTAssertEqual(offers.offer?.message, "Y left your favorites", "then the gesture that waited gets its notice")
+        XCTAssertTrue(offers.perform())
+        XCTAssertEqual(other, 1)
+    }
+
+    func testTheWaitingGestureTakesItsTurnAfterUndoToo() async {
+        let offers = UndoOffers()
+        var removed = 0
+        offers.offer("X leaves your library", about: UUID(), lasting: 10, now: start, undo: {}, commit: { removed += 1 })
+        offers.offer("Y left your favorites") {}
+        XCTAssertTrue(offers.perform())
+        XCTAssertEqual(removed, 0)
+        XCTAssertEqual(offers.offer?.message, "Y left your favorites")
+        offers.drop()
+        XCTAssertNil(offers.offer, "another profile keeps nothing of it")
+    }
+
     func testAnotherGestureAProfileChangeOrQuittingFinishTheRemovalFirst() async {
         let offers = UndoOffers()
         var removed: [String] = []
@@ -94,11 +122,12 @@ import XCTest
         }
         remove("a")
         offers.offer("b is hidden") {}
-        XCTAssertEqual(removed, ["a"], "one notice at a time: the removal happens before another gesture's notice")
-        XCTAssertNil(offers.pendingSubject)
+        XCTAssertEqual(removed, [], "another gesture's notice waits: the removal is final at its time only")
+        XCTAssertNotNil(offers.pendingSubject)
         remove("c")
+        XCTAssertEqual(removed, ["a"], "a second removal ends the first at once")
         remove("d")
-        XCTAssertEqual(removed, ["a", "c"], "a second removal ends the first at once")
+        XCTAssertEqual(removed, ["a", "c"], "and so on")
         offers.drop()
         XCTAssertEqual(removed, ["a", "c", "d"], "another profile: the removal happens, its way back goes")
         remove("e")

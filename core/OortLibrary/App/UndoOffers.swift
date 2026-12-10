@@ -59,6 +59,8 @@ public final class UndoOffers {
     public private(set) var countdown: Countdown?
     @ObservationIgnored private var undo: (() -> Void)?
     @ObservationIgnored private var commit: (() -> Void)?
+    /// The last other gesture done while a removal waits: its notice comes when the removal is over.
+    @ObservationIgnored private var deferred: (message: String, undo: () -> Void)?
 
     public init() {}
 
@@ -66,7 +68,11 @@ public final class UndoOffers {
     public var pendingSubject: UUID? { countdown == nil ? nil : offer?.subject }
 
     public func offer(_ message: String, undo: @escaping () -> Void) {
-        finish()
+        // A removal that waits is final at its time, not before: this gesture's notice waits its turn behind it.
+        if commit != nil {
+            deferred = (message, undo)
+            return
+        }
         offer = Offer(id: UUID(), message: message, subject: nil)
         self.undo = undo
         isShown = true
@@ -89,6 +95,7 @@ public final class UndoOffers {
         commit = nil
         clear()
         undo()
+        promoteDeferred()
         return true
     }
 
@@ -100,6 +107,7 @@ public final class UndoOffers {
     /// Another profile cannot undo what this one did; a waiting gesture happens first.
     public func drop() {
         finish()
+        deferred = nil
         clear()
     }
 
@@ -120,7 +128,16 @@ public final class UndoOffers {
         self.commit = nil
         clear()
         commit()
+        promoteDeferred()
         return true
+    }
+
+    /// The gesture whose notice waited behind a removal gets it now, unless something newer already holds it.
+    private func promoteDeferred() {
+        guard let waiting = deferred else { return }
+        deferred = nil
+        guard offer == nil else { return }
+        offer(waiting.message, undo: waiting.undo)
     }
 
     private func clear() {
