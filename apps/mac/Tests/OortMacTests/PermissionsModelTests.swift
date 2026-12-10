@@ -407,6 +407,8 @@ final class PermissionsModelTests: XCTestCase {
 
     func testThePasswordCommandIsTheOneRcloneRuns() {
         XCTAssertEqual(MacPlatformServices.rclonePasswordArguments.joined(separator: " "), "/usr/bin/security find-generic-password -a rclone -s rclone-config -w")
+        XCTAssertEqual(MacPlatformServices.rclonePasswordArguments[3], RcloneConfiguration.account)
+        XCTAssertEqual(MacPlatformServices.rclonePasswordArguments[5], RcloneConfiguration.service)
         XCTAssertEqual(MacKeychainSecretStore.itemNotFoundStatus, 44)
     }
 
