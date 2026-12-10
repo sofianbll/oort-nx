@@ -20,7 +20,7 @@ final class ControllerPromptTextTests: XCTestCase {
     }
 
     func testFrenchCardSpeaksToThePlayer() {
-        XCTAssertEqual(lines(.french), ["Joueurs attendus : {min}", "Appuie sur un bouton de chaque manette pour rejoindre la partie.",
+        XCTAssertEqual(lines(.french), ["Joueurs nécessaires : {min}", "Appuie sur un bouton de chaque manette pour rejoindre la partie.",
                                         "Joueurs : {joined} sur {min}", "Terminé", "Annuler"])
     }
 
@@ -43,22 +43,68 @@ final class ControllerPromptTextTests: XCTestCase {
         }
     }
 
-    func testBothSpokenTextsAreSentAndThePlayersOwnValueStays() {
-        L10n.setContext(AppLocale(language: .french, region: nil))
-        let spoken = LaunchService.spoken(["DM_X": "1"], gameName: "Tomb")
-        XCTAssertEqual(spoken["DM_X"], "1")
-        XCTAssertEqual(spoken[LaunchService.controllerPromptTextKey], LaunchService.controllerPromptText)
-        XCTAssertEqual(spoken[LaunchService.quitTextKey], LaunchService.quitText(gameName: "Tomb"))
+    private let title = "0100000000000001"
 
-        let own = LaunchService.spoken([LaunchService.controllerPromptTextKey: "own", LaunchService.quitTextKey: "mine"], gameName: "Tomb")
-        XCTAssertEqual(own[LaunchService.controllerPromptTextKey], "own")
-        XCTAssertEqual(own[LaunchService.quitTextKey], "mine")
+    private func makeGame(in root: URL) -> PortedGame {
+        PortedGame(name: "Tomb", url: root.appendingPathComponent("Game.app"), platform: .macApp, sizeBytes: 1,
+                   modificationDate: Date(), titleId: title)
+    }
+
+    private func write(_ text: String, to url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try text.write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    /// What the game receives from Oort: both texts, with the five lines, reaching the process the launcher opens.
+    func testTheLauncherReceivesBothTexts() throws {
+        L10n.setContext(AppLocale(language: .french, region: nil))
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("NXSpoken-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let game = makeGame(in: root)
+        let launcher = LaunchServiceTests.FakeLauncher()
+        LaunchService(launcher: launcher).launch(
+            appURL: game.url, environment: LaunchService.spoken(["DM_X": "1"], for: game, support: root.appendingPathComponent("support"))
+        ) { XCTAssertTrue($0.accepted) }
+        XCTAssertEqual(launcher.environment["DM_X"], "1")
+        XCTAssertEqual(launcher.environment[LaunchService.controllerPromptTextKey]?.components(separatedBy: "\n").count, 5)
+        XCTAssertEqual(launcher.environment[LaunchService.controllerPromptTextKey], LaunchService.controllerPromptText)
+        XCTAssertEqual(launcher.environment[LaunchService.quitTextKey], LaunchService.quitText(gameName: "Tomb"))
+    }
+
+    /// The launcher (dm/mac/launcher.c) keeps a variable that is already set, so a text the game's env.txt sets is not sent.
+    func testALineOfTheGamesEnvFileIsNotHidden() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("NXSpokenEnv-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let support = root.appendingPathComponent("support")
+        let game = makeGame(in: root)
+        let prompt = LaunchService.controllerPromptTextKey, quit = LaunchService.quitTextKey
+
+        try write("# \(prompt)=commented\nDM_FPS_TARGET=30\n", to: support.appendingPathComponent("\(title)/env.txt"))
+        var spoken = LaunchService.spoken([:], for: game, support: support)
+        XCTAssertNotNil(spoken[prompt], "a comment and another key change nothing")
+        XCTAssertNotNil(spoken[quit])
+
+        try write(" \(prompt) = own\r\nDM_FPS_TARGET=30\n", to: support.appendingPathComponent("\(title)/env.txt"))
+        spoken = LaunchService.spoken([:], for: game, support: support)
+        XCTAssertNil(spoken[prompt], "the data folder's env.txt sets it")
+        XCTAssertNotNil(spoken[quit])
+
+        try write("\(quit)=mine\n", to: game.url.appendingPathComponent("Contents/Resources/dm/env.txt"))
+        spoken = LaunchService.spoken([:], for: game, support: support)
+        XCTAssertNil(spoken[prompt])
+        XCTAssertNil(spoken[quit], "so does the app's env.txt")
+        XCTAssertEqual(spoken.count, 0)
+
+        let other = PortedGame(name: "Other", url: root.appendingPathComponent("Other.app"), platform: .macApp, sizeBytes: 1,
+                               modificationDate: Date(), titleId: "0100000000000002")
+        XCTAssertEqual(Set(LaunchService.spoken([:], for: other, support: support).keys), [prompt, quit], "another game keeps both")
+        XCTAssertEqual(LaunchService.spoken([prompt: "given"], for: other, support: support)[prompt], "given", "what the caller gives stays")
     }
 
     func testEveryGameStartedFromOortGetsIt() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let launch = try String(contentsOf: root.appendingPathComponent("apps/mac/OortMac/ViewModels/AppViewModel+Launch.swift"), encoding: .utf8)
-        XCTAssertTrue(launch.contains("LaunchService.spoken(environment, gameName: game.name)"))
+        XCTAssertTrue(launch.contains("LaunchService.spoken(environment, for: game)"))
         XCTAssertTrue(launch.contains("launchService.launch(appURL: native.url, environment: spoken,"))
     }
 }
