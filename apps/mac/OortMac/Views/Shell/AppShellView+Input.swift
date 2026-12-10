@@ -46,8 +46,14 @@ extension AppShellView {
         case .idle:
             router.closeMenu()
             let last = ActivityCenterView.idle(viewModel).lastGame
-            if let game = last.flatMap({ last in viewModel.visibleCatalogGames.first { $0.id == last.id } }) { activate(game) }
-            else { openFreshAddGame() }
+            if let game = last.flatMap({ last in viewModel.visibleCatalogGames.first { $0.id == last.id } }) {
+                // Resume plays what can be played and nothing else: a game that cannot start opens its page, instead
+                // of a download or a build, and a Steam game already starting is not cancelled by a second press.
+                if let native = game.nxnativeGame {
+                    if native.isPlayableLocally { viewModel.launchGame(native) } else { router.showDetail(game.id) }
+                } else if viewModel.engine.supports(game.integration) { viewModel.play(game) }
+                else { router.showDetail(game.id) }
+            } else { openFreshAddGame() }
         default:
             guard row.opensPorting else { return }
             router.closeMenu()

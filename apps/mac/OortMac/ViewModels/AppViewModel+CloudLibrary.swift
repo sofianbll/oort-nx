@@ -3095,7 +3095,9 @@ extension AppViewModel {
             cloudRateLimitTask = nil
             // Quitting drops the scheduled try: nothing is read while the app closes.
             // So does another notice in its place: nothing on screen announces that try any more.
-            guard !cloudLibrary.isQuitting, settingsNotice?.id == notice else { return cloudRateLimitRetry.cancel() }
+            guard !cloudLibrary.isQuitting, !cloudQuitRequested, settingsNotice?.id == notice else {
+                return cloudRateLimitRetry.cancel()
+            }
             cloudRateLimitRetry.run(at: .now)
             // The notice named this time: it leaves as the try starts, and a new one says how it went.
             settingsNotice = nil
