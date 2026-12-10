@@ -181,6 +181,14 @@ extension AppViewModel {
                            retry: { [weak self] in self?.router?.openSettings(.cloudSaves) })
     }
 
+    /// The launch's notice, once the launch screen has gone. A notice already open is answered first: the shell asks
+    /// again when it closes (`presentLegacyNotice`).
+    func presentAfterLaunchNotice() {
+        guard launchOverlay == nil, settingsNotice == nil, let notice = afterLaunchNotice else { return }
+        afterLaunchNotice = nil
+        notice()
+    }
+
     func showMultiplayerVPNFallback(_ proceed: @escaping () -> Void) {
         showSettingsNotice(title: "VPN unavailable",
                            message: L10n.text("This game can start on your local network instead. Players on the VPN will not be reachable."),
