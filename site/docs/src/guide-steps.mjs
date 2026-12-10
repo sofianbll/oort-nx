@@ -1,6 +1,6 @@
 // A Sätteri hast plugin (Astro's Markdown processor) that turns the body of a guide (docs/guides/README.md) into
 // what a reader sees:
-// - the `## Step` sections become one numbered list, each item keeping the step id as its anchor;
+// - the `## Step` sections become one numbered list, each title keeping the step id as its anchor;
 // - `<!-- step id state proofs -->` becomes a folded line under the step title, saying how the step is known,
 //   with its proofs: a step only read in the code says so before its instructions;
 // - `<!-- missing id: … -->` disappears: a picture still to take is tracked, not shown to the reader;
@@ -77,7 +77,8 @@ export default function guideSteps({ root }) {
 						// The step id is on the comment that follows the title.
 						const mark = nodes.slice(i + 1).find((n) => n.type === 'raw' || (n.type === 'element'));
 						const id = mark?.type === 'raw' ? STEP.exec(mark.value.trim())?.groups?.id : undefined;
-						ctx.insertBefore(node, raw(`${open ? '</li>' : '<ol class="oort-steps">'}<li${id ? ` id="${id}"` : ''}>`));
+						if (id) ctx.setProperty(node, 'id', id);
+						ctx.insertBefore(node, raw(`${open ? '</li>' : '<ol class="oort-steps">'}<li>`));
 						open = true;
 					} else if (node.type === 'raw') {
 						const value = node.value.trim();
