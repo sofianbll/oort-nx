@@ -107,6 +107,20 @@ extension GameDetailView {
             viewModel.downloadCloudGame(game)
             return
         }
+        if index == 0, pills != .porting, !pills.isFailed,
+           DetailsTopBlock.reconnects(game, cloud: viewModel.cloudLibrary, presentation: currentModel.presentation,
+                                      running: runningGames.isRunning(game)) {
+            // Download is dim: Drive is not connected. The press goes where reconnecting is.
+            SoundEffectService.shared.play(.click)
+            viewModel.recoverCloud(.reconnect) {}
+            return
+        }
+        if index == 0, pills != .porting, !pills.isFailed, !runningGames.isRunning(game),
+           DetailsTopBlock.waitsForCloud(game, cloud: viewModel.cloudLibrary) {
+            SoundEffectService.shared.play(.click)
+            if viewModel.cloudLibrary.archive == nil { viewModel.router?.openSettings(.cloudLibrary) } else { viewModel.retryCloudCheck() }
+            return
+        }
         switch pills {
         case .porting:
             guard index == 0 else { return }

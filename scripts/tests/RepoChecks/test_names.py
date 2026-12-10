@@ -61,6 +61,22 @@ class NamesTests(unittest.TestCase):
                          ["architecture/names.json: frozen value 'identifier = \"com.example.app\"' left the list for "
                           "core/CoreMod/App.swift; frozen values never leave it"])
 
+    def test_a_retired_value_leaves_only_with_its_reason_written(self):
+        base = self.fixture.commit()
+        self.fixture.track("core/CoreMod/App.swift", 'let identifier = "com.example.next"\n')
+        for reason, findings in [("", 2), ("x", 2), ("The release takes com.example.next; its first launch copies the old preferences.", 0)]:
+            data = json.loads(json.dumps(NAMES))
+            data["frozen"]["values"] = {"identifier = \"com.example.next\"": ["core/CoreMod/App.swift"]}
+            data["frozen"]["retired"] = {"identifier = \"com.example.app\"": reason}
+            self.fixture.track("architecture/names.json", json.dumps(data))
+            self.assertEqual(len(check_names.check(self.fixture.root, base)), findings, reason)
+
+    def test_a_value_cannot_be_frozen_and_retired(self):
+        data = json.loads(json.dumps(NAMES))
+        data["frozen"]["retired"] = {"identifier = \"com.example.app\"": "Retired for a reason written in a full sentence here."}
+        self.fixture.track("architecture/names.json", json.dumps(data))
+        self.assertEqual(self.findings(), ["architecture/names.json: 'identifier = \"com.example.app\"' is both frozen and retired"])
+
     def test_a_frozen_value_that_changed_fails(self):
         self.fixture.track("core/CoreMod/App.swift", 'let identifier = "com.example.other"\n')
         self.assertEqual(self.findings(), ["core/CoreMod/App.swift: frozen value 'identifier = \"com.example.app\"' is "

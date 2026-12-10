@@ -383,6 +383,13 @@ public final class AppRouter {
         route = .library
     }
 
+    /// A game's page whose game is gone goes back to the screen it was opened from (Collection or Spotlight),
+    /// past any other page that `isGone` says is gone too.
+    public func leaveMissingDetail(isGone: (AppRoute) -> Bool = { _ in false }) {
+        while let previous = history.last, isGone(previous) { history.removeLast() }
+        if history.isEmpty { showLibrary() } else { back() }
+    }
+
     public func back() {
         guard let previous = history.last else {
             isReturningFromBack = false

@@ -1,0 +1,4 @@
+/* Geist (SIL OFL 1.1), from the npm package `geist` (its exports field names no font file, hence the path): the families design/oort-tokens.css names. */
+@font-face{font-family:Geist;src:url('../../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url('../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:"Geist Pixel";src:url('../../node_modules/geist/dist/fonts/geist-pixel/GeistPixel-Circle.woff2') format('woff2');font-display:swap}

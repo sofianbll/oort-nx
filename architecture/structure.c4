@@ -73,6 +73,12 @@ model {
       docWorkingOnIt = folder "working-on-it/" { metadata { path "docs/working-on-it" } }
     }
 
+    site = folder "site/" {
+      summary "The public site oortnx.app, built from this repository; the rest of it is on gh-pages"
+      metadata { path "site" }
+      siteDocs = folder "docs/" { metadata { path "site/docs" } }
+    }
+
     architecture = folder "architecture/" {
       summary "This model"
       metadata { path "architecture" }

@@ -61,6 +61,8 @@ final class AppViewModel: ObservableObject {
     /// The automatic Icon's online lookup, shared by Switch and Steam games' Change artwork.
     static let automaticIconArtwork = ArtworkStore()
     let saveGate = SaveOperationGate()
+    /// Save folders (one per game and profile) whose last recovery failed: Play says so instead of asking to wait again.
+    var failedSaveRecoveries: Set<String> = []
     let cloudLibrary: CloudLibraryModel
     @Published var activityResults = ActivityHistory()
     let activityStore = ActivityQueueFile<ActivityHistory.Result>(file: AppData.supportRoot.appendingPathComponent("activity-results.json"))
@@ -87,6 +89,9 @@ final class AppViewModel: ObservableObject {
             }
         }
     }
+    /// A notice prepared before the shell is up (the startup's library notice): the shell shows it when no other
+    /// notice is open, as it shows `alertMessage`, so a later startup notice never replaces it.
+    var pendingNotice: (() -> Void)?
     @Published var settingsNoticeAnswer = SettingsNotice.AnswerID.back
     @Published var settingsNoticeNotesScroll = 0
     var settingsNoticeFocus: Int {
@@ -360,8 +365,14 @@ final class AppViewModel: ObservableObject {
         didSet {
             SoundEffectService.shared.setQuietLaunch(
                 launchOverlay != nil && (settingsStore?.settings.quietLaunch ?? true))
+            if launchOverlay == nil, let notice = afterLaunchNotice {
+                afterLaunchNotice = nil
+                notice()
+            }
         }
     }
+    /// A notice about the launch that the launch screen would hide: it opens once the screen has gone.
+    var afterLaunchNotice: (() -> Void)?
     var launchProbeTask: Task<Void, Never>?
 
     var playSessionStore: PlaySessionStore?

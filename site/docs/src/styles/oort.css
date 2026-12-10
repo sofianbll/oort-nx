@@ -1,0 +1,254 @@
+/*
+ * Thème de la documentation d'Oort NX, celui que le mainteneur a validé le 5 décembre 2026.
+ * Toutes les valeurs viennent de design/oort-tokens.css, généré depuis design/oort.tokens.json :
+ * tailles (--text-*), espaces (--space-*), rayons (--radius-*), poids, familles de police, variantes (--feature-*),
+ * et la palette « oort » (--ink, --scrim, --glass, --glyph, --light). Aucune couleur ni taille n'est écrite ici,
+ * sauf le thème clair, qui attend une palette claire d'Oort dans design/ (voir « Thème clair »).
+ * Les polices Geist sont déclarées dans fonts.css.
+ */
+@import '../../../../design/oort-tokens.css';
+
+/* Les rôles de la charte vers les variables de Starlight. Sombre = palette oort. */
+:root{
+  --panel:color-mix(in srgb,var(--glass) 90%,var(--ink));
+  --panel-raised:color-mix(in srgb,var(--glass) 84%,var(--ink));
+  --hairline:color-mix(in srgb,var(--glyph) 16%,transparent);
+  --sl-font:var(--font-sans);--sl-font-mono:var(--font-mono);
+  --sl-color-black:var(--scrim);--sl-color-gray-6:var(--glass);--sl-color-gray-5:var(--panel-raised);
+  --sl-color-gray-4:color-mix(in srgb,var(--light) 35%,var(--scrim));--sl-color-gray-3:var(--light);
+  --sl-color-gray-2:var(--success);--sl-color-gray-1:var(--ink);--sl-color-white:var(--ink);
+  --sl-color-accent-low:color-mix(in srgb,var(--glyph) 18%,var(--scrim));--sl-color-accent:var(--glyph);--sl-color-accent-high:var(--glyph);
+  --sl-color-bg-nav:var(--scrim);--sl-color-bg-sidebar:var(--scrim);--sl-color-hairline:var(--hairline);
+  --sl-color-bg:var(--scrim);--sl-color-text:var(--success);
+  /* Encadrés : une seule teinte, la forme (icône) distingue ; ni barre latérale, ni violet, ni jaune. */
+  --sl-color-blue-low:var(--panel);--sl-color-blue:var(--glyph);--sl-color-blue-high:var(--ink);
+  --sl-color-orange-low:var(--panel);--sl-color-orange:var(--success);--sl-color-orange-high:var(--ink);
+  --sl-color-purple-low:var(--panel);--sl-color-purple:var(--glyph);--sl-color-purple-high:var(--ink);
+  --sl-color-green-low:var(--panel);--sl-color-green:var(--glyph);--sl-color-green-high:var(--ink);
+  --sl-color-red-low:var(--panel);--sl-color-red:var(--status-danger);--sl-color-red-high:var(--status-danger-text);
+  --sl-text-h1:var(--text-screen);--sl-text-h2:var(--text-heading);--sl-text-h3:var(--text-row);--sl-text-sm:var(--text-badge);
+  --sl-text-code:calc(15 * var(--u));
+  --sl-sidebar-width:calc(264 * var(--u));--sl-content-width:calc(736 * var(--u));--sl-nav-height:calc(68 * var(--u));
+  --wrap:calc(1280 * var(--u));--m:max(0px,calc((100vw - var(--wrap)) / 2));
+}
+/* Thème clair : palette « Jour givré » (candidate A, choisie par Sofian le 5 décembre 2026). Oort n'a pas encore de palette claire
+   dans design/ : ces valeurs y entreront avec elle. Contrastes mesurés : texte 15,2:1, secondaire 8,8:1, accent 9,5:1. */
+:root[data-theme='light']{
+  --scrim:#F4F7FB;--glass:#FFFFFF;--ink:#05070B;--success:#1A202B;--light:#3F4B60;--glyph:#27406F;--on-focus:#FFFFFF;--focus:#05070B;
+  --status-danger:#8a2a2a;--status-danger-text:#3d0f0f;
+  --panel:#FFFFFF;--panel-raised:#E8EEF6;--hairline:rgb(39 64 111/.18);
+  --sl-color-gray-4:#aab4c4;
+  /* En-têtes de tableau : fond et texte de la candidate C (demande de Sofian). */
+  --table-head-bg:#F1F4F9;--table-head-ink:#4A566B;
+}
+:root[data-theme='light'] .sl-markdown-content thead th{background:var(--table-head-bg);color:var(--table-head-ink)}
+
+body,html{font-family:var(--font-sans);font-weight:var(--weight-regular)}
+.sl-markdown-content{font-size:var(--text-text);line-height:var(--leading-prose);text-align:start}
+.sl-markdown-content>*+*{margin-top:1.4em}
+.sl-markdown-content h1,.sl-markdown-content h2,.sl-markdown-content h3{font-weight:var(--weight-semibold);line-height:var(--leading-heading);color:var(--ink)}
+.sl-markdown-content h2{margin-top:2.6em}
+.sl-markdown-content h2{font-size:var(--text-heading)}.sl-markdown-content h3{font-size:var(--text-row)}
+.sl-markdown-content code,.sl-markdown-content pre{font-family:var(--font-mono);font-size:.92em}
+.sl-markdown-content a:not(:where(.not-content *)){text-decoration:underline;text-underline-offset:.2em}
+
+/* Variantes de Geist par usage (jetons --feature-*). */
+.sl-markdown-content table,.etat,ol.parcours em,.sl-markdown-content time,starlight-tabs{font-feature-settings:var(--feature-figures-tabular)}
+
+/* Focus : toujours blanc (l'encre), jamais l'or. */
+:focus-visible{outline:calc(2 * var(--u)) solid var(--focus);outline-offset:calc(2 * var(--u));
+  box-shadow:0 0 0 calc(4 * var(--u)) var(--on-focus)}
+
+/* Titre de page et phrase d'introduction. */
+.site-title{font-family:var(--font-display);font-weight:var(--weight-regular);letter-spacing:0}
+.site-title img,.site-title svg{height:calc(26 * var(--u));width:auto}
+
+/* Cadre centré (comme Docker Docs) : menu étroit, texte près du menu. */
+@media (min-width:72rem){
+  header.header{padding-inline:calc(var(--m) + var(--space-large))}
+  .sidebar-pane{inset-inline-start:var(--m);border-inline:0}
+  .right-sidebar{border-inline:0}
+  html[data-has-sidebar] .page{--sl-content-inline-start:calc(var(--m) + var(--sl-sidebar-width))}
+  html[data-has-sidebar] .main-frame{padding-inline-end:var(--m)}
+  html[data-has-sidebar] .content-panel{padding-inline:var(--space-section)}
+  html[data-has-sidebar] .main-pane .sl-container,html[data-has-sidebar] .content-panel .sl-container{margin-inline:0!important;max-width:var(--sl-content-width)}
+  html:not([data-has-sidebar]) .content-panel .sl-container{margin-inline:auto;max-width:calc(960 * var(--u))}
+}
+
+/* Menu : étiquettes de section (phrase, jamais petites capitales au-dessus d'un titre), page courante, focus. */
+.sidebar-content details>summary{pointer-events:none;cursor:default;display:flex;align-items:center;min-height:calc(44 * var(--u))}
+.sidebar-content details>summary svg{display:none}
+.sidebar-content summary .large{font-size:var(--text-badge);font-weight:var(--weight-semibold);color:var(--light);text-transform:none;letter-spacing:0}
+.sidebar-content details{margin-top:var(--space-compact)}
+.sidebar-content a{font-size:var(--text-badge);line-height:1.35;padding-inline:var(--space-small);display:flex;align-items:center;min-height:calc(44 * var(--u));border-radius:var(--radius-row)}
+.sidebar-content a[aria-current='page']{background:color-mix(in srgb,var(--glyph) 20%,transparent);color:var(--ink);font-weight:var(--weight-medium)}
+
+/* Tableaux : panneaux. */
+.sl-markdown-content table{display:table;width:100%;border-collapse:separate;border-spacing:0;border-radius:var(--radius-card);overflow:hidden;
+  background:linear-gradient(var(--panel-raised),var(--panel));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 8%,transparent),0 0 0 1px var(--hairline);font-size:var(--text-text)}
+.sl-markdown-content :is(th,td){padding:var(--space-small) var(--space-medium);border:0;border-top:1px solid var(--hairline);text-align:start}
+.sl-markdown-content thead th{border-top:0;font-size:var(--text-badge);color:var(--light);font-weight:var(--weight-semibold)}
+@media (max-width:40rem){.sl-markdown-content table{display:block;overflow-x:auto;max-width:100%}}
+
+/* Encadrés : surface, icône, aucune barre sur un côté. */
+.starlight-aside{border:0!important;border-radius:var(--radius-card);background:var(--panel)!important;box-shadow:0 0 0 1px var(--hairline);font-size:var(--text-text)}
+
+/* Captures. */
+figure.vitrine,figure.capture{margin:var(--space-large) 0}
+figure.vitrine img,figure.capture img{display:block;width:100%;height:auto;border-radius:var(--radius-modal);
+  box-shadow:0 0 0 1px var(--hairline),0 30px 60px -30px color-mix(in srgb,var(--scrim) 80%,transparent)}
+figure figcaption{margin-top:var(--space-tight);font-size:var(--text-badge);color:var(--light)}
+html:not([data-has-sidebar]) figure.vitrine{max-width:calc(960 * var(--u));margin-inline:auto}
+
+/* Tuiles, parcours : une surface, un survol discret. */
+.tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(240 * var(--u)),1fr));gap:var(--space-medium);margin:var(--space-large) 0}
+.tuile,ol.parcours a{text-decoration:none!important;border-radius:var(--radius-card);min-height:calc(44 * var(--u));
+  background:linear-gradient(var(--panel-raised),var(--panel));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 8%,transparent),0 0 0 1px var(--hairline);transition:box-shadow var(--motion-quick,.14s)}
+.tuile{display:grid;align-content:start;gap:var(--space-tight);padding:var(--space-panel)}
+.tuile:hover,ol.parcours a:hover{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 12%,transparent),0 0 0 1px color-mix(in srgb,var(--glyph) 40%,transparent)}
+.tuile .ico{color:var(--glyph);display:inline-flex}
+.tuile strong{font-size:var(--text-row);color:var(--ink)}.tuile span:last-child{font-size:var(--text-text);color:var(--light);line-height:1.5}
+ol.parcours{list-style:none;margin:var(--space-large) 0;padding:0;display:grid;gap:var(--space-compact)}
+ol.parcours li{margin:0}
+ol.parcours a{display:flex;align-items:center;gap:var(--space-medium);padding:var(--space-medium) var(--space-panel)}
+ol.parcours .n{flex:none;display:grid;place-items:center;width:calc(36 * var(--u));height:calc(36 * var(--u));border-radius:50%;box-shadow:inset 0 0 0 calc(1.5 * var(--u)) var(--glyph);color:var(--glyph);font-weight:var(--weight-semibold)}
+ol.parcours .t{display:grid}ol.parcours strong{font-size:var(--text-row);color:var(--ink)}ol.parcours em{font-style:normal;font-size:var(--text-badge);color:var(--light)}
+.etat{font-size:var(--text-badge);color:var(--light)}
+
+.hero h1{font-size:var(--text-hero)}.hero .tagline{font-size:var(--text-row)}
+.lead{font-size:var(--text-row)}
+
+/* Bouton pour replier la menu (bureau seulement). */
+#sb-toggle{display:none}
+@media (min-width:50rem){
+  #sb-toggle{display:inline-flex;align-items:center;justify-content:center;width:calc(44 * var(--u));height:calc(44 * var(--u));margin-inline-end:var(--space-seam);border:0;border-radius:var(--radius-content);background:transparent;color:var(--success);cursor:pointer}
+  #sb-toggle:hover{background:var(--panel-raised)}
+  html[data-sb='off'] .sidebar-pane{display:none}
+  html[data-sb='off'] .page{--sl-content-inline-start:0rem}
+  html[data-sb='off'] .main-frame{padding-inline-start:0}
+}
+html:not([data-has-sidebar]) #sb-toggle{display:none!important}
+
+/* Cibles de 44 px (charte, WCAG 2.2). */
+.site-title{min-height:calc(44 * var(--u))}
+.social-icons a{min-width:calc(44 * var(--u));min-height:calc(44 * var(--u));display:inline-flex;align-items:center;justify-content:center}
+.right-sidebar a,#starlight__mobile-toc a{display:block;padding-block:calc(15 * var(--u))}
+.sl-anchor-link{min-width:calc(44 * var(--u));min-height:calc(44 * var(--u));display:inline-flex;align-items:center;justify-content:center}
+starlight-tabs [role='tab']{min-height:calc(44 * var(--u));display:inline-flex;align-items:center;font-size:var(--text-text)}
+
+/* Mouvement réduit : aucune transition. */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.site-title,.site-title span{color:var(--ink)}
+/* Petit écran : le titre de l'accueil rétrécit au lieu de déborder ; lien d'évitement et recherche à 44 px. */
+.hero h1{font-size:clamp(calc(34 * var(--u)),9vw,var(--text-hero));overflow-wrap:anywhere}
+.sl-skip-link,a.sl-skip-link{min-height:calc(44 * var(--u));display:inline-flex;align-items:center}
+site-search button,button[data-open-modal]{min-height:calc(44 * var(--u));min-width:calc(44 * var(--u))}
+
+/*
+ * OortButton : la touche du site (site.css .btn), avec les jetons.
+ * Primaire : encre pleine, texte nuit. Secondaire (ghost) : surface sombre et filet. Au survol et au focus,
+ * la trame de points de la palette monte ; à l'appui, la touche s'enfonce de 2 unités.
+ * Les courbes `out` et `press` ne sont pas encore des jetons : à ajouter à design/oort.tokens.json.
+ */
+@property --dot{syntax:"<length>";inherits:true;initial-value:0px}
+.sl-link-button,#dl-cta{
+  --dot:0px;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-tight);
+  min-height:var(--space-action-pill-height);padding:0 var(--space-feature);border-radius:var(--radius-card);
+  font-family:var(--font-sans);font-weight:var(--weight-semibold);font-size:var(--text-row);line-height:1.2;text-decoration:none!important;
+  color:var(--on-focus);border:0;cursor:pointer;isolation:isolate;overflow:hidden;
+  background:linear-gradient(var(--focus),color-mix(in srgb,var(--focus) 84%,var(--glyph)));
+  box-shadow:inset 0 1px 0 var(--focus),inset 0 calc(-2 * var(--u)) 0 color-mix(in srgb,var(--scrim) 22%,transparent),0 calc(12 * var(--u)) calc(28 * var(--u)) calc(-12 * var(--u)) color-mix(in srgb,var(--scrim) 90%,transparent);
+  transition:transform var(--motion-move) cubic-bezier(.3,1.6,.5,1),box-shadow var(--motion-quick)}
+.sl-link-button::before,#dl-cta::before{content:"";position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(circle,var(--glyph) var(--dot),transparent calc(var(--dot) + .7px)) 0 0/var(--space-badge) var(--space-badge);
+  opacity:0;transition:--dot var(--motion-slow) cubic-bezier(.22,1,.36,1),opacity var(--motion-quick)}
+.sl-link-button:hover::before,.sl-link-button:focus-visible::before,#dl-cta:hover::before,#dl-cta:focus-visible::before{--dot:calc(2.9 * var(--u));opacity:1}
+.sl-link-button:active,#dl-cta:active{transform:translateY(calc(2 * var(--u))) scale(.975);transition-duration:var(--motion-press);
+  box-shadow:inset 0 calc(2 * var(--u)) calc(5 * var(--u)) color-mix(in srgb,var(--scrim) 45%,transparent)}
+.sl-link-button svg{width:calc(20 * var(--u));height:calc(20 * var(--u));flex:none}
+.sl-link-button.secondary,.sl-link-button.minimal{color:var(--ink);
+  background:linear-gradient(var(--panel-raised),var(--panel));
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 7%,transparent),0 0 0 1px color-mix(in srgb,var(--glyph) 22%,transparent),0 calc(12 * var(--u)) calc(28 * var(--u)) calc(-14 * var(--u)) var(--scrim)}
+.sl-link-button.secondary::before,.sl-link-button.minimal::before{background:radial-gradient(circle,color-mix(in srgb,var(--glyph) 35%,transparent) var(--dot),transparent calc(var(--dot) + .7px)) 0 0/var(--space-badge) var(--space-badge)}
+/* Bouton de téléchargement du bandeau : la même touche, au format compact. */
+#dl-cta{display:none}
+@media (min-width:50rem){#dl-cta{display:inline-flex;min-height:calc(44 * var(--u));padding:0 var(--space-large);margin-inline:auto var(--space-small);font-size:var(--text-badge)}}
+:root[data-theme='light'] .sl-link-button:not(.secondary):not(.minimal),:root[data-theme='light'] #dl-cta{color:#fff;background:var(--glyph)}
+@media (prefers-reduced-motion:reduce){.sl-link-button::before,#dl-cta::before{transition:none}.sl-link-button:active,#dl-cta:active{transform:none}}
+
+/* Bouton Menu (mobile) : la touche Oort, 44 px, sans changer la position que Starlight lui donne. */
+@layer starlight.core{}
+button.sl-menu-button{
+  --sl-menu-button-size:calc(44 * var(--u));
+  width:calc(44 * var(--u))!important;height:calc(44 * var(--u))!important;padding:calc(10 * var(--u))!important;
+  border-radius:var(--radius-card)!important;color:var(--ink)!important;
+  background:linear-gradient(var(--panel-raised),var(--panel))!important;
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--ink) 7%,transparent),0 0 0 1px color-mix(in srgb,var(--glyph) 22%,transparent)!important;
+  transition:transform var(--motion-move) cubic-bezier(.3,1.6,.5,1),box-shadow var(--motion-quick)}
+button.sl-menu-button:active{transform:translateY(calc(2 * var(--u))) scale(.975);transition-duration:var(--motion-press)}
+button.sl-menu-button:has(~ :popover-open){background:var(--ink)!important;color:var(--on-focus)!important}
+:root[data-theme='light'] button.sl-menu-button{background:linear-gradient(var(--panel-raised),var(--panel))!important;color:var(--ink)!important}
+
+/*
+ * Les guides (docs/guides) : en-tête, étapes numérotées, « comment on le sait ».
+ * Les étapes reprennent la forme des étapes de Starlight (pastille numérotée, filet vertical) avec les jetons d'Oort.
+ */
+.guide-head{display:grid;gap:var(--space-small);margin-top:var(--space-medium);max-width:calc(736 * var(--u))}
+.guide-meta{display:flex;flex-wrap:wrap;gap:var(--space-tight) var(--space-medium);margin:0;font-size:var(--text-badge);color:var(--light);font-feature-settings:var(--feature-figures-tabular)}
+.guide-meta>span+span::before{content:"·";margin-inline-end:var(--space-medium);color:var(--sl-color-gray-4)}
+.guide-tried,.guide-outdated{margin:0;padding:var(--space-small) var(--space-medium);border-radius:var(--radius-card);background:var(--panel);box-shadow:0 0 0 1px var(--hairline);font-size:var(--text-badge);line-height:1.5;color:var(--success)}
+.guide-tried p{margin:0}
+.guide-tried strong{color:var(--ink);font-weight:var(--weight-semibold)}
+.guide-outdated a,.guide-elsewhere a{color:var(--ink);text-decoration:underline;text-underline-offset:.2em}
+.guide-elsewhere{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--space-small);font-size:var(--text-badge);color:var(--light)}
+.guide-elsewhere a{display:inline-flex;align-items:center;min-height:calc(44 * var(--u))}
+
+.sl-markdown-content ol.oort-steps{--bullet:calc(36 * var(--u));list-style:none;padding-inline-start:0;counter-reset:etape;margin-top:var(--space-section)}
+.sl-markdown-content ol.oort-steps>li{counter-increment:etape;position:relative;padding-inline-start:calc(var(--bullet) + var(--space-medium));padding-bottom:var(--space-section);margin:0;scroll-margin-top:calc(var(--sl-nav-height) + var(--space-medium))}
+.sl-markdown-content ol.oort-steps>li>*+*{margin-top:var(--space-medium)}
+.sl-markdown-content ol.oort-steps>li::before{content:counter(etape);position:absolute;top:0;inset-inline-start:0;display:grid;place-items:center;width:var(--bullet);height:var(--bullet);border-radius:50%;
+  box-shadow:inset 0 0 0 calc(1.5 * var(--u)) var(--glyph);color:var(--glyph);font-weight:var(--weight-semibold);font-size:var(--text-badge);font-feature-settings:var(--feature-figures-tabular)}
+.sl-markdown-content ol.oort-steps>li::after{content:"";position:absolute;top:calc(var(--bullet) + var(--space-tight));bottom:var(--space-tight);inset-inline-start:calc((var(--bullet) - 1px) / 2);width:1px;background:var(--hairline)}
+.sl-markdown-content ol.oort-steps>li:last-child::after{display:none}
+.sl-markdown-content ol.oort-steps>li>:first-child{margin-top:0}
+.sl-markdown-content ol.oort-steps h2{margin-top:0;font-size:var(--text-row);line-height:calc(36 * var(--u))}
+.sl-markdown-content ol.oort-steps img{display:block;width:auto;max-width:100%;height:auto;border-radius:var(--radius-modal);
+  box-shadow:0 0 0 1px var(--hairline),0 30px 60px -30px color-mix(in srgb,var(--scrim) 80%,transparent)}
+
+/* Comment on sait qu'une étape marche : une forme et des mots, jamais la couleur seule. */
+/* Le repère de Starlight (flèche qui tourne à l'ouverture) suffit : pas de filet sur le côté (règle de la maquette). */
+.sl-markdown-content details.known{border:0;padding:0;font-size:var(--text-badge);color:var(--light)}
+.sl-markdown-content details.known>summary{display:flex;align-items:center;gap:var(--space-tight);min-height:calc(44 * var(--u));padding:0;margin:0;cursor:pointer;font-weight:var(--weight-medium)}
+.known-mark{flex:none;width:calc(12 * var(--u));height:calc(12 * var(--u));border-radius:50%;box-shadow:inset 0 0 0 calc(1.5 * var(--u)) var(--glyph)}
+details.known[data-state='played'] .known-mark{background:var(--glyph)}
+details.known[data-state='checked'] .known-mark{background:linear-gradient(90deg,var(--glyph) 50%,transparent 50%)}
+details.known[data-state='elsewhere'] .known-mark{border-radius:calc(2 * var(--u))}
+.sl-markdown-content details.known ul{margin-top:var(--space-tight);padding-inline-start:var(--space-large)}
+.sl-markdown-content details.known a{color:var(--success);overflow-wrap:anywhere}
+
+/* Pages de système et de fonctions. */
+.sl-markdown-content ul.liste-guides{list-style:none;padding:0}
+.sl-markdown-content ul.liste-guides li{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--space-small);min-height:calc(44 * var(--u));margin:0;border-top:1px solid var(--hairline)}
+.sl-markdown-content ul.liste-guides li:first-child{border-top:0}
+.sl-markdown-content ul.legende{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:var(--space-tight) var(--space-large);font-size:var(--text-badge)}
+.sl-markdown-content ul.legende li{margin:0}
+.etat-mark{color:var(--glyph);font-feature-settings:normal}
+.sl-markdown-content table.matrice{font-size:var(--text-badge)}
+.sl-markdown-content table.matrice th[scope='row']{min-width:calc(220 * var(--u));font-weight:var(--weight-regular)}
+.sl-markdown-content table.matrice .nom{display:block;font-weight:var(--weight-semibold);color:var(--ink)}
+.sl-markdown-content table.matrice .texte,.sl-markdown-content table.matrice .note{display:block;color:var(--light);margin-top:var(--space-hairline)}
+.sl-markdown-content table.matrice td{white-space:nowrap}
+.sl-markdown-content table.matrice td .note{white-space:normal;min-width:calc(140 * var(--u))}
+.num{font-feature-settings:var(--feature-figures-tabular)}
+.tuile>span{font-size:var(--text-text);color:var(--light);line-height:1.5}
+
+/* Pied de page : les liens que toutes les pages du site public portent. */
+.site-foot{margin-top:var(--space-section);padding-top:var(--space-large);border-top:1px solid var(--hairline);font-size:var(--text-badge);color:var(--light)}
+.site-foot ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0 var(--space-large)}
+.site-foot a{display:inline-flex;align-items:center;min-height:calc(44 * var(--u));color:var(--success);text-decoration:none}
+.site-foot a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:.2em}
+.site-foot p{margin:var(--space-small) 0 0;line-height:1.5}
+
+/* Un tableau plus large que l'écran défile dans sa propre zone, que le clavier atteint (WCAG 2.1.1). */
+.sl-markdown-content .table-scroll{overflow-x:auto;max-width:100%;border-radius:var(--radius-card)}
+.sl-markdown-content .table-scroll>table{display:table;margin:0}

@@ -44,7 +44,7 @@ pub fn watch(named: impl Fn(Vec<String>) + Send + 'static) {
 #[cfg(windows)]
 fn plugged_in() -> windows::core::Result<Vec<String>> {
     let list = windows::Gaming::Input::RawGameController::RawGameControllers()?;
-    (0..list.Size()?).map(|i| Ok(list.GetAt(i)?.DisplayName()?.to_string())).collect()
+    (0..list.Size()?).map(|i| Ok(list.GetAt(i)?.DisplayName()?.to_string_lossy())).collect()
 }
 
 /// Reads until the app ends; `send` gets the state after each change, or null when the controller leaves, and `named`

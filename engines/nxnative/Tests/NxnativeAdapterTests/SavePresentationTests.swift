@@ -34,6 +34,18 @@ final class SavePresentationTests: XCTestCase {
         XCTAssertTrue(SavePresentation.importWarning.contains("newer"))
     }
 
+    /// A save copy refused for space says so in the player's language and offers Storage; another failure quotes macOS.
+    func testCopyFailuresNameTheirCause() throws {
+        XCTAssertEqual(SaveFailure.copy(errno: ENOSPC), .noSpace)
+        XCTAssertEqual(SaveFailure.noSpace.localizedDescription,
+                       "There is not enough space on this Mac to copy the save. Free some space, then try again.")
+        guard case .copyFailed(let reason) = SaveFailure.copy(errno: EACCES) else { return XCTFail("EACCES is not a full disk") }
+        XCTAssertFalse(reason.isEmpty)
+        XCTAssertEqual(SaveFailure.copyFailed(reason).localizedDescription, "The save could not be copied. macOS says: " + reason)
+        let folder = FileManager.default.temporaryDirectory
+        XCTAssertThrowsError(try SaveFiles.checkSpace(at: folder, bytes: .max)) { XCTAssertEqual($0 as? SaveFailure, .noSpace) }
+    }
+
     func testLegacyAndMultiuserRestoreExplainTheirScope() {
         let identity = SaveIdentity(titleID: "0100000000000001", gameName: "Game", version: nil, buildID: nil)
         var snapshot = SaveSnapshot(id: UUID(), identity: identity, created: Date(), reason: .manual, presentSlots: [], entries: [])

@@ -10,7 +10,9 @@ func checkNextStepText(_ output: URL) throws {
         ("local-files", ["fichiers du jeu sur ce mac", "compiler"], []),
         // Build stays pressable: it opens Settings → Engine. The PDF splits the line's last word from the rest.
         ("engine-blocked", ["verifie le moteur avant de", "compiler"], []),
-        ("offline-cache", ["cloud indisponible"], ["telecharger", "jouer", "localise"]),
+        // E07: the cause and when to refresh, not "Cloud unavailable".
+        ("offline-cache", ["hors ligne : google drive est injoignable", "actualise une fois de nouveau en ligne"],
+         ["cloud indisponible", "telecharger", "jouer", "localise"]),
         ("cache-only", ["associer les sources", "associe ses sources"], ["telecharger", "jouer", "localise"]),
         ("unchecked", ["cloud non verifie"], ["telecharger", "localise"]),
         ("running", ["telechargement de l'app", "42"], ["telecharger"]),

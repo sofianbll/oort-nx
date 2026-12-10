@@ -79,6 +79,7 @@ This directory records the review that must happen before the pin changes, plus 
 
 ## Maintainer-directed adoption
 
+- [2026-12-09 — 72ada8e7 → a12c1928](2026-12-09-mac-release-pin.md) (Mac release engine; five upstream cherry-picks, TV resolution setting; adopted without a real-game pilot, lightweight checks only).
 - [2026-12-05 — 29f84a30 → 72ada8e7](2026-12-05-mac-release-pin.md) (Mac release engine; Nextendo never blocks a build or a launch, MKW boats; adopted without a real-game pilot, lightweight checks only).
 - [2026-11-30 — 46612553 → 29f84a30](2026-11-30-mac-release-pin.md) (Mac release engine; adopted without a real-game pilot at the maintainer's explicit request).
 - [2026-11-09 — bd979ced → 79741184](2026-11-09-bd979ced-79741184-review.md) (0.1.4.2: 71 commits; adopted at the maintainer's explicit request after automated review/gate checks; exact-hash real game build/launch remains unconfirmed).

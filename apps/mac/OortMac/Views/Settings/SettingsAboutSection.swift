@@ -209,7 +209,7 @@ struct SettingsAboutSection: View {
         case .developer: return L10n.text("Development copy · manual checks only")
         case .readOnly: return L10n.text("Move Arcane to Applications to update")
         case .idle: return L10n.text("Updates not checked yet")
-        case .checking: return "Checking for updates…"
+        case .checking: return L10n.text("Checking for updates…")
         case .upToDate: return L10n.text("Arcane is up to date")
         case .available(let release):
             let xcode = AppUpdate.neededXcode(release.requirements, installedXcode: setup.environmentStatus?.xcodeVersion)
@@ -220,13 +220,14 @@ struct SettingsAboutSection: View {
         case .verifying: return L10n.text("Checking download…")
         case .installing: return L10n.text("Installing…")
         case .failed(let message): return message
+        case .installed(let version): return L10n.format("Oort NX %@ is installed. Quit and open Oort NX again to finish.", [version])
         }
     }
 
     private var updateActions: [UpdateAction] {
         let checkNow = UpdateAction(title: L10n.text("Check now")) { updater.checkNow() }
         switch updater.state {
-        case .hidden, .checking, .downloading, .verifying, .installing:
+        case .hidden, .checking, .downloading, .verifying, .installing, .installed:
             return []
         case .readOnly:
             return [checkNow, UpdateAction(title: L10n.text("Reveal in Finder")) {

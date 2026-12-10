@@ -51,7 +51,11 @@ struct NSRunningApplication {
     static func runningApplications(withBundleIdentifier _: String) -> [Self] { [] }
 }
 struct AppSettingsStore {}
-final class AppViewModel { var alertMessage: String? }
+final class AppViewModel {
+    var alertMessage: String?
+    var libraryMoveNotice: String?
+    func queueLibraryMoveNotice(_ message: String) { libraryMoveNotice = message }
+}
 final class AppShellState {
     let catalog: CatalogDocument
     let viewModel = AppViewModel()
@@ -84,7 +88,8 @@ enum DevelopmentStartupFailure: Error { case otherCopyRunning }
             let startup = DevelopmentStartup { _, _ in .ready }
             await startup.prepare()
             precondition(startup.failure == nil && startup.shell?.catalog.games.first?.nxnativeGame?.pendingInstall == nil)
-            precondition(startup.shell?.viewModel.alertMessage?.split(separator: "\n").count == 2)
+            let notice = startup.shell?.viewModel.libraryMoveNotice ?? ""
+            precondition(notice.contains("A removal started by") && notice.contains("A game installation started by"), notice)
             precondition(FileManager.default.fileExists(atPath: staging.path))
             let kept = try CatalogStore.decode(Data(contentsOf: old.appendingPathComponent("catalog.json")))
             precondition(kept == catalog && FileManager.default.fileExists(atPath: journal.path))

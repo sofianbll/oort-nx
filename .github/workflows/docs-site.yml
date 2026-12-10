@@ -1,0 +1,67 @@
+# Builds the documentation (site/docs, from docs/guides) and puts it into a copy of the public site (gh-pages),
+# then checks that every address of the sitemap still has its page and that every internal link and file
+# resolves (scripts/site_docs.py). Nothing is published: site.yml alone writes to gh-pages.
+name: Documentation site
+
+'on':
+  pull_request:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'docs/guides/**'
+      - 'docs/features.json'
+      - 'design/oort-tokens.css'
+      - 'VERSION'
+      - 'scripts/site_docs.py'
+      - '.github/workflows/docs-site.yml'
+      - '.github/workflows/site.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'docs/guides/**'
+      - 'docs/features.json'
+      - 'design/oort-tokens.css'
+      - 'VERSION'
+      - 'scripts/site_docs.py'
+      - '.github/workflows/docs-site.yml'
+      - '.github/workflows/site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and check the documentation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: main
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: main/site/docs/package-lock.json
+      - name: Build
+        working-directory: main/site/docs
+        run: |
+          npm ci
+          npm run build
+      - name: Put the documentation in a copy of the site and check it
+        run: |
+          python3 main/scripts/site_docs.py put site main/site/docs/dist
+          python3 main/scripts/site_docs.py check site
+          git -C site status --short | awk '{print $1}' | sort | uniq -c

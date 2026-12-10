@@ -64,18 +64,22 @@ public enum AppUpdate {
     public struct Requirements: Equatable, Sendable {
         public var minimumXcode: String?
         public var engineCommit: String?
+        /// The macOS the release opens on ("27", "26.1"); nil on releases published before the key.
+        public var minimumMacOS: String?
 
-        public init(minimumXcode: String? = nil, engineCommit: String? = nil) {
+        public init(minimumXcode: String? = nil, engineCommit: String? = nil, minimumMacOS: String? = nil) {
             self.minimumXcode = minimumXcode
             self.engineCommit = engineCommit
+            self.minimumMacOS = minimumMacOS
         }
     }
 
     static let requirementsMarker = "nxlibrary-requires"
 
-    /// "<!-- nxlibrary-requires xcode=27.1 engine=<commit> -->", the release compatibility marker.
-    public static func requirementsLine(minimumXcode: String, engineCommit: String) -> String {
-        "<!-- \(requirementsMarker) xcode=\(minimumXcode) engine=\(engineCommit) -->"
+    /// "<!-- nxlibrary-requires xcode=27.1 engine=<commit> macos=26.0 -->", the release compatibility marker.
+    public static func requirementsLine(minimumXcode: String, engineCommit: String, minimumMacOS: String? = nil) -> String {
+        let macOS = minimumMacOS.map { " macos=\($0)" } ?? ""
+        return "<!-- \(requirementsMarker) xcode=\(minimumXcode) engine=\(engineCommit)\(macOS) -->"
     }
 
     /// The requirements line's values, and the notes without it.
@@ -90,6 +94,10 @@ public enum AppUpdate {
             switch parts[0] {
             case "xcode": requirements.minimumXcode = parts[1]
             case "engine": requirements.engineCommit = parts[1]
+            case "macos":
+                if parts[1].range(of: #"^[0-9]{1,4}(\.[0-9]{1,4}){0,2}$"#, options: .regularExpression) != nil {
+                    requirements.minimumMacOS = parts[1]
+                }
             default: break
             }
         }
@@ -106,16 +114,32 @@ public enum AppUpdate {
         return minimum
     }
 
+    /// The macOS this release needs when `running` is older, so nothing is downloaded for a Mac that cannot open
+    /// it; nil when it opens (or the release did not say).
+    public static func neededMacOS(_ requirements: Requirements, running: OperatingSystemVersion) -> String? {
+        guard let minimum = requirements.minimumMacOS, let numbers = numbers(minimum),
+              isOlder(running, than: numbers) else { return nil }
+        return minimum
+    }
+
+    /// Whether `running` is older than a minimum given as one to three numbers ("27", "26.1", "26.1.2").
+    public static func isOlder(_ running: OperatingSystemVersion, than minimum: [Int]) -> Bool {
+        let now = [running.majorVersion, running.minorVersion, running.patchVersion]
+        return now.lexicographicallyPrecedes((minimum + [0, 0, 0]).prefix(3))
+    }
+
     /// What the update dialog says before installing: an Xcode this Mac must update first (new portings wait for
     /// it), and a new engine that Setup brings after the restart.
     public static func requirementNotes(_ requirements: Requirements, installedXcode: String?,
                                         currentEngine: String) -> [String] {
         var notes: [String] = []
         if let minimum = neededXcode(requirements, installedXcode: installedXcode), let installed = installedXcode {
-            notes.append("New portings need Xcode \(minimum); this Mac has \(installed). Update Xcode from the App Store first. Your games keep playing.")
+            notes.append(L10n.format("New portings need Xcode %@; this Mac has %@. Update Xcode from the App Store first. Your games keep playing.",
+                                     [minimum, installed]))
         }
         if let engine = requirements.engineCommit, !engine.isEmpty, engine != currentEngine {
-            notes.append("It comes with nxnative \(engine.prefix(7)): after the restart, Setup downloads it in one step.")
+            notes.append(L10n.format("It comes with nxnative %@: after the restart, Setup downloads it in one step.",
+                                     [String(engine.prefix(7))]))
         }
         return notes
     }

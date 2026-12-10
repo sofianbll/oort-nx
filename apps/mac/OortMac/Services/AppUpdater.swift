@@ -57,7 +57,7 @@ final class AppUpdater: ObservableObject {
     var dialogHasSecondaryButton: Bool {
         switch state {
         case .available, .readyToInstall: return canInstallRelease
-        case .failed: return true
+        case .failed, .installed: return true
         default: return false
         }
     }
@@ -71,6 +71,7 @@ final class AppUpdater: ObservableObject {
         case .available, .readyToInstall:
             if canInstallRelease { update() } else { later() }
         case .failed: checkNow()
+        case .installed: NSApp.terminate(nil)
         default: later()
         }
     }
@@ -126,9 +127,12 @@ final class AppUpdater: ObservableObject {
                     defaults.set(Date(), forKey: Keys.lastCheck)
                     lastRelease = nil; offer = nil; state = .upToDate; return
                 }
-                guard status == 200 else { state = .failed("GitHub answered \(status); try again later."); return }
+                guard status == 200 else {
+                    state = .failed(L10n.format("GitHub returned error %@. Try again later.", [String(status)]))
+                    return
+                }
                 guard let release = AppUpdate.parseReleases(data, repository: repository) else {
-                    state = .failed("The update could not be verified. Try again later.")
+                    state = .failed(L10n.text("The update could not be verified. Try again later."))
                     return
                 }
                 checkedRelease = release
@@ -147,7 +151,7 @@ final class AppUpdater: ObservableObject {
                     offer = release
                 }
             } catch {
-                state = .failed("Could not reach GitHub.")
+                state = .failed(L10n.text("GitHub did not answer. Check your connection, then try again."))
             }
         }
     }
@@ -176,6 +180,11 @@ final class AppUpdater: ObservableObject {
         default: return
         }
         isCheckPresented = true
+        // The release says what it needs: a Mac that cannot open it downloads nothing (the check on the
+        // unpacked app, in `prepare`, stays as the safety net for a release that did not say).
+        if let minimum = AppUpdate.neededMacOS(release.requirements, running: ProcessInfo.processInfo.operatingSystemVersion) {
+            return fail(Self.needsNewerMacOS(release.version, minimum))
+        }
         state = .downloading(0)
         do {
             let fm = FileManager.default
@@ -196,7 +205,7 @@ final class AppUpdater: ObservableObject {
             Task { @MainActor in
                 guard let self else { return }
                 self.downloadSession = nil
-                guard moved else { return self.fail("The download did not finish; nothing was changed.") }
+                guard moved else { return self.fail(L10n.text("The download did not finish. Nothing was changed.")) }
                 self.verifyAndInstall(zip: zip, release: release, folder: folder)
             }
         }
@@ -223,6 +232,10 @@ final class AppUpdater: ObservableObject {
         }
     }
 
+    nonisolated private static func needsNewerMacOS(_ version: String, _ minimum: String) -> String {
+        L10n.format("Arcane %@ needs macOS %@ or later; nothing was changed.", [version, minimum])
+    }
+
     private struct PreparationError: Error {
         let message: String
     }
@@ -247,7 +260,7 @@ final class AppUpdater: ObservableObject {
         let staged = unpacked.appendingPathComponent(AppUpdate.bundleName)
         if let problem = AppUpdate.bundleProblem(staged, version: release.version, runningOS: runningOS) {
             if case .needsNewerMacOS(let minimum) = problem {
-                return .failure(.init(message: L10n.format("Arcane %@ needs macOS %@ or later; nothing was changed.", [String(describing: release.version), String(describing: minimum)])))
+                return .failure(.init(message: Self.needsNewerMacOS(release.version, minimum)))
             }
             return .failure(.init(message: L10n.format("The download is not a valid Arcane %@; nothing was changed.", [String(describing: release.version)])))
         }
@@ -259,7 +272,7 @@ final class AppUpdater: ObservableObject {
 
     private func install(staged: URL, folder: URL, release: AppUpdate.Release) {
         guard AppUpdate.mayInstall(release, runningVersion: runningVersion, installation: installation) else {
-            return fail("This copy cannot install updates. Download a release copy to Applications.")
+            return fail(L10n.text("This copy cannot install updates. Download a release copy to Applications."))
         }
         guard blockedReason() == nil, let releaseLease = acquireInstallLease() else {
             state = .readyToInstall(release)
@@ -278,14 +291,22 @@ final class AppUpdater: ObservableObject {
                         AppDelegate.relaunchScheduled = true
                         NSApp.terminate(nil)
                     } else {
-                        self.state = .failed("\(AppIdentity.displayName) \(release.version) is installed; open it again to finish.")
+                        self.state = .installed(version: release.version)
+                        // The dialog may have been closed during the download: what to do now is shown again.
+                        self.offerFocus = .confirm
+                        self.isCheckPresented = true
                     }
                 case .failure:
-                    self.fail("\(AppIdentity.displayName) could not be replaced; the current version is unchanged.")
+                    self.fail(L10n.text("Oort NX could not be replaced. Your current version is unchanged."))
                 }
             }
         }
     }
+
+    #if DEBUG
+    /// The screen probes draw the dialog in a state no offline run reaches.
+    func oortProbeState(_ state: State) { self.state = state }
+    #endif
 
     private func fail(_ message: String) {
         try? FileManager.default.removeItem(at: Self.workFolder())

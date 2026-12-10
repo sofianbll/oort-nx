@@ -85,6 +85,71 @@ final class PlayEngineTests: XCTestCase {
         XCTAssertEqual(restarted.play(alias, profile: profile, request: RequestID(UUID())).admission, .refused(.outcomeUnknown))
         XCTAssertEqual(adapter.attempts, 1)
     }
+
+    @MainActor func testOrphanedHandoffIsReleasedAtLaunchSoPlayIsNoLongerRefused() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) } // ignored: a temporary folder
+        let adapter = FixtureAdapter(source: FixtureRecord.integration, acceptance: .pending)
+        let target = PlayTarget(game: .init(record: FixtureRecord(), personalizationKey: "one"), sourceEnabled: true)
+        let profile = PlayProfile(id: nil, isGuest: false, blocksPlay: false)
+        let crashed = PlayEngine([adapter], directory: directory)
+        _ = crashed.play(target, profile: profile, request: RequestID(UUID()))
+        let reserved = await adapter.submission?.value
+        XCTAssertEqual(reserved, true)
+        let restarted = PlayEngine([adapter], directory: directory)
+        XCTAssertEqual(restarted.play(target, profile: profile, request: RequestID(UUID())).admission, .refused(.outcomeUnknown))
+
+        let later = Date().addingTimeInterval(60)
+        XCTAssertEqual(PlayEngine.releaseOrphanedHandoffs(running: [], launchedBefore: later, directory: directory), ["fixture-app"])
+        XCTAssertEqual(restarted.play(target, profile: profile, request: RequestID(UUID())).admission, .accepted(.pending))
+    }
+
+    func testReleaseKeepsRunningFreshUnreadableAndUnexpectedLocksAndRequests() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) } // ignored: a temporary folder
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let uuid = Data(UUID().uuidString.utf8)
+        func put(_ name: String, _ bytes: Data) throws { try bytes.write(to: directory.appendingPathComponent(name)) }
+        try put("running.held", uuid)
+        try put("fresh.held", uuid)
+        try put("oversized.held", Data(repeating: 97, count: 200))
+        try put("garbage.held", Data("not a request".utf8))
+        try put("Bad Name.held", uuid)
+        try put("orphan.held", uuid)
+        let request = directory.appendingPathComponent(UUID().uuidString + ".json")
+        try Data("{}".utf8).write(to: request)
+        let old = Date().addingTimeInterval(-3600)
+        for name in ["running", "oversized", "garbage", "orphan", "Bad Name"] {
+            try FileManager.default.setAttributes([.modificationDate: old],
+                                                  ofItemAtPath: directory.appendingPathComponent(name + ".held").path)
+        }
+        var kept: Set<String> = ["running.held", "fresh.held", "oversized.held", "garbage.held", "Bad Name.held",
+                                 request.lastPathComponent]
+        // An unreadable lock, where the system can make one: Windows has no permission that stops its owner reading.
+        let denied = directory.appendingPathComponent("denied.held")
+        try put("denied.held", uuid)
+        try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: denied.path)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: denied.path)
+        if FileManager.default.isReadableFile(atPath: denied.path) {
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: denied.path)
+            try FileManager.default.removeItem(at: denied)
+        } else {
+            kept.insert("denied.held")
+        }
+        let cutoff = Date().addingTimeInterval(-60)
+
+        let removed = PlayEngine.releaseOrphanedHandoffs(running: ["running"], launchedBefore: cutoff, directory: directory)
+
+        XCTAssertEqual(removed, ["orphan"])
+        let names = Set(try FileManager.default.contentsOfDirectory(atPath: directory.path))
+        XCTAssertEqual(names, kept)
+    }
+
+    func testReleaseWithoutDirectoryDoesNothing() {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        XCTAssertEqual(PlayEngine.releaseOrphanedHandoffs(running: [], launchedBefore: Date(), directory: directory), [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
+    }
 }
 
 @MainActor private final class FixtureAdapter: PlayAdapter {
