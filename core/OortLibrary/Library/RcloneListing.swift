@@ -277,6 +277,8 @@ package actor RcloneReader {
     }
 
     private let control: RcloneRemoteControl
+    /// Between two tries of a read Google refused for its rate limit; a test replaces it.
+    package var rateLimitPause: @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(nanoseconds: UInt64($0 * 1_000_000_000)) }
     private var opened: Opened?
     private var opening: (id: UUID, task: Task<RcloneListing.Connection, Error>)?
 
@@ -315,9 +317,14 @@ package actor RcloneReader {
         guard about.status == 0 else { throw CloudLibraryFailure.rclone(about.stderr, status: about.status) ?? .unavailable }
         guard let account = CloudDriveScope.accountID(in: about.stderr) else { throw CloudLibraryFailure.scopeChanged }
         _ = try await started
+        let pause = rateLimitPause
         let connection = RcloneListing.Connection(remote: remote, account: account, call: { operation, parameters in
             defer { withExtendedLifetime(snapshot) {} }
-            return try await control.read(operation, parameters, executable: executable, environment: environment, flags: flags)
+            // The same wait as a command's (`RcloneStorageBackend.run`): what Refresh and Import read goes through here,
+            // and the player is told how many tries were made when they are spent. These reads write nothing to Drive.
+            try await CloudLibraryFailure.retryingRateLimit(pause: pause) {
+                try await control.read(operation, parameters, executable: executable, environment: environment, flags: flags)
+            }
         }, incomplete: { control.sawIncompleteSearch })
         opened = .init(key: key, contents: contents, connection: connection)
         return connection

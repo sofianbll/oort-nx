@@ -26,6 +26,47 @@ final class CloudRateLimitRetryTests: XCTestCase {
                        "the player's own try is not the scheduled one: its failure schedules one again")
     }
 
+    /// What Refresh and Import read goes through the rclone server: it gets the same budget of tries as a command
+    /// (PR #60 review, C1), and any other failure comes out at once.
+    func testAServerReadRetriesTheRateLimitThenReportsHowManyTries() async throws {
+        final class Count: @unchecked Sendable { var reads = 0; var pauses: [TimeInterval] = [] }
+        let count = Count()
+        do {
+            _ = try await CloudLibraryFailure.retryingRateLimit(pause: { count.pauses.append($0) }) {
+                count.reads += 1
+                throw CloudLibraryFailure.rateLimited
+            } as String
+            XCTFail("a lasting rate limit must reach the caller")
+        } catch { XCTAssertEqual(error as? CloudLibraryFailure, .rateLimitedAfterRetries) }
+        XCTAssertEqual(count.reads, CloudLibraryFailure.rateLimitAttempts + 1)
+        XCTAssertEqual(count.pauses.count, CloudLibraryFailure.rateLimitAttempts)
+        let later = Count()
+        let value = try await CloudLibraryFailure.retryingRateLimit(pause: { _ in }) {
+            later.reads += 1
+            if later.reads < 3 { throw CloudLibraryFailure.rateLimited }
+            return "listed"
+        }
+        XCTAssertEqual(value, "listed")
+        let other = Count()
+        do {
+            _ = try await CloudLibraryFailure.retryingRateLimit(pause: { other.pauses.append($0) }) {
+                other.reads += 1
+                throw CloudLibraryFailure.offline
+            } as String
+            XCTFail("another failure is not retried")
+        } catch { XCTAssertEqual(error as? CloudLibraryFailure, .offline) }
+        XCTAssertEqual(other.reads, 1)
+        XCTAssertTrue(other.pauses.isEmpty)
+    }
+
+    /// Settings shows `messageKey` as it is (PR #60 review, C2): no key may carry a placeholder.
+    func testNoMessageKeyCarriesAPlaceholder() {
+        let all: [CloudLibraryFailure] = [.offline, .authentication, .folderMissing, .quotaFull, .macFull, .queueNotSaved,
+                                          .unavailable, .requiresDrive, .incomplete, .scopeChanged, .rateLimited,
+                                          .rateLimitedAfterRetries, .referenceOverlap]
+        for failure in all { XCTAssertFalse(failure.messageKey.contains("%"), "\(failure): \(failure.messageKey)") }
+    }
+
     func testTheNoticeGivesTheTimeOfTheScheduledTry() throws {
         var parts = DateComponents()
         parts.year = 2026; parts.month = 12; parts.day = 9; parts.hour = 21; parts.minute = 42
