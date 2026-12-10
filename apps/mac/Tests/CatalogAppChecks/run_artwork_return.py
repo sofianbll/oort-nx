@@ -104,7 +104,10 @@ struct Canvas { func u(_ value: CGFloat) -> CGFloat { value } }
 struct CanvasKey: EnvironmentKey { static let defaultValue = Canvas() }
 extension EnvironmentValues {
     var seleneCanvas: Canvas { get { self[CanvasKey.self] } set { self[CanvasKey.self] = newValue } }
+    // The tile of a game waiting to leave dims with it; nothing moves here.
+    var seleneReduceMotion: Bool { true }
 }
+enum Motion { static func toast(_ reduced: Bool) -> Animation? { nil } }
 @MainActor enum GameIconProvider {
     static let generic = NSImage(size: NSSize(width: 32, height: 32))
     static var own: NSImage?
