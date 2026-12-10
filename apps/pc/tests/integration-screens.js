@@ -54,7 +54,11 @@ probe(async P => {
   P.same(document.activeElement.textContent, 'Annuler', 'Cancel is first and focused');
   P.ok(shown(dialog, 'Tes images restent.'), 'the whole confirmation is visible');
   await shot('question', dialog.querySelector('.screen-dialog-hints'));
-  await P.press('b'); await P.press('b'); await P.press('x');
+  P.same(document.querySelectorAll('#hints .hint').length, 0, 'only the confirmation shows hints');
+  await P.press('b');
+  P.same(P.id(), 'verify.clear', 'Cancel restores the opening row');
+  P.ok(document.querySelector('#hints .hint .badge'), 'the page hints return');
+  await P.press('b'); await P.press('x');
   await P.until(() => current()?.querySelector('[data-id="online"] ~ [aria-checked=false]'), 5000, 'online switched back off');
   while (oort.layers.length > 1) await P.press('b');
   await P.key('k', { ctrlKey: true });
