@@ -60,9 +60,14 @@ public struct CloudSavesPreferences {
         for domain in Set(domains) { write(path, domain) }
     }
 
-    /// Reapply the library's choice before every launch, including Off.
+    /// Reapply the library's choice before launch, clearing the game's folder if preparation fails.
     public func applyBeforeLaunch(_ choice: CloudSaves, domain: String) throws {
-        let path = try prepare(choice)?.path
-        write(path, domain)
+        do {
+            let path = try prepare(choice)?.path
+            write(path, domain)
+        } catch {
+            write(nil, domain)
+            throw error
+        }
     }
 }

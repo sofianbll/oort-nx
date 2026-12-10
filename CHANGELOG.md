@@ -27,6 +27,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, the notice about the controller's Home button gives the path in System Settings and says that a mouse or a keyboard is needed there. Its button reads **Open System Settings**, or only **OK** when Oort NX cannot open them.
 - On Mac, a save recovery that failed says so at Play, with **Try again**, **Open copies** and **Open log**, instead of asking you to wait again.
 - On Mac, when cloud saves cannot be set for a launch, a notice gives the cause and **Open Saves settings** once the launch screen has gone. The game starts with the save on this Mac. It never replaces a notice that is already open: it comes after your answer.
+- On Mac, if Oort NX cannot prepare the cloud saves folder, the game no longer falls back to the previous folder. Oort NX keeps your cloud setting and tries it again the next time you press Play in Oort NX.
 - On Mac, a save that cannot be copied for lack of space says so in your language and offers **Open Storage**. Other copy failures quote macOS.
 - On Mac, an update that is installed but did not reopen by itself now reads **Update installed**, with **Quit Oort NX** and **Later**, instead of "Update unavailable" with a **Retry** that installed it again.
 - On Mac, the update messages appear in your language: GitHub out of reach, a GitHub error, a download that did not finish, a copy that cannot update itself, an app that could not be replaced, and the Xcode and engine lines of the update dialog.
