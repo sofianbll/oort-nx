@@ -43,6 +43,8 @@ def check_catalog(path):
     if catalog.get('sourceLanguage') != 'en':
         errors.append('Catalog source language must be en')
     for key, item in catalog.get('strings', {}).items():
+        for language in sorted(set(item.get('localizations', {})) - set(LANGUAGES)):
+            errors.append(f'{language}: not a language of the app, for {key!r}')
         for language in LANGUAGES:
             entry = item.get('localizations', {}).get(language)
             if entry is None:
@@ -50,6 +52,8 @@ def check_catalog(path):
                 continue
             variants = entry.get('variations', {}).get('plural')
             units = [item.get('stringUnit', {}) for item in variants.values()] if variants else [entry.get('stringUnit', {})]
+            if variants and 'stringUnit' in entry:
+                errors.append(f'{language}: both a string and plural forms for {key!r}')
             if variants and not {'one', 'other'}.issubset(variants):
                 errors.append(f'{language}: incomplete plurals for {key!r}')
             for unit in units:
