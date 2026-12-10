@@ -93,16 +93,15 @@ struct SeleneDialogNotes: View {
     let detail: String?
     var scrollRequest = 0
     var plainText = false
-    /// Release notes only: the last line `scrollRequest` can bring to the top, 0 when everything shows.
+    /// Release notes only: how many line heights `scrollRequest` can go down, 0 when everything shows.
     var onScrollEnd: (Int) -> Void = { _ in }
     @Environment(\.seleneReduceMotion) private var reduceMotion
     @State private var position = ScrollPosition(edge: .top)
-    @State private var height: CGFloat?
     @State private var hidden: CGFloat = 0
     @State private var fades = false
 
     private struct Extent: Equatable {
-        let height, hidden: CGFloat
+        let hidden: CGFloat
         let below: Bool
     }
 
@@ -119,12 +118,16 @@ struct SeleneDialogNotes: View {
                             preview
                         } else {
                             preview.hidden().accessibilityHidden(true)
-                                .overlay { scrollingLines(lines, padded: false) }
+                                .overlay { scrollingLines(lines) }
                         }
                     }
                     .padding(canvas.u(SeleneTokens.Space.medium))
                 } else {
-                    scrollingLines(lines).frame(height: min(height ?? canvas.u(260), canvas.u(260)))
+                    ViewThatFits(in: .vertical) {
+                        noteLines(lines).padding(canvas.u(SeleneTokens.Space.medium))
+                        scrollingNotes(lines)
+                    }
+                    .frame(maxHeight: canvas.u(260))
                 }
             }
             .background(
@@ -135,28 +138,31 @@ struct SeleneDialogNotes: View {
         }
     }
 
-    private func scrollingLines(_ lines: [ReleaseNotesLayout.Line], padded: Bool = true) -> some View {
+    private func scrollingLines(_ lines: [ReleaseNotesLayout.Line]) -> some View {
         ScrollViewReader { proxy in
-            ScrollView { noteLines(lines).padding(padded ? canvas.u(SeleneTokens.Space.medium) : 0) }
-                .scrollPosition($position)
-                .onScrollGeometryChange(for: Extent.self) { scroll in
-                    Extent(height: scroll.contentSize.height, hidden: max(0, scroll.contentSize.height - scroll.containerSize.height),
-                           below: scroll.visibleRect.maxY < scroll.contentSize.height - 1)
-                } action: { _, extent in
-                    height = extent.height
-                    hidden = extent.hidden
-                    fades = extent.below && !plainText
-                    onScrollEnd(Int((extent.hidden / lineHeight).rounded(.up)))
-                }
-                .onDisappear { onScrollEnd(0) }
-                .verticalEdgeFade(edges: fades ? .bottom : [])
-                .onChange(of: scrollRequest) { _, request in
-                    withAnimation(reduceMotion ? nil : SeleneTheme.quick) {
-                        if plainText { proxy.scrollTo(request, anchor: .top) }
-                        else { position.scrollTo(y: min(CGFloat(request) * lineHeight, hidden)) }
-                    }
+            ScrollView { noteLines(lines) }
+                .onChange(of: scrollRequest) { _, index in
+                    withAnimation(reduceMotion ? nil : SeleneTheme.quick) { proxy.scrollTo(index, anchor: .top) }
                 }
         }
+    }
+
+    private func scrollingNotes(_ lines: [ReleaseNotesLayout.Line]) -> some View {
+        ScrollView { noteLines(lines).padding(canvas.u(SeleneTokens.Space.medium)) }
+            .scrollPosition($position)
+            .onScrollGeometryChange(for: Extent.self) { scroll in
+                Extent(hidden: max(0, scroll.contentSize.height - scroll.containerSize.height),
+                       below: scroll.visibleRect.maxY < scroll.contentSize.height - 1)
+            } action: { _, extent in
+                hidden = extent.hidden
+                fades = extent.below
+                onScrollEnd(Int((extent.hidden / lineHeight).rounded(.up)))
+            }
+            .onDisappear { onScrollEnd(0) }
+            .verticalEdgeFade(edges: fades ? .bottom : [])
+            .onChange(of: scrollRequest) { _, request in
+                withAnimation(reduceMotion ? nil : SeleneTheme.quick) { position.scrollTo(y: min(CGFloat(request) * lineHeight, hidden)) }
+            }
     }
 
     private func noteLines(_ lines: [ReleaseNotesLayout.Line]) -> some View {

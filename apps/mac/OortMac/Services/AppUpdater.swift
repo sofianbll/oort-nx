@@ -14,7 +14,7 @@ final class AppUpdater: ObservableObject {
     @Published var offer: AppUpdate.Release?
     @Published var isCheckPresented = false
     @Published private(set) var checkedRelease: AppUpdate.Release?
-    /// The first line of the notes the dialog shows, and the last one it can scroll to (0: they fit).
+    /// How far down the dialog's notes are, in line heights, and how far they can go (0: they fit).
     @Published var notesScroll = 0
     @Published var notesScrollEnd = 0
     @Published var offerFocus: SeleneConfirmButton = .confirm

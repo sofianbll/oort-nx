@@ -80,7 +80,7 @@ func release(_ body: String) -> AppUpdate.Release? {
             require(updater.dialogNotes.contains(P("Item 20.", "Note 20.")) && !updater.dialogNotes.contains(P("Note", "Item")),
                     "E14: the notes are in the player's language: \(updater.dialogNotes)")
             let end = scrollEnd(updater)
-            require(end > 5 && end < 20, "E14: long notes scroll to their last line and stop there: \(end)")
+            require(end > 9 && end < 19, "E14: long notes scroll to their last line and stop there: \(end)")
             updater.offer = release("## En français\n\n### En bref\n\n- Court.\n\n### Correctifs\n\n\(items("Note"))\n\n## In English\n\n### In short\n\n- Short.\n\n### Fixed\n\n\(items("Item"))")
             require(updater.dialogNotes == P("- Short.", "- Court."), "E14: the short summary is all the dialog shows: \(updater.dialogNotes)")
             require(scrollEnd(updater) == 0, "E14: a short summary does not scroll")

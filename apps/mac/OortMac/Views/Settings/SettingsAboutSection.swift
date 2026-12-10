@@ -220,7 +220,7 @@ struct SettingsAboutSection: View {
         case .verifying: return L10n.text("Checking download…")
         case .installing: return L10n.text("Installing…")
         case .failed(let message): return message
-        case .installed(let version): return L10n.format("Oort NX %@ is installed. Quit and open Oort NX again to finish.", [version])
+        case .installed(let version): return L10n.format("Oort NX %@ is installed. Quit and open Oort NX again to finish.", [version]).replacingOccurrences(of: "\n", with: " ")
         case .needsNewerMacOS(let version, let minimum, _):
             return L10n.format("Arcane %@ needs macOS %@ or later; nothing was changed.", [version, minimum])
         }
