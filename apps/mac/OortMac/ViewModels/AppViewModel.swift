@@ -413,7 +413,7 @@ final class AppViewModel: ObservableObject {
     let catalogRepository: CatalogRepository
     /// Sizes of built apps are remembered between launches, so a scan walks only new or rebuilt apps.
     lazy var importService = ImportService(sizeCache: AppSizeCache(file: core.appendingPathComponent("app-sizes.json")))
-    let launchService = LaunchService()
+    var launchService = LaunchService()
     weak var runningGameMonitor: RunningGameMonitor?
     let developmentOperations = DevelopmentOperationStore()
     lazy var storageManager = StorageManager()
