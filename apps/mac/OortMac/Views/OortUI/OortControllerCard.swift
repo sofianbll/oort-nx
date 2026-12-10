@@ -110,9 +110,11 @@ struct OortControllerCard<Drawing: View>: View {
                     } else {
                         MaterialIconView(.person, size: SeleneTokens.Space.large)
                             .foregroundStyle(SeleneTheme.rowIcon)
-                            .frame(width: canvas.u(SeleneTokens.Space.playerPortraitSmall))
                     }
                 }
+                // A guest's icon takes a portrait's place: every card of a row is as tall, its lines level (T8).
+                .frame(width: canvas.u(SeleneTokens.Space.playerPortraitSmall),
+                       height: canvas.u(SeleneTokens.Space.playerPortraitSmall))
                 .accessibilityHidden(true)
                 Text(verbatim: player)
                     .seleneFont(size == .compact ? .text : .row, .semibold)
@@ -296,6 +298,8 @@ struct OortMacKeyboardDrawing: View {
 /// The dashed place for one more controller: it says how to add one; A or a click looks again.
 struct OortAddControllerCard: View {
     var focused = false
+    /// In a free place of the grid, it is as tall as the card beside it.
+    var fillsPlace = false
     let action: () -> Void
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.nxAppLocale) private var localization
@@ -303,9 +307,12 @@ struct OortAddControllerCard: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: canvas.u(SeleneTokens.Space.large)) {
-                MaterialIconView(.gamepad, size: SeleneTokens.Space.section)
-                    .foregroundStyle(SeleneTheme.ink75)
+                // A whole controller: the Material gamepad is only its directional cross.
+                Image(systemName: "gamecontroller")
+                    .font(.system(size: canvas.u(SeleneTokens.Space.group), weight: .light))
+                    .foregroundStyle(SeleneTheme.ink60)
                     .frame(width: canvas.u(SeleneTokens.Space.keyboardBannerDrawing * 0.5))
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.seam)) {
                     Text(L10n.text("Add a controller", context: localization)).seleneFont(.text, .semibold)
                         .foregroundStyle(SeleneTheme.ink)
@@ -315,6 +322,7 @@ struct OortAddControllerCard: View {
                 Spacer(minLength: 0)
             }
             .padding(canvas.u(SeleneTokens.Space.medium))
+            .frame(maxHeight: fillsPlace ? .infinity : nil)
             .background {
                 RoundedRectangle(cornerRadius: canvas.u(SeleneTokens.Radius.card), style: .continuous)
                     .strokeBorder(SeleneTheme.lineStrong, style: StrokeStyle(lineWidth: canvas.u(SeleneTokens.Space.thinStroke),

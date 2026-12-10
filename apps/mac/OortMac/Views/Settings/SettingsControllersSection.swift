@@ -144,7 +144,7 @@ struct SettingsControllersSection: View {
                                         : .opacity.combined(with: .offset(y: canvas.u(SeleneTokens.Space.large))))
                     }
                     if index == rows.count - 1, fillsWithAdd, showsAdd {
-                        addCard.frame(maxHeight: .infinity)
+                        addCard
                     }
                     // A short last row keeps the columns' width: no card stretches over a free place (T8).
                     ForEach(0..<max(0, size.columns - row.count - (index == rows.count - 1 && fillsWithAdd && showsAdd ? 1 : 0)),
@@ -181,7 +181,7 @@ struct SettingsControllersSection: View {
     }
 
     private var addCard: some View {
-        OortAddControllerCard(focused: focusedRowID == Self.addRow) { controller.refreshControllers() }
+        OortAddControllerCard(focused: focusedRowID == Self.addRow, fillsPlace: fillsWithAdd) { controller.refreshControllers() }
             .id("selene-row-\(Self.addRow)")
     }
 
