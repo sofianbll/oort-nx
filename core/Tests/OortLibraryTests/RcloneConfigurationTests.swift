@@ -62,6 +62,8 @@ final class RcloneConfigurationTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: copy), contents)
         withExtendedLifetime(last) {}
         last = nil
+        // The task that made the copy can let go of it a moment after it answers.
+        for _ in 0..<500 where fm.fileExists(atPath: directory.path) { try await Task.sleep(nanoseconds: 10_000_000) }
         XCTAssertFalse(fm.fileExists(atPath: directory.path))
         XCTAssertEqual(try Data(contentsOf: original), contents)
     }
