@@ -102,6 +102,31 @@ import XCTest
         XCTAssertEqual(other, 1)
     }
 
+    /// Settings' reset gesture, closed while a removal waits: it takes back its own offer only (PR #61 review, B1).
+    func testClosingTheScreenOfAWaitingGestureLeavesTheRemovalAlone() async {
+        let offers = UndoOffers()
+        var removed = 0, undone = 0
+        offers.offer("X leaves your library", about: UUID(), lasting: 10, now: start, undo: { undone += 1 }, commit: { removed += 1 })
+        let reset = offers.offer("Row is back to its default") {}
+        offers.retract(reset)
+        XCTAssertEqual(removed, 0, "closing Settings does not make the removal final")
+        XCTAssertNotNil(offers.countdown)
+        XCTAssertTrue(offers.finishIfDue(at: start.addingTimeInterval(10)))
+        XCTAssertEqual(removed, 1)
+        XCTAssertNil(offers.offer, "the retracted gesture's notice never comes")
+        // Shown now (no removal waiting): the same call takes it back.
+        let shown = offers.offer("Row is back to its default") {}
+        XCTAssertNotNil(offers.offer)
+        offers.retract(shown)
+        XCTAssertNil(offers.offer)
+        // A newer gesture's offer is not the old one's to take back.
+        let old = offers.offer("a") {}
+        offers.offer("b") {}
+        offers.retract(old)
+        XCTAssertEqual(offers.offer?.message, "b")
+        XCTAssertEqual(undone, 0)
+    }
+
     func testTheWaitingGestureTakesItsTurnAfterUndoToo() async {
         let offers = UndoOffers()
         var removed = 0

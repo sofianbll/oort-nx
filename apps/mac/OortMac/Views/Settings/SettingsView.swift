@@ -811,7 +811,8 @@ struct SettingsView: View {
 
     /// The draft it belongs to is gone with the screen.
     private func dropRowUndo() {
-        if let rowUndo, viewModel.undoOffers.offer?.id == rowUndo { viewModel.undoOffers.drop() }
+        // Its own offer only: a removal that waits behind it is not this draft's to end.
+        if let rowUndo { viewModel.undoOffers.retract(rowUndo) }
     }
 
     private static let defaultDeadzone = 0.35
@@ -828,14 +829,13 @@ struct SettingsView: View {
         default: setting.reset?(&editor.settings)
         }
         // A press out of habit is taken back in one gesture, as long as this draft is open.
-        viewModel.undoOffers.offer(L10n.format("%@ is back to its default", [L10n.text(setting.title, context: localization)])) {
+        rowUndo = viewModel.undoOffers.offer(L10n.format("%@ is back to its default", [L10n.text(setting.title, context: localization)])) {
             switch setting.id {
             case "iconAppearance": editor.settings.launcherChoices.dockIconAppearance = before.launcherChoices.dockIconAppearance
             case "controllerDeadzone": editor.settings.launcherChoices.controllerDeadzone = before.launcherChoices.controllerDeadzone
             default: setting.copy?(before, &editor.settings)
             }
         }
-        rowUndo = viewModel.undoOffers.offer?.id
         SoundEffectService.shared.play(.focus)
     }
 

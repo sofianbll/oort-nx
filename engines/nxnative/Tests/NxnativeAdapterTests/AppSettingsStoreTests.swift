@@ -107,6 +107,15 @@ final class AppSettingsStoreTests: XCTestCase {
         XCTAssertEqual(SettingsReset.reset(.libraryGames, in: settings).removeUndoDelay, .ten)
     }
 
+    /// An unknown delay (a newer version) reads as 10 s and does not cost the player their other settings (PR #61 review, C3).
+    func testAnUnknownRemovalDelayDoesNotFailTheFile() throws {
+        let url = tempURL()
+        try Data(#"{"removeUndoDelay": 7, "showsSessionCard": false}"#.utf8).write(to: url)
+        let settings = AppSettingsStore(fileURL: url).settings
+        XCTAssertEqual(settings.removeUndoDelay, .ten)
+        XCTAssertFalse(settings.showsSessionCard, "the rest of the file is read")
+    }
+
     func testSessionCardChoiceSurvivesARoundTrip() throws {
         var settings = AppSettings()
         settings.showsSessionCard = false

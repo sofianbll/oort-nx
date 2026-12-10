@@ -129,7 +129,13 @@ extension AppViewModel {
     /// entry confirmed is the one removed: `deletePortedGame` refuses one whose app, sources or work folder changed
     /// since, so nothing the confirmation did not name goes to the Trash.
     private func finishRemoval(_ game: PortedGame) {
-        guard libraryGames.contains(where: { $0.id == game.id }) else { return }
+        guard let current = libraryGames.first(where: { $0.id == game.id }) else { return }
+        // Another copy took its place meanwhile (Add a game adopted one at the same path): not the one confirmed.
+        guard current.modificationDate == game.modificationDate else {
+            alertMessage = L10n.format("%@ is still in your library. %@",
+                                       [game.name, L10n.text("It changed while you waited. Remove it again if you still want to.")])
+            return
+        }
         if let removalBlocker {
             alertMessage = L10n.format("%@ is still in your library. %@", [game.name, removalBlocker])
             return

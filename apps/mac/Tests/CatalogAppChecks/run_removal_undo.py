@@ -124,6 +124,14 @@ func require(_ condition: Bool, _ message: String) {
         require(vm.alertMessage != nil, "and the player is told")
         vm.alertMessage = nil
 
+        // Another copy took its place at the same path (Add a game adopted one): the new one is not removed.
+        let swapped = try game("Swapped")
+        vm.removeGame(swapped.game)
+        vm.applyCatalog(try vm.catalogRepository.updateNXNative(id: swapped.game.id) { $0.modificationDate = .now.addingTimeInterval(60) })
+        require(vm.undoOffers.finish() && here(swapped.game) && exists(swapped.app), "a replaced copy is not removed")
+        require(vm.alertMessage?.contains("It changed while you waited.") == true, vm.alertMessage ?? "no message")
+        vm.alertMessage = nil
+
         // None: at once, without a notice.
         settings.settings.removeUndoDelay = .off
         let now = try game("Now")

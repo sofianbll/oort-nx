@@ -60,22 +60,36 @@ public final class UndoOffers {
     @ObservationIgnored private var undo: (() -> Void)?
     @ObservationIgnored private var commit: (() -> Void)?
     /// The last other gesture done while a removal waits: its notice comes when the removal is over.
-    @ObservationIgnored private var deferred: (message: String, undo: () -> Void)?
+    @ObservationIgnored private var deferred: (id: UUID, message: String, undo: () -> Void)?
 
     public init() {}
 
     /// The game a waiting removal is about: its tile stays dimmed and Play is off until the time is up.
     public var pendingSubject: UUID? { countdown == nil ? nil : offer?.subject }
 
-    public func offer(_ message: String, undo: @escaping () -> Void) {
+    /// The id of this gesture's offer, which `retract` takes back: the same whether its notice shows now or waits.
+    @discardableResult public func offer(_ message: String, undo: @escaping () -> Void) -> UUID {
+        let id = UUID()
         // A removal that waits is final at its time, not before: this gesture's notice waits its turn behind it.
         if commit != nil {
-            deferred = (message, undo)
-            return
+            deferred = (id, message, undo)
+            return id
         }
-        offer = Offer(id: UUID(), message: message, subject: nil)
+        present(id, message, undo)
+        return id
+    }
+
+    private func present(_ id: UUID, _ message: String, _ undo: @escaping () -> Void) {
+        offer = Offer(id: id, message: message, subject: nil)
         self.undo = undo
         isShown = true
+    }
+
+    /// The screen a gesture belonged to is gone: its notice, shown or waiting, goes with it. Only that offer: a
+    /// removal that waits, or any other gesture, stays.
+    public func retract(_ id: UUID) {
+        if deferred?.id == id { deferred = nil }
+        else if offer?.id == id, commit == nil { drop() }
     }
 
     /// A gesture that happens only when `seconds` have run: `commit` then, or `undo` if the player asks first.
@@ -137,7 +151,7 @@ public final class UndoOffers {
         guard let waiting = deferred else { return }
         deferred = nil
         guard offer == nil else { return }
-        offer(waiting.message, undo: waiting.undo)
+        present(waiting.id, waiting.message, waiting.undo)
     }
 
     private func clear() {

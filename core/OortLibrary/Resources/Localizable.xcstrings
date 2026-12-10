@@ -1,6 +1,15 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "It changed while you waited. Remove it again if you still want to.": {"comment":"Remove: the Undo time is up but the game's app was replaced meanwhile; it stays. Follows \"%@ is still in your library.\"","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"It changed while you waited. Remove it again if you still want to."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Il a changé pendant l’attente. Retire-le de nouveau si tu le veux toujours."}},
+      "de":{"stringUnit":{"state":"translated","value":"Es hat sich während des Wartens geändert. Entferne es erneut, wenn du es noch möchtest."}},
+      "es":{"stringUnit":{"state":"translated","value":"Cambió mientras esperabas. Quítalo de nuevo si aún quieres."}},
+      "it":{"stringUnit":{"state":"translated","value":"È cambiato mentre aspettavi. Rimuovilo di nuovo se lo vuoi ancora."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Ele mudou enquanto você esperava. Remova de novo se ainda quiser."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"等待期间它发生了变化。如果仍要移除，请再次移除。"}}
+    }},
     "%@ is still in your library. %@": {"comment":"Remove: the Undo time is up but a build, an update or a transfer started meanwhile. The first %@ is the game's name, the second the reason and what to do.","localizations":{
       "en":{"stringUnit":{"state":"translated","value":"%@ is still in your library. %@"}},
       "fr":{"stringUnit":{"state":"translated","value":"%@ est toujours dans ta bibliothèque. %@"}},

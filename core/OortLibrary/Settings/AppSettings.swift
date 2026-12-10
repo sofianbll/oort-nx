@@ -556,7 +556,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.settingsWallpaperID = try container.decodeIfPresent(String.self, forKey: .settingsWallpaperID)
         self.keepWallpaperOnGames = try container.decodeIfPresent(Bool.self, forKey: .keepWallpaperOnGames) ?? false
         self.showsSessionCard = try container.decodeIfPresent(Bool.self, forKey: .showsSessionCard) ?? true
-        self.removeUndoDelay = try container.decodeIfPresent(RemovalUndoDelay.self, forKey: .removeUndoDelay) ?? .ten
+        // An unknown value (a newer version, a hand-edited file) reads as the default, never fails the whole file.
+        self.removeUndoDelay = (try? container.decodeIfPresent(RemovalUndoDelay.self, forKey: .removeUndoDelay)).flatMap { $0 } ?? .ten
         self.steamInBackground = try container.decodeIfPresent(Bool.self, forKey: .steamInBackground) ?? true
         self.welcomeArcaneShown = try container.decodeIfPresent(Bool.self, forKey: .welcomeArcaneShown) ?? false
         let others = try decoder.container(keyedBy: ModuleKey.self)
