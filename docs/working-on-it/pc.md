@@ -13,6 +13,8 @@ The Windows installer removes the obsolete bundled project list on update. It do
 | Interface | `apps/pc/ui`, `screens/web` (no framework) | The shell and reusable browser pieces |
 | Generated | `apps/pc/ui/gen` | Shared tokens, fonts, palette, texts and game-setting vocabulary, staged by `scripts/generate` |
 
+Settings and game-option sliders expose their name, bounds and formatted value alongside the same visual row. Left and Right adjust it with keyboard or controller; Home and End reach its bounds on the keyboard. Up and Down still move between rows. A game's preparation exposes its progress and announces stage changes without moving focus. A modal alert associates its message with its title and keeps the background inert.
+
 ```
 python3 scripts/generate
 apps/pc/scripts/core.sh
