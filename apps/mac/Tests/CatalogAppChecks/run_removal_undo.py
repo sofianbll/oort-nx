@@ -9,6 +9,7 @@ from screen_host import package_name
 
 HOST = r'''
 import AppKit
+import SwiftUI
 @testable import OortLibrary
 @testable import NxnativeAdapter
 @testable import OortMac
@@ -16,6 +17,32 @@ import AppKit
 var failures = 0
 func require(_ condition: Bool, _ message: String) {
     if !condition { print("FAIL: " + message); failures += 1 }
+}
+
+/// The notice as the shell holds it, in a window that is never ordered on screen.
+@MainActor final class Layer {
+    private let vm: AppViewModel
+    private let host = NSHostingView(rootView: AnyView(EmptyView()))
+    private let window: NSWindow
+    init(_ vm: AppViewModel) {
+        self.vm = vm
+        host.frame = CGRect(x: 0, y: 0, width: 1440, height: 900)
+        window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = host
+    }
+    func show(covered: Bool) {
+        host.rootView = AnyView(UndoNoticeLayer(offers: vm.undoOffers, tips: vm.tips, isBlocked: covered, isBelowCard: false,
+                                                focus: .constant(NoticeFocus()), onUndo: {}, onTurnOffTips: {},
+                                                onPause: { [vm] in vm.pauseUndoCountdown($0) })
+            .seleneCanvasRoot()
+            .environment(\.nxAppLocale, L10n.context))
+        for _ in 0..<20 {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+            host.layoutSubtreeIfNeeded()
+        }
+        precondition(!window.isVisible)
+    }
+    func close() { window.contentView = nil }
 }
 
 @main struct RemovalUndoProbe {
@@ -113,6 +140,20 @@ func require(_ condition: Bool, _ message: String) {
         vm.pauseUndoCountdown(false)
         for _ in 0..<80 where here(timed.game) { try? await Task.sleep(nanoseconds: 100_000_000) }
         require(!here(timed.game) && !exists(timed.app), "it runs out by itself")
+
+        // A screen over the notice (Settings, the menu): Undo is out of reach there, so the time waits.
+        settings.settings.removeUndoDelay = .ten
+        let covered = try game("Covered")
+        vm.removeGame(covered.game)
+        let layer = Layer(vm)
+        layer.show(covered: false)
+        require(vm.undoOffers.countdown?.isPaused == false, "in plain sight, the time goes on")
+        layer.show(covered: true)
+        require(vm.undoOffers.countdown?.isPaused == true, "under a screen, the time waits")
+        layer.show(covered: false)
+        require(vm.undoOffers.countdown?.isPaused == false, "the screen gone, it goes on")
+        require(vm.undoOffers.perform() && here(covered.game), "and Undo still keeps the game")
+        layer.close()
 
         if failures > 0 { exit(1) }
         print("Removal: it waits for its Undo time, Undo keeps everything, nothing leaves the disk before: PASS")

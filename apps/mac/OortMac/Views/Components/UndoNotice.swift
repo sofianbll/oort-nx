@@ -16,24 +16,15 @@ private struct NoticeLayout: View {
     let focus: Int?
     /// A removal that waits: the seconds left beside the key, and the bar that empties over the delay.
     var countdown: NoticeCountdown? = nil
-    /// VoiceOver reads the key: the countdown stops meanwhile.
+    /// VoiceOver reads the words or the key: the countdown stops meanwhile.
     var onSpoken: ((Bool) -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.control)) {
             HStack(spacing: canvas.u(SeleneTokens.Space.gap)) {
                 if let badge { SelenePromptBadge(button: badge, keyboardOverride: badgeKey).accessibilityHidden(true) }
-                VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.hairline)) {
-                    Text(message)
-                        .seleneFont(.text, .semibold)
-                        .foregroundColor(SeleneTheme.ink)
-                        .lineLimit(2)
-                    Text(detail)
-                        .seleneFont(.text)
-                        .foregroundColor(SeleneTheme.ink75)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
+                // Read by VoiceOver, the words of a countdown stop it as its key does.
+                if onSpoken == nil { words } else { words.accessibilityFocused($spoken, equals: Self.wordsIndex) }
                 if let countdown {
                     // Changes once a second, without motion; VoiceOver hears the delay once, in the announcement.
                     Text(L10n.format("%@ s", [String(countdown.seconds)], context: localization))
@@ -77,6 +68,23 @@ private struct NoticeLayout: View {
         .oortPanel(radius: canvas.u(SeleneTokens.Radius.badge), floats: true)
         .onChange(of: focus) { _, index in spoken = index }
         .onChange(of: spoken) { _, index in onSpoken?(index != nil) }
+    }
+
+    /// The place of the words for VoiceOver's focus, beside the keys' own.
+    private static let wordsIndex = -1
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.hairline)) {
+            Text(message)
+                .seleneFont(.text, .semibold)
+                .foregroundColor(SeleneTheme.ink)
+                .lineLimit(2)
+            Text(detail)
+                .seleneFont(.text)
+                .foregroundColor(SeleneTheme.ink75)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private func key(_ index: Int) -> some View {
@@ -155,7 +163,7 @@ struct UndoNoticeLayer: View {
     @Binding var focus: NoticeFocus
     let onUndo: () -> Void
     let onTurnOffTips: () -> Void
-    /// A waiting removal's countdown stops while the player is on its notice.
+    /// A waiting removal's countdown stops while the player is on its notice, or while a screen covers it.
     var onPause: (Bool) -> Void = { _ in }
     @State private var hovered = false
     @State private var spoken = false
@@ -200,7 +208,8 @@ struct UndoNoticeLayer: View {
             spoken = false
             focus.leave()
         }
-        .onChange(of: isOnCountdown) { _, on in onPause(on) }
+        // The offer too: one that replaces another under a screen stands still at once.
+        .onChange(of: [offers.offer?.id.uuidString, String(holdsCountdown)]) { onPause(holdsCountdown) }
         .onChange(of: offers.offer?.id) {
             guard let offer = offers.offer else { return }
             if let countdown = offers.countdown {
@@ -219,9 +228,10 @@ struct UndoNoticeLayer: View {
         }
     }
 
-    /// The player is on a counting notice: chosen with the controller or keyboard, under the pointer, or read.
-    private var isOnCountdown: Bool {
-        shownOffer != nil && offers.countdown != nil && (hovered || focus.isActive || spoken)
+    /// The time stands still while the player is on the notice (chosen with the controller or keyboard, under the
+    /// pointer, or read), and while a screen covers it: what cannot be undone meanwhile does not happen meanwhile.
+    private var holdsCountdown: Bool {
+        offers.countdown != nil && (isBlocked || hovered || focus.isActive || spoken)
     }
 
     private var card: some View {
