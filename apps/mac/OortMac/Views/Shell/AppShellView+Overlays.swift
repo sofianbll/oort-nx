@@ -54,7 +54,7 @@ extension AppShellView {
             message: L10n.text("macOS is running a temporary copy of Arcane, so it cannot update itself. In the Finder, move Arcane to Applications, then quit it and open it from there."),
             actionTitle: L10n.text("Open Applications"),
             cancelTitle: L10n.text("Not now"), primaryFirst: true,
-            retry: { NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications", isDirectory: true)) })
+            retry: { OutsideOort.open(URL(fileURLWithPath: "/Applications", isDirectory: true)) })
     }
 
     func finishSettingsNotice(answer: SettingsNotice.AnswerID = .back) {

@@ -413,7 +413,7 @@ struct ModDetailPanel: View {
             expanded.wrappedValue.toggle()
         case .openPage:
             SoundEffectService.shared.play(.click)
-            NSWorkspace.shared.open(mod.pageURL)
+            OutsideOort.open(mod.pageURL)
         case .file(let id):
             guard let file = mod.files.first(where: { $0.id == id }) else { return }
             switch model.installState(mod: mod.id, file: file.id) {

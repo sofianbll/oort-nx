@@ -21,6 +21,7 @@ Rules (docs/working-on-it/change-criteria.md gives the source and the reason of 
   keyboard-path      a click with no key: a Settings button or help no row presses, a link inside a dialog,
                      Return without the keypad's Enter, a declared action whose key is gone
   mouse-path         an action a hint alone offers: gone with the hints off, with no other place for the mouse
+  way-out            a page, a folder or an app opened elsewhere than in OutsideOort: a controller is lost out there
 
 It reads text. It proves neither the look, nor a real focus order, nor what VoiceOver says. A dynamic list
 (user content, a wallpaper service) is listed under "unmeasured" with its reason, never counted as passing.
@@ -780,6 +781,19 @@ def check_mouse(tree, rules, found):
                 found.add("mouse-path", "scripts/ui-rules.json", f"gone:{relative} {signature}", f"{signature} is declared and not in {relative}")
 
 
+WAY_OUT = re.compile(r"\bNSWorkspace\s*\.\s*shared\s*\.\s*(open|activateFileViewerSelecting|selectFile)\s*\(")
+# The door itself, and Steam's own launch, which Oort NX follows and comes back from.
+WAYS_OUT = {APP + "Services/OutsideOort.swift", APP + "Services/SteamPlayCoordinator.swift"}
+
+
+def check_way_out(tree, found):
+    for relative in tree.files("apps/mac/OortMac"):
+        if relative in WAYS_OUT: continue
+        source = tree.source(relative)
+        for match in WAY_OUT.finditer(source.code):
+            found.add("way-out", relative, match[1], f"NSWorkspace {match[1]}: leave through OutsideOort", source.line(match.start()))
+
+
 def scan(root, rules):
     tree, found, notes = Tree(root), Findings(), []
     check_menus(tree, rules, found, notes)
@@ -791,6 +805,7 @@ def scan(root, rules):
     check_focus(tree, rules, found)
     check_keyboard(tree, rules, found)
     check_mouse(tree, rules, found)
+    check_way_out(tree, found)
     return found, notes
 
 

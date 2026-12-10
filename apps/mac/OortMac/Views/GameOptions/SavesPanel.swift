@@ -230,8 +230,8 @@ struct SavesPanel: View {
             viewModel.gameForSettingsSheet = nil
             viewModel.router?.openSettings(.cloudSaves)
         case "the game's env.txt":
-            if let context = model.context { NSWorkspace.shared.activateFileViewerSelecting([context.location.root.appendingPathComponent("env.txt")]) }
-        case "the app's env.txt": NSWorkspace.shared.activateFileViewerSelecting([game.url.appendingPathComponent("Contents/Resources/dm/env.txt")])
+            if let context = model.context { OutsideOort.reveal([context.location.root.appendingPathComponent("env.txt")]) }
+        case "the app's env.txt": OutsideOort.reveal([game.url.appendingPathComponent("Contents/Resources/dm/env.txt")])
         default: break
         }
     }

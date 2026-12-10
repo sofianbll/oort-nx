@@ -882,7 +882,7 @@ extension PortingModel {
 
     func openOutputInFinder() {
         guard let path = self.buildSuccessPath else { return }
-        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+        OutsideOort.reveal([URL(fileURLWithPath: path)])
     }
 
     func openBuildLog() {
@@ -894,9 +894,9 @@ extension PortingModel {
         let directory = url.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         if FileManager.default.fileExists(atPath: url.path) {
-            NSWorkspace.shared.activateFileViewerSelecting([url])
+            OutsideOort.reveal([url])
         } else {
-            NSWorkspace.shared.activateFileViewerSelecting([directory])
+            OutsideOort.reveal([directory])
         }
     }
 

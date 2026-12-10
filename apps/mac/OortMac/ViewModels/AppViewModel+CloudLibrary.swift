@@ -3048,7 +3048,7 @@ extension AppViewModel {
             guard canConfigureCloudLibrary else { return }
             cloudLibrary.recovery = action == .chooseFolder ? (sourceFolder ? .sourceFolder : .archiveFolder) : .reconnect
         case .manageDriveStorage:
-            NSWorkspace.shared.open(URL(string: "https://one.google.com/storage/management")!)
+            OutsideOort.open(URL(string: "https://one.google.com/storage/management")!)
         case .freeMacStorage: router?.openSettings(.portingStorage)
         case .dismiss: break
         }
