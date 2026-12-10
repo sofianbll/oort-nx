@@ -36,7 +36,7 @@ let package = Package(name: "CanvasRelease", platforms: [.macOS("26.0")], target
 ], swiftLanguageModes: [.v5])
 """)
             for name in ("SeleneCanvas.swift", "SeleneTokens.swift", "InputInHand.swift", "TileMotion.swift"):
-                source = ROOT / "core/OortLibrary/Selene" / name
+                [source] = (ROOT / "core").glob(f"Oort*/**/{name}")
                 (canvas / name).write_bytes(source.read_bytes())
             (client / "main.swift").write_text("""import AppKit
 import Canvas
