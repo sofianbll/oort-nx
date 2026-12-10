@@ -183,14 +183,17 @@ final class SaveSnapshotStoreTests: XCTestCase {
         let location = try h.location()
         try h.write("old", location.directory(.account).appendingPathComponent("data"))
         var io = SaveFileIO()
+        var copyStarted = false
         io.copy = { _, destination in
             try h.write("partial", destination.appendingPathComponent("data"))
+            copyStarted = true
             throw SaveFailure.noSpace
         }
         let store = SaveSnapshotStore(root: h.backups, io: io)
         XCTAssertThrowsError(try store.create(location: location, identity: h.identity, reason: .manual)) {
             XCTAssertEqual($0 as? SaveFailure, .noSpace)
         }
+        XCTAssertTrue(copyStarted)
         XCTAssertEqual(try store.list(titleID: h.tid), [])
         let titleFolder = try store.backupFolder(titleID: h.tid)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: titleFolder.path), [])
