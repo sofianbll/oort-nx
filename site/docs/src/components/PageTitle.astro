@@ -16,10 +16,11 @@ const elsewhere = guide ? SYSTEMS.filter((s) => s !== guide.data.system)
 	.map((s) => all.find((g) => g.data.system === s && g.data.topic === guide.data.topic)).filter((g): g is Guide => Boolean(g)) : [];
 ---
 
-<h1 id="_top">{title}</h1>
+{/* In the search results, the same guide of five systems is told apart by its system. */}
+<h1 id="_top" data-pagefind-meta={guide ? `title:${title} · ${systemName(lang, guide.data.system)}` : undefined}>{title}</h1>
 {description && <p class="lead">{description}</p>}
 {guide && (
-	<div class="guide-head">
+	<div class="guide-head" data-pagefind-ignore>
 		<p class="guide-meta">
 			<span>{systemName(lang, guide.data.system)}</span>
 			<span><span class="sr-only">{w.version} : </span>{version}</span>

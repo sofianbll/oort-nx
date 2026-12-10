@@ -1,5 +1,5 @@
 ---
-// /guides/ and /en/guides/: choose a system.
+// /guides/ and /en/guides/: choose a system. With the menu, which on a phone also holds the language and the theme.
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { SYSTEMS, guides, href, matrix, systemName, systemVersion, words, type Lang } from '../data';
 
@@ -8,8 +8,7 @@ const w = words[lang];
 const all = await guides(lang);
 ---
 
-<StarlightPage frontmatter={{ title: w.guides, description: w.guidesLead, template: 'splash', hero: { title: w.guides, tagline: w.guidesLead } }}>
-	<h2>{w.systems}</h2>
+<StarlightPage frontmatter={{ title: w.guides, description: w.guidesLead, tableOfContents: false }}>
 	<div class="tuiles">
 		{SYSTEMS.map((s) => (
 			<a class="tuile" href={href(lang, `guides/${s}/`)}>

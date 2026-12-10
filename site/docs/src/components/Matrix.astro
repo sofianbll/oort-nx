@@ -9,14 +9,14 @@ const w = words[lang];
 const mark: Record<string, string> = { yes: '●', partly: '◐', 'not-yet': '○', na: '–' };
 const groups = Object.entries(matrix.groups).map(([key, name]) => ({ key, name: name[lang], features: matrix.features.filter((f) => f.group === key) }))
 	.filter((g) => g.features.length);
-const headings = groups.map((g) => ({ depth: 2, slug: g.key, text: g.name }));
 ---
 
-<StarlightPage frontmatter={{ title: w.matrix, description: w.matrixLead }} headings={headings}>
+<StarlightPage frontmatter={{ title: w.matrix, description: w.matrixLead, tableOfContents: false }}>
 	<ul class="legende">
 		{Object.entries(matrix.states).map(([state, name]) => <li><span class="etat-mark" aria-hidden="true">{mark[state]}</span> {name[lang]}</li>)}
 	</ul>
 	<p class="etat">{SYSTEMS.map((s, i) => <>{i > 0 && ' · '}<a id={s} href={href(lang, `guides/${s}/`)}>{systemName(lang, s)}</a></>)}</p>
+	<p class="etat">{groups.map((g, i) => <>{i > 0 && ' · '}<a href={`#${g.key}`}>{g.name}</a></>)}</p>
 	{groups.map((g) => (
 		<>
 			<h2 id={g.key}>{g.name}</h2>

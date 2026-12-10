@@ -81,6 +81,8 @@ def check(site):
     site = Path(site)
     problems = []
     sitemap = site / "sitemap.xml"
+    if not sitemap.is_file():
+        problems.append("sitemap.xml is missing: no address can be checked")
     for loc in re.findall(r"<loc>([^<]+)</loc>", sitemap.read_text(encoding="utf-8") if sitemap.is_file() else ""):
         path = urllib.parse.urlsplit(loc).path or "/"
         if not served(site, path):

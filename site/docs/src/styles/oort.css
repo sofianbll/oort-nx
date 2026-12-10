@@ -6,6 +6,9 @@
  * sauf le thème clair, qui attend une palette claire d'Oort dans design/ (voir « Thème clair »).
  * Les polices Geist sont déclarées dans fonts.css.
  */
+/* L'ordre des couches de Starlight, dit avant tout le reste : cette feuille passe en premier, et sans lui la remise à
+   zéro de Starlight passait après ses composants (marges de l'en-tête, fenêtre de recherche collée à gauche). */
+@layer starlight.base,starlight.reset,starlight.core,starlight.content,starlight.components,starlight.utils;
 @import '../../../../design/oort-tokens.css';
 
 /* Les rôles de la charte vers les variables de Starlight. Sombre = palette oort. */
@@ -74,6 +77,9 @@ body,html{font-family:var(--font-sans);font-weight:var(--weight-regular)}
   html[data-has-sidebar] .main-pane .sl-container,html[data-has-sidebar] .content-panel .sl-container{margin-inline:0!important;max-width:var(--sl-content-width)}
   html:not([data-has-sidebar]) .content-panel .sl-container{margin-inline:auto;max-width:calc(960 * var(--u))}
 }
+
+/* Une page sans « Sur cette page » (les guides, les fonctions) prend la largeur libérée : cinq systèmes côte à côte. */
+html[data-has-sidebar]:not([data-has-toc]){--sl-content-width:calc(960 * var(--u))}
 
 /* Menu : étiquettes de section (phrase, jamais petites capitales au-dessus d'un titre), page courante, focus. */
 .sidebar-content details>summary{pointer-events:none;cursor:default;display:flex;align-items:center;min-height:calc(44 * var(--u))}
@@ -177,7 +183,6 @@ site-search button,button[data-open-modal]{min-height:calc(44 * var(--u));min-wi
 @media (prefers-reduced-motion:reduce){.sl-link-button::before,#dl-cta::before{transition:none}.sl-link-button:active,#dl-cta:active{transform:none}}
 
 /* Bouton Menu (mobile) : la touche Oort, 44 px, sans changer la position que Starlight lui donne. */
-@layer starlight.core{}
 button.sl-menu-button{
   --sl-menu-button-size:calc(44 * var(--u));
   width:calc(44 * var(--u))!important;height:calc(44 * var(--u))!important;padding:calc(10 * var(--u))!important;
@@ -234,11 +239,11 @@ details.known[data-state='elsewhere'] .known-mark{border-radius:calc(2 * var(--u
 .sl-markdown-content ul.legende li{margin:0}
 .etat-mark{color:var(--glyph);font-feature-settings:normal}
 .sl-markdown-content table.matrice{font-size:var(--text-badge)}
-.sl-markdown-content table.matrice th[scope='row']{min-width:calc(220 * var(--u));font-weight:var(--weight-regular)}
+.sl-markdown-content table.matrice th[scope='row']{min-width:calc(200 * var(--u));font-weight:var(--weight-regular)}
+.sl-markdown-content table.matrice :is(th,td){padding:var(--space-small);vertical-align:top}
 .sl-markdown-content table.matrice .nom{display:block;font-weight:var(--weight-semibold);color:var(--ink)}
 .sl-markdown-content table.matrice .texte,.sl-markdown-content table.matrice .note{display:block;color:var(--light);margin-top:var(--space-hairline)}
-.sl-markdown-content table.matrice td{white-space:nowrap}
-.sl-markdown-content table.matrice td .note{white-space:normal;min-width:calc(140 * var(--u))}
+.sl-markdown-content table.matrice td{min-width:calc(112 * var(--u))}
 .num{font-feature-settings:var(--feature-figures-tabular)}
 .tuile>span{font-size:var(--text-text);color:var(--light);line-height:1.5}
 

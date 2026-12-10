@@ -1,0 +1,14 @@
+{
+	"themeSelect.accessibleLabel": "Choisir le thème",
+	"languageSelect.accessibleLabel": "Choisir la langue",
+	"pagefind.clear_search": "Effacer",
+	"pagefind.load_more": "Plus de résultats",
+	"pagefind.search_label": "Chercher dans les guides",
+	"pagefind.filters_label": "Filtres",
+	"pagefind.zero_results": "Aucun résultat pour « [SEARCH_TERM] »",
+	"pagefind.many_results": "[COUNT] résultats pour « [SEARCH_TERM] »",
+	"pagefind.one_result": "[COUNT] résultat pour « [SEARCH_TERM] »",
+	"pagefind.alt_search": "Aucun résultat pour « [SEARCH_TERM] ». Voici ceux de « [DIFFERENT_TERM] »",
+	"pagefind.search_suggestion": "Aucun résultat pour « [SEARCH_TERM] ». Essaie un de ces mots :",
+	"pagefind.searching": "Recherche de « [SEARCH_TERM] »…"
+}

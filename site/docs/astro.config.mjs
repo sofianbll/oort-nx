@@ -35,7 +35,7 @@ export default defineConfig({
 	integrations: [
 		starlight({
 			title: 'Oort NX',
-			logo: { src: './src/assets/glyphe.svg', alt: '' },
+			logo: { dark: './src/assets/glyphe.svg', light: './src/assets/glyphe-clair.svg', alt: '' },
 			favicon: '/glyphe.svg',
 			defaultLocale: 'root',
 			locales: {
