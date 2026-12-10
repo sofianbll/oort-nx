@@ -1,0 +1,35 @@
+name: iPad probe
+
+# The throwaway branch probe/ipad-audit only: never merged.
+'on':
+  push:
+    branches: [probe/ipad-audit]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probe-ipad
+  cancel-in-progress: true
+
+jobs:
+  ipad:
+    name: iPad probe
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The probe and the large-text tour on an iPad
+        run: |
+          PATH="$(mobile/scripts/get_xcodegen.sh "$RUNNER_TEMP/xcodegen"):$PATH"
+          mobile/scripts/test_app.sh "$RUNNER_TEMP/app" "$RUNNER_TEMP/out" "iPad Pro 11-inch (M5)" 27.2 en light still OortUITests/testProbe,OortUITests/test05LargestText
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: probe-ipad
+          retention-days: 14
+          path: ${{ runner.temp }}/out

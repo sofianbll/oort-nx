@@ -1,4 +1,5 @@
 // The app on a simulator, with invented games only: every screen is opened, pictured and audited.
+import Vision
 import XCTest
 
 final class OortUITests: OortCase {
@@ -40,6 +41,64 @@ final class OortUITests: OortCase {
         tab("Library")
         shows("No game here yet")
         shot("02-empty-library")
+    }
+
+    /// The probe branch only: one screen, one audit, one change of the app at a time.
+    func testProbe() throws {
+        for variant in [0, 1, 2, 3, 4, 5, 6, 7, 0] {
+            try start(.invented, ["-oortProbe", "\(variant)"])
+            tab("Library")
+            XCTAssertTrue(app.buttons[CaptureGames.all[0].name].firstMatch.waitForExistence(timeout: 15), "variant \(variant)")
+            shot("probe-\(variant)")
+            note("=== variant \(variant)\n\(app.debugDescription)", in: "probe-tree.txt")
+            for pass in 1...2 {
+                var found = 0
+                do {
+                    try app.performAccessibilityAudit(for: .elementDetection) { issue in
+                        found += 1
+                        self.note("variant \(variant) pass \(pass) | \(issue.detailedDescription) | \(issue.element?.debugDescription ?? "nil")\n\(Self.insides(issue))", in: "probe.txt")
+                        return true
+                    }
+                } catch { note("variant \(variant) pass \(pass) stopped: \(error)", in: "probe.txt") }
+                note("variant \(variant) pass \(pass): \(found) issue(s)", in: "probe.txt")
+            }
+            if variant < 2 { read(XCUIScreen.main.screenshot().image, "variant \(variant)") }
+        }
+    }
+
+    /// What the audit keeps of an issue and does not say: its instance variables.
+    private static func insides(_ issue: NSObject) -> String {
+        var lines: [String] = []
+        var kind: AnyClass? = type(of: issue)
+        while let one = kind, one != NSObject.self {
+            var count: UInt32 = 0
+            let list = class_copyIvarList(one, &count)
+            for index in 0..<Int(count) {
+                guard let ivar = list?[index], let name = ivar_getName(ivar).map({ String(cString: $0) }) else { continue }
+                let code = ivar_getTypeEncoding(ivar).map { String(cString: $0) } ?? "?"
+                let readable = (code.hasPrefix("@") && code != "@?") || code.hasPrefix("{CGRect") || ["q", "Q", "d", "B", "i", "I"].contains(code)
+                lines.append("    \(one).\(name) [\(code)] = \(readable ? String(describing: issue.value(forKey: name) ?? "nil").prefix(600) : "-")")
+            }
+            free(list)
+            kind = class_getSuperclass(one)
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// What a reader of pictures reads on the screen, as the audit may.
+    private func read(_ picture: UIImage, _ name: String) {
+        guard let image = picture.cgImage else { return }
+        for level in [VNRequestTextRecognitionLevel.accurate, .fast] {
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = level
+            do {
+                try VNImageRequestHandler(cgImage: image).perform([request])
+                for one in request.results ?? [] {
+                    let box = one.boundingBox, best = one.topCandidates(1).first
+                    note("\(name) \(level.rawValue) | \(best?.string ?? "-") | \(best?.confidence ?? 0) | x \(Int(box.minX * 834)) y \(Int((1 - box.maxY) * 1210)) w \(Int(box.width * 834)) h \(Int(box.height * 1210))", in: "probe-read.txt")
+                }
+            } catch { note("\(name) \(level.rawValue): \(error.localizedDescription)", in: "probe-read.txt") }
+        }
     }
 
     func test02Tour() throws { try tour() }
