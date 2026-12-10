@@ -59,7 +59,28 @@ enum AppDelegate { @MainActor static var relaunchScheduled = false }
             if case .failed = state { break }
         }
         precondition(!FileManager.default.fileExists(atPath: zip.path))
-        print("Verified update survives a running game and lease contention; retry rejects a changed ZIP: PASS")
+        // The release needs a macOS no Mac has: refused when Update is pressed, with nothing downloaded and no Retry.
+        let tooNew = AppUpdate.parseRelease(Data("""
+        {"tag_name":"v9.0.0","body":"Notes.\\n<!-- nxlibrary-requires xcode=27.1 engine=abc macos=9999 -->",
+          "assets":[{"name":"Oort-NX-9.0.0.zip","size":16,
+          "browser_download_url":"https://github.com/Bium23/NxLibrary/releases/download/v9.0.0/Oort-NX-9.0.0.zip",
+          "digest":"sha256:0000000000000000000000000000000000000000000000000000000000000000"}]}
+        """.utf8))!
+        updater.state = .available(tooNew)
+        updater.offerFocus = .cancel // Pressed with the pointer on an offer that opened by itself.
+        precondition(updater.canInstallRelease)
+        updater.confirmDialog()
+        guard String(describing: updater.state).hasPrefix("needsNewerMacOS"), !updater.dialogHasSecondaryButton else {
+            fputs("FAIL: a macOS too old is shown as a failure with Retry: \(updater.state)\n", stderr)
+            exit(1)
+        }
+        precondition(updater.isCheckPresented && updater.offerFocus == .confirm, "OK is the only answer and has the focus")
+        precondition(!FileManager.default.fileExists(atPath: folder.path), "nothing is downloaded")
+        updater.confirmDialog()
+        precondition(!updater.isCheckPresented && String(describing: updater.state).hasPrefix("needsNewerMacOS"),
+                     "OK closes the dialog and starts nothing")
+        print("Verified update survives a running game and lease contention; retry rejects a changed ZIP; "
+              + "a macOS too old downloads nothing: PASS")
     }
 }
 '''
@@ -80,6 +101,7 @@ with tempfile.TemporaryDirectory(prefix="oort-update-wait-") as path:
     # Expose only the already-verified boundary in this test copy.
     source = (ROOT / "apps/mac/OortMac/Services/AppUpdater.swift").read_text()
     updater.write_text(source.replace("private func install(staged:", "func install(staged:")
+                       .replace("@Published private(set) var state: State", "@Published var state: State")
                        .replace('AppData.supportRoot.appendingPathComponent("Temp/Update")',
                                 'URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("Update")'))
     env = dict(os.environ, HOME=str(scratch), CFFIXED_USER_HOME=str(scratch), PACKAGE_RESOURCE_BUNDLE_PATH=str(BIN))
