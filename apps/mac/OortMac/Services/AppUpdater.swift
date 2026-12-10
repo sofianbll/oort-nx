@@ -105,7 +105,7 @@ final class AppUpdater: ObservableObject {
             isCheckPresented = true
         }
         switch state {
-        case .developer, .readOnly, .idle, .upToDate, .available, .failed: check(offering: false)
+        case .developer, .readOnly, .idle, .upToDate, .available, .failed, .needsNewerMacOS: check(offering: false)
         default: break
         }
     }
@@ -182,8 +182,11 @@ final class AppUpdater: ObservableObject {
         isCheckPresented = true
         // The release says what it needs: a Mac that cannot open it downloads nothing (the check on the
         // unpacked app, in `prepare`, stays as the safety net for a release that did not say).
-        if let minimum = AppUpdate.neededMacOS(release.requirements, running: ProcessInfo.processInfo.operatingSystemVersion) {
-            return fail(Self.needsNewerMacOS(release.version, minimum))
+        let runningOS = ProcessInfo.processInfo.operatingSystemVersion
+        if let minimum = AppUpdate.neededMacOS(release.requirements, running: runningOS) {
+            offerFocus = .confirm // OK is the only answer.
+            state = .needsNewerMacOS(version: release.version, minimum: minimum, running: AppUpdate.label(runningOS))
+            return
         }
         state = .downloading(0)
         do {
@@ -232,10 +235,6 @@ final class AppUpdater: ObservableObject {
         }
     }
 
-    nonisolated private static func needsNewerMacOS(_ version: String, _ minimum: String) -> String {
-        L10n.format("Arcane %@ needs macOS %@ or later; nothing was changed.", [version, minimum])
-    }
-
     private struct PreparationError: Error {
         let message: String
     }
@@ -260,7 +259,7 @@ final class AppUpdater: ObservableObject {
         let staged = unpacked.appendingPathComponent(AppUpdate.bundleName)
         if let problem = AppUpdate.bundleProblem(staged, version: release.version, runningOS: runningOS) {
             if case .needsNewerMacOS(let minimum) = problem {
-                return .failure(.init(message: Self.needsNewerMacOS(release.version, minimum)))
+                return .failure(.init(message: L10n.format("Arcane %@ needs macOS %@ or later; nothing was changed.", [release.version, minimum])))
             }
             return .failure(.init(message: L10n.format("The download is not a valid Arcane %@; nothing was changed.", [String(describing: release.version)])))
         }

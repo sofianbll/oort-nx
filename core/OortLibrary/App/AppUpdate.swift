@@ -122,6 +122,12 @@ public enum AppUpdate {
         return minimum
     }
 
+    /// A macOS version as the player reads it: "26.1", and "26.1.2" when it has a patch.
+    public static func label(_ version: OperatingSystemVersion) -> String {
+        let numbers = [version.majorVersion, version.minorVersion] + (version.patchVersion > 0 ? [version.patchVersion] : [])
+        return numbers.map(String.init).joined(separator: ".")
+    }
+
     /// Whether `running` is older than a minimum given as one to three numbers ("27", "26.1", "26.1.2").
     public static func isOlder(_ running: OperatingSystemVersion, than minimum: [Int]) -> Bool {
         let now = [running.majorVersion, running.minorVersion, running.patchVersion]

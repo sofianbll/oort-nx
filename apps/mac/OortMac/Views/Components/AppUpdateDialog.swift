@@ -14,6 +14,7 @@ struct AppUpdateDialog: View {
         case .readyToInstall where updater.canInstallRelease: return L10n.text("Install")
         case .failed: return L10n.text("Retry")
         case .installed: return L10n.text("Quit Oort NX")
+        case .needsNewerMacOS: return L10n.text("OK")
         default: return L10n.text("Close")
         }
     }
@@ -34,6 +35,7 @@ struct AppUpdateDialog: View {
         case .installing: return L10n.text("Installing update")
         case .failed: return L10n.text("Update unavailable")
         case .installed: return L10n.text("Update installed")
+        case .needsNewerMacOS(let version, _, _): return L10n.format("Oort NX %@ needs a newer macOS", [version])
         default: return L10n.text("App updates")
         }
     }
@@ -58,10 +60,19 @@ struct AppUpdateDialog: View {
         case .installing: return L10n.text("Arcane will reopen automatically.")
         case .failed(let message): return message
         case .installed(let version): return L10n.format("Oort NX %@ is installed. Quit and open Oort NX again to finish.", [version])
+        case .needsNewerMacOS(let version, let minimum, let running):
+            return L10n.format("This Mac has macOS %@. Oort NX %@ needs macOS %@ or later. Nothing was downloaded, and your current version keeps working.",
+                               [running, version, minimum])
         case .developer: return L10n.text("This development copy can check releases but cannot replace itself.")
         case .readOnly: return L10n.text("Move Arcane to Applications before updating.")
         default: return L10n.text("Updates are currently unavailable.")
         }
+    }
+
+    /// The notes of a release this Mac cannot open would only bury why.
+    var showsNotes: Bool {
+        if case .needsNewerMacOS = updater.state { return false }
+        return true
     }
 
     /// Later puts off what is still to do: an offer, or the restart of an installed version.
@@ -76,7 +87,7 @@ struct AppUpdateDialog: View {
             confirmEnabled: canConfirm,
             focus: $updater.offerFocus, onCancel: updater.later, onConfirm: updater.confirmDialog) {
                 if case .checking = updater.state { ProgressView().padding(.top, SeleneTokens.Space.medium) }
-                if let release = updater.dialogRelease, !release.notes.isEmpty {
+                if showsNotes, let release = updater.dialogRelease, !release.notes.isEmpty {
                     Text(L10n.format("Release notes · %@", [String(describing: release.version)]))
                         .seleneFont(.text, .semibold)
                         .foregroundColor(SeleneTheme.ink60)

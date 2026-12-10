@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The app update says what happened in the player's language: an installed version that did not reopen, GitHub out of
-reach, the requirement lines, and work left by Oort NX 0.3.0 or earlier (0.6.3, L9).
+"""The app update says what happened in the player's language: an installed version that did not reopen, a macOS too old
+for the release, GitHub out of reach, the requirement lines, and work left by Oort NX 0.3.0 or earlier (0.6.3, L9).
 
 The real update coordinator and its dialog in the shared probe home, whose sandbox has no network: GitHub cannot be
 reached, as offline. No window, no sound, no download. Needs a debug build of the app (`scripts/check swift`).
@@ -54,6 +54,18 @@ func require(_ condition: Bool, _ message: String) {
                     "E14 buttons: \(installed.primaryTitle) / \(installed.cancelTitle)")
             updater.checkNow(presenting: false)
             require(updater.state == .installed(version: "0.6.3"), "E14: a check never offers the installed version again")
+
+            // E14 · U1: a macOS too old for the release: both versions, OK alone, no release notes. (That nothing is
+            // downloaded is checked by run_update_wait.py.)
+            updater.oortProbeState(.needsNewerMacOS(version: "0.6.3", minimum: "27", running: "26.1"))
+            let tooOld = AppUpdateDialog(updater: updater, requirementNotes: [], blockedReason: nil)
+            require(tooOld.title == P("Oort NX 0.6.3 needs a newer macOS", "Oort NX 0.6.3 demande un macOS plus récent"),
+                    "E14 macOS title: \(tooOld.title)")
+            require(tooOld.message == P("This Mac has macOS 26.1. Oort NX 0.6.3 needs macOS 27 or later. Nothing was downloaded, and your current version keeps working.",
+                                        "Ce Mac a macOS 26.1. Oort NX 0.6.3 demande macOS 27 ou plus récent. Rien n’a été téléchargé, et ta version actuelle continue de fonctionner."),
+                    "E14 macOS message: \(tooOld.message)")
+            require(tooOld.primaryTitle == "OK" && !updater.dialogHasSecondaryButton && !tooOld.showsNotes,
+                    "E14 macOS buttons: \(tooOld.primaryTitle)")
 
             // E15: the two requirement lines of the update dialog.
             let notes = AppUpdate.requirementNotes(.init(minimumXcode: "27.2", engineCommit: "2716f78abcdef"),

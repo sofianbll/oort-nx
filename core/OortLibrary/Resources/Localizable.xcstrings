@@ -53019,6 +53019,28 @@
         }
       }
     },
+    "Oort NX %@ needs a newer macOS": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Oort NX %@ benötigt ein neueres macOS"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Oort NX %@ needs a newer macOS"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Oort NX %@ necesita un macOS más reciente"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Oort NX %@ demande un macOS plus récent"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Oort NX %@ richiede un macOS più recente"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O Oort NX %@ precisa de um macOS mais recente"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Oort NX %@ 需要更高版本的 macOS"}}
+      }
+    },
+    "This Mac has macOS %@. Oort NX %@ needs macOS %@ or later. Nothing was downloaded, and your current version keeps working.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Dieser Mac hat macOS %@. Oort NX %@ benötigt macOS %@ oder neuer. Es wurde nichts heruntergeladen, und deine aktuelle Version funktioniert weiter."}},
+        "en": {"stringUnit": {"state": "translated", "value": "This Mac has macOS %@. Oort NX %@ needs macOS %@ or later. Nothing was downloaded, and your current version keeps working."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Este Mac tiene macOS %@. Oort NX %@ necesita macOS %@ o posterior. No se ha descargado nada y tu versión actual sigue funcionando."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ce Mac a macOS %@. Oort NX %@ demande macOS %@ ou plus récent. Rien n’a été téléchargé, et ta version actuelle continue de fonctionner."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Questo Mac ha macOS %@. Oort NX %@ richiede macOS %@ o successivo. Non è stato scaricato nulla e la versione attuale continua a funzionare."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Este Mac tem o macOS %@. O Oort NX %@ precisa do macOS %@ ou posterior. Nada foi baixado, e sua versão atual continua funcionando."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "这台 Mac 运行 macOS %@。Oort NX %@ 需要 macOS %@ 或更高版本。没有下载任何内容，当前版本可继续使用。"}}
+      }
+    },
     "Arcane cannot read this folder. Reconnect it or choose another.": {
       "comment": "SetupCheck.swift",
       "localizations": {
