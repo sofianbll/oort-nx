@@ -10,32 +10,32 @@ captures: hints-keyboard, settings-controllers, settings-controllers, settings-c
 
 ## The useful buttons
 <!-- step keys checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_keymap_screens.py 7b5fad9f:docs/how-it-works/keymap.md -->
-Reminders are at the bottom of the screen.
+Reminders appear in the library.
 
 | Action | Xbox | Switch | PlayStation | Keyboard |
 |---|---|---|---|---|
-| Play, select | A | A | Cross | Return |
-| Back | B | B | Circle | Escape |
-| Details | X | X | Square | X |
-| Search | Y | Y | Triangle | ⌘F |
-| Game options | Menu | + | Options | Y |
-| Change view (grid or spotlight) | View | − | Touchpad | V |
-| Previous, next tab | LB / RB | L / R | L1 / R1 | Q / E |
-| Sort | Right stick | Right stick | R3 | F3 |
-| Control center | Hold Menu | Hold + | Hold Options | ⇧⌘K |
-| Settings | Hold Guide | Hold Home | Hold PS | ⌘, |
+| Play, select | **A** | **A** | **Cross** | **Return** |
+| Back | **B** | **B** | **Circle** | **Escape** |
+| Details | **X** | **X** | **Square** | **X** |
+| Search | **Y** | **Y** | **Triangle** | **⌘F** |
+| Game options | **Menu** | **+** | **Options** | **Y** |
+| Change view (grid or spotlight) | **View** | **−** | **Touchpad** | **V** |
+| Previous, next tab | **LB** / **RB** | **L** / **R** | **L1** / **R1** | **Q** / **E** |
+| Open the sort menu | Press right stick | Press right stick | **R3** | **S**, or **F3** if macOS allows it |
+| Control center | Hold **Menu** | Hold **+** | Hold **Options** | **⇧⌘K** |
+| Settings | Hold **Xbox** | Hold **Home** | Hold **PS** | **⌘,** |
 
-![The keyboard reminders, at the bottom of the screen](../../media/mac/hints-keyboard.en.webp)
+![The keyboard reminders in the library](../../media/mac/hints-keyboard.en.webp)
 
 ## Two layouts
 <!-- step layout code 7b5fad9f:docs/how-it-works/keymap.md 7b5fad9f:core/OortLibrary/Settings/SettingsCatalog.swift -->
-This table is the **Oort** layout. An earlier profile keeps **Arcane**, where settings are on held Menu: **Settings › Controllers › Controller layout**.
+This table shows the **Oort** layout. An older profile without a layout choice uses **Arcane**, where you hold **Menu** to open settings. Change layouts in **Settings › Controllers › Controller layout**.
 
 ![Settings › Controllers](../../media/mac/settings-controllers.en.webp)
 
 ## The Home button
 <!-- step home code 7b5fad9f:docs/how-it-works/keymap.md 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift -->
-If macOS keeps it, Oort says so once. In **Settings › Controllers**, the **Home Button Overrides** row has **Open System Settings** for that macOS setting. This button shows only when macOS keeps Home.
+If macOS reserves **Home**, Oort tells you once. In **Settings › Controllers**, find **Home Button Overrides**. On macOS 27 or later, the row offers **Open System Settings** if the active controller has a **Home** button.
 
 ![Settings › Controllers](../../media/mac/settings-controllers.en.webp)
 

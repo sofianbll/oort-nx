@@ -10,12 +10,12 @@ captures: missing:uninstall, missing:data-folder
 
 ## Remove the app
 <!-- step remove checked 7b5fad9f:apps/pc/tests/windows/prove.ps1 -->
-**Windows Settings › Apps › Oort NX › Uninstall**. Your games are not touched.
+In Windows’ **Settings › Apps**, find Oort NX and choose **Uninstall**. Your games stay in place.
 
 <!-- missing uninstall: The uninstall page or terminal. -->
 
 ## Erase your library if you like
 <!-- step library checked 7b5fad9f:apps/pc/tests/windows/prove.ps1 7b5fad9f:apps/pc/src-tauri/src/lib.rs -->
-It stays in `%LOCALAPPDATA%\app.oortnx.desktop`. Delete that folder to forget your settings and play time. A copy from before 0.6.3 also left `%LOCALAPPDATA%\io.github.sofianbll.oort-nx.desktop`: delete it too.
+By default, your library stays in `%LOCALAPPDATA%\io.github.sofianbll.oort-nx.desktop` through 0.6.2 and in `%LOCALAPPDATA%\app.oortnx.desktop` starting with 0.6.3. After an update, both folders may exist. To erase your library, settings and play time, delete these folders if they exist.
 
 <!-- missing data-folder: The data folder, with an invented library. -->

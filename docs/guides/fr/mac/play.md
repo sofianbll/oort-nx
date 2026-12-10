@@ -10,13 +10,13 @@ captures: game-play, missing:session-card, players
 
 ## Lance
 <!-- step play checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_store_next_step.py 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_profiles.py -->
-Choisis un jeu, puis appuie sur le bouton principal. Il indique la prochaine étape : **Jouer**, **Compiler** ou **Télécharger**. Pendant que le jeu tourne, il affiche **Reprendre**.
+Choisis un jeu, puis appuie sur le bouton principal. Pour un jeu Switch, ce bouton peut proposer **Jouer**, **Compiler** ou un téléchargement. Il affiche **Reprendre** quand Oort détecte que le jeu tourne.
 
 ![Un jeu inventé, bouton Jouer](../../media/mac/game-play.fr.webp)
 
 ## Reviens
 <!-- step back code 7b5fad9f:docs/how-it-works/flows.md 7b5fad9f:PLAYER-GUIDE.md -->
-Quitte le jeu : Oort revient devant, sauf si tu es passé à une autre app. Sur un jeu compilé récent, Home propose aussi de revenir sans le fermer.
+Quitte le jeu Switch ; Oort revient devant sauf si tu es dans une autre app ou si un autre jeu de ta bibliothèque tourne. Même règle pour un jeu Steam lancé depuis Oort. Si ton jeu compilé propose un menu via **Home**, utilise-le pour revenir sans fermer le jeu.
 
 <!-- missing session-card: La fiche de session, avec un jeu inventé. -->
 

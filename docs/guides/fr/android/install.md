@@ -16,13 +16,13 @@ Prends `Oort-NX-Android-0.1.0-alpha.2.apk` sur la [page de la version](https://g
 
 ## Autorise ton navigateur
 <!-- step allow code 2db1c5ac:android/README.md https://github.com/sofianbll/oort-nx/releases/tag/android-v0.1.0-alpha.1 -->
-Android demande si cette source peut installer des apps. Accepte pour ce fichier, puis retire l’autorisation si tu veux.
+Si Android te le demande, autorise ton navigateur à installer l’APK. Tu peux retirer l’autorisation ensuite.
 
 <!-- missing unknown-source: La demande d’Android pour une source inconnue, puis Play Protect s’il prévient. -->
 
 ## À savoir : son propre identifiant
 <!-- step key code 2db1c5ac:android/README.md https://github.com/sofianbll/oort-nx/releases/tag/android-v0.1.0-alpha.1 -->
-Cette alpha a son propre identifiant : elle s’installe à côté d’une version finale.
+Cette alpha a son propre identifiant. Elle s’installe à côté d’une version finale.
 
 ![La page Android de l’app, sans aucune autorisation demandée (image en anglais)](../../media/android/app-info.en.webp)
 

@@ -10,12 +10,12 @@ captures: which-games, game-bottom
 
 ## They stay in the game
 <!-- step where code 2db1c5ac:android/README.md 2db1c5ac:android/app/src/main/res/values/strings.xml -->
-Android closes a game’s files to other apps. Oort can neither read nor copy them.
+Saves stay in the game’s files. Oort cannot read or copy them.
 
 ![The Which games Oort finds page](../../media/android/which-games.en.webp)
 
 ## Export before uninstalling
 <!-- step export code 2db1c5ac:android/app/src/main/res/values/strings.xml -->
-In the game, open the pause menu, then the **Game** tab, then **Export save** (the game writes these labels in English). Uninstalling a game deletes its saves. Not tried with a real game.
+In the game’s pause menu, choose **Game › Export save**. Copy the export to your computer, because uninstalling the game deletes its saves and any exports left in its folder. Not tried with a real game.
 
 ![The bottom of a game’s page](../../media/android/game-bottom.en.webp)

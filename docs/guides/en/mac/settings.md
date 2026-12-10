@@ -10,25 +10,25 @@ captures: settings-switch, settings-appearance, settings-sound, settings-home, s
 
 ## Find a setting
 <!-- step find checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsView.swift -->
-Search at the top of the list. **Changed settings** shows what you changed.
+Use settings search. **Changed settings** shows settings that differ from their defaults.
 
 ![Settings › Switch](../../media/mac/settings-switch.en.webp)
 
 ## Colours and size
 <!-- step look checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py -->
-**Settings › Appearance**: theme, background and interface size, from 80 to 125%.
+In **Settings › Appearance**, choose the theme, background and interface size, from 80% to 125%.
 
 ![Settings › Appearance](../../media/mac/settings-appearance.en.webp)
 
 ## Sounds
 <!-- step sound checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py -->
-**Settings › Sound**: volume and sound pack. With a synthesized pack, **Compose** lets you write your own notes.
+In **Settings › Sound**, adjust the volume and choose a sound pack. With a synthesized pack, **Compose** lets you write your own notes.
 
 ![Settings › Sound](../../media/mac/settings-sound.en.webp)
 
 ## The home screen
 <!-- step home checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py -->
-**Settings › Home** chooses the cards and tabs.
+In **Settings › Home**, choose which cards and tabs to show.
 
 ![Settings › Home](../../media/mac/settings-home.en.webp)
 

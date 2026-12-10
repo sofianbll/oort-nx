@@ -10,13 +10,13 @@ captures: game-play, missing:session-card, players
 
 ## Start
 <!-- step play checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_store_next_step.py 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_profiles.py -->
-Choose a game, then press the main button. It says the next step: **Play**, **Build** or **Download**. While the game runs, it says **Resume**.
+Choose a game, then press the main button. For a Switch game, this button may offer **Play**, **Build** or a download. It shows **Resume** when Oort detects that the game is running.
 
 ![An invented game, Play button (picture in French)](../../media/mac/game-play.fr.webp)
 
 ## Come back
 <!-- step back code 7b5fad9f:docs/how-it-works/flows.md 7b5fad9f:PLAYER-GUIDE.md -->
-Quit the game: Oort comes back in front, unless you moved to another app. On a recently built game, Home also offers to come back without closing it.
+Quit the Switch game; Oort comes to the front unless you’re in another app or another library game is running. The same applies to a Steam game launched from Oort. If your built game opens a menu with **Home**, use it to return without closing the game.
 
 <!-- missing session-card: The session card, with an invented game. -->
 

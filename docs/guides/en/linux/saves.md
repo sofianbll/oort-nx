@@ -16,6 +16,6 @@ Oort reads, copies and moves no save. They are where the game keeps them.
 
 ## Make your copy
 <!-- step copy code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/src-tauri/src/lib.rs -->
-**Options › Open folder** opens the game’s folder. Copy its saves yourself; some games keep them elsewhere.
+Choose **Options › General › Open folder** to open the game’s folder. Copy its saves yourself; some games keep them elsewhere.
 
 ![An invented game’s options (captured on Windows)](../../media/windows/game-options.en.webp)

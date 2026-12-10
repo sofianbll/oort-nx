@@ -10,12 +10,12 @@ captures: settings-about, whats-new
 
 ## See your version
 <!-- step check code 7b5fad9f:apps/pc/ui/app.js https://github.com/sofianbll/oort-nx/releases/tag/windows-v0.1.0-alpha.2 -->
-It is in **Settings › About**, on the **Version** row, which opens the page of versions in your browser. Oort does not look for updates by itself on this system.
+In **Settings › About**, the **Version** row shows your version and opens the releases page in your browser. Oort does not check for updates automatically on Linux.
 
 ![Settings › About (captured on Windows)](../../media/windows/settings-about.en.webp)
 
 ## Install over it
 <!-- step over checked 7b5fad9f:apps/pc/tests/linux/prove.sh -->
-Install the new .deb over it. Your library, favourites and play time stay: they are in another folder.
+Install the new `.deb` over the old one. Oort keeps your library, favourites and play time in a separate folder.
 
 ![What’s new, at the first start after the update (picture in French) (captured on Windows)](../../media/windows/whats-new.fr.webp)

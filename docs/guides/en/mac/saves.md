@@ -10,19 +10,19 @@ captures: missing:saves-panel, missing:save-import, settings-saves, settings-int
 
 ## Make a copy
 <!-- step backup code 7b5fad9f:apps/mac/OortMac/Views/GameOptions/SavesPanel.swift 7b5fad9f:PLAYER-GUIDE.fr.md -->
-Game closed: **Game options › Saves › Back up now**. It is dated and verified.
+Close the built game. In **Game options › Saves**, choose **Back up now**. It is dated and verified.
 
 <!-- missing saves-panel: The Saves panel with an invented game. -->
 
 ## Restore
 <!-- step restore code 7b5fad9f:apps/mac/OortMac/Views/GameOptions/SaveImportDetails.swift 7b5fad9f:PLAYER-GUIDE.fr.md -->
-**Import save…**, choose the copy, read the preview, confirm. Oort first copies the current save.
+Close the game and turn off syncing for that game. In **Game options › Saves**, choose **Import save…**, select the backup and review the preview before confirming. Oort backs up the current save before replacing it.
 
 <!-- missing save-import: The import preview, invented save. -->
 
 ## Sync, or not
 <!-- step sync checked 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsCloudSavesSection.swift 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py -->
-**Settings › Saves**: set **Cloud saves** to **Off**, **iCloud Drive** or a folder, which you pick with **Choose…** in **Cloud saves folder**. Set it to **Off** to import or restore. Syncing does not replace a copy.
+In **Settings › Saves**, set **Cloud saves** to **Off** or **iCloud Drive**. To use another folder, select **Choose…** in the **Cloud saves folder** row. Syncing does not replace a backup.
 
 ![Settings › Saves](../../media/mac/settings-saves.en.webp)
 

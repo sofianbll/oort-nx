@@ -10,12 +10,12 @@ captures: app-info, game-bottom
 
 ## Retirer Oort
 <!-- step oort code 2db1c5ac:android/app/src/main/AndroidManifest.xml -->
-Appui long sur l’icône, puis désinstaller. Tes jeux restent, seuls les réglages d’Oort partent.
+Sur la fiche d’Oort dans les réglages Android, touche **Désinstaller**. Tes jeux restent, mais Oort perd ses données locales, dont tes favoris et les dates de lancement.
 
 ![La page Android de l’app (image en anglais)](../../media/android/app-info.en.webp)
 
 ## Retirer un jeu
 <!-- step game code 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameLauncher.kt 2db1c5ac:android/app/src/main/res/values/strings.xml -->
-Sur sa fiche, **Désinstaller** ouvre sa page Android. Exporte d’abord sa sauvegarde.
+Exporte d’abord ta sauvegarde et copie-la sur ton ordinateur. Sur la fiche du jeu dans Oort, touche **Désinstaller** pour ouvrir sa fiche Android. Sur cette fiche, touche **Désinstaller**.
 
 ![Le bas de la fiche d’un jeu](../../media/android/game-bottom.fr.webp)

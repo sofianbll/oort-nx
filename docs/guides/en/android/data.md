@@ -10,18 +10,18 @@ captures: which-games, settings, app-info
 
 ## Reads
 <!-- step reads code 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameScanner.kt 2db1c5ac:android/app/src/main/AndroidManifest.xml -->
-The list of apps Android shows in its own launcher. Oort only keeps those of nx2android games.
+Oort reads the list of launchable apps and keeps those whose package name starts with `org.nx2a.`.
 
 ![The Which games Oort finds page](../../media/android/which-games.en.webp)
 
 ## Writes
 <!-- step writes code 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/Prefs.kt -->
-Its settings and the day each game was last started, inside the app. Nothing in your games.
+Oort stores its settings, your favourites and the date and time each game was last launched from Oort. It writes nothing to your games.
 
 ![The Settings page](../../media/android/settings.en.webp)
 
 ## Sends
 <!-- step sends checked 2db1c5ac:android/app/src/main/AndroidManifest.xml 2db1c5ac:android/tools/emulator_check.py -->
-Nothing. The app asks Android for no permission, not even the network.
+Nothing. The app asks Android for no permission, not even the network. If you tap a link in **Credits**, it opens in your browser.
 
 ![Android’s page for the app: no permission](../../media/android/app-info.en.webp)

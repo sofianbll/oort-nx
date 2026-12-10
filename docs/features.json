@@ -17,7 +17,7 @@
    "name": {"fr": "Mac", "en": "Mac"},
    "version": "release",
    "commit": "bf0c3410",
-   "needs": {"fr": "macOS 26, puce Apple", "en": "macOS 26, Apple silicon"},
+   "needs": {"fr": "macOS 26 ou plus et un Mac à puce Apple", "en": "macOS 26 or later and a Mac with Apple silicon"},
    "release": "https://github.com/sofianbll/oort-nx/releases/latest"
   },
   "windows": {
@@ -37,7 +37,7 @@
   "android": {
    "name": {"fr": "Android", "en": "Android"},
    "version": "0.1.0-alpha.2",
-   "commit": "1aaff5c0",
+   "commit": "4dcee186",
    "needs": {"fr": "Android 10 ou plus", "en": "Android 10 or later"},
    "release": "https://github.com/sofianbll/oort-nx/releases/tag/android-v0.1.0-alpha.2"
   },
@@ -60,7 +60,7 @@
  },
  "features": [
   {
-   "id": "library",
+    "id": "library",
    "group": "library",
    "name": {"fr": "Une seule bibliothèque", "en": "One library"},
    "text": {"fr": "Tes jeux réunis, quel que soit leur type.", "en": "Your games together, whatever their kind."},
@@ -68,8 +68,8 @@
     "mac": { "state": "yes", "tried": "checked", "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_profiles.py" ] },
     "windows": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/ui/app.js", "f18e2119:desktop/tests/windows/prove.ps1" ] },
     "linux": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/linux/prove.sh" ] },
-    "android": { "state": "yes", "tried": "checked", "proof": [ "1aaff5c0:android/tools/emulator_check.py" ] },
-    "ios": { "state": "yes", "tried": "checked", "proof": [ "e3cd6df1:mobile/UITests/OortUITests.swift" ] }
+    "android": { "state": "yes", "tried": "checked", "note": {"fr": "Jeux nx2android installés uniquement", "en": "Installed nx2android games only"}, "proof": [ "4dcee186:android/tools/emulator_check.py", "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameScanner.kt" ] },
+    "ios": { "state": "yes", "tried": "checked", "note": {"fr": "Jeux compatibles au format .framework", "en": "Compatible .framework games"}, "proof": [ "e3cd6df1:mobile/UITests/OortUITests.swift", "e3cd6df1:mobile/Sources/ShellHost/GameCatalogue.swift" ] }
    }
   },
   {
@@ -81,12 +81,12 @@
     "mac": { "state": "yes", "tried": "checked", "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_profiles.py" ] },
     "windows": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/walk.js" ] },
     "linux": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/walk.js" ] },
-    "android": { "state": "not-yet", "proof": [ "1aaff5c0:android/README.md", "https://github.com/sofianbll/oort-nx/releases/tag/android-v0.1.0-alpha.1" ] },
+    "android": { "state": "yes", "tried": "checked", "proof": [ "4dcee186:android/tools/emulator_check.py" ] },
     "ios": { "state": "yes", "tried": "checked", "proof": [ "e3cd6df1:mobile/UITests/OortUITests.swift" ] }
    }
   },
   {
-   "id": "sort",
+    "id": "sort",
    "group": "library",
    "name": {"fr": "Tri", "en": "Sort"},
    "text": {"fr": "Ranger par dernière partie ou par nom.", "en": "Order by last played or by name."},
@@ -94,8 +94,8 @@
     "mac": { "state": "yes", "tried": "checked", "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_profiles.py" ] },
     "windows": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/walk.js" ] },
     "linux": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/walk.js" ] },
-    "android": { "state": "yes", "tried": "checked", "proof": [ "1aaff5c0:android/tools/emulator_check.py" ] },
-    "ios": { "state": "yes", "tried": "checked", "proof": [ "e3cd6df1:mobile/UITests/OortUITests.swift" ] }
+    "android": { "state": "yes", "tried": "checked", "note": {"fr": "Par nom ou par dernier lancement depuis Oort", "en": "By name or by last start from Oort"}, "proof": [ "4dcee186:android/tools/emulator_check.py" ] },
+    "ios": { "state": "yes", "tried": "checked", "proof": [ "e3cd6df1:mobile/UITests/OortUITests.swift", "e3cd6df1:mobile/Sources/ShellHost/LibraryOrder.swift" ] }
    }
   },
   {
@@ -107,7 +107,7 @@
     "mac": { "state": "yes", "tried": "checked", "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_profiles.py" ] },
     "windows": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/ui/app.js", "f18e2119:Sources/OortCompanion/Companion.swift" ] },
     "linux": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/ui/app.js", "f18e2119:Sources/OortCompanion/Companion.swift" ] },
-    "android": { "state": "not-yet", "proof": [ "1aaff5c0:android/README.md" ] },
+    "android": { "state": "yes", "tried": "checked", "proof": [ "4dcee186:android/tools/emulator_check.py" ] },
     "ios": { "state": "not-yet", "proof": [ "e3cd6df1:mobile/Sources/OortMobile/GameScreens.swift" ] }
    }
   },
@@ -120,12 +120,12 @@
     "mac": { "state": "partly", "tried": "checked", "note": {"fr": "Pas pour les raccourcis d’apps Mac", "en": "Not for Mac app shortcuts"}, "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_steam_scoped_playtime.py", "bf0c3410:PLAYER-GUIDE.md" ] },
     "windows": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/windows/prove.ps1", "f18e2119:desktop/tests/play.js" ] },
     "linux": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/linux/prove.sh" ] },
-    "android": { "state": "partly", "tried": "checked", "note": {"fr": "Le jour du lancement seulement", "en": "Only the day it was started"}, "proof": [ "1aaff5c0:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/LastStart.kt" ] },
-    "ios": { "state": "yes", "tried": "checked", "proof": [ "e3cd6df1:mobile/UITests/OortUITests.swift", "e3cd6df1:mobile/Sources/ShellHost/PlayHistoryStore.swift" ] }
+    "android": { "state": "not-yet", "note": {"fr": "Oort indique la date du dernier lancement, sans mesurer la durée", "en": "Oort shows the last start date without measuring play time"}, "proof": [ "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/LastStart.kt", "4dcee186:android/tools/emulator_check.py" ] },
+    "ios": { "state": "yes", "tried": "checked", "proof": [ "e3cd6df1:mobile/Tests/ShellHostTests/PlayHistoryTests.swift", "e3cd6df1:mobile/Sources/ShellHost/PlayHistoryStore.swift" ] }
    }
   },
   {
-   "id": "profiles",
+    "id": "profiles",
    "group": "library",
    "name": {"fr": "Profils", "en": "Profiles"},
    "text": {"fr": "Un profil par personne, sur l’appareil.", "en": "One profile per person, on the device."},
@@ -133,7 +133,7 @@
     "mac": { "state": "yes", "tried": "checked", "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_profiles.py" ] },
     "windows": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:Sources/OortCompanion/Companion.swift", "f18e2119:desktop/tests/walk.js" ] },
     "linux": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:Sources/OortCompanion/Companion.swift", "f18e2119:desktop/tests/walk.js" ] },
-    "android": { "state": "not-yet", "proof": [ "1aaff5c0:android/README.md" ] },
+    "android": { "state": "not-yet", "proof": [ "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/Prefs.kt" ] },
     "ios": { "state": "not-yet", "proof": [ "e3cd6df1:mobile/Sources/OortMobile/SettingsScreens.swift" ] }
    }
   },
@@ -144,14 +144,14 @@
    "text": {"fr": "Jaquettes, descriptions, notes.", "en": "Covers, descriptions, scores."},
    "systems": {
     "mac": { "state": "yes", "tried": "code", "proof": [ "bf0c3410:PLAYER-GUIDE.md", "bf0c3410:docs/how-it-works/architecture.md" ] },
-    "windows": { "state": "partly", "tried": "checked", "note": {"fr": "Sur choix ; sans notes ; jamais essayé avec les vrais services", "en": "On choice; without ratings; never tried with the real services"}, "proof": [ "f18e2119:desktop/tests/online.js", "f18e2119:Sources/OortCompanion/Online.swift" ] },
-    "linux": { "state": "partly", "tried": "code", "note": {"fr": "Sur choix ; sans notes ; jamais essayé avec les vrais services", "en": "On choice; without ratings; never tried with the real services"}, "proof": [ "f18e2119:desktop/tests/online.js", "f18e2119:Sources/OortCompanion/Online.swift" ] },
-    "android": { "state": "not-yet", "note": {"fr": "L’icône du jeu sert de jaquette", "en": "The game’s icon is its cover"}, "proof": [ "1aaff5c0:android/README.md" ] },
-    "ios": { "state": "not-yet", "note": {"fr": "L’image vient du jeu", "en": "The picture comes from the game"}, "proof": [ "e3cd6df1:mobile/PROVENANCE.md" ] }
+    "windows": { "state": "partly", "tried": "checked", "note": {"fr": "Sur ton accord, sans notes. Essai avec des services inventés.", "en": "Opt-in, without ratings. Tested with simulated services."}, "proof": [ "d3a0758f:apps/pc/tests/windows/prove.ps1", "d3a0758f:apps/pc/companion/Online.swift" ] },
+    "linux": { "state": "partly", "tried": "code", "note": {"fr": "Sur ton accord, sans notes.", "en": "Opt-in, without ratings."}, "proof": [ "d3a0758f:apps/pc/companion/Companion+Integrations.swift", "d3a0758f:apps/pc/companion/Online.swift" ] },
+    "android": { "state": "not-yet", "note": {"fr": "Oort utilise l’icône de l’app du jeu", "en": "Oort uses the game app’s icon"}, "proof": [ "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/Covers.kt", "4dcee186:android/app/src/main/AndroidManifest.xml" ] },
+    "ios": { "state": "not-yet", "note": {"fr": "Par défaut, Oort utilise l’image du jeu si elle existe", "en": "By default, Oort uses the game’s picture if available"}, "proof": [ "e3cd6df1:mobile/PROVENANCE.md", "e3cd6df1:mobile/Sources/ShellHost/GameBannerStore.swift" ] }
    }
   },
   {
-   "id": "own-cover",
+    "id": "own-cover",
    "group": "library",
    "name": {"fr": "Ta propre image", "en": "Your own picture"},
    "text": {"fr": "Choisir l’image d’un jeu.", "en": "Choose a game’s picture."},
@@ -159,7 +159,7 @@
     "mac": { "state": "yes", "tried": "checked", "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_artwork_return.py" ] },
     "windows": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/steam.js", "f18e2119:Sources/OortCompanion/Companion+Own.swift" ] },
     "linux": { "state": "yes", "tried": "code", "proof": [ "f18e2119:desktop/tests/steam.js", "f18e2119:Sources/OortCompanion/Companion+Own.swift" ] },
-    "android": { "state": "not-yet", "proof": [ "1aaff5c0:android/README.md" ] },
+    "android": { "state": "not-yet", "proof": [ "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/ui/AppState.kt", "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/Covers.kt" ] },
     "ios": { "state": "yes", "tried": "code", "proof": [ "e3cd6df1:mobile/Sources/OortMobile/GameScreens.swift" ] }
    }
   },
@@ -169,11 +169,11 @@
    "name": {"fr": "Compiler un jeu Switch", "en": "Build a Switch game"},
    "text": {"fr": "Fabriquer une app à partir de tes propres fichiers.", "en": "Make an app from your own files."},
    "systems": {
-    "mac": { "state": "partly", "tried": "code", "note": {"fr": "Demande Xcode ; aucun vrai jeu compilé avec cette version", "en": "Needs Xcode; no real game built with this version"}, "proof": [ "bf0c3410:Sources/NXLibrary/Views/AddGame/AddGameView.swift", "bf0c3410:Tests/CatalogAppChecks/run_build_gates.py" ] },
+    "mac": { "state": "partly", "tried": "code", "note": {"fr": "Demande Xcode et le compilateur Metal compatible", "en": "Requires Xcode and the compatible Metal compiler"}, "proof": [ "d3a0758f:PLAYER-GUIDE.md", "d3a0758f:apps/mac/Tests/CatalogAppChecks/run_build_gates.py" ] },
     "windows": { "state": "na" },
     "linux": { "state": "na" },
     "android": { "state": "na" },
-    "ios": { "state": "not-yet", "note": {"fr": "Oort sur Mac n’en fabrique pas pour iPhone", "en": "Oort for Mac makes none for iPhone"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/Resources/Localizable.xcstrings" ] }
+    "ios": { "state": "not-yet", "note": {"fr": "Oort sur Mac n’en fabrique pas pour iPhone", "en": "Oort for Mac makes none for iPhone"}, "proof": [ "https://github.com/sofianbll/oort-nx/releases/tag/ios-v0.1.0-alpha.1", "e3cd6df1:mobile/Sources/OortMobile/FrameworkImport.swift" ] }
    }
   },
   {
@@ -182,7 +182,7 @@
    "name": {"fr": "Jeu déjà compilé (.app)", "en": "Game already built (.app)"},
    "text": {"fr": "Le retrouver et le lancer sans le recompiler.", "en": "Find it and start it without building again."},
    "systems": {
-    "mac": { "state": "yes", "tried": "checked", "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_cloud_screens.py", "bf0c3410:PLAYER-GUIDE.md" ] },
+    "mac": { "state": "yes", "tried": "code", "proof": [ "d3a0758f:apps/mac/OortMac/ViewModels/AppViewModel+Library.swift", "d3a0758f:PLAYER-GUIDE.md" ] },
     "windows": { "state": "na" },
     "linux": { "state": "na" },
     "android": { "state": "na" },
@@ -195,7 +195,7 @@
    "name": {"fr": "Jeux Steam", "en": "Steam games"},
    "text": {"fr": "Ceux qui sont installés, lancés par Steam.", "en": "The installed ones, started by Steam."},
    "systems": {
-    "mac": { "state": "yes", "tried": "checked", "note": {"fr": "Vérifié avec un faux Steam", "en": "Checked with a fake Steam"}, "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_profiles.py", "bf0c3410:docs/how-it-works/steam.md" ] },
+    "mac": { "state": "yes", "tried": "checked", "note": {"fr": "Écrans vérifiés avec des jeux inventés", "en": "Screens checked with invented games"}, "proof": [ "d3a0758f:apps/mac/Tests/CatalogAppChecks/run_profiles.py", "d3a0758f:docs/how-it-works/flows.md" ] },
     "windows": { "state": "yes", "tried": "checked", "note": {"fr": "Vérifié avec un faux Steam", "en": "Checked with an invented Steam"}, "proof": [ "f18e2119:desktop/tests/steam.js", "f18e2119:Sources/OortCompanion/SteamShelf.swift" ] },
     "linux": { "state": "yes", "tried": "checked", "note": {"fr": "Vérifié avec un faux Steam ; pas avec Proton", "en": "Checked with an invented Steam; not with Proton"}, "proof": [ "f18e2119:desktop/tests/linux/prove.sh", "f18e2119:Sources/OortCompanion/SteamShelf.swift" ] },
     "android": { "state": "na" },
@@ -235,8 +235,8 @@
    "text": {"fr": "Un jeu livré avec un recomplauncher.json.", "en": "A game that comes with a recomplauncher.json."},
    "systems": {
     "mac": { "state": "not-yet", "proof": [ "bf0c3410:PLAYER-GUIDE.md" ] },
-    "windows": { "state": "yes", "tried": "checked", "note": {"fr": "Copier ou extraire ses fichiers reste à faire dans le projet", "en": "Copying or unpacking its files is done in the project"}, "proof": [ "f18e2119:desktop/tests/play.js", "f18e2119:Sources/OortCompanion/Manifest.swift" ] },
-    "linux": { "state": "yes", "tried": "checked", "note": {"fr": "Copier ou extraire ses fichiers reste à faire dans le projet", "en": "Copying or unpacking its files is done in the project"}, "proof": [ "f18e2119:desktop/tests/linux/prove.sh", "f18e2119:Sources/OortCompanion/Manifest.swift" ] },
+    "windows": { "state": "yes", "tried": "checked", "note": {"fr": "Si le jeu demande de copier ou décompresser des fichiers, place-les dans son dossier.", "en": "If the game asks you to copy or unpack files, put them in its folder."}, "proof": [ "d3a0758f:apps/pc/tests/play.js", "d3a0758f:docs/how-it-works/pc-protocol.md" ] },
+    "linux": { "state": "yes", "tried": "checked", "note": {"fr": "Si le jeu demande de copier ou décompresser des fichiers, place-les dans son dossier.", "en": "If the game asks you to copy or unpack files, put them in its folder."}, "proof": [ "d3a0758f:apps/pc/tests/linux/prove.sh", "d3a0758f:docs/how-it-works/pc-protocol.md" ] },
     "android": { "state": "na" },
     "ios": { "state": "na" }
    }
@@ -250,7 +250,7 @@
     "mac": { "state": "na" },
     "windows": { "state": "na" },
     "linux": { "state": "na" },
-    "android": { "state": "yes", "tried": "checked", "note": {"fr": "Jeux inventés seulement", "en": "Invented games only"}, "proof": [ "1aaff5c0:android/tools/emulator_check.py", "1aaff5c0:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameScanner.kt" ] },
+    "android": { "state": "yes", "tried": "checked", "note": {"fr": "Essai avec des jeux inventés seulement", "en": "Tried with invented games only"}, "proof": [ "4dcee186:android/tools/emulator_check.py", "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameScanner.kt" ] },
     "ios": { "state": "na" }
    }
   },
@@ -264,7 +264,7 @@
     "windows": { "state": "na" },
     "linux": { "state": "na" },
     "android": { "state": "na" },
-    "ios": { "state": "partly", "tried": "checked", "note": {"fr": "Aucun outil d’Oort n’en fabrique ; jeux inventés seulement", "en": "No Oort tool makes one; invented games only"}, "proof": [ "e3cd6df1:mobile/UITests/OortUITests.swift", "e3cd6df1:mobile/Sources/OortMobile/FrameworkImport.swift" ] }
+    "ios": { "state": "partly", "tried": "checked", "note": {"fr": "Il faut un jeu compatible et signé. La copie a été vérifiée avec un jeu inventé", "en": "Requires a compatible, signed game. Copying was checked with an invented game"}, "proof": [ "e3cd6df1:mobile/Tests/OortMobileTests/OortMobileTests.swift", "e3cd6df1:mobile/UITests/OortUITests.swift", "e3cd6df1:mobile/Sources/OortMobile/FrameworkImport.swift", "https://github.com/sofianbll/oort-nx/releases/tag/ios-v0.1.0-alpha.1" ] }
    }
   },
   {
@@ -277,50 +277,50 @@
     "windows": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/walk.js", "f18e2119:desktop/ui/app.js" ] },
     "linux": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/walk.js", "f18e2119:desktop/ui/app.js" ] },
     "android": { "state": "na" },
-    "ios": { "state": "not-yet", "note": {"fr": "Fichiers, d’Apple, s’ouvre", "en": "Apple’s Files opens"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/OortRootView.swift" ] }
+    "ios": { "state": "not-yet", "note": {"fr": "Oort ouvre le sélecteur de Fichiers d’iOS", "en": "Oort opens the iOS Files picker"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/OortRootView.swift" ] }
    }
   },
   {
-   "id": "start-back",
+    "id": "start-back",
    "group": "play",
    "name": {"fr": "Lancer et revenir", "en": "Start and come back"},
    "text": {"fr": "Oort revient devant à la fin du jeu.", "en": "Oort comes back in front when the game ends."},
    "systems": {
-    "mac": { "state": "yes", "tried": "code", "proof": [ "bf0c3410:docs/how-it-works/flows.md", "bf0c3410:PLAYER-GUIDE.md" ] },
+    "mac": { "state": "yes", "tried": "code", "note": {"fr": "Sauf si tu es passé à une autre app ou si un autre jeu reste ouvert", "en": "Unless you switched to another app or another game is still open"}, "proof": [ "d3a0758f:PLAYER-GUIDE.md", "d3a0758f:docs/how-it-works/flows.md" ] },
     "windows": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/windows/prove.ps1", "f18e2119:desktop/src-tauri/src/lib.rs" ] },
     "linux": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/linux/prove.sh" ] },
-    "android": { "state": "yes", "tried": "checked", "proof": [ "1aaff5c0:android/tools/emulator_check.py" ] },
+    "android": { "state": "partly", "tried": "checked", "note": {"fr": "Retour avec la commande Retour d’Android, sur des jeux inventés", "en": "Return with Android’s Back command, tested with invented games"}, "proof": [ "4dcee186:android/tools/emulator_check.py", "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameLauncher.kt" ] },
     "ios": { "state": "partly", "tried": "checked", "note": {"fr": "Jeu inventé seulement", "en": "Invented game only"}, "proof": [ "e3cd6df1:mobile/UITests/OortUITests.swift" ] }
    }
   },
   {
-   "id": "session-card",
+    "id": "session-card",
    "group": "play",
    "name": {"fr": "Fiche de session", "en": "Session card"},
    "text": {"fr": "Le temps de la partie, à la sortie.", "en": "How long you played, on the way out."},
    "systems": {
-    "mac": { "state": "yes", "tried": "checked", "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_profiles.py" ] },
+    "mac": { "state": "yes", "tried": "checked", "note": {"fr": "À partir de 10 secondes de jeu", "en": "For sessions of at least 10 seconds"}, "proof": [ "d3a0758f:apps/mac/Tests/CatalogAppChecks/run_profiles.py", "d3a0758f:PLAYER-GUIDE.md" ] },
     "windows": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/play.js" ] },
     "linux": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/linux/prove.sh" ] },
-    "android": { "state": "not-yet", "proof": [ "1aaff5c0:android/README.md" ] },
-    "ios": { "state": "not-yet", "proof": [ "e3cd6df1:mobile/Sources/OortMobile/SettingsScreens.swift" ] }
+    "android": { "state": "not-yet", "proof": [ "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/Prefs.kt", "4dcee186:android/tools/emulator_check.py" ] },
+    "ios": { "state": "not-yet", "proof": [ "e3cd6df1:mobile/UITests/OortUITests.swift", "e3cd6df1:mobile/Sources/OortMobile/SettingsScreens.swift" ] }
    }
   },
   {
-   "id": "crash",
+    "id": "crash",
    "group": "play",
    "name": {"fr": "Plantage expliqué", "en": "Crash explained"},
    "text": {"fr": "Le dernier message du jeu, quand il s’arrête.", "en": "The game’s last message, when it stops."},
    "systems": {
-    "mac": { "state": "yes", "tried": "code", "proof": [ "bf0c3410:docs/how-it-works/flows.md" ] },
-    "windows": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/play.js", "f18e2119:desktop/src-tauri/src/lib.rs" ] },
-    "linux": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/play.js", "f18e2119:desktop/src-tauri/src/lib.rs" ] },
-    "android": { "state": "not-yet", "proof": [ "1aaff5c0:android/README.md" ] },
+    "mac": { "state": "partly", "tried": "code", "note": {"fr": "Le journal peut se lire dans Oort. Il ne s’ouvre pas à la fermeture du jeu.", "en": "You can read the log in Oort. It does not open when the game closes."}, "proof": [ "d3a0758f:apps/mac/OortMac/ViewModels/AppViewModel+GameFiles.swift", "d3a0758f:docs/how-it-works/flows.md" ] },
+    "windows": { "state": "partly", "tried": "checked", "note": {"fr": "Oort affiche le message déclaré pour l’erreur, s’il existe. Steam ne transmet pas le code de sortie.", "en": "Oort shows the message defined for the error, if any. Steam does not pass on the exit code."}, "proof": [ "d3a0758f:apps/pc/tests/play.js", "d3a0758f:apps/pc/companion/Companion.swift", "d3a0758f:apps/pc/src-tauri/src/lib.rs" ] },
+    "linux": { "state": "partly", "tried": "code", "note": {"fr": "Oort affiche le message déclaré pour l’erreur, s’il existe. Steam ne transmet pas le code de sortie.", "en": "Oort shows the message defined for the error, if any. Steam does not pass on the exit code."}, "proof": [ "d3a0758f:apps/pc/companion/Companion.swift", "d3a0758f:apps/pc/src-tauri/src/lib.rs" ] },
+    "android": { "state": "not-yet", "proof": [ "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameLauncher.kt", "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/ui/AppState.kt" ] },
     "ios": { "state": "partly", "tried": "code", "note": {"fr": "Le journal du jeu se lit sur sa fiche", "en": "The game’s log is on its page"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/GameScreens.swift" ] }
    }
   },
   {
-   "id": "players",
+    "id": "players",
    "group": "play",
    "name": {"fr": "Joueurs", "en": "Players"},
    "text": {"fr": "Dire qui tient quelle manette.", "en": "Say who holds which controller."},
@@ -328,20 +328,20 @@
     "mac": { "state": "partly", "tried": "checked", "note": {"fr": "Selon la version compilée du jeu", "en": "Depends on the game’s build"}, "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_players_screen.py" ] },
     "windows": { "state": "not-yet", "proof": [ "f18e2119:desktop/ui/app.js" ] },
     "linux": { "state": "not-yet", "proof": [ "f18e2119:desktop/ui/app.js" ] },
-    "android": { "state": "not-yet", "proof": [ "1aaff5c0:android/README.md" ] },
-    "ios": { "state": "partly", "tried": "code", "note": {"fr": "Toutes les manettes en joueur 1", "en": "All controllers as player 1"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/ControllersScreen.swift" ] }
+    "android": { "state": "not-yet", "proof": [ "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/ui/AppState.kt", "4dcee186:android/README.md" ] },
+    "ios": { "state": "partly", "tried": "code", "note": {"fr": "Oort affiche les numéros et peut regrouper les manettes en joueur 1", "en": "Oort shows player numbers and can group the controllers as player 1"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/ControllersScreen.swift", "e3cd6df1:mobile/Sources/ShellModel/ShellSettingsStore.swift" ] }
    }
   },
   {
-   "id": "online-play",
+    "id": "online-play",
    "group": "play",
    "name": {"fr": "Jouer en ligne ou en local", "en": "Play online or locally"},
    "text": {"fr": "Nextendo, réseau local ou VPN.", "en": "Nextendo, local network or VPN."},
    "systems": {
-    "mac": { "state": "partly", "tried": "code", "note": {"fr": "Selon la version compilée ; pas essayé avec cette version", "en": "Depends on the build; not tried with this version"}, "proof": [ "bf0c3410:PLAYER-GUIDE.md", "bf0c3410:docs/how-it-works/architecture.md" ] },
+    "mac": { "state": "partly", "tried": "code", "note": {"fr": "Nextendo demande une version compilée compatible et un compte.", "en": "Nextendo requires a compatible build and an account."}, "proof": [ "d3a0758f:PLAYER-GUIDE.md", "d3a0758f:docs/how-it-works/flows.md" ] },
     "windows": { "state": "not-yet", "proof": [ "f18e2119:desktop/README.md" ] },
     "linux": { "state": "not-yet", "proof": [ "f18e2119:desktop/README.md" ] },
-    "android": { "state": "not-yet", "proof": [ "1aaff5c0:android/README.md" ] },
+    "android": { "state": "not-yet", "proof": [ "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameLauncher.kt", "4dcee186:android/app/src/main/AndroidManifest.xml" ] },
     "ios": { "state": "not-yet", "proof": [ "e3cd6df1:mobile/Sources/OortMobile/SettingsScreens.swift" ] }
    }
   },
@@ -355,7 +355,7 @@
     "windows": { "state": "not-yet", "proof": [ "f18e2119:desktop/README.md", "https://github.com/sofianbll/oort-nx/releases/tag/windows-v0.1.0-alpha.2" ] },
     "linux": { "state": "not-yet", "proof": [ "f18e2119:desktop/README.md", "https://github.com/sofianbll/oort-nx/releases/tag/windows-v0.1.0-alpha.2" ] },
     "android": { "state": "na" },
-    "ios": { "state": "not-yet", "proof": [ "e3cd6df1:mobile/Sources/OortMobile/GameScreens.swift" ] }
+    "ios": { "state": "partly", "tried": "code", "note": {"fr": "Oort transmet au moteur les mods de données compatibles du dossier du jeu. Il ne les gère pas", "en": "Oort passes compatible game-data mods from the game folder to the engine. It does not manage them"}, "proof": [ "e3cd6df1:mobile/Sources/ShellHost/EngineLaunchPlan.swift", "e3cd6df1:mobile/Sources/ShellHost/GameMods.swift", "e3cd6df1:mobile/Sources/OortMobile/GameScreens.swift" ] }
    }
   },
   {
@@ -368,19 +368,19 @@
     "windows": { "state": "not-yet", "proof": [ "f18e2119:desktop/ui/app.js" ] },
     "linux": { "state": "not-yet", "proof": [ "f18e2119:desktop/ui/app.js" ] },
     "android": { "state": "na" },
-    "ios": { "state": "partly", "tried": "code", "note": {"fr": "Pas essayé dans un vrai jeu", "en": "Not tried in a real game"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/GameScreens.swift" ] }
+    "ios": { "state": "partly", "tried": "code", "note": {"fr": "Oort avertit si le fichier vise une autre version. Pas essayé dans un vrai jeu", "en": "Oort warns if the file targets another build. Not tried in a real game"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/GameScreens.swift" ] }
    }
   },
   {
-   "id": "achievements",
+    "id": "achievements",
    "group": "play",
    "name": {"fr": "Succès", "en": "Achievements"},
    "text": {"fr": "Voir ce que tu as débloqué.", "en": "See what you unlocked."},
    "systems": {
-    "mac": { "state": "partly", "tried": "checked", "note": {"fr": "Steam, et quelques jeux Switch", "en": "Steam, and a few Switch games"}, "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_profiles.py", "bf0c3410:docs/how-it-works/achievements.md" ] },
+    "mac": { "state": "partly", "tried": "checked", "note": {"fr": "Jeux Steam et Link’s Awakening 1.0.0", "en": "Steam games and Link’s Awakening 1.0.0"}, "proof": [ "d3a0758f:apps/mac/Tests/CatalogAppChecks/run_profiles.py", "d3a0758f:docs/how-it-works/achievements.md" ] },
     "windows": { "state": "not-yet", "proof": [ "f18e2119:desktop/ui/app.js" ] },
     "linux": { "state": "not-yet", "proof": [ "f18e2119:desktop/ui/app.js" ] },
-    "android": { "state": "not-yet", "proof": [ "1aaff5c0:android/README.md" ] },
+    "android": { "state": "not-yet", "proof": [ "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/ui/AppState.kt" ] },
     "ios": { "state": "not-yet", "proof": [ "e3cd6df1:mobile/Sources/OortMobile/GameScreens.swift" ] }
    }
   },
@@ -393,8 +393,8 @@
     "mac": { "state": "yes", "tried": "checked", "note": {"fr": "Pas essayé avec une vraie manette", "en": "Not tried with a real controller"}, "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_keymap_screens.py" ] },
     "windows": { "state": "yes", "tried": "checked", "note": {"fr": "Pas essayé avec une vraie manette", "en": "Not tried with a real controller"}, "proof": [ "f18e2119:desktop/tests/pad.js" ] },
     "linux": { "state": "yes", "tried": "checked", "note": {"fr": "Pas essayé avec une vraie manette", "en": "Not tried with a real controller"}, "proof": [ "f18e2119:desktop/tests/pad.js" ] },
-    "android": { "state": "yes", "tried": "checked", "note": {"fr": "Pas essayé avec une vraie manette", "en": "Not tried with a real controller"}, "proof": [ "1aaff5c0:android/tools/emulator_check.py" ] },
-    "ios": { "state": "yes", "tried": "checked", "note": {"fr": "Pas essayé avec une vraie manette", "en": "Not tried with a real controller"}, "proof": [ "e3cd6df1:mobile/UITests/OortUITests.swift" ] }
+    "android": { "state": "yes", "tried": "checked", "note": {"fr": "Lanceur essayé avec des commandes simulées", "en": "Launcher tested with simulated controller input"}, "proof": [ "4dcee186:android/tools/emulator_check.py", "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/PadFamily.kt" ] },
+    "ios": { "state": "partly", "tried": "code", "note": {"fr": "Navigation dans Oort. La recherche et Fichiers ne sont pas pilotés par Oort", "en": "Navigation in Oort. Oort does not handle controller input for search or the Files picker"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/LibraryView.swift", "e3cd6df1:mobile/Sources/OortMobile/OortRootView.swift", "e3cd6df1:mobile/Sources/ShellControllers/GamepadAdapter.swift" ] }
    }
   },
   {
@@ -406,34 +406,34 @@
     "mac": { "state": "yes", "tried": "checked", "proof": [ "bf0c3410:docs/how-it-works/keymap.md", "bf0c3410:Tests/CatalogAppChecks/run_keymap_screens.py" ] },
     "windows": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/walk.js" ] },
     "linux": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/walk.js" ] },
-    "android": { "state": "partly", "tried": "code", "note": {"fr": "Flèches, Entrée, Échap", "en": "Arrows, Enter, Escape"}, "proof": [ "1aaff5c0:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/PadKeys.kt" ] },
-    "ios": { "state": "partly", "tried": "code", "note": {"fr": "Pas essayé en vrai", "en": "Not tried for real"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/OortNav.swift" ] }
+    "android": { "state": "partly", "tried": "checked", "note": {"fr": "Flèches, Tab, Entrée, Échap et raccourcis. Le parcours complet n’a pas été vérifié", "en": "Arrow keys, Tab, Enter, Escape and shortcuts. The full flow was not checked"}, "proof": [ "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/PadKeys.kt", "4dcee186:android/tools/emulator_check.py" ] },
+    "ios": { "state": "partly", "tried": "code", "note": {"fr": "Saisie dans la recherche. Oort n’a pas de navigation dédiée au clavier", "en": "Text entry in search. Oort has no dedicated keyboard navigation"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/LibraryView.swift", "e3cd6df1:mobile/Sources/ShellControllers/GamepadAdapter.swift" ] }
    }
   },
   {
-   "id": "touch",
+    "id": "touch",
    "group": "controls",
    "name": {"fr": "Tout au doigt", "en": "Everything by touch"},
    "text": {"fr": "Un écran tactile suffit.", "en": "A touch screen is enough."},
    "systems": {
     "mac": { "state": "na" },
-    "windows": { "state": "na" },
-    "linux": { "state": "na" },
-    "android": { "state": "yes", "tried": "checked", "proof": [ "1aaff5c0:android/tools/emulator_check.py" ] },
+    "windows": { "state": "partly", "tried": "code", "note": {"fr": "Tu peux naviguer, lancer un jeu et ouvrir ses options au doigt. Certains écrans restent à vérifier.", "en": "You can navigate, start games and open their options by touch. Some screens still need checking."}, "proof": [ "d3a0758f:apps/pc/ui/app.js", "d3a0758f:apps/pc/tests/input.js" ] },
+    "linux": { "state": "partly", "tried": "code", "note": {"fr": "Tu peux naviguer, lancer un jeu et ouvrir ses options au doigt. Certains écrans restent à vérifier.", "en": "You can navigate, start games and open their options by touch. Some screens still need checking."}, "proof": [ "d3a0758f:apps/pc/ui/app.js", "d3a0758f:apps/pc/tests/input.js" ] },
+    "android": { "state": "yes", "tried": "checked", "note": {"fr": "Dans Oort. Chaque jeu a ses propres commandes", "en": "In Oort. Each game has its own controls"}, "proof": [ "4dcee186:android/tools/emulator_check.py" ] },
     "ios": { "state": "yes", "tried": "checked", "proof": [ "e3cd6df1:mobile/UITests/OortUITests.swift" ] }
    }
   },
   {
-   "id": "dots",
+    "id": "dots",
    "group": "controls",
    "name": {"fr": "La manette en points", "en": "The controller in dots"},
    "text": {"fr": "Elle allume ce que tu presses.", "en": "It lights what you press."},
    "systems": {
     "mac": { "state": "yes", "tried": "checked", "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_controller_identity.py" ] },
-    "windows": { "state": "not-yet", "proof": [ "f18e2119:desktop/ui/app.js" ] },
-    "linux": { "state": "not-yet", "proof": [ "f18e2119:desktop/ui/app.js" ] },
-    "android": { "state": "yes", "tried": "checked", "proof": [ "1aaff5c0:android/tools/emulator_check.py" ] },
-    "ios": { "state": "yes", "tried": "checked", "proof": [ "e3cd6df1:mobile/UITests/OortUITests.swift" ] }
+    "windows": { "state": "yes", "tried": "code", "proof": [ "d3a0758f:apps/pc/ui/app.js", "d3a0758f:apps/pc/ui/padview.js" ] },
+    "linux": { "state": "yes", "tried": "code", "proof": [ "d3a0758f:apps/pc/ui/app.js", "d3a0758f:apps/pc/ui/padview.js" ] },
+    "android": { "state": "yes", "tried": "checked", "proof": [ "4dcee186:android/tools/emulator_check.py", "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/ui/PadTestScreen.kt" ] },
+    "ios": { "state": "yes", "tried": "code", "proof": [ "e3cd6df1:mobile/Sources/OortMobile/ControllersScreen.swift", "e3cd6df1:mobile/Sources/ShellControllers/GamepadAdapter.swift" ] }
    }
   },
   {
@@ -443,10 +443,10 @@
    "text": {"fr": "Dans le lanceur ou dans le jeu.", "en": "In the launcher or in the game."},
    "systems": {
     "mac": { "state": "partly", "tried": "code", "note": {"fr": "Deux dispositions du lanceur ; touches en jeu selon la version compilée", "en": "Two launcher layouts; game keys depend on the build"}, "proof": [ "bf0c3410:docs/how-it-works/keymap.md", "bf0c3410:PLAYER-GUIDE.md" ] },
-    "windows": { "state": "not-yet", "note": {"fr": "Dans le jeu", "en": "In the game"}, "proof": [ "f18e2119:desktop/README.md", "https://github.com/sofianbll/oort-nx/releases/tag/windows-v0.1.0-alpha.2" ] },
-    "linux": { "state": "not-yet", "note": {"fr": "Dans le jeu", "en": "In the game"}, "proof": [ "f18e2119:desktop/README.md", "https://github.com/sofianbll/oort-nx/releases/tag/windows-v0.1.0-alpha.2" ] },
-    "android": { "state": "partly", "tried": "checked", "note": {"fr": "Inverser A et B", "en": "Swap A and B"}, "proof": [ "1aaff5c0:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/PadKeys.kt" ] },
-    "ios": { "state": "partly", "tried": "checked", "note": {"fr": "Pas essayé dans un vrai jeu", "en": "Not tried in a real game"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/ControllersScreen.swift", "e3cd6df1:mobile/Tests/ShellControllersTests/PadMappingTests.swift" ] }
+    "windows": { "state": "not-yet", "note": {"fr": "Les réglages d’Oort changent les noms des boutons", "en": "Oort’s settings change the button names"}, "proof": [ "d3a0758f:apps/pc/companion/SettingRows.swift", "d3a0758f:docs/how-it-works/pc-protocol.md" ] },
+    "linux": { "state": "not-yet", "note": {"fr": "Les réglages d’Oort changent les noms des boutons", "en": "Oort’s settings change the button names"}, "proof": [ "d3a0758f:apps/pc/companion/SettingRows.swift", "d3a0758f:docs/how-it-works/pc-protocol.md" ] },
+    "android": { "state": "partly", "tried": "checked", "note": {"fr": "Inverse A et B dans Oort, pour une manette à disposition Switch non reconnue", "en": "Swaps A and B in Oort for an unrecognised Switch-layout controller"}, "proof": [ "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/PadKeys.kt", "4dcee186:android/tools/emulator_check.py" ] },
+    "ios": { "state": "partly", "tried": "checked", "note": {"fr": "Boutons en jeu, pour tous les jeux ou un seul. Pas essayé dans un vrai jeu", "en": "In-game buttons, for all games or one. Not tried in a real game"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/ControllersScreen.swift", "e3cd6df1:mobile/Tests/ShellHostTests/ShellHostModelTests.swift" ] }
    }
   },
   {
@@ -455,15 +455,15 @@
    "name": {"fr": "Bouton Home en jeu", "en": "Home button in a game"},
    "text": {"fr": "Revenir à Oort sans quitter le jeu.", "en": "Back to Oort without quitting the game."},
    "systems": {
-    "mac": { "state": "partly", "tried": "code", "note": {"fr": "Jeux compilés récents ; macOS peut garder Home", "en": "Recently built games; macOS may keep Home"}, "proof": [ "bf0c3410:docs/how-it-works/flows.md", "bf0c3410:docs/how-it-works/keymap.md" ] },
+    "mac": { "state": "partly", "tried": "code", "note": {"fr": "Selon la version compilée du jeu. macOS peut garder le bouton Home.", "en": "Depends on the game’s build. macOS may keep the Home button."}, "proof": [ "d3a0758f:engines/nxnative/NxnativeAdapter/Launch/HomeMenu.swift", "d3a0758f:docs/how-it-works/keymap.md" ] },
     "windows": { "state": "not-yet", "proof": [ "https://github.com/sofianbll/oort-nx/releases/tag/windows-v0.1.0-alpha.2", "f18e2119:desktop/README.md" ] },
     "linux": { "state": "not-yet", "proof": [ "https://github.com/sofianbll/oort-nx/releases/tag/windows-v0.1.0-alpha.2", "f18e2119:desktop/README.md" ] },
     "android": { "state": "na" },
-    "ios": { "state": "not-yet", "proof": [ "e3cd6df1:mobile/Sources/OortMobile/Resources/Localizable.xcstrings", "https://github.com/sofianbll/oort-nx/releases/tag/ios-v0.1.0-alpha.1" ] }
+    "ios": { "state": "not-yet", "note": {"fr": "Oort ouvre les réglages de Home sur iOS 27, si disponibles", "en": "Oort opens Home button settings on iOS 27 when available"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/ControllersScreen.swift", "e3cd6df1:mobile/Sources/ShellHost/ShellHostModel.swift" ] }
    }
   },
   {
-   "id": "themes",
+    "id": "themes",
    "group": "look",
    "name": {"fr": "Thèmes de couleurs", "en": "Colour themes"},
    "text": {"fr": "Choisir les couleurs.", "en": "Choose the colours."},
@@ -471,8 +471,8 @@
     "mac": { "state": "yes", "tried": "checked", "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_theme.py" ] },
     "windows": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/look.js" ] },
     "linux": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/look.js" ] },
-    "android": { "state": "not-yet", "proof": [ "1aaff5c0:android/README.md" ] },
-    "ios": { "state": "not-yet", "note": {"fr": "Toujours sombre", "en": "Always dark"}, "proof": [ "https://github.com/sofianbll/oort-nx/releases/tag/ios-v0.1.0-alpha.1" ] }
+    "android": { "state": "not-yet", "proof": [ "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/ui/AppState.kt" ] },
+    "ios": { "state": "not-yet", "note": {"fr": "Toujours sombre", "en": "Always dark"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/OortRootView.swift" ] }
    }
   },
   {
@@ -484,7 +484,7 @@
     "mac": { "state": "yes", "tried": "checked", "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_settings_confirmations.py" ] },
     "windows": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/look.js" ] },
     "linux": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/look.js" ] },
-    "android": { "state": "yes", "tried": "checked", "note": {"fr": "Suit la taille du texte d’Android", "en": "Follows Android’s text size"}, "proof": [ "1aaff5c0:android/tools/emulator_check.py" ] },
+    "android": { "state": "partly", "tried": "checked", "note": {"fr": "Suit la taille du texte d’Android, avec une limite pour les onglets", "en": "Follows Android’s text size, with a limit for the tabs"}, "proof": [ "4dcee186:android/tools/emulator_check.py", "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/ui/OortApp.kt" ] },
     "ios": { "state": "yes", "tried": "checked", "note": {"fr": "Suit la taille du texte d’iOS", "en": "Follows iOS’s text size"}, "proof": [ "e3cd6df1:mobile/UITests/OortUITests.swift" ] }
    }
   },
@@ -497,12 +497,12 @@
     "mac": { "state": "yes", "tried": "code", "proof": [ "bf0c3410:Sources/NXLibraryCore/Settings/SettingsCatalog.swift", "bf0c3410:docs/how-it-works/architecture.md" ] },
     "windows": { "state": "yes", "tried": "code", "note": {"fr": "Pas écoutés", "en": "Not listened to"}, "proof": [ "f18e2119:Sources/OortCompanion/SettingRows.swift", "f18e2119:desktop/ui/sound.js" ] },
     "linux": { "state": "yes", "tried": "code", "note": {"fr": "Pas écoutés", "en": "Not listened to"}, "proof": [ "f18e2119:Sources/OortCompanion/SettingRows.swift", "f18e2119:desktop/ui/sound.js" ] },
-    "android": { "state": "yes", "tried": "checked", "note": {"fr": "Pas écoutés", "en": "Not listened to"}, "proof": [ "1aaff5c0:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/OortSynth.kt", "1aaff5c0:android/app/src/test/kotlin/io/github/sofianbll/oortnx/core/OortSynthTest.kt" ] },
+    "android": { "state": "yes", "tried": "checked", "note": {"fr": "Pas écoutés", "en": "Not listened to"}, "proof": [ "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/SoundPlayer.kt", "4dcee186:android/app/src/test/kotlin/io/github/sofianbll/oortnx/core/OortSynthTest.kt", "4dcee186:android/tools/emulator_check.py" ] },
     "ios": { "state": "yes", "tried": "code", "note": {"fr": "Pas écoutés", "en": "Not listened to"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/OortSounds.swift" ] }
    }
   },
   {
-   "id": "wallpapers",
+    "id": "wallpapers",
    "group": "look",
    "name": {"fr": "Fonds d’écran", "en": "Wallpapers"},
    "text": {"fr": "Tes images, derrière la bibliothèque.", "en": "Your pictures, behind the library."},
@@ -510,21 +510,21 @@
     "mac": { "state": "yes", "tried": "checked", "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_settings_confirmations.py" ] },
     "windows": { "state": "not-yet", "proof": [ "https://github.com/sofianbll/oort-nx/releases/tag/windows-v0.1.0-alpha.2", "f18e2119:desktop/ui/app.js" ] },
     "linux": { "state": "not-yet", "proof": [ "https://github.com/sofianbll/oort-nx/releases/tag/windows-v0.1.0-alpha.2", "f18e2119:desktop/ui/app.js" ] },
-    "android": { "state": "not-yet", "proof": [ "1aaff5c0:android/README.md" ] },
+    "android": { "state": "not-yet", "proof": [ "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/ui/OortApp.kt", "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/ui/AppState.kt" ] },
     "ios": { "state": "not-yet", "proof": [ "e3cd6df1:mobile/Sources/OortMobile/SettingsScreens.swift" ] }
    }
   },
   {
-   "id": "calm",
+    "id": "calm",
    "group": "look",
    "name": {"fr": "Moins de mouvement", "en": "Less movement"},
    "text": {"fr": "Tout peut rester immobile.", "en": "Everything can stay still."},
    "systems": {
-    "mac": { "state": "yes", "tried": "checked", "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_settings_confirmations.py" ] },
-    "windows": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/look.js" ] },
-    "linux": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/look.js" ] },
-    "android": { "state": "yes", "tried": "checked", "proof": [ "1aaff5c0:android/tools/emulator_check.py" ] },
-    "ios": { "state": "yes", "tried": "checked", "proof": [ "e3cd6df1:mobile/UITests/OortUITests.swift" ] }
+    "mac": { "state": "yes", "tried": "checked", "note": {"fr": "Remplace les glissements et zooms par des fondus", "en": "Replaces slides and zooms with fades"}, "proof": [ "d3a0758f:core/OortLibrary/Settings/SettingsCatalog.swift", "d3a0758f:apps/mac/Tests/CatalogAppChecks/run_theme.py" ] },
+    "windows": { "state": "yes", "tried": "checked", "note": {"fr": "Arrête le mouvement du fond. Certains fondus restent.", "en": "Stops background motion. Some fades remain."}, "proof": [ "d3a0758f:apps/pc/tests/look.js", "d3a0758f:apps/pc/ui/app.js", "d3a0758f:apps/pc/ui/app.css" ] },
+    "linux": { "state": "yes", "tried": "code", "note": {"fr": "Arrête le mouvement du fond. Certains fondus restent.", "en": "Stops background motion. Some fades remain."}, "proof": [ "d3a0758f:apps/pc/ui/app.js", "d3a0758f:apps/pc/ui/app.css" ] },
+    "android": { "state": "yes", "tried": "checked", "note": {"fr": "Pour le fond et les animations d’Oort", "en": "For Oort’s background and animations"}, "proof": [ "4dcee186:android/tools/emulator_check.py", "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/ui/OortApp.kt" ] },
+    "ios": { "state": "partly", "tried": "checked", "note": {"fr": "Le réglage d’iOS fige le fond. Oort garde certaines transitions, comme celle du tri", "en": "The iOS setting stops the background moving. Oort keeps some transitions, such as sorting"}, "proof": [ "e3cd6df1:mobile/UITests/OortUITests.swift", "e3cd6df1:mobile/Sources/OortMobile/OortCloudView.swift", "e3cd6df1:mobile/Sources/OortMobile/LibraryView.swift" ] }
    }
   },
   {
@@ -536,7 +536,7 @@
     "mac": { "state": "yes", "tried": "checked", "note": {"fr": "Sept langues", "en": "Seven languages"}, "proof": [ "bf0c3410:Sources/NXLibraryCore/Resources/Localizable.xcstrings", "bf0c3410:scripts/check_localizations.py" ] },
     "windows": { "state": "yes", "tried": "checked", "note": {"fr": "Français et anglais", "en": "French and English"}, "proof": [ "f18e2119:Sources/OortCompanion/SettingRows.swift" ] },
     "linux": { "state": "yes", "tried": "checked", "note": {"fr": "Français et anglais", "en": "French and English"}, "proof": [ "f18e2119:Sources/OortCompanion/SettingRows.swift" ] },
-    "android": { "state": "yes", "tried": "checked", "note": {"fr": "Français et anglais", "en": "French and English"}, "proof": [ "1aaff5c0:android/tools/emulator_check.py" ] },
+    "android": { "state": "yes", "tried": "checked", "note": {"fr": "Français et anglais", "en": "French and English"}, "proof": [ "4dcee186:android/tools/emulator_check.py", "4dcee186:android/app/src/main/res/xml/locales.xml" ] },
     "ios": { "state": "yes", "tried": "checked", "note": {"fr": "Français et anglais", "en": "French and English"}, "proof": [ "e3cd6df1:mobile/UITests/OortUITests.swift" ] }
    }
   },
@@ -550,7 +550,7 @@
     "windows": { "state": "not-yet", "proof": [ "f18e2119:desktop/README.md" ] },
     "linux": { "state": "not-yet", "proof": [ "f18e2119:desktop/README.md" ] },
     "android": { "state": "na" },
-    "ios": { "state": "partly", "tried": "code", "note": {"fr": "Copie par Fichiers ; pas essayé en vrai", "en": "Copy through Files; not tried for real"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/GameScreens.swift" ] }
+    "ios": { "state": "partly", "tried": "code", "note": {"fr": "Copie manuelle dans Fichiers. Oort peut restaurer la dernière copie créée lors d’un conflit de synchronisation", "en": "Copy manually in Files. Oort can restore the latest backup made during a sync conflict"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/GameScreens.swift", "e3cd6df1:mobile/Sources/ShellHost/CloudSaveSyncCheck.swift" ] }
    }
   },
   {
@@ -559,11 +559,11 @@
    "name": {"fr": "Synchroniser ses sauvegardes", "en": "Sync saves"},
    "text": {"fr": "Par iCloud Drive ou un dossier choisi.", "en": "Through iCloud Drive or a chosen folder."},
    "systems": {
-    "mac": { "state": "partly", "tried": "code", "note": {"fr": "Jeux Switch compilés ; pas essayé avec cette version", "en": "Built Switch games; not tried with this version"}, "proof": [ "bf0c3410:Sources/NXLibrary/Views/Settings/SettingsCloudSavesSection.swift", "bf0c3410:PLAYER-GUIDE.md" ] },
+    "mac": { "state": "partly", "tried": "code", "note": {"fr": "Jeux Switch compilés. Seules les sauvegardes de l’utilisateur principal et de l’appareil sont synchronisées.", "en": "For built Switch games. Sync covers only the primary user’s save and the device save."}, "proof": [ "d3a0758f:apps/mac/OortMac/Views/Settings/SettingsCloudSavesSection.swift", "d3a0758f:PLAYER-GUIDE.md" ] },
     "windows": { "state": "not-yet", "proof": [ "f18e2119:desktop/README.md" ] },
     "linux": { "state": "not-yet", "proof": [ "f18e2119:desktop/README.md" ] },
     "android": { "state": "na" },
-    "ios": { "state": "partly", "tried": "code", "note": {"fr": "Pas essayé en vrai", "en": "Not tried for real"}, "proof": [ "e3cd6df1:mobile/Sources/ShellHost/CloudSaveSyncCheck.swift" ] }
+    "ios": { "state": "partly", "tried": "code", "note": {"fr": "Il faut choisir un dossier. La synchronisation réelle n’a pas été essayée", "en": "You must choose a folder. Live sync has not been tested"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/SettingsScreens.swift", "e3cd6df1:mobile/Sources/ShellHost/CloudSaveSyncCheck.swift" ] }
    }
   },
   {
@@ -572,15 +572,15 @@
    "name": {"fr": "Bibliothèque cloud", "en": "Cloud library"},
    "text": {"fr": "Tes jeux compilés dans ton Google Drive.", "en": "Your built games in your Google Drive."},
    "systems": {
-    "mac": { "state": "partly", "tried": "checked", "note": {"fr": "Google Drive seulement ; jamais essayée avec un vrai Drive", "en": "Google Drive only; never tried with a real Drive"}, "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_cloud_screens.py", "bf0c3410:Sources/NXLibraryCore/Library/RcloneConfiguration.swift" ] },
+    "mac": { "state": "partly", "tried": "checked", "note": {"fr": "Google Drive seulement. Aucun transfert réel essayé avec cette version.", "en": "Google Drive only. No real transfers tried with this version."}, "proof": [ "d3a0758f:apps/mac/Tests/CatalogAppChecks/run_cloud_screens.py", "d3a0758f:core/OortLibrary/Library/RcloneConfiguration.swift", "d3a0758f:README.md" ] },
     "windows": { "state": "not-yet", "proof": [ "f18e2119:desktop/README.md" ] },
     "linux": { "state": "not-yet", "proof": [ "f18e2119:desktop/README.md" ] },
-    "android": { "state": "not-yet", "proof": [ "1aaff5c0:android/README.md", "https://github.com/sofianbll/oort-nx/releases/tag/android-v0.1.0-alpha.1" ] },
+    "android": { "state": "not-yet", "proof": [ "https://github.com/sofianbll/oort-nx/releases/tag/android-v0.1.0-alpha.2", "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameScanner.kt" ] },
     "ios": { "state": "not-yet", "proof": [ "e3cd6df1:mobile/Sources/OortMobile/SettingsScreens.swift" ] }
    }
   },
   {
-   "id": "tour",
+    "id": "tour",
    "group": "system",
    "name": {"fr": "Accueil guidé", "en": "Guided start"},
    "text": {"fr": "Quelques étapes, à passer si tu veux.", "en": "A few steps, to skip if you like."},
@@ -588,21 +588,21 @@
     "mac": { "state": "yes", "tried": "checked", "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_onboarding.py" ] },
     "windows": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/guide.js" ] },
     "linux": { "state": "yes", "tried": "checked", "proof": [ "f18e2119:desktop/tests/linux/prove.sh" ] },
-    "android": { "state": "not-yet", "proof": [ "1aaff5c0:android/README.md" ] },
+    "android": { "state": "not-yet", "proof": [ "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/ui/OortApp.kt" ] },
     "ios": { "state": "not-yet", "proof": [ "e3cd6df1:mobile/Sources/OortMobile/OortRootView.swift" ] }
    }
   },
   {
-   "id": "updates",
+    "id": "updates",
    "group": "system",
    "name": {"fr": "Mises à jour depuis l’app", "en": "Updates from the app"},
    "text": {"fr": "Chercher et installer la suivante.", "en": "Find and install the next one."},
    "systems": {
     "mac": { "state": "yes", "tried": "code", "proof": [ "bf0c3410:docs/how-it-works/flows.md", "bf0c3410:Tests/CatalogAppChecks/run_update_wait.py" ] },
-    "windows": { "state": "not-yet", "proof": [ "f18e2119:desktop/README.md", "https://github.com/sofianbll/oort-nx/releases/tag/windows-v0.1.0-alpha.2" ] },
-    "linux": { "state": "not-yet", "proof": [ "f18e2119:desktop/README.md", "https://github.com/sofianbll/oort-nx/releases/tag/windows-v0.1.0-alpha.2" ] },
-    "android": { "state": "not-yet", "proof": [ "1aaff5c0:android/app/src/main/AndroidManifest.xml" ] },
-    "ios": { "state": "not-yet", "proof": [ "e3cd6df1:mobile/PROVENANCE.md" ] }
+    "windows": { "state": "not-yet", "note": {"fr": "Oort ouvre la page des versions dans ton navigateur", "en": "Oort opens the releases page in your browser"}, "proof": [ "d3a0758f:apps/pc/ui/app.js" ] },
+    "linux": { "state": "not-yet", "note": {"fr": "Oort ouvre la page des versions dans ton navigateur", "en": "Oort opens the releases page in your browser"}, "proof": [ "d3a0758f:apps/pc/ui/app.js" ] },
+    "android": { "state": "not-yet", "proof": [ "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/ui/AppState.kt", "https://github.com/sofianbll/oort-nx/releases/tag/android-v0.1.0-alpha.2" ] },
+    "ios": { "state": "not-yet", "proof": [ "e3cd6df1:mobile/Sources/OortMobile/SettingsScreens.swift", "https://github.com/sofianbll/oort-nx/releases/tag/ios-v0.1.0-alpha.1" ] }
    }
   },
   {
@@ -612,9 +612,9 @@
    "text": {"fr": "Signée et reconnue par le système.", "en": "Signed and known to the system."},
    "systems": {
     "mac": { "state": "not-yet", "note": {"fr": "Pas notariée par Apple", "en": "Not notarised by Apple"}, "proof": [ "bf0c3410:README.md" ] },
-    "windows": { "state": "not-yet", "note": {"fr": "SmartScreen prévient", "en": "SmartScreen warns"}, "proof": [ "https://github.com/sofianbll/oort-nx/releases/tag/windows-v0.1.0-alpha.2" ] },
+    "windows": { "state": "not-yet", "note": {"fr": "SmartScreen peut afficher un avertissement", "en": "SmartScreen may show a warning"}, "proof": [ "d3a0758f:.github/workflows/ci-windows.yml", "https://github.com/sofianbll/oort-nx/releases/tag/windows-v0.1.0-alpha.2" ] },
     "linux": { "state": "na" },
-    "android": { "state": "not-yet", "note": {"fr": "Clé provisoire, hors du Play Store", "en": "Provisional key, outside the Play Store"}, "proof": [ "1aaff5c0:android/README.md" ] },
+    "android": { "state": "not-yet", "note": {"fr": "Clé provisoire, hors du Play Store", "en": "Provisional key, outside the Play Store"}, "proof": [ "https://github.com/sofianbll/oort-nx/releases/tag/android-v0.1.0-alpha.2" ] },
     "ios": { "state": "not-yet", "note": {"fr": "Tu la signes toi-même", "en": "You sign it yourself"}, "proof": [ "https://github.com/sofianbll/oort-nx/releases/tag/ios-v0.1.0-alpha.1" ] }
    }
   },
@@ -627,8 +627,8 @@
     "mac": { "state": "yes", "tried": "code", "note": {"fr": "Cherche images et versions en ligne", "en": "Looks up pictures and versions online"}, "proof": [ "bf0c3410:PRODUCT.md", "bf0c3410:docs/how-it-works/architecture.md" ] },
     "windows": { "state": "yes", "tried": "code", "note": {"fr": "Informations en ligne sur choix", "en": "Information online on choice"}, "proof": [ "f18e2119:desktop/README.md", "f18e2119:desktop/src-tauri/tauri.conf.json" ] },
     "linux": { "state": "yes", "tried": "code", "note": {"fr": "Informations en ligne sur choix", "en": "Information online on choice"}, "proof": [ "f18e2119:desktop/README.md", "f18e2119:desktop/src-tauri/tauri.conf.json" ] },
-    "android": { "state": "yes", "tried": "checked", "proof": [ "1aaff5c0:android/app/src/main/AndroidManifest.xml", "1aaff5c0:android/tools/emulator_check.py" ] },
-    "ios": { "state": "yes", "tried": "code", "proof": [ "e3cd6df1:mobile/PROVENANCE.md" ] }
+    "android": { "state": "yes", "tried": "checked", "proof": [ "4dcee186:android/README.md", "4dcee186:android/app/src/main/AndroidManifest.xml", "4dcee186:android/tools/emulator_check.py" ] },
+    "ios": { "state": "yes", "tried": "code", "note": {"fr": "Pas de compte dans Oort. L’installation peut demander un compte Apple", "en": "No account in Oort. Installation may require an Apple Account"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/SettingsScreens.swift", "https://github.com/sofianbll/oort-nx/releases/tag/ios-v0.1.0-alpha.1" ] }
    }
   },
   {
@@ -638,10 +638,10 @@
    "text": {"fr": "L’app n’envoie rien sur le réseau.", "en": "The app sends nothing on the network."},
    "systems": {
     "mac": { "state": "not-yet", "note": {"fr": "Images, informations et mises à jour passent par le réseau", "en": "Pictures, information and updates use the network"}, "proof": [ "bf0c3410:docs/how-it-works/architecture.md", "bf0c3410:PLAYER-GUIDE.md" ] },
-    "windows": { "state": "partly", "tried": "checked", "note": {"fr": "Rien tant que les informations en ligne sont coupées", "en": "Nothing while information online is off"}, "proof": [ "f18e2119:desktop/README.md", "f18e2119:desktop/tests/online.js" ] },
-    "linux": { "state": "partly", "tried": "code", "note": {"fr": "Rien tant que les informations en ligne sont coupées", "en": "Nothing while information online is off"}, "proof": [ "f18e2119:desktop/README.md", "f18e2119:desktop/tests/online.js" ] },
-    "android": { "state": "yes", "tried": "checked", "proof": [ "1aaff5c0:android/app/src/main/AndroidManifest.xml", "1aaff5c0:android/tools/emulator_check.py" ] },
-    "ios": { "state": "yes", "tried": "code", "proof": [ "e3cd6df1:mobile/PROVENANCE.md" ] }
+    "windows": { "state": "partly", "tried": "checked", "note": {"fr": "Oort n’envoie rien si les informations en ligne sont coupées. Steam et le navigateur restent indépendants.", "en": "Oort sends nothing while online information is off. Steam and your browser can still go online."}, "proof": [ "d3a0758f:docs/working-on-it/pc.md", "d3a0758f:apps/pc/tests/online.js" ] },
+    "linux": { "state": "partly", "tried": "code", "note": {"fr": "Oort n’envoie rien si les informations en ligne sont coupées. Steam et le navigateur restent indépendants.", "en": "Oort sends nothing while online information is off. Steam and your browser can still go online."}, "proof": [ "d3a0758f:docs/working-on-it/pc.md", "d3a0758f:apps/pc/tests/online.js" ] },
+    "android": { "state": "yes", "tried": "checked", "note": {"fr": "Oort n’a pas d’accès réseau. Les liens des crédits s’ouvrent dans le navigateur", "en": "Oort has no network access. Credit links open in the browser"}, "proof": [ "4dcee186:android/app/src/main/AndroidManifest.xml", "4dcee186:android/tools/emulator_check.py", "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameLauncher.kt" ] },
+    "ios": { "state": "partly", "tried": "code", "note": {"fr": "Oort fonctionne hors ligne. Si tu choisis un dossier iCloud, iOS peut synchroniser les sauvegardes", "en": "Oort works offline. If you choose an iCloud folder, iOS can sync saves"}, "proof": [ "e3cd6df1:mobile/Sources/OortMobile/SettingsScreens.swift", "e3cd6df1:mobile/Sources/ShellHost/CloudSaveSyncCheck.swift" ] }
    }
   }
  ]

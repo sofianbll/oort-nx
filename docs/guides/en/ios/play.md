@@ -16,7 +16,7 @@ Tap **Play** on the game page.
 
 ## While playing
 <!-- step in-game checked beb81a9b:mobile/UITests/OortUITests.swift -->
-Checked with an invented game only. Coming back from a real game waits for the engine.
+Starting a game and returning to Oort were checked with an invented game in the simulator. No real game has been tested.
 
 ![An invented game](../../media/ios/in-game.en.webp)
 

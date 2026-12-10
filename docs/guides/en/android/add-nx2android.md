@@ -16,12 +16,12 @@ On a computer, [nx2android](https://github.com/shirai91/nx2android) turns your o
 
 ## Install the game’s app
 <!-- step install code 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameScanner.kt 2db1c5ac:android/tools/emulator_check.py -->
-Like any APK. Oort keeps the apps whose package starts with `org.nx2a.`.
+Follow nx2android’s instructions to install the APK and game data. Oort detects launchable apps whose package name starts with `org.nx2a.`.
 
 <!-- missing game-apk: Android while an invented game installs. -->
 
 ## Come back to Oort
 <!-- step found checked 2db1c5ac:android/tools/emulator_check.py -->
-The game appears by itself, with its icon. Otherwise, open **Settings** and tap **Refresh library**.
+Oort refreshes the list when you return. It shows the game’s icon or a letter if it cannot read the icon. If the game does not appear, tap **Settings › Refresh library**.
 
 ![The library with invented games](../../media/android/library.en.webp)

@@ -10,13 +10,13 @@ captures: settings, settings-end, options
 
 ## The Settings page
 <!-- step all checked beb81a9b:mobile/UITests/OortUITests.swift beb81a9b:mobile/Sources/OortMobile/SettingsScreens.swift -->
-Add a game, play time, folders, options shared by every game.
+In **Settings**, you can use **Add a game**, check **Play time**, choose folders and change options shared by all games.
 
 ![The Settings page](../../media/ios/settings.en.webp)
 
 ## Sounds and touch
 <!-- step sounds checked beb81a9b:mobile/UITests/OortUITests.swift beb81a9b:mobile/Sources/OortMobile/SettingsScreens.swift -->
-**Sounds and touch**: turn **Sounds** or **Vibrations** off, or change the **Sound pack**. Not listened to on a real device.
+Under **Sounds and touch**, turn off **Sounds** or **Vibrations**, or select a different **Voice**. Not tried on a real device.
 
 ![The end of Settings](../../media/ios/settings-end.en.webp)
 

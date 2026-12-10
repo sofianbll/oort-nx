@@ -10,24 +10,24 @@ captures: missing:release-page, missing:checksum, missing:apt-install, setup-wel
 
 ## Download
 <!-- step download code 7b5fad9f:apps/pc/src-tauri/tauri.conf.json https://github.com/sofianbll/oort-nx/releases/latest -->
-Take `Oort-NX-Linux-<version>-x64.deb` from the [release page](https://github.com/sofianbll/oort-nx/releases/latest). You need a 64-bit Linux that reads .deb packages; only Ubuntu 24.04 was tried.
+Download `Oort-NX-Linux-<version>-x64.deb` from the [release page](https://github.com/sofianbll/oort-nx/releases/latest). You need x86-64 Linux with support for `.deb` packages. The project tests use Ubuntu 24.04.
 
 <!-- missing release-page: The release page on GitHub, files unfolded. -->
 
 ## Compare the checksum
 <!-- step checksum code 7b5fad9f:apps/pc/tests/linux/prove.sh https://github.com/sofianbll/oort-nx/releases/latest -->
-If the release page offers a checksum file (`SHA256SUMS`), run `sha256sum -c SHA256SUMS --ignore-missing` in the download folder: it must answer OK. If it does not, delete the file.
+In the release’s list of files, find the `sha256:` checksum for the `.deb`. In the download folder, run `sha256sum Oort-NX-Linux-<version>-x64.deb`, replacing `<version>` with the version number. If the 64 characters before the filename don’t match the checksum after `sha256:`, delete the package.
 
 <!-- missing checksum: The terminal with the checksum and its answer. -->
 
 ## Install the package
 <!-- step run checked 7b5fad9f:apps/pc/tests/linux/prove.sh -->
-In the download folder: `sudo apt install ./Oort-NX-Linux-<version>-x64.deb`. The libraries it needs come with it.
+In the download folder, run `sudo apt install ./Oort-NX-Linux-<version>-x64.deb`, replacing `<version>` with the version number. APT also installs the required dependencies.
 
 <!-- missing apt-install: The terminal while the .deb installs. -->
 
 ## Open Oort NX
 <!-- step open checked 7b5fad9f:apps/pc/tests/linux/prove.sh -->
-It is in the applications menu. **Welcome to Oort NX** opens; choose **Skip setup** to leave it.
+Open Oort NX from the applications menu. On first launch, **Welcome to Oort NX** appears. Choose **Skip setup** to close the guided setup.
 
 ![The guided setup, page 1 (captured on Windows)](../../media/windows/setup-welcome.en.webp)

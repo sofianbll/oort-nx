@@ -10,18 +10,18 @@ captures: settings-integrations, settings-about, setup-online
 
 ## Reads
 <!-- step reads code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/SteamShelf.swift 7b5fad9f:apps/pc/companion/ProgramFile.swift -->
-The folders and programs you add, with the name and icon in their file. If Steam is on: its lists of installed games and its pictures, never your account or your saves.
+Oort reads the folders and programs you add. It also looks for the programs’ names and icons. If Steam is on, it reads its lists of installed games and its pictures, without reading your account or saves.
 
 ![Settings › Integrations](../../media/windows/settings-integrations.en.webp)
 
 ## Writes
 <!-- step writes code 7b5fad9f:apps/pc/companion/Store.swift 7b5fad9f:apps/pc/companion/Places.swift -->
-Its folder `%LOCALAPPDATA%\app.oortnx.desktop` and the settings files a recompiled game declares. Nothing in Steam.
+By default, Oort writes to `%LOCALAPPDATA%\io.github.sofianbll.oort-nx.desktop` through 0.6.2 and to `%LOCALAPPDATA%\app.oortnx.desktop` starting with 0.6.3. If copying the data fails, Oort uses the old folder for that launch. Oort can also write to the settings files a recompiled game declares, but writes nothing in Steam.
 
 ![Settings › About](../../media/windows/settings-about.en.webp)
 
 ## Sends
 <!-- step sends code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/Online.swift 7b5fad9f:apps/pc/src-tauri/src/online.rs -->
-Nothing while information online is off. On: the game’s name or its Steam number, and your language, to the Steam store, Wikidata and Wikipedia, which see your internet address. The installer may ask Microsoft for WebView2.
+The information lookup makes no requests while it’s off. When it’s on, it uses the game’s name, Steam ID or your language, depending on the service. The Steam store, Wikidata and Wikipedia can see your IP address when Oort contacts them.
 
 ![The question of the guided setup](../../media/windows/setup-online.en.webp)

@@ -10,7 +10,7 @@ captures: home, prompts-playstation, search-pad, settings-controllers
 
 ## The useful buttons
 <!-- step keys checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/tests/pad.js -->
-Reminders are at the bottom of the screen.
+Reminders show the available controls.
 
 | Action | Xbox | Keyboard |
 |---|---|---|
@@ -20,7 +20,7 @@ Reminders are at the bottom of the screen.
 | Search | Y | Y or Ctrl F |
 | Collection or Spotlight | View | V |
 | Change tab | LB / RB | Q / E |
-| Sort | Right stick | F3 |
+| Sort | Press right stick | F3 |
 | Options | Menu | M or Ctrl O |
 | Settings | Hold Home | Ctrl , |
 | Full screen | | F11 |
@@ -29,18 +29,18 @@ Reminders are at the bottom of the screen.
 
 ## Your controller
 <!-- step prompts checked 7b5fad9f:apps/pc/ui/pads.js 7b5fad9f:apps/pc/tests/pad.js -->
-Its name shows at the top left and the reminders take its buttons: Xbox, PlayStation or Nintendo. Checked with simulated controllers, not with a real one yet.
+Its name appears and the reminders use its Xbox, PlayStation or Nintendo button names. The test uses simulated controllers.
 
 ![The PlayStation reminders (picture in French) (captured on Windows)](../../media/windows/prompts-playstation.fr.webp)
 
 ## Type with a controller
 <!-- step type checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/tests/pad.js -->
-Search opens an on-screen keyboard. **X** erases.
+Open search with your controller to bring up the on-screen keyboard. On an Xbox controller, **X** deletes the last character.
 
 ![The on-screen keyboard (picture in French) (captured on Windows)](../../media/windows/search-pad.fr.webp)
 
 ## Change the button names
 <!-- step change checked 7b5fad9f:apps/pc/companion/SettingRows.swift -->
-**Settings › Controllers › Button names**. A game’s own keys are changed in the game.
+Choose **Settings › Controllers › Button names**. A game’s own keys are changed in the game.
 
 ![Settings › Controllers (captured on Windows)](../../media/windows/settings-controllers.en.webp)

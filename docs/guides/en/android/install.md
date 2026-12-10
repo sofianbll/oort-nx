@@ -16,18 +16,18 @@ Take `Oort-NX-Android-0.1.0-alpha.2.apk` from the [release page](https://github.
 
 ## Allow your browser
 <!-- step allow code 2db1c5ac:android/README.md https://github.com/sofianbll/oort-nx/releases/tag/android-v0.1.0-alpha.1 -->
-Android asks whether this source may install apps. Accept for this file, then take the permission back if you like.
+If Android prompts you, allow your browser to install the APK. You can revoke the permission afterwards.
 
 <!-- missing unknown-source: Android’s unknown-source request, then Play Protect if it warns. -->
 
 ## Good to know: its own identifier
 <!-- step key code 2db1c5ac:android/README.md https://github.com/sofianbll/oort-nx/releases/tag/android-v0.1.0-alpha.1 -->
-This alpha has its own identifier: it installs beside a final version.
+This alpha has its own identifier. It can be installed alongside a final version.
 
 ![Android’s page for the app, with no permission requested](../../media/android/app-info.en.webp)
 
 ## Open Oort NX alpha
 <!-- step open checked 2db1c5ac:android/tools/emulator_check.py -->
-The app finds by itself the nx2android games already installed.
+The app automatically finds the nx2android games already installed.
 
 ![The home screen with invented games](../../media/android/home.en.webp)

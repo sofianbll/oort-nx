@@ -16,7 +16,7 @@ captures: missing:official-site, missing:alone-apps, missing:sideinstaller, miss
 
 ## Install the free apps
 <!-- step apps elsewhere https://sideinstaller.net/install.html https://altload.org/apple-id.html -->
-SideInstaller asks for **LocalDevVPN** and **Open Minis**; AltLoad adds **rootshell**. They are on the App Store. You also need Wi-Fi and Developer Mode.
+Each site lists the free apps it asks for, and the list changes often. Install them before you start. You also need Wi-Fi and Developer Mode.
 
 <!-- missing alone-apps: The apps on the Home Screen. -->
 

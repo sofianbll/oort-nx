@@ -16,12 +16,12 @@ The app contains no game, and says so. **Add a game** opens Files.
 
 ## Home
 <!-- step home checked beb81a9b:mobile/UITests/OortUITests.swift -->
-Swipe the large picture. **Play** is below, with the game page and options beside it.
+Swipe the large picture to change game. You can also open its page and options, or tap **Play**.
 
 ![The home screen, another invented game](../../media/ios/home-swiped.en.webp)
 
 ## The library
 <!-- step tabs checked beb81a9b:mobile/UITests/OortUITests.swift beb81a9b:mobile/Sources/OortMobile/LibraryView.swift -->
-Search at the top, sort by last played or by name, and add with **+**.
+Search for a game by name. In **Sort**, choose **Last played** or **Name**. Tap **+** to add a game.
 
 ![The library with invented games](../../media/ios/library.en.webp)

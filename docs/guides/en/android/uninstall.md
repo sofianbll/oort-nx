@@ -10,12 +10,12 @@ captures: app-info, game-bottom
 
 ## Remove Oort
 <!-- step oort code 2db1c5ac:android/app/src/main/AndroidManifest.xml -->
-Long press the icon, then uninstall. Your games stay, only Oort’s settings go.
+On Oort’s app info page in Android settings, tap **Uninstall**. Your games stay, but Oort loses its local data, including your favourites and launch dates.
 
 ![Android’s page for the app](../../media/android/app-info.en.webp)
 
 ## Remove a game
 <!-- step game code 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameLauncher.kt 2db1c5ac:android/app/src/main/res/values/strings.xml -->
-On its page, **Uninstall** opens its Android page. Export its save first.
+Export your save first and copy it to your computer. On the game’s page in Oort, tap **Uninstall** to open its Android app info. On that page, tap **Uninstall**.
 
 ![The bottom of a game’s page](../../media/android/game-bottom.en.webp)

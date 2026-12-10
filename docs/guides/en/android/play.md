@@ -16,12 +16,12 @@ Tap **Play**. Android opens the game’s app.
 
 ## While playing
 <!-- step in-game code 2db1c5ac:android/app/src/main/res/values/strings.xml 2db1c5ac:android/README.md -->
-The Back gesture, or the controller’s Menu button, opens the game’s pause menu. Its settings and saves are there.
+The **Back** gesture, or the controller’s **Menu** button, opens the game’s pause menu. Its settings and saves are there.
 
 ![An invented game](../../media/android/in-game.en.webp)
 
 ## Come back
 <!-- step back checked 2db1c5ac:android/tools/emulator_check.py 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/LastStart.kt -->
-Quit the game or use the recent apps. Oort notes the day it was started, not the play time.
+Quit the game or use the recent apps. Oort shows when you last launched the game from Oort and does not track play time.
 
 ![The bottom of a game’s page](../../media/android/game-bottom.en.webp)

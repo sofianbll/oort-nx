@@ -10,18 +10,18 @@ captures: settings-integrations, settings-about, setup-online
 
 ## Lit
 <!-- step reads code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/SteamShelf.swift 7b5fad9f:apps/pc/companion/ProgramFile.swift -->
-Les dossiers et les programmes que tu ajoutes, dont le nom et l’icône dans leur fichier. Si Steam est activé : ses listes de jeux installés et ses images, jamais ton compte ni tes sauvegardes.
+Oort lit les dossiers et les programmes que tu ajoutes. Il cherche aussi le nom et l’icône des programmes. Si Steam est activé, il lit ses listes de jeux installés et ses images, sans lire ton compte ni tes sauvegardes.
 
 ![Réglages › Intégrations](../../media/windows/settings-integrations.fr.webp)
 
 ## Écrit
 <!-- step writes code 7b5fad9f:apps/pc/companion/Store.swift 7b5fad9f:apps/pc/companion/Places.swift -->
-Son dossier `%LOCALAPPDATA%\app.oortnx.desktop` et les fichiers de réglages qu’un jeu recompilé déclare. Rien chez Steam.
+Par défaut, Oort écrit dans `%LOCALAPPDATA%\io.github.sofianbll.oort-nx.desktop` jusqu’à la 0.6.2 et dans `%LOCALAPPDATA%\app.oortnx.desktop` à partir de la 0.6.3. Si la copie des données échoue, Oort réutilise l’ancien dossier pour ce lancement. Oort peut aussi écrire dans les fichiers de réglages qu’un jeu recompilé déclare, mais n’écrit rien chez Steam.
 
 ![Réglages › Informations](../../media/windows/settings-about.fr.webp)
 
 ## Envoie
 <!-- step sends code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/Online.swift 7b5fad9f:apps/pc/src-tauri/src/online.rs -->
-Rien tant que les informations en ligne sont coupées. Activées : le nom du jeu ou son numéro Steam, et ta langue, au magasin Steam, à Wikidata et à Wikipédia, qui voient ton adresse internet. L’installateur peut demander WebView2 à Microsoft.
+La recherche d’informations ne fait aucune requête tant qu’elle est désactivée. Sinon, selon le service, elle utilise le nom du jeu, son numéro Steam ou ta langue. Le magasin Steam, Wikidata et Wikipédia peuvent voir ton adresse IP quand Oort les contacte.
 
 ![La question de l’accueil guidé](../../media/windows/setup-online.fr.webp)

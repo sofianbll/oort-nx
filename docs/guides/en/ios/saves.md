@@ -10,18 +10,18 @@ captures: game-more, settings, game-more
 
 ## Where they are
 <!-- step where code beb81a9b:mobile/Sources/OortMobile/GameScreens.swift -->
-In Files: On My iPhone or iPad, Oort NX, `games`, the game, `save`.
+In Files, open **On My iPhone** or **On My iPad**, then **Oort NX › games**. Open the game’s folder, then `save`.
 
 ![More of a game’s page](../../media/ios/game-more.en.webp)
 
 ## Follow a folder
 <!-- step follow code beb81a9b:mobile/Sources/OortMobile/GameScreens.swift beb81a9b:mobile/Sources/ShellHost/CloudSaveSyncCheck.swift -->
-You may choose a folder in Files for saves to follow, iCloud Drive for example: **Follow a folder you choose** on the game page, or **Folder the saves follow** in **Settings**. Nothing leaves otherwise. Not tried for real.
+On the game page, tap **Follow a folder you choose**, or open **Settings › Folder the saves follow** for all games. Saves stay on the device unless you choose a folder in Files, such as one in iCloud Drive. Sync hasn’t been tested.
 
 ![The Settings page](../../media/ios/settings.en.webp)
 
 ## Before removing a game
 <!-- step copy code beb81a9b:mobile/Sources/OortMobile/Resources/Localizable.xcstrings -->
-Tap **Delete from this device**, then choose **Delete the game, keep its saves**. A deleted save cannot come back.
+Tap **Remove from this device**, then choose **Remove the game, keep its saves**. A deleted save cannot come back.
 
 ![More of a game’s page](../../media/ios/game-more.en.webp)

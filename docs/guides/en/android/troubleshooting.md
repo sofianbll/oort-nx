@@ -10,24 +10,24 @@ captures: which-games, game, pad-test, settings
 
 ## A game does not show
 <!-- step missing checked 2db1c5ac:android/tools/emulator_check.py 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameScanner.kt -->
-Oort only sees apps whose package starts with `org.nx2a.`. Open **Settings**, tap **Refresh library**, then check **Which games Oort finds**.
+Tap **Settings › Refresh library**. If the game is still missing, open **Settings › Which games Oort finds**. Oort detects launchable apps whose package name starts with `org.nx2a.`.
 
 ![The Which games Oort finds page](../../media/android/which-games.en.webp)
 
 ## A game does not start
 <!-- step start code 2db1c5ac:android/app/src/main/res/values/strings.xml 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameLauncher.kt -->
-Start it from Android’s home screen. If it fails there too, the problem is in the game.
+Start it from the Android launcher. If it still does not start, the problem also occurs without Oort.
 
 ![An invented game’s page](../../media/android/game.en.webp)
 
 ## The controller answers badly
 <!-- step pad checked 2db1c5ac:android/tools/emulator_check.py -->
-Open **Controllers › Try the buttons**. If A and B are swapped, turn on **Swap A and B**.
+Open **Controllers › Try the buttons**. If A and B are reversed on a Switch-layout controller Android does not recognise, turn on **Controllers › Swap A and B**.
 
 ![The controller in dots](../../media/android/pad-test.en.webp)
 
 ## Tell us
 <!-- step report code 2db1c5ac:SECURITY.md 2db1c5ac:CONTRIBUTING.md -->
-[Open a report](https://github.com/sofianbll/oort-nx/issues/new/choose) with your device, your Android version and Oort’s. No game, key or save.
+[Open a report](https://github.com/sofianbll/oort-nx/issues/new/choose) with your device, your Android version and Oort’s. Do not attach any game, key or save.
 
 ![The Settings page](../../media/android/settings.en.webp)

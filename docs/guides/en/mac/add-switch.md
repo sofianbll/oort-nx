@@ -10,30 +10,30 @@ captures: tools, settings-engine, add-menu, missing:add-review, game-build
 
 ## What you need
 <!-- step needs code 7b5fad9f:PLAYER-GUIDE.md 7b5fad9f:README.fr.md -->
-Your own game files, your `prod.keys`, and the right to use them. Oort provides no game, key or firmware. Building also needs Xcode 27.2 or later, the expected Metal compiler and macOS 26.6.
+Use your own game files with permission and your `prod.keys` if the format requires it. Oort provides no games, keys or firmware. To build, you need nxnative, Xcode 27.2 or later, the expected Metal compiler and macOS 26.6 or later.
 
 ![The build tools; the keys shown are an invented, refused file (picture in French)](../../media/mac/tools.fr.webp)
 
 ## Prepare the tools
 <!-- step tools code 7b5fad9f:apps/mac/OortMac/Views/Setup/SetupCheckView.swift 7b5fad9f:PLAYER-GUIDE.md -->
-**Settings › Switch › Engine › Open Setup** shows what is missing. Each installation asks first and shows where it goes.
+In **Settings › Switch › Engine**, choose **Open Setup** to see what is missing. Oort shows the folder and asks before preparing nxnative or downloading the Metal compiler.
 
 ![Settings › Switch › Engine](../../media/mac/settings-engine.en.webp)
 
 ## Choose the files
 <!-- step choose code 7b5fad9f:apps/mac/OortMac/Views/AddGame/AddGameView.swift 7b5fad9f:apps/mac/OortMac/Views/AddGame/AddGameRows.swift -->
-**Add Game…**, or ⌘N, then your NSP, XCI, NSZ, XCZ or NUP files. They stay where they are.
+Open **Add Game** in the control center or press ⌘N, then choose **Choose game files**. Select your NSP, XCI, NSZ or XCZ files, or a single Switch 2 NUP. They stay where they are.
 
 ![The Library menu of the control center](../../media/mac/add-menu.en.webp)
 
 ## Review
 <!-- step review code 7b5fad9f:apps/mac/OortMac/Views/AddGame/AddGameView.swift 7b5fad9f:PLAYER-GUIDE.md -->
-Look at the game, update, DLC, destination and space. **Add to library only** keeps the game for later.
+Check the update and DLC in the file list. Check the name, destination and any disk space warning before you build. **Add to library only** keeps the game for later.
 
 <!-- missing add-review: The Review step with an invented game. -->
 
 ## Build
 <!-- step build code 7b5fad9f:apps/mac/OortMac/Views/AddGame/AddGameStepThreeView.swift 7b5fad9f:PLAYER-GUIDE.md -->
-**Add and port** starts the engine, or joins the queue while another game builds; you can close the screen, it goes on. How long depends on the game and the Mac. No real game was built with this version.
+Choose **Add and port** to start the build or add the game to the queue. You can return to the library while it builds, and how long it takes depends on the game and your Mac. No real game was built to check this guide.
 
 ![An invented game, Build button (picture in French)](../../media/mac/game-build.fr.webp)
