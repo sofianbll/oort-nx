@@ -55,6 +55,11 @@ class SiteReleaseTests(unittest.TestCase):
         self.assertNotIn("nxlibrary", repr(notes), "the compatibility line is never shown on the site")
         self.assertNotIn("macos", repr(notes))
 
+    def test_the_short_summary_for_the_app_stays_out_of_the_site(self):
+        body = BODY.replace("### Améliorations", "### En bref\n\n#### Corrigé\n\n- Un jeu repart.\n\n### Améliorations")
+        body = body.replace("### Changed", "### In short\n\n#### Fixed\n\n- A game starts again.\n\n### Changed")
+        self.assertEqual(site.parse_notes(body), site.parse_notes(BODY))
+
     def test_an_unknown_section_stops_the_run(self):
         with self.assertRaises(SystemExit):
             site.parse_notes(BODY.replace("### Changed", "### Surprise"))
