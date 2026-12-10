@@ -79,4 +79,36 @@ final class CloudSavesTests: XCTestCase {
         try prefs.applyBeforeLaunch(.off, domain: "org.nxnative.a")
         XCTAssertEqual(writes["org.nxnative.a"], .some(nil))
     }
+
+    // With iCloud Drive off, Play must not sync with the game's old folder.
+    func testICloudDriveOffBeforeLaunchClearsTheGamesPreviousChoice() throws {
+        let domain = "org.nxnative.a"
+        var writes: [String: String?] = [domain: "old-folder"]
+        let prefs = CloudSavesPreferences(write: { path, domain in writes[domain] = .some(path) }, home: home)
+
+        XCTAssertThrowsError(try prefs.applyBeforeLaunch(.iCloudDrive, domain: domain)) {
+            XCTAssertEqual($0 as? CloudSavesPreferences.Failure, .iCloudDriveOff)
+        }
+        XCTAssertEqual(writes[domain], .some(nil))
+
+        let root = CloudSaves.iCloudDriveRoot(home: home)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try prefs.applyBeforeLaunch(.iCloudDrive, domain: domain)
+        XCTAssertEqual(writes[domain], .some(root.appendingPathComponent("nxnative Saves").path))
+    }
+
+    // If the new folder cannot be created, Play must not sync with the game's old folder.
+    func testUnavailableFolderBeforeLaunchClearsTheGamesPreviousChoice() throws {
+        let domain = "org.nxnative.a"
+        var writes: [String: String?] = [domain: "old-folder"]
+        let prefs = CloudSavesPreferences(write: { path, domain in writes[domain] = .some(path) }, home: home)
+        let parent = home.appendingPathComponent("file")
+        try Data("fixture".utf8).write(to: parent)
+        let folder = parent.appendingPathComponent("Saves")
+
+        XCTAssertThrowsError(try prefs.applyBeforeLaunch(.folder(folder.path), domain: domain)) {
+            XCTAssertEqual($0 as? CloudSavesPreferences.Failure, .folderUnavailable(folder.path))
+        }
+        XCTAssertEqual(writes[domain], .some(nil))
+    }
 }
