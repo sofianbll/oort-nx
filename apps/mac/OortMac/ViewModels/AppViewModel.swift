@@ -106,7 +106,12 @@ final class AppViewModel: ObservableObject {
     @Published var hasSteamGridDBKey = SteamGridDBKey().load() != nil
     @Published var isEditingSteamGridDBKey = false
     @Published var isUpdatingApp = false {
-        didSet { if !isUpdatingApp { porting.scheduleNextBuild() } }
+        didSet {
+            if !isUpdatingApp {
+                if !cloudLibrary.queue.isEmpty { MainActor.assumeIsolated { self.startNextCloudOperation() } }
+                porting.scheduleNextBuild()
+            }
+        }
     }
     @Published private(set) var hasActiveSaveOperations = false
     @Published var runningGameCount = 0
@@ -660,6 +665,7 @@ final class AppViewModel: ObservableObject {
                     self.showSettingsNotice(title: L10n.text("Some files were not deleted"), message: failures.joined(separator: "\n"))
                 }
                 self.refreshStorageUsage()
+                if !self.cloudLibrary.queue.isEmpty { MainActor.assumeIsolated { self.startNextCloudOperation() } }
                 self.porting.scheduleNextBuild()
             }
         }

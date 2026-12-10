@@ -523,11 +523,12 @@ extension PortingModel {
         }
     }
 
-    private func finishCloudBuildCheck() {
+    @MainActor private func finishCloudBuildCheck() {
         cloudBuildCheckTask = nil
         checkingCloudBuild = nil
         app.isCheckingCloudBuild = false
         withdrawStopQuestions()
+        if !app.cloudLibrary.queue.isEmpty { app.startNextCloudOperation() }
         scheduleNextBuild()
     }
 

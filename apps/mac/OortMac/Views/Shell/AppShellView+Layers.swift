@@ -313,6 +313,7 @@ extension AppShellView {
             if !scanning {
                 viewModel.restoreCloudQueue()
                 if viewModel.libraryScanRequest.isCurrent { viewModel.importCloudGames() }
+                if !viewModel.cloudLibrary.queue.isEmpty { viewModel.startNextCloudOperation() }
                 viewModel.porting.scheduleNextBuild()
             }
         }

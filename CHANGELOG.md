@@ -11,6 +11,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Fixed
 
+- On Mac, a cloud transfer waiting for storage cleanup starts on its own when cleanup ends. A library scan, an app update, a build check or a game icon update also gives waiting transfers another chance to start when it finishes.
 - On Mac, a message that arrives while a dialog is open waits for it: the controller and the keyboard keep acting on the dialog you see.
 - On Mac, Play is no longer refused for ever after Oort NX quit or crashed during a launch. At start, Oort NX drops the launch locks of games that are not running.
 - On Mac, the page of a game that was removed goes back to the screen you opened it from (Collection or Spotlight), not always to Spotlight.
