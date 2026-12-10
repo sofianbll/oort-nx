@@ -118,6 +118,6 @@ extension AppViewModel {
     }
 
     func revealInFinder(url: URL) {
-        NSWorkspace.shared.activateFileViewerSelecting([url])
+        OutsideOort.reveal([url])
     }
 }

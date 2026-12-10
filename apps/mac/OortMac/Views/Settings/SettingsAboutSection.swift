@@ -131,15 +131,15 @@ struct SettingsAboutSection: View {
         return line.credits[min(focusedButton, line.credits.count - 1)].id
     }
 
-    private func open(_ credit: Credits.Credit) { NSWorkspace.shared.open(credit.url) }
+    private func open(_ credit: Credits.Credit) { OutsideOort.open(credit.url) }
 
     /// The notices as shipped, read in the Mac's own text editor; their public copy when the app has none (a test).
     private func openNotice() {
         let editor = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.TextEdit")
         if let notice = Bundle.main.url(forResource: "NOTICE", withExtension: nil), let editor {
-            NSWorkspace.shared.open([notice], withApplicationAt: editor, configuration: NSWorkspace.OpenConfiguration())
+            OutsideOort.open([notice], in: editor)
         } else if let url = URL(string: AppIdentity.projectPage + "/blob/main/NOTICE") {
-            NSWorkspace.shared.open(url)
+            OutsideOort.open(url)
         }
     }
 
@@ -233,7 +233,7 @@ struct SettingsAboutSection: View {
             return []
         case .readOnly:
             return [checkNow, UpdateAction(title: L10n.text("Reveal in Finder")) {
-                NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+                OutsideOort.reveal([Bundle.main.bundleURL])
             }]
         case .developer, .idle, .upToDate:
             return [checkNow]
@@ -264,7 +264,7 @@ struct SettingsAboutSection: View {
     }
 
     private func openProjectDocs() {
-        NSWorkspace.shared.open(AppIdentity.documentationPage)
+        OutsideOort.open(AppIdentity.documentationPage)
     }
 
     private func openFundingPage() {

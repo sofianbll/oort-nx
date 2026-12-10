@@ -408,6 +408,25 @@ class MousePath(Case):
         self.assertEqual(len(self.hints('HintItem(.a, "Select")', mouse_paths={VIEW: {"x Delete": "a button"}})), 1)
 
 
+class WayOut(Case):
+    def ways(self, text, relative=VIEW):
+        self.write(text, relative)
+        return [item[2] for item in self.found("way-out")]
+
+    def test_a_page_or_a_folder_opened_beside_the_door_is_refused(self):
+        self.assertEqual(self.ways("func a() { NSWorkspace.shared.open(url) }"), ["open"])
+        self.assertEqual(self.ways("func a() { NSWorkspace.shared\n    .activateFileViewerSelecting([url]) }"), ["activateFileViewerSelecting"])
+
+    def test_the_door_a_launch_and_a_comment_are_not(self):
+        self.assertEqual(self.ways("func a() { OutsideOort.open(url) } // NSWorkspace.shared.open(url)"), [])
+        self.assertEqual(self.ways("func a() { NSWorkspace.shared.openApplication(at: url, configuration: c) }"), [])
+
+    def test_the_door_itself_is_not(self):
+        for relative in ui.WAYS_OUT:
+            self.assertEqual(self.ways("func a() { NSWorkspace.shared.open(url) }", relative), [])
+            self.assertTrue((ROOT / relative).is_file(), relative)
+
+
 class Debt(unittest.TestCase):
     def test_a_new_rule_declares_its_debt_once_and_a_known_one_cannot_grow(self):
         before = {"measure": {"a": {"x": 1}}}

@@ -557,7 +557,7 @@ final class AppViewModel: ObservableObject {
     }
 
     func openURL(_ url: URL) {
-        NSWorkspace.shared.open(url)
+        OutsideOort.open(url)
     }
 
     func advanceSetupToGames() {

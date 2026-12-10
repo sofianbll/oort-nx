@@ -213,7 +213,7 @@ extension AppViewModel {
         pendingNotice = { [weak self] in
             self?.showSettingsNotice(title: AppIdentity.displayName, message: message, actionTitle: "Show in Finder",
                                      primaryFirst: true,
-                                     retry: { NSWorkspace.shared.activateFileViewerSelecting([previousFolder]) })
+                                     retry: { OutsideOort.reveal([previousFolder]) })
         }
     }
 }
@@ -367,7 +367,7 @@ struct LibraryUnavailableView: View {
         switch key {
         case .keep: keep()
         case .restore: restore()
-        case .folder: NSWorkspace.shared.open(AppData.supportRoot)
+        case .folder: OutsideOort.open(AppData.supportRoot)
         case .withoutCopy: startWithoutCopy()
         case .retry: retry()
         case .close: break

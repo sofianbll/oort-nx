@@ -453,7 +453,7 @@ struct OortFilePicker: View {
             case .settings:
                 return button("Open System Settings") {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders") {
-                        NSWorkspace.shared.open(url)
+                        OutsideOort.open(url)
                     }
                 }
             case .selectMultiple: return button("Select multiple files", enabled: model.ready) { model.multiple.toggle() }
