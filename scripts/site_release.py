@@ -66,6 +66,8 @@ def parse_notes(body):
                     die(f'unknown release section: {m.group(1)!r}')
                 cur = HEADINGS[m.group(1)]
             elif skip:
+                if re.match(r'^\s+###\s', line):  # an indented title would be swallowed with the summary
+                    die(f'indented section title after the summary: {line.strip()!r}')
                 continue
             elif line.startswith('- ') and cur:
                 sec[cur].append(plain(line[2:]))
@@ -76,9 +78,11 @@ def parse_notes(body):
         langs[lang] = sec
     if set(langs) != {'fr', 'en'}:
         die('the release needs both « En français » and « In English » sections')
-    if len(langs['fr']['better']) + len(langs['fr']['fixed']) + len(langs['fr']['new']) != \
-            len(langs['en']['better']) + len(langs['en']['fixed']) + len(langs['en']['new']):
+    count = {l: len(s['better']) + len(s['fixed']) + len(s['new']) for l, s in langs.items()}
+    if count['fr'] != count['en']:
         die('French and English do not list the same number of changes')
+    if not count['fr']:
+        die('the release notes list no change')
     return langs
 
 

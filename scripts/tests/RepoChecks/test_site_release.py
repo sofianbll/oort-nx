@@ -62,6 +62,17 @@ class SiteReleaseTests(unittest.TestCase):
         self.assertEqual(site.parse_notes(body), site.parse_notes(BODY),
                          "a summary adds no change and does not hide the sections after it")
 
+    def test_a_title_indented_after_the_summary_is_not_swallowed_silently(self):
+        body = BODY.replace("### Améliorations", "### En bref\n\n- Un.\n\n ### Améliorations")
+        with self.assertRaises(SystemExit):
+            site.parse_notes(body)
+
+    def test_notes_with_no_change_stop_the_run(self):
+        body = BODY.replace("### Améliorations", "### En bref\n\n").replace("### Changed", "### In short\n\n")
+        body = "\n".join(line for line in body.splitlines() if not line.startswith("- "))
+        with self.assertRaises(SystemExit):
+            site.parse_notes(body)
+
     def test_an_unknown_section_stops_the_run(self):
         with self.assertRaises(SystemExit):
             site.parse_notes(BODY.replace("### Changed", "### Surprise"))
