@@ -77,7 +77,7 @@ struct LibraryScreen: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .background { OortBackdrop(strength: probe == 1 ? 0 : probe == 2 ? 0.25 : 0.5) }
+        .background { OortBackdrop(strength: 0.5) }
         .navigationTitle(Oort.text("Library"))
         .toolbar {
             if !showsActionRow {
@@ -227,28 +227,14 @@ struct LibraryScreen: View {
         } label: {
             VStack(alignment: .leading, spacing: SeleneTokens.Space.compact) {
                 GeometryReader { OortTile(game: item.game, side: $0.size.width, focused: focused) }.aspectRatio(1, contentMode: .fit)
-                    .probed(probe == 5) { $0.accessibilityElement(children: .ignore).accessibilityLabel("Cover") }
                 Text(item.game.title).font(.subheadline.weight(.semibold)).foregroundStyle(Oort.ink).lineLimit(2, reservesSpace: true)
                     .multilineTextAlignment(.leading)
-                    .probed(probe == 3) { $0.padding(SeleneTokens.Space.compact).frame(maxWidth: .infinity, alignment: .leading).oortPanel(radius: SeleneTokens.Radius.content) }
             }
             .contentShape(.rect)
-            .probed(probe == 4) { $0.accessibilityElement(children: .contain) }
         }
         .buttonStyle(.plain)
-        .probed(probe != 7) {
-            $0.accessibilityLabel(item.game.title)
-                .accessibilityValue(OortGameAction(item, model: model, nav: nav).line)
-        }
-        .probed(probe != 6) { $0.contextMenu { GameMenu(id: item.id, nav: nav) } }
-    }
-
-    /// The probe branch only: what a launch of the iPad audit changes (`-oortProbe 3`).
-    private var probe: Int { UserDefaults.standard.integer(forKey: "oortProbe") }
-}
-
-private extension View {
-    @ViewBuilder func probed<Changed: View>(_ on: Bool, _ change: (Self) -> Changed) -> some View {
-        if on { change(self) } else { self }
+        .accessibilityLabel(item.game.title)
+        .accessibilityValue(OortGameAction(item, model: model, nav: nav).line)
+        .contextMenu { GameMenu(id: item.id, nav: nav) }
     }
 }

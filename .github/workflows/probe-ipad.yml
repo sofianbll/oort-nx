@@ -16,7 +16,7 @@ jobs:
   ipad:
     name: iPad probe
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 150
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -27,10 +27,17 @@ jobs:
         run: |
           PATH="$(mobile/scripts/get_xcodegen.sh "$RUNNER_TEMP/xcodegen"):$PATH"
           status=0
-          one() { mobile/scripts/test_app.sh "$RUNNER_TEMP/app" "$RUNNER_TEMP/out/$1" "$2" 27.2 "$3" "$4" "$5" "$6" || status=1; xcrun simctl shutdown all || true; }
+          # Two passes in the same language and look would write the same result bundle: each one's is set aside.
+          one() {
+            mobile/scripts/test_app.sh "$RUNNER_TEMP/app" "$RUNNER_TEMP/out/$1" "$2" 27.2 "$3" "$4" "$5" "$6" || status=1
+            mkdir -p "$RUNNER_TEMP/results/$1"
+            mv "$RUNNER_TEMP"/app/tests-*.xcresult "$RUNNER_TEMP/results/$1/" || true
+            xcrun simctl shutdown all || true
+          }
+          # The tab helper serves every test: the whole tour where it changed, and where it must not.
+          one ipad-fr "iPad Pro 11-inch (M5)" fr dark "" ""
           one ipad-en "iPad Pro 11-inch (M5)" en light still OortUITests/test05LargestText,OortUITests/test11AuditOfTheTour
-          one ipad-fr "iPad Pro 11-inch (M5)" fr dark "" OortUITests/test05LargestText,OortUITests/test11AuditOfTheTour
-          one iphone-fr "iPhone 18 Pro" fr dark "" OortUITests/test04Landscape,OortUITests/test05LargestText,OortUITests/test11AuditOfTheTour
+          one iphone-fr "iPhone 18 Pro" fr dark "" ""
           exit "$status"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
