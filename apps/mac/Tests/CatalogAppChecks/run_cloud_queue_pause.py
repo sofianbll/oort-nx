@@ -19,8 +19,8 @@ SCENARIO = r'''
         // An unpaused entry must retain the pre-pause shape.
         precondition(paused ? wireEntry["userPaused"] as? Bool == true : wireEntry["userPaused"] == nil)
         store.save([saved, next])
-        await store.flush()
-        let reopened = await CloudTransferQueue().load()
+        try await waitForTask(Task { await store.flush() }, "Saving the pause snapshot")
+        let reopened = try await waitForTask(Task { await CloudTransferQueue().load() }, "Reopening the pause snapshot")
         let entries = CloudTransferQueue.restoring(reopened, gameIDs: [head.id, next.id])
         precondition(entries == [saved, next])
         precondition(entries[0].token == head.token && entries[0].driveScope == scope)
@@ -50,7 +50,10 @@ SCENARIO = r'''
             onBack: {}, onOutside: {}).environment(\.nxAppLocale, fr)
         try render("activite-large-fr", output, activity, size: .init(width: 1440, height: 800))
         try render("activite-etroite-fr", output, activity, size: .init(width: 960, height: 600))
-        if !paused { try await checkQueueAfterCacheCleanup(in: data.appendingPathComponent("queue-wake")) }
+        if !paused {
+            do { try await checkQueueAfterCacheCleanup(in: data.appendingPathComponent("queue-wake")) }
+            catch { preconditionFailure("Queue wake: \(error.localizedDescription)") }
+        }
     }
 
     // Without a wake at cleanup completion, the next upload stays queued until another player action.
@@ -97,19 +100,27 @@ SCENARIO = r'''
         guard let rclone else { preconditionFailure("Local rclone fixture unavailable") }
         let config = root.appendingPathComponent("rclone.conf")
         try Data().write(to: config)
-        let (uploadStarts, uploadStarted) = AsyncStream<Void>.makeStream()
-        let (uploadHold, releaseUpload) = AsyncStream<Void>.makeStream()
+        let uploadStarts = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let uploadHold = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
         let backend = RcloneStorageBackend(remote: ":local:", root: remote.path, executable: rclone, config: config) {
             tool, args, _ in
             if args.first == "copy", args[1] == ":local,links=true:\(a.url.path)" {
-                uploadStarted.yield(())
-                for await _ in uploadHold {}
+                uploadStarts.continuation.yield(())
+                try await waitForSignal(uploadHold, "Releasing upload A")
             }
             var localArgs = args
             if let index = localArgs.firstIndex(of: "--password-command") { localArgs.removeSubrange(index...index + 1) }
             return try await SystemCommandRunner().runCancellable(tool, localArgs, environment: [:])
         }
         let model = vm.cloudLibrary
+        let releaseTrash = DispatchSemaphore(value: 0)
+        // Throw inside the fixture so failures release both gates before the host traps.
+        defer {
+            uploadHold.continuation.yield(())
+            uploadHold.continuation.finish()
+            releaseTrash.signal()
+            model.active?.task.cancel()
+        }
         let scope = CloudDriveScope(remote: "fixture", account: "account-a", library: .init(path: "Games", id: "folder-a"))
         try model.oortProbeInstallScope(backend, scope: scope)
         model.hasRestoredQueue = true
@@ -123,46 +134,74 @@ SCENARIO = r'''
         }
         guard let sending = model.active, sending.request.id == a.id,
               let queued = model.queue.first, queued.id == b.id else {
-            preconditionFailure("A must be active with B queued behind it")
+            throw fixtureFailure("A must be active with B queued behind it")
         }
-        Task { await sending.task.value; uploadStarted.finish() }
-        var upload = uploadStarts.makeAsyncIterator()
-        let started = await upload.next()
-        precondition(started != nil, "A ended before reaching the fixture transport")
+        try await waitForSignal(uploadStarts, "Upload A reaching the fixture transport")
 
-        let (trashCalls, trashCalled) = AsyncStream<Void>.makeStream()
-        let releaseTrash = DispatchSemaphore(value: 0)
+        let trashCalls = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let cleanupDone = AsyncStream<Bool>.makeStream(bufferingPolicy: .bufferingNewest(1))
         let trashedCache = root.appendingPathComponent("trashed-cache")
         vm.storageManager = StorageManager(supportRoot: root, applicationsRoot: root, logsRoot: root, trash: { @Sendable url in
-            precondition(url.path == cache.path)
-            trashCalled.yield(())
-            releaseTrash.wait()
+            try require(url.path == cache.path, "Unexpected cache path in the fake Trash")
+            trashCalls.continuation.yield(())
+            try require(releaseTrash.wait(timeout: .now() + 20) == .success, "Timed out waiting to release the fake Trash")
             try FileManager.default.moveItem(at: url, to: trashedCache)
         })
-        let cleanupWatch = vm.$isCleaningStorage.dropFirst().filter { !$0 }.sink { _ in trashCalled.finish() }
+        let cleanupWatch = vm.$isCleaningStorage.dropFirst().filter { !$0 }.sink { cleaning in
+            trashCalls.continuation.finish()
+            cleanupDone.continuation.yield(cleaning)
+        }
         defer { cleanupWatch.cancel() }
         vm.deleteCaches(for: c)
-        precondition(vm.isCleaningStorage, "Cache cleanup did not start")
-        var trash = trashCalls.makeAsyncIterator()
-        let entered = await trash.next()
-        precondition(entered != nil, "Cache cleanup ended without calling the fake Trash")
+        try require(vm.isCleaningStorage, "Cache cleanup did not start")
+        try await waitForSignal(trashCalls, "Cache cleanup reaching the fake Trash")
 
-        releaseUpload.finish()
-        await sending.task.value
-        precondition(vm.activityResults.entries.contains { $0.id == sending.request.token && $0.outcome == .succeeded },
-                     "A must finish successfully while the cache cleanup is held")
-        precondition(model.active == nil && model.queue.first?.token == queued.token &&
-                     vm.cloudChangeWait(action, for: b) == .storageCleanup)
+        uploadHold.continuation.yield(())
+        try await waitForTask(sending.task, "Upload A finishing while the fake Trash is held")
+        try require(vm.activityResults.entries.contains { $0.id == sending.request.token && $0.outcome == .succeeded },
+                    "A must finish successfully while the cache cleanup is held")
+        try require(model.active == nil && model.queue.first?.token == queued.token &&
+                    vm.cloudChangeWait(action, for: b) == .storageCleanup, "B must wait for cache cleanup after A finishes")
         releaseTrash.signal()
-        for await cleaning in vm.$isCleaningStorage.values where !cleaning { break }
-        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
-        precondition(fm.fileExists(atPath: trashedCache.path), "The fake Trash did not move the cache")
-        precondition(!model.queue.contains { $0.token == queued.token }, "B stayed queued after the cache cleanup finished")
-        await model.active?.task.value
-        precondition(vm.activityResults.entries.contains { $0.id == queued.token && $0.outcome == .succeeded },
-                     "B must finish without another player action")
-        await model.queueStore.flush()
-        await vm.activityStore.flush()
+        let cleaning = try await waitForSignal(cleanupDone, "Cache cleanup publishing completion")
+        try require(!cleaning && !vm.isCleaningStorage, "Cache cleanup did not release its guard")
+        try require(fm.fileExists(atPath: trashedCache.path), vm.settingsNotice?.message ?? "The fake Trash did not move the cache")
+        try require(!model.queue.contains { $0.token == queued.token }, "B stayed queued after the cache cleanup finished")
+        if let next = model.active?.task { try await waitForTask(next, "Upload B finishing after cleanup") }
+        try require(vm.activityResults.entries.contains { $0.id == queued.token && $0.outcome == .succeeded },
+                    "B must finish without another player action")
+        try await waitForTask(Task { await model.queueStore.flush() }, "Saving the finished queue")
+    }
+
+    static func fixtureFailure(_ message: String) -> CocoaError {
+        CocoaError(.fileReadUnknown, userInfo: [NSLocalizedDescriptionKey: message])
+    }
+
+    static func require(_ condition: Bool, _ message: String) throws {
+        guard condition else { throw fixtureFailure(message) }
+    }
+
+    static func waitForSignal<Value: Sendable>(
+        _ signal: (stream: AsyncStream<Value>, continuation: AsyncStream<Value>.Continuation), _ message: String
+    ) async throws -> Value {
+        let timeout = Task {
+            do { try await Task.sleep(for: .seconds(20)) } catch { return }
+            signal.continuation.finish()
+        }
+        defer { timeout.cancel() }
+        var events = signal.stream.makeAsyncIterator()
+        guard let value = await events.next() else { throw fixtureFailure("Missing signal (20 s limit): \(message)") }
+        return value
+    }
+
+    static func waitForTask<Value: Sendable>(_ task: Task<Value, Never>, _ message: String) async throws -> Value {
+        let signal = AsyncStream<Value>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        Task {
+            signal.continuation.yield(await task.value)
+            signal.continuation.finish()
+        }
+        do { return try await waitForSignal(signal, message) }
+        catch { task.cancel(); throw error }
     }
 '''
 
