@@ -138,7 +138,7 @@ struct SettingsView: View {
                                 searchFieldRequest: searchFieldRequest, onSelect: selectPage,
                                 onSearchFocus: focusSearch, onSubmit: enterRows)
             } detail: {
-                content
+                content.environment(\.oortRoomyRows, true)
             }
             SeleneHintsBar(left: [HintItem(.b, L10n.text("Back")) { handleBack() }] + helpHint, right: commandHints)
                 // Save remains visible even while previewing a change that hides the hints.

@@ -196,7 +196,6 @@ struct ChangeMetadataView: View {
             Text(verbatim: text ?? failure ?? sourceStatus)
                 .seleneFont(.row)
                 .foregroundStyle(text == nil ? SeleneTheme.ink75 : SeleneTheme.ink)
-                .lineSpacing(canvas.u(SeleneTokens.Space.hairline))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(canvas.u(SeleneTokens.Space.large))
         }

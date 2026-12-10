@@ -4,6 +4,7 @@ import OortLibrary
 struct SeleneOptionRow<Trailing: View>: View {
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.oortGroupedRow) private var grouped
+    @Environment(\.oortRoomyRows) private var roomy
     @Environment(\.screenTrace) private var trace
     @State private var hovered = false
 
@@ -57,7 +58,7 @@ struct SeleneOptionRow<Trailing: View>: View {
                 MaterialIconView(icon, size: 24)
                     .foregroundColor(destructive ? SeleneTheme.danger : (enabled ? SeleneTheme.rowIcon : SeleneTheme.ink60))
             }
-            VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.segmentInset)) {
+            VStack(alignment: .leading, spacing: canvas.u(roomy ? SeleneTokens.Space.tight : SeleneTokens.Space.segmentInset)) {
                 HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
                     Group {
                         if let platform {
@@ -95,16 +96,19 @@ struct SeleneOptionRow<Trailing: View>: View {
 struct SeleneOptionRowSurface: ViewModifier {
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.oortGroupedRow) private var grouped
+    @Environment(\.oortRoomyRows) private var roomy
     @Environment(\.oortFlushRow) private var flush
     let focused: Bool
 
     func body(content: Content) -> some View {
         let radius = canvas.u(SeleneTokens.Radius.card)
         let outset = flush ? canvas.u(SeleneTokens.Space.compact) : 0
+        let height = roomy ? (grouped ? SeleneTokens.Space.control : SeleneTokens.Space.titleGap)
+            : (grouped ? SeleneTokens.Space.line : SeleneTokens.Space.control)
         content
             .padding(.leading, flush ? outset : canvas.u(SeleneTokens.Space.rowLeading))
             .padding(.trailing, flush ? outset : canvas.u(SeleneTokens.Space.large))
-            .padding(.vertical, canvas.u(grouped ? SeleneTokens.Space.line : SeleneTokens.Space.control))
+            .padding(.vertical, canvas.u(height))
             .background { if !grouped { Color.clear.oortPanel(radius: radius) } }
             .background {
                 if focused {

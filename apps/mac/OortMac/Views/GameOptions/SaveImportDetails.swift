@@ -36,7 +36,6 @@ struct SaveImportDetails: View {
                 Text(SavePresentation.importWarning)
                     .seleneFont(.text)
                     .foregroundColor(SeleneTheme.ink60)
-                    .lineSpacing(canvas.u(3))
             }
             .padding(.horizontal, canvas.u(SeleneTokens.Space.small))
             .fixedSize(horizontal: false, vertical: true)
@@ -53,7 +52,6 @@ struct SaveImportDetails: View {
             // Give long directory names a natural wrap point after each slash.
             Text(verbatim: path.replacingOccurrences(of: "/", with: "/\u{200B}"))
                 .seleneFont(.text)
-                .lineSpacing(canvas.u(2))
                 .foregroundColor(SeleneTheme.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, canvas.u(SeleneTokens.Space.small))

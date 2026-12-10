@@ -53,14 +53,17 @@ public struct SeleneCanvas: Equatable {
         value * scale
     }
 
-    /// The size a text is drawn at, in points. `larger` is the system's larger text, 1 when it is off.
+    /// The size a text is drawn at, in points: it follows the canvas down to a size that can still be read. `larger`
+    /// is the system's larger text, 1 when it is off.
     public func textPoints(_ units: CGFloat, larger: CGFloat = 1) -> CGFloat {
-        larger == 1 ? u(units) : units * larger
+        max(u(units) * larger, units <= SeleneTokens.Text.badge.rawValue ? SeleneTokens.Space.badgeFloorPoints
+                                                                          : SeleneTokens.Space.textFloorPoints)
     }
 
-    /// The space added between the lines of a text of `units`, drawn at `points`.
+    /// The space added between the lines of a text of `units`, drawn at `points`: running text breathes up to the
+    /// reading size, and a larger heading keeps the face's own lines.
     public static func lineSpacing(_ units: CGFloat, points: CGFloat) -> CGFloat {
-        0
+        units <= SeleneTokens.Text.row.rawValue ? points * (SeleneTokens.Leading.body - SeleneTokens.Leading.face) : 0
     }
 }
 

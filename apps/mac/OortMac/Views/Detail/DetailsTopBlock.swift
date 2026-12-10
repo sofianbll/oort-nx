@@ -446,7 +446,6 @@ struct DetailsTopBlock: View {
     private func descriptionText(_ text: String) -> some View {
         Text(text)
             .seleneFont(.text)
-            .lineSpacing(canvas.u(3))
             .foregroundColor(SeleneTheme.ink90)
             .fixedSize(horizontal: false, vertical: true)
             .multilineTextAlignment(.leading)

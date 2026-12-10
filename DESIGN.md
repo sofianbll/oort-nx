@@ -76,7 +76,7 @@ Every palette keeps ink on its panels and ground at 4.5:1 or more, and focus and
 
 ## Typography
 
-Geist, six roles, no other size. `row` is the reading size of a list; `text` explains; `badge` labels. A line of prose stays under 75 characters. Headings are sentences, never small capitals above another heading.
+Geist, six roles, no other size. `row` is the reading size of a list and of a dialog's message; `text` explains; `badge` labels. A text follows the canvas down to 12 points, a badge down to 11, never under. Up to `row`, lines stand `leading.body` apart. A line of prose stays under 75 characters. Headings are sentences, never small capitals above another heading.
 
 The typeface, its weights and its features are tokens (`font.*`, `weight.*`, `feature.*` in `design/oort.tokens.json`), never a name written in a screen. Geist Sans sets text, Geist Mono sets code and file names, Geist Pixel sets a brand moment and never running text. The family is variable from 100 to 900; the views name three weights (regular, medium, semibold). Numbers that change (versions, durations, sizes, counters, tables) turn on `feature.figures-tabular` so columns align; a number in a sentence keeps proportional figures. Fractions, superscripts and subscripts have their own features for the pages that need them. File names, versions, paths and identifiers turn on `feature.distinct-l`, `feature.distinct-i` and `feature.slashed-zero` so that l, I, 1 and 0 never look alike; running text does not. The alternate a (`ss02`) and the heavier arrows (`ss07`) are not used. Geist covers Latin and Cyrillic; every family lists a system fallback for other scripts, and a surface that has not embedded Geist keeps its own face (the Mac app draws with the system font, the PC app with Inter). The font files carry their own licence, the SIL Open Font License 1.1.
 
@@ -99,7 +99,7 @@ Three families. *Capsules* for tabs, badges and segments. *Fixed* radii for keys
 Each lives in `apps/mac/OortMac/Views/OortUI` and shows every state in the Debug gallery.
 
 - **Key** (`SelenePillButton`, `OortButton`): rest, hover, focus, pressed, blocked, busy, queued, destructive, download. Focus turns it solid and raises the halftone. A press sinks it 2 units, by mouse, keyboard or controller.
-- **Row** (`SeleneRow` family): value, choice, switch, slider, action, link. One action per row. A pending change shows a mark and the old value.
+- **Row** (`SeleneRow` family): value, choice, switch, slider, action, link. One action per row. In Settings, read one by one, rows stand further apart (`oortRoomyRows`); a menu stays tight. A pending change shows a mark and the old value.
 - **Switch**: off is empty, on is filled with halftone and the thumb on the right, so the state reads without colour.
 - **Field** (`OortSearchField`, `OortField`): same grid as the rows around it.
 - **Panel** (`oortPanel`): the one surface. `floats` only when it covers something.

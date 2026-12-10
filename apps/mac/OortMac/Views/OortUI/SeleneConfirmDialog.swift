@@ -49,7 +49,7 @@ struct SeleneConfirmDialog<Detail: View>: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Text(message)
-                .seleneFont(.text)
+                .seleneFont(.row)
                 .foregroundColor(SeleneTheme.ink75)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -198,7 +198,7 @@ struct SeleneSuccessNotice: View {
                     .foregroundColor(SeleneTheme.ink)
                 if let message {
                     Text(message)
-                        .seleneFont(.text)
+                        .seleneFont(.row)
                         .foregroundColor(SeleneTheme.ink75)
                 }
             }
@@ -208,11 +208,13 @@ struct SeleneSuccessNotice: View {
     }
 }
 
-/// Selene's dialog card: glass, a hairline and a deep shadow; nil lets a wide choice row size the card.
+/// Selene's dialog card: glass, a hairline and a deep shadow; nil lets a wide choice row size the card. A panel that
+/// holds a list instead of a question keeps the narrower `dialogInset`.
 struct SeleneDialogCard: ViewModifier {
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.seleneShowButtonHints) private var showHints
-    var width: CGFloat? = 640
+    var width: CGFloat? = SeleneTokens.Space.dialogTextMeasure + 2 * SeleneTokens.Space.dialogCardInset
+    var inset = SeleneTokens.Space.dialogCardInset
     var cancelHint: HintItem? = nil
     var confirmHint: HintItem? = nil
 
@@ -220,9 +222,7 @@ struct SeleneDialogCard: ViewModifier {
         let hasHints = showHints && (cancelHint != nil || confirmHint != nil)
         content
             .multilineTextAlignment(.center)
-            .padding(.leading, canvas.u(SeleneTokens.Space.dialogInset))
-            .padding(.top, canvas.u(SeleneTokens.Space.dialogInset))
-            .padding(.trailing, canvas.u(SeleneTokens.Space.dialogInset))
+            .padding([.leading, .top, .trailing], canvas.u(inset))
             .padding(.bottom, canvas.u(hasHints ? SeleneTokens.Space.dialogHintsClearance : SeleneTokens.Space.pillInset))
             .frame(width: width.map(canvas.u))
             .oortPanel(radius: canvas.u(SeleneTokens.Radius.dialog), floats: true)
@@ -293,7 +293,7 @@ struct SeleneChoiceDialog: View {
                 .frame(width: textWidth)
                 .fixedSize(horizontal: false, vertical: true)
             Text(message)
-                .seleneFont(.text)
+                .seleneFont(.row)
                 .foregroundColor(SeleneTheme.ink75)
                 .frame(width: textWidth)
                 .fixedSize(horizontal: false, vertical: true)

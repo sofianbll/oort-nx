@@ -257,6 +257,10 @@ canvas, gli effetti e le durate condivise. Il fallback e la prima voce del
 catalogo usano gli stessi ruoli colore Oort; le altre palette non sono generate.
 I sei ruoli di testo crescono fino al doppio con le taglie di accessibilità del
 sistema; la lettura a tre metri si verifica in pixel sul testo disegnato.
+`SeleneCanvas.textPoints` dà la dimensione in punti di ogni testo, con un minimo di
+12 punti (11 per un badge) in qualunque finestra; `SeleneCanvas.lineSpacing` dà
+l'interlinea fino al ruolo `row`. *Perché:* nella finestra più piccola un badge
+scendeva sotto i 10 punti, il minimo di macOS.
 `SeleneTheme` applica la palette corrente. `Motion` (nell'app: sono animazioni SwiftUI) definisce le curve per ruolo dai tempi di `SeleneTokens.Motion`.
 Il rail di Spotlight e Collection ripunta la molla critica alla nuova selezione;
 con Riduci movimento la posizione e gli interruttori cambiano direttamente.
