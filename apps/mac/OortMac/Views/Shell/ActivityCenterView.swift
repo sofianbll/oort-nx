@@ -39,8 +39,8 @@ struct ActivityCenterView: View {
         let cloud = viewModel.cloudLibrary
         let history = viewModel.playSessionStore
         let cloudIdle = cloud.preference.remote != nil && cloud.active == nil && cloud.queue.isEmpty
-            && cloud.checkFailure == nil && cloud.queueFailure == nil && cloud.startupFailure == nil
-            && cloud.queuePause == nil && cloud.recovery == nil
+            && !cloud.hasCloudReadFailure && cloud.queueFailure == nil && cloud.startupFailure == nil
+            && cloud.queuePause == nil && cloud.recovery == nil && !viewModel.hasActiveSaveOperations
         return ActivityIdle(games: viewModel.visibleCatalogGames.map { ($0.id, $0.name) },
                             lastPlayed: { history?.lastPlayed(for: $0) }, savesUpToDate: cloudIdle)
     }
