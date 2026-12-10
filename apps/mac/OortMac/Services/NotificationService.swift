@@ -13,6 +13,11 @@ extension Notification.Name {
 /// Sends the end-of-porting notification (`PortingNotice` decides when) and routes its click.
 final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationService()
+    /// The notification center exists only for a bundled app: an executable run alone (a probe, a test host) gets an
+    /// exception from `UNUserNotificationCenter.current()`, so nothing may touch `shared` there.
+    static var isAvailable: Bool {
+        Bundle.main.bundleURL.pathExtension == "app" && Bundle.main.bundleIdentifier != nil
+    }
     private static let log = Logger(subsystem: "io.github.sofianbll.oortnx", category: "notifications")
 
     private override init() {

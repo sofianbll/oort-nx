@@ -7,8 +7,8 @@ import OortLibrary
 extension PermissionsSources {
     @MainActor static func live(viewModel: AppViewModel, settings: SettingsEditor) -> PermissionsSources {
         PermissionsSources(
-            notificationStatus: { await NotificationService.shared.status() },
-            requestNotifications: { _ = await NotificationService.shared.authorize() },
+            notificationStatus: { NotificationService.isAvailable ? await NotificationService.shared.status() : .notAsked },
+            requestNotifications: { if NotificationService.isAvailable { _ = await NotificationService.shared.authorize() } },
             gameFolders: {
                 let choices = settings.store.settings.launcherChoices
                 var folders: [PermissionsFolder] = []
