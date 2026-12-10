@@ -51,9 +51,10 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
         case .unavailable: return "Google Drive did not answer as expected. Try again. If it happens again, open the log."
         // Retried a few times already, longer each time (rateLimitDelay): what is left is to wait.
         case .rateLimited: return "Google Drive is limiting access for now. Try again in a few minutes."
-        // Read through `rateLimitMessage`: the number of tries and, while one is scheduled, its time.
+        // The key for screens that show it as it is (Settings): no number in it. The notice reads `rateLimitMessage`,
+        // which says how many tries were made and, while one is scheduled, when the next one runs.
         case .rateLimitedAfterRetries:
-            return "Google Drive is limiting access for now. Oort NX already tried %@ more times. Try again later."
+            return "Google Drive is limiting access for now. Try again in a few minutes."
         case .requiresDrive: return "Choose a Google Drive connection configured directly in rclone."
         case .incomplete: return "The cloud check is incomplete. Previous results were kept."
         case .scopeChanged: return "The Google Drive account or folder changed. Check the cloud settings."
@@ -127,13 +128,29 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
         return min(cap, base * pow(2, Double(attempt))) + min(max(jitter, 0), 1)
     }
 
+    /// Runs a read of Drive again, `rateLimitAttempts` times at most with `rateLimitDelay` between, while Google refuses
+    /// it for its rate limit; then `rateLimitedAfterRetries`. Only for a read: a write must never come through here.
+    package static func retryingRateLimit<Result: Sendable>(pause: @Sendable (TimeInterval) async throws -> Void,
+                                                            _ read: @Sendable () async throws -> Result) async throws -> Result {
+        var attempt = 0
+        while true {
+            do { return try await read() }
+            catch CloudLibraryFailure.rateLimited {
+                guard let delay = rateLimitDelay(attempt: attempt) else { throw CloudLibraryFailure.rateLimitedAfterRetries }
+                attempt += 1
+                try await pause(delay)
+            }
+        }
+    }
+
     /// After Oort's own retries of a read: how many, and the time of the scheduled try in the Mac's clock format
     /// (« 21:47 », « 9:47 PM »), or « Try again later » once that try has run.
     public static func rateLimitMessage(nextTry: Date?, context: AppLocale = L10n.context,
                                         clock: Locale = .autoupdatingCurrent) -> String {
         let tries = rateLimitAttempts.formatted(.number.locale(context.formatLocale))
         guard let nextTry else {
-            return L10n.format(rateLimitedAfterRetries.messageKey, [tries], context: context)
+            return L10n.format("Google Drive is limiting access for now. Oort NX already tried %@ more times. Try again later.",
+                               [tries], context: context)
         }
         let time = nextTry.formatted(.dateTime.hour().minute().locale(clockLocale(context, system: clock)))
         return L10n.format("Google Drive is limiting access for now. Oort NX already tried %@ more times. Next try at %@.",

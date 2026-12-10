@@ -39,6 +39,19 @@ final class ActivityIdleTests: XCTestCase {
         XCTAssertNil(offline.footer, "without the cloud connected and idle, nothing is said of the saves")
     }
 
+    /// « Just now » does not keep its capital in the middle of the sentence (PR #59 review, C2).
+    func testAGameJustPlayedReadsInLowercaseInTheSentence() {
+        let old = L10n.context
+        defer { L10n.setContext(old) }
+        let id = UUID()
+        for (language, expected) in [(AppLanguage.english, "Your last game: Solar Garden, just now."),
+                                     (.french, "Ta dernière partie : Solar Garden, à l’instant.")] {
+            L10n.setContext(AppLocale(language: language, region: language == .french ? "FR" : "US"))
+            let idle = ActivityIdle(games: [(id, "Solar Garden")], lastPlayed: { _ in now.addingTimeInterval(-5) }, savesUpToDate: false)
+            XCTAssertEqual(idle.detail(now: now), expected)
+        }
+    }
+
     func testTheFirstDaySaysWhatShowsHere() {
         let old = L10n.context
         defer { L10n.setContext(old) }
