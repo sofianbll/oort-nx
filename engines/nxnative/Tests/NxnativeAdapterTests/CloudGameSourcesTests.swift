@@ -508,6 +508,41 @@ final class CloudGameSourcesTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: trash, encoding: .utf8), "base")
     }
 
+    // Freeing a local game file must stop if its cloud copy changes after the first verification.
+    func testFreeRechecksRemoteImmediatelyBeforeTrash() async throws {
+        let fixture = try freeFixture(recheck: { _, _ in "92eb5ffee6ae2fec3ad71c777531578f" })
+        await assertError(.sourcesConflict) {
+            _ = try await fixture.service.free(folderName: "Fixture", files: [fixture.file], confirmed: true)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.trash.path))
+        XCTAssertEqual(try Data(contentsOf: fixture.file), Data("a".utf8))
+    }
+
+    // A game opening just before Free commits must keep its local files even when the cloud copy is verified.
+    func testFreeStopsWhenBeforeMutationRejects() async throws {
+        let fixture = try freeFixture()
+        await assertError(.busy) {
+            _ = try await fixture.service.free(folderName: "Fixture", files: [fixture.file], confirmed: true,
+                                               beforeMutation: { throw CloudArchiveError.busy })
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.trash.path))
+        XCTAssertEqual(try Data(contentsOf: fixture.file), Data("a".utf8))
+    }
+
+    // Freeing a verified copy must not discard a newer edit to the local game file.
+    func testFreeKeepsLocalChangesMadeDuringRemoteRecheck() async throws {
+        let changed = Data("new".utf8)
+        let fixture = try freeFixture(recheck: { file, md5 in
+            try changed.write(to: file)
+            return md5
+        })
+        await assertError(.localChanged) {
+            _ = try await fixture.service.free(folderName: "Fixture", files: [fixture.file], confirmed: true)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.trash.path))
+        XCTAssertEqual(try Data(contentsOf: fixture.file), changed)
+    }
+
     func testMissingRemoteMD5IsUnknownAndDoesNotPermitMutation() async throws {
         let f = try Fixture(withoutHashes: true)
         let file = try f.local("Base.nsp", "base")
@@ -588,6 +623,33 @@ final class CloudGameSourcesTests: XCTestCase {
     private func assertError(_ expected: CloudArchiveError, _ operation: () async throws -> Void) async {
         do { try await operation(); XCTFail("Expected \(expected)") }
         catch { XCTAssertEqual(error as? CloudArchiveError, expected) }
+    }
+
+    private func freeFixture(recheck: (@Sendable (URL, String) throws -> String)? = nil) throws
+        -> (service: CloudGameSources, file: URL, trash: URL) {
+        actor Listings {
+            var count = 0
+            func next() -> Int { count += 1; return count }
+        }
+        let listings = Listings()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) } // ignored: best-effort fixture cleanup
+        let file = root.appendingPathComponent("Base.nsp")
+        let trash = root.appendingPathComponent("Trash")
+        try Data("a".utf8).write(to: file)
+        let backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, args, _ in
+            XCTAssertEqual(Array(args.prefix(2)), ["lsjson", "fixture:Games/GameFiles/Fixture"])
+            XCTAssertTrue(args.contains("--hash"))
+            let count = await listings.next()
+            let initial = "0cc175b9c0f1b6a831c399e269772661"
+            let md5 = count == 2 ? (try recheck?(file, initial) ?? initial) : initial
+            return .init(status: 0, stdout: Self.entries(files: [file.lastPathComponent], md5: md5), stderr: "")
+        }
+        let service = CloudGameSources(backend: backend, root: "Games/GameFiles", trash: {
+            try FileManager.default.moveItem(at: $0, to: trash)
+        })
+        return (service, file, trash)
     }
 
     private final class Fixture {

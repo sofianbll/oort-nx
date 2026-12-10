@@ -40,6 +40,53 @@ final class RcloneConfigurationTests: XCTestCase {
         withExtendedLifetime(snapshot) {}
     }
 
+    // Completing a cloud operation must not leave the player's copied credentials on disk.
+    func testSnapshotIsRemovedAfterLastOwnerReleasesIt() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: root) } // ignored: best-effort fixture cleanup
+        let original = root.appendingPathComponent("rclone.conf")
+        let contents = Data("[fixture]\ntoken = synthetic\n".utf8)
+        try contents.write(to: original)
+        let unused = root.appendingPathComponent("rclone")
+        var first: RcloneConfigSnapshot? = try await RcloneConfigSnapshot.capture(executable: unused, config: original) { _, _, _ in
+            XCTFail("An explicit configuration does not need a command")
+            throw StorageBackendError.invalidConfiguration
+        }
+        var last = first
+        let copy = try XCTUnwrap(first).config
+        let directory = copy.deletingLastPathComponent()
+        defer { try? fm.removeItem(at: directory) } // ignored: remove the synthetic snapshot even if the check fails
+        first = nil
+        XCTAssertEqual(try Data(contentsOf: copy), contents)
+        withExtendedLifetime(last) {}
+        last = nil
+        XCTAssertFalse(fm.fileExists(atPath: directory.path))
+        XCTAssertEqual(try Data(contentsOf: original), contents)
+    }
+
+    // Sweeping old configurations must not interrupt a cloud operation still using its copy.
+    func testSweepPreservesOldLeasedSnapshot() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: root) } // ignored: best-effort fixture cleanup
+        let living = root.appendingPathComponent(RcloneConfigSnapshot.prefix + UUID().uuidString, isDirectory: true)
+        let abandoned = root.appendingPathComponent(RcloneConfigSnapshot.prefix + UUID().uuidString, isDirectory: true)
+        let contents = Data("[fixture]\n".utf8)
+        for directory in [living, abandoned] {
+            try OortSystem.makeCredentialDirectory(directory)
+            try contents.write(to: directory.appendingPathComponent("rclone.conf"))
+        }
+        let lease = try OortSystem.DirectoryLease(living)
+        // Make both snapshots eligible regardless of the wall clock.
+        RcloneConfigSnapshot.removeAbandoned(in: root, olderThan: -.infinity)
+        XCTAssertEqual(try Data(contentsOf: living.appendingPathComponent("rclone.conf")), contents)
+        XCTAssertFalse(fm.fileExists(atPath: abandoned.path))
+        withExtendedLifetime(lease) {}
+    }
+
     func testApprovedSourceIdentityOutlivesMissingFolderAndRestart() throws {
         let path = "Games/Switch/Jeux"
         let a = CloudDriveScope.Folder(path: path, id: "FolderA")
