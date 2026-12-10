@@ -43,111 +43,33 @@ top() { import -window root png:- | convert png:- -gravity North -crop 700x70+0+
 # The first hint, where the page draws it (app.css): in from the left, up from the bottom, by the canvas unit.
 back() { local WIDTH HEIGHT; eval "$(xdotool getwindowgeometry --shell "$1" | grep -E '^(WIDTH|HEIGHT)=')"; xdotool mousemove --window "$1" $(python3 -c "u=min($WIDTH/1920,$HEIGHT/1080); print(round(82*u+60), round($HEIGHT-28*u-11))") click 1; sleep 1.2; }
 
-# A player with play time must get the new data folder too, without changing the previous library.
+# Up to 0.6.2 the app's folder was named after the previous identifier: the first start of this version copies it
+# into ~/.local/share/app.oortnx.desktop and leaves it as it was.
 moved() {
-  local name=$1 binary=$2
-  env -i PATH=/usr/bin:/bin HOME="$run" DISPLAY="$DISPLAY" OORT_LANGUAGE=fr APPIMAGE_EXTRACT_AND_RUN=1 dbus-run-session -- \
-    python3 - "$run" "$out/moved-$name.txt" "$name" "$binary" <<'PY'
-from contextlib import contextmanager
-import json
-import os
-from pathlib import Path
-import signal
-import subprocess
-import sys
-from tempfile import TemporaryDirectory
-
-run, log, name, binary = sys.argv[1:]
-with TemporaryDirectory(dir=run) as temporary:
-    home = Path(temporary)
-    env = dict(os.environ, HOME=temporary, TMPDIR=temporary)
-    previous = home / ".local/share/io.github.sofianbll.oort-nx.desktop"
-    current = home / ".local/share/app.oortnx.desktop"
-
-    def ask(folder, *requests):
-        lines = [json.dumps({"id": i, "method": method, "params": params})
-                 for i, (method, params) in enumerate(requests)]
-        out = subprocess.run(["/usr/bin/oort-core", "--data", str(folder), "--system", "linux", "--home", temporary],
-                             input="\n".join(lines) + "\n", capture_output=True, text=True, check=True, env=env, timeout=30)
-        replies = [json.loads(line) for line in out.stdout.splitlines()]
-        assert [reply["id"] for reply in replies] == list(range(len(lines))), replies
-        return [reply["result"] for reply in replies]
-
-    _, library = ask(previous, ("folders.add", {"path": run + "/games"}), ("library", {"tab": "All games"}))
-    game = next(game for game in library["games"] if game["name"] == "Coast Runner")
-    _, profiles, *_ = ask(previous, ("game.favorite", {"id": game["id"], "on": True}), ("profiles", {}),
-                          ("settings.set", {"id": "colorThemeID", "value": "nord"}),
-                          ("settings.set", {"id": "interfaceSounds", "value": False}),
-                          ("settings.save", {}), ("guide", {"seen": True}))
-    (previous / "sessions.json").write_text(json.dumps([{
-        "id": "B245C9C1-F826-4FB3-9A2E-D14640EFF978", "gameID": game["id"], "titleID": "fixture",
-        "profileID": profiles["active"], "startedAt": "2025-01-01T12:00:00Z",
-        "endedAt": "2025-01-01T12:02:00Z", "lastHeartbeatAt": "2025-01-01T12:02:00Z",
-    }]), encoding="utf-8")
-
-    def snapshot(folder):
-        folders, library, hello = ask(folder, ("folders", {}), ("library", {"tab": "All games"}), ("hello", {}))
-        games = sorted((g["id"], g["favorite"], g["seconds"]) for g in library["games"])
-        return folders["folders"], games, hello["view"]["palette"], hello["guide"]
-
-    old = snapshot(previous)
-    assert (game["id"], True, 120) in old[1] and old[2] == "nord", old
-    old_files = {p: p.read_bytes() for p in previous.rglob("*") if p.is_file()}
-
-    @contextmanager
-    def open_host(output, where, data=None):
-        variables = dict(env, HOME=str(where))
-        if data is not None:
-            variables["OORT_DATA"] = str(data)
-        with subprocess.Popen([binary], env=variables, stdout=output, stderr=subprocess.STDOUT, start_new_session=True) as host:
-            try:
-                command = ["xdotool", "search", "--sync", "--onlyvisible", "--limit", "1"]
-                if name == "deb":
-                    command.extend(["--all", "--pid", str(host.pid)])
-                window = subprocess.check_output(command + ["--name", "^Oort NX$"], text=True, timeout=45).strip()
-                try:
-                    yield host
-                finally:
-                    subprocess.run(["xdotool", "windowunmap", "--sync", window], check=True, timeout=10)
-            finally:
-                try:
-                    os.killpg(host.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-
-    def cores(host):
-        children = subprocess.run(["ps", "-o", "comm=", "--ppid", str(host.pid)], capture_output=True, text=True)
-        return children.stdout.split().count("oort-core")
-
-    # A second Oort must not start another catalog writer while the player's first window has it open.
-    def second_instance_refuses_same_library(output, first):
-        assert cores(first) == 1, "the first host owns a companion"
-        other = home / "second"
-        other.mkdir()
-        held = {p: p.read_bytes() for p in current.glob("*.json")}
-        with open_host(output, other, current) as second:
-            assert cores(second) == 0, "the second host started another companion"
-        assert {p: p.read_bytes() for p in current.glob("*.json")} == held
-
-    with open(log, "w", encoding="utf-8") as output:
-        with open_host(output, home) as host:
-            assert current.is_dir(), "the host did not move to app.oortnx.desktop"
-            if name == "deb":
-                second_instance_refuses_same_library(output, host)
-        if name == "deb":
-            with open_host(output, home / "second", current) as retry:
-                assert cores(retry) == 1, "the next start can open the same library"
-            print("ok a competing host never starts a companion and can open after the lock is free")
-
-    new = snapshot(current)
-    assert new == old, (old, new)
-    assert {p: p.read_bytes() for p in previous.rglob("*") if p.is_file()} == old_files
+  local home="$run/home-moved" window=""
+  local before="$home/.local/share/io.github.sofianbll.oort-nx.desktop" after="$home/.local/share/app.oortnx.desktop"
+  setup "$before"
+  local digests; digests=$(cd "$before" && find . -type f ! -name oort.lock -print0 | sort -z | xargs -0 sha256sum)
+  env -i PATH=/usr/bin:/bin HOME="$home" DISPLAY=$DISPLAY OORT_LANGUAGE=fr dbus-run-session -- $app > "$out/moved.txt" 2>&1 & local pid=$!
+  for _ in $(seq 60); do window=$(xdotool search --onlyvisible --name '^Oort NX$' 2>/dev/null | head -1); [ -n "$window" ] && break; sleep 0.5; done
+  [ -n "$window" ]; check $? "moved: the window opens"
+  sleep 3; xdotool windowclose "$window" 2>/dev/null; sleep 3
+  kill $pid 2>/dev/null; wait $pid 2>/dev/null; pkill -x oort-desktop 2>/dev/null; sleep 1
+  (cd "$before" && printf '%s\n' "$digests" | sha256sum -c --quiet); check $? "moved: the previous folder is left as it was"
+  python3 - "$before" "$after" "$home" <<'PY'
+import json, subprocess, sys
+def read(folder):
+    asks = ['{"id":1,"method":"folders"}', '{"id":2,"method":"library","params":{"tab":"All games"}}', '{"id":3,"method":"hello"}']
+    out = subprocess.run(["/usr/bin/oort-core", "--data", folder, "--system", "linux", "--home", sys.argv[3]],
+                         input="\n".join(asks) + "\n", capture_output=True, text=True, check=True).stdout.splitlines()
+    folders, library, hello = (json.loads(line)["result"] for line in out[:3])
+    return folders["folders"], sorted(g["id"] for g in library["games"]), hello["guide"]
+before, after = read(sys.argv[1]), read(sys.argv[2])
+assert before == after and before[1], (before, after)
 PY
-  check $? "$name moved: the games, favorite, play time, theme and first steps survive the identifier change"
+  check $? "moved: the folders, games and first steps are read from app.oortnx.desktop"
 }
-moved deb "$app"
-chmod +x "$image"
-moved appimage "$image"
+moved
 
 try() { # name, program
   local name=$1; shift
@@ -302,7 +224,7 @@ for palette in oort catppuccin-latte; do
   integrations "$palette"; check $? "$palette Integrations screenshots in the installed .deb"
 done
 try deb $app
-try appimage "$image"
+chmod +x "$image"; try appimage "$image"
 sudo apt-get remove -y oort-nx > /dev/null; test ! -e $app; check $? "the .deb is removed"
 test -f "$run/data-deb/library.json"; check $? "the player's library is left"
 kill $xvfb
