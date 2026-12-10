@@ -4,7 +4,7 @@ system: linux
 topic: first-launch
 order: 2
 minutes: 3
-tried: Tried on a fresh GitHub machine (Ubuntu 24.04), with invented games and an invented Steam. Never on a player’s computer.
+tried: Tested on a fresh GitHub machine running Ubuntu 24.04, with invented games and a simulated Steam client. Never tested on a player’s computer.
 captures: setup-welcome, setup-controller, setup-games, setup-online, setup-done, home
 ---
 
@@ -26,9 +26,9 @@ Add a program, a folder of recompiled games or the Steam games Oort finds. Oort 
 
 ![The guided setup, page 3: your games (captured on Windows)](../../media/windows/setup-games.en.webp)
 
-## Answer about information online
+## Choose whether to look up game information online
 <!-- step online checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/tests/linux/prove.sh -->
-Oort asks whether it may look for covers and descriptions. The starting choice is **No**. On a fresh install, the lookup only starts if you agree.
+Oort asks whether it may look for covers and descriptions. The default is **No**. On a fresh install, the lookup only starts if you agree.
 
 ![The guided setup, page 4: information online (captured on Windows)](../../media/windows/setup-online.en.webp)
 

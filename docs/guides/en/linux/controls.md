@@ -4,7 +4,7 @@ system: linux
 topic: controls
 order: 7
 minutes: 4
-tried: Tried on a fresh GitHub machine (Ubuntu 24.04), with invented games and an invented Steam. Never on a player’s computer.
+tried: Tested on a fresh GitHub machine running Ubuntu 24.04, with invented games and a simulated Steam client. Never tested on a player’s computer.
 captures: home, prompts-playstation, search-pad, settings-controllers
 ---
 
@@ -41,6 +41,6 @@ Open search with your controller to bring up the on-screen keyboard. On an Xbox 
 
 ## Change the button names
 <!-- step change checked 7b5fad9f:apps/pc/companion/SettingRows.swift -->
-Choose **Settings › Controllers › Button names**. A game’s own keys are changed in the game.
+Choose **Settings › Controllers › Button names**. Change a game’s own controls in the game.
 
 ![Settings › Controllers (captured on Windows)](../../media/windows/settings-controllers.en.webp)

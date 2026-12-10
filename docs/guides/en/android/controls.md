@@ -17,7 +17,7 @@ Use touch to navigate and launch a game. The touch targets checked in the emulat
 ## With a controller
 <!-- step pad checked 2db1c5ac:android/tools/emulator_check.py 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/PadKeys.kt -->
 Use the D-pad or sticks to move, and L1 or R1 to change tabs.
-- A confirms and B goes back by default, or use ✕ and ○ on PlayStation
+- by default, A confirms and B goes back. On PlayStation, use ✕ to confirm and ○ to go back
 - X opens **Details** for the selected game, and Y opens search
 - In **Library**, press the right stick to change the sort order
 - Start opens the selected game’s options, or **Settings** if no game is selected
@@ -28,7 +28,7 @@ Use the D-pad or sticks to move, and L1 or R1 to change tabs.
 <!-- step test checked 2db1c5ac:android/tools/emulator_check.py 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/PadMonitor.kt -->
 Open **Controllers › Try the buttons** and press a button to see it light up. To close, hold A or B, or ✕ or ○ on PlayStation. Checked with a simulated controller, not a real one.
 
-![Lit buttons on the controller in dots](../../media/android/pad-held.en.webp)
+![Pressed buttons lit up on the controller diagram](../../media/android/pad-held.en.webp)
 
 ## Swap A and B
 <!-- step swap checked 2db1c5ac:android/tools/emulator_check.py 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/Prefs.kt -->

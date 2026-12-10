@@ -4,7 +4,7 @@ system: windows
 topic: settings-pictures
 order: 9
 minutes: 3
-tried: Tried on a fresh GitHub machine, with invented games, an invented Steam and invented services. A player started a game on their PC with alpha.1, not yet with this one.
+tried: Tested on a fresh GitHub machine with invented games, a simulated Steam client and simulated services. A player launched a game on their PC with alpha.1 but hasn’t done so with this version.
 captures: pictures, pictures, online-asked, online-found, online-results, integrations-on
 ---
 
@@ -34,7 +34,7 @@ Oort shows the cover, description, year and genres it finds. If Wikipedia reject
 
 ## Correct it
 <!-- step right checked 7b5fad9f:apps/pc/tests/online.js 7b5fad9f:apps/pc/companion/Online.swift -->
-Open **Information online** and choose the right game. **None of these** removes what came from the internet for that game and stops automatic lookups for it.
+Open **Information online** and choose the right game. **None of these** removes that game’s online results and stops automatic lookups for it.
 
 ![Choosing the right game (picture in French)](../../media/windows/online-results.fr.webp)
 

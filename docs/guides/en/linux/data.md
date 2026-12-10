@@ -4,7 +4,7 @@ system: linux
 topic: data
 order: 14
 minutes: 2
-tried: Tried on a fresh GitHub machine (Ubuntu 24.04), with invented games and an invented Steam. Never on a player’s computer.
+tried: Tested on a fresh GitHub machine running Ubuntu 24.04, with invented games and a simulated Steam client. Never tested on a player’s computer.
 captures: settings-integrations, settings-about, setup-online
 ---
 
@@ -16,7 +16,7 @@ Oort reads the folders and programs you add, including a program’s name and ic
 
 ## Writes
 <!-- step writes code 7b5fad9f:apps/pc/companion/Store.swift 7b5fad9f:apps/pc/companion/Places.swift -->
-By default, Oort writes to `~/.local/share/io.github.sofianbll.oort-nx.desktop` through 0.6.2 and to `~/.local/share/app.oortnx.desktop` starting with 0.6.3. If copying the data fails, Oort uses the old folder for that launch. Oort can write to settings files declared by a recompiled game, but writes nothing in Steam.
+By default, Oort writes to `~/.local/share/io.github.sofianbll.oort-nx.desktop` through 0.6.2 and to `~/.local/share/app.oortnx.desktop` starting with 0.6.3. If copying the data fails, Oort uses the old folder for that launch. Oort can write to settings files declared by a recompiled game, but it does not write to Steam’s files.
 
 ![Settings › About (captured on Windows)](../../media/windows/settings-about.en.webp)
 
@@ -24,4 +24,4 @@ By default, Oort writes to `~/.local/share/io.github.sofianbll.oort-nx.desktop` 
 <!-- step sends code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/Online.swift 7b5fad9f:apps/pc/src-tauri/src/online.rs -->
 Oort makes no requests about your games while online information is off. Depending on the service, Oort sends the game’s name, Steam ID or your language. The Steam store, Wikidata and Wikipedia can see your IP address when Oort contacts them.
 
-![The question of the guided setup (captured on Windows)](../../media/windows/setup-online.en.webp)
+![The guided setup asking whether to look up game information online (captured on Windows)](../../media/windows/setup-online.en.webp)

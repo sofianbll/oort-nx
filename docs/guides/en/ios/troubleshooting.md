@@ -14,11 +14,11 @@ The signature may have expired. If Oort can read the expiry date, a warning appe
 
 ![The end of Settings](../../media/ios/settings-end.en.webp)
 
-## The game’s code is refused
+## Oort cannot load the game’s code
 <!-- step code checked beb81a9b:mobile/UITests/OortUITests.swift -->
 If Oort says “This game's code could not be loaded,” add its `.framework` folder again, signed with the same certificate as Oort. The message mentions your Mac, but Oort for Mac cannot prepare games for iPhone or iPad yet.
 
-![The refused-code message](../../media/ios/code-refused.en.webp)
+![The error message when Oort cannot load the game’s code](../../media/ios/code-refused.en.webp)
 
 ## A game has an exclamation mark
 <!-- step damaged checked beb81a9b:mobile/UITests/OortUITests.swift -->
@@ -28,6 +28,6 @@ In **Library**, tap the game to open its page. In **Home**, tap **See the proble
 
 ## Tell us
 <!-- step report code beb81a9b:SECURITY.md beb81a9b:CONTRIBUTING.md -->
-[Open a report](https://github.com/sofianbll/oort-nx/issues/new/choose) with your device, your iOS version and Oort’s. Do not attach any game, key or save.
+[Report the problem](https://github.com/sofianbll/oort-nx/issues/new/choose) and include your device model and the versions of iOS and Oort. Do not attach any game, key or save.
 
 ![The end of Settings](../../media/ios/settings-end.en.webp)

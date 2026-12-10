@@ -22,6 +22,6 @@ Under **Sounds and touch**, turn off **Sounds** or **Vibrations**, or select a d
 
 ## A game’s options
 <!-- step game checked beb81a9b:mobile/UITests/OortUITests.swift beb81a9b:mobile/Sources/OortMobile/GameScreens.swift -->
-They come from the game itself, and win over the shared settings.
+They come from the game itself and override the shared settings.
 
 ![A game’s options](../../media/ios/options.en.webp)

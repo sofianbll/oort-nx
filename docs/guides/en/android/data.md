@@ -22,6 +22,6 @@ Oort stores its settings, your favourites and the date and time each game was la
 
 ## Sends
 <!-- step sends checked 2db1c5ac:android/app/src/main/AndroidManifest.xml 2db1c5ac:android/tools/emulator_check.py -->
-Nothing. The app asks Android for no permission, not even the network. If you tap a link in **Credits**, it opens in your browser.
+Nothing. The app requests no Android permissions, including network access. If you tap a link in **Credits**, it opens in your browser.
 
-![Android’s page for the app: no permission](../../media/android/app-info.en.webp)
+![Android’s app info page with no permissions listed](../../media/android/app-info.en.webp)

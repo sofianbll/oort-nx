@@ -22,6 +22,6 @@ Starting a game and returning to Oort were checked with an invented game in the 
 
 ## Come back
 <!-- step back checked beb81a9b:mobile/UITests/OortUITests.swift beb81a9b:mobile/Sources/OortMobile/SettingsScreens.swift -->
-Play time is counted on this device, in **Settings › Play time**.
+Oort tracks play time on this device. See it in **Settings › Play time**.
 
 ![Oort after the game](../../media/ios/back.en.webp)

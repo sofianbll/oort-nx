@@ -4,7 +4,7 @@ system: windows
 topic: updates
 order: 11
 minutes: 2
-tried: Tried on a fresh GitHub machine, with invented games, an invented Steam and invented services. A player started a game on their PC with alpha.1, not yet with this one.
+tried: Tested on a fresh GitHub machine with invented games, a simulated Steam client and simulated services. A player launched a game on their PC with alpha.1 but hasn’t done so with this version.
 captures: settings-about, whats-new
 ---
 
@@ -14,8 +14,8 @@ In **Settings › About**, the **Version** row shows your version and opens the 
 
 ![Settings › About](../../media/windows/settings-about.en.webp)
 
-## Install over it
+## Install without uninstalling
 <!-- step over checked 7b5fad9f:apps/pc/tests/windows/prove.ps1 7b5fad9f:apps/pc/tests/update.js -->
 Run the new installer without uninstalling. The library, play time and settings stay.
 
-![What’s new, at the first start after the update (picture in French)](../../media/windows/whats-new.fr.webp)
+![What’s new on the first launch after the update (picture in French)](../../media/windows/whats-new.fr.webp)

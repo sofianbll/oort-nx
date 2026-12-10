@@ -10,13 +10,13 @@ captures: empty, home-swiped, library
 
 ## An empty library
 <!-- step empty checked beb81a9b:mobile/UITests/OortUITests.swift beb81a9b:mobile/Sources/OortMobile/Resources/Localizable.xcstrings -->
-The app contains no game, and says so. **Add a game** opens Files.
+The app shows an empty library message. **Add a game** opens Files.
 
 ![The app with no game](../../media/ios/empty.en.webp)
 
 ## Home
 <!-- step home checked beb81a9b:mobile/UITests/OortUITests.swift -->
-Swipe the large picture to change game. You can also open its page and options, or tap **Play**.
+Swipe the large picture to switch games. You can also open the selected game’s page and options or tap **Play**.
 
 ![The home screen, another invented game](../../media/ios/home-swiped.en.webp)
 

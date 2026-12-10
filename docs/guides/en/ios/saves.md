@@ -16,7 +16,7 @@ In Files, open **On My iPhone** or **On My iPad**, then **Oort NX › games**. O
 
 ## Follow a folder
 <!-- step follow code beb81a9b:mobile/Sources/OortMobile/GameScreens.swift beb81a9b:mobile/Sources/ShellHost/CloudSaveSyncCheck.swift -->
-On the game page, tap **Follow a folder you choose**, or open **Settings › Folder the saves follow** for all games. Saves stay on the device unless you choose a folder in Files, such as one in iCloud Drive. Sync hasn’t been tested.
+On the game page, tap **Follow a folder you choose**, or use **Settings › Data and saves › Folder the saves follow** for all games. Saves stay on the device unless you choose a folder in Files, such as one in iCloud Drive. Sync hasn’t been tested.
 
 ![The Settings page](../../media/ios/settings.en.webp)
 

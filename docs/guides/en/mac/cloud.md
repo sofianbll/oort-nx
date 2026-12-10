@@ -16,11 +16,11 @@ Keep your built games online and find them on another Mac. The cloud library onl
 
 ## The tool: rclone
 <!-- step tool code 7b5fad9f:core/OortLibrary/Library/RcloneDownload.swift 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsCloudLibrarySection.swift -->
-Oort uses the rclone already on your Mac or asks before downloading it from rclone.org. To use your own copy, select **Show** under **Advanced**, then **Choose…** in the **rclone** row.
+Oort uses the copy of rclone already on your Mac or asks before downloading it from rclone.org. To use your own copy, select **Show** under **Advanced**, then **Choose…** in the **rclone** row.
 
 ![Settings › Cloud library](../../media/mac/settings-cloud.en.webp)
 
-## Connect Google
+## Connect your Google account
 <!-- step account checked 7b5fad9f:apps/mac/OortMac/Views/Settings/CloudSetupAssistant.swift 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_cloud_screens.py -->
 In **Settings › Cloud library**, choose **Sign in** or **Change** if an account is already set up. The assistant may offer **Keep this account**, **I have an ID** or **Help me create it**. Google gives rclone access to your whole Drive, not to one folder.
 
@@ -38,7 +38,7 @@ The **Cloud** tab shows games missing their app or files on this Mac. **Download
 
 ![The Cloud tab with an invented game (picture in French)](../../media/mac/cloud-tab.fr.webp)
 
-## Unplug
+## Disconnect Google Drive
 <!-- step stop code 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsCloudLibrarySection.swift 7b5fad9f:PLAYER-GUIDE.md -->
 In **Settings › Cloud library**, choose **Disconnect**. If you saved Google client credentials, choose **Disconnect and keep the ID and secret** or **Erase everything**. Your files stay in Drive; disconnecting may affect other tools that use that rclone connection.
 

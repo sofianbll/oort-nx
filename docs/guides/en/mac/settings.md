@@ -4,7 +4,7 @@ system: mac
 topic: settings
 order: 9
 minutes: 4
-tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
+tried: Automated checks used invented games. We did not launch a real game, transfer files on Google Drive or use a real controller with this version.
 captures: settings-switch, settings-appearance, settings-sound, settings-home, settings-ask-save
 ---
 

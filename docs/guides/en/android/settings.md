@@ -28,6 +28,6 @@ In **Settings › Cloud**, turn on **Calm cloud** to stop the cloud moving. Unti
 
 ## Language
 <!-- step language code 2db1c5ac:android/app/src/main/res/xml/locales.xml -->
-Oort follows Android’s language and displays in French or English. On Android 13 or later, choose its language in Android’s settings for the app.
+Oort follows Android’s language setting and is available in French and English. On Android 13 or later, choose its language in Android’s settings for the app.
 
 ![The Credits page](../../media/android/thanks.en.webp)

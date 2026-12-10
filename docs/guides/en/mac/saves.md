@@ -4,13 +4,13 @@ system: mac
 topic: saves
 order: 11
 minutes: 4
-tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
+tried: Automated checks used invented games. We did not launch a real game, transfer files on Google Drive or use a real controller with this version.
 captures: missing:saves-panel, missing:save-import, settings-saves, settings-integrations
 ---
 
 ## Make a copy
 <!-- step backup code 7b5fad9f:apps/mac/OortMac/Views/GameOptions/SavesPanel.swift 7b5fad9f:PLAYER-GUIDE.fr.md -->
-Close the built game. In **Game options › Saves**, choose **Back up now**. It is dated and verified.
+Close the built game. In **Game options › Saves**, choose **Back up now**. Oort dates and verifies the backup.
 
 <!-- missing saves-panel: The Saves panel with an invented game. -->
 

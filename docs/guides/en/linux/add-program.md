@@ -4,7 +4,7 @@ system: linux
 topic: add-program
 order: 3
 minutes: 3
-tried: Tried on a fresh GitHub machine (Ubuntu 24.04), with invented games and an invented Steam. Never on a player’s computer.
+tried: Tested on a fresh GitHub machine running Ubuntu 24.04, with invented games and a simulated Steam client. Never tested on a player’s computer.
 captures: add, program-filled, program-icon
 ---
 
@@ -16,9 +16,9 @@ Choose the **Add game** tile (plus sign), then **A program**.
 
 ## Choose the file
 <!-- step program code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/ProgramFile.swift -->
-In **Program**, choose the file to start, or its menu entry. For an emulator, choose the game it should open in **Game file**.
+In **Program**, choose the file to launch or the program’s menu entry. For an emulator, choose the game it should open in **Game file**.
 
-![An invented program, its name offered (captured on Windows)](../../media/windows/program-filled.en.webp)
+![An invented program with a suggested name (captured on Windows)](../../media/windows/program-filled.en.webp)
 
 ## Add it
 <!-- step finish code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/Companion+Own.swift -->

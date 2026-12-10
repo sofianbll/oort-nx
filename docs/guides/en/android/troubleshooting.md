@@ -8,7 +8,7 @@ tried: Tried in an emulator (Android 10, 14 and 16) with invented games. Never o
 captures: which-games, game, pad-test, settings
 ---
 
-## A game does not show
+## A game does not appear
 <!-- step missing checked 2db1c5ac:android/tools/emulator_check.py 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameScanner.kt -->
 Tap **Settings › Refresh library**. If the game is still missing, open **Settings › Which games Oort finds**. Oort detects launchable apps whose package name starts with `org.nx2a.`.
 
@@ -20,14 +20,14 @@ Start it from the Android launcher. If it still does not start, the problem also
 
 ![An invented game’s page](../../media/android/game.en.webp)
 
-## The controller answers badly
+## The controller does not respond as expected
 <!-- step pad checked 2db1c5ac:android/tools/emulator_check.py -->
 Open **Controllers › Try the buttons**. If A and B are reversed on a Switch-layout controller Android does not recognise, turn on **Controllers › Swap A and B**.
 
-![The controller in dots](../../media/android/pad-test.en.webp)
+![The controller diagram on the button test screen](../../media/android/pad-test.en.webp)
 
 ## Tell us
 <!-- step report code 2db1c5ac:SECURITY.md 2db1c5ac:CONTRIBUTING.md -->
-[Open a report](https://github.com/sofianbll/oort-nx/issues/new/choose) with your device, your Android version and Oort’s. Do not attach any game, key or save.
+[Report the problem](https://github.com/sofianbll/oort-nx/issues/new/choose) and include your device model and the versions of Android and Oort. Do not attach any game, key or save.
 
 ![The Settings page](../../media/android/settings.en.webp)

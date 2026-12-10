@@ -4,7 +4,7 @@ system: linux
 topic: add-recompilation
 order: 4
 minutes: 5
-tried: Tried on a fresh GitHub machine (Ubuntu 24.04), with invented games and an invented Steam. Never on a player’s computer.
+tried: Tested on a fresh GitHub machine running Ubuntu 24.04, with invented games and a simulated Steam client. Never tested on a player’s computer.
 captures: folder-picker, needs-files, file-chosen, prepare
 ---
 
@@ -20,7 +20,7 @@ If the game needs you to pick a file, its button says **Choose files**. If it ne
 
 ![An invented game asking for a file (captured on Windows)](../../media/windows/needs-files.en.webp)
 
-## Give your copy
+## Select your copy of the file
 <!-- step files checked 7b5fad9f:apps/pc/companion/Companion.swift 7b5fad9f:apps/pc/tests/play.js -->
 On the game’s page, choose your copy under **Files**. Oort only remembers where it is, without copying it.
 

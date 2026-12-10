@@ -4,7 +4,7 @@ system: mac
 topic: data
 order: 15
 minutes: 3
-tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
+tried: Automated checks used invented games. We did not launch a real game, transfer files on Google Drive or use a real controller with this version.
 captures: settings-integrations, settings-storage, settings-about, settings-cloud
 ---
 
@@ -20,13 +20,13 @@ Oort writes to `~/Library/Application Support/Oort NX` and saves the apps it bui
 
 ![Settings › Storage](../../media/mac/settings-storage.en.webp)
 
-## Sends, by itself
+## Sends automatically
 <!-- step alone code 7b5fad9f:core/OortLibrary/Resources/Localizable.xcstrings 7b5fad9f:docs/how-it-works/architecture.md -->
 By default, Oort checks GitHub for updates; it checks GameBanana for mods when you open a Switch game’s page. To look up pictures, ratings and descriptions, it uses the game’s name or ID and sometimes the language. It checks public sources such as Nlib, GameTDB, Steam, Wikidata and Wikipedia.
 
 ![Settings › About](../../media/mac/settings-about.en.webp)
 
-## Sends, if you ask
+## Sends at your request
 <!-- step asked code 7b5fad9f:core/OortLibrary/Resources/Localizable.xcstrings 7b5fad9f:PLAYER-GUIDE.md -->
 Google Drive, Nextendo, SteamGridDB and IGDB are optional. Oort uses the account or credentials you set up for these services. Building sends no game file and no key.
 

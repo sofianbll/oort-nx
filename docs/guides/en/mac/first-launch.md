@@ -4,7 +4,7 @@ system: mac
 topic: first-launch
 order: 2
 minutes: 4
-tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
+tried: Automated checks used invented games. We did not launch a real game, transfer files on Google Drive or use a real controller with this version.
 captures: missing:library-copy, tour-controller, tour-games, tour-services, tour-look
 ---
 
@@ -16,13 +16,13 @@ Close 0.3.0 before opening Oort NX. Oort copies your library and checks every co
 
 ## Your controller
 <!-- step controller checked 7b5fad9f:apps/mac/OortMac/Views/Setup/OnboardingView.swift 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_onboarding.py -->
-The tour says whether it is recognised. Otherwise, go on with keyboard or mouse.
+The tour tells you whether Oort recognises your controller. If it does not, continue with the keyboard or mouse.
 
 ![Tour, step 2: controller](../../media/mac/tour-controller.en.webp)
 
 ## Games already here
 <!-- step games checked 7b5fad9f:apps/mac/OortMac/Views/Setup/OnboardingView.swift 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_onboarding.py -->
-Choose your game files folder and your game apps folder, then check the games found. **Continue** adds the ones you checked; nothing is moved and nothing is built. While Oort scans, **Continue without waiting** moves on without adding anything.
+Choose your game files folder and your game apps folder, then tick the games you want to add. **Continue** adds those games without moving or building anything. While Oort scans, **Continue without waiting** moves on without adding anything.
 
 ![Tour, step 4: invented games](../../media/mac/tour-games.en.webp)
 

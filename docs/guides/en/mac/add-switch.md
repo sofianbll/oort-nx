@@ -4,7 +4,7 @@ system: mac
 topic: add-switch
 order: 3
 minutes: 15
-tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
+tried: Automated checks used invented games. We did not launch a real game, transfer files on Google Drive or use a real controller with this version.
 captures: tools, settings-engine, add-menu, missing:add-review, game-build
 ---
 
@@ -12,7 +12,7 @@ captures: tools, settings-engine, add-menu, missing:add-review, game-build
 <!-- step needs code 7b5fad9f:PLAYER-GUIDE.md 7b5fad9f:README.fr.md -->
 Use your own game files with permission and your `prod.keys` if the format requires it. Oort provides no games, keys or firmware. To build, you need nxnative, Xcode 27.2 or later, the expected Metal compiler and macOS 26.6 or later.
 
-![The build tools; the keys shown are an invented, refused file (picture in French)](../../media/mac/tools.fr.webp)
+![The build tools with a test key file that Oort rejected (picture in French)](../../media/mac/tools.fr.webp)
 
 ## Prepare the tools
 <!-- step tools code 7b5fad9f:apps/mac/OortMac/Views/Setup/SetupCheckView.swift 7b5fad9f:PLAYER-GUIDE.md -->

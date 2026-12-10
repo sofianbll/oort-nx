@@ -4,7 +4,7 @@ system: mac
 topic: controls
 order: 8
 minutes: 4
-tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
+tried: Automated checks used invented games. We did not launch a real game, transfer files on Google Drive or use a real controller with this version.
 captures: hints-keyboard, settings-controllers, settings-controllers, settings-controllers
 ---
 
@@ -41,6 +41,6 @@ If macOS reserves **Home**, Oort tells you once. In **Settings › Controllers**
 
 ## Try your controller
 <!-- step see checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_controller_identity.py 7b5fad9f:apps/mac/OortMac/Views/OortUI/OortControllerView.swift -->
-In **Settings › Controllers**, it is drawn in dots and lights what you press. Not tried with a real controller in this version.
+In **Settings › Controllers**, the controller diagram lights up the buttons you press. Not tried with a real controller in this version.
 
 ![Settings › Controllers](../../media/mac/settings-controllers.en.webp)

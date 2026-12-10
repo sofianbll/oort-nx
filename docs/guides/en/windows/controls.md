@@ -4,7 +4,7 @@ system: windows
 topic: controls
 order: 7
 minutes: 4
-tried: Tried on a fresh GitHub machine, with invented games, an invented Steam and invented services. A player started a game on their PC with alpha.1, not yet with this one.
+tried: Tested on a fresh GitHub machine with invented games, a simulated Steam client and simulated services. A player launched a game on their PC with alpha.1 but hasn’t done so with this version.
 captures: home, prompts-playstation, search-pad, settings-controllers
 ---
 
@@ -42,6 +42,6 @@ Open search with your controller to bring up the on-screen keyboard. On an Xbox 
 
 ## Change the button names
 <!-- step change checked 7b5fad9f:apps/pc/companion/SettingRows.swift -->
-Choose **Settings › Controllers › Button names**. A game’s own keys are changed in the game.
+Choose **Settings › Controllers › Button names**. Change a game’s own controls in the game.
 
 ![Settings › Controllers](../../media/windows/settings-controllers.en.webp)

@@ -4,7 +4,7 @@ system: linux
 topic: add-steam
 order: 5
 minutes: 2
-tried: Tried on a fresh GitHub machine (Ubuntu 24.04), with invented games and an invented Steam. Never on a player’s computer.
+tried: Tested on a fresh GitHub machine running Ubuntu 24.04, with invented games and a simulated Steam client. Never tested on a player’s computer.
 captures: setup-games, steam-shelf, steam-waiting, steam-back
 ---
 

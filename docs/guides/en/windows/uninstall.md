@@ -4,13 +4,13 @@ system: windows
 topic: uninstall
 order: 12
 minutes: 2
-tried: Tried on a fresh GitHub machine, with invented games, an invented Steam and invented services. A player started a game on their PC with alpha.1, not yet with this one.
+tried: Tested on a fresh GitHub machine with invented games, a simulated Steam client and simulated services. A player launched a game on their PC with alpha.1 but hasn’t done so with this version.
 captures: missing:uninstall, missing:data-folder
 ---
 
 ## Remove the app
 <!-- step remove checked 7b5fad9f:apps/pc/tests/windows/prove.ps1 -->
-In Windows’ **Settings › Apps**, find Oort NX and choose **Uninstall**. Your games stay in place.
+In **Settings › Apps** on Windows, find Oort NX and choose **Uninstall**. Your games stay in place.
 
 <!-- missing uninstall: The uninstall page or terminal. -->
 

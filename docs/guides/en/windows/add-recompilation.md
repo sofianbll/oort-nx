@@ -4,7 +4,7 @@ system: windows
 topic: add-recompilation
 order: 4
 minutes: 5
-tried: Tried on a fresh GitHub machine, with invented games, an invented Steam and invented services. A player started a game on their PC with alpha.1, not yet with this one.
+tried: Tested on a fresh GitHub machine with invented games, a simulated Steam client and simulated services. A player launched a game on their PC with alpha.1 but hasn’t done so with this version.
 captures: folder-picker, needs-files, file-chosen, prepare
 ---
 
@@ -20,7 +20,7 @@ If the game needs you to pick a file, its button says **Choose files**. If it ne
 
 ![An invented game asking for a file](../../media/windows/needs-files.en.webp)
 
-## Give your copy
+## Select your copy of the file
 <!-- step files checked 7b5fad9f:apps/pc/companion/Companion.swift 7b5fad9f:apps/pc/tests/play.js -->
 On the game’s page, choose your copy under **Files**. Oort only remembers where it is, without copying it.
 

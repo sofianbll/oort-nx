@@ -16,6 +16,6 @@ Open **Settings**, then read the **Version** row in the **Oort NX** section. The
 
 ## Install the new APK
 <!-- step over code 2db1c5ac:android/app/build.gradle.kts https://github.com/sofianbll/oort-nx/releases/tag/android-v0.1.0-alpha.1 -->
-Download the APK from the [releases page](https://github.com/sofianbll/oort-nx/releases) and open it without uninstalling Oort. Alpha.2 can replace alpha.1 and keep your settings. No update was tried yet.
+Download the APK from the [releases page](https://github.com/sofianbll/oort-nx/releases) and open it without uninstalling Oort. Alpha.2 can replace alpha.1 and keep your settings. We have not tested an update yet.
 
 <!-- missing update-apk: Android offering to update the app. -->

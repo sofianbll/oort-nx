@@ -4,7 +4,7 @@ system: windows
 topic: install
 order: 1
 minutes: 5
-tried: Tried on a fresh GitHub machine, with invented games, an invented Steam and invented services. A player started a game on their PC with alpha.1, not yet with this one.
+tried: Tested on a fresh GitHub machine with invented games, a simulated Steam client and simulated services. A player launched a game on their PC with alpha.1 but hasn’t done so with this version.
 captures: missing:release-page, missing:checksum, missing:smartscreen, missing:installer, setup-welcome
 ---
 

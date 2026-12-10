@@ -4,7 +4,7 @@ system: windows
 topic: troubleshooting
 order: 13
 minutes: 5
-tried: Tried on a fresh GitHub machine, with invented games, an invented Steam and invented services. A player started a game on their PC with alpha.1, not yet with this one.
+tried: Tested on a fresh GitHub machine with invented games, a simulated Steam client and simulated services. A player launched a game on their PC with alpha.1 but hasn’t done so with this version.
 captures: settings-home, damaged, crash, steam-cancel, online-results, home, settings-about
 ---
 
@@ -24,9 +24,9 @@ If Oort says **This game’s recomplauncher.json could not be read.**, get the f
 <!-- step crash checked 7b5fad9f:apps/pc/src-tauri/src/lib.rs 7b5fad9f:apps/pc/tests/play.js -->
 If Oort detects an error, a dialog shows the game’s message if it left one. Open **Details** or **Log** to find out more. Then check that the game starts on its own, outside Oort.
 
-![The message of an invented game that stops (picture in French)](../../media/windows/crash.fr.webp)
+![The error message from an invented game that stopped (picture in French)](../../media/windows/crash.fr.webp)
 
-## Steam does not answer
+## Steam does not respond
 <!-- step steam checked 7b5fad9f:apps/pc/tests/steam.js 7b5fad9f:apps/pc/companion/SteamShelf.swift -->
 If Oort shows **Steam is not installed on this computer.** or **Steam did not receive the request. Try again.**, open Steam. Then choose **Settings › Home › Refresh library**. If Oort keeps waiting, check Steam’s window or choose **Cancel**.
 
@@ -38,7 +38,7 @@ In **Options › Pictures and information**, choose the right game if online loo
 
 ![Choosing the right game (picture in French)](../../media/windows/online-results.fr.webp)
 
-## The controller is not seen
+## Oort does not detect the controller
 <!-- step pad code 7b5fad9f:apps/pc/src-tauri/src/pad.rs 7b5fad9f:apps/pc/ui/pads.js -->
 Press a controller button in Oort. If it still doesn’t show, unplug it and plug it in again. The test uses simulated controllers.
 
@@ -46,6 +46,6 @@ Press a controller button in Oort. If it still doesn’t show, unplug it and plu
 
 ## Tell us
 <!-- step report code 7b5fad9f:SECURITY.md 7b5fad9f:CONTRIBUTING.md -->
-[Open a report](https://github.com/sofianbll/oort-nx/issues/new/choose). Include what you were doing, what you saw and your version. Attach no game, key or save.
+[Report the problem](https://github.com/sofianbll/oort-nx/issues/new/choose). Include what you were doing, what you saw and your Oort version. Do not attach any game, key or save.
 
 ![Settings › About](../../media/windows/settings-about.en.webp)

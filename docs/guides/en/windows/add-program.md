@@ -4,7 +4,7 @@ system: windows
 topic: add-program
 order: 3
 minutes: 3
-tried: Tried on a fresh GitHub machine, with invented games, an invented Steam and invented services. A player started a game on their PC with alpha.1, not yet with this one.
+tried: Tested on a fresh GitHub machine with invented games, a simulated Steam client and simulated services. A player launched a game on their PC with alpha.1 but hasn’t done so with this version.
 captures: add, program-filled, program-icon
 ---
 
@@ -18,7 +18,7 @@ Choose the **Add game** tile (plus sign), then **A program**.
 <!-- step program checked 7b5fad9f:apps/pc/tests/guide.js 7b5fad9f:apps/pc/companion/ProgramFile.swift -->
 In **Program**, choose the `.exe`, `.bat` or `.cmd` file that starts the game or emulator. For an emulator, choose the game it should open in **Game file**.
 
-![An invented program, its name offered](../../media/windows/program-filled.en.webp)
+![An invented program with a suggested name](../../media/windows/program-filled.en.webp)
 
 ## Add it
 <!-- step finish checked 7b5fad9f:apps/pc/tests/guide.js 7b5fad9f:apps/pc/companion/Companion+Own.swift -->

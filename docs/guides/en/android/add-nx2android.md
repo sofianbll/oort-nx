@@ -8,9 +8,9 @@ tried: Tried in an emulator (Android 10, 14 and 16) with invented games. Never o
 captures: which-games, missing:game-apk, library
 ---
 
-## Make the game’s app
+## Build the game’s app
 <!-- step port elsewhere https://github.com/shirai91/nx2android -->
-On a computer, [nx2android](https://github.com/shirai91/nx2android) turns your own game into an Android app. Oort takes no part, and we have not tried a real game.
+On a computer, [nx2android](https://github.com/shirai91/nx2android) turns your own game into an Android app. Oort does not build the app. We have not tried this with a real game.
 
 ![The Which games Oort finds page](../../media/android/which-games.en.webp)
 

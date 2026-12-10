@@ -4,7 +4,7 @@ system: linux
 topic: uninstall
 order: 12
 minutes: 2
-tried: Tried on a fresh GitHub machine (Ubuntu 24.04), with invented games and an invented Steam. Never on a player’s computer.
+tried: Tested on a fresh GitHub machine running Ubuntu 24.04, with invented games and a simulated Steam client. Never tested on a player’s computer.
 captures: missing:uninstall, missing:data-folder
 ---
 

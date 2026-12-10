@@ -10,7 +10,7 @@ captures: missing:release-page, missing:unknown-source, app-info, home
 
 ## Download the APK
 <!-- step download code 2db1c5ac:android/app/build.gradle.kts https://github.com/sofianbll/oort-nx/releases/tag/android-v0.1.0-alpha.1 -->
-Take `Oort-NX-Android-0.1.0-alpha.2.apk` from the [release page](https://github.com/sofianbll/oort-nx/releases/tag/android-v0.1.0-alpha.2), on your device. You need Android 10 or later.
+On your device, download `Oort-NX-Android-0.1.0-alpha.2.apk` from the [release page](https://github.com/sofianbll/oort-nx/releases/tag/android-v0.1.0-alpha.2). You need Android 10 or later.
 
 <!-- missing release-page: The release page in the phone’s browser. -->
 
@@ -20,11 +20,11 @@ If Android prompts you, allow your browser to install the APK. You can revoke th
 
 <!-- missing unknown-source: Android’s unknown-source request, then Play Protect if it warns. -->
 
-## Good to know: its own identifier
+## A separate app identifier
 <!-- step key code 2db1c5ac:android/README.md https://github.com/sofianbll/oort-nx/releases/tag/android-v0.1.0-alpha.1 -->
 This alpha has its own identifier. It can be installed alongside a final version.
 
-![Android’s page for the app, with no permission requested](../../media/android/app-info.en.webp)
+![Android’s app info page with no permissions listed](../../media/android/app-info.en.webp)
 
 ## Open Oort NX alpha
 <!-- step open checked 2db1c5ac:android/tools/emulator_check.py -->

@@ -4,7 +4,7 @@ system: ios
 topic: updates
 order: 10
 minutes: 3
-tried: Never tried by us. The steps come from the official pages, read on 25 November 2026.
+tried: We have not tried these steps. They come from the official pages we read on 25 November 2026.
 captures: missing:sidestore-refresh, settings-end
 ---
 
