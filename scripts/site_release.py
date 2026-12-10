@@ -22,6 +22,7 @@ HEADINGS = {  # release section title -> site group
     'Correctifs': 'fixed', 'Fixed': 'fixed',
     'À savoir': 'know', 'Known limits': 'know',
 }
+SUMMARY = {'En bref', 'In short'}  # the short summary at the top of each language, shown by the Mac update dialog
 FOLD = {'fr': 'Pas encore essayé', 'en': 'Not tried yet'}
 CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
 
@@ -51,13 +52,21 @@ def parse_notes(body):
     langs = {}
     for i in range(1, len(parts), 2):
         lang = 'fr' if parts[i] == 'En français' else 'en'
-        cur, sec = None, {'new': [], 'better': [], 'fixed': [], 'know': []}
+        cur, skip, sec = None, False, {'new': [], 'better': [], 'fixed': [], 'know': []}
         for line in parts[i + 1].splitlines():
             m = re.match(r'^### (.+?)\s*$', line)
             if m:
+                # The short summary ("En bref" / "In short") is what the Mac update dialog shows; the site lists
+                # the same changes in full below it, so it is not read twice.
+                skip = m.group(1) in SUMMARY
+                if skip:
+                    cur = None
+                    continue
                 if m.group(1) not in HEADINGS:
                     die(f'unknown release section: {m.group(1)!r}')
                 cur = HEADINGS[m.group(1)]
+            elif skip:
+                continue
             elif line.startswith('- ') and cur:
                 sec[cur].append(plain(line[2:]))
             elif line.strip() and cur == 'know':

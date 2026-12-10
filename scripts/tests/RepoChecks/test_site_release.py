@@ -55,6 +55,13 @@ class SiteReleaseTests(unittest.TestCase):
         self.assertNotIn("nxlibrary", repr(notes), "the compatibility line is never shown on the site")
         self.assertNotIn("macos", repr(notes))
 
+    def test_the_short_summary_is_not_read_as_changes(self):
+        fr_summary = "### En bref\n\n#### Corrigé\n\n- Un jeu repart.\n\n### Améliorations"
+        en_summary = "### In short\n\n#### Fixed\n\n- A game starts again.\n\n### Changed"
+        body = BODY.replace("### Améliorations", fr_summary).replace("### Changed", en_summary)
+        self.assertEqual(site.parse_notes(body), site.parse_notes(BODY),
+                         "a summary adds no change and does not hide the sections after it")
+
     def test_an_unknown_section_stops_the_run(self):
         with self.assertRaises(SystemExit):
             site.parse_notes(BODY.replace("### Changed", "### Surprise"))
