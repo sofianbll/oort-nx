@@ -46,7 +46,8 @@ public struct ActivityCenterFocus: Equatable {
     public func current(in rows: [Row]) -> Row {
         // Once everything has finished, the idle action has the focus whatever had it before.
         if rows == [.idle] { return .idle }
-        guard let selected else { return rows.first ?? .close }
+        // The first task that arrives while the idle action is chosen takes the focus, so Confirm acts on it.
+        guard let selected, selected != .idle else { return rows.first ?? .close }
         // A vanished request must not silently hand its cancel shortcut to another row.
         return rows.contains(selected) ? selected : .close
     }

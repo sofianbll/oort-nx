@@ -13,6 +13,11 @@ final class ActivityIdleTests: XCTestCase {
         XCTAssertEqual(focus.current(in: [.idle]), .idle, "a finished build hands the focus to the idle action")
         XCTAssertFalse(ActivityCenterFocus.Row.idle.canCancel(isCancellingBuild: false))
         XCTAssertEqual(ActivityCenterFocus.shown([.undo]), [.undo])
+        // A task arrives while the idle action is chosen: it takes the focus, not `.close`.
+        var chosen = ActivityCenterFocus()
+        chosen.selected = .idle
+        let build = UUID()
+        XCTAssertEqual(chosen.current(in: [.build(build)]), .build(build))
     }
 
     func testTheLastGameOfTheProfileIsResumed() {
