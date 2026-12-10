@@ -76,6 +76,25 @@ final class LocalProfileStoreTests: XCTestCase {
         }
     }
 
+    // If the digest is replaced with the PIN bytes, anyone reading the profile file can recover the code directly.
+    func testProfileDoesNotPersistRawPINBytes() throws {
+        struct SavedProfiles: Decodable {
+            struct Profile: Decodable { let pinDigest: Data }
+            let profiles: [Profile]
+        }
+        try withDirectory { url in
+            let store = LocalProfileStore(directory: url, settings: .init(), name: "Local")
+            var profile = try XCTUnwrap(store.active)
+            let pin = "0427"
+            XCTAssertTrue(profile.setPIN(pin))
+            XCTAssertTrue(store.update(profile))
+
+            let bytes = try Data(contentsOf: url.appendingPathComponent("profiles.json"))
+            let saved = try JSONDecoder().decode(SavedProfiles.self, from: bytes)
+            XCTAssertNotEqual(try XCTUnwrap(saved.profiles.first).pinDigest, Data(pin.utf8))
+        }
+    }
+
     private func withDirectory(_ body: (URL) throws -> Void) throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
