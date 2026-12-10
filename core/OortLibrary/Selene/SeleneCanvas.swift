@@ -52,6 +52,16 @@ public struct SeleneCanvas: Equatable {
     public func u(_ value: CGFloat) -> CGFloat {
         value * scale
     }
+
+    /// The size a text is drawn at, in points. `larger` is the system's larger text, 1 when it is off.
+    public func textPoints(_ units: CGFloat, larger: CGFloat = 1) -> CGFloat {
+        larger == 1 ? u(units) : units * larger
+    }
+
+    /// The space added between the lines of a text of `units`, drawn at `points`.
+    public static func lineSpacing(_ units: CGFloat, points: CGFloat) -> CGFloat {
+        0
+    }
 }
 
 /// The interface size the player chooses, in steps of 5 %.

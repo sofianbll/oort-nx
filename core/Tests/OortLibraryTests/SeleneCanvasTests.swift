@@ -34,4 +34,39 @@ final class SeleneCanvasTests: XCTestCase {
         XCTAssertEqual(zoomed.u(19), 17.8125, accuracy: 0.0001)
         XCTAssertEqual(zoomed.stageOrigin.y, 45, accuracy: 0.0001)
     }
+
+    /// 12 points for a text and 11 for a badge, from the smallest window to 4K, at every interface size.
+    func testTextStaysAtTheReadingFloor() {
+        let roles: [SeleneTokens.Text] = [.badge, .text, .row, .heading, .screen, .hero]
+        for (width, height) in [(1100.0, 700.0), (1440, 900), (1920, 1080), (3840, 2160)] {
+            for zoom: CGFloat in [0.8, 1, 1.25] {
+                let canvas = SeleneCanvas(size: .init(width: width, height: height), zoom: zoom)
+                for role in roles {
+                    XCTAssertGreaterThanOrEqual(canvas.textPoints(role.rawValue), role == .badge ? 11 : 12,
+                                                "\(role) at \(width) × \(height), \(zoom)")
+                }
+            }
+        }
+    }
+
+    func testTextAboveTheFloorKeepsItsSize() {
+        let canvas = SeleneCanvas(size: .init(width: 1440, height: 900))
+        XCTAssertEqual(canvas.textPoints(19), 14.25, accuracy: 0.0001)
+        XCTAssertEqual(canvas.textPoints(16), 12, accuracy: 0.0001)
+        XCTAssertEqual(SeleneCanvas(size: SeleneCanvas.design).textPoints(22), 22, accuracy: 0.0001)
+    }
+
+    /// On a 4K screen the system's larger text was drawn smaller than Oort's own.
+    func testLargerTextFollowsTheCanvas() {
+        let uhd = SeleneCanvas(size: .init(width: 3840, height: 2160))
+        XCTAssertEqual(uhd.textPoints(19, larger: 1.25), 47.5, accuracy: 0.0001)
+        XCTAssertGreaterThan(uhd.textPoints(19, larger: 1.25), uhd.textPoints(19))
+    }
+
+    /// Up to the reading size, two lines stand 1.4 apart; headings keep the face's own lines.
+    func testRunningTextBreathes() {
+        XCTAssertEqual(SeleneCanvas.lineSpacing(SeleneTokens.Text.row.rawValue, points: 20), 4, accuracy: 0.0001)
+        XCTAssertEqual(SeleneCanvas.lineSpacing(SeleneTokens.Text.badge.rawValue, points: 12), 2.4, accuracy: 0.0001)
+        XCTAssertEqual(SeleneCanvas.lineSpacing(SeleneTokens.Text.heading.rawValue, points: 28), 0)
+    }
 }
