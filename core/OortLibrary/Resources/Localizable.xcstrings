@@ -2864,7 +2864,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Joueurs attendus : {min}"
+            "value": "Joueurs nécessaires : {min}"
           }
         },
         "de": {
