@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 9 dicembre 2026. Il repository versiona **1945 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 9 dicembre 2026. Il repository versiona **1946 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -1582,6 +1582,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [run_nup_programs.py](../../apps/mac/Tests/CatalogAppChecks/run_nup_programs.py) | Esegue il probe NUP opzionale su snapshot sintetico, convertitori UI reali, persistenza e argv del rebuild. |
 | [run_launch_save_causes.py](../../apps/mac/Tests/CatalogAppChecks/run_launch_save_causes.py) | Play con un lock di lancio incerto, avviso del tasto Home, recupero di salvataggio fallito, salvataggi cloud al lancio e copia senza spazio: causa, pulsanti e focus in inglese e francese, modello reale, nessuna finestra. |
 | [run_true_texts.py](../../apps/mac/Tests/CatalogAppChecks/run_true_texts.py) | Rimuove un gioco in ognuno dei casi e confronta la frase della conferma con ciò che lascia il disco; Cestino proprio, nessuna finestra. |
+| [run_removal_undo.py](../../apps/mac/Tests/CatalogAppChecks/run_removal_undo.py) | Ritira giochi di prova con il tempo per annullare: nulla lascia il disco prima, Undo conserva tutto, una build o una voce cambiata trattengono il gioco, Aucun ritira subito, la pausa ferma il conto. |
 | [run_add_game_back.py](../../apps/mac/Tests/CatalogAppChecks/run_add_game_back.py) | Esegue le regole di Back e verifica che poco spazio per compilare non blocchi l'aggiunta alla libreria. Nessuna finestra. |
 | [run_build_cache_thread.py](../../apps/mac/Tests/CatalogAppChecks/run_build_cache_thread.py) | Verifica che l’adozione della cache a fine porting non venga eseguita sul thread dell’interfaccia. |
 | [run_build_gates.py](../../apps/mac/Tests/CatalogAppChecks/run_build_gates.py) | Verifica il cambio motore e i limiti di annullamento per installazione e spostamento nel centro attività. |

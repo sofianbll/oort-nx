@@ -33,7 +33,8 @@ extension AppViewModel {
 
     /// Leaving a favorites list is easy to do by mistake; adding shows itself on the heart.
     func offerFavoriteUndo(_ id: UUID) {
-        guard let game = catalogGames.first(where: { $0.id == id }) else { return }
+        // On a game waiting to leave, its removal keeps the one Undo: another offer would end that wait at once.
+        guard undoOffers.pendingSubject != id, let game = catalogGames.first(where: { $0.id == id }) else { return }
         let profile = localProfiles?.active?.id
         undoOffers.offer(L10n.format("%@ left your favorites", [game.name])) { [weak self] in
             guard let self, self.localProfiles?.active?.id == profile,
@@ -43,7 +44,7 @@ extension AppViewModel {
     }
 
     func offerHiddenUndo(_ id: UUID) {
-        guard let game = catalogGames.first(where: { $0.id == id }) else { return }
+        guard undoOffers.pendingSubject != id, let game = catalogGames.first(where: { $0.id == id }) else { return }
         undoOffers.offer(L10n.format("%@ is hidden", [game.name])) { [weak self] in
             guard let self, let game = self.catalogGames.first(where: { $0.id == id }), game.isHidden else { return }
             self.setCatalogHidden(false, game: game)
@@ -121,8 +122,11 @@ extension AppViewModel {
         armUndoCountdown()
     }
 
-    /// The time is up: the removal happens, or says which game stayed and why when something started meanwhile.
+    /// The time is up: the removal happens, or says which game stayed and why when something started meanwhile. The
+    /// entry confirmed is the one removed: `deletePortedGame` refuses one whose app, sources or work folder changed
+    /// since, so nothing the confirmation did not name goes to the Trash.
     private func finishRemoval(_ game: PortedGame) {
+        guard libraryGames.contains(where: { $0.id == game.id }) else { return }
         if let removalBlocker {
             alertMessage = L10n.format("%@ is still in your library. %@", [game.name, removalBlocker])
             return

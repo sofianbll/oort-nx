@@ -312,6 +312,8 @@ extension PortingModel {
     /// and let the game's page show its queue pill.
     func startBuild(for game: PortedGame, extraArguments: [String] = [], onStarted: (() -> Void)? = nil,
                     onQueued: (() -> Void)? = nil) {
+        // A build would refuse the removal that waits for its Undo time.
+        guard app.undoOffers.pendingSubject != game.id else { return SoundEffectService.shared.play(.error) }
         submitBuild(for: game, extraArguments: extraArguments, onStarted: onStarted, onQueued: onQueued)
     }
 

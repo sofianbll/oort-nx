@@ -76,6 +76,8 @@ extension AppViewModel {
     }
 
     func removeSources(for game: PortedGame) {
+        // Its removal waits for the Undo time: its files stay as the confirmation found them.
+        guard undoOffers.pendingSubject != game.id else { return SoundEffectService.shared.play(.error) }
         guard !isBuilding, !isUpdatingApp, !isCleaningStorage, !isCheckingCloudBuild, !cloudLibrary.isWorking else {
             alertMessage = L10n.text("Wait for the current build, storage operation or app update to finish.")
             return

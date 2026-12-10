@@ -2179,6 +2179,8 @@ extension AppViewModel {
     }
 
     @MainActor func performCloudLibrary(_ action: CloudLibraryAction, for selected: PortedGame) {
+        // A transfer would refuse the removal that waits for its Undo time.
+        guard undoOffers.pendingSubject != selected.id else { return SoundEffectService.shared.play(.error) }
         if action == .restore(.app), let replacement = cloudLibrary.states[selected.id]?.referenceCopies[.app]?.appReplacement {
             showSettingsNotice(title: L10n.text("Replace"),
                 message: L10n.format("Replace %@ on this Mac with the app from the reference library? The previous app will be kept.",
