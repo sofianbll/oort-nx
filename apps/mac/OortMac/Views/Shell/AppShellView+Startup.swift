@@ -61,8 +61,9 @@ extension AppShellView {
                                          message: L10n.text("Defaults are in use. Your previous settings file has been kept."))
         }
         presentLegacyNotice()
-        presentIdentifierNotice()
         askToMoveIfTranslocated()
+        // Shown once: after the question above, which would replace it.
+        presentIdentifierNotice()
         viewModel.bindPlaySessions(playSessions, settings: settings)
         releaseOrphanedPlayLocks()
         playSessions.profileID = profiles.active?.id == profiles.originalID ? nil : profiles.active?.id
