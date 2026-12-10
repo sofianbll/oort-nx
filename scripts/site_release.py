@@ -21,6 +21,7 @@ HEADINGS = {  # release section title -> site group
     'Améliorations': 'better', 'Changed': 'better',
     'Correctifs': 'fixed', 'Fixed': 'fixed',
     'À savoir': 'know', 'Known limits': 'know',
+    'Mise à jour à la main': 'hand', 'Update by hand': 'hand',  # shown in the open, above the changes
 }
 SUMMARY = {'En bref', 'In short'}  # the short summary at the top of each language, shown by the Mac update dialog
 FOLD = {'fr': 'Pas encore essayé', 'en': 'Not tried yet'}
@@ -52,7 +53,7 @@ def parse_notes(body):
     langs = {}
     for i in range(1, len(parts), 2):
         lang = 'fr' if parts[i] == 'En français' else 'en'
-        cur, skip, sec = None, False, {'new': [], 'better': [], 'fixed': [], 'know': []}
+        cur, skip, sec = None, False, {'new': [], 'better': [], 'fixed': [], 'know': [], 'hand': []}
         for line in parts[i + 1].splitlines():
             m = re.match(r'^### (.+?)\s*$', line)
             if m:
@@ -71,8 +72,8 @@ def parse_notes(body):
                 continue
             elif line.startswith('- ') and cur:
                 sec[cur].append(plain(line[2:]))
-            elif line.strip() and cur == 'know':
-                sec['know'].append(plain(line))
+            elif line.strip() and cur in ('know', 'hand'):
+                sec[cur].append(plain(line))
             elif line.startswith('- '):
                 die('bullet outside a section')
         langs[lang] = sec
@@ -88,6 +89,9 @@ def parse_notes(body):
 
 def notes_html(sec, labels, level, fold_label):
     out, i = '', 0
+    for t in sec['hand']:  # who must act first: not folded, not among the changes
+        linked = re.sub(r'(https://[^\s<]+?)([.,;:]?(?:\s|$))', r'<a href="\1">\1</a>\2', t)
+        out += f'<p class="hand">{linked}</p>'
     for g in ('new', 'better', 'fixed'):
         if not sec[g]:
             continue
