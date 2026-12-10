@@ -65,9 +65,3 @@ jobs:
           python3 main/scripts/site_docs.py put site main/site/docs/dist
           python3 main/scripts/site_docs.py check site
           git -C site status --short | awk '{print $1}' | sort | uniq -c
-      - name: Keep the built pages, to look at them before anything is published
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: documentation-pages
-          path: main/site/docs/dist
-          retention-days: 7
