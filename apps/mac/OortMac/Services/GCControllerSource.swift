@@ -70,6 +70,8 @@ final class GCControllerSource: ControllerSource {
         controller = next
         readHomeAccess()
     }
+    /// The raw HID source hears them anyway; GameController keeps them from an app that is not in front unless it asks.
+    func listenInBackground(_ on: Bool) { GCController.shouldMonitorBackgroundEvents = on }
     var canOpenHomeSettings: Bool { controller?.extendedGamepad?.buttonHome != nil && homeSettings != nil }
 
     convenience init() {

@@ -195,6 +195,8 @@ import NxnativeAdapter
 
     private func authorize(clientID: String) async throws -> (NextendoAuthorization, String) {
         isWaitingForBrowser = true
+        OutsideReturn.shared.signInBegan()
+        defer { OutsideReturn.shared.signInEnded() }
         do { return try await NextendoBrowserSignIn.authorize(clientID: clientID) }
         catch is CancellationError { throw CancellationError() }
         catch let error as NextendoError { throw error }

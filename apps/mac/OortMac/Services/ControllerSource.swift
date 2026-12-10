@@ -61,6 +61,8 @@ protocol ControllerSource: AnyObject {
     func observe(_ ids: Set<ObjectIdentifier>)
     func status(_ id: ObjectIdentifier) -> ControllerStatus
     func identify(_ id: ObjectIdentifier) -> Bool
+    /// Whether the presses made while another app is in front are delivered.
+    func listenInBackground(_ on: Bool)
 }
 
 extension ControllerSource {
@@ -71,4 +73,5 @@ extension ControllerSource {
     func observe(_ ids: Set<ObjectIdentifier>) {}
     func status(_ id: ObjectIdentifier) -> ControllerStatus { .init() }
     func identify(_ id: ObjectIdentifier) -> Bool { false }
+    func listenInBackground(_ on: Bool) {}
 }

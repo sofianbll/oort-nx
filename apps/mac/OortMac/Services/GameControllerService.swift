@@ -47,6 +47,8 @@ final class GameControllerService: ObservableObject {
 
     var onAction: ((GamepadAction) -> Void)?
     var onPadUse: (() -> Bool)?
+    /// A button pressed or let go while another app is in front: nothing else hears it (`OutsideReturn`).
+    var onAwayButton: ((ControllerButton, Bool) -> Void)?
     var layout = GamepadLayout.arcane {
         didSet { if layout != oldValue { resetInput() } }
     }
@@ -127,11 +129,7 @@ final class GameControllerService: ObservableObject {
                 service.isAppActive = true
                 service.refreshControllers()
             }
-            observe(NotificationCenter.default, NSApplication.didResignActiveNotification) { service in
-                service.isAppActive = false
-                service.finishAssignment(event: .cancelled)
-                service.resetInput()
-            }
+            observe(NotificationCenter.default, NSApplication.didResignActiveNotification) { $0.lostFront() }
             let workspace = NSWorkspace.shared.notificationCenter
             observe(workspace, NSWorkspace.willSleepNotification) { $0.suspendControllers() }
             observe(workspace, NSWorkspace.didWakeNotification) { $0.resumeControllers() }
@@ -155,6 +153,14 @@ final class GameControllerService: ObservableObject {
         }
         observers.append((center, token))
     }
+
+    func lostFront() {
+        isAppActive = false
+        finishAssignment(event: .cancelled)
+        resetInput()
+    }
+
+    func listenInBackground(_ on: Bool) { gcSource.listenInBackground(on) }
 
     /// Installed before the screen monitors so they share device tracking and confirmation repeat filtering.
     private func watchHand() {
@@ -302,6 +308,10 @@ final class GameControllerService: ObservableObject {
                 gcPads.removeValue(forKey: id)
             }
         case let .input(id, input):
+            guard isAppActive else {
+                if case let .button(button, pressed) = input { onAwayButton?(button, pressed) }
+                return
+            }
             if let waiting = assignment {
                 if case let .button(button, true) = input {
                     if button == .b, id == activePad?.id {

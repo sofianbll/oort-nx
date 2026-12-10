@@ -180,7 +180,12 @@ extension CloudSetupAssistant {
         field = nil; secret = ""; focus.reset()
         model.isChangingConnection = true
         start(.connect) {
-            defer { model.isChangingConnection = false }
+            // rclone opens the browser itself.
+            OutsideReturn.shared.signInBegan()
+            defer {
+                model.isChangingConnection = false
+                OutsideReturn.shared.signInEnded()
+            }
             if let target {
                 let staged = try await CloudDriveCredentialChange.prepare(remote: target, executable: tool, client: chosen)
                 try Task.checkCancellation()
