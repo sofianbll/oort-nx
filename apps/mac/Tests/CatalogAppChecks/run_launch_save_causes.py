@@ -33,6 +33,15 @@ func require(_ condition: Bool, _ message: String) {
     while !done() && turns < 400 { try? await Task.sleep(nanoseconds: 25_000_000); turns += 1 }
 }
 
+/// Answers that the game is already open, started outside Oort NX. It opens nothing.
+struct OpenElsewhere: AppLaunching {
+    func open(_ url: URL, environment: [String: String], suppressInheritedPlayerMode: Bool,
+              begin: Date, expectedArtifact: String?, onExit: (@Sendable () -> Void)?,
+              completion: @escaping @Sendable (AppOpenResult) -> Void) {
+        completion(.joined(.current))
+    }
+}
+
 @main struct LaunchSaveCausesProbe {
     @MainActor static func main() async throws {
         suppressProbeNotifications()
@@ -157,13 +166,25 @@ func require(_ condition: Bool, _ message: String) {
                     && other.count > 45, "E05 other failure: \(other)")
         }
 
-        // A launch refused at the last moment: nothing started, so no notice says that the game starts with this Mac's
-        // save. The app loses its executable right after the press, so the handoff is refused and nothing can open.
+        // This press started nothing: no notice says that the game starts with this Mac's save. First a game already
+        // open, started outside Oort NX.
         settings.settings.cloudSaves = .iCloudDrive
         vm.cloudSavesPreferences.write = { _, _ in }
+        vm.launchService = LaunchService(launcher: OpenElsewhere())
         vm.settingsNotice = nil
         vm.alertMessage = nil
         var answer: PlayResult?
+        let joined = vm.play(CatalogGame(nxnative: built)) { if case .result(let result) = $0 { answer = result } }
+        require(joined == .accepted(.pending) && vm.launchOverlay != nil && vm.afterLaunchNotice != nil,
+                "Open elsewhere: prepared without cloud saves first, got \(joined)")
+        await wait { answer != nil }
+        require(answer == .accepted(.gameOpened) && vm.launchOverlay == nil, "Open elsewhere: \(answer.map { "\($0)" } ?? "no answer")")
+        require(vm.settingsNotice == nil && vm.afterLaunchNotice == nil,
+                "Open elsewhere: a game this press did not start says \(vm.settingsNotice?.message ?? "nothing yet, but later")")
+
+        // Then a launch refused at the last moment: the app loses its executable right after the press.
+        vm.settingsNotice = nil
+        answer = nil
         let pressed = vm.play(CatalogGame(nxnative: built)) { if case .result(let result) = $0 { answer = result } }
         try FileManager.default.removeItem(at: app.appendingPathComponent("Contents/MacOS/Lunar"))
         require(pressed == .accepted(.pending) && vm.launchOverlay != nil && vm.afterLaunchNotice != nil,
