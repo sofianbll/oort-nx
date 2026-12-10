@@ -203,7 +203,7 @@ final class CompanionTests: XCTestCase {
     private var clock = Date(timeIntervalSince1970: 1_800_000_000)
 
     override func setUp() { root = scratch("companion") }
-    override func tearDownWithError() throws { try FileManager.default.removeItem(atPath: root) }
+    override func tearDown() { try? FileManager.default.removeItem(atPath: root) } // ignored: best-effort fixture cleanup
 
     func testSecondWriterCannotReplaceSettingsItReadBeforeAnotherSave() throws {
         let first = try Store(folder: root), stale = try Store(folder: root)
