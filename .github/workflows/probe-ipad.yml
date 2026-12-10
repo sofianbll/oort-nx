@@ -16,17 +16,22 @@ jobs:
   ipad:
     name: iPad probe
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: The probe and the large-text tour on an iPad
+      - name: The two red iPad tests in both looks, and the changed tab helper on an iPhone
         run: |
           PATH="$(mobile/scripts/get_xcodegen.sh "$RUNNER_TEMP/xcodegen"):$PATH"
-          mobile/scripts/test_app.sh "$RUNNER_TEMP/app" "$RUNNER_TEMP/out" "iPad Pro 11-inch (M5)" 27.2 en light still OortUITests/testProbe,OortUITests/test05LargestText
+          status=0
+          one() { mobile/scripts/test_app.sh "$RUNNER_TEMP/app" "$RUNNER_TEMP/out/$1" "$2" 27.2 "$3" "$4" "$5" "$6" || status=1; xcrun simctl shutdown all || true; }
+          one ipad-en "iPad Pro 11-inch (M5)" en light still OortUITests/test05LargestText,OortUITests/test11AuditOfTheTour
+          one ipad-fr "iPad Pro 11-inch (M5)" fr dark "" OortUITests/test05LargestText,OortUITests/test11AuditOfTheTour
+          one iphone-fr "iPhone 18 Pro" fr dark "" OortUITests/test04Landscape,OortUITests/test05LargestText,OortUITests/test11AuditOfTheTour
+          exit "$status"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
