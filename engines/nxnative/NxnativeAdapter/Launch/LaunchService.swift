@@ -175,6 +175,40 @@ public final class LaunchService {
             .map { $0.components(separatedBy: .newlines).joined(separator: " ") }
             .joined(separator: "\n")
     }
+    /// The card a game gets when it wants more players than there are controllers (docs/frontends.md, DM_CTRL_PROMPT_TEXT), in
+    /// the player's language: the title, the hint, the count, Done and Cancel. The engine fills {min}, {max} and {joined}; each
+    /// translation keeps its tokens and has no singular or plural form, as {min} can be 1.
+    public static let controllerPromptTextKey = "DM_CTRL_PROMPT_TEXT"
+    public static var controllerPromptText: String {
+        [L10n.text("{min} players wanted"), L10n.text("Press a button on each controller to join."),
+         L10n.text("Players: {joined} of {min}"), L10n.text("Done"), L10n.text("Cancel")]
+            .map { $0.components(separatedBy: .newlines).joined(separator: " ") }
+            .joined(separator: "\n")
+    }
+    /// The value the game's own env.txt gives `key` (the data folder's, then the app's), or nil. The launcher
+    /// (dm/mac/launcher.c) leaves a variable that is already set, so the process environment would hide that line.
+    public static func envFileValue(_ key: String, for game: PortedGame,
+                                    support: URL = FileManager.default.homeDirectoryForCurrentUser
+                                        .appendingPathComponent("Library/Application Support/nxnative")) -> String? {
+        let files = [game.titleId.map { support.appendingPathComponent($0).appendingPathComponent("env.txt") },
+                     game.url.appendingPathComponent("Contents/Resources/dm/env.txt")]
+        for file in files.compactMap({ $0 }) {
+            guard let data = try? Data(contentsOf: file) else { continue }
+            for line in String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline) {
+                if let (name, value) = NXNativeGameSettings.pair(String(line)), name == key { return value }
+            }
+        }
+        return nil
+    }
+    /// What Oort says in the player's language for every game it starts. A text the game's env.txt sets is not sent, so
+    /// the player's own line is the one the engine reads; neither is one the caller already gives.
+    public static func spoken(_ environment: [String: String], for game: PortedGame,
+                              support: URL = FileManager.default.homeDirectoryForCurrentUser
+                                  .appendingPathComponent("Library/Application Support/nxnative")) -> [String: String] {
+        let texts = [quitTextKey: quitText(gameName: game.name), controllerPromptTextKey: controllerPromptText]
+            .filter { envFileValue($0.key, for: game, support: support) == nil }
+        return environment.merging(texts) { own, _ in own }
+    }
     static let overlayHomeSwapKey = "DM_OVERLAY_HOME_SWAP"
 
     package func launch(appURL: URL, environment: [String: String] = [:], beganAt: Date = .now,

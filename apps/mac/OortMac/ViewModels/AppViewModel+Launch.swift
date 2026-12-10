@@ -339,8 +339,8 @@ extension AppViewModel {
                 finished()
             }
         }
-        // The player's own value in env.txt, if any, is already in `environment` and stays.
-        let spoken = environment.merging([LaunchService.quitTextKey: LaunchService.quitText(gameName: game.name)]) { own, _ in own }
+        // A text the game's env.txt sets is left out: the launcher keeps a variable that is already set.
+        let spoken = LaunchService.spoken(environment, for: game)
         launchService.launch(appURL: native.url, environment: spoken, beganAt: gesture.startedAt,
                              expectedArtifact: native.artifact,
                              homeButton: settingsStore.map { store in
