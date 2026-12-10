@@ -70,15 +70,16 @@ enum AppDelegate { @MainActor static var relaunchScheduled = false }
         updater.offerFocus = .cancel // Pressed with the pointer on an offer that opened by itself.
         precondition(updater.canInstallRelease)
         updater.confirmDialog()
-        guard String(describing: updater.state).hasPrefix("needsNewerMacOS"), !updater.dialogHasSecondaryButton else {
+        let refusal = updater.state
+        guard case .needsNewerMacOS(version: "9.0.0", minimum: "9999", running: let running) = refusal, !running.isEmpty,
+              !updater.dialogHasSecondaryButton else {
             fputs("FAIL: a macOS too old is shown as a failure with Retry: \(updater.state)\n", stderr)
             exit(1)
         }
         precondition(updater.isCheckPresented && updater.offerFocus == .confirm, "OK is the only answer and has the focus")
         precondition(!FileManager.default.fileExists(atPath: folder.path), "nothing is downloaded")
         updater.confirmDialog()
-        precondition(!updater.isCheckPresented && String(describing: updater.state).hasPrefix("needsNewerMacOS"),
-                     "OK closes the dialog and starts nothing")
+        precondition(!updater.isCheckPresented && updater.state == refusal, "OK closes the dialog and starts nothing")
         print("Verified update survives a running game and lease contention; retry rejects a changed ZIP; "
               + "a macOS too old downloads nothing: PASS")
     }
