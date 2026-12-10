@@ -190,6 +190,22 @@ final class NewestEngineTests: XCTestCase {
         XCTAssertEqual(git.subcommands, ["status", "status"])
     }
 
+    // Treating failed git status as a clean checkout can switch the engine without checking the player's changes.
+    func testAnUnreadableCheckoutCannotBeSwitched() {
+        let git = FakeGit()
+        git.answers["status"] = CommandResult(status: 128, stdout: "", stderr: "fatal: cannot read index")
+        git.answers["show"] = CommandResult(status: 0, stdout: lock("32023.922"), stderr: "")
+        let switcher = NewestEngineSwitcher(repo: repo, runner: git)
+
+        XCTAssertThrowsError(try switcher.useNewest(commit: main, testedMetal: "32023.922")) {
+            XCTAssertEqual($0 as? NewestEngineError, .switchFailed("fatal: cannot read index"))
+        }
+        XCTAssertThrowsError(try switcher.useTested(pinned: pin)) {
+            XCTAssertEqual($0 as? NewestEngineError, .switchFailed("fatal: cannot read index"))
+        }
+        XCTAssertEqual(git.subcommands, ["status", "status"])
+    }
+
     func testBuildOutputDoesNotCountAsAChange() throws {
         let git = FakeGit()
         git.answers["status"] = CommandResult(status: 0, stdout: "?? dm/games/X/_build/\n?? .venv/\n", stderr: "")

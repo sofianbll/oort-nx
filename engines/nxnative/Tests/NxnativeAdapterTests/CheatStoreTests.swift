@@ -85,6 +85,23 @@ final class CheatStoreTests: XCTestCase {
         XCTAssertEqual(folderSnapshot(), before)
     }
 
+    // Treating a directory as a replaceable cheat file sends the player's unrelated files to Trash.
+    func testInstallKeepsADirectoryAtTheEnabledFilePath() throws {
+        let fm = FileManager.default
+        let occupied = folder.appendingPathComponent("\(build).enabled")
+        try fm.createDirectory(at: occupied, withIntermediateDirectories: true)
+        let marker = occupied.appendingPathComponent("notes.txt")
+        try Data("keep".utf8).write(to: marker)
+        let original = folder.appendingPathComponent("\(build).txt")
+        try abc.write(to: original)
+        let update = Data("[C]\n04000000 00004000 00000002\n".utf8)
+
+        XCTAssertThrowsError(try store().install(update, replacing: true))
+        XCTAssertEqual(try Data(contentsOf: marker), Data("keep".utf8))
+        XCTAssertEqual(try Data(contentsOf: original), abc)
+        XCTAssertTrue(trashed.isEmpty)
+    }
+
     /// hle_cheats.c states_save: one key per line in file order; masters, labels, one-pass cheats never saved.
     func testEnabledFileFormat() throws {
         try store().install(abc, replacing: false)
