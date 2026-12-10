@@ -957,8 +957,8 @@ public actor CloudGameArchive {
         let before = try CloudArchiveInventory.node(at: target)
         let artifact = try await remoteArtifact(kind, game)
         try await verify(artifact, titleID: game.titleID)
-        let snapshot = try artifact.files == nil ? CloudArchiveInventory.scan(target, kind: kind)
-            : CloudArchiveInventory.signature(target, kind: kind)
+        let metadata = try CloudArchiveInventory.signature(target, kind: kind)
+        let snapshot = try artifact.files == nil ? CloudArchiveInventory.scan(target, kind: kind) : metadata
         guard !snapshot.hasExcludedFiles else { throw CloudArchiveError.excludedFiles }
         guard !snapshot.isSkippedOnly else { throw CloudArchiveError.localMissing }
         let digest = try artifact.files == nil ? snapshot.sha256
@@ -968,7 +968,7 @@ public actor CloudGameArchive {
               try sameNode(before, at: target) else { throw CloudArchiveError.localChanged }
         try beforeMutation()
         try game.protectSaves(in: target)
-        if artifact.files != nil, try CloudArchiveInventory.signature(target, kind: kind).sha256 != snapshot.sha256 {
+        guard try CloudArchiveInventory.signature(target, kind: kind).sha256 == metadata.sha256 else {
             throw CloudArchiveError.localChanged
         }
         try Task.checkCancellation()
