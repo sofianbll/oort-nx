@@ -24,7 +24,10 @@ public struct ActivityIdle: Equatable {
 
     public func detail(now: Date) -> String {
         guard let lastGame else { return L10n.text("Builds, downloads and cloud copies show here.") }
-        return L10n.format("Your last game: %@, %@.", [lastGame.name, LibraryPresentation.relative(lastGame.playedAt, now: now)])
+        // « Just now » opens a sentence in the list's own words; in the middle of this one it starts in lowercase.
+        let when = LibraryPresentation.relative(lastGame.playedAt, now: now)
+        let inSentence = when == L10n.text("Just now") ? when.lowercased() : when
+        return L10n.format("Your last game: %@, %@.", [lastGame.name, inSentence])
     }
 
     /// The button's key and its arguments: the game's name is never translated (`OortButton.arguments`).
