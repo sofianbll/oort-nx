@@ -63,7 +63,7 @@ final class CloudRateLimitRetryTests: XCTestCase {
     func testNoMessageKeyCarriesAPlaceholder() {
         let all: [CloudLibraryFailure] = [.offline, .authentication, .folderMissing, .quotaFull, .macFull, .queueNotSaved,
                                           .unavailable, .requiresDrive, .incomplete, .scopeChanged, .rateLimited,
-                                          .rateLimitedAfterRetries, .referenceOverlap]
+                                          .rateLimitedAfterRetries, .referenceOverlap, .volumeFull("Games")]
         for failure in all { XCTAssertFalse(failure.messageKey.contains("%"), "\(failure): \(failure.messageKey)") }
     }
 

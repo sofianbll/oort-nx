@@ -322,7 +322,7 @@ package actor RcloneReader {
             defer { withExtendedLifetime(snapshot) {} }
             // The same wait as a command's (`RcloneStorageBackend.run`): what Refresh and Import read goes through here,
             // and the player is told how many tries were made when they are spent. These reads write nothing to Drive.
-            try await CloudLibraryFailure.retryingRateLimit(pause: pause) {
+            return try await CloudLibraryFailure.retryingRateLimit(pause: pause) {
                 try await control.read(operation, parameters, executable: executable, environment: environment, flags: flags)
             }
         }, incomplete: { control.sawIncompleteSearch })
