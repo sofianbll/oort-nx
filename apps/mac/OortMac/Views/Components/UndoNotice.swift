@@ -209,7 +209,7 @@ struct UndoNoticeLayer: View {
             focus.leave()
         }
         // The offer too: one that replaces another under a screen stands still at once.
-        .onChange(of: [offers.offer?.id.uuidString, String(holdsCountdown)]) { onPause(holdsCountdown) }
+        .onChange(of: [offers.offer?.id.uuidString, String(holdsCountdown)], initial: true) { onPause(holdsCountdown) }
         .onChange(of: offers.offer?.id) {
             guard let offer = offers.offer else { return }
             if let countdown = offers.countdown {
@@ -229,7 +229,7 @@ struct UndoNoticeLayer: View {
     }
 
     /// The time stands still while the player is on the notice (chosen with the controller or keyboard, under the
-    /// pointer, or read), and while a screen covers it: what cannot be undone meanwhile does not happen meanwhile.
+    /// pointer, or read), and while a screen covers it: nothing leaves before the player can see the time left.
     private var holdsCountdown: Bool {
         offers.countdown != nil && (isBlocked || hovered || focus.isActive || spoken)
     }
@@ -243,7 +243,8 @@ struct UndoNoticeLayer: View {
                                countdown: NoticeCountdown(seconds: countdown.seconds(at: context.date),
                                                           fraction: countdown.total > 0 ? countdown.left(at: context.date) / countdown.total : 0,
                                                           showsBar: !reduceMotion),
-                               paused: countdown.isPaused, onSpoken: { spoken = $0 }, onUndo: onUndo)
+                               // Not while it comes back from under a screen: nobody is on it yet.
+                               paused: countdown.isPaused && holdsCountdown, onSpoken: { spoken = $0 }, onUndo: onUndo)
                 }
                 .id(offer.id)
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: canvas.u(SeleneTokens.Space.panel))))

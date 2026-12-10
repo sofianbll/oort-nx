@@ -141,7 +141,7 @@ func require(_ condition: Bool, _ message: String) {
         for _ in 0..<80 where here(timed.game) { try? await Task.sleep(nanoseconds: 100_000_000) }
         require(!here(timed.game) && !exists(timed.app), "it runs out by itself")
 
-        // A screen over the notice (Settings, the menu): Undo is out of reach there, so the time waits.
+        // A screen over the notice (Settings, the menu): the player cannot see the time left, so it waits.
         settings.settings.removeUndoDelay = .ten
         let covered = try game("Covered")
         vm.removeGame(covered.game)
