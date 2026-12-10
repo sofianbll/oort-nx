@@ -128,22 +128,37 @@ class OortCase: XCTestCase {
             let top = button(label)
             return visible(top) ? top : nil
         }
+        // At the largest text size the iPad's top bar shows its tabs by pages: its sidebar has them all.
+        func openSidebar() {
+            let sidebar = app.buttons["ToggleSideBar"].firstMatch
+            if !visible(app.cells[label].firstMatch), visible(sidebar) { sidebar.tap() }
+        }
+        func opened() -> Bool {
+            let chosen = NSPredicate(format: "label == %@ AND selected == YES", label)
+            return app.buttons.matching(chosen).firstMatch.waitForExistence(timeout: 3) || app.cells.matching(chosen).firstMatch.exists
+        }
         if target() == nil {
             if pad {
-                // At the largest text size the iPad's top bar shows its tabs by pages: its sidebar has them all.
-                let sidebar = app.buttons["ToggleSideBar"].firstMatch
-                if visible(sidebar) { sidebar.tap() }
+                openSidebar()
             } else if app.tabBars.buttons.count == 1 {
                 // A scrolled list folds the tab bar into the one button of the tab in hand: a touch unfolds it.
                 let folded = app.tabBars.buttons.firstMatch
                 if visible(folded) { folded.tap() }
             }
         }
-        let deadline = Date().addingTimeInterval(10)
+        var deadline = Date().addingTimeInterval(10)
+        var again = false
         repeat {
             if let element = target() {
                 element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-                return
+                if !pad || again || opened() { return }
+                // The paged bar can still name the tab it hides, and a touch there opens nothing: once more, from the sidebar.
+                note("\(name) the tab \(label) did not open\n\(app.debugDescription)", in: "tab-again.txt")
+                again = true
+                openSidebar()
+                _ = app.cells[label].firstMatch.waitForExistence(timeout: 5)
+                Thread.sleep(forTimeInterval: 1)
+                deadline = Date().addingTimeInterval(10)
             }
             Thread.sleep(forTimeInterval: 0.25)
         } while Date() < deadline
