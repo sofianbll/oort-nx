@@ -161,7 +161,7 @@ final class SetupCheckModel: ObservableObject {
             return
         case .xcode: openXcode(); return
         case .downloadApp:
-            if let page = facts?.appDownloadPage { NSWorkspace.shared.open(page) }
+            if let page = facts?.appDownloadPage { OutsideOort.open(page) }
             return
         }
         switch id {
@@ -204,10 +204,10 @@ final class SetupCheckModel: ObservableObject {
     private func openXcode() {
         guard let xcode = items.first(where: { $0.id == .xcode }) else { return }
         if xcode.state == .missing || (xcode.state == .needsYou && facts?.xcodeStatus != 69) {
-            NSWorkspace.shared.open(URL(string: "macappstore://apps.apple.com/app/id497799835")!)
+            OutsideOort.open(URL(string: "macappstore://apps.apple.com/app/id497799835")!)
         } else {
             let app = viewModel.setup.resolvedDeveloperDir().deletingLastPathComponent().deletingLastPathComponent()
-            NSWorkspace.shared.open(app)
+            OutsideOort.open(app)
         }
     }
 

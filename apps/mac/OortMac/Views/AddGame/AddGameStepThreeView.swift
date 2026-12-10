@@ -449,7 +449,7 @@ struct AddGameStepThreeView: View {
         }) {
             viewModel.launchGame(game)
         } else {
-            NSWorkspace.shared.open(URL(fileURLWithPath: path))
+            OutsideOort.launch(URL(fileURLWithPath: path))
         }
     }
 

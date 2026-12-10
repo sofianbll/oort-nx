@@ -6,6 +6,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Changed
 
+- On Mac, the controller brings Oort NX back from the browser or the Finder: hold Menu (≡, + or Options) for a second there. Once you have signed in to Google or Nextendo, Oort NX comes back by itself. It never takes you out of a game.
 - **Switch on Mac:** new builds use an nxnative engine with five upstream fixes: the controller bus no longer stops a game when absent, Stadia controllers rumble, a crash with some Joy-Con setups is fixed, the picture keeps its pace on slower screens, and Switch 2 games gain a **TV resolution** setting (720p to 4K) under **Picture** in the game options. Installed game apps keep their current engine until you compile them again.
 - On Windows and Linux, the app takes the identifier `app.oortnx.desktop`, and its folder follows: `%LOCALAPPDATA%\app.oortnx.desktop` and `~/.local/share/app.oortnx.desktop`. The first start copies your games, play time and settings from the previous folder, which stays as it was. Uninstalling with "Delete the application data" removes both.
 

@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 9 dicembre 2026. Il repository versiona **1941 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 9 dicembre 2026. Il repository versiona **1946 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -291,6 +291,8 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [apps/mac/OortMac/Services/OnlineBackgroundService.swift](../../apps/mac/OortMac/Services/OnlineBackgroundService.swift) | Carica pagine e miniature e scarica wallpaper o video conservando progressi e crediti. |
 | [apps/mac/OortMac/Services/RunningGameMonitor.swift](../../apps/mac/OortMac/Services/RunningGameMonitor.swift) | Riconcilia applicazioni e libreria; osserva pausa, ripresa e uscita di `dmhost`, invia Resume e Quit con ripiego SIGTERM. |
 | [apps/mac/OortMac/Services/LibraryWindow.swift](../../apps/mac/OortMac/Services/LibraryWindow.swift) | Riporta davanti la finestra di Arcane dopo un gioco nxnative o Steam, mai sopra un gioco della libreria. |
+| [apps/mac/OortMac/Services/OutsideOort.swift](../../apps/mac/OortMac/Services/OutsideOort.swift) | L'unica uscita dall'app: una pagina nel browser, una cartella o un file nel Finder, un'altra app. |
+| [apps/mac/OortMac/Services/OutsideReturn.swift](../../apps/mac/OortMac/Services/OutsideReturn.swift) | Riporta Arcane davanti tenendo Menu sul controller, dall'app dove ha mandato il giocatore, e dopo un accesso riuscito nel browser; mai da un gioco. |
 | [apps/mac/OortMac/Services/SoundEffectService.swift](../../apps/mac/OortMac/Services/SoundEffectService.swift) | Riproduce i cue del pacchetto scelto o di Selene, applica attivazione e volume, interrompe l’audio durante il gioco. |
 | [apps/mac/OortMac/Services/SystemDetector.swift](../../apps/mac/OortMac/Services/SystemDetector.swift) | Individua checkout nxnative, root personale e possibili percorsi delle chiavi. |
 
@@ -305,6 +307,7 @@ Cartella `core/OortCore/`, senza risorse né dipendenze.
 | [Screen.swift](../../core/OortCore/Screen.swift) | Vocabolario generico di uno schermo: nodi, ordine e focus iniziale, gesti A/B/X con parole e intenzione, domanda (Annulla prima), barra d’aiuto; nessun tipo d’host, misura o token. |
 | [ScreenTree.swift](../../core/OortCore/ScreenTree.swift) | Albero di riferimento di uno schermo in una lingua: pezzi, testi con ruolo, focus con intenzioni, poi barra d’aiuto. |
 | [HoldDetector.swift](../../core/OortCore/HoldDetector.swift) | Distingue pressione breve, prolungata e annullata. |
+| [ControllerReturn.swift](../../core/OortCore/ControllerReturn.swift) | Decide quando un pulsante tenuto riporta l'app davanti: solo dopo un'uscita voluta dall'app, e solo dall'app nominata. |
 | [LineBuffer.swift](../../core/OortCore/LineBuffer.swift) | Ricompone righe parziali separate da `\n` o `\r`. |
 | [Credits.swift](../../core/OortCore/Credits.swift) | Legge `credits.json`: gruppi, ruoli e note legali per sistema e lingua. |
 | [MoonlightField.swift](../../core/OortCore/MoonlightField.swift) | Genera i dati delle particelle senza Metal; condivide `SplitMix` nel package per il cue Download. |
@@ -1231,6 +1234,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/Tests/OortMacTests/MacPlatformServicesTests.swift](../../apps/mac/Tests/OortMacTests/MacPlatformServicesTests.swift) | L'app dà al Core ogni giunto Mac, come prima istruzione dell'avvio. |
 | [apps/mac/Tests/OortMacTests/ConvolutionAgainstAccelerateTests.swift](../../apps/mac/Tests/OortMacTests/ConvolutionAgainstAccelerateTests.swift) | La convoluzione del Core contro `vDSP_conv` che ha sostituito, alle dimensioni reali: scarto sotto mezzo campione WAV. |
 | [apps/mac/Tests/OortMacTests/MotionTests.swift](../../apps/mac/Tests/OortMacTests/MotionTests.swift) | Verifica che in movimento ridotto restino solo i fonduti previsti. |
+| [apps/mac/Tests/OortMacTests/ControllerAwayTests.swift](../../apps/mac/Tests/OortMacTests/ControllerAwayTests.swift) | Con un'altra app davanti, il controller dà solo il pulsante del ritorno: nessuna azione, nessun giocatore. |
 | [apps/mac/Tests/OortMacTests/SteamManifestWatcherTests.swift](../../apps/mac/Tests/OortMacTests/SteamManifestWatcherTests.swift) | FSEvents segue nuove radici e volumi tornati disponibili, ma una scansione tardiva non riapre lo stream dopo `stop`. |
 | [apps/mac/Tests/OortMacTests/MacKeychainSecretStoreTests.swift](../../apps/mac/Tests/OortMacTests/MacKeychainSecretStoreTests.swift) | Un portachiavi temporaneo conserva la password presente e crea quella mancante una sola volta, senza aprire il portachiavi di login. |
 | [FileBrowserTests.swift](../../core/Tests/OortLibraryTests/FileBrowserTests.swift) | Filtri, ordine, collegamenti, rifiuto obbligatorio con cartella illeggibile, volume non disponibile e cartella con 2.000 file sintetici. |
@@ -1343,6 +1347,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [engines/nxnative/Tests/NxnativeAdapterTests/GameRuntimeConfigTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/GameRuntimeConfigTests.swift) | Review di giochi nuovi ed esistenti, persistenza con plist temporaneo, lingua del rebuild e conversione DM_* con merge di env.txt. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/GameTDBTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/GameTDBTests.swift) | Database, normalizzazione dei nomi, regioni e matching delle copertine. |
 | [core/Tests/OortCoreTests/HoldDetectorTests.swift](../../core/Tests/OortCoreTests/HoldDetectorTests.swift) | Soglia temporale e distinzione fra pressione breve e prolungata. |
+| [core/Tests/OortCoreTests/ControllerReturnTests.swift](../../core/Tests/OortCoreTests/ControllerReturnTests.swift) | Ritorno dal controller: durata, posto giusto, uscita senza seguito, ritorno con altri mezzi. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/ImportServiceTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/ImportServiceTests.swift) | Identità, firma originale o di ripiego senza cloud, spazio, riparazione, rifiuto di sidecar non sicuri, conflitto, modifica dopo l'anteprima e rollback. |
 | [core/Tests/OortLibraryTests/CursorIdleTests.swift](../../core/Tests/OortLibraryTests/CursorIdleTests.swift) | Ritardo del cursore, ripristino e ripartenza dopo interruzione o attività del mouse. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/InstallProgressTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/InstallProgressTests.swift) | Fasi Git, percentuali e byte. |

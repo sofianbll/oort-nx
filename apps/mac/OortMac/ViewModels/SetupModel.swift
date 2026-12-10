@@ -107,7 +107,7 @@ final class SetupModel: ObservableObject {
 
     func openUpstreamCompare() {
         guard case .loaded = upstreamState, let url = MacNXNative.compareURL(from: prescribedCommit) else { return }
-        NSWorkspace.shared.open(url)
+        OutsideOort.open(url)
     }
 
     static func upstreamErrorMessage(_ error: Error) -> String {

@@ -78,6 +78,7 @@ extension AppShellView {
         runningGames.start(sessions: playSessions, engineFolder: { [weak setup] in setup?.nxnativePath ?? "" })
         runningGames.setGames(viewModel.libraryGames)
         viewModel.runningGameMonitor = runningGames
+        OutsideReturn.shared.start()
         // Steam's playtime first: a Steam game already running starts a session at once, and trimming needs Steam's last values.
         SteamPlaytimeCoordinator.shared.setGames(viewModel.catalogGames, sources: viewModel.catalogSourceConfigurations)
         SteamPlaytimeCoordinator.shared.start(sessions: playSessions)
