@@ -192,14 +192,17 @@ final class OortUITests: OortCase {
         back()
         tap(button(say("Options")), "Options")
         shot("44-options-large")
+        back()
         tab("Library")
         shot("45-library-large")
         tab("Controllers")
         shot("46-controllers-large")
         tab("Settings")
+        XCTAssertTrue(app.navigationBars[say("Settings")].waitForExistence(timeout: 5), "the Settings page opened")
         shot("47-settings-large")
         XCUIDevice.shared.orientation = .landscapeLeft
         tab("Home")
+        XCTAssertTrue(button(say("Game page")).waitForExistence(timeout: 5), "Spotlight opened in landscape")
         shot("48-home-large-landscape")
         try start(.none, ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         XCUIDevice.shared.orientation = .portrait

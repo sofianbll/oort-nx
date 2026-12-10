@@ -114,17 +114,41 @@ class OortCase: XCTestCase {
     func tab(_ key: String) {
         let label = say(key)
         let bar = app.tabBars.buttons[label].firstMatch
-        let sidebar = app.cells[label].firstMatch
-        if pad, sidebar.exists && sidebar.isHittable {
-            sidebar.tap()
-            return
+        func visible(_ element: XCUIElement) -> Bool {
+            // During a rotation a tab can exist with no point to touch.
+            guard element.exists else { return false }
+            let frame = element.frame
+            return !frame.isEmpty && app.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
         }
-        // A scrolled list folds the tab bar into the one button of the tab in hand: a touch unfolds it.
-        if !(bar.exists && bar.isHittable), app.tabBars.buttons.count == 1 {
-            app.tabBars.buttons.firstMatch.tap()
-            Thread.sleep(forTimeInterval: 1)
+        func target() -> XCUIElement? {
+            if visible(bar) { return bar }
+            guard pad else { return nil }
+            let cell = app.cells[label].firstMatch
+            if visible(cell) { return cell }
+            let top = button(label)
+            return visible(top) ? top : nil
         }
-        tap(bar.waitForExistence(timeout: 5) ? bar : button(label), "the tab \(label)")
+        if target() == nil {
+            if pad {
+                // At the largest text size the iPad's top bar shows its tabs by pages: its sidebar has them all.
+                let sidebar = app.buttons["ToggleSideBar"].firstMatch
+                if visible(sidebar) { sidebar.tap() }
+            } else if app.tabBars.buttons.count == 1 {
+                // A scrolled list folds the tab bar into the one button of the tab in hand: a touch unfolds it.
+                let folded = app.tabBars.buttons.firstMatch
+                if visible(folded) { folded.tap() }
+            }
+        }
+        let deadline = Date().addingTimeInterval(10)
+        repeat {
+            if let element = target() {
+                element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                return
+            }
+            Thread.sleep(forTimeInterval: 0.25)
+        } while Date() < deadline
+        note("\(name) missing the tab \(label)\n\(app.debugDescription)", in: "missing.txt")
+        XCTFail("the tab \(label) is not on the screen")
     }
 
     func back() {
