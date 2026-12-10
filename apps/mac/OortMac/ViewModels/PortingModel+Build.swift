@@ -359,6 +359,8 @@ extension PortingModel {
         // Only automatic resume is local-only. An explicit retry can ask to recover missing files.
         var retry = request
         retry.localSourcesOnly = false
+        // A game waiting to leave the library is not built again from Activity either.
+        guard app.undoOffers.pendingSubject != request.gameID else { return false }
         guard hasRestoredBuildQueue, !app.cloudLibrary.isQuitting, enqueueBuild(retry) else { return false }
         scheduleNextBuild()
         return true

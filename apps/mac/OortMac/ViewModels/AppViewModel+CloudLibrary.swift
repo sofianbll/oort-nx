@@ -2194,6 +2194,8 @@ extension AppViewModel {
     }
 
     @MainActor func retryCloudOperation(_ entry: CloudTransferQueue.Entry, token: UUID) -> Bool {
+        // A game waiting to leave the library is not transferred again from Activity either.
+        guard undoOffers.pendingSubject != entry.id else { return false }
         if !entry.permitsTool(cloudLibrary.transferToolIdentity) || entry.storage == nil || entry.action.isUpload
             || entry.driveScope != cloudLibrary.driveScope {
             showSettingsNotice(title: L10n.text("Cloud library"), message: cloudReconfirmationMessage(for: entry))

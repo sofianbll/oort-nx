@@ -112,6 +112,9 @@ extension AppViewModel {
     func removeGame(_ game: PortedGame) {
         // Already waiting: a second Remove of the same game must not end the first at once.
         guard undoOffers.pendingSubject != game.id else { return }
+        // One removal at a time, in the order confirmed: another game still waiting leaves first, even if this one
+        // goes at once (Time to undo set to None meanwhile).
+        undoOffers.finish()
         let delay = settingsStore?.settings.removeUndoDelay ?? .ten
         // What would refuse the removal at the end refuses it now, while the player is still there (game open, build).
         guard delay != RemovalUndoDelay.off, removalBlocker == nil,

@@ -141,6 +141,15 @@ func require(_ condition: Bool, _ message: String) {
         for _ in 0..<80 where here(timed.game) { try? await Task.sleep(nanoseconds: 100_000_000) }
         require(!here(timed.game) && !exists(timed.app), "it runs out by itself")
 
+        // None chosen while another removal waits: that one leaves first, then this one at once.
+        settings.settings.removeUndoDelay = .ten
+        let first = try game("First")
+        vm.removeGame(first.game)
+        settings.settings.removeUndoDelay = .off
+        let second = try game("Second")
+        vm.removeGame(second.game)
+        require(!here(first.game) && !here(second.game) && vm.undoOffers.offer == nil, "the first leaves before the second")
+
         // A screen over the notice (Settings, the menu): the player cannot see the time left, so it waits.
         settings.settings.removeUndoDelay = .ten
         let covered = try game("Covered")
