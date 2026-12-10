@@ -56,6 +56,8 @@ export default defineConfig({
 				{ tag: 'script', content: early },
 				// The public site lists every page, these included, in its own sitemap.
 				{ tag: 'link', attrs: { rel: 'sitemap', href: '/sitemap.xml' } },
+				// The picture of a shared link: the public site's.
+				{ tag: 'meta', attrs: { property: 'og:image', content: 'https://oortnx.app/partage.png' } },
 			],
 			social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/sofianbll/oort-nx' }],
 			lastUpdated: false,
