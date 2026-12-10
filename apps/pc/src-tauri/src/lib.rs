@@ -462,12 +462,149 @@ fn system() -> &'static str {
     if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macos" } else { "linux" }
 }
 
+/// Up to 0.6.2 the app's own folder was named after its previous identifier.
+const PREVIOUS_IDENTIFIER: &str = "io.github.sofianbll.oort-nx.desktop";
+/// Not carried over: the lock of a running Oort, and WebView2's cache, which it makes again.
+const NOT_CARRIED: [&str; 2] = ["oort.lock", "EBWebView"];
+
+#[derive(Debug, PartialEq)]
+enum Adopted {
+    Nothing,
+    Copied,
+}
+
+/// The first start under `app.oortnx.desktop` copies the previous folder beside the new one, checks the copy against
+/// the original, then moves it in. The previous folder is only read: the previous version still opens it, and it is
+/// the way back. A folder already in use, or no previous folder, is left alone. The previous folder's lock is held
+/// during the copy: a previous version still open, or another start doing the copy, is waited for, then refused.
+fn adopt_previous(data: &Path) -> std::io::Result<Adopted> {
+    let (Some(parent), Some(name)) = (data.parent(), data.file_name()) else { return Ok(Adopted::Nothing) };
+    let previous = parent.join(PREVIOUS_IDENTIFIER);
+    if previous == data || !previous.is_dir() || in_use(data)? {
+        return Ok(Adopted::Nothing);
+    }
+    let _held = match std::fs::OpenOptions::new().read(true).open(previous.join("oort.lock")) {
+        Ok(file) => {
+            let mut tries = 30;
+            loop {
+                match file.try_lock() {
+                    Ok(()) => break Some(file),
+                    Err(std::fs::TryLockError::WouldBlock) if tries > 0 => {
+                        tries -= 1;
+                        std::thread::sleep(Duration::from_millis(100));
+                    }
+                    Err(std::fs::TryLockError::WouldBlock) => return Err(std::io::Error::other("the previous version is open")),
+                    Err(std::fs::TryLockError::Error(error)) => return Err(error),
+                }
+            }
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => return Err(error),
+    };
+    // Another start may have made the copy while this one waited.
+    if in_use(data)? {
+        return Ok(Adopted::Nothing);
+    }
+    let stage = parent.join(format!(".{}-copy", name.to_string_lossy()));
+    if stage.exists() {
+        std::fs::remove_dir_all(&stage)?;
+    }
+    let result = copy_tree(&previous, &stage, Path::new("")).and_then(|copied| {
+        if listing(&previous, Path::new(""))? != copied {
+            return Err(std::io::Error::other("the previous folder changed during the copy"));
+        }
+        if data.exists() {
+            // Only a lock or a web cache, made again by the app: an earlier start that used the previous folder.
+            for entry in NOT_CARRIED.iter().map(|n| data.join(n)) {
+                if entry.is_dir() { std::fs::remove_dir_all(&entry)? } else if entry.exists() { std::fs::remove_file(&entry)? }
+            }
+            std::fs::remove_dir(data)?;
+        }
+        std::fs::rename(&stage, data)
+    });
+    if result.is_err() {
+        let _ = std::fs::remove_dir_all(&stage);
+    }
+    result.map(|()| Adopted::Copied)
+}
+
+/// A folder is in use once it holds anything but a lock or a web cache.
+fn in_use(data: &Path) -> std::io::Result<bool> {
+    match std::fs::read_dir(data) {
+        Ok(entries) => {
+            for entry in entries {
+                if !NOT_CARRIED.iter().any(|n| entry.as_ref().map(|e| e.file_name() == *n).unwrap_or(false)) {
+                    entry?;
+                    return Ok(true);
+                }
+            }
+            Ok(false)
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+
+/// Each file below `root`, with its size, in order; a link or a special file stops the copy.
+fn listing(root: &Path, relative: &Path) -> std::io::Result<Vec<(PathBuf, u64)>> {
+    let mut found = Vec::new();
+    let mut entries = std::fs::read_dir(root.join(relative))?.collect::<Result<Vec<_>, _>>()?;
+    entries.sort_by_key(|e| e.file_name());
+    for entry in entries {
+        let name = relative.join(entry.file_name());
+        if relative.as_os_str().is_empty() && NOT_CARRIED.iter().any(|n| entry.file_name() == *n) {
+            continue;
+        }
+        let kind = std::fs::symlink_metadata(entry.path())?;
+        if kind.is_dir() {
+            found.push((name.clone(), 0));
+            found.extend(listing(root, &name)?);
+        } else if kind.is_file() {
+            found.push((name, kind.len()));
+        } else {
+            return Err(std::io::Error::other(format!("not a file or a folder: {}", name.display())));
+        }
+    }
+    Ok(found)
+}
+
+/// Copies what `listing` lists, and returns what it wrote.
+fn copy_tree(from: &Path, to: &Path, relative: &Path) -> std::io::Result<Vec<(PathBuf, u64)>> {
+    std::fs::create_dir_all(to.join(relative))?;
+    let mut written = Vec::new();
+    for (name, size) in listing(from, relative)? {
+        if name.parent() != Some(relative) {
+            continue;
+        }
+        if std::fs::symlink_metadata(from.join(&name))?.is_dir() {
+            written.push((name.clone(), size));
+            written.extend(copy_tree(from, to, &name)?);
+        } else {
+            written.push((name.clone(), std::fs::copy(from.join(&name), to.join(&name))?));
+        }
+    }
+    Ok(written)
+}
+
+/// Where this start keeps the library: the new folder, or the previous one as it is when its copy could not be
+/// made. The next start tries the copy again.
+fn start_folder(data: &Path) -> PathBuf {
+    match adopt_previous(data) {
+        Ok(_) => data.to_path_buf(),
+        Err(error) => {
+            let previous = data.with_file_name(PREVIOUS_IDENTIFIER);
+            eprintln!("oort: the previous folder was not copied ({error}); this start uses it as it is");
+            if previous.is_dir() { previous } else { data.to_path_buf() }
+        }
+    }
+}
+
 /// `OORT_DATA` keeps everything in one folder: a portable copy, or a test.
 fn setup(app: &AppHandle) -> Result<Arc<Host>, Box<dyn std::error::Error>> {
     let paths = app.path();
     let data = match std::env::var_os("OORT_DATA") {
         Some(p) => PathBuf::from(p),
-        None => paths.app_local_data_dir()?,
+        None => start_folder(&paths.app_local_data_dir()?),
     };
     std::fs::create_dir_all(&data)?;
     let exe = std::env::current_exe()?;
@@ -648,6 +785,107 @@ mod tests {
         assert!(matches!(hold(&folder, 1), Held::Here(_)), "free again once the first one lets it go");
         assert!(matches!(hold(&folder.join("missing/deeper"), 1), Held::Unknown), "no lock file: as before");
         let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    fn scratch(name: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("oort-adopt-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    fn write(path: &Path, text: &str) {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+
+    #[test]
+    fn the_first_start_under_the_new_identifier_copies_the_previous_folder_and_leaves_it() {
+        let root = scratch("copy");
+        let previous = root.join(PREVIOUS_IDENTIFIER);
+        let data = root.join("app.oortnx.desktop");
+        for (file, text) in [("library.json", "{\"games\":[1]}"), ("sessions.json", "[60]"), ("settings.json", "{\"theme\":\"nord\"}"),
+                             ("art/one/cover.png", "png"), ("oort.lock", ""), ("EBWebView/Default/cache", "web")] {
+            write(&previous.join(file), text);
+        }
+        assert_eq!(adopt_previous(&data).unwrap(), Adopted::Copied);
+        for file in ["library.json", "sessions.json", "settings.json", "art/one/cover.png"] {
+            assert_eq!(std::fs::read(data.join(file)).unwrap(), std::fs::read(previous.join(file)).unwrap(), "{file}");
+        }
+        assert!(!data.join("oort.lock").exists() && !data.join("EBWebView").exists(), "no lock, no web cache");
+        assert!(previous.join("EBWebView/Default/cache").exists() && previous.join("oort.lock").exists(), "the previous folder is only read");
+        assert_eq!(adopt_previous(&data).unwrap(), Adopted::Nothing, "once: the new folder is in use");
+        assert_eq!(std::fs::read_dir(&root).unwrap().count(), 2, "no staging folder left");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_fresh_install_or_a_folder_in_use_is_left_alone() {
+        let root = scratch("alone");
+        let data = root.join("app.oortnx.desktop");
+        assert_eq!(adopt_previous(&data).unwrap(), Adopted::Nothing, "nothing before");
+        assert!(!data.exists());
+        write(&root.join(PREVIOUS_IDENTIFIER).join("library.json"), "old");
+        write(&data.join("library.json"), "new");
+        assert_eq!(adopt_previous(&data).unwrap(), Adopted::Nothing);
+        assert_eq!(std::fs::read_to_string(data.join("library.json")).unwrap(), "new");
+        // An empty folder left by an earlier start is not "in use".
+        std::fs::remove_file(data.join("library.json")).unwrap();
+        assert_eq!(adopt_previous(&data).unwrap(), Adopted::Copied);
+        assert_eq!(std::fs::read_to_string(data.join("library.json")).unwrap(), "old");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_folder_with_only_a_web_cache_or_a_lock_is_not_in_use() {
+        let root = scratch("cache");
+        let data = root.join("app.oortnx.desktop");
+        write(&root.join(PREVIOUS_IDENTIFIER).join("library.json"), "old");
+        write(&data.join("EBWebView/Default/cache"), "web");
+        write(&data.join("oort.lock"), "");
+        assert_eq!(adopt_previous(&data).unwrap(), Adopted::Copied);
+        assert_eq!(std::fs::read_to_string(data.join("library.json")).unwrap(), "old");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_previous_version_still_open_is_not_copied() {
+        let root = scratch("open");
+        let previous = root.join(PREVIOUS_IDENTIFIER);
+        let data = root.join("app.oortnx.desktop");
+        write(&previous.join("library.json"), "old");
+        let Held::Here(open) = hold(&previous, 1) else { panic!("the previous version holds its folder") };
+        assert!(adopt_previous(&data).is_err(), "waited, then refused");
+        assert!(!data.exists());
+        assert_eq!(start_folder(&data), previous, "this start opens the previous folder, whose lock then says it is open");
+        drop(open);
+        assert_eq!(adopt_previous(&data).unwrap(), Adopted::Copied);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_copy_that_cannot_finish_leaves_both_folders_as_they_were() {
+        let root = scratch("stale");
+        let previous = root.join(PREVIOUS_IDENTIFIER);
+        let data = root.join("app.oortnx.desktop");
+        write(&previous.join("library.json"), "old");
+        // A staging folder left by a copy that was cut: it is not the library, and the next copy replaces it.
+        write(&root.join(".app.oortnx.desktop-copy").join("library.json"), "half");
+        assert_eq!(adopt_previous(&data).unwrap(), Adopted::Copied);
+        assert_eq!(std::fs::read_to_string(data.join("library.json")).unwrap(), "old");
+        #[cfg(unix)]
+        {
+            let root = scratch("link");
+            let previous = root.join(PREVIOUS_IDENTIFIER);
+            write(&previous.join("library.json"), "old");
+            std::os::unix::fs::symlink("/etc", previous.join("odd")).unwrap();
+            let data = root.join("app.oortnx.desktop");
+            assert!(adopt_previous(&data).is_err(), "an odd entry stops the copy");
+            assert!(!data.exists() && !root.join(".app.oortnx.desktop-copy").exists());
+            assert_eq!(start_folder(&data), previous, "this start opens the previous folder; the next one copies again");
+            let _ = std::fs::remove_dir_all(&root);
+        }
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

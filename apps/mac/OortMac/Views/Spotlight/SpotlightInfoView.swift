@@ -16,6 +16,8 @@ struct SpotlightGameInfoView: View {
     let logo: NSImage?
     let presentation: LibraryPresentation
     let isRunning: Bool
+    /// Play was pressed and the launch screen has not come yet: the primary pill reads Starting…, dim.
+    var isStarting = false
     /// Focused pill (0 Play, 1 Options, 2 Favorite), nil when the pills are not focused.
     let focusedPill: Int?
     let onPill: (Int) -> Void
@@ -164,11 +166,11 @@ struct SpotlightGameInfoView: View {
 
     private var normalPills: some View {
         let state = cloud.states[game.id] ?? CloudLibraryState()
-        return GamePrimaryActions(primaryTitle: primaryTitle,
+        return GamePrimaryActions(primaryTitle: isStarting ? L10n.text("Starting…") : primaryTitle,
                            secondaryTitle: isRunning ? "Close Game" : "Options",
                            isFavorite: game.isFavorite, focused: focusedPill,
-                           primaryEnabled: isRunning || downloadItem == nil
-                               || (downloadEnabled && cloud.states[game.id]?.action == nil && cloud.states[game.id]?.refreshing != true),
+                           primaryEnabled: !isStarting && (isRunning || downloadItem == nil
+                               || (downloadEnabled && cloud.states[game.id]?.action == nil && cloud.states[game.id]?.refreshing != true)),
                            primaryQueued: pillSet == .queued,
                            primaryDownloadFill: showsDownloadPill
                                ? (cloudCoverVisible ? 0 : downloadItem.flatMap { CloudLibraryProgressView.downloadFill(state, item: $0) } ?? 0) : nil,

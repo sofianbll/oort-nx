@@ -1,0 +1,11 @@
+---
+// The download button of the header leads to the download section of the home page, which the site workflow keeps
+// on the latest release; then the GitHub link.
+import Default from '@astrojs/starlight/components/SocialIcons.astro';
+import { VERSION, href, langOf, words } from '../data';
+
+const lang = langOf(Astro.locals.starlightRoute.locale);
+---
+
+<a id="dl-cta" href={href(lang, '#installer')}>{words[lang].download} {VERSION}</a>
+<Default />

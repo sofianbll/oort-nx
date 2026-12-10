@@ -10,10 +10,10 @@ internal struct SaveFileIO {
         // On APFS a directory clone preserves the original metadata, including quarantine attribution.
         if clonefile(from.path, to.path, UInt32(CLONE_NOFOLLOW | CLONE_ACL)) == 0 { return }
         guard errno == EXDEV || errno == ENOTSUP || errno == ENOSYS else {
-            throw SaveFailure.io("Could not copy the save: \(String(cString: strerror(errno))).")
+            throw SaveFailure.copy(errno: errno)
         }
         guard copyfile(from.path, to.path, nil, copyfile_flags_t(COPYFILE_ALL | COPYFILE_RECURSIVE | COPYFILE_EXCL | COPYFILE_NOFOLLOW)) == 0 else {
-            throw SaveFailure.io("Could not copy the save: \(String(cString: strerror(errno))).")
+            throw SaveFailure.copy(errno: errno)
         }
     }
 }
@@ -32,7 +32,7 @@ extension SaveFiles {
     }
     static func checkSpace(at directory: URL, bytes: Int64) throws {
         guard bytes >= 0 else { throw SaveFailure.invalidSnapshot }
-        if let capacity = VolumeSpace.free(at: directory), capacity < bytes { throw SaveFailure.io("There is not enough free space for this save operation.") }
+        if let capacity = VolumeSpace.free(at: directory), capacity < bytes { throw SaveFailure.noSpace }
     }
     // macOS can assign provenance, change access labels on rename, and rewrite
     // the quarantine agent on copy. Keep flags, timestamp and event ID exact.

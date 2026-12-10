@@ -21,9 +21,21 @@ extension PlayAdapter {
     private let journal: PlayJournal
     private var gestures: [RequestID: Live] = [:]
 
-    package init(_ adapters: [any PlayAdapter], directory: URL = AppData.supportRoot.appendingPathComponent("PlayRequests")) {
+    package nonisolated static var defaultDirectory: URL { AppData.supportRoot.appendingPathComponent("PlayRequests") }
+
+    package init(_ adapters: [any PlayAdapter], directory: URL = PlayEngine.defaultDirectory) {
         self.adapters = adapters
         journal = PlayJournal(directory: directory)
+    }
+
+    /// A handoff lock outlives its process when the app quits or crashes before the native answer. At launch, drop
+    /// the locks of scopes that are not running. A lock newer than `launchedBefore` belongs to this run's own
+    /// submission and stays; a lock that cannot be read stays too, so an uncertain request is not repeated.
+    /// Returns the scopes released. Reads the disk: call it off the main thread.
+    @discardableResult package nonisolated static func releaseOrphanedHandoffs(
+        running: Set<String>, launchedBefore: Date, directory: URL = PlayEngine.defaultDirectory
+    ) -> [String] {
+        PlayJournal(directory: directory).releaseOrphans(running: running, launchedBefore: launchedBefore)
     }
 
     package func supports(_ source: CatalogIntegration) -> Bool { adapter(for: source) != nil }
@@ -254,6 +266,30 @@ fileprivate struct PlayJournal: Sendable {
         else { throw InstallationFileReadError.sourceChanged }
         try FileManager.default.removeItem(at: url)
         try CatalogPublication.synchronize(directory)
+    }
+
+    func releaseOrphans(running: Set<String>, launchedBefore: Date) -> [String] {
+        // ignored: no folder means no lock; an unreadable one keeps its locks, which only refuse Play as before
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: directory.path) else { return [] }
+        var released: [String] = []
+        for name in names.sorted() where name.hasSuffix(".held") {
+            let scope = String(name.dropLast(".held".count))
+            // ignored: each failure below keeps the lock, the prudent reading (an uncertain request is not repeated)
+            guard !running.contains(scope), let url = try? lock(scope),
+                  // ignored: no date, no proof the lock is older than this run: it stays
+                  let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
+                  modified < launchedBefore,
+                  // ignored: an unreadable lock stays, like `held` reads it
+                  let bytes = try? InstallationFileSnapshot.read(at: url, maximumBytes: 64).data,
+                  UUID(uuidString: String(decoding: bytes, as: UTF8.self)) != nil,
+                  // ignored: a lock that cannot be removed stays and is tried again at the next start
+                  (try? FileManager.default.removeItem(at: url)) != nil
+            else { continue }
+            released.append(scope)
+        }
+        // ignored: the removals are done; a later write in this folder synchronizes it again
+        if !released.isEmpty { try? CatalogPublication.synchronize(directory) }
+        return released
     }
 
     func held(_ scope: String) -> Bool {

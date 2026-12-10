@@ -32,6 +32,7 @@ if [[ "${NX_DEV_TRIAL2:-0}" = "1" ]]; then
   BUNDLE_ID="$BUNDLE_ID.trial2"
 fi
 CONFIG="${NX_BUILD_CONFIG:-release}"
+MIN_MACOS="26.0"  # also read by scripts/release_metadata.py for the release notes
 metadata() { python3 "$ROOT/scripts/release_metadata.py" "$@"; }
 VERSION="$(metadata version)"
 RELEASE_KEY="  <key>NXLibraryDevelopmentProfile</key><true/>"
@@ -121,7 +122,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>1</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.games</string>
   <key>LSSupportsGameMode</key><false/>
-  <key>LSMinimumSystemVersion</key><string>26.0</string>
+  <key>LSMinimumSystemVersion</key><string>$MIN_MACOS</string>
   <key>LSMultipleInstancesProhibited</key><true/>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>Copyright © 2026 Bium23 and Oort NX contributors. MIT. Not affiliated with Nintendo.</string>

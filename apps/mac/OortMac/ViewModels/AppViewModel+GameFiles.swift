@@ -264,6 +264,16 @@ extension AppViewModel {
         return launchService.logURL(for: titleId)
     }
 
+    /// A build has written this game's log: Game options dims Open log until then.
+    func hasBuildLog(for game: PortedGame) -> Bool {
+        guard let url = logURL(for: game) else { return false }
+        do {
+            return try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0 > 0
+        } catch {
+            return false
+        }
+    }
+
     /// Shows the end of the game's last build log in the app's console and opens it, so a controller never leaves the app.
     func revealLog(for game: PortedGame, tailLines: Int = 40) {
         guard let url = logURL(for: game) else {

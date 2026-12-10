@@ -12,6 +12,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE_PIN = "engines/nxnative/release-pin.json"
 TOOLCHAIN = "engines/nxnative/NxnativeAdapter/Setup/ToolchainRequirements.swift"
+# The one place the app's minimum macOS is written: build_app.sh puts it in Info.plist, and the release notes
+# carry it so an older Mac reads it before downloading.
+BUILD_SCRIPT = "scripts/build_app.sh"
 NUMBER = r"(?:0|[1-9][0-9]*)"
 STABLE = rf"{NUMBER}\.{NUMBER}\.{NUMBER}"
 VERSION = rf"{STABLE}(?:-(?:alpha|beta|rc)\.[1-9][0-9]*)?"
@@ -33,6 +36,12 @@ def swift_value(root, path, pattern, name):
     if len(matches) != 1:
         raise ValueError(f"{path}: expected exactly one valid {name}")
     return matches[0]
+
+
+def notes_line(root):
+    xcode = swift_value(root, TOOLCHAIN, r'minimumXcode: "([0-9.]+)"', "minimumXcode")
+    macos = swift_value(root, BUILD_SCRIPT, r'(?m)^MIN_MACOS="([0-9]+(?:\.[0-9]+){0,2})"(?:\s|$)', "MIN_MACOS")
+    return f"<!-- nxlibrary-requires xcode={xcode} engine={engine_commit(root)} macos={macos} -->"
 
 
 def engine_commit(root):
@@ -140,8 +149,7 @@ def main():
                 parser.error("verify-app requires --app")
             verify_app(ROOT, args.app, args.public)
         elif args.command == "notes":
-            xcode = swift_value(ROOT, TOOLCHAIN, r'minimumXcode: "([0-9.]+)"', "minimumXcode")
-            print(f"<!-- nxlibrary-requires xcode={xcode} engine={engine_commit(ROOT)} -->")
+            print(notes_line(ROOT))
         else:
             reader = {"version": read_version, "engine-commit": engine_commit, "engine-repository": engine_repository}
             print(reader[args.command](ROOT))

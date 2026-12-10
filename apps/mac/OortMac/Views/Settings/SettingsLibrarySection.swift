@@ -11,7 +11,14 @@ struct SettingsLibrarySection: View {
     @ObservedObject var porting: PortingModel
     @ObservedObject var settings: SettingsEditor
     let onActions: ([SettingsRowAction]) -> Void
+    /// Library refresh was pressed while the chosen Game apps folder is not saved ("Save first.").
+    @State private var refreshRefused = false
     private var appsPath: String? { settings.settings.launcherChoices.gameAppsPath ?? viewModel.libraryFolder?.path }
+    /// Library refresh scans the saved folder, not a folder chosen and not saved yet.
+    private var appsDraft: SettingsFolderDraft {
+        SettingsFolderDraft(draft: settings.settings.launcherChoices.gameAppsPath,
+                            saved: settings.store.settings.launcherChoices.gameAppsPath)
+    }
     private var sourcesPath: String? {
         let path = settings.settings.launcherChoices.gameSourcesPath ?? porting.gameFilesFolder?.path
         return path == "" ? nil : path
@@ -90,13 +97,14 @@ struct SettingsLibrarySection: View {
                             subtitle: "Check the Inbox for Switch files to sort.",
                             isOn: $settings.settings.gameInboxEnabled)
 
+            // A refused press shows its reason as the row's visible line; otherwise the line is the row's help.
             SeleneButtonRow("Library refresh",
-                            subtitle: viewModel.isScanningLibrary
+                            subtitle: refreshRefused && appsDraft.isPending ? L10n.text(SettingsFolderDraft.saveFirstKey)
+                                : viewModel.isScanningLibrary
                                 ? "Scanning game apps…" : "Find existing nxnative builds and refresh the library.",
                             info: "Checks Game apps and its subfolders. Existing library entries are kept; no apps are moved. Source files are optional for Play.",
-                            buttonTitle: "Refresh") {
-                viewModel.refreshIncludingExistingBuilds()
-            }
+                            verbatimSubtitle: refreshRefused && appsDraft.isPending,
+                            buttonTitle: "Refresh", dimmed: appsDraft.isPending, action: refreshLibrary)
 
             if !viewModel.libraryScanWarnings.isEmpty {
                 VStack(alignment: .leading, spacing: SeleneTokens.Space.tight) {
@@ -129,6 +137,17 @@ struct SettingsLibrarySection: View {
         .onAppear(perform: publishActions)
         .onChange(of: viewModel.isScanningLibrary) { publishActions() }
         .onChange(of: sourcesPath) { publishActions() }
+        .onChange(of: settings.settings.launcherChoices.gameAppsPath) { refreshRefused = false }
+    }
+
+    /// Refresh scans the saved Game apps folder: with another folder chosen and not saved, it says so instead.
+    private func refreshLibrary() {
+        guard !appsDraft.isPending else {
+            SoundEffectService.shared.play(.error)
+            refreshRefused = true
+            return
+        }
+        viewModel.refreshIncludingExistingBuilds()
     }
 
     private func resetAppsPath() { stageAppsPath(viewModel.defaultGameAppsPath) }
@@ -146,9 +165,7 @@ struct SettingsLibrarySection: View {
             .init(id: "gameInboxEnabled", title: "Sort incoming files") {
                 settings.settings.gameInboxEnabled.toggle()
             },
-            .init(id: "refresh", title: "Library refresh") {
-                viewModel.refreshIncludingExistingBuilds()
-            },
+            .init(id: "refresh", title: "Library refresh", activate: refreshLibrary),
             .init(id: "refreshAtLaunch", title: "Refresh library at launch") {
                 settings.settings.refreshLibraryAtLaunch.toggle()
             },

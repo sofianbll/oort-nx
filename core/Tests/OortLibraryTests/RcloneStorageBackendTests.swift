@@ -131,14 +131,15 @@ final class RcloneStorageBackendTests: XCTestCase {
     }
 
     func testReferenceRateLimitIsNotAFolderMissing() async throws {
-        let backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, _, _ in
+        var backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, _, _ in
             .init(status: 3, stdout: "[]", stderr: "googleapi: Error 403: rateLimitExceeded")
         }
+        backend.rateLimitPause = { _ in }
         let reference = try XCTUnwrap(backend.reference(folderID: "Reference_ID-1"))
         do {
             _ = try await reference.rootDirectories()
             XCTFail("A failed listing must not become an empty library")
-        } catch { XCTAssertEqual(error as? CloudLibraryFailure, .unavailable) }
+        } catch { XCTAssertEqual(error as? CloudLibraryFailure, .rateLimited) }
     }
 
     func testSourceListingUsesOnlyMetadataAndNeverTurnsErrorsIntoEmptyFolders() async throws {
@@ -208,6 +209,130 @@ final class RcloneStorageBackendTests: XCTestCase {
         }
         XCTAssertEqual(CloudLibraryFailure.rclone("403 storageQuotaExceeded", status: 1), .quotaFull)
         XCTAssertEqual(CloudLibraryFailure.rclone("connection reset", status: 1), .offline)
+    }
+
+    func testGoogleRateLimitIsNotUnavailableOrFullAndLogsOnlyItsCode() {
+        // Forms seen in rclone's Drive output (Google "Resolve errors"; rclone forum reports).
+        let limited: [(String, String)] = [
+            ("googleapi: Error 403: User rate limit exceeded., userRateLimitExceeded", "userRateLimitExceeded"),
+            ("googleapi: Error 403: Rate Limit Exceeded, rateLimitExceeded", "rateLimitExceeded"),
+            ("googleapi: Error 403: Quota exceeded for quota metric 'Queries' and limit 'Queries per minute' of service "
+             + "'drive.googleapis.com' ... \"reason\": \"RATE_LIMIT_EXCEEDED\"", "rateLimitExceeded"),
+            ("googleapi: Error 429: Rate Limit Exceeded, rateLimitExceeded", "rateLimitExceeded"),
+            ("Error 429: too many requests", "429"),
+            ("HTTP status code: 429 Too Many Requests", "429"),
+            (#"{"error": {"code": 429, "message": "x"}}"#, "429"),
+        ]
+        for (output, code) in limited {
+            var journal: [String] = []
+            XCTAssertEqual(CloudLibraryFailure.rclone(output, status: 1, log: { journal.append($0) }), .rateLimited, output)
+            XCTAssertEqual(journal, [code], output)
+        }
+        XCTAssertEqual(CloudLibraryFailure.rateLimited.action, .retry)
+        XCTAssertEqual(CloudLibraryFailure.rateLimited.messageKey,
+                       "Google Drive is limiting access for now. Try again in a few minutes.")
+        XCTAssertFalse(CloudLibraryFailure.rateLimited.offersLog)
+        // A refused quota or a plain 403 keeps its own meaning; nothing is logged.
+        let others: [(String, CloudLibraryFailure)] = [
+            ("googleapi: Error 403: storageQuotaExceeded", .quotaFull),
+            ("googleapi: Error 403: forbidden", .unavailable),
+            ("googleapi: Error 403: dailyLimitExceeded", .unavailable),
+            ("googleapi: Error 403: downloadQuotaExceeded", .unavailable),
+        ]
+        for (output, failure) in others {
+            var journal: [String] = []
+            XCTAssertEqual(CloudLibraryFailure.rclone(output, status: 1, log: { journal.append($0) }), failure, output)
+            XCTAssertTrue(journal.isEmpty, output)
+        }
+        // The journal gets the code and never the rest of the output, which can hold an OAuth token.
+        var journal: [String] = []
+        _ = CloudLibraryFailure.rclone(#"Error 403: userRateLimitExceeded token=ya29.fake-secret {"refresh_token":"fake-refresh"}"#,
+                                       status: 1, log: { journal.append($0) })
+        XCTAssertEqual(journal, ["userRateLimitExceeded"])
+        XCTAssertFalse(journal.joined().contains("fake"))
+    }
+
+    private actor Calls {
+        var commands = 0
+        var pauses: [TimeInterval] = []
+        func command() -> Int { commands += 1; return commands }
+        func pause(_ seconds: TimeInterval) { pauses.append(seconds) }
+    }
+
+    func testARateLimitIsRetriedAfterGrowingPausesThenSucceeds() async throws {
+        let calls = Calls()
+        var backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, args, _ in
+            guard args.first == "lsjson" else { return .init(status: 0, stdout: "", stderr: "") }
+            return await calls.command() <= 2
+                ? .init(status: 1, stdout: "", stderr: "googleapi: Error 403: User Rate Limit Exceeded, userRateLimitExceeded")
+                : .init(status: 0, stdout: #"[{"Path":"A","Name":"A","Size":-1,"IsDir":true}]"#, stderr: "")
+        }
+        backend.rateLimitPause = { await calls.pause($0) }
+        let found = try await backend.atRoot("Games").rootDirectories()
+        XCTAssertEqual(found, ["A"])
+        let pauses = await calls.pauses
+        XCTAssertEqual(pauses.count, 2)
+        XCTAssertTrue(pauses[0] >= 2 && pauses[0] < 3 && pauses[1] >= 4 && pauses[1] < 5, "\(pauses)")
+        let commands = await calls.commands
+        XCTAssertEqual(commands, 3)
+    }
+
+    func testARateLimitThatLastsGivesUpAfterTheBoundedAttempts() async throws {
+        let calls = Calls()
+        var backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, args, _ in
+            guard args.first == "lsjson" else { return .init(status: 0, stdout: "", stderr: "") }
+            _ = await calls.command()
+            return .init(status: 1, stdout: "", stderr: "googleapi: Error 429: Rate Limit Exceeded, rateLimitExceeded")
+        }
+        backend.rateLimitPause = { await calls.pause($0) }
+        do {
+            _ = try await backend.rootDirectories()
+            XCTFail("A lasting rate limit must reach the caller")
+        } catch { XCTAssertEqual(error as? CloudLibraryFailure, .rateLimited) }
+        let pauses = await calls.pauses, commands = await calls.commands
+        XCTAssertEqual(pauses.count, CloudLibraryFailure.rateLimitAttempts)
+        XCTAssertEqual(commands, CloudLibraryFailure.rateLimitAttempts + 1)
+    }
+
+    func testAWriteToDriveIsNotRepeatedAfterARateLimit() async throws {
+        let calls = Calls()
+        var backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, args, _ in
+            guard args.first == "deletefile" else { return .init(status: 0, stdout: "", stderr: "") }
+            _ = await calls.command()
+            return .init(status: 1, stdout: "", stderr: "googleapi: Error 403: User Rate Limit Exceeded, userRateLimitExceeded")
+        }
+        backend.rateLimitPause = { await calls.pause($0) }
+        do { try await backend.delete(StorageObjectKey("fixture/entry")); XCTFail("must fail") }
+        catch { XCTAssertEqual(error as? CloudLibraryFailure, .rateLimited) }
+        let pauses = await calls.pauses, commands = await calls.commands
+        XCTAssertEqual(pauses, [], "Google may have applied the write before refusing")
+        XCTAssertEqual(commands, 1)
+    }
+
+    func testOtherFailuresAreNotRetried() async throws {
+        let calls = Calls()
+        var backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, args, _ in
+            guard args.first == "lsjson" else { return .init(status: 0, stdout: "", stderr: "") }
+            _ = await calls.command()
+            return .init(status: 1, stdout: "", stderr: "googleapi: Error 403: Forbidden")
+        }
+        backend.rateLimitPause = { await calls.pause($0) }
+        do { _ = try await backend.rootDirectories(); XCTFail("must fail") }
+        catch { XCTAssertEqual(error as? CloudLibraryFailure, .unavailable) }
+        let pauses = await calls.pauses, commands = await calls.commands
+        XCTAssertEqual(pauses, [])
+        XCTAssertEqual(commands, 1)
+    }
+
+    func testRateLimitDelaysGrowAreCappedAndBounded() {
+        let none = (0..<CloudLibraryFailure.rateLimitAttempts).map { CloudLibraryFailure.rateLimitDelay(attempt: $0, jitter: 0) }
+        XCTAssertEqual(none, [2, 4, 8, 16])
+        let capped = CloudLibraryFailure.rateLimitDelay(attempt: 3, base: 10, cap: 25, jitter: 0)
+        XCTAssertEqual(capped, 25)
+        XCTAssertEqual(CloudLibraryFailure.rateLimitDelay(attempt: 0, jitter: 0.5), 2.5)
+        XCTAssertNil(CloudLibraryFailure.rateLimitDelay(attempt: CloudLibraryFailure.rateLimitAttempts, jitter: 0))
+        XCTAssertNil(CloudLibraryFailure.rateLimitDelay(attempt: -1, jitter: 0))
+        XCTAssertEqual(CloudLibraryFailure.rateLimitDelay(attempt: 1, jitter: 7), 4 + 1, "jitter is at most one second")
     }
 
     func testDriveReferenceValidatesLinksAndRejectsRemoteWrites() async throws {

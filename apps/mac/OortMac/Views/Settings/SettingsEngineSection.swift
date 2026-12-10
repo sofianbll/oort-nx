@@ -12,8 +12,15 @@ struct SettingsEngineSection: View {
     @Environment(\.seleneFocusedRowID) private var focusedRowTitle
     @Environment(\.seleneFocusedButton) private var focusedButton
     @Environment(\.passiveSettingsArrival) private var passiveArrival
+    /// The row whose button a press refused while the chosen folder is not saved ("Save first.").
+    @State private var refusedUntilSaved: String?
     private var configurationLocked: Bool { viewModel.isBuilding || viewModel.isUpdatingApp }
     private var enginePath: String { settings.settings.launcherChoices.enginePath ?? setup.nxnativePath }
+    /// Reveal and Re-check act on the saved folder, not on a folder chosen and not saved yet.
+    private var engineDraft: SettingsFolderDraft {
+        SettingsFolderDraft(draft: settings.settings.launcherChoices.enginePath,
+                            saved: settings.store.settings.launcherChoices.enginePath)
+    }
     private func chooseEnginePath() {
         setup.selectNxnativeFolder(startingAt: enginePath.isEmpty ? nil : URL(fileURLWithPath: enginePath)) { url in
             settings.settings.launcherChoices.enginePath = url.path == setup.nxnativePath
@@ -23,8 +30,11 @@ struct SettingsEngineSection: View {
 
     var body: some View {
         OortSettingsGroup {
+            // A refused press shows its reason as the row's visible line; otherwise the line is the row's help.
             SeleneRow("Engine repository",
-                      subtitle: "The upstream nxnative checkout used for builds. Updates stay manual.") {
+                      subtitle: refused("Engine repository") ? L10n.text(SettingsFolderDraft.saveFirstKey)
+                        : "The upstream nxnative checkout used for builds. Updates stay manual.",
+                      verbatimSubtitle: refused("Engine repository")) {
                 HStack(spacing: SeleneTokens.Space.gap) {
                     Text(enginePath.isEmpty ? L10n.text("Not selected") : enginePath)
                         .seleneFont(.text, .medium)
@@ -32,16 +42,22 @@ struct SettingsEngineSection: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .frame(maxWidth: 300, alignment: .trailing)
+                    // The path gives way first: "not saved" and the buttons stay whole.
+                    if let mark = engineDraft.mark() {
+                        Text(mark).seleneFont(.text, .medium).foregroundColor(SeleneTheme.ink75).fixedSize()
+                    }
                     Button(L10n.text("Change"), action: chooseEnginePath)
                         .buttonStyle(OortPressStyle())
                         .seleneFont(.text, .semibold)
                         .foregroundColor(SeleneTheme.glyph)
                         .seleneKeyRing(focusedRowTitle == "Engine repository" && focusedButton == 0 && setup.isNxnativeValid)
                         .disabled(configurationLocked)
+                        .fixedSize()
                     Button(L10n.text("Reveal"), action: revealEngine)
                     .buttonStyle(OortPressStyle())
                     .seleneFont(.text, .semibold)
-                    .foregroundColor(SeleneTheme.ink60)
+                    .seleneDimmedAction(engineDraft.isPending, color: SeleneTheme.ink60)
+                    .fixedSize()
                     .seleneKeyRing(focusedRowTitle == "Engine repository" && focusedButton == 1)
                     .disabled(!setup.isNxnativeValid)
                 }
@@ -63,8 +79,14 @@ struct SettingsEngineSection: View {
                     Button(L10n.text("Re-check"), action: recheck)
                         .buttonStyle(OortPressStyle())
                         .seleneFont(.text, .semibold)
-                        .foregroundColor(SeleneTheme.glyph)
+                        .seleneDimmedAction(engineDraft.isPending, color: SeleneTheme.glyph)
                         .disabled(configurationLocked)
+                }
+
+                if refused("Compatibility") {
+                    Text(L10n.text(SettingsFolderDraft.saveFirstKey))
+                        .seleneFont(.text)
+                        .foregroundColor(SeleneTheme.ink75)
                 }
 
                 if let message = setup.toolchainGateSummary?.message {
@@ -166,11 +188,26 @@ struct SettingsEngineSection: View {
         .onChange(of: setup.isSwitchingEngine) { publishActions() }
         .onChange(of: viewModel.isBuilding) { publishActions() }
         .onChange(of: viewModel.isUpdatingApp) { publishActions() }
+        .onChange(of: settings.settings.launcherChoices.enginePath) { refusedUntilSaved = nil }
     }
 
-    private func revealEngine() { viewModel.revealInFinder(url: URL(fileURLWithPath: setup.nxnativePath)) }
+    private func refused(_ row: String) -> Bool { engineDraft.isPending && refusedUntilSaved == row }
+
+    /// A press on Reveal or Re-check while the chosen folder is not saved: say so, act on nothing.
+    private func allowedOnSavedFolder(_ row: String) -> Bool {
+        guard engineDraft.isPending else { return true }
+        SoundEffectService.shared.play(.error)
+        refusedUntilSaved = row
+        return false
+    }
+
+    private func revealEngine() {
+        guard allowedOnSavedFolder("Engine repository") else { return }
+        viewModel.revealInFinder(url: URL(fileURLWithPath: setup.nxnativePath))
+    }
 
     private func recheck() {
+        guard allowedOnSavedFolder("Compatibility") else { return }
         if passiveArrival { setup.refreshCompatibility() }
         else { setup.detectEnvironment() }
     }

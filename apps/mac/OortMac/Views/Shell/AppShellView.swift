@@ -137,8 +137,9 @@ struct AppShellView: View {
 
     /// Native alerts and file pickers own input, including while their parent has no key window.
     /// Check at delivery: controller actions under a dialog are dropped, never replayed after it closes.
+    /// A message about to become a notice holds input; one queued behind a notice waits, and the notice keeps it.
     var nativeDialogOwnsInput: Bool {
-        viewModel.alertMessage != nil || NSApp.modalWindow != nil
+        (viewModel.alertMessage != nil && viewModel.settingsNotice == nil) || NSApp.modalWindow != nil
             || NSApp.keyWindow?.isSheet == true || NSApp.keyWindow?.attachedSheet != nil
             || NSApp.mainWindow?.attachedSheet != nil
     }
@@ -415,7 +416,12 @@ struct AppShellView: View {
                 )
             } else {
                 Color.clear
-                    .onAppear { router.showLibrary() }
+                    .onAppear {
+                        router.leaveMissingDetail { route in
+                            guard case .detail(let id) = route else { return false }
+                            return !viewModel.libraryGames.contains { $0.id == id }
+                        }
+                    }
             }
         case .settings(let section):
             SettingsView(initialSection: section,

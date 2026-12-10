@@ -42,7 +42,7 @@ Punti fissi:
 - Gli store si costruiscono una volta sola, prima della shell.
 - Un archivio illeggibile non diventa mai una libreria vuota.
 - La riparazione dei percorsi non ferma l'avvio: se non può scrivere, riprova al successivo.
-- Prima di aprire la shell, la copia lascia le installazioni in attesa della vecchia libreria alla versione precedente, anche con lo staging su disco esterno. L’avviso indica quale versione aprire; le installazioni del profilo nuovo restano disponibili.
+- Prima di aprire la shell, la copia lascia le installazioni in attesa della vecchia libreria alla versione precedente, anche con lo staging su disco esterno. L’avviso nomina la versione da aprire (Oort NX 0.3.0 o precedente) e la cartella dei suoi dati, con Show in Finder; le installazioni del profilo nuovo restano disponibili.
 - La Dev scrive solo nel proprio profilo. Al primo avvio offre una copia selettiva della libreria stabile, senza intervenire sulla sorgente.
 - Il tour riprende al passo salvato. L'elenco locale non installa nulla; i servizi si configurano separatamente. Gli strumenti Switch si preparano solo attraverso il controllo dei requisiti, ciascuno con una conferma.
 - La scelta Steam del primo Setup resta salvata anche alla chiusura; lettura e attivazione usano la cartella scelta nella fonte. La scansione non sceglie Steam e Open library conserva la fonte in assenza di scelta. Una lettura incompleta offre Retry, senza dichiarare la libreria vuota.
@@ -424,6 +424,7 @@ flowchart TD
     G --> H["Scambio atomico"]
     H --> I["Vecchia app nel Cestino; se fallisce, conservarla nella cartella esclusiva"]
     I --> J["Riavvio allo stesso percorso"]
+    J -->|"non si riapre"| K["Update installed · Quit Oort NX o Later"]
 ```
 
 Alla chiusura successiva, una copia release che si chiama ancora `NX Library.app` diventa `Oort NX.app` se la destinazione è libera; una copia `Arcane.app` resta al suo percorso (`AppBundleRename`, chiamato da `AppDelegate.applicationWillTerminate`). Non succede se un riavvio è in programma, perché l'aiuto che riapre l'app usa il percorso attuale.

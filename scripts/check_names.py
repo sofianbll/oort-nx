@@ -8,7 +8,9 @@
    in a path (module folders are declared in names.json and architecture/structure.c4).
 2. Every frozen value of names.json (players' data and settings: bundle identifiers, data folders, Info.plist and
    preferences keys, the app's name) is still written in each file names.json lists for it. With --base REF, no
-   frozen value or place of REF may leave the list (a file REF knew under another path counts as moved).
+   frozen value or place of REF may leave the list (a file REF knew under another path counts as moved), unless
+   `frozen.retired` names it with the reason, written in a sentence: the maintainer's decision to change it, and
+   how players' data follow (for a bundle identifier, the copy of its preferences).
    The check reads text: it proves a value is still written, not how the code uses it.
 
 Run from the repository root, or pass --root. Exit status 1 on any finding.
@@ -92,6 +94,24 @@ def frozen(root, data):
     return findings
 
 
+def retired_with_reason(reason):
+    """A decision written as a sentence, not a placeholder."""
+    return isinstance(reason, str) and len(reason.split()) >= 8
+
+
+def retirements(data):
+    """A retired value is out of the list, and says why."""
+    frozen_values = data.get("frozen", {}).get("values", {})
+    findings = []
+    for value, reason in data.get("frozen", {}).get("retired", {}).items():
+        if not retired_with_reason(reason):
+            findings.append(f"{SOURCE}: retired value {value!r} needs its reason in a sentence: the decision and how "
+                            "players' data follow")
+        if value in frozen_values:
+            findings.append(f"{SOURCE}: {value!r} is both frozen and retired")
+    return findings
+
+
 def kept(root, data, base):
     """Frozen values and places of BASE missing from the list now."""
     shown = subprocess.run(["git", "show", f"{base}:{SOURCE}"], cwd=root, capture_output=True, text=True)
@@ -99,8 +119,11 @@ def kept(root, data, base):
         return []
     moved = renamed(root, base)
     now = data.get("frozen", {}).get("values", {})
+    retired = data.get("frozen", {}).get("retired", {})
     findings = []
     for value, files in json.loads(shown.stdout).get("frozen", {}).get("values", {}).items():
+        if retired_with_reason(retired.get(value)) and value not in now:
+            continue
         for name in files:
             if moved.get(name, name) not in now.get(value, []):
                 findings.append(f"{SOURCE}: frozen value {value!r} left the list for {name}; frozen values never leave it")
@@ -109,7 +132,8 @@ def kept(root, data, base):
 
 def check(root, base=None):
     data = json.loads((Path(root) / SOURCE).read_text(encoding="utf-8"))
-    return hand_written(root, data) + frozen(root, data) + (kept(root, data, base) if base else [])
+    return (hand_written(root, data) + frozen(root, data) + retirements(data)
+            + (kept(root, data, base) if base else []))
 
 
 def main(argv=None):

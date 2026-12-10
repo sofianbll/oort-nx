@@ -1,0 +1,8 @@
+---
+import SystemPage from '../../../components/SystemPage.astro';
+import { SYSTEMS, type System } from '../../../data';
+
+export const getStaticPaths = () => SYSTEMS.map((system) => ({ params: { system } }));
+---
+
+<SystemPage lang="fr" system={Astro.params.system as System} />

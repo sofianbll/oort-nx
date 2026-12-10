@@ -237,6 +237,14 @@ public struct GameOptionsPresentation: Equatable {
     /// What the build's settings decide about the rows, for a build with saved choices; nil keeps the fixed rows
     /// of older builds.
     public let buildSettings: GameOptionsBuildSettings?
+    /// The game was built, but its app is gone: its settings wait for the next build.
+    public let appMissing: Bool
+    /// A build has written its log: Open log has something to show.
+    public let hasBuildLog: Bool
+    /// Whether Rebuild fetches the missing game files from the cloud first (the short panel's search), and whether
+    /// that search is running: pressing Rebuild again then cancels it.
+    public enum CloudRebuild: Equatable, Sendable { case none, offered, checking }
+    public let cloudRebuild: CloudRebuild
 
     public init(supportsRenderScale: Bool, isPlayable: Bool, sourcesDetached: Bool,
                 toolchainBlocked: Bool = false, toolchainHint: String? = nil, hasStorePage: Bool = false,
@@ -244,7 +252,11 @@ public struct GameOptionsPresentation: Equatable {
                 gameName: String = "",
                 removalPlan: GameRemovalPlan = .init(app: false, buildCache: false), revealsGameFiles: Bool = false,
                 cheatsValue: String = "None", modsValue: String = "None", buildSettings: GameOptionsBuildSettings? = nil,
-                onlineRiskMods: Bool = false, supportsGameDisplay: Bool = false) {
+                onlineRiskMods: Bool = false, supportsGameDisplay: Bool = false, appMissing: Bool = false,
+                hasBuildLog: Bool = true, cloudRebuild: CloudRebuild = .none) {
+        self.appMissing = appMissing
+        self.hasBuildLog = hasBuildLog
+        self.cloudRebuild = cloudRebuild
         self.cheatsValue = cheatsValue
         self.modsValue = modsValue
         self.onlineRiskMods = onlineRiskMods
@@ -260,17 +272,25 @@ public struct GameOptionsPresentation: Equatable {
         self.gameName = gameName
         self.removalPlan = removalPlan
         self.revealsGameFiles = revealsGameFiles
-        self.resolutionNote = L10n.text("Output follows the window or display. This build has no 3D render scale; the game keeps its own internal resolution.")
+        // Without its app, an old build's note would describe a build that is gone.
+        self.resolutionNote = appMissing
+            ? L10n.text("This game’s app is missing. These settings apply once the game is built again.")
+            : L10n.text("Output follows the window or display. This build has no 3D render scale; the game keeps its own internal resolution.")
     }
 
     // MARK: - Derived copy and state
 
     /// Rebuild's row looks dim when a base source is missing or the Metal gate refuses builds.
     /// Dim rows still take focus; the action explains the refusal itself.
-    public var rebuildDimmed: Bool { sourcesDetached || toolchainBlocked }
+    /// Missing game files the cloud can supply do not dim it: Rebuild fetches them first.
+    public var rebuildDimmed: Bool { (sourcesDetached && cloudRebuild == .none) || toolchainBlocked }
 
-    /// Says where to fix a dimmed Rebuild: the sources or the Metal gate.
+    /// Says where to fix a dimmed Rebuild: the sources or the Metal gate. While the cloud search runs, how to stop it.
     public var rebuildAbout: String {
+        if cloudRebuild == .checking { return L10n.text("Press again to cancel.") }
+        if sourcesDetached && cloudRebuild == .offered && !toolchainBlocked {
+            return L10n.text("Oort NX looks for the missing game files in your cloud first.")
+        }
         if sourcesDetached { return L10n.text("Game files are missing or not attached. Choose Attach sources… first.") }
         if toolchainBlocked {
             // Some of the gate's lines are sentences, some are not.
@@ -283,7 +303,8 @@ public struct GameOptionsPresentation: Equatable {
 
     /// The row's name here: without an app there is nothing to build again.
     public func title(_ row: GameOptionsRow) -> String {
-        row == .rebuild && !canPlay ? L10n.text("Build") : row.title
+        if row == .rebuild && cloudRebuild == .checking { return L10n.text("Checking the build cache…") }
+        return row == .rebuild && !canPlay ? L10n.text("Build") : row.title
     }
 
     public var attachAbout: String {
@@ -300,6 +321,7 @@ public struct GameOptionsPresentation: Equatable {
         switch row {
         case .play: return !canPlay
         case .rebuild: return rebuildDimmed
+        case .openLog: return !hasBuildLog
         default: return false
         }
     }
@@ -351,7 +373,8 @@ public struct GameOptionsPresentation: Equatable {
         case .storePage: return L10n.text("Open the game's Nintendo store page.")
         case .searchStore: return L10n.text("Find this game on the Nintendo store.")
         case .attachSources: return attachAbout
-        case .openLog: return L10n.text("Reveal the latest build log.")
+        case .openLog: return hasBuildLog ? L10n.text("Reveal the latest build log.")
+            : L10n.text("No build log yet. One is written at the next build.")
         case .removeSources: return L10n.text("Moves this game's files and build cache to the Trash. The app and saves stay.")
         }
     }

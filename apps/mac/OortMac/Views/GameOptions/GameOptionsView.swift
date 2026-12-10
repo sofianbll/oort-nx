@@ -34,9 +34,12 @@ final class GameOptionsFiles: ObservableObject {
     @Published var modsValue: String
     /// What Remove game would send to the Trash; it reads the disk, so not on every draw.
     @Published var removalPlan: GameRemovalPlan
+    /// Open log has a build log to show; it reads the disk, so not on every draw.
+    @Published var hasBuildLog: Bool
 
     init(viewModel: AppViewModel, game: PortedGame) {
         removalPlan = viewModel.removalPlan(for: game)
+        hasBuildLog = viewModel.hasBuildLog(for: game)
         supportsRenderScale = GameOptionsRow.renderScale.settingKey.map {
             viewModel.runtimeSettings.supportsSetting($0, for: game)
         } ?? false
@@ -50,6 +53,7 @@ final class GameOptionsFiles: ObservableObject {
     /// After Undo or a copy changed the choices from outside the rows.
     func reload(viewModel: AppViewModel, game: PortedGame) {
         removalPlan = viewModel.removalPlan(for: game)
+        hasBuildLog = viewModel.hasBuildLog(for: game)
         config = viewModel.runtimeSettings.loadRuntimeConfig(for: game)
         snapshot = viewModel.runtimeSettings.settingsSnapshot(for: game)
         gameDisplayOverride = game.titleId.flatMap { viewModel.settingsStore?.settings.gameDisplayOverrides[$0.uppercased()] }
@@ -183,7 +187,10 @@ struct GameOptionsView: View {
             modsValue: modsValue,
             settings: snapshot,
             onlineRiskMods: multiplayerMode == .online && !onlineRiskMods.isEmpty,
-            supportsGameDisplay: supportsGameDisplay
+            supportsGameDisplay: supportsGameDisplay,
+            appMissing: game.status == .appMissing,
+            hasBuildLog: files.hasBuildLog,
+            cloudRebuild: checkingRebuild ? .checking : viewModel.canCheckCloudSources(for: game) ? .offered : .none
         )
     }
 

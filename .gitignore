@@ -9,6 +9,9 @@ xcuserdata/
 *.ipa
 work/
 dist/
+# The documentation site (site/docs): its packages and Astro's cache.
+site/docs/node_modules/
+site/docs/.astro/
 
 # Personal sources, keys, configuration and diagnostics.
 *.keys

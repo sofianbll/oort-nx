@@ -50,6 +50,61 @@ final class GameOptionsPresentationTests: XCTestCase {
         XCTAssertTrue(presentation(detached: true).isDimmed(.rebuild))
     }
 
+    private func inEnglishAndFrench(_ check: (AppLanguage) -> Void) {
+        let old = L10n.context
+        defer { L10n.setContext(old) }
+        for locale in [AppLocale(language: .english, region: "US"), AppLocale(language: .french, region: "FR")] {
+            L10n.setContext(locale)
+            check(locale.language)
+        }
+    }
+
+    /// R5 (E12): without its app, the Picture note speaks of the next build, not of a build that is gone.
+    func testMissingAppSaysItsSettingsApplyAtTheNextBuild() {
+        inEnglishAndFrench { language in
+            let gone = GameOptionsPresentation(supportsRenderScale: false, isPlayable: false, sourcesDetached: false,
+                                               appMissing: true)
+            XCTAssertEqual(gone.resolutionNote, language == .french
+                ? "L’app de ce jeu est introuvable. Ces réglages s’appliqueront quand le jeu sera compilé à nouveau."
+                : "This game’s app is missing. These settings apply once the game is built again.")
+            XCTAssertNotEqual(presentation(renderScale: false).resolutionNote, gone.resolutionNote)
+        }
+    }
+
+    /// B10 (E13): Open log without a build log is dim and says when one is written, instead of opening the console.
+    func testOpenLogWithoutABuildLogIsDimAndSaysWhenOneIsWritten() {
+        inEnglishAndFrench { language in
+            let none = GameOptionsPresentation(supportsRenderScale: true, isPlayable: false, sourcesDetached: false,
+                                               hasBuildLog: false)
+            XCTAssertTrue(none.isDimmed(.openLog))
+            XCTAssertEqual(none.about(.openLog), language == .french
+                ? "Aucun journal de compilation pour l’instant. Il sera écrit à la prochaine compilation."
+                : "No build log yet. One is written at the next build.")
+            XCTAssertFalse(presentation().isDimmed(.openLog))
+        }
+    }
+
+    /// R2: All settings' Rebuild says the cloud is searched first, as the short panel acts, then how to cancel the search.
+    func testRebuildFromTheCloudSaysWhereItLooksAndHowToCancel() {
+        inEnglishAndFrench { language in
+            let french = language == .french
+            let cloud = GameOptionsPresentation(supportsRenderScale: true, isPlayable: true, sourcesDetached: true,
+                                                cloudRebuild: .offered)
+            XCTAssertFalse(cloud.isDimmed(.rebuild))
+            XCTAssertEqual(cloud.about(.rebuild), french
+                ? "Oort NX cherche d’abord les fichiers du jeu manquants dans ton cloud."
+                : "Oort NX looks for the missing game files in your cloud first.")
+            let checking = GameOptionsPresentation(supportsRenderScale: true, isPlayable: true, sourcesDetached: true,
+                                                   cloudRebuild: .checking)
+            XCTAssertEqual(checking.title(.rebuild), french ? "Vérification du cache…" : "Checking the build cache…")
+            XCTAssertEqual(checking.about(.rebuild), french ? "Appuie à nouveau pour annuler." : "Press again to cancel.")
+            // The Metal gate still dims it, and nothing in the cloud makes local files appear.
+            XCTAssertTrue(GameOptionsPresentation(supportsRenderScale: true, isPlayable: true, sourcesDetached: true,
+                                                  toolchainBlocked: true, cloudRebuild: .offered).isDimmed(.rebuild))
+            XCTAssertTrue(presentation(detached: true).isDimmed(.rebuild))
+        }
+    }
+
     func testMoveRowOnlyFromSpotlight() {
         let p = presentation()
         XCTAssertTrue(p.focusableRows(level: .main, origin: .spotlight).contains(.move))
