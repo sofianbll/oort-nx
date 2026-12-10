@@ -106,12 +106,7 @@ final class AppViewModel: ObservableObject {
     @Published var hasSteamGridDBKey = SteamGridDBKey().load() != nil
     @Published var isEditingSteamGridDBKey = false
     @Published var isUpdatingApp = false {
-        didSet {
-            if !isUpdatingApp {
-                if !cloudLibrary.queue.isEmpty { MainActor.assumeIsolated { self.startNextCloudOperation() } }
-                porting.scheduleNextBuild()
-            }
-        }
+        didSet { if !isUpdatingApp { porting.scheduleNextBuild() } }
     }
     @Published private(set) var hasActiveSaveOperations = false
     @Published var runningGameCount = 0

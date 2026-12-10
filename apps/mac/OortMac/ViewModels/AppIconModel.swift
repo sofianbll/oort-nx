@@ -217,7 +217,6 @@ final class AppIconModel: ObservableObject {
                 }
                 self.finishIconLaunchWait(for: game, rerun: again, outcome: outcome)
                 if again { self.syncPendingAppIcons() }
-                if !self.app.cloudLibrary.queue.isEmpty { self.app.startNextCloudOperation() }
                 self.app.porting.scheduleNextBuild()
             }
         }
