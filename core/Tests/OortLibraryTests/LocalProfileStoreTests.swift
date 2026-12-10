@@ -227,4 +227,28 @@ final class LocalProfileStoreTests: XCTestCase {
             XCTAssertEqual(try Data(contentsOf: file), data)
         }
     }
+
+    // A refused start must not assign the next player's session to the previous profile.
+    func testAbandonedStartDoesNotAssignTheNextSessionToTheOldProfile() throws {
+        try withDirectory { url in
+            let file = url.appendingPathComponent("play-sessions.json")
+            let first = UUID(), second = UUID(), game = UUID()
+            var now = Date(timeIntervalSinceReferenceDate: 900)
+            let store = PlaySessionStore(fileURL: file, now: { now })
+            store.profileID = first
+            store.expectStart(gameID: game)
+            store.abandonStart(gameID: game)
+            store.profileID = second
+            XCTAssertTrue(store.start(gameID: game, sourceID: "fixture"))
+            now += 45
+            store.end(gameID: game)
+
+            let reopened = PlaySessionStore(fileURL: file, now: { now })
+            XCTAssertNil(reopened.loadError)
+            reopened.profileID = first
+            XCTAssertEqual(reopened.totalDuration(for: game), 0)
+            reopened.profileID = second
+            XCTAssertEqual(reopened.totalDuration(for: game), 45)
+        }
+    }
 }
