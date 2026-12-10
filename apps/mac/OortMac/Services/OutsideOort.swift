@@ -1,4 +1,5 @@
 import AppKit
+import OortLibrary
 
 /// The one way out of Oort NX: a page in the browser, a folder or a file in the Finder, another app. Held to one place
 /// (`scripts/check interface`, rule way-out) because nothing out there answers the controller: each exit names the app
@@ -28,7 +29,7 @@ enum OutsideOort {
     }
 
     /// The player's browser, for a sign-in that opens it on its own.
-    static var browser: String? { URL(string: "https://example.com").flatMap { opener(of: $0) } }
+    static var browser: String? { opener(of: AppIdentity.documentationPage) }
 
     /// The identifier of the app that opens `url`: an app opens itself.
     private static func opener(of url: URL) -> String? {
