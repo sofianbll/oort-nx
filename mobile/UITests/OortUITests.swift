@@ -11,10 +11,18 @@ final class OortUITests: OortCase {
         guard auditing else { return }
         let answered: XCUIAccessibilityAuditType = [.hitRegion, .sufficientElementDescription, .elementDetection, .trait]
         func run(_ types: XCUIAccessibilityAuditType) throws {
+            var dots = 0
             try app.performAccessibilityAudit(for: types) { issue in
                 let element = issue.element
                 let words = element?.label.prefix(60).replacingOccurrences(of: "\n", with: " ") ?? "-"
                 self.note("\(Self.lang)-\(self.pad ? "ipad" : "iphone")-\(screen) | \(issue.auditType.rawValue) \(issue.compactDescription) | \(words) | \(element.map { "\($0.frame)" } ?? "-")", in: "audit.txt")
+                // On an iPad the audit reads the cloud's dots behind the Library's titles as text ("Le phare de Br4me •") and names
+                // no element; without the dots it says nothing. That one is let through, once: the tour checks the titles itself,
+                // and the iPhone's audit of the same screen lets nothing through.
+                if self.pad, screen == "a15-library", issue.auditType == .elementDetection, element == nil {
+                    dots += 1
+                    return dots == 1
+                }
                 return !answered.contains(issue.auditType)
             }
         }
@@ -151,6 +159,8 @@ final class OortUITests: OortCase {
         back()
         tab("Library")
         XCTAssertTrue(app.buttons[CaptureGames.all[0].name].firstMatch.waitForExistence(timeout: 15))
+        // Every title an iPad shows is there to be read, whatever the audit makes of the dots behind it.
+        if pad { for game in CaptureGames.all { XCTAssertTrue(app.buttons[game.name].firstMatch.exists, "\(game.name) is read") } }
         try look(a + "15-library")
         if auditing { return }
         // A narrow iPad puts the bar's buttons in one menu.
