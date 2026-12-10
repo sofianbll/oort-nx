@@ -119,19 +119,29 @@ extension AppViewModel {
         // What would refuse the removal at the end refuses it now, while the player is still there (game open, build).
         guard delay != RemovalUndoDelay.off, removalBlocker == nil,
               RunningGameMonitor.runningApplication(for: game) == nil else { return deletePortedGame(game) }
+        let confirmed = Self.fileIdentity(at: game.url)
         undoOffers.offer(L10n.format("%@ leaves your library", [game.name]), about: game.id, lasting: delay.seconds,
                          undo: { [weak self] in self?.armUndoCountdown() },
-                         commit: { [weak self] in self?.finishRemoval(game) })
+                         commit: { [weak self] in self?.finishRemoval(game, appIdentity: confirmed) })
         armUndoCountdown()
+    }
+
+    /// Which folder is at `url` now: its volume and inode, nil when nothing is there. Two copies of one game at the same
+    /// path differ here, whatever the catalog says.
+    private static func fileIdentity(at url: URL) -> String? {
+        var info = stat()
+        guard stat(url.path, &info) == 0 else { return nil }
+        return "\(info.st_dev):\(info.st_ino)"
     }
 
     /// The time is up: the removal happens, or says which game stayed and why when something started meanwhile. The
     /// entry confirmed is the one removed: `deletePortedGame` refuses one whose app, sources or work folder changed
     /// since, so nothing the confirmation did not name goes to the Trash.
-    private func finishRemoval(_ game: PortedGame) {
+    private func finishRemoval(_ game: PortedGame, appIdentity: String?) {
         guard let current = libraryGames.first(where: { $0.id == game.id }) else { return }
-        // Another copy took its place meanwhile (Add a game adopted one at the same path): not the one confirmed.
-        guard current.modificationDate == game.modificationDate else {
+        // Another copy took its place meanwhile (Add a game adopted one, or the Finder replaced it at the same path):
+        // not the one confirmed. The folder itself is compared (volume and inode), read now, not the catalog's date.
+        guard Self.fileIdentity(at: current.url) == appIdentity else {
             alertMessage = L10n.format("%@ is still in your library. %@",
                                        [game.name, L10n.text("It changed while you waited. Remove it again if you still want to.")])
             return

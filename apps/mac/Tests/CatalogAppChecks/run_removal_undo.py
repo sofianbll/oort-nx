@@ -127,10 +127,20 @@ func require(_ condition: Bool, _ message: String) {
         // Another copy took its place at the same path (Add a game adopted one): the new one is not removed.
         let swapped = try game("Swapped")
         vm.removeGame(swapped.game)
-        vm.applyCatalog(try vm.catalogRepository.updateNXNative(id: swapped.game.id) { $0.modificationDate = .now.addingTimeInterval(60) })
+        // Replaced in the Finder, the catalog none the wiser (same path, same date): another folder now.
+        let stand = root.appendingPathComponent("stand-in.app")
+        try files.createDirectory(at: stand.appendingPathComponent("Contents"), withIntermediateDirectories: true)
+        try files.removeItem(at: swapped.app)
+        try files.moveItem(at: stand, to: swapped.app)
         require(vm.undoOffers.finish() && here(swapped.game) && exists(swapped.app), "a replaced copy is not removed")
         require(vm.alertMessage?.contains("It changed while you waited.") == true, vm.alertMessage ?? "no message")
         vm.alertMessage = nil
+
+        // Same folder, scanned again meanwhile (a new date in the catalog): it is still the one confirmed.
+        let rescanned = try game("Rescanned")
+        vm.removeGame(rescanned.game)
+        vm.applyCatalog(try vm.catalogRepository.updateNXNative(id: rescanned.game.id) { $0.modificationDate = .now.addingTimeInterval(60) })
+        require(vm.undoOffers.finish() && !here(rescanned.game) && !exists(rescanned.app), "the same folder, rescanned, is removed")
 
         // None: at once, without a notice.
         settings.settings.removeUndoDelay = .off
