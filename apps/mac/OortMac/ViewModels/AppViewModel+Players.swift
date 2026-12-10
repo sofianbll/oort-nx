@@ -89,6 +89,16 @@ extension AppViewModel {
         guard let localProfiles, !localProfiles.failed else { return [] }
         return localProfiles.profiles
     }
+
+    /// The first press of a controller whose Home button macOS keeps. The override is set in System Settings, where a
+    /// controller does nothing: the notice says the path and that a mouse or a keyboard is needed there. Without a way
+    /// to open System Settings, it only says the path.
+    func showHomeButtonNotice(canOpenSettings: Bool, openSettings: @escaping () -> Void) {
+        showSettingsNotice(title: L10n.text("Home opens the Apple overlay"),
+                           message: L10n.text("To use the Home button in Oort NX, open System Settings › Game Controllers, choose your controller, then add Oort NX to Home Button Overrides. You will need a mouse or a keyboard there."),
+                           actionTitle: "Open System Settings", cancelTitle: canOpenSettings ? "Keep Apple’s action" : "OK",
+                           retry: canOpenSettings ? openSettings : nil)
+    }
 }
 
 /// Main reads only the roster and the published hashes. Stale scans cannot be used after a topology change.
@@ -133,15 +143,5 @@ extension AppViewModel {
             guard let self, !Task.isCancelled, revision == ticket else { return }
             fingerprints = result
         }
-    }
-
-    /// The first press of a controller whose Home button macOS keeps. The override is set in System Settings, where a
-    /// controller does nothing: the notice says the path and that a mouse or a keyboard is needed there. Without a way
-    /// to open System Settings, it only says the path.
-    func showHomeButtonNotice(canOpenSettings: Bool, openSettings: @escaping () -> Void) {
-        showSettingsNotice(title: L10n.text("Home opens the Apple overlay"),
-                           message: L10n.text("To use the Home button in Oort NX, open System Settings › Game Controllers, choose your controller, then add Oort NX to Home Button Overrides. You will need a mouse or a keyboard there."),
-                           actionTitle: "Open System Settings", cancelTitle: canOpenSettings ? "Keep Apple’s action" : "OK",
-                           retry: canOpenSettings ? openSettings : nil)
     }
 }
