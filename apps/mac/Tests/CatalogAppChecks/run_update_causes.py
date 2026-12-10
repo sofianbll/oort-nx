@@ -43,8 +43,17 @@ func require(_ condition: Bool, _ message: String) {
             require(offline.primaryTitle == P("Retry", "Réessayer") && L10n.text(offline.cancelTitle) == P("Close", "Fermer"),
                     "E15 buttons: \(offline.primaryTitle) / \(offline.cancelTitle)")
 
-            // E14 · U1: installed, not reopened: Quit, or Later. No check offers the same version again.
+            // E14 · U1: installed, not reopened: Quit, or Later. No check offers the same version again. The dialog of a
+            // loaded release shows its notes, but not once it is installed: the validated screen has none.
+            updater.offer = AppUpdate.parseRelease(Data(#"""
+            {"tag_name":"v0.6.3","body":"Synthetic note.","assets":[{"name":"Oort-NX-0.6.3.zip","size":16,
+              "browser_download_url":"https://github.com/Bium23/NxLibrary/releases/download/v0.6.3/Oort-NX-0.6.3.zip",
+              "digest":"sha256:0000000000000000000000000000000000000000000000000000000000000000"}]}
+            """#.utf8))
+            require(updater.dialogRelease?.notes == "Synthetic note.", "E14: the dialog of a loaded release shows its notes")
             updater.oortProbeState(.installed(version: "0.6.3"))
+            require(updater.dialogRelease == nil, "E14: an installed update shows no release notes")
+            updater.offer = nil
             let installed = AppUpdateDialog(updater: updater, requirementNotes: [], blockedReason: nil)
             require(installed.title == P("Update installed", "Mise à jour installée"), "E14 title: \(installed.title)")
             require(installed.message == P("Oort NX 0.6.3 is installed. Quit and open Oort NX again to finish.",
