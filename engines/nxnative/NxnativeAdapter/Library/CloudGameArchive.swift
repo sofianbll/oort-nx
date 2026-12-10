@@ -968,7 +968,9 @@ public actor CloudGameArchive {
               try sameNode(before, at: target) else { throw CloudArchiveError.localChanged }
         try beforeMutation()
         try game.protectSaves(in: target)
-        guard try CloudArchiveInventory.signature(target, kind: kind).sha256 == metadata.sha256 else {
+        let last = try CloudArchiveInventory.signature(target, kind: kind)
+        // The hash leaves out the files that are never sent and the folders that stay: they must not appear meanwhile.
+        guard last.sha256 == metadata.sha256, !last.hasExcludedFiles, last.skippedRoots == metadata.skippedRoots else {
             throw CloudArchiveError.localChanged
         }
         try Task.checkCancellation()
