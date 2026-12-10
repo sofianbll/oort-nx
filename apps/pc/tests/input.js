@@ -82,9 +82,22 @@ probe(async P => {
   // WIN-02: full screen and Quit are in Settings too.
   await P.settings(); P.same(!!document.querySelector('[data-id=full][role=switch]'), full, 'Settings: Full screen, where it can be'); await did(); if (full) { document.querySelector('[data-id=full]').click(); await P.wait(window.HEADLESS ? 300 : 1500); P.same(document.querySelector('[data-id=full]').getAttribute('aria-checked'), 'true', 'it follows'); document.querySelector('[data-id=full]').click(); await P.wait(window.HEADLESS ? 200 : 1500); }
   document.querySelector('.list [data-id=quit]').click(); await P.until(() => document.querySelector('[role=alertdialog]')); P.same(P.focus(), word('Annuler', 'Cancel'), 'Quit in Settings: Cancel chosen'); await P.press('b'); await P.shot('81-settings-general');
-  // WIN-06: a slider says ← →, a switch says Change, the pages say Open.
-  document.querySelector('[data-id=c-appearance]').click(); await P.wait(200); document.querySelector('[data-id=interfaceZoom]').focus(); await P.key('ArrowDown'); document.querySelector('[data-id=interfaceZoom]').focus(); await P.wait(80); P.ok(bar().at(-1) === '← →' + word('Modifier', 'Change'), 'a slider: ' + bar().at(-1));
-  document.querySelector('[data-id=c-general]').click(); await P.wait(250);
+   // WIN-06: a slider says ← →, a switch says Change, the pages say Open.
+   document.querySelector('[data-id=c-appearance]').click(); await P.wait(200); document.querySelector('[data-id=interfaceZoom]').focus(); await P.key('ArrowDown'); document.querySelector('[data-id=interfaceZoom]').focus(); await P.wait(80); P.ok(bar().at(-1) === '← →' + word('Modifier', 'Change'), 'a slider: ' + bar().at(-1));
+  const zoomSlider = () => document.querySelector('.list [data-id=interfaceZoom]');
+  const zoomValue = () => Number(zoomSlider().getAttribute('aria-valuenow'));
+  P.same(zoomSlider().getAttribute('role'), 'slider', 'Settings accessibility: interface size is a slider');
+  P.same(zoomSlider().getAttribute('aria-label'), word('Taille de l’interface', 'Interface size'), 'Settings accessibility: slider name has no value suffix');
+  P.same(['min', 'max'].map(bound => Number(zoomSlider().getAttribute('aria-value' + bound))), [0.8, 1.25], 'Settings accessibility: slider bounds');
+  const initialZoom = zoomValue();
+  P.same(zoomSlider().getAttribute('aria-valuetext'), `${Math.round(initialZoom * 100)} %`, 'Settings accessibility: current zoom as a percentage');
+  const stepUp = initialZoom < 1.25;
+  await P.key(stepUp ? 'ArrowRight' : 'ArrowLeft');
+  await P.until(() => Math.abs(zoomValue() - initialZoom - (stepUp ? .05 : -.05)) < 1e-6, 3000, 'Settings accessibility: a keyboard step updates the exposed value');
+  P.same(P.id(), 'interfaceZoom', 'the slider keeps focus');
+  await P.key(stepUp ? 'ArrowLeft' : 'ArrowRight');
+  await P.until(() => Math.abs(zoomValue() - initialZoom) < 1e-6, 3000, 'Settings accessibility: restore the zoom');
+   document.querySelector('[data-id=c-general]').click(); await P.wait(250);
   const targetSwitch = document.querySelector('.list [role=switch]');
   targetSwitch.focus();
   const focusedAtOnce = document.activeElement === targetSwitch;
