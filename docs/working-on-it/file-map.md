@@ -269,7 +269,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 
 | File | Responsabilità |
 |---|---|
-| [apps/mac/OortMac/Services/AppUpdater.swift](../../apps/mac/OortMac/Services/AppUpdater.swift) | Coordina aggiornamento e riavvio; se il gate blocca l'installazione, conserva lo ZIP verificato per il tentativo successivo. Un'app sostituita che non si riapre resta `installed`: Quit Oort NX, mai un nuovo controllo. |
+| [apps/mac/OortMac/Services/AppUpdater.swift](../../apps/mac/OortMac/Services/AppUpdater.swift) | Coordina aggiornamento e riavvio; se il gate blocca l'installazione, conserva lo ZIP verificato per il tentativo successivo. Un'app sostituita che non si riapre resta `installed`: Quit Oort NX, senza note di rilascio, mai un nuovo controllo. |
 | [apps/mac/OortMac/Services/AppUpdate+Install.swift](../../apps/mac/OortMac/Services/AppUpdate+Install.swift) | L'installazione dell'aggiornamento dell'app Mac: bundle sigillato e firma, App Translocation, scambio atomico con la copia in esecuzione, Cestino della copia precedente e riavvio. |
 | [apps/mac/OortMac/Services/ConnectivityWatcher.swift](../../apps/mac/OortMac/Services/ConnectivityWatcher.swift) | Avvisa sul main thread quando il Mac torna online, perché il giro delle descrizioni riprenda da solo; la prima lettura non conta. |
 | [apps/mac/OortMac/Services/MacCodeSignatureVerifier.swift](../../apps/mac/OortMac/Services/MacCodeSignatureVerifier.swift) | La firma Apple del rclone scaricato (`ExecutableVerifier`): il controllo di sempre, spostato dal Core. |

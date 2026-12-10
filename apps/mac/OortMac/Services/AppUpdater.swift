@@ -53,7 +53,11 @@ final class AppUpdater: ObservableObject {
     var canInstallRelease: Bool {
         release.map { AppUpdate.mayInstall($0, runningVersion: runningVersion, installation: installation) } == true
     }
-    var dialogRelease: AppUpdate.Release? { offer ?? checkedRelease ?? release }
+    /// The release whose notes the dialog shows; none once it is installed, when only the restart is left.
+    var dialogRelease: AppUpdate.Release? {
+        if case .installed = state { return nil }
+        return offer ?? checkedRelease ?? release
+    }
     var dialogHasSecondaryButton: Bool {
         switch state {
         case .available, .readyToInstall: return canInstallRelease
