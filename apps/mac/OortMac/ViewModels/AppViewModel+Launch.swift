@@ -181,6 +181,14 @@ extension AppViewModel {
                            retry: { [weak self] in self?.router?.openSettings(.cloudSaves) })
     }
 
+    /// The launch's notice, once the launch screen has gone. A notice already open is answered first: the shell asks
+    /// again when it closes (`presentLegacyNotice`).
+    func presentAfterLaunchNotice() {
+        guard launchOverlay == nil, settingsNotice == nil, let notice = afterLaunchNotice else { return }
+        afterLaunchNotice = nil
+        notice()
+    }
+
     func showMultiplayerVPNFallback(_ proceed: @escaping () -> Void) {
         showSettingsNotice(title: "VPN unavailable",
                            message: L10n.text("This game can start on your local network instead. Players on the VPN will not be reachable."),
@@ -365,8 +373,6 @@ extension AppViewModel {
                     self.lastError = nil
                     gesture.finish(.accepted(.gameOpened))
                 case .failed(let error):
-                    // The game did not start: the failure alone is said, not that it starts with this Mac's save.
-                    self.afterLaunchNotice = nil
                     self.resetPlay(game, titleId: titleId, token: saveLaunchToken)
                     let message = error ?? NXLibraryError.launchFailed(game.name).localizedDescription
                     self.lastError = message
@@ -379,7 +385,10 @@ extension AppViewModel {
         }
     }
 
+    /// This press started nothing: refused, failed, or the game was already open, started elsewhere. No notice may then
+    /// say that the game starts with this Mac's save.
     @MainActor private func resetPlay(_ game: PortedGame, titleId: String, token: UUID) {
+        afterLaunchNotice = nil
         saveGate.end(titleID: titleId, token: token)
         playSessionStore?.abandonStart(gameID: game.id)
         launchingGameId = nil

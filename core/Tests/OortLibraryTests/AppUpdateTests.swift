@@ -290,6 +290,15 @@ final class AppUpdateTests: XCTestCase {
         XCTAssertNil(needed(nil, 10), "no key: as before")
     }
 
+    func testMacOSVersionLabelDropsAZeroPatchOnly() {
+        func label(_ major: Int, _ minor: Int, _ patch: Int) -> String {
+            AppUpdate.label(OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: patch))
+        }
+        XCTAssertEqual(label(26, 1, 0), "26.1")
+        XCTAssertEqual(label(26, 1, 2), "26.1.2")
+        XCTAssertEqual(label(27, 0, 0), "27.0")
+    }
+
     func testParseReleaseSplitsRequirementsFromNotes() throws {
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(releaseJSON.utf8)) as? [String: Any])
         object["body"] = "Notes.\n<!-- nxlibrary-requires xcode=27.2 engine=abc -->"

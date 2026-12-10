@@ -365,13 +365,11 @@ final class AppViewModel: ObservableObject {
         didSet {
             SoundEffectService.shared.setQuietLaunch(
                 launchOverlay != nil && (settingsStore?.settings.quietLaunch ?? true))
-            if launchOverlay == nil, let notice = afterLaunchNotice {
-                afterLaunchNotice = nil
-                notice()
-            }
+            presentAfterLaunchNotice()
         }
     }
-    /// A notice about the launch that the launch screen would hide: it opens once the screen has gone.
+    /// A notice about the launch that the launch screen would hide: it opens once the screen has gone and no other
+    /// notice is open (`presentAfterLaunchNotice`).
     var afterLaunchNotice: (() -> Void)?
     var launchProbeTask: Task<Void, Never>?
 
@@ -415,7 +413,7 @@ final class AppViewModel: ObservableObject {
     let catalogRepository: CatalogRepository
     /// Sizes of built apps are remembered between launches, so a scan walks only new or rebuilt apps.
     lazy var importService = ImportService(sizeCache: AppSizeCache(file: core.appendingPathComponent("app-sizes.json")))
-    let launchService = LaunchService()
+    var launchService = LaunchService()
     weak var runningGameMonitor: RunningGameMonitor?
     let developmentOperations = DevelopmentOperationStore()
     lazy var storageManager = StorageManager()
