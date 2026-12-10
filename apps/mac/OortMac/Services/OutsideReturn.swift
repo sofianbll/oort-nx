@@ -1,9 +1,8 @@
 import AppKit
 import OortLibrary
 
-/// Brings Oort NX back when the player holds Menu on the controller, from the page, the folder or the app it sent them
-/// to (`ControllerReturn`), and by itself once a sign-in in the browser is over. The controller is heard in the
-/// background only meanwhile; a game is never left.
+/// Brings Oort NX back when the player holds Menu on the controller in the app it sent them to (`ControllerReturn`),
+/// and by itself once a sign-in in the browser has succeeded. The controller is heard in the background only meanwhile.
 @MainActor final class OutsideReturn {
     static let shared = OutsideReturn()
 
@@ -11,12 +10,10 @@ import OortLibrary
     private var signIns = 0
     private var timer: Timer?
     private var tokens: [NSObjectProtocol] = []
-    private var isGame: @MainActor (NSRunningApplication) -> Bool = { _ in false }
 
     private static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
-    func start(isGame: @escaping @MainActor (NSRunningApplication) -> Bool) {
-        self.isGame = isGame
+    func start() {
         guard tokens.isEmpty else { return }
         GameControllerService.shared.onAwayButton = { [weak self] button, pressed in
             MainActor.assumeIsolated { self?.hear(button, pressed) }
@@ -29,58 +26,47 @@ import OortLibrary
             center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.change { $0.cameBack() } }
             },
+            // A hold begun in one app does not end in another.
             NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification,
                                                               object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.noteFront() }
+                MainActor.assumeIsolated { self?.letGo() }
             },
         ]
     }
 
-    /// Oort NX is about to open something else. With the keyboard or the mouse in hand, they bring it back.
-    func sentOut() {
-        guard !tokens.isEmpty, GameControllerService.shared.controllerInHand else { return }
-        change { $0.sentOut(at: Self.now) }
+    /// Oort NX is about to open `app`. With the keyboard or the mouse in hand, they bring it back.
+    func sentOut(to app: String?) {
+        guard let app, !tokens.isEmpty, GameControllerService.shared.controllerInHand else { return }
+        change { $0.sentOut(to: app, at: Self.now) }
     }
 
-    /// A sign-in opens the browser when it is ready, maybe after a question of macOS: until it ends, whatever takes
-    /// the front is part of it.
+    /// The sign-in opens the browser when it is ready, maybe after a question of macOS.
     func signInBegan() { signIns += 1 }
 
-    func signInEnded() {
+    /// A sign-in refused or given up leaves the player where they are.
+    func signInEnded(_ succeeded: Bool) {
         signIns = max(0, signIns - 1)
-        guard let front = Self.front, rule.isAway(in: front.bundleIdentifier) else { return }
-        comeBack(from: front)
-    }
-
-    /// The app in front, unless it is Oort NX.
-    private static var front: NSRunningApplication? {
-        guard let app = NSWorkspace.shared.frontmostApplication, app != NSRunningApplication.current else { return nil }
-        return app
+        if succeeded, let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier, rule.isAway(in: front) { comeBack(from: front) }
     }
 
     private func lostFront() {
-        if signIns > 0 { sentOut() }
+        if signIns > 0 { sentOut(to: OutsideOort.browser) }
         change { $0.lostFront(at: Self.now) }
-        noteFront()
-    }
-
-    private func noteFront() {
-        guard rule.listens, let id = Self.front?.bundleIdentifier else { return }
-        rule.cameForward(id)
     }
 
     private func change(_ update: (inout ControllerReturn) -> Void) {
-        let listened = rule.listens
+        let listened = rule.place != nil
         update(&rule)
-        guard rule.listens != listened else { return }
-        GameControllerService.shared.listenInBackground(rule.listens)
-        if !rule.listens { stopTimer() }
+        let listens = rule.place != nil
+        guard listens != listened else { return }
+        GameControllerService.shared.listenInBackground(listens)
+        if !listens { stopTimer() }
     }
 
     private func hear(_ button: ControllerButton, _ pressed: Bool) {
-        guard button == .menu, rule.listens else { return }
-        stopTimer()
-        guard pressed else { return rule.release() }
+        guard button == .menu, rule.place != nil else { return }
+        letGo()
+        guard pressed else { return }
         rule.press(at: Self.now)
         let timer = Timer(timeInterval: ControllerReturn.holdTime, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.held() }
@@ -91,8 +77,13 @@ import OortLibrary
 
     private func held() {
         stopTimer()
-        guard let front = Self.front, rule.returns(at: Self.now, from: front.bundleIdentifier) else { return }
-        comeBack(from: front)
+        let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        if rule.returns(at: Self.now, from: front), let front { comeBack(from: front) }
+    }
+
+    private func letGo() {
+        stopTimer()
+        rule.release()
     }
 
     private func stopTimer() {
@@ -100,9 +91,9 @@ import OortLibrary
         timer = nil
     }
 
-    /// A request: macOS may keep the other app in front. The player can hold the button again.
-    private func comeBack(from front: NSRunningApplication) {
-        guard !isGame(front) else { return }
-        LibraryWindow.comeForward(unlessFront: isGame)
+    /// A request: macOS may keep the other app in front, and the player can hold the button again. The second try of
+    /// `LibraryWindow` is for that app alone, never for one that came forward since.
+    private func comeBack(from place: String) {
+        LibraryWindow.comeForward { $0 != NSRunningApplication.current && $0.bundleIdentifier != place }
     }
 }

@@ -182,9 +182,10 @@ extension CloudSetupAssistant {
         start(.connect) {
             // rclone opens the browser itself.
             OutsideReturn.shared.signInBegan()
+            var signedIn = false
             defer {
                 model.isChangingConnection = false
-                OutsideReturn.shared.signInEnded()
+                OutsideReturn.shared.signInEnded(signedIn)
             }
             if let target {
                 let staged = try await CloudDriveCredentialChange.prepare(remote: target, executable: tool, client: chosen)
@@ -198,6 +199,7 @@ extension CloudSetupAssistant {
                 await reads.clear()
                 selectAccount(remote.name)
             }
+            signedIn = true
         }
     }
 }

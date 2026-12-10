@@ -300,6 +300,8 @@ final class GameControllerService: ObservableObject {
                 gcPads[identity.id] = identity
             }
         case let .disconnected(id):
+            // A button held on a pad that leaves is never let go.
+            if !isAppActive { onAwayButton?(.menu, false) }
             roster.disconnect(id)
             if lastUsed == id { lastUsed = nil }
             if fromHID {

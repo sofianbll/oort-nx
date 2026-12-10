@@ -292,7 +292,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [apps/mac/OortMac/Services/RunningGameMonitor.swift](../../apps/mac/OortMac/Services/RunningGameMonitor.swift) | Riconcilia applicazioni e libreria; osserva pausa, ripresa e uscita di `dmhost`, invia Resume e Quit con ripiego SIGTERM. |
 | [apps/mac/OortMac/Services/LibraryWindow.swift](../../apps/mac/OortMac/Services/LibraryWindow.swift) | Riporta davanti la finestra di Arcane dopo un gioco nxnative o Steam, mai sopra un gioco della libreria. |
 | [apps/mac/OortMac/Services/OutsideOort.swift](../../apps/mac/OortMac/Services/OutsideOort.swift) | L'unica uscita dall'app: una pagina nel browser, una cartella o un file nel Finder, un'altra app. |
-| [apps/mac/OortMac/Services/OutsideReturn.swift](../../apps/mac/OortMac/Services/OutsideReturn.swift) | Riporta Arcane davanti tenendo Menu sul controller, da dove l'app ha mandato il giocatore, e alla fine di un accesso nel browser; mai da un gioco. |
+| [apps/mac/OortMac/Services/OutsideReturn.swift](../../apps/mac/OortMac/Services/OutsideReturn.swift) | Riporta Arcane davanti tenendo Menu sul controller, dall'app dove ha mandato il giocatore, e dopo un accesso riuscito nel browser; mai da un gioco. |
 | [apps/mac/OortMac/Services/SoundEffectService.swift](../../apps/mac/OortMac/Services/SoundEffectService.swift) | Riproduce i cue del pacchetto scelto o di Selene, applica attivazione e volume, interrompe l’audio durante il gioco. |
 | [apps/mac/OortMac/Services/SystemDetector.swift](../../apps/mac/OortMac/Services/SystemDetector.swift) | Individua checkout nxnative, root personale e possibili percorsi delle chiavi. |
 
@@ -307,7 +307,7 @@ Cartella `core/OortCore/`, senza risorse né dipendenze.
 | [Screen.swift](../../core/OortCore/Screen.swift) | Vocabolario generico di uno schermo: nodi, ordine e focus iniziale, gesti A/B/X con parole e intenzione, domanda (Annulla prima), barra d’aiuto; nessun tipo d’host, misura o token. |
 | [ScreenTree.swift](../../core/OortCore/ScreenTree.swift) | Albero di riferimento di uno schermo in una lingua: pezzi, testi con ruolo, focus con intenzioni, poi barra d’aiuto. |
 | [HoldDetector.swift](../../core/OortCore/HoldDetector.swift) | Distingue pressione breve, prolungata e annullata. |
-| [ControllerReturn.swift](../../core/OortCore/ControllerReturn.swift) | Decide quando un pulsante tenuto riporta l'app davanti: solo dopo un'uscita voluta dall'app e solo da quel posto. |
+| [ControllerReturn.swift](../../core/OortCore/ControllerReturn.swift) | Decide quando un pulsante tenuto riporta l'app davanti: solo dopo un'uscita voluta dall'app, e solo dall'app nominata. |
 | [LineBuffer.swift](../../core/OortCore/LineBuffer.swift) | Ricompone righe parziali separate da `\n` o `\r`. |
 | [Credits.swift](../../core/OortCore/Credits.swift) | Legge `credits.json`: gruppi, ruoli e note legali per sistema e lingua. |
 | [MoonlightField.swift](../../core/OortCore/MoonlightField.swift) | Genera i dati delle particelle senza Metal; condivide `SplitMix` nel package per il cue Download. |

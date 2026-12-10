@@ -42,6 +42,10 @@ import OortLibrary
         XCTAssertEqual(heard, [.menu: false, .a: true])
         XCTAssertEqual(presses, 1, "Behind, a press joins no player and wakes no pad")
         XCTAssertTrue(actions.isEmpty)
+
+        gc.onEvent?(.input(pad, .button(.menu, true)))
+        gc.onEvent?(.disconnected(pad))
+        XCTAssertEqual(heard[.menu], false, "A pad that leaves lets go of the button")
         withExtendedLifetime((counting, handle)) {}
     }
 
