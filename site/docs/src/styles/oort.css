@@ -241,6 +241,7 @@ details.known[data-state='elsewhere'] .known-mark{border-radius:calc(2 * var(--u
 .sl-markdown-content table.matrice{font-size:var(--text-badge)}
 .sl-markdown-content table.matrice th[scope='row']{min-width:calc(200 * var(--u));font-weight:var(--weight-regular)}
 .sl-markdown-content table.matrice :is(th,td){padding:var(--space-small);vertical-align:top}
+.sl-markdown-content table.matrice tr{scroll-margin-top:calc(var(--sl-nav-height) + var(--space-medium))}
 .sl-markdown-content table.matrice .nom{display:block;font-weight:var(--weight-semibold);color:var(--ink)}
 .sl-markdown-content table.matrice .texte,.sl-markdown-content table.matrice .note{display:block;color:var(--light);margin-top:var(--space-hairline)}
 .sl-markdown-content table.matrice td{min-width:calc(112 * var(--u))}

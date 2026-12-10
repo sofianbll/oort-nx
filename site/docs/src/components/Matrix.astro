@@ -1,6 +1,6 @@
 ---
 // /guides/systemes/ and /en/guides/systems/: docs/features.json, one table per family of features.
-// A state is said in words and with a shape, never by colour alone.
+// A state is said in words and with a shape, never by colour alone. Each feature keeps its former anchor (#f-sync).
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
 import { SYSTEMS, href, matrix, systemName, words, type Lang } from '../data';
 
@@ -25,7 +25,7 @@ const groups = Object.entries(matrix.groups).map(([key, name]) => ({ key, name: 
 				<thead><tr><th scope="col">{w.feature}</th>{SYSTEMS.map((s) => <th scope="col">{systemName(lang, s)}</th>)}</tr></thead>
 				<tbody>
 					{g.features.map((f) => (
-						<tr>
+						<tr id={`f-${f.id}`}>
 							<th scope="row"><span class="nom">{f.name[lang]}</span><span class="texte">{f.text[lang]}</span></th>
 							{SYSTEMS.map((s) => {
 								const cell = f.systems[s];
