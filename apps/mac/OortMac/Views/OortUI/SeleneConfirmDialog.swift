@@ -24,6 +24,8 @@ struct SeleneConfirmDialog<Detail: View>: View {
     var cancelTitle: String? = "Cancel"
     var confirmEnabled = true
     var highlightsPills = true
+    /// The detail is longer than its frame: the hints say that up and down scroll it.
+    var scrolls = false
     var warningIcon = false
     /// Use danger text, never the filled default appearance. In a pair this stays to the right of Back.
     var destructive = false
@@ -61,6 +63,7 @@ struct SeleneConfirmDialog<Detail: View>: View {
             .padding(.top, canvas.u(SeleneTokens.Space.dialogActionGap))
         }
         .modifier(SeleneDialogCard(cancelHint: cancelTitle.map { HintItem(.b, $0, action: onCancel) },
+                                   scrollHint: scrolls ? HintItem(.vertical, "Scroll") : nil,
                                    confirmHint: confirmEnabled || cancelTitle != nil ? HintItem(.a, "Select") : nil))
     }
 
@@ -84,13 +87,26 @@ extension SeleneConfirmDialog where Detail == SeleneDialogNotes {
     }
 }
 
-/// Plain release notes keep their own scrolling text layout.
+/// Plain release notes keep their own scrolling text layout: as tall as they are, up to 260u, then they scroll.
 struct SeleneDialogNotes: View {
     @Environment(\.seleneCanvas) private var canvas
     let detail: String?
     var scrollRequest = 0
     var plainText = false
+    /// Release notes only: the last line `scrollRequest` can bring to the top, 0 when everything shows.
+    var onScrollEnd: (Int) -> Void = { _ in }
     @Environment(\.seleneReduceMotion) private var reduceMotion
+    @State private var position = ScrollPosition(edge: .top)
+    @State private var height: CGFloat?
+    @State private var hidden: CGFloat = 0
+    @State private var fades = false
+
+    private struct Extent: Equatable {
+        let height, hidden: CGFloat
+        let below: Bool
+    }
+
+    private var lineHeight: CGFloat { canvas.u(SeleneTokens.Text.text.rawValue * SeleneTokens.Leading.body + SeleneTokens.Space.badge) }
 
     var body: some View {
         if let detail, !detail.isEmpty {
@@ -108,7 +124,7 @@ struct SeleneDialogNotes: View {
                     }
                     .padding(canvas.u(SeleneTokens.Space.medium))
                 } else {
-                    scrollingLines(lines).frame(maxHeight: canvas.u(260))
+                    scrollingLines(lines).frame(height: min(height ?? canvas.u(260), canvas.u(260)))
                 }
             }
             .background(
@@ -122,8 +138,23 @@ struct SeleneDialogNotes: View {
     private func scrollingLines(_ lines: [ReleaseNotesLayout.Line], padded: Bool = true) -> some View {
         ScrollViewReader { proxy in
             ScrollView { noteLines(lines).padding(padded ? canvas.u(SeleneTokens.Space.medium) : 0) }
-                .onChange(of: scrollRequest) { _, index in
-                    withAnimation(reduceMotion ? nil : SeleneTheme.quick) { proxy.scrollTo(index, anchor: .top) }
+                .scrollPosition($position)
+                .onScrollGeometryChange(for: Extent.self) { scroll in
+                    Extent(height: scroll.contentSize.height, hidden: max(0, scroll.contentSize.height - scroll.containerSize.height),
+                           below: scroll.visibleRect.maxY < scroll.contentSize.height - 1)
+                } action: { _, extent in
+                    height = extent.height
+                    hidden = extent.hidden
+                    fades = extent.below && !plainText
+                    onScrollEnd(Int((extent.hidden / lineHeight).rounded(.up)))
+                }
+                .onDisappear { onScrollEnd(0) }
+                .verticalEdgeFade(edges: fades ? .bottom : [])
+                .onChange(of: scrollRequest) { _, request in
+                    withAnimation(reduceMotion ? nil : SeleneTheme.quick) {
+                        if plainText { proxy.scrollTo(request, anchor: .top) }
+                        else { position.scrollTo(y: min(CGFloat(request) * lineHeight, hidden)) }
+                    }
                 }
         }
     }
@@ -138,14 +169,14 @@ struct SeleneDialogNotes: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// Headings as the app's section labels, items with a dot and a hanging indent, blank lines as spacing only.
+    /// Headings in bold, items with a dot and a hanging indent, blank lines as spacing only.
     @ViewBuilder
     private func noteLine(_ line: ReleaseNotesLayout.Line, first: Bool) -> some View {
         switch line.kind {
         case .heading:
             Text(line.text)
-                .seleneFont(.badge, .semibold)
-                .foregroundColor(SeleneTheme.ink60)
+                .seleneFont(.text, .semibold)
+                .foregroundColor(SeleneTheme.ink)
                 .padding(.top, first ? 0 : canvas.u(10))
                 .accessibilityAddTraits(.isHeader)
         case .item:
@@ -158,7 +189,7 @@ struct SeleneDialogNotes: View {
                 inline(line.text)
                     .seleneFont(.text)
                     .foregroundColor(SeleneTheme.ink82)
-                    .multilineTextAlignment(plainText ? .leading : .center)
+                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.leading, canvas.u(SeleneTokens.Space.seam))
@@ -166,6 +197,7 @@ struct SeleneDialogNotes: View {
             inline(line.text)
                 .seleneFont(.text)
                 .foregroundColor(SeleneTheme.ink75)
+                .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
         case .blank:
             Color.clear.frame(height: canvas.u(2))
@@ -214,6 +246,7 @@ struct SeleneDialogCard: ViewModifier {
     @Environment(\.seleneShowButtonHints) private var showHints
     var width: CGFloat? = 640
     var cancelHint: HintItem? = nil
+    var scrollHint: HintItem? = nil
     var confirmHint: HintItem? = nil
 
     func body(content: Content) -> some View {
@@ -228,7 +261,7 @@ struct SeleneDialogCard: ViewModifier {
             .oortPanel(radius: canvas.u(SeleneTokens.Radius.dialog), floats: true)
             .overlay(alignment: .bottom) {
                 if hasHints {
-                    SeleneHintsBar(left: [cancelHint].compactMap { $0 },
+                    SeleneHintsBar(left: [cancelHint, scrollHint].compactMap { $0 },
                                    right: [confirmHint].compactMap { $0 },
                                    bottom: SeleneTokens.Space.control, leftInset: 0)
                 }

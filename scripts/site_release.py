@@ -21,6 +21,7 @@ HEADINGS = {  # release section title -> site group
     'Améliorations': 'better', 'Changed': 'better',
     'Correctifs': 'fixed', 'Fixed': 'fixed',
     'À savoir': 'know', 'Known limits': 'know',
+    'En bref': 'short', 'In short': 'short',  # the app's update dialogs read it; the site shows the full notes
 }
 FOLD = {'fr': 'Pas encore essayé', 'en': 'Not tried yet'}
 CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
@@ -58,6 +59,8 @@ def parse_notes(body):
                 if m.group(1) not in HEADINGS:
                     die(f'unknown release section: {m.group(1)!r}')
                 cur = HEADINGS[m.group(1)]
+            elif cur == 'short':
+                continue
             elif line.startswith('- ') and cur:
                 sec[cur].append(plain(line[2:]))
             elif line.strip() and cur == 'know':

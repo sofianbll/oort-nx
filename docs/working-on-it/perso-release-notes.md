@@ -1,20 +1,64 @@
-# Oort NX — <version>
+<!-- The notes of a release, in French then in English. The Mac app's update dialogs show only "En bref" or "In short",
+in the player's language: five items at most over both headings, one sentence of 45 characters at most each, the most
+visible first. Keep only the headings that have items. The site shows the other sections and refuses any other "###"
+title; both languages list the same number of changes. Paste the line of requirements.md at the end, and remove this
+comment. -->
+## En français
 
 Basé sur Arcane <version amont>.
 
-## Repère moteur
+### En bref
 
-- Dépôt : `<URL du fork>`
-- Commit : `<SHA complet>`
-- Tag moteur : `oort-v<version>`
+#### Nouveau
 
-<!-- Remplacer les exemples par les valeurs du paquet et joindre le marqueur généré
-dans requirements.md au brouillon. Retirer ce commentaire, garder le tag. -->
+- <Ce que le joueur gagne>
 
-## Jeux à recompiler
+#### Corrigé
 
-- <Titre : raison de la recompilation, ou « Aucun »>
+- <Ce qui remarche>
 
-## Nouveautés
+### Nouveautés
 
-- <Changement visible ou correctif>
+- <Changement visible, en entier>
+
+### Améliorations
+
+- <Changement visible, en entier ; lien du commit du moteur et jeux à recompiler, s'il y en a>
+
+### Correctifs
+
+- <Correctif, en entier>
+
+### À savoir
+
+<Ce qui n'a pas été essayé>
+
+## In English
+
+Based on Arcane <upstream version>.
+
+### In short
+
+#### New
+
+- <What the player gains>
+
+#### Fixed
+
+- <What works again>
+
+### Added
+
+- <Visible change, in full>
+
+### Changed
+
+- <Visible change, in full; link to the engine commit and games to rebuild, if any>
+
+### Fixed
+
+- <Fix, in full>
+
+### Known limits
+
+<What was not tried>

@@ -266,7 +266,7 @@ extension AppShellView {
         case .cancel:
             updater.later()
         case .navigateUp, .navigateDown, .jumpToStart, .jumpToEnd:
-            let last = max(0, (updater.dialogRelease?.notes.components(separatedBy: "\n").count ?? 1) - 1)
+            let last = updater.notesScrollEnd
             switch action {
             case .jumpToStart: updater.notesScroll = 0
             case .jumpToEnd: updater.notesScroll = last

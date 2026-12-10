@@ -70425,6 +70425,53 @@
         }
       }
     },
+    "Scroll": {
+      "comment": "SeleneConfirmDialog.swift: hint, up and down scroll the release notes.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scroll"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scorri"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Défiler"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrollen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desplazar"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rolar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滚动"
+          }
+        }
+      }
+    },
     "Select": {
       "comment": "SpotlightView.swift",
       "localizations": {
@@ -85274,13 +85321,13 @@
     },
     "Oort NX %@ is installed. Quit and open Oort NX again to finish.": {
       "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Oort NX %@ ist installiert. Beende Oort NX und öffne es erneut, um abzuschließen."}},
-        "en": {"stringUnit": {"state": "translated", "value": "Oort NX %@ is installed. Quit and open Oort NX again to finish."}},
-        "es": {"stringUnit": {"state": "translated", "value": "Oort NX %@ está instalado. Sal de Oort NX y vuelve a abrirlo para terminar."}},
-        "fr": {"stringUnit": {"state": "translated", "value": "Oort NX %@ est installé. Quitte et rouvre Oort NX pour terminer."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Oort NX %@ è installato. Esci da Oort NX e riaprilo per finire."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "O Oort NX %@ está instalado. Saia do Oort NX e abra-o de novo para concluir."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Oort NX %@ 已安装。请退出并重新打开 Oort NX 以完成更新。"}}
+        "de": {"stringUnit": {"state": "translated", "value": "Oort NX %@ ist installiert.\nBeende Oort NX und öffne es erneut, um abzuschließen."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Oort NX %@ is installed.\nQuit and open Oort NX again to finish."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Oort NX %@ está instalado.\nSal de Oort NX y vuelve a abrirlo para terminar."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Oort NX %@ est installé.\nQuitte et rouvre Oort NX pour terminer."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Oort NX %@ è installato.\nEsci da Oort NX e riaprilo per finire."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O Oort NX %@ está instalado.\nSaia do Oort NX e abra-o de novo para concluir."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Oort NX %@ 已安装。\n请退出并重新打开 Oort NX 以完成更新。"}}
       }
     },
     "Quit Oort NX": {
