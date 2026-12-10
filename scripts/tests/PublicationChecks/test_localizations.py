@@ -30,6 +30,22 @@ class LocalizationChecks(unittest.TestCase):
             self.assertTrue(any('de' in error for error in errors))
             self.assertTrue(any('placeholder' in error.lower() for error in errors))
 
+    def test_engine_tokens_stay_as_they_are_in_every_language(self):
+        module = self.module()
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / 'Localizable.xcstrings'
+            translations = {language: {'stringUnit': {'state': 'translated', 'value': 'Players: {joined} of {min}'}}
+                            for language in module.LANGUAGES}
+            catalog = {'sourceLanguage': 'en', 'strings': {'Players: {joined} of {min}': {'localizations': translations}}}
+            path.write_text(json.dumps(catalog))
+            self.assertEqual(module.check_catalog(path), [])
+            for language in module.LANGUAGES:
+                for broken in ('Joueurs : {joined} sur', 'Joueurs : {joint} sur {min}', 'Joueurs : {joined} sur {min} {max}'):
+                    translations[language]['stringUnit']['value'] = broken
+                    path.write_text(json.dumps(catalog))
+                    self.assertTrue(any(f'{language}: engine token mismatch' in error for error in module.check_catalog(path)), (language, broken))
+                translations[language]['stringUnit']['value'] = 'Players: {joined} of {min}'
+
     def test_symbol_names_never_go_through_translation(self):
         module = self.module()
         with tempfile.TemporaryDirectory() as root:

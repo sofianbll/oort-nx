@@ -175,6 +175,20 @@ public final class LaunchService {
             .map { $0.components(separatedBy: .newlines).joined(separator: " ") }
             .joined(separator: "\n")
     }
+    /// The card a game gets when it wants more players than there are controllers (docs/frontends.md, DM_CTRL_PROMPT_TEXT), in
+    /// the player's language: the title, the hint, the count, Done and Cancel. The engine fills {min}, {max} and {joined}; each
+    /// translation keeps its tokens and has no singular or plural form, as {min} can be 1.
+    public static let controllerPromptTextKey = "DM_CTRL_PROMPT_TEXT"
+    public static var controllerPromptText: String {
+        [L10n.text("{min} players wanted"), L10n.text("Press a button on each controller to join."),
+         L10n.text("Players: {joined} of {min}"), L10n.text("Done"), L10n.text("Cancel")]
+            .map { $0.components(separatedBy: .newlines).joined(separator: " ") }
+            .joined(separator: "\n")
+    }
+    /// What Oort says in the player's language for every game it starts; the player's own value in env.txt, if any, stays.
+    public static func spoken(_ environment: [String: String], gameName: String) -> [String: String] {
+        environment.merging([quitTextKey: quitText(gameName: gameName), controllerPromptTextKey: controllerPromptText]) { own, _ in own }
+    }
     static let overlayHomeSwapKey = "DM_OVERLAY_HOME_SWAP"
 
     package func launch(appURL: URL, environment: [String: String] = [:], beganAt: Date = .now,

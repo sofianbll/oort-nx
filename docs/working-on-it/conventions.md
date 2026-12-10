@@ -142,7 +142,7 @@ Esempi: `BoundedDownload`, `GameBananaClient`, `IGDBClient`, `SteamMetadataServi
 - Le viste leggono la lingua da `nxAppLocale`, così un cambio di lingua non ricrea stato o focus.
 - Parole comuni ai sistemi: `design/vocabulary.json` (proposta, non ancora approvata) le fissa in fr e en; `scripts/check_vocabulary.py` rifiuta uno scarto nuovo e chiede di togliere dal registro quelli risolti (`--prune`). Il job `Rules` della CI lo esegue.
 - In francese l'interfaccia dà del « tu », come il sito, Windows e i telefoni. `check_localizations.py` rifiuta « vous », « votre », « vos », « faites », « dites », « êtes » e le parole in « -ez » nel catalogo e nei pacchetti di obiettivi; `FRENCH_FORMAL_EXCEPTIONS` elenca le sole parole che non si rivolgono a nessuno.
-- Controllo: `scripts/check_localizations.py`, che verifica copertura, segnaposto, plurali e il « tu » francese.
+- Controllo: `scripts/check_localizations.py`, che verifica copertura, segnaposto, `{…}` del motore, plurali e il « tu » francese.
 
 ## 8. Lavoro in background e stato
 
