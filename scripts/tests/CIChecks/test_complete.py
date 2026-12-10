@@ -11,10 +11,10 @@ REF = f"refs/heads/ci/candidate/{COMMIT}"
 
 
 class CompleteCITests(unittest.TestCase):
-    def gate(self, ref=REF, presence=None, release="false", **override):
+    def gate(self, ref=REF, presence=None, release="false", simulators="true", **override):
         presence = dict.fromkeys(("windows", "linux-desktop", "ios", "android"), "true") if presence is None else presence
         results = dict.fromkeys(("rules", "mac", "linux", "windows", "mobile"), "success")
-        results |= {"release": release, "packages": "skipped"} | override
+        results |= {"release": release, "packages": "skipped", "ios-simulators": simulators} | override
         flags = [value for name, result in (results | {f"{name}-present": flag for name, flag in presence.items()}).items()
                  for value in (f"--{name}", result)]
         return subprocess.run([sys.executable, SCRIPT, COMMIT, ref, *flags], capture_output=True, text=True)
@@ -40,6 +40,15 @@ class CompleteCITests(unittest.TestCase):
                     result = self.gate(**{name: status})
                     self.assertEqual(result.returncode, 1)
                     self.assertIn(f"{name} (expected success)", result.stderr)
+
+    def test_simulators_left_out_are_said_and_an_unknown_answer_fails(self):
+        self.assertNotIn("simulators", self.gate().stdout)
+        left_out = self.gate(simulators="false")
+        self.assertEqual(left_out.returncode, 0)
+        self.assertIn("simulators: not run", left_out.stdout)
+        self.assertEqual(self.gate(simulators="").returncode, 1)
+        without_port = dict.fromkeys(("windows", "linux-desktop", "ios", "android"), "false")
+        self.assertNotIn("simulators", self.gate(presence=without_port, simulators="false", windows="skipped", mobile="skipped").stdout)
 
     def test_absent_ports_are_reported_but_unknown_presence_fails(self):
         presence = dict.fromkeys(("windows", "linux-desktop", "ios", "android"), "false")

@@ -12,6 +12,10 @@ name: Mobile
       full:
         type: boolean
         default: false
+      # A candidate that leaves the iPhone app as it is on main turns them off (scripts/ci_ios_simulators.py).
+      simulators:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -59,7 +63,7 @@ jobs:
 
   simulator:
     needs: mobile
-    if: inputs.ios && inputs.full
+    if: inputs.ios && inputs.full && inputs.simulators
     name: ${{ matrix.name }}
     runs-on: xcode-27
     timeout-minutes: 75
@@ -228,6 +232,7 @@ jobs:
       IOS: ${{ inputs.ios }}
       ANDROID: ${{ inputs.android }}
       FULL: ${{ inputs.full }}
+      SIMULATORS: ${{ inputs.simulators }}
     steps:
       - name: Require explicit results
         shell: bash
@@ -235,7 +240,7 @@ jobs:
           echo "mobile: $MOBILE"
           if [ "$IOS" = true ]; then test "$MOBILE" = success; else test "$MOBILE" = skipped; fi
           echo "simulator: $SIMULATOR"
-          if [ "$IOS" = true ] && [ "$FULL" = true ]; then test "$SIMULATOR" = success; else test "$SIMULATOR" = skipped; fi
+          if [ "$IOS" = true ] && [ "$FULL" = true ] && [ "$SIMULATORS" = true ]; then test "$SIMULATOR" = success; else test "$SIMULATOR" = skipped; fi
           echo "android-checks: $ANDROID_CHECKS"
           if [ "$ANDROID" = true ]; then test "$ANDROID_CHECKS" = success; else test "$ANDROID_CHECKS" = skipped; fi
           echo "android-apk: $ANDROID_APK"

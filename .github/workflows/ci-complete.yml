@@ -48,6 +48,7 @@ jobs:
       ios: ${{ needs.prepare.outputs.mobile == 'true' }}
       android: ${{ needs.prepare.outputs.android == 'true' }}
       full: true
+      simulators: ${{ needs.prepare.outputs.ios_simulators != 'false' }}
 
   release-mac:
     needs: prepare
@@ -84,9 +85,10 @@ jobs:
           LINUX_DESKTOP_PRESENT: ${{ needs.prepare.outputs.linux_desktop }}
           IOS_PRESENT: ${{ needs.prepare.outputs.mobile }}
           ANDROID_PRESENT: ${{ needs.prepare.outputs.android }}
+          IOS_SIMULATORS: ${{ needs.prepare.outputs.ios_simulators }}
         run: |
           python3 scripts/ci_complete.py "$GITHUB_SHA" "$GITHUB_REF" \
             --rules "$RULES" --mac "$MAC" --linux "$LINUX" --windows "$WINDOWS" --mobile "$MOBILE" \
             --packages "$PACKAGES" --release "$RELEASE" \
             --windows-present "$WINDOWS_PRESENT" --linux-desktop-present "$LINUX_DESKTOP_PRESENT" \
-            --ios-present "$IOS_PRESENT" --android-present "$ANDROID_PRESENT"
+            --ios-present "$IOS_PRESENT" --android-present "$ANDROID_PRESENT" --ios-simulators "$IOS_SIMULATORS"

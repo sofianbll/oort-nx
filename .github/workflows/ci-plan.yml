@@ -28,6 +28,8 @@ name: Plan and rules
         value: ${{ jobs.areas.outputs.full }}
       release:
         value: ${{ jobs.areas.outputs.release }}
+      ios_simulators:
+        value: ${{ jobs.areas.outputs.ios_simulators }}
 
 permissions:
   contents: read
@@ -48,6 +50,7 @@ jobs:
       android: ${{ steps.decide.outputs.android }}
       full: ${{ steps.decide.outputs.full }}
       release: ${{ steps.decide.outputs.release }}
+      ios_simulators: ${{ steps.decide.outputs.ios_simulators }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -69,6 +72,7 @@ jobs:
             if [ "$FORCE_ALL" = true ]; then
               previous=$(git show HEAD^1:VERSION)
               if [ "$previous" != "$(cat VERSION)" ]; then release=true; fi
+              python3 scripts/ci_ios_simulators.py >> "$GITHUB_OUTPUT"
             fi
           elif [ "$EVENT" = push ] && [ "$GITHUB_REF" = refs/heads/main ] &&
                previous=$(git show "$BASE:VERSION") && [ "$previous" != "$(cat VERSION)" ] &&
