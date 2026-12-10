@@ -53,6 +53,7 @@ import OortLibrary
             }
         }
         L10n.setContext(french)
+        checkSettingsToggleAccessibility()
         try await checkBar()
         try await checkSmallSecret(output)
         for driver in Driver.allCases {
@@ -631,6 +632,23 @@ import OortLibrary
             typealias Press = @convention(c) (AnyObject, Selector) -> Bool
             return unsafeBitCast(object.method(for: selector), to: Press.self)(object, selector)
         }
+    }
+
+    @MainActor static func checkSettingsToggleAccessibility() {
+        let host = Host(VStack {
+            SeleneToggleRow("Start in fullscreen", isOn: .constant(false))
+            SeleneToggleRow("Check for app updates", isOn: .constant(true))
+        }, size: small, canvas: .init(size: .init(width: 1920, height: 1080)), locale: french)
+        host.settle(0.1)
+        let switches = Spoken(host.view).all.filter { $0.role == "AXCheckBox" || $0.role == "AXSwitch" }
+        for (key, enabled) in [("Start in fullscreen", false), ("Check for app updates", true)] {
+            let label = L10n.text(key, context: french)
+            let matching = switches.filter { $0.label == label }
+            precondition(matching.count == 1, "Settings accessibility: one named switch for «\(label)»")
+            let value = matching[0].object.value(forKey: "accessibilityValue") as? NSNumber
+            precondition(value?.boolValue == enabled, "Settings accessibility: «\(label)» exposes its state")
+        }
+        print("Settings accessibility: named switches with on/off values: PASS")
     }
 
     /// Every control has a name, and the questions, folders and states are spoken.
