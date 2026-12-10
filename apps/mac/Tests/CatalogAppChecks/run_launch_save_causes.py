@@ -37,7 +37,7 @@ func require(_ condition: Bool, _ message: String) {
     @MainActor static func main() async throws {
         suppressProbeNotifications()
         assertFixtureHome()
-        let (vm, _, root) = try makeModel()
+        let (vm, settings, root) = try makeModel()
         try readyEngine(vm, root)
         try? await Task.sleep(nanoseconds: 300_000_000)
 
@@ -156,6 +156,22 @@ func require(_ condition: Bool, _ message: String) {
             require(other.hasPrefix(P("The save could not be copied. macOS says: ", "La sauvegarde n’a pas pu être copiée. macOS indique : "))
                     && other.count > 45, "E05 other failure: \(other)")
         }
+
+        // A launch refused at the last moment: nothing started, so no notice says that the game starts with this Mac's
+        // save. The app loses its executable right after the press, so the handoff is refused and nothing can open.
+        settings.settings.cloudSaves = .iCloudDrive
+        vm.cloudSavesPreferences.write = { _, _ in }
+        vm.settingsNotice = nil
+        vm.alertMessage = nil
+        var answer: PlayResult?
+        let pressed = vm.play(CatalogGame(nxnative: built)) { if case .result(let result) = $0 { answer = result } }
+        try FileManager.default.removeItem(at: app.appendingPathComponent("Contents/MacOS/Lunar"))
+        require(pressed == .accepted(.pending) && vm.launchOverlay != nil && vm.afterLaunchNotice != nil,
+                "Refused launch: prepared without cloud saves first, got \(pressed)")
+        await wait { answer != nil }
+        require(answer == .refused(.stale) && vm.launchOverlay == nil, "Refused launch: \(answer.map { "\($0)" } ?? "no answer")")
+        require(vm.settingsNotice == nil && vm.afterLaunchNotice == nil,
+                "Refused launch: a game that did not start says \(vm.settingsNotice?.message ?? "nothing yet, but later")")
         if failures > 0 { exit(1) }
         print("Launch and save causes: every refusal says its cause and offers the action that works: PASS")
     }

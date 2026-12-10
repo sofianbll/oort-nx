@@ -307,6 +307,8 @@ extension AppViewModel {
             else { nil }
         if let refusal {
             players.discardPortraits()
+            // The game did not start: no notice may say that it starts with this Mac's save.
+            afterLaunchNotice = nil
             resetPlay(game, titleId: titleId, token: saveLaunchToken)
             gesture.finish(.refused(refusal))
             return
