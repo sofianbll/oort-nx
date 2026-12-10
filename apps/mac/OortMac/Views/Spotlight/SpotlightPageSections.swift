@@ -117,8 +117,9 @@ struct SpotlightDescription: View {
     /// the column is measured.
     static func excerpt(_ text: String, columnHeight: CGFloat, canvas: SeleneCanvas) -> DescriptionExcerpt {
         let layout = NSLayoutManager()
-        let body = NSFont.systemFont(ofSize: canvas.u(17))
-        let line = layout.defaultLineHeight(for: body) + SeleneCanvas.lineSpacing(17, points: body.pointSize)
+        let units = SeleneTokens.Text.text.rawValue
+        let body = NSFont.systemFont(ofSize: canvas.textPoints(units))
+        let line = layout.defaultLineHeight(for: body) + SeleneCanvas.lineSpacing(units, points: body.pointSize)
         let title = layout.defaultLineHeight(for: .systemFont(ofSize: canvas.u(21), weight: .semibold)) + canvas.u(16)
         let lines = columnHeight > 0 ? Int(((columnHeight - title) / line).rounded(.up)) : 4
         let sample = "Travel across vast fields, through forests, and to mountain peaks as you discover"

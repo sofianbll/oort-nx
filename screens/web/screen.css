@@ -2,9 +2,9 @@
 .screen-view{display:flex;flex-direction:column;gap:var(--space-panel);width:min(calc(100% - 2 * var(--space-stage-gutter)),var(--space-page-measure));margin-inline:auto;padding-block:var(--space-stage-header) var(--foot);color:var(--ink)}
 /* Use Selene's text roles instead of inheriting the desktop page's prose leading. */
 :is(.screen-view,.screen-question,.screen-settings-group){
-  --screen-line-text:round(up,calc(var(--s-text) * var(--leading-body)),1px);
-  --screen-line-row:round(up,calc(var(--s-row) * var(--leading-body)),1px);
-  --screen-line-badge:round(up,calc(var(--s-badge) * var(--leading-body)),1px);
+  --screen-line-text:round(up,calc(var(--s-text) * var(--leading-face)),1px);
+  --screen-line-row:round(up,calc(var(--s-row) * var(--leading-face)),1px);
+  --screen-line-badge:round(up,calc(var(--s-badge) * var(--leading-face)),1px);
   line-height:var(--screen-line-text);
 }
 .list:has(>.screen-settings-group){padding-top:0}
@@ -39,7 +39,7 @@
 :is(.screen-view,.screen-question) .key{--key:var(--screen-key);--glyph:var(--screen-glyph);--on-focus:var(--on-screen-key)}
 :is(.screen-view,.screen-question) .key.danger:focus::before{opacity:0}
 .screen-view .screen-pill.danger,.screen-question .key.danger{color:var(--status-danger-text)}
-.screen-question>div{position:relative;width:min(calc(100% - 2 * var(--edge)),calc(var(--space-dialog-text-measure) + 2 * var(--space-dialog-inset)));gap:0;text-align:center;padding-bottom:var(--space-pill-inset)}
+.screen-question>div{position:relative;width:min(calc(100% - 2 * var(--edge)),var(--space-dialog-text-measure));gap:0;text-align:center;padding-bottom:var(--space-pill-inset)}
 .screen-question>div:has(.screen-dialog-hints .hint){padding-bottom:var(--space-dialog-hints-clearance)}
 .screen-question p{margin-top:var(--space-line)}
 .screen-question .keys{justify-content:space-between;margin-top:var(--space-dialog-action-gap)}

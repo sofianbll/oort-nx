@@ -425,16 +425,17 @@ struct DetailsTopBlock: View {
                             .seleneKeyRing(readMoreFocused)
                     }
                 }
+                let height = canvas.u(130)
                 if expanded {
                     ScrollView(.vertical, showsIndicators: false) {
                         descriptionText(text)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .frame(height: canvas.u(130))
+                    .frame(height: height)
                 } else {
                     descriptionText(text)
-                        .lineLimit(5)
-                        .frame(maxHeight: canvas.u(130), alignment: .top)
+                        .lineLimit(min(5, canvas.wholeLines(SeleneTokens.Text.text.rawValue, in: height)))
+                        .frame(maxHeight: height, alignment: .top)
                         .clipped()
                 }
             }

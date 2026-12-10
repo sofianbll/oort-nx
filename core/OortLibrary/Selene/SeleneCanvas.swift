@@ -65,6 +65,12 @@ public struct SeleneCanvas: Equatable {
     public static func lineSpacing(_ units: CGFloat, points: CGFloat) -> CGFloat {
         units <= SeleneTokens.Text.row.rawValue ? points * (SeleneTokens.Leading.body - SeleneTokens.Leading.face) : 0
     }
+
+    /// How many whole lines of a text of `units` stand in `height` points, at least one.
+    public func wholeLines(_ units: CGFloat, in height: CGFloat) -> Int {
+        let points = textPoints(units), gap = Self.lineSpacing(units, points: points)
+        return max(1, Int((height + gap) / (points * SeleneTokens.Leading.face + gap)))
+    }
 }
 
 /// The interface size the player chooses, in steps of 5 %.

@@ -79,7 +79,7 @@
     "slashed-zero": {"$value": "ss09"}
   },
   "space": {
-    "$description": "Selene canvas units, not fixed AppKit points.",
+    "$description": "Selene canvas units, not fixed AppKit points; only a name that ends in `-points` is in points.",
     "$type": "dimension",
     "hairline": {"$value": {"value": 4, "unit": "px"}},
     "seam": {"$value": {"value": 2, "unit": "px"}},

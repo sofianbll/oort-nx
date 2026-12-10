@@ -69,4 +69,16 @@ final class SeleneCanvasTests: XCTestCase {
         XCTAssertEqual(SeleneCanvas.lineSpacing(SeleneTokens.Text.badge.rawValue, points: 12), 2.4, accuracy: 0.0001)
         XCTAssertEqual(SeleneCanvas.lineSpacing(SeleneTokens.Text.heading.rawValue, points: 28), 0)
     }
+
+    /// A game's description holds five lines, and fewer rather than half of one where the reading floor enlarges it.
+    func testAFixedHeightHoldsWholeLines() {
+        func lines(_ width: Double, _ height: Double) -> Int {
+            let canvas = SeleneCanvas(size: .init(width: width, height: height))
+            return canvas.wholeLines(SeleneTokens.Text.text.rawValue, in: canvas.u(130))
+        }
+        XCTAssertEqual(lines(1440, 900), 5)
+        XCTAssertEqual(lines(3840, 2160), 5)
+        XCTAssertEqual(lines(1100, 700), 4)
+        XCTAssertEqual(SeleneCanvas(size: SeleneCanvas.design).wholeLines(19, in: 1), 1)
+    }
 }
