@@ -10,6 +10,12 @@ final class AppViewModel {
     var alertMessage: String?
     var settingsNotice: SettingsNotice?
     var pendingNotice: (() -> Void)?
+    var afterLaunchNotice: (() -> Void)?
+    func presentAfterLaunchNotice() {
+        guard settingsNotice == nil, let notice = afterLaunchNotice else { return }
+        afterLaunchNotice = nil
+        notice()
+    }
     var isBuilding = false
     var router: AppRouter?
     init(_ repository: CatalogRepository) { catalogRepository = repository }
@@ -52,6 +58,16 @@ try require(model.alertMessage != nil, "Queued legacy alert was lost")
 host.dismiss()
 try require(model.alertMessage == nil, "Deferred legacy alert was not presented after dismissal")
 try require(model.settingsNotice?.retry == nil, "Expected the deferred generic notice after dismissal")
+// A launch's notice waits behind the open one, then comes before a queued alert.
+model.afterLaunchNotice = { model.showSettingsNotice(title: "Launch", message: "") }
+model.alertMessage = "Another alert"
+host.deliver()
+try require(model.settingsNotice?.title != "Launch" && model.afterLaunchNotice != nil, "The launch's notice replaced an open notice")
+host.dismiss()
+try require(model.settingsNotice?.title == "Launch", "The launch's notice was lost behind another notice")
+try require(model.alertMessage != nil, "The queued alert replaced the launch's notice")
+host.dismiss()
+try require(model.alertMessage == nil, "The queued alert was lost behind the launch's notice")
 var selected: [String] = []
 let retry = SettingsNotice(title: "Retry?", message: "", retry: { selected.append("retry") })
 try require(retry.choices == ["Back", "Retry"] && retry.initialFocus == 0, "The way back is on the left and focused unless the question says it is safe")

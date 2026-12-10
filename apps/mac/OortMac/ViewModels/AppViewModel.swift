@@ -365,13 +365,11 @@ final class AppViewModel: ObservableObject {
         didSet {
             SoundEffectService.shared.setQuietLaunch(
                 launchOverlay != nil && (settingsStore?.settings.quietLaunch ?? true))
-            if launchOverlay == nil, let notice = afterLaunchNotice {
-                afterLaunchNotice = nil
-                notice()
-            }
+            presentAfterLaunchNotice()
         }
     }
-    /// A notice about the launch that the launch screen would hide: it opens once the screen has gone.
+    /// A notice about the launch that the launch screen would hide: it opens once the screen has gone and no other
+    /// notice is open (`presentAfterLaunchNotice`).
     var afterLaunchNotice: (() -> Void)?
     var launchProbeTask: Task<Void, Never>?
 

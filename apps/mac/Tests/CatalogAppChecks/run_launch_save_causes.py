@@ -145,6 +145,20 @@ func require(_ condition: Bool, _ message: String) {
                     "E04 answers: \(cloud?.answers ?? []) focus \(cloud?.focus ?? "-")")
             vm.settingsNotice = nil
 
+            // A notice already open when the launch screen goes keeps its place: the launch's notice waits for its answer.
+            vm.launchOverlay = LaunchOverlayState(game: .nxnative(built))
+            vm.showCloudSavesNotUpdated(CloudSavesPreferences.Failure.iCloudDriveOff)
+            vm.showSettingsNotice(title: "Open question", message: "Fixture")
+            vm.launchOverlay = nil
+            require(vm.settingsNotice?.title == "Open question", "E04: an open notice was replaced by \(vm.settingsNotice?.title ?? "nothing")")
+            vm.settingsNotice = nil
+            vm.presentAfterLaunchNotice()
+            require(vm.settingsNotice?.title == P("Cloud saves not updated", "Sauvegardes cloud non mises à jour"),
+                    "E04: the launch's notice after the open one: \(vm.settingsNotice?.title ?? "nothing")")
+            vm.settingsNotice = nil
+            vm.presentAfterLaunchNotice()
+            require(vm.settingsNotice == nil, "E04: the launch's notice comes once")
+
             // E05 · N10: a save copy refused for space says so in the player's language; another failure quotes macOS.
             require(SaveFailure.copy(errno: ENOSPC) == .noSpace, "E05: ENOSPC is a full disk")
             require(SaveFailure.noSpace.localizedDescription == P("There is not enough space on this Mac to copy the save. Free some space, then try again.",
