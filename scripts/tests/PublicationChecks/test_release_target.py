@@ -225,6 +225,28 @@ class ReleasePromotion(unittest.TestCase):
                     self.check()
         self.assertFalse(any(args[:2] in {("git", "tag"), ("git", "push"), ("gh", "release")} for args in self.calls))
 
+    # A release could ship packages certified by a different workflow.
+    def test_rejects_successful_run_from_another_workflow(self):
+        self.assertEqual(self.check(), self.repo)
+        self.proof["path"] = ".github/workflows/ci.yml"
+        with self.assertRaisesRegex(ValueError, "successful complete CI"):
+            self.check()
+
+    # A release could ship packages from a green run outside the exact candidate branch.
+    def test_rejects_successful_run_from_another_branch(self):
+        self.assertEqual(self.check(), self.repo)
+        self.proof["head_branch"] = "main"
+        with self.assertRaisesRegex(ValueError, "successful complete CI"):
+            self.check()
+
+    # Players could receive an update ZIP with the right name but different bytes from the certified build.
+    def test_rejects_changed_mac_zip_even_with_correct_name(self):
+        self.assertEqual(self.check(), self.repo)
+        name = f"Oort-NX-{self.tag[1:]}.zip"
+        (self.packages / name).write_bytes(b"Different bytes at the same path")
+        with self.assertRaisesRegex(ValueError, "differs from the verified CI bytes: " + name):
+            self.check()
+
     def test_rejects_rebuilt_bytes_and_requires_real_green_for_selected_arm64(self):
         arm = self.packages / self.arm_name
         arm.write_text(self.arm_name)

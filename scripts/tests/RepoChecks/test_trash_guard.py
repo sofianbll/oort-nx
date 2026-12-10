@@ -22,6 +22,20 @@ class TrashGuardTests(unittest.TestCase):
             self.assertIn("1 new entry", result.stderr)
             self.assertTrue(Path(trash, "kept").exists(), "the guard never touches what was there")
 
+    # Replacing a player's trashed file at the same name could go unnoticed.
+    def test_a_different_entry_with_the_same_name_fails(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            trash = root / "watched"
+            trash.mkdir()
+            old = trash / "fixture.app"
+            replacement = root / "replacement"
+            old.write_text("already there")
+            replacement.write_text("distinct file created before the guard")
+            result = self.run_guard(str(trash), f"import os; os.replace({str(replacement)!r}, {str(old)!r})")
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn("1 new entry", result.stderr)
+
     def test_an_unobservable_trash_blocks_the_command(self):
         with tempfile.TemporaryDirectory() as scratch:
             parent = Path(scratch, "not-a-directory")

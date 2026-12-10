@@ -62,6 +62,55 @@ final class WorkspaceManagerTests: XCTestCase {
         XCTAssertEqual(try fm.destinationOfSymbolicLink(atPath: XCTUnwrap(workspace.links.first).path), baseURL.path)
     }
 
+    // Walking into the build cache deletes its links along with the obsolete source links.
+    func testRestagingKeepsSymlinksInsideBuildCache() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("NXWorkCache-\(UUID())")
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) } // ignored: fixture cleanup is best effort
+        let file = root.appendingPathComponent("Game.nsp")
+        let bytes = Data("source".utf8)
+        try bytes.write(to: file)
+        let source = DetectedSource(id: UUID(), url: file, kind: .base, titleId: 0x0100000000010000,
+                                    version: 0, sizeBytes: Int64(bytes.count))
+        let game = DetectedGame(baseTitleId: source.titleId, name: "Game", base: source, updates: [], dlcs: [])
+        let manager = WorkspaceManager(root: root.appendingPathComponent("workspaces"))
+        let workspace = try manager.makeWorkspace(for: game, mode: .staged)
+        let cachedLink = workspace.buildCache.appendingPathComponent("cached-link")
+        let staleLink = workspace.directory.appendingPathComponent("deselected.nsp")
+        try fm.createSymbolicLink(atPath: cachedLink.path, withDestinationPath: file.path)
+        try fm.createSymbolicLink(atPath: staleLink.path, withDestinationPath: file.path)
+
+        _ = try manager.makeWorkspace(for: game, mode: .staged)
+        XCTAssertEqual(try fm.destinationOfSymbolicLink(atPath: cachedLink.path), file.path)
+        XCTAssertEqual(try Data(contentsOf: cachedLink), bytes)
+        XCTAssertFalse(fm.fileExists(atPath: staleLink.path))
+    }
+
+    // Removing non-link occupants during staging overwrites a real source the player put in the workspace.
+    func testStagingKeepsARegularFileAtTheSourceLinkPath() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("NXWorkOccupied-\(UUID())")
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) } // ignored: fixture cleanup is best effort
+        let file = root.appendingPathComponent("Game.nsp")
+        try Data("selected".utf8).write(to: file)
+        let source = DetectedSource(id: UUID(), url: file, kind: .base, titleId: 0x0100000000010000,
+                                    version: 0, sizeBytes: 8)
+        let game = DetectedGame(baseTitleId: source.titleId, name: "Game", base: source, updates: [], dlcs: [])
+        let manager = WorkspaceManager(root: root.appendingPathComponent("workspaces"))
+        let workspace = manager.plannedWorkspace(for: game, mode: .staged)
+        try fm.createDirectory(at: workspace.directory, withIntermediateDirectories: true)
+        let other = workspace.directory.appendingPathComponent(file.lastPathComponent)
+        try Data("player's file".utf8).write(to: other)
+
+        XCTAssertThrowsError(try manager.makeWorkspace(for: game, mode: .staged)) {
+            XCTAssertEqual(($0 as? CocoaError)?.code, .fileWriteFileExists)
+        }
+        XCTAssertEqual(try Data(contentsOf: other), Data("player's file".utf8))
+        XCTAssertEqual(try Data(contentsOf: file), Data("selected".utf8))
+    }
+
     func testFolderModeKeepsFolderAndBuildCache() throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("NXWorkFolder-\(UUID().uuidString)")

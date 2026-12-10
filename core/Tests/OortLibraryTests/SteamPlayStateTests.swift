@@ -58,6 +58,20 @@ final class SteamPlayStateTests: XCTestCase {
         XCTAssertEqual(state.phase, .failed(.handoffRejected))
     }
 
+    // A tardy Steam rejection must not make Oort announce a second start for the same running game.
+    func testLateRejectionDoesNotReportTheRunningGameStartedAgain() {
+        var state = SteamPlayState()
+        XCTAssertEqual(state.requestPlay(target: .steam(appID: 42), clientAvailable: true, now: t0),
+                       .handOff(URL(string: "steam://run/42")!, generation: 1))
+        XCTAssertEqual(state.observe([game], application: app, now: t0 + 1), .started(pid: game.pid))
+
+        state.handoffFinished(accepted: false, generation: 1)
+
+        XCTAssertEqual(state.phase, .running(pid: game.pid))
+        XCTAssertNil(state.observe([game], application: app, now: t0 + 2))
+        XCTAssertEqual(state.observe([], application: app, now: t0 + 3), .ended(pid: game.pid))
+    }
+
     func testRefusalsAndTimeoutNeverStartASession() {
         var state = SteamPlayState()
         XCTAssertEqual(state.requestPlay(target: nil, clientAvailable: true, now: t0), .refuse(.unavailable))
