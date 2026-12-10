@@ -75,6 +75,13 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.write("CHANGELOG.md", "## Unreleased\n\n## [1.2.3] — 2026-11-29\n\n### Added\n- A change.\n")
         metadata.check_version(self.root, expected)
 
+    # A release could rebuild against a moving or incomplete engine revision instead of the certified commit.
+    def test_engine_pin_refuses_an_abbreviated_commit(self):
+        self.assertEqual(metadata.engine_commit(self.root), self.pin)
+        self.write(metadata.ENGINE_PIN, json.dumps({"commit": self.pin[:7], "repository": self.repo}))
+        with self.assertRaisesRegex(ValueError, "expected a full SHA"):
+            metadata.engine_commit(self.root)
+
     def test_pin_hash_not_duplicated_outside_source_or_history(self):
         self.write("docs/history/note.md", self.pin)
         metadata.check_version(self.root, "")
