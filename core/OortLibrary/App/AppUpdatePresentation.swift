@@ -9,6 +9,9 @@ public enum AppUpdateState: Equatable {
     /// The new version is in place but did not open by itself: the player quits and opens it. Never checked again
     /// meanwhile, since this copy would offer the version it already installed.
     case installed(version: String)
+    /// This Mac's macOS (`running`) is too old for the release: nothing was downloaded, and trying again changes
+    /// nothing.
+    case needsNewerMacOS(version: String, minimum: String, running: String)
 }
 
 extension AppUpdate {

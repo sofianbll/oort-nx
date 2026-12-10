@@ -221,6 +221,8 @@ struct SettingsAboutSection: View {
         case .installing: return L10n.text("Installing…")
         case .failed(let message): return message
         case .installed(let version): return L10n.format("Oort NX %@ is installed. Quit and open Oort NX again to finish.", [version])
+        case .needsNewerMacOS(let version, let minimum, _):
+            return L10n.format("Arcane %@ needs macOS %@ or later; nothing was changed.", [version, minimum])
         }
     }
 
@@ -239,7 +241,7 @@ struct SettingsAboutSection: View {
             return [UpdateAction(title: L10n.text("View update")) { updater.showDetails() }, checkNow]
         case .readyToInstall:
             return [UpdateAction(title: L10n.text("View update")) { updater.showDetails() }]
-        case .failed:
+        case .failed, .needsNewerMacOS:
             return [checkNow]
         }
     }

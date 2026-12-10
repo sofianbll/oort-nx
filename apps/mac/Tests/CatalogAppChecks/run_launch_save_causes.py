@@ -33,11 +33,20 @@ func require(_ condition: Bool, _ message: String) {
     while !done() && turns < 400 { try? await Task.sleep(nanoseconds: 25_000_000); turns += 1 }
 }
 
+/// Answers that the game is already open, started outside Oort NX. It opens nothing.
+struct OpenElsewhere: AppLaunching {
+    func open(_ url: URL, environment: [String: String], suppressInheritedPlayerMode: Bool,
+              begin: Date, expectedArtifact: String?, onExit: (@Sendable () -> Void)?,
+              completion: @escaping @Sendable (AppOpenResult) -> Void) {
+        completion(.joined(.current))
+    }
+}
+
 @main struct LaunchSaveCausesProbe {
     @MainActor static func main() async throws {
         suppressProbeNotifications()
         assertFixtureHome()
-        let (vm, _, root) = try makeModel()
+        let (vm, settings, root) = try makeModel()
         try readyEngine(vm, root)
         try? await Task.sleep(nanoseconds: 300_000_000)
 
@@ -145,6 +154,20 @@ func require(_ condition: Bool, _ message: String) {
                     "E04 answers: \(cloud?.answers ?? []) focus \(cloud?.focus ?? "-")")
             vm.settingsNotice = nil
 
+            // A notice already open when the launch screen goes keeps its place: the launch's notice waits for its answer.
+            vm.launchOverlay = LaunchOverlayState(game: .nxnative(built))
+            vm.showCloudSavesNotUpdated(CloudSavesPreferences.Failure.iCloudDriveOff)
+            vm.showSettingsNotice(title: "Open question", message: "Fixture")
+            vm.launchOverlay = nil
+            require(vm.settingsNotice?.title == "Open question", "E04: an open notice was replaced by \(vm.settingsNotice?.title ?? "nothing")")
+            vm.settingsNotice = nil
+            vm.presentAfterLaunchNotice()
+            require(vm.settingsNotice?.title == P("Cloud saves not updated", "Sauvegardes cloud non mises à jour"),
+                    "E04: the launch's notice after the open one: \(vm.settingsNotice?.title ?? "nothing")")
+            vm.settingsNotice = nil
+            vm.presentAfterLaunchNotice()
+            require(vm.settingsNotice == nil, "E04: the launch's notice comes once")
+
             // E05 · N10: a save copy refused for space says so in the player's language; another failure quotes macOS.
             require(SaveFailure.copy(errno: ENOSPC) == .noSpace, "E05: ENOSPC is a full disk")
             require(SaveFailure.noSpace.localizedDescription == P("There is not enough space on this Mac to copy the save. Free some space, then try again.",
@@ -156,6 +179,34 @@ func require(_ condition: Bool, _ message: String) {
             require(other.hasPrefix(P("The save could not be copied. macOS says: ", "La sauvegarde n’a pas pu être copiée. macOS indique : "))
                     && other.count > 45, "E05 other failure: \(other)")
         }
+
+        // This press started nothing: no notice says that the game starts with this Mac's save. First a game already
+        // open, started outside Oort NX.
+        settings.settings.cloudSaves = .iCloudDrive
+        vm.cloudSavesPreferences.write = { _, _ in }
+        vm.launchService = LaunchService(launcher: OpenElsewhere())
+        vm.settingsNotice = nil
+        vm.alertMessage = nil
+        var answer: PlayResult?
+        let joined = vm.play(CatalogGame(nxnative: built)) { if case .result(let result) = $0 { answer = result } }
+        require(joined == .accepted(.pending) && vm.launchOverlay != nil && vm.afterLaunchNotice != nil,
+                "Open elsewhere: prepared without cloud saves first, got \(joined)")
+        await wait { answer != nil }
+        require(answer == .accepted(.gameOpened) && vm.launchOverlay == nil, "Open elsewhere: \(answer.map { "\($0)" } ?? "no answer")")
+        require(vm.settingsNotice == nil && vm.afterLaunchNotice == nil,
+                "Open elsewhere: a game this press did not start says \(vm.settingsNotice?.message ?? "nothing yet, but later")")
+
+        // Then a launch refused at the last moment: the app loses its executable right after the press.
+        vm.settingsNotice = nil
+        answer = nil
+        let pressed = vm.play(CatalogGame(nxnative: built)) { if case .result(let result) = $0 { answer = result } }
+        try FileManager.default.removeItem(at: app.appendingPathComponent("Contents/MacOS/Lunar"))
+        require(pressed == .accepted(.pending) && vm.launchOverlay != nil && vm.afterLaunchNotice != nil,
+                "Refused launch: prepared without cloud saves first, got \(pressed)")
+        await wait { answer != nil }
+        require(answer == .refused(.stale) && vm.launchOverlay == nil, "Refused launch: \(answer.map { "\($0)" } ?? "no answer")")
+        require(vm.settingsNotice == nil && vm.afterLaunchNotice == nil,
+                "Refused launch: a game that did not start says \(vm.settingsNotice?.message ?? "nothing yet, but later")")
         if failures > 0 { exit(1) }
         print("Launch and save causes: every refusal says its cause and offers the action that works: PASS")
     }

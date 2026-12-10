@@ -120,7 +120,8 @@ extension AppShellView {
             pending()
             return
         }
-        guard let message = viewModel.alertMessage else { return }
+        viewModel.presentAfterLaunchNotice()
+        guard viewModel.settingsNotice == nil, let message = viewModel.alertMessage else { return }
         viewModel.alertMessage = nil
         // The message is also in the log only when there is more to read there.
         let logged = viewModel.logs.last { $0.level == .error }?.message == message
