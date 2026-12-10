@@ -19,16 +19,16 @@ public enum ReleaseNotesLayout {
     public static func excerpt(_ notes: String, language: AppLanguage) -> String {
         let all = notes.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
         let spoken = (language == .french ? section("En français", of: all) : nil) ?? section("In English", of: all) ?? all
-        let short = section("En bref", of: spoken) ?? section("In short", of: spoken) ?? spoken
+        let summary = section("En bref", of: spoken) ?? section("In short", of: spoken) ?? []
+        let short = summary.contains { line($0).kind == .item } ? summary : spoken
         return short.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// The lines under a heading, up to the next one of its level or above; nil without that heading or without an item.
+    /// The lines under a heading, up to the next one of its level or above; nil without that heading.
     private static func section(_ title: String, of lines: [String]) -> [String]? {
-        func level(_ line: String) -> Int { line.prefix { $0 == "#" }.count }
+        func level(_ line: String) -> Int { line.drop { $0 == " " }.prefix { $0 == "#" }.count }
         guard let start = lines.firstIndex(where: { level($0) > 0 && Self.line($0).text == title }) else { return nil }
-        let body = lines[(start + 1)...].prefix { level($0) == 0 || level($0) > level(lines[start]) }
-        return body.contains { Self.line($0).kind == .item } ? Array(body) : nil
+        return Array(lines[(start + 1)...].prefix { level($0) == 0 || level($0) > level(lines[start]) })
     }
 
     public static func lines(_ notes: String) -> [Line] {

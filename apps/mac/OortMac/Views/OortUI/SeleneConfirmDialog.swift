@@ -96,6 +96,7 @@ struct SeleneDialogNotes: View {
     /// Release notes only: how many line heights `scrollRequest` can go down, 0 when everything shows.
     var onScrollEnd: (Int) -> Void = { _ in }
     @Environment(\.seleneReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
     @State private var position = ScrollPosition(edge: .top)
     @State private var hidden: CGFloat = 0
     @State private var fades = false
@@ -124,7 +125,7 @@ struct SeleneDialogNotes: View {
                     .padding(canvas.u(SeleneTokens.Space.medium))
                 } else {
                     ViewThatFits(in: .vertical) {
-                        noteLines(lines).padding(canvas.u(SeleneTokens.Space.medium))
+                        noteLines(lines).padding(canvas.u(SeleneTokens.Space.medium)).onAppear { onScrollEnd(0) }
                         scrollingNotes(lines)
                     }
                     .frame(maxHeight: canvas.u(260))
@@ -158,8 +159,7 @@ struct SeleneDialogNotes: View {
                 fades = extent.below
                 onScrollEnd(Int((extent.hidden / lineHeight).rounded(.up)))
             }
-            .onDisappear { onScrollEnd(0) }
-            .verticalEdgeFade(edges: fades ? .bottom : [])
+            .verticalEdgeFade(edges: fades && contrast == .standard ? .bottom : [])
             .onChange(of: scrollRequest) { _, request in
                 withAnimation(reduceMotion ? nil : SeleneTheme.quick) { position.scrollTo(y: min(CGFloat(request) * lineHeight, hidden)) }
             }

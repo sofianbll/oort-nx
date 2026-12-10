@@ -74,4 +74,14 @@ final class ReleaseNotesLayoutTests: XCTestCase {
         XCTAssertEqual(ReleaseNotesLayout.excerpt("## En français\n\n### En bref\n\n### Correctifs\n\n- Un.", language: .french),
                        "### En bref\n\n### Correctifs\n\n- Un.", "an empty summary hides nothing")
     }
+
+    func testALanguageWithoutItemsIsStillThePlayersLanguage() {
+        let notes = "## En français\n\n### À savoir\n\nPas essayé.\n\n## In English\n\n### Fixed\n\n- One."
+        XCTAssertEqual(ReleaseNotesLayout.excerpt(notes, language: .french), "### À savoir\n\nPas essayé.")
+    }
+
+    func testAnIndentedHeadingEndsTheSummary() {
+        let notes = "## En français\n\n### En bref\n\n- Court.\n\n  ### Correctifs\n\n- Long."
+        XCTAssertEqual(ReleaseNotesLayout.excerpt(notes, language: .french), "- Court.")
+    }
 }

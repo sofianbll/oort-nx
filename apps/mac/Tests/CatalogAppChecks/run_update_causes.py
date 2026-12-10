@@ -145,4 +145,4 @@ func release(_ body: String) -> AppUpdate.Release? {
 }
 '''
 
-run_host(HOST + FIXTURE, save_model=True, package_name=package_name())
+run_host(HOST + FIXTURE, save_model=True, environment={"OORT_HEADLESS_INPUT": "1"}, package_name=package_name())

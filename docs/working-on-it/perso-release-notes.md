@@ -1,7 +1,7 @@
 <!-- The notes of a release, in French then in English. The Mac app's update dialogs show only "En bref" or "In short",
-in the player's language: five items at most over both headings, one sentence of 45 characters at most each, the most
-visible first. Keep only the headings that have items. The site shows the other sections and refuses any other "###"
-title; both languages list the same number of changes. Paste the line of requirements.md at the end, and remove this
+in French or in English: five items at most per language over both headings, one sentence of 45 characters at most each,
+the most visible first. Keep only the headings that have items. The site shows the other sections and refuses any other
+"###" title; both languages list the same number of changes there. Paste the line of requirements.md at the end, and remove this
 comment. -->
 ## En français
 
