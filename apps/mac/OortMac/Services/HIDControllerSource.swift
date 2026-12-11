@@ -98,7 +98,8 @@ final class HIDControllerSource: ControllerSource {
                                                  salt: ControllerHardwareID.installationSalt)
         let brand: GamepadBrand = canNavigate ? .nintendoSwitch : GCControllerSource.brand(vendor: name ?? "", category: "")
         let identity = ControllerIdentity(id: id, name: name, brand: brand, stableID: stableID,
-                                          supportsNavigation: canNavigate)
+                                          supportsNavigation: canNavigate,
+                                          transport: ControllerTransport(hid: property(kIOHIDTransportKey) as? String))
         onEvent?(.connected(identity, claimedByGC: GCController.supportsHIDDevice(device)))
     }
 
@@ -188,8 +189,11 @@ final class HIDControllerSource: ControllerSource {
               let state = reader.decoder.decode(reportID: reportID,
                                                 bytes: UnsafeBufferPointer(start: bytes, count: count)) else { return }
         let pressed = state.buttons.subtracting(reader.state.buttons)
+        let drawn = state.changes(from: reader.state)
         reader.state = state
         if !pressed.isEmpty { onEvent?(.buttonPressed(id)) }
+        // A pad that does not navigate still draws what its hands do; the selected one sends its navigation below.
+        if selected != id { for change in drawn { onEvent?(.input(id, change)) } }
         guard selected == id,
               let navigation = reader.navigationDecoder.decode(reportID: reportID,
                                                               bytes: UnsafeBufferPointer(start: bytes, count: count)) else { return }

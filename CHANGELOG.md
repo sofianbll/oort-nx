@@ -10,6 +10,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, the on-screen keyboard has the letters of your Mac's keyboard: AZERTY on a French Mac, QWERTZ on a German one. **Settings → Controllers → On-screen keyboard** picks another, and a line under the keys says which.
 - On Mac, **Controls → In game** names the game keys as your keyboard prints them: Z Q S D for the left stick on an AZERTY Mac, as the engine reads keys by their place. Its **Library** and **In game** tabs are in your language.
 - On Mac, a tip is as wide as its sentence.
+- On Mac, a controller with player lights shows its number, from 1 to 4, while Oort NX is in front and no game runs: the saved player plan first, then the order the controllers connected. A controller read without GameController, or one of two of the same model, shows nothing.
 - On Windows and Linux, the app takes the identifier `app.oortnx.desktop`, and its folder follows: `%LOCALAPPDATA%\app.oortnx.desktop` and `~/.local/share/app.oortnx.desktop`. The first start copies your games, play time and settings from the previous folder, which stays as it was. Uninstalling with "Delete the application data" removes both.
 
 ### Fixed

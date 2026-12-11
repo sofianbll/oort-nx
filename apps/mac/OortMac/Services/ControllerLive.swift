@@ -2,14 +2,17 @@ import Combine
 import Foundation
 import OortLibrary
 
-/// What the active controller's hands are doing now. Apart from `GameControllerService`, so only what draws the pad
-/// follows every stick value.
+/// What a controller's hands are doing now: `shared` follows the one that navigates, and
+/// `GameControllerService.live(for:)` gives each connected one its own. Apart from the service, so only what draws a
+/// pad follows every stick value.
 @MainActor final class ControllerLive: ObservableObject {
     static let shared = ControllerLive()
 
     @Published private(set) var held: Set<ControllerButton> = []
     @Published private(set) var left = SIMD2<Float>.zero
     @Published private(set) var right = SIMD2<Float>.zero
+    /// How far ZL and ZR are pulled, from 0 to 1, when the controller says it.
+    @Published private(set) var triggers: [ControllerButton: Float] = [:]
     /// True while something is held or still fading.
     @Published private(set) var awake = false
     private(set) var released: [ControllerButton: TimeInterval] = [:]
@@ -27,11 +30,21 @@ import OortLibrary
         wake()
     }
 
+    func pull(_ trigger: ControllerButton, _ value: Float) {
+        let value = min(1, max(0, value))
+        if value < 0.02 { triggers[trigger] = nil } else { triggers[trigger] = value }
+        wake()
+    }
+
     func reset() {
         held = []
         left = .zero
         right = .zero
+        triggers = [:]
         released = [:]
+        // Nothing is held nor fading any more: the drawing rests.
+        rest?.cancel()
+        if awake { awake = false }
     }
 
     /// 1 while held, then out.
@@ -44,7 +57,7 @@ import OortLibrary
     private func wake() {
         awake = true
         rest?.cancel()
-        guard held.isEmpty, left == .zero, right == .zero else { return }
+        guard held.isEmpty, left == .zero, right == .zero, triggers.isEmpty else { return }
         rest = Task { [weak self] in
             try? await Task.sleep(for: .seconds(Self.fade + 0.1))
             guard !Task.isCancelled else { return }

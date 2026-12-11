@@ -229,6 +229,14 @@ final class GCControllerSource: ControllerSource {
         return true
     }
 
+    /// Players 1 to 4 light their lights as the engine does in a game (`pad_apple.h`); the others and no player
+    /// turn them off. Only a change is written, so an unchanged roster never blinks a pad.
+    func showPlayer(_ id: ObjectIdentifier, _ number: Int?) {
+        guard let controller = connected[id] else { return }
+        let index = number.flatMap { (1...4).contains($0) ? GCControllerPlayerIndex(rawValue: $0 - 1) : nil } ?? .indexUnset
+        if controller.playerIndex != index { controller.playerIndex = index }
+    }
+
     private func bind(_ controller: GCController, pad: GCExtendedGamepad, face: FaceButtons,
                       view: GCControllerButtonInput?) {
         let id = ObjectIdentifier(controller)
@@ -287,6 +295,15 @@ final class GCControllerSource: ControllerSource {
         }
         pad.leftThumbstick.valueChangedHandler = { _, x, y in emit(.leftStick(SIMD2(x, y))) }
         pad.rightThumbstick.valueChangedHandler = { _, x, y in emit(.rightStick(SIMD2(x, y))) }
+        let pull: (ControllerButton, Float) -> Void = { [weak self, weak controller] button, value in
+            let deliver = { [weak self, weak controller] in
+                guard let self, let controller, self.generation == generation, self.connected[id] === controller else { return }
+                self.onEvent?(.trigger(id, button, value))
+            }
+            if Thread.isMainThread { deliver() } else { DispatchQueue.main.async(execute: deliver) }
+        }
+        pad.leftTrigger.valueChangedHandler = { _, value, _ in pull(.zl, value) }
+        pad.rightTrigger.valueChangedHandler = { _, value, _ in pull(.zr, value) }
         bindActivity(controller, excluding: Set(buttons.map { ObjectIdentifier($0.0) }))
         unbind[id] = {
             unbindHome?()
@@ -294,6 +311,8 @@ final class GCControllerSource: ControllerSource {
             for (button, state) in systemGestures { button.preferredSystemGestureState = state }
             pad.leftThumbstick.valueChangedHandler = nil
             pad.rightThumbstick.valueChangedHandler = nil
+            pad.leftTrigger.valueChangedHandler = nil
+            pad.rightTrigger.valueChangedHandler = nil
         }
     }
 
