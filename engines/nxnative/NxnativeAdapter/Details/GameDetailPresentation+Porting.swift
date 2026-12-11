@@ -70,7 +70,8 @@ extension GameDetailPresentation {
                   size: size, toolchainVerified: toolchainVerified,
                   toolchainNote: toolchainNote, canPlay: canPlay, canRebuild: canRebuild,
                   sourcesDetached: sourcesDetached, hasBaseSource: hasBaseSource, storeURL: storeURL,
-                  hltbURL: hltbURL, appPath: appPath, savePath: savePath)
+                  hltbURL: hltbURL, appPath: appPath, savePath: savePath,
+                  neverPlayed: totalPlaytime <= 0 && lastPlayed == nil)
     }
 
     private static func credit(_ metadata: NintendoStoreMetadata?) -> String? {

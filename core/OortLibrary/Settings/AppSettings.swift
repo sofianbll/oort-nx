@@ -77,6 +77,29 @@ public enum CloudTileBadges: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// Settings → Library → Games → Time to undo a removal: a removed game leaves the library when it is up, and Undo
+/// brings it back until then. Off (« None » on screen) removes at once, without a notice, as Apple Mail's Undo send
+/// delay Off. Not `none`, which `Optional` already names.
+public enum RemovalUndoDelay: Int, Codable, CaseIterable, Equatable, Sendable {
+    case off = 0, five = 5, ten = 10, twenty = 20, thirty = 30, minute = 60
+
+    public var seconds: TimeInterval { TimeInterval(rawValue) }
+
+    public var title: String {
+        switch self {
+        case .off: return L10n.text("None")
+        case .minute: return L10n.format("%@ min", ["1"])
+        default: return L10n.format("%@ s", [String(rawValue)])
+        }
+    }
+
+    public func stepped(_ step: Int) -> Self {
+        let options = Self.allCases
+        let index = options.firstIndex(of: self) ?? 0
+        return options[(index + step % options.count + options.count) % options.count]
+    }
+}
+
 /// How the background artwork is fitted to the window.
 public enum BackgroundSizing: String, Codable, CaseIterable, Identifiable, Equatable, Sendable {
     case fill, fit, stretch
@@ -340,6 +363,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var keepWallpaperOnGames = false
     /// A card with this session's and the total playtime when a game closes.
     public var showsSessionCard = true
+    /// How long Undo can bring a removed game back before it leaves the library.
+    public var removeUndoDelay = RemovalUndoDelay.ten
     /// Steam starts silently and stays out of sight while a Steam game starts; it comes back if it needs the player.
     public var steamInBackground = true
     /// The one-time "Welcome to Arcane" screen was shown, or a first setup finished (new installs never see it).
@@ -446,7 +471,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case showProfilePicker, profileStartup
         case wallpaperID, backgroundSizing, animatedBackground, wallpaperBrightness, launchStyle, launchMotion, launchShade
         case notifyPortingEnds, checkAppUpdatesAtLaunch
-        case settingsWallpaperID, keepWallpaperOnGames, showsSessionCard
+        case settingsWallpaperID, keepWallpaperOnGames, showsSessionCard, removeUndoDelay
         case steamInBackground
         case welcomeArcaneShown
     }
@@ -531,6 +556,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.settingsWallpaperID = try container.decodeIfPresent(String.self, forKey: .settingsWallpaperID)
         self.keepWallpaperOnGames = try container.decodeIfPresent(Bool.self, forKey: .keepWallpaperOnGames) ?? false
         self.showsSessionCard = try container.decodeIfPresent(Bool.self, forKey: .showsSessionCard) ?? true
+        // An unknown value (a newer version, a hand-edited file) reads as the default, never fails the whole file.
+        self.removeUndoDelay = (try? container.decodeIfPresent(RemovalUndoDelay.self, forKey: .removeUndoDelay)).flatMap { $0 } ?? .ten
         self.steamInBackground = try container.decodeIfPresent(Bool.self, forKey: .steamInBackground) ?? true
         self.welcomeArcaneShown = try container.decodeIfPresent(Bool.self, forKey: .welcomeArcaneShown) ?? false
         let others = try decoder.container(keyedBy: ModuleKey.self)
@@ -605,6 +632,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try c.encodeIfPresent(settingsWallpaperID, forKey: .settingsWallpaperID)
         try c.encode(keepWallpaperOnGames, forKey: .keepWallpaperOnGames)
         try c.encode(showsSessionCard, forKey: .showsSessionCard)
+        try c.encode(removeUndoDelay, forKey: .removeUndoDelay)
         try c.encode(steamInBackground, forKey: .steamInBackground)
         try c.encode(welcomeArcaneShown, forKey: .welcomeArcaneShown)
         var others = encoder.container(keyedBy: ModuleKey.self)

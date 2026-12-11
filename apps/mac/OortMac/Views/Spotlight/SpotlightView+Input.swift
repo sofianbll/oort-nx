@@ -434,6 +434,8 @@ extension SpotlightView {
 
     /// Play, or the step that makes the game playable (Build or Attach sources), as on Details and Collection.
     private func play(_ game: PortedGame) {
+        // Its removal waits for the Undo time: the dimmed tile does nothing.
+        guard viewModel.undoOffers.pendingSubject != game.id else { return }
         if downloadItem(game) != nil {
             viewModel.downloadCloudGame(game)
         } else if viewModel.primaryStep(for: game) == .play {

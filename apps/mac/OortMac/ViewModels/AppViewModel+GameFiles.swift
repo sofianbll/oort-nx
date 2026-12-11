@@ -76,6 +76,8 @@ extension AppViewModel {
     }
 
     func removeSources(for game: PortedGame) {
+        // Its removal waits for the Undo time: its files stay as the confirmation found them.
+        guard undoOffers.pendingSubject != game.id else { return SoundEffectService.shared.play(.error) }
         guard !isBuilding, !isUpdatingApp, !isCleaningStorage, !isCheckingCloudBuild, !cloudLibrary.isWorking else {
             alertMessage = L10n.text("Wait for the current build, storage operation or app update to finish.")
             return
@@ -206,9 +208,17 @@ extension AppViewModel {
         return GameRemovalPlan(app: files.app != nil, buildCache: files.workspace != nil)
     }
 
-    func deletePortedGame(_ game: PortedGame) {
+    /// Why no game can leave the library now, nil when one can.
+    var removalBlocker: String? {
         guard !isBuilding, !isUpdatingApp, !isCleaningStorage, !isCheckingCloudBuild, !cloudLibrary.isWorking else {
-            alertMessage = L10n.text("Wait for the current build, storage operation or app update to finish.")
+            return L10n.text("Wait for the current build, storage operation or app update to finish.")
+        }
+        return nil
+    }
+
+    func deletePortedGame(_ game: PortedGame) {
+        if let removalBlocker {
+            alertMessage = removalBlocker
             return
         }
         do {

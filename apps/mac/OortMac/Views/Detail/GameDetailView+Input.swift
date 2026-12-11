@@ -191,6 +191,8 @@ extension GameDetailView {
 
     /// Resume while the game runs; otherwise Play when the game is built, or the step that makes it playable.
     func primaryAction() {
+        // Its removal waits for the Undo time: the dimmed button does nothing.
+        guard viewModel.undoOffers.pendingSubject != game.id else { return }
         let running = runningGames.isRunning(game)
         if running || currentModel.presentation.canPlay {
             SoundEffectService.shared.play(.click)

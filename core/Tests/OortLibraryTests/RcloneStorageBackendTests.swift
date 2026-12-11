@@ -139,7 +139,7 @@ final class RcloneStorageBackendTests: XCTestCase {
         do {
             _ = try await reference.rootDirectories()
             XCTFail("A failed listing must not become an empty library")
-        } catch { XCTAssertEqual(error as? CloudLibraryFailure, .rateLimited) }
+        } catch { XCTAssertEqual(error as? CloudLibraryFailure, .rateLimitedAfterRetries) }
     }
 
     func testSourceListingUsesOnlyMetadataAndNeverTurnsErrorsIntoEmptyFolders() async throws {
@@ -232,6 +232,8 @@ final class RcloneStorageBackendTests: XCTestCase {
         XCTAssertEqual(CloudLibraryFailure.rateLimited.messageKey,
                        "Google Drive is limiting access for now. Try again in a few minutes.")
         XCTAssertFalse(CloudLibraryFailure.rateLimited.offersLog)
+        XCTAssertEqual(CloudLibraryFailure.rateLimitedAfterRetries.action, .retry)
+        XCTAssertFalse(CloudLibraryFailure.rateLimitedAfterRetries.offersLog)
         // A refused quota or a plain 403 keeps its own meaning; nothing is logged.
         let others: [(String, CloudLibraryFailure)] = [
             ("googleapi: Error 403: storageQuotaExceeded", .quotaFull),
@@ -288,7 +290,10 @@ final class RcloneStorageBackendTests: XCTestCase {
         do {
             _ = try await backend.rootDirectories()
             XCTFail("A lasting rate limit must reach the caller")
-        } catch { XCTAssertEqual(error as? CloudLibraryFailure, .rateLimited) }
+        } catch {
+            // The caller learns that Oort already retried: it schedules one more try and says so (F5, 0.6.4).
+            XCTAssertEqual(error as? CloudLibraryFailure, .rateLimitedAfterRetries)
+        }
         let pauses = await calls.pauses, commands = await calls.commands
         XCTAssertEqual(pauses.count, CloudLibraryFailure.rateLimitAttempts)
         XCTAssertEqual(commands, CloudLibraryFailure.rateLimitAttempts + 1)

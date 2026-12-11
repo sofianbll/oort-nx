@@ -33,7 +33,7 @@ final class SettingsCatalogTests: XCTestCase {
         "quietLaunch", "soundPack", "noteFigure", "noteOctave", "customNotes", "placeNotes", "importSoundPack", "importSeleneSounds", "colorThemeID", "wallpaperID", "settingsWallpaperID", "backgroundSizing",
         "wallpaperBrightness", "animatedBackground", "keepWallpaperOnGames", "backgroundShade", "readableText",
         "showClock", "reduceMotion", "iconAppearance", "boxCovers", "igdb", "steamGridDB", "librarySort", "launchStyle",
-        "launchMotion", "launchShade", "tileBadgePosition", "surprisePool", "cloudSaves", "cloudSavesPickedFolder", "showsSessionCard",
+        "launchMotion", "launchShade", "tileBadgePosition", "surprisePool", "cloudSaves", "cloudSavesPickedFolder", "showsSessionCard", "removeUndoDelay",
         "cloudLibraryEnabled", "cloudLibraryService", "cloudLibraryConnect", "cloudLibraryFolder", "cloudLibraryImport",
         "showsCloudPlayIcon", "showsCloudDetailsLink", "cloudTileBadges",
         "cloudLibrarySetup", "cloudLibraryAdvanced", "cloudSourcesRoot", "cloudReferenceFolder", "cloudLibraryTest", "cloudLibraryTool", "cloudLibraryDisconnect",
@@ -57,7 +57,7 @@ final class SettingsCatalogTests: XCTestCase {
 
     func testEveryRowSitsInItsNewSection() {
         let groups = Dictionary(uniqueKeysWithValues: SettingsCatalog.all.map { ($0.id, $0.group) })
-        for id in ["librarySort", "launchStyle", "launchMotion", "launchShade", "tileBadgePosition", "surprisePool", "showsSessionCard", "hiddenGames"] {
+        for id in ["librarySort", "launchStyle", "launchMotion", "launchShade", "tileBadgePosition", "surprisePool", "showsSessionCard", "removeUndoDelay", "hiddenGames"] {
             XCTAssertEqual(groups[id], .libraryGames, id)
         }
         XCTAssertEqual(groups["cloudSaves"], .cloudSaves)
@@ -210,7 +210,7 @@ final class SettingsCatalogTests: XCTestCase {
         "nextendoPlayers.tile", "nextendoPlayers.selectedGame", "nextendoPlayers.details", "nextendoPlayers.gamePage",
         "nextendoClientID", "igdb", "steamGridDB", "integrations", "macShortcutAdd", "steamSource",
         "steamRefresh", "steamFolder", "steamInBackground", "librarySort", "launchStyle", "launchMotion", "launchShade",
-        "tileBadgePosition", "surprisePool", "showsSessionCard", "hiddenGames", "storageUsage", "logs", "metadataCache", "artworkCache",
+        "tileBadgePosition", "surprisePool", "showsSessionCard", "removeUndoDelay", "hiddenGames", "storageUsage", "logs", "metadataCache", "artworkCache",
         "saveBackups", "checkEngineAtLaunch", "engineFolder", "engineStatus", "toolchainOverride", "upstream",
         "newestEngine", "compare", "setup", "keys", "refreshLibraryAtLaunch", "boxCovers", "gameFolder",
         "libraryFolder", "gameInboxEnabled", "libraryRefresh", "notifyPortingEnds", "gameDefaults.fullscreen", "gameDisplay",

@@ -10,6 +10,7 @@ import NxnativeAdapter
 /// Starts 30 below the row; the caller places it.
 struct SpotlightGameInfoView: View {
     @Environment(\.seleneCanvas) private var canvas
+    @Environment(\.leavingGameID) private var leavingGameID
     @Environment(\.seleneReduceMotion) private var reduceMotion
 
     let game: PortedGame
@@ -169,7 +170,7 @@ struct SpotlightGameInfoView: View {
         return GamePrimaryActions(primaryTitle: isStarting ? L10n.text("Starting…") : primaryTitle,
                            secondaryTitle: isRunning ? "Close Game" : "Options",
                            isFavorite: game.isFavorite, focused: focusedPill,
-                           primaryEnabled: !isStarting && (isRunning || downloadItem == nil
+                           primaryEnabled: !isStarting && leavingGameID != game.id && (isRunning || downloadItem == nil
                                || (downloadEnabled && cloud.states[game.id]?.action == nil && cloud.states[game.id]?.refreshing != true)),
                            primaryQueued: pillSet == .queued,
                            primaryDownloadFill: showsDownloadPill

@@ -27,6 +27,8 @@ public struct GameDetailPresentation: Equatable {
     public let releaseYear: String?
     public let playtime: String
     public let lastPlayed: String
+    /// No session and no play time: the stats say « Not played yet » once instead of « — » and « Never ».
+    public let neverPlayed: Bool
     public let version: String
     public let size: String
     public let toolchainVerified: Bool
@@ -69,7 +71,7 @@ public struct GameDetailPresentation: Equatable {
                  lastPlayed: String, version: String, size: String,
                  toolchainVerified: Bool, toolchainNote: String?, canPlay: Bool, canRebuild: Bool,
                  sourcesDetached: Bool, hasBaseSource: Bool, storeURL: URL?, hltbURL: URL?, appPath: String,
-                 savePath: String) {
+                 savePath: String, neverPlayed: Bool = false) {
         self.title = title
         self.console = console
         self.eyebrow = eyebrow
@@ -90,6 +92,7 @@ public struct GameDetailPresentation: Equatable {
         self.releaseYear = releaseYear
         self.playtime = playtime
         self.lastPlayed = lastPlayed
+        self.neverPlayed = neverPlayed
         self.version = version
         self.size = size
         self.toolchainVerified = toolchainVerified
@@ -102,6 +105,12 @@ public struct GameDetailPresentation: Equatable {
         self.hltbURL = hltbURL
         self.appPath = appPath
         self.savePath = savePath
+    }
+
+    /// The play cells of the stats row, label keys first: PLAYTIME and LAST PLAYED, or one cell for a game never played.
+    public func playStats(context: AppLocale = L10n.context) -> [(label: String, value: String)] {
+        neverPlayed ? [("PLAYTIME", L10n.text("Game page: Not played yet", context: context))]
+            : [("PLAYTIME", playtime), ("LAST PLAYED", lastPlayed)]
     }
 
     package static func released(_ raw: String?, locale: Locale) -> String? {

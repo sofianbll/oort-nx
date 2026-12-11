@@ -1084,7 +1084,8 @@
  "safe_focus": {
   "apps/mac/OortMac/ViewModels/AppViewModel+Porting.swift::title": "opens the page that repairs a refused build (Setup, Storage, Game folders, engine settings) or the key picker; changes and removes nothing",
   "apps/mac/OortMac/ViewModels/AppViewModel+CloudLibrary.swift::download": "downloads the cloud cache and keeps this Mac's cache as a backup",
-  "apps/mac/OortMac/ViewModels/AppViewModel+CloudLibrary.swift::without": "rebuilds without the cloud cache; removes nothing"
+  "apps/mac/OortMac/ViewModels/AppViewModel+CloudLibrary.swift::without": "rebuilds without the cloud cache; removes nothing",
+  "apps/mac/OortMac/ViewModels/AppViewModel+CloudLibrary.swift::retryTitle": "Retry or Try now runs the same Google Drive read again at once; a write is never repeated, nothing is removed"
  },
  "action_paths": [
   {

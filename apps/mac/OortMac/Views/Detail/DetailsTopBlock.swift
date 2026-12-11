@@ -10,6 +10,7 @@ import NxnativeAdapter
 struct DetailsTopBlock: View {
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.nxAppLocale) private var localization
+    @Environment(\.leavingGameID) private var leavingGameID
 
     let game: PortedGame
     let logo: NSImage?
@@ -225,7 +226,7 @@ struct DetailsTopBlock: View {
                 } else {
                     SelenePillButton(title: isStarting ? "Starting…" : primaryTitle, minWidth: 200, height: 52,
                                      horizontalPadding: 36, focused: focusedPill == 0,
-                                     enabled: !isStarting && !reconnects, action: onPrimary)
+                                     enabled: !isStarting && !reconnects && leavingGameID != game.id, action: onPrimary)
                 }
             }
             .seleneHover { if downloadStatus == nil { onHoverPill(0) } }
@@ -360,12 +361,10 @@ struct DetailsTopBlock: View {
 
     // MARK: - Stats
 
-    /// PLAYTIME · LAST PLAYED · RELEASED · CHEATS · PLATFORM, 28 either side of each rule.
+    /// PLAYTIME · LAST PLAYED · RELEASED · CHEATS · PLATFORM, 28 either side of each rule; a game never played
+    /// shows one PLAYTIME cell, « Not played yet » (`GameDetailPresentation.playStats`).
     private var stats: some View {
-        var items = [
-            SeleneStat.text(text("PLAYTIME"), presentation.playtime),
-            SeleneStat.text(text("LAST PLAYED"), presentation.lastPlayed)
-        ]
+        var items = presentation.playStats(context: localization).map { SeleneStat.text(text($0.label), $0.value) }
         if let released = presentation.released {
             items.append(SeleneStat.text(text("RELEASED"), released))
         }
