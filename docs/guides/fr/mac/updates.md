@@ -10,7 +10,7 @@ captures: settings-about, missing:update-dialog, dmg
 
 ## Cherche
 <!-- step check checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py 7b5fad9f:core/OortLibrary/Settings/SettingsCatalog.swift -->
-**Réglages › Informations › Vérifier maintenant**. Si une version existe, **Voir la mise à jour** puis **Mise à jour** l’installe. Oort regarde aussi seul, une fois par jour au plus.
+Choisis **Réglages › Informations › Vérifier maintenant**, puis **Mise à jour** si la version est compatible. Si elle demande un macOS plus récent, **Informations** indique lequel et ta version continue de fonctionner. Lors de la vérification au lancement, Oort ne propose que les versions compatibles.
 
 ![Réglages › Informations, dans une copie d’essai](../../media/mac/settings-about.fr.webp)
 
