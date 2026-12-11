@@ -136,8 +136,9 @@ import OortLibrary
             message = nil
             if let pending = pendingFocus {
                 pendingFocus = nil
-                // A player without a place yet: the focus waits on Add, the way to give it one.
-                focus = rows.contains(pending) ? pending : rows.contains(.add) ? .add : focus
+                // The grid shows all eight places: an empty one takes the focus too, and choosing a profile
+                // there creates exactly that place. Add would create the first free one, maybe another number.
+                if case .player(let number) = pending, places.contains(number) { focus = pending }
             }
         } catch {
             readable = false

@@ -99355,14 +99355,24 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "始终连接"}}
       }
     },
-    "Battery unknown": {"comment":"VoiceOver, a controller card's corner: the controller does not report its battery.","localizations":{
-        "en": {"stringUnit": {"state": "translated", "value": "Battery unknown"}},
-        "fr": {"stringUnit": {"state": "translated", "value": "Batterie inconnue"}},
-        "it": {"stringUnit": {"state": "translated", "value": "Batteria sconosciuta"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Akku unbekannt"}},
-        "es": {"stringUnit": {"state": "translated", "value": "Batería desconocida"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Bateria desconhecida"}},
+    "Battery level unknown": {"comment":"VoiceOver, a controller card's corner: the controller does not report how full its battery is.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Battery level unknown"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Niveau de batterie inconnu"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Livello della batteria sconosciuto"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Akkustand unbekannt"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Nivel de batería desconocido"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Nível da bateria desconhecido"}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "电量未知"}}
+      }
+    },
+    "Battery: %@, charging": {"comment":"VoiceOver, a controller card's corner: the battery level (a percentage, as in « Battery: %@ ») and that the controller is charging.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Battery: %@, charging"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Batterie : %@, en charge"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Batteria: %@, in carica"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Akku: %@, wird geladen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Batería: %@, cargando"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Bateria: %@, carregando"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "电量：%@，充电中"}}
       }
     },
     "No player": {"comment":"A controller card past the eighth player: the controller has no player.","localizations":{

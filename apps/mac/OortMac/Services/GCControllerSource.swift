@@ -54,6 +54,8 @@ final class GCControllerSource: ControllerSource {
     private var connected: [ObjectIdentifier: GCController] = [:]
     private var unbindActivity: [ObjectIdentifier: () -> Void] = [:]
     private var stopIdentification: [ObjectIdentifier: () -> Void] = [:]
+    /// Numbers asked for while Identify blinks those lights.
+    private var waitingIndexes: [ObjectIdentifier: GCControllerPlayerIndex] = [:]
     private var generation = 0
     var preferredID: ObjectIdentifier? { controller.map(ObjectIdentifier.init) }
     private let homeSettings: ControllerHomeSettings?
@@ -112,6 +114,7 @@ final class GCControllerSource: ControllerSource {
         controller = nil
         homeAccess = .disconnected
         for cleanup in unbindActivity.values { cleanup() }
+        waitingIndexes.removeAll()
         for cleanup in stopIdentification.values { cleanup() }
         unbindActivity.removeAll()
         stopIdentification.removeAll()
@@ -130,6 +133,7 @@ final class GCControllerSource: ControllerSource {
             unbind.removeValue(forKey: id)?()
             homeAccesses.removeValue(forKey: id)
             unbindActivity.removeValue(forKey: id)?()
+            waitingIndexes.removeValue(forKey: id)
             stopIdentification.removeValue(forKey: id)?()
             connected.removeValue(forKey: id)
         }
@@ -238,7 +242,11 @@ final class GCControllerSource: ControllerSource {
                 self?.stopIdentification.removeValue(forKey: id)?()
             }
         }
-        stopIdentification[id] = { timer.invalidate(); undo.forEach { $0() } }
+        stopIdentification[id] = { [weak self] in
+            timer.invalidate()
+            undo.forEach { $0() }
+            self?.showWaitingIndex(id)
+        }
         RunLoop.main.add(timer, forMode: .common)
         return true
     }
@@ -248,9 +256,16 @@ final class GCControllerSource: ControllerSource {
     /// Players 1 to 4 light their lights as the engine does in a game (`pad_apple.h`); the others and no player
     /// turn them off. Only a change is written, so an unchanged roster never blinks a pad.
     func showPlayer(_ id: ObjectIdentifier, _ number: Int?) {
-        guard let controller = connected[id] else { return }
-        let index = number.flatMap { (1...4).contains($0) ? GCControllerPlayerIndex(rawValue: $0 - 1) : nil } ?? .indexUnset
-        if controller.playerIndex != index { controller.playerIndex = index }
+        guard connected[id] != nil else { return }
+        waitingIndexes[id] = number.flatMap { (1...4).contains($0) ? GCControllerPlayerIndex(rawValue: $0 - 1) : nil } ?? .indexUnset
+        // Identify is blinking these lights: the number waits for its end.
+        if stopIdentification[id] == nil { showWaitingIndex(id) }
+    }
+
+    private func showWaitingIndex(_ id: ObjectIdentifier) {
+        guard let index = waitingIndexes.removeValue(forKey: id), let controller = connected[id],
+              controller.playerIndex != index else { return }
+        controller.playerIndex = index
     }
 
     private func bind(_ controller: GCController, pad: GCExtendedGamepad, face: FaceButtons,

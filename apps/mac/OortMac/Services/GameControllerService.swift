@@ -705,9 +705,15 @@ final class GameControllerService: ObservableObject {
 
 #if DEBUG
 /// Headless captures never touch the Mac's controller inventory or Home overrides.
-private final class EmptyControllerSource: ControllerSource {
+final class EmptyControllerSource: ControllerSource {
     var onEvent: ((ControllerSourceEvent) -> Void)?
+    /// The controllers a screen asked to identify, for the probes.
+    private(set) var identified: [ObjectIdentifier] = []
     func start() {}
     func stop() {}
+    func identify(_ id: ObjectIdentifier) -> Bool {
+        identified.append(id)
+        return true
+    }
 }
 #endif

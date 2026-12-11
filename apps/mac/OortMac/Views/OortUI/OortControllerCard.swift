@@ -51,10 +51,12 @@ struct OortControllerCard<Drawing: View>: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel([title, model, player].joined(separator: ", "))
+        // A compact card draws no button for its tool: VoiceOver gets it as an action of the card.
+        .accessibilityActions { if size == .compact { Button(tool, action: onTool) } }
     }
 
     private var gridCard: some View {
-        VStack(alignment: .leading, spacing: canvas.u(size == .compact ? SeleneTokens.Space.compact : SeleneTokens.Space.small)) {
+        VStack(alignment: .leading, spacing: canvas.u(size == .compact ? SeleneTokens.Space.small : SeleneTokens.Space.medium)) {
             corners
             // The drawing's place has the same height in every card of a row, so the lines under it line up.
             drawing()
@@ -63,8 +65,7 @@ struct OortControllerCard<Drawing: View>: View {
                 .overlay(alignment: .bottomTrailing) {
                     if size != .compact { OortButton(title: tool, preset: .compact, action: onTool) }
                 }
-            modelLine
-            playerLine
+            foot
         }
     }
 
@@ -72,10 +73,9 @@ struct OortControllerCard<Drawing: View>: View {
         HStack(alignment: .center, spacing: canvas.u(SeleneTokens.Space.section)) {
             drawing()
                 .frame(width: canvas.u(size.drawing), height: canvas.u(size.drawing * OortControllerView.height))
-            VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.small)) {
+            VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.large)) {
                 corners
-                modelLine
-                playerLine
+                foot
                 OortButton(title: tool, preset: .compact, action: onTool)
             }
         }
@@ -83,12 +83,16 @@ struct OortControllerCard<Drawing: View>: View {
 
     private var corners: some View {
         HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
-            OortPlayerNumber(number: number, lit: lit)
+            OortPlayerNumber(number: number, lit: lit, compact: size == .compact)
             Text(verbatim: title)
                 .seleneFont(size == .compact ? .badge : .text, .semibold)
                 .foregroundStyle(SeleneTheme.ink)
                 .lineLimit(1)
-            Spacer(minLength: canvas.u(SeleneTokens.Space.compact))
+                // Four cards in a row: "Joueur 4" beside "64 %" shrinks rather than loses its number.
+                .minimumScaleFactor(0.8)
+                // The card's label already says it: VoiceOver does not read it twice.
+                .accessibilityHidden(true)
+            Spacer(minLength: canvas.u(size == .compact ? SeleneTokens.Space.hairline : SeleneTokens.Space.compact))
             OortPowerBadge(power: power, link: link)
         }
     }
@@ -99,6 +103,19 @@ struct OortControllerCard<Drawing: View>: View {
             .foregroundStyle(SeleneTheme.ink60)
             .lineLimit(1)
             .truncationMode(.middle)
+            .accessibilityHidden(true)
+    }
+
+    private var portraitSize: CGFloat {
+        size == .compact ? SeleneTokens.Space.playerPortraitCompact : SeleneTokens.Space.playerPortrait
+    }
+
+    /// The model, small, right over its player: one group, apart from the drawing.
+    private var foot: some View {
+        VStack(alignment: .leading, spacing: canvas.u(size == .compact ? SeleneTokens.Space.compact : SeleneTokens.Space.gap)) {
+            modelLine
+            playerLine
+        }
     }
 
     private var playerLine: some View {
@@ -106,21 +123,24 @@ struct OortControllerCard<Drawing: View>: View {
             HStack(spacing: canvas.u(SeleneTokens.Space.small)) {
                 Group {
                     if let portrait {
-                        ProfilePortrait(profile: portrait, size: SeleneTokens.Space.playerPortraitSmall)
+                        ProfilePortrait(profile: portrait, size: portraitSize)
                     } else {
-                        MaterialIconView(.person, size: SeleneTokens.Space.large)
-                            .foregroundStyle(SeleneTheme.rowIcon)
-                            .frame(width: canvas.u(SeleneTokens.Space.playerPortraitSmall))
+                        Image(systemName: "person.fill.questionmark")
+                            .font(.system(size: canvas.u(portraitSize * 0.42)))
+                            .foregroundStyle(SeleneTheme.ink)
                     }
                 }
+                // A guest's disc takes a portrait's place: every card of a row is as tall, its lines level (T8).
+                .frame(width: canvas.u(portraitSize), height: canvas.u(portraitSize))
+                .background { if portrait == nil { Circle().fill(SeleneTheme.ink.opacity(SeleneTokens.Alpha.faint)) } }
                 .accessibilityHidden(true)
                 Text(verbatim: player)
-                    .seleneFont(size == .compact ? .text : .row, .semibold)
+                    .seleneFont(size == .compact ? .row : .heading, .semibold)
                     .foregroundStyle(SeleneTheme.ink)
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 if size != .compact {
-                    Text(verbatim: action).seleneFont(.badge).foregroundStyle(SeleneTheme.ink75).lineLimit(1)
+                    Text(verbatim: action).seleneFont(.text).foregroundStyle(SeleneTheme.ink75).lineLimit(1).layoutPriority(1)
                 }
                 MaterialIconView(.chevron, size: SeleneTokens.Space.medium)
                     .foregroundStyle(SeleneTheme.ink60)
@@ -128,8 +148,8 @@ struct OortControllerCard<Drawing: View>: View {
             }
             .padding(.horizontal, canvas.u(SeleneTokens.Space.small))
             .padding(.vertical, canvas.u(size == .compact ? SeleneTokens.Space.tight : SeleneTokens.Space.compact))
-            .background(SeleneTheme.panelHigh, in: RoundedRectangle(cornerRadius: canvas.u(SeleneTokens.Radius.row),
-                                                                   style: .continuous))
+            .background(SeleneTheme.ink.opacity(focused ? SeleneTokens.Alpha.soft : SeleneTokens.Alpha.trace),
+                        in: RoundedRectangle(cornerRadius: canvas.u(SeleneTokens.Radius.row), style: .continuous))
             .seleneRowFocus(focused, radius: canvas.u(SeleneTokens.Radius.row))
             .oortPadPress(focused)
         }
@@ -188,15 +208,17 @@ enum OortControllerPower: Equatable {
 struct OortPlayerNumber: View {
     let number: Int?
     var lit = false
+    var compact = false
     @Environment(\.seleneCanvas) private var canvas
 
     var body: some View {
+        let size = canvas.u(compact ? SeleneTokens.Space.feature : SeleneTokens.Space.section)
         Text(verbatim: number.map(String.init) ?? "–")
-            .seleneFont(.badge, .bold)
+            .seleneFont(compact ? .badge : .text, .bold)
             .foregroundStyle(lit ? SeleneTheme.onFocus : SeleneTheme.ink)
-            .frame(width: canvas.u(SeleneTokens.Space.feature), height: canvas.u(SeleneTokens.Space.feature))
-            .background(Circle().fill(lit ? SeleneTheme.focus : SeleneTheme.panelRaised))
-            .overlay(Circle().strokeBorder(SeleneTheme.lineStrong, lineWidth: canvas.u(SeleneTokens.Space.thinStroke)))
+            .frame(width: size, height: size)
+            .background(Circle().fill(lit ? SeleneTheme.focus : SeleneTheme.glyph.opacity(SeleneTokens.Alpha.shade)))
+            .overlay(Circle().strokeBorder(SeleneTheme.glyph, lineWidth: canvas.u(SeleneTokens.Space.thinStroke)))
             .accessibilityHidden(true)
     }
 }
@@ -245,14 +267,17 @@ struct OortPowerBadge: View {
         }
     }
 
-    private var spoken: String {
+    private var spoken: String { Self.spoken(power: power, link: link, context: localization) }
+
+    /// What VoiceOver says of the corner: the level and whether it charges, or that the level is unknown, then the link.
+    static func spoken(power: OortControllerPower, link: ControllerTransport?, context: AppLocale) -> String {
         let battery: String
         switch power {
-        case let .battery(level, _):
-            battery = L10n.format("Battery: %@", [Double(level).formatted(.percent.precision(.fractionLength(0))
-                .locale(localization.formatLocale))], context: localization)
-        case .unknown: battery = L10n.text("Battery unknown", context: localization)
-        case .pluggedIn: battery = L10n.text("Plugged in", context: localization)
+        case let .battery(level, charging):
+            let percent = Double(level).formatted(.percent.precision(.fractionLength(0)).locale(context.formatLocale))
+            battery = L10n.format(charging == true ? "Battery: %@, charging" : "Battery: %@", [percent], context: context)
+        case .unknown: battery = L10n.text("Battery level unknown", context: context)
+        case .pluggedIn: battery = L10n.text("Plugged in", context: context)
         }
         guard let link else { return battery }
         return battery + ", " + (link == .bluetooth ? "Bluetooth" : "USB")
@@ -296,6 +321,8 @@ struct OortMacKeyboardDrawing: View {
 /// The dashed place for one more controller: it says how to add one; A or a click looks again.
 struct OortAddControllerCard: View {
     var focused = false
+    /// In a free place of the grid, it is as tall as the card beside it.
+    var fillsPlace = false
     let action: () -> Void
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.nxAppLocale) private var localization
@@ -303,9 +330,12 @@ struct OortAddControllerCard: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: canvas.u(SeleneTokens.Space.large)) {
-                MaterialIconView(.gamepad, size: SeleneTokens.Space.section)
-                    .foregroundStyle(SeleneTheme.ink75)
+                // A whole controller: the Material gamepad is only its directional cross.
+                Image(systemName: "gamecontroller")
+                    .font(.system(size: canvas.u(SeleneTokens.Space.group), weight: .light))
+                    .foregroundStyle(SeleneTheme.ink60)
                     .frame(width: canvas.u(SeleneTokens.Space.keyboardBannerDrawing * 0.5))
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.seam)) {
                     Text(L10n.text("Add a controller", context: localization)).seleneFont(.text, .semibold)
                         .foregroundStyle(SeleneTheme.ink)
@@ -315,6 +345,9 @@ struct OortAddControllerCard: View {
                 Spacer(minLength: 0)
             }
             .padding(canvas.u(SeleneTokens.Space.medium))
+            .frame(maxHeight: fillsPlace ? .infinity : nil)
+            // Only its edge and its words are drawn: the whole place takes the click.
+            .contentShape(Rectangle())
             .background {
                 RoundedRectangle(cornerRadius: canvas.u(SeleneTokens.Radius.card), style: .continuous)
                     .strokeBorder(SeleneTheme.lineStrong, style: StrokeStyle(lineWidth: canvas.u(SeleneTokens.Space.thinStroke),
@@ -351,6 +384,7 @@ struct OortKeyboardBand: View {
         }
         .padding(canvas.u(SeleneTokens.Space.medium))
         .oortPanel(radius: canvas.u(SeleneTokens.Radius.card))
-        .accessibilityElement(children: .combine)
+        // Its button stays a button for VoiceOver: a combined element would swallow it.
+        .accessibilityElement(children: .contain)
     }
 }

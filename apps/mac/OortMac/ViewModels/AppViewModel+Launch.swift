@@ -270,7 +270,7 @@ extension AppViewModel {
             } else {
                 overrides[GameDisplay.key] = nil
             }
-            // The game's own choice, if any, stays; the launcher only adds the player's.
+            // The choice in the game's own settings, if any, stays; the player's wins over the game's env.txt.
             if overrides[KeyboardPlays.engineKey] == nil {
                 overrides[KeyboardPlays.engineKey] = settingsStore?.settings.keyboardPlays.engineValue
             }

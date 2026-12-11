@@ -14,14 +14,16 @@ struct ControlsView: View {
     @ObservedObject private var controller = GameControllerService.shared
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.seleneReduceMotion) private var reduceMotion
-    @State private var inGame = false
+    @State private var inGame: Bool
     @State private var focus = 0
     /// The kind shown: the connected one until another is picked.
     @State private var picked: ControllerShape.Family?
     @State private var keyMonitor: Any?
 
-    init(layout: GamepadLayout = .arcane, canHandleInput: @escaping () -> Bool, onClose: @escaping () -> Void) {
+    init(layout: GamepadLayout = .arcane, inGame: Bool = false, canHandleInput: @escaping () -> Bool,
+         onClose: @escaping () -> Void) {
         self.layout = layout
+        _inGame = State(initialValue: inGame)
         self.canHandleInput = canHandleInput
         self.onClose = onClose
     }

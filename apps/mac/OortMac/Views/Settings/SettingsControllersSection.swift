@@ -12,6 +12,8 @@ struct SettingsControllersSection: View {
     var activeProfile: LocalProfile?
 
     @ObservedObject var controller = GameControllerService.shared
+    /// Its plan is read after the start: the cards take it when it comes.
+    @ObservedObject var lights = ControllerPlayerLights.shared
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.nxAppLocale) private var localization
     @Environment(\.seleneReduceMotion) private var reduceMotion
@@ -31,18 +33,17 @@ struct SettingsControllersSection: View {
     }
 
     private static let keyboardID = "keyboard"
-    private static let addRow = "Add a controller", keyboardRow = "Mac keyboard"
+    private static let addID = "controllerStatus", addRow = "Add a controller", keyboardRow = "Mac keyboard"
     private static func gridRow(_ index: Int) -> String { "controllerCards-\(index)" }
 
-    private var plan: PlayerPlan? { settings.settings.launcherChoices.players ?? ControllerPlayerLights.shared.plan }
+    private var plan: PlayerPlan? { settings.settings.launcherChoices.players ?? lights.plan }
     private var keyboardOwn: Bool { settings.settings.keyboardPlays == .ownPlayer }
     private var mac: MacKeyboardLayout { .current }
 
     private var cards: [Card] {
         let pads = controller.connectedControllers
         let numbers = ControllerPlayerNumbers.assign(pads.map { .init(id: $0.id, stableID: $0.stableID, modelKey: $0.modelKey) },
-                                                     plan: plan, confirmed: settings.playersSession.confirmed,
-                                                     keyboardOwnsPlayerOne: keyboardOwn)
+                                                     plan: plan, keyboardOwnsPlayerOne: keyboardOwn)
         let padCards = pads.map { Card(id: $0.id, number: numbers[$0.id], pad: $0) }
             .sorted { ($0.number ?? .max) < ($1.number ?? .max) }
         // Alone, or as its own player, the keyboard has a card; with player 1 it is a band under the cards.
@@ -59,7 +60,11 @@ struct SettingsControllersSection: View {
     }
 
     private var fillsWithAdd: Bool { size == .medium && cards.count.isMultiple(of: 2) == false }
-    private var showsAdd: Bool { controller.connectedControllers.count < PlayerPlan.maximumPlayers }
+    /// The keyboard on its own takes one of the eight places.
+    private var showsAdd: Bool {
+        controller.connectedControllers.count + (keyboardOwn ? 1 : 0) < PlayerPlan.maximumPlayers
+    }
+    private var sharesRowWithAdd: Bool { fillsWithAdd && showsAdd }
 
     var body: some View {
         OortSettingsGroup {
@@ -130,7 +135,8 @@ struct SettingsControllersSection: View {
     private var countLine: String {
         let pads = controller.connectedControllers.count
         if pads >= PlayerPlan.maximumPlayers { return L10n.format("%lld controllers · maximum", [pads], context: localization) }
-        if keyboardOwn { return L10n.count("%lld players", cards.count, context: localization) }
+        // Players, not cards: with every controller on one player, several cards are the same one.
+        if keyboardOwn { return L10n.count("%lld players", Set(cards.compactMap(\.number)).count, context: localization) }
         return L10n.count("%lld controllers", pads, context: localization)
     }
 
@@ -144,7 +150,7 @@ struct SettingsControllersSection: View {
                                         : .opacity.combined(with: .offset(y: canvas.u(SeleneTokens.Space.large))))
                     }
                     if index == rows.count - 1, fillsWithAdd, showsAdd {
-                        addCard.frame(maxHeight: .infinity)
+                        addCard
                     }
                     // A short last row keeps the columns' width: no card stretches over a free place (T8).
                     ForEach(0..<max(0, size.columns - row.count - (index == rows.count - 1 && fillsWithAdd && showsAdd ? 1 : 0)),
@@ -167,21 +173,23 @@ struct SettingsControllersSection: View {
                                portrait: player.profile, action: L10n.text("Change player", context: localization),
                                tool: L10n.text("Identify", context: localization), focused: focused,
                                lit: lit.contains(card.id), onAction: { changePlayer(card) }, onTool: { identify(card) }) {
-                OortControllerView(live: controller.live(for: pad.id), kind: kind,
-                                   width: size == .wide ? size.drawing : size.drawing * 0.92)
+                OortControllerView(live: controller.live(for: pad.id), kind: kind, width: size.drawing)
             }
         } else {
             OortControllerCard(size: size, number: card.number, power: .pluggedIn, model: keyboardTitle, player: player.name,
                                portrait: player.profile, action: L10n.text("Change player", context: localization),
                                tool: L10n.text("Keyboard: Keys", context: localization), focused: focused,
                                lit: lit.contains(card.id), onAction: { changePlayer(card) }, onTool: onViewControls) {
-                OortMacKeyboardDrawing(rows: keyRows, width: size.drawing * (size == .compact ? 0.95 : 0.8))
+                OortMacKeyboardDrawing(rows: keyRows, width: size.drawing)
             }
         }
     }
 
     private var addCard: some View {
-        OortAddControllerCard(focused: focusedRowID == Self.addRow) { controller.refreshControllers() }
+        let inGrid = sharesRowWithAdd && focusedRowID == Self.gridRow(rows.count - 1) && focusedButton == rows.last?.count
+        return OortAddControllerCard(focused: inGrid || focusedRowID == Self.addRow, fillsPlace: fillsWithAdd) {
+            controller.refreshControllers()
+        }
             .id("selene-row-\(Self.addRow)")
     }
 
@@ -238,20 +246,27 @@ struct SettingsControllersSection: View {
     // MARK: Actions
 
     private func publishActions() {
-        let grid = rows.enumerated().map { index, row in
-            SettingsRowAction(id: Self.gridRow(index), title: Self.gridRow(index),
-                              additionalButtons: row.dropFirst().map { card in { changePlayer(card) } },
+        let grid = rows.enumerated().map { index, row -> SettingsRowAction in
+            // The place to add one is the last button of its row: Right reaches it.
+            let add = index == rows.count - 1 && sharesRowWithAdd
+            var buttons: [() -> Void] = row.dropFirst().map { card in { changePlayer(card) } }
+            if add { buttons.append { controller.refreshControllers() } }
+            return SettingsRowAction(id: Self.gridRow(index), title: Self.gridRow(index),
+                              additionalButtons: buttons,
+                              buttonIDs: row.map(\.id) + (add ? [Self.addID] : []),
                               alternate: (title: { column in
-                                  row.indices.contains(column) && row[column].pad == nil ? "Keyboard: Keys" : "Identify"
+                                  guard row.indices.contains(column) else { return "Detect" }
+                                  return row[column].pad == nil ? "Keyboard: Keys" : "Identify"
                               }, activate: { column in
-                                  guard row.indices.contains(column) else { return }
+                                  guard row.indices.contains(column) else { return controller.refreshControllers() }
                                   if row[column].pad == nil { onViewControls() } else { identify(row[column]) }
                               }),
-                              confirmTitle: "Change player") { changePlayer(row[0]) }
+                              confirmTitle: { row.indices.contains($0) ? "Change player" : "Detect" }) { changePlayer(row[0]) }
         }
         var actions: [SettingsRowAction] = grid
-        if showsAdd {
-            actions.append(SettingsRowAction(id: "controllerStatus", title: Self.addRow, confirmTitle: "Detect") {
+        if showsAdd && !fillsWithAdd {
+            actions.append(SettingsRowAction(id: Self.addID, title: Self.addRow, buttonIDs: [Self.addID],
+                                             confirmTitle: { _ in "Detect" }) {
                 controller.refreshControllers()
             })
         }

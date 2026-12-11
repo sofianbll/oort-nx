@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 9 dicembre 2026. Il repository versiona **1951 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 9 dicembre 2026. Il repository versiona **1953 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -1237,6 +1237,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/Tests/OortMacTests/MacPlatformServicesTests.swift](../../apps/mac/Tests/OortMacTests/MacPlatformServicesTests.swift) | L'app dà al Core ogni giunto Mac, come prima istruzione dell'avvio. |
 | [apps/mac/Tests/OortMacTests/MacKeyboardLayoutTests.swift](../../apps/mac/Tests/OortMacTests/MacKeyboardLayoutTests.swift) | Disposizioni vere di macOS (francese, US, tedesca), anche non attive: famiglia e nomi Z Q S D, W A S D, Y. |
 | [apps/mac/Tests/OortMacTests/ControllerLiveTests.swift](../../apps/mac/Tests/OortMacTests/ControllerLiveTests.swift) | Controller finti: ogni pad disegna le proprie mani e grilletti, i numeri arrivano alle luci GameController e non ai pad solo HID, collegamento dal gemello HID. |
+| [apps/mac/Tests/OortMacTests/ControllerCardSpeechTests.swift](../../apps/mac/Tests/OortMacTests/ControllerCardSpeechTests.swift) | Ciò che VoiceOver dice dell'angolo di una card controller: livello della batteria con o senza ricarica, livello sconosciuto, tastiera senza batteria, in inglese e in francese. |
 | [apps/mac/Tests/OortMacTests/ConvolutionAgainstAccelerateTests.swift](../../apps/mac/Tests/OortMacTests/ConvolutionAgainstAccelerateTests.swift) | La convoluzione del Core contro `vDSP_conv` che ha sostituito, alle dimensioni reali: scarto sotto mezzo campione WAV. |
 | [apps/mac/Tests/OortMacTests/MotionTests.swift](../../apps/mac/Tests/OortMacTests/MotionTests.swift) | Verifica che in movimento ridotto restino solo i fonduti previsti. |
 | [apps/mac/Tests/OortMacTests/SteamManifestWatcherTests.swift](../../apps/mac/Tests/OortMacTests/SteamManifestWatcherTests.swift) | FSEvents segue nuove radici e volumi tornati disponibili, ma una scansione tardiva non riapre lo stream dopo `stop`. |
@@ -1314,6 +1315,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [core/Tests/OortLibraryTests/System/OortSystemTests.swift](../../core/Tests/OortLibraryTests/System/OortSystemTests.swift) | Il Core di sistema su ogni sistema: rinomina senza sostituire, scambio, date, nomi, peso senza seguire i link, Cestino rifiutato dove manca. |
 | [core/Tests/OortLibraryTests/OnScreenKeyboardTests.swift](../../core/Tests/OortLibraryTests/OnScreenKeyboardTests.swift) | Caratteri disponibili, maiuscole, focus e cambio pagina della tastiera a schermo. |
 | [core/Tests/OortLibraryTests/KeyboardLayoutFamilyTests.swift](../../core/Tests/OortLibraryTests/KeyboardLayoutFamilyTests.swift) | Famiglia QWERTY, AZERTY e QWERTZ da tasti finti, nomi dei tasti di gioco e ripiego, scelta e lettura delle impostazioni senza il campo. |
+| [core/Tests/OortLibraryTests/KeyboardPlaysTests.swift](../../core/Tests/OortLibraryTests/KeyboardPlaysTests.swift) | Scelta del giocatore della tastiera: ripiego, valore salvato, opzione del motore, cambio e ripristino. |
 | [core/Tests/OortLibraryTests/SettingsResetQuestionTests.swift](../../core/Tests/OortLibraryTests/SettingsResetQuestionTests.swift) | Domanda prima di ogni ripristino di gruppo e suo testo. |
 | [core/Tests/OortCoreTests/ControllerInputTests.swift](../../core/Tests/OortCoreTests/ControllerInputTests.swift) | Report Nintendo sintetici, calibrazione, transizioni e precedenza di GameController. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/CheatCopyTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/CheatCopyTests.swift) | Testi di intestazione, rifiuto, conferma e rimozione dei cheats. |

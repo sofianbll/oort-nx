@@ -13,14 +13,17 @@ public struct SettingsRowAction: Identifiable {
     public let secondary: (title: String, activate: () -> Void)?
     /// X on this row, given the focused button: Identify on a row of controller cards. Without it, X resets.
     public let alternate: (title: (Int) -> String, activate: (Int) -> Void)?
-    /// What A does, for the hints bar, when it says more than Select.
-    public let confirmTitle: String?
+    /// What A does on the focused button, for the hints bar, when it says more than Select.
+    public let confirmTitle: ((Int) -> String)?
+    /// What each button is, left to right, for a row whose buttons come and go: the focus follows its controller's card.
+    public let buttonIDs: [String]
     private let additionalButtons: [() -> Void]
 
     public init(id: String, title: String, rowID: String? = nil, isEnabled: Bool = true,
                 cycle: ((Int) -> Void)? = nil, secondary: (title: String, activate: () -> Void)? = nil,
-                additionalButtons: [() -> Void] = [], alternate: (title: (Int) -> String, activate: (Int) -> Void)? = nil,
-                confirmTitle: String? = nil,
+                additionalButtons: [() -> Void] = [], buttonIDs: [String] = [],
+                alternate: (title: (Int) -> String, activate: (Int) -> Void)? = nil,
+                confirmTitle: ((Int) -> String)? = nil,
                 activate: @escaping () -> Void) {
         self.id = id
         self.rowID = rowID ?? title
@@ -32,6 +35,40 @@ public struct SettingsRowAction: Identifiable {
         self.alternate = alternate
         self.confirmTitle = confirmTitle
         self.additionalButtons = additionalButtons
+        self.buttonIDs = buttonIDs
+    }
+
+    /// Where a button is now, by what it is (`buttonIDs`).
+    public static func place(ofButton id: String, in rows: [SettingsRowAction]) -> (row: Int, button: Int)? {
+        for (row, action) in rows.enumerated() {
+            if let button = action.buttonIDs.firstIndex(of: id) { return (row, button) }
+        }
+        return nil
+    }
+
+    public struct Focus: Equatable {
+        public var row: Int
+        public var button: Int
+        public init(row: Int, button: Int) { self.row = row; self.button = button }
+    }
+
+    /// Where the focus is once the rows change under it: the same row, and on it the same button, by what they are
+    /// (`id`, `buttonIDs`) rather than by place. A controller that unplugs moves every card after it up one place; the
+    /// chosen card stays chosen. A row or button that is gone, or a row whose buttons changed, falls back to its first.
+    public static func refocus(row: Int, button: Int, rowsFocused: Bool,
+                               from old: [SettingsRowAction], to new: [SettingsRowAction]) -> Focus {
+        let oldRow = old.indices.contains(row) ? old[row] : nil
+        let rowID = rowsFocused ? oldRow?.id : nil
+        let buttonID = rowsFocused && oldRow?.buttonIDs.indices.contains(button) == true ? oldRow?.buttonIDs[button] : nil
+        var index = row
+        if let rowID, let moved = new.firstIndex(where: { $0.id == rowID }) { index = moved }
+        index = new.isEmpty ? 0 : min(max(index, 0), new.count - 1)
+        if let buttonID, let found = place(ofButton: buttonID, in: new) {
+            return Focus(row: found.row, button: found.button)
+        }
+        let newRow = new.indices.contains(index) ? new[index] : nil
+        let changed = buttonID != nil || rowID != newRow?.id || oldRow?.buttonCount != newRow?.buttonCount
+        return Focus(row: index, button: changed ? 0 : button)
     }
 
     public static func value(_ id: String, _ title: String,

@@ -80,7 +80,8 @@ public enum SeleneTokens {
         public static let controllerDrawingMedium: CGFloat = 330
         public static let controllerDrawingCompact: CGFloat = 200
         public static let keyboardBannerDrawing: CGFloat = 190
-        public static let playerPortraitSmall: CGFloat = 36
+        public static let playerPortrait: CGFloat = 52
+        public static let playerPortraitCompact: CGFloat = 40
         public static let assistantRail: CGFloat = 260
         public static let questionMeasure: CGFloat = 900
         public static let keyDetailMeasure: CGFloat = 220
