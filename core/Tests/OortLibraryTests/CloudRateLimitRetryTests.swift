@@ -17,6 +17,14 @@ final class CloudRateLimitRetryTests: XCTestCase {
                        "a later rate limit gets its own try")
     }
 
+    /// A try that worked leaves no memory: a limit two minutes later gets its own try (PR #60 review).
+    func testALaterLimitAfterASuccessfulTryGetsItsOwnTry() {
+        var retry = CloudRateLimitRetry()
+        _ = retry.failed(at: now)
+        retry.run(at: now.addingTimeInterval(300))
+        XCTAssertEqual(retry.failed(at: now.addingTimeInterval(420)), now.addingTimeInterval(720))
+    }
+
     func testTryNowOrCancelDropsTheScheduledTry() {
         var retry = CloudRateLimitRetry()
         _ = retry.failed(at: now)

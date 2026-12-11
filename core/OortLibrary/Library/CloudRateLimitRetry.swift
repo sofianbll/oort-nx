@@ -6,6 +6,8 @@ import Foundation
 /// (Drive API guide "Resolve errors"), so five minutes is Oort's choice.
 public struct CloudRateLimitRetry: Equatable, Sendable {
     public static let delay: TimeInterval = 5 * 60
+    /// How long after it starts a limit still counts as the scheduled try's own failure.
+    static let ownTryWindow: TimeInterval = 60
 
     /// The scheduled try, while one waits.
     public private(set) var nextTry: Date?
@@ -17,7 +19,9 @@ public struct CloudRateLimitRetry: Equatable, Sendable {
     /// A rate limit reached the player: the time of the one scheduled try, or nil when the scheduled try has just
     /// run and failed too.
     public mutating func failed(at now: Date) -> Date? {
-        if let ranAt, now.timeIntervalSince(ranAt) < Self.delay {
+        // The try's own four retries take at most about 34 s: a limit met after that is not its failure, it is a new one
+        // (the try may have succeeded, and nothing tells it apart from a later limit).
+        if let ranAt, now.timeIntervalSince(ranAt) < Self.ownTryWindow {
             self.ranAt = nil
             nextTry = nil
             return nil
