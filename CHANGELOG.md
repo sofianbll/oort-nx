@@ -8,6 +8,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 - **Switch on Mac:** new builds use an nxnative engine with five upstream fixes: the controller bus no longer stops a game when absent, Stadia controllers rumble, a crash with some Joy-Con setups is fixed, the picture keeps its pace on slower screens, and Switch 2 games gain a **TV resolution** setting (720p to 4K) under **Picture** in the game options. Installed game apps keep their current engine until you compile them again.
 - On Windows and Linux, the app takes the identifier `app.oortnx.desktop`, and its folder follows: `%LOCALAPPDATA%\app.oortnx.desktop` and `~/.local/share/app.oortnx.desktop`. The first start copies your games, play time and settings from the previous folder, which stays as it was. Uninstalling with "Delete the application data" removes both.
+- On Mac, Add a game names the folder the app installs to (« Installs to your “Applications” folder »), instead of a long temporary path; the full path is in the tooltip.
+- On Mac, the page of a game never played says **Not played yet** under Playtime, instead of « — » and « Never ».
+- On Mac, the Activity center with nothing running says so, names your last game and when, and offers **Resume** it; on the first day it says what shows there and offers **Add a game**.
+- On Mac, when Google Drive still limits access after Oort NX's own tries, the message says how many tries were made and when the next one runs, five minutes later, with **Try now**. A refused upload is still never repeated.
 
 ### Fixed
 

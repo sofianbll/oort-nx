@@ -3056,6 +3056,7 @@ extension AppViewModel {
 
     @MainActor func showCloudFailure(_ failure: CloudLibraryFailure, title: String, sourceFolder: Bool = false,
                                      retry: @escaping () -> Void) {
+        if failure == .rateLimitedAfterRetries { return showRateLimit(title: title, retry: retry) }
         let action = failure.action
         if action == .dismiss { showSettingsNotice(title: title, message: failure.message(), cancelTitle: action.titleKey) }
         else {
@@ -3066,6 +3067,44 @@ extension AppViewModel {
                 self?.recoverCloud(action, sourceFolder: sourceFolder, retry: retry)
             }
         }
+    }
+}
+
+extension AppViewModel {
+    /// Google Drive still limits access after Oort's own retries of a read: the notice says how many and when the
+    /// one scheduled try runs, five minutes later (`CloudRateLimitRetry`). Try now runs it at once; Try now, Cancel
+    /// and quitting drop the timer. When the scheduled try fails too, the notice says « Try again later », without
+    /// a time and without another try.
+    @MainActor func showRateLimit(title: String, retry: @escaping () -> Void) {
+        cloudRateLimitTask?.cancel()
+        cloudRateLimitTask = nil
+        let next = cloudRateLimitRetry.failed(at: .now)
+        let retryTitle = next == nil ? "Retry" : "Try now"
+        showSettingsNotice(title: title, message: CloudLibraryFailure.rateLimitMessage(nextTry: next),
+                           actionTitle: retryTitle, cancelTitle: "Cancel", primaryFirst: true,
+                           retry: retry)
+        guard let next, let notice = settingsNotice?.id else { return }
+        settingsNotice?.onDismiss = { [weak self] in self?.dropRateLimitRetry() }
+        cloudRateLimitTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(max(0, next.timeIntervalSinceNow) * 1_000_000_000))
+            guard let self, !Task.isCancelled else { return }
+            cloudRateLimitTask = nil
+            // Quitting drops the scheduled try: nothing is read while the app closes.
+            // So does another notice in its place: nothing on screen announces that try any more.
+            guard !cloudLibrary.isQuitting, !cloudQuitRequested, settingsNotice?.id == notice else {
+                return cloudRateLimitRetry.cancel()
+            }
+            cloudRateLimitRetry.run(at: .now)
+            // The notice named this time: it leaves as the try starts, and a new one says how it went.
+            settingsNotice = nil
+            retry()
+        }
+    }
+
+    @MainActor func dropRateLimitRetry() {
+        cloudRateLimitTask?.cancel()
+        cloudRateLimitTask = nil
+        cloudRateLimitRetry.cancel()
     }
 }
 

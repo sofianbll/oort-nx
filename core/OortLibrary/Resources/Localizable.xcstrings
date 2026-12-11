@@ -1,6 +1,96 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Google Drive is limiting access for now. Oort NX already tried %@ more times. Next try at %@.": {"comment":"Cloud notice: Google Drive still limits access after Oort's own retries of a read. The first %@ is the number of retries (4), the second the time of the one try Oort scheduled, in the Mac's clock format.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Google Drive is limiting access for now. Oort NX already tried %@ more times. Next try at %@."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Google Drive limite l’accès pour le moment. Oort NX a déjà réessayé %@ fois. Prochain essai à %@."}},
+      "de":{"stringUnit":{"state":"translated","value":"Google Drive schränkt den Zugriff gerade ein. Oort NX hat es schon %@-mal erneut versucht. Nächster Versuch um %@."}},
+      "es":{"stringUnit":{"state":"translated","value":"Google Drive está limitando el acceso por ahora. Oort NX ya lo intentó %@ veces más. Próximo intento: %@."}},
+      "it":{"stringUnit":{"state":"translated","value":"Google Drive sta limitando l’accesso per ora. Oort NX ha già riprovato %@ volte. Prossimo tentativo: %@."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"O Google Drive está limitando o acesso no momento. O Oort NX já tentou mais %@ vezes. Próxima tentativa: %@."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"Google Drive 暂时限制了访问。Oort NX 已经又尝试了 %@ 次。下次尝试时间：%@。"}}
+    }},
+    "Google Drive is limiting access for now. Oort NX already tried %@ more times. Try again later.": {"comment":"Cloud notice: the same, once the scheduled try has run and failed too; nothing else is scheduled. %@ is the number of retries (4).","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Google Drive is limiting access for now. Oort NX already tried %@ more times. Try again later."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Google Drive limite l’accès pour le moment. Oort NX a déjà réessayé %@ fois. Réessaie plus tard."}},
+      "de":{"stringUnit":{"state":"translated","value":"Google Drive schränkt den Zugriff gerade ein. Oort NX hat es schon %@-mal erneut versucht. Versuche es später erneut."}},
+      "es":{"stringUnit":{"state":"translated","value":"Google Drive está limitando el acceso por ahora. Oort NX ya lo intentó %@ veces más. Vuelve a intentarlo más tarde."}},
+      "it":{"stringUnit":{"state":"translated","value":"Google Drive sta limitando l’accesso per ora. Oort NX ha già riprovato %@ volte. Riprova più tardi."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"O Google Drive está limitando o acesso no momento. O Oort NX já tentou mais %@ vezes. Tente de novo mais tarde."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"Google Drive 暂时限制了访问。Oort NX 已经又尝试了 %@ 次。请稍后重试。"}}
+    }},
+    "Try now": {"comment":"Cloud notice: runs at once the try Oort scheduled after a Google Drive rate limit.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Try now"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Réessayer maintenant"}},
+      "de":{"stringUnit":{"state":"translated","value":"Jetzt versuchen"}},
+      "es":{"stringUnit":{"state":"translated","value":"Intentar ahora"}},
+      "it":{"stringUnit":{"state":"translated","value":"Riprova ora"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Tentar agora"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"立即重试"}}
+    }},
+    "Nothing running.": {"comment":"Activity center with nothing running: its first line.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Nothing running."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Rien en cours."}},
+      "de":{"stringUnit":{"state":"translated","value":"Gerade läuft nichts."}},
+      "es":{"stringUnit":{"state":"translated","value":"Nada en curso."}},
+      "it":{"stringUnit":{"state":"translated","value":"Niente in corso."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Nada em andamento."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"当前没有进行中的任务。"}}
+    }},
+    "Your last game: %@, %@.": {"comment":"Activity center with nothing running: the active profile's last game, then when (\"2d ago\").","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Your last game: %@, %@."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Ta dernière partie : %@, %@."}},
+      "de":{"stringUnit":{"state":"translated","value":"Dein letztes Spiel: %@, %@."}},
+      "es":{"stringUnit":{"state":"translated","value":"Tu última partida: %@, %@."}},
+      "it":{"stringUnit":{"state":"translated","value":"La tua ultima partita: %@, %@."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Sua última partida: %@, %@."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"你上次玩的是：%@，%@。"}}
+    }},
+    "Resume %@": {"comment":"Activity center with nothing running: the button that plays the last game again. %@ is the game's name.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Resume %@"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Reprendre %@"}},
+      "de":{"stringUnit":{"state":"translated","value":"%@ fortsetzen"}},
+      "es":{"stringUnit":{"state":"translated","value":"Reanudar %@"}},
+      "it":{"stringUnit":{"state":"translated","value":"Riprendi %@"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Retomar %@"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"继续玩 %@"}}
+    }},
+    "Saves up to date. No build waiting.": {"comment":"Activity center with nothing running, cloud connected and nothing waiting.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Saves up to date. No build waiting."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Sauvegardes à jour. Aucune compilation en attente."}},
+      "de":{"stringUnit":{"state":"translated","value":"Spielstände sind aktuell. Keine Kompilierung wartet."}},
+      "es":{"stringUnit":{"state":"translated","value":"Partidas guardadas al día. Ninguna compilación en espera."}},
+      "it":{"stringUnit":{"state":"translated","value":"Salvataggi aggiornati. Nessuna compilazione in attesa."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Dados salvos em dia. Nenhuma compilação na fila."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"存档已是最新。没有等待中的编译。"}}
+    }},
+    "Builds, downloads and cloud copies show here.": {"comment":"Activity center with nothing running and no game played yet.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Builds, downloads and cloud copies show here."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Les compilations, téléchargements et copies cloud s’affichent ici."}},
+      "de":{"stringUnit":{"state":"translated","value":"Kompilierungen, Downloads und Cloud-Kopien erscheinen hier."}},
+      "es":{"stringUnit":{"state":"translated","value":"Aquí aparecen las compilaciones, descargas y copias en la nube."}},
+      "it":{"stringUnit":{"state":"translated","value":"Compilazioni, download e copie cloud compaiono qui."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Compilações, downloads e cópias na nuvem aparecem aqui."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"编译、下载和云端副本会显示在这里。"}}
+    }},
+    "Game page: Not played yet": {"comment":"Game page stats: the one cell of a game never played, under PLAYTIME (singular, one game).","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Not played yet"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Pas encore joué"}},
+      "de":{"stringUnit":{"state":"translated","value":"Noch nicht gespielt"}},
+      "es":{"stringUnit":{"state":"translated","value":"Aún sin jugar"}},
+      "it":{"stringUnit":{"state":"translated","value":"Non ancora giocato"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Ainda não jogado"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"尚未游玩"}}
+    }},
+    "Installs to your “%@” folder. If the build fails or is canceled, the previous app stays as it was.": {"comment":"Add a game, review: where the app installs. %@ is the folder's own name (Settings → Game folders); the full path is in the tooltip.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Installs to your “%@” folder. If the build fails or is canceled, the previous app stays as it was."}},
+      "fr":{"stringUnit":{"state":"translated","value":"S’installe dans ton dossier « %@ ». En cas d’échec ou d’annulation, l’app précédente reste inchangée."}},
+      "de":{"stringUnit":{"state":"translated","value":"Wird in deinem Ordner „%@“ installiert. Schlägt die Kompilierung fehl oder wird sie abgebrochen, bleibt die bisherige App unverändert."}},
+      "es":{"stringUnit":{"state":"translated","value":"Se instala en tu carpeta «%@». Si la compilación falla o se cancela, la app anterior sigue intacta."}},
+      "it":{"stringUnit":{"state":"translated","value":"Si installa nella tua cartella «%@». Se la compilazione non riesce o viene annullata, l’app precedente resta invariata."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"É instalado na sua pasta “%@”. Se a compilação falhar ou for cancelada, o app anterior permanece como estava."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"安装到你的“%@”文件夹。如果编译失败或被取消，之前的 App 会保持原样。"}}
+    }},
     "TV resolution": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
       "en":{"stringUnit":{"state":"translated","value":"TV resolution"}},
       "fr":{"stringUnit":{"state":"translated","value":"Définition en mode TV"}},
@@ -46482,53 +46572,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在安装…"
-          }
-        }
-      }
-    },
-    "Installs to %@. On a failure or a cancel the previous app stays as it was.": {
-      "comment": "AddGameView+Rows.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installs to %@. On a failure or a cancel the previous app stays as it was."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installazione in %@. In caso di errore o annullamento, l’app precedente resta invariata."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installation dans %@. En cas d’échec ou d’annulation, l’app précédente reste inchangée."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installation in %@. Bei einem Fehler oder Abbruch bleibt die bisherige App unverändert."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se instala en %@. Si hay un fallo o se cancela, la app anterior sigue intacta."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Instala em %@. Em caso de falha ou cancelamento, o app anterior permanece como estava."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "安装到 %@。如果失败或取消，之前的 App 会保持原样。"
           }
         }
       }

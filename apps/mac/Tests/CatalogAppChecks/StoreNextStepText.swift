@@ -3,7 +3,7 @@ import Foundation
 @MainActor
 func checkNextStepText(_ output: URL) throws {
     let cases: [(String, [String], [String])] = [
-        ("online-app", ["app dans ton cloud", "telecharger l'app", "temps de jeu", "derniere partie", "plateforme", "aucune description"], []),
+        ("online-app", ["app dans ton cloud", "telecharger l'app", "temps de jeu", "pas encore joue", "plateforme", "aucune description"], []),
         ("offline-local", ["app sur ce mac", "jouer"], ["telecharger"]),
         ("offline-app", ["dernier emplacement connu", "app dans ton cloud"], []),
         ("reference-files", ["bibliotheque suivie", "telecharger les fichiers du jeu", "compile apres le telechargement"], []),
