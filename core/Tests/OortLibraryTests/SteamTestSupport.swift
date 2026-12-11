@@ -1,6 +1,13 @@
 import Foundation
 import XCTest
 
+/// A one-way switch a test opens to release transports it holds, so no timer decides when they finish.
+final class Latch: @unchecked Sendable { // allowed: the lock guards its only field
+    private let lock = NSLock(); private var opened = false // allowed: guards `opened`
+    var isOpen: Bool { lock.withLock { opened } }
+    func open() { lock.withLock { opened = true } }
+}
+
 /// Generated metadata/header bytes only; these fixtures are not game executables.
 struct SteamTestFixture: Sendable {
     let root: URL
