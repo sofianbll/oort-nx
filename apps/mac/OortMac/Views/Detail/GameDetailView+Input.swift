@@ -13,6 +13,8 @@ extension GameDetailView {
         if viewer != nil { return handleViewer(action) }
         if modsHost.isPanelOpen { return modsHost.handlePanel(action) }
         var moved = false
+        // A window that grew enough to hold the whole description has no Read more left to stand on.
+        if readMoreFocused, !currentModel.readsMore { readMoreFocused = false }
         if readMoreFocused {
             switch action {
             case .navigateUp, .navigateLeft, .navigateRight: return

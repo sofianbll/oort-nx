@@ -426,7 +426,8 @@ struct DetailsTopBlock: View {
                     if !showingPreview, let page = about.wikipediaPage {
                         WikipediaCredit(pageURL: page)
                     }
-                    if Self.readsMore(about, canvas: canvas) {
+                    // Open, it keeps its way back even in a window that grew enough to hold it.
+                    if expanded || Self.readsMore(about, canvas: canvas) {
                         Button(expanded ? L10n.text("Show less") : L10n.text("Read more")) { expanded.toggle() }
                             .buttonStyle(OortPressStyle())
                             .seleneFont(.text, .semibold)

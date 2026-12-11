@@ -516,6 +516,7 @@ struct SettingsEngineSection: View {
                 .foregroundColor(SeleneTheme.ink60)
                 .lineLimit(2)
                 .textSelection(.enabled)
+                .accessibilityHidden(detail.isEmpty)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(look.badge)
                 .seleneFont(.badge, .bold, design: .monospaced)
