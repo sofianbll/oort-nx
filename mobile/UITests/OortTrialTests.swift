@@ -909,6 +909,8 @@ final class OortTrialTests: OortCase {
         step("111-reouverture")
         tab("Library")
         appears(app.buttons[first].firstMatch, first)
+        // A cover that is not there has no place, and would count as the first.
+        XCTAssertTrue(app.buttons["Aimant"].firstMatch.exists && app.buttons["Collines rouges"].firstMatch.exists, "both games are listed")
         func at(_ name: String) -> CGFloat { let f = app.buttons[name].firstMatch.frame; return f.minY * 10_000 + f.minX }
         XCTAssertLessThan(at("Aimant"), at("Collines rouges"), "still sorted by name")
         step("112-reouverture-tri-garde")
@@ -949,6 +951,8 @@ final class OortTrialTests: OortCase {
         shows("Permission is hereby granted")
         step("123-hors-ligne-licences")
         let said = (try? String(contentsOf: log, encoding: .utf8)) ?? ""
+        // Without the probe's end, everything below would count as the probe's own and the check would pass for nothing.
+        XCTAssertTrue(said.contains("PROBE end"), "the probe finished: what follows it is the app's own")
         let probe = said.components(separatedBy: "PROBE end").first ?? ""
         let after = said.dropFirst(probe.count).components(separatedBy: "\n").filter { $0.hasPrefix("blocked") }   // refused, or a connection merely seen ("blocked?")
         XCTAssertEqual(after, [], "the app asked for the network")

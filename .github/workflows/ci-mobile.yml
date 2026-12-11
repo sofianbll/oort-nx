@@ -67,7 +67,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: iphone-fr-dark, device: iPhone 18 Pro, lang: fr, look: dark, still: '', only: '' }
+          # With the trials that need neither a controller nor the Files app. One simulator is enough: Mac minutes are few.
+          - { name: iphone-fr-dark, device: iPhone 18 Pro, lang: fr, look: dark, still: '', only: 'OortUITests,OortTrialTests/test11Reopening,OortTrialTests/test12NoNetwork,OortTrialTests/test17BackOnItsSide' }
           - { name: iphone-en-light-still, device: iPhone 18 Pro, lang: en, look: light, still: still, only: '' }
           - { name: ipad-fr-dark, device: iPad Pro 11-inch (M5), lang: fr, look: dark, still: '', only: '' }
           - { name: ipad-en-light-still, device: iPad Pro 11-inch (M5), lang: en, look: light, still: still, only: '' }

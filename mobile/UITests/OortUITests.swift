@@ -16,10 +16,12 @@ final class OortUITests: OortCase {
                 let words = element?.label.prefix(60).replacingOccurrences(of: "\n", with: " ") ?? "-"
                 self.note("\(Self.lang)-\(self.pad ? "ipad" : "iphone")-\(screen) | \(issue.auditType.rawValue) \(issue.compactDescription) | \(words) | \(element.map { "\($0.frame)" } ?? "-")", in: "audit.txt")
                 // On an iPad the audit reads the cloud's dots behind the Library's titles as text ("Le phare de Br4me •") and names
-                // no element; without the dots it says nothing. That one is let through, once: the tour checks the titles itself,
-                // and the iPhone's audit of the same screen lets nothing through.
-                if self.pad, screen == "a15-library", issue.auditType == .elementDetection, element == nil {
+                // no element; without the dots it says nothing. That one finding, with exactly that text, is let through, once, and
+                // written as such: the tour checks the titles itself, and the iPhone's audit of the same screen lets nothing through.
+                if self.pad, screen == "a15-library", issue.auditType == .elementDetection, element == nil,
+                   issue.compactDescription == "Potentially inaccessible text" {
                     dots += 1
+                    if dots == 1 { self.note("\(screen) | let through once: \(issue.compactDescription)", in: "audit.txt") }
                     return dots == 1
                 }
                 return !answered.contains(issue.auditType)
@@ -204,8 +206,12 @@ final class OortUITests: OortCase {
         shot("44-options-large")
         back()
         tab("Library")
+        // Its title and its first cover: the Home's covers are buttons with the same names.
+        XCTAssertTrue(app.navigationBars[say("Library")].waitForExistence(timeout: 5), "the Library page opened")
+        XCTAssertTrue(app.buttons[CaptureGames.all[0].name].firstMatch.waitForExistence(timeout: 15), "the Library shows its games")
         shot("45-library-large")
         tab("Controllers")
+        XCTAssertTrue(row("Try the buttons").waitForExistence(timeout: 15), "the Controllers page shows its rows")
         shot("46-controllers-large")
         tab("Settings")
         XCTAssertTrue(app.navigationBars[say("Settings")].waitForExistence(timeout: 5), "the Settings page opened")

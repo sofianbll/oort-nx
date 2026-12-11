@@ -76,7 +76,7 @@ class OortCase: XCTestCase {
     func shot(_ name: String) {
         Thread.sleep(forTimeInterval: 0.9)
         let file = "\(Self.lang)-\(pad ? "ipad" : "iphone")-\(name).png"
-        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: Self.out.appendingPathComponent(file))
+        XCTAssertNoThrow(try XCUIScreen.main.screenshot().pngRepresentation.write(to: Self.out.appendingPathComponent(file)), "the picture \(file) was kept")
     }
 
     func note(_ text: String, in file: String) {
@@ -120,10 +120,12 @@ class OortCase: XCTestCase {
             let frame = element.frame
             return !frame.isEmpty && app.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
         }
+        var again = false
         func target() -> XCUIElement? {
+            let cell = app.cells[label].firstMatch
+            if again { return visible(cell) ? cell : nil }
             if visible(bar) { return bar }
             guard pad else { return nil }
-            let cell = app.cells[label].firstMatch
             if visible(cell) { return cell }
             let top = button(label)
             return visible(top) ? top : nil
@@ -147,11 +149,14 @@ class OortCase: XCTestCase {
             }
         }
         var deadline = Date().addingTimeInterval(10)
-        var again = false
         repeat {
             if let element = target() {
                 element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-                if !pad || again || opened() { return }
+                if !pad || opened() { return }
+                if again {
+                    note("\(name) the tab \(label) stayed closed\n\(app.debugDescription)", in: "missing.txt")
+                    return XCTFail("the tab \(label) did not open")
+                }
                 // The paged bar can still name the tab it hides, and a touch there opens nothing: once more, from the sidebar.
                 note("\(name) the tab \(label) did not open\n\(app.debugDescription)", in: "tab-again.txt")
                 again = true
