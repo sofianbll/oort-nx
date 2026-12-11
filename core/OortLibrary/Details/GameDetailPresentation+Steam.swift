@@ -54,6 +54,7 @@ extension GameDetailPresentation {
                          others: libraryGames.filter { !$0.isHidden }.map { ($0.id, $0.name) }, playtimes: playtimeByGame)
         playtime = LibraryPresentation.duration(totalPlaytime)
         self.lastPlayed = LibraryPresentation.relative(lastPlayed, now: now)
+        neverPlayed = totalPlaytime <= 0 && lastPlayed == nil
         version = "—"
         size = "—"
         toolchainVerified = false

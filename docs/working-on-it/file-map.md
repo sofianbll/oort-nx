@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 9 dicembre 2026. Il repository versiona **1941 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 9 dicembre 2026. Il repository versiona **1943 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -199,7 +199,8 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [apps/mac/OortMac/Views/Shell/ProfilePage.swift](../../apps/mac/OortMac/Views/Shell/ProfilePage.swift) | Pagina profilo: arte sfumata, statistiche locali, schede percorse anche con LB/RB e ZL/ZR, pulsante Vedi tutto separato dal titolo e nascosto se la scheda è vuota, progressi e sblocchi, amici con miniature dei giochi riconosciuti. |
 | [apps/mac/OortMac/Views/Shell/ActivityCenterView.swift](../../apps/mac/OortMac/Views/Shell/ActivityCenterView.swift) | Compilazione e Cloud, code, Resume, progressi ed esiti. Nasconde Annulla quando il worker entra in installazione. |
 | [core/OortLibrary/Selene/ActionBarOrder.swift](../../core/OortLibrary/Selene/ActionBarOrder.swift) | Ruoli, ordine e focus: Annulla a sinistra nelle coppie, distruttivo separato nelle terne, elenco verticale da quattro risposte. |
-| [core/OortLibrary/Selene/ActivityCenterFocus.swift](../../core/OortLibrary/Selene/ActivityCenterFocus.swift) | Identità e navigazione delle righe attive, in coda, concluse e del comando Clear all. |
+| [core/OortLibrary/Selene/ActivityCenterFocus.swift](../../core/OortLibrary/Selene/ActivityCenterFocus.swift) | Identità e navigazione delle righe attive, in coda, concluse e del comando Clear all; senza nulla in corso resta la riga `idle`, che prende il focus. |
+| [core/OortLibrary/Selene/ActivityIdle.swift](../../core/OortLibrary/Selene/ActivityIdle.swift) | Il centro attività vuoto: una frase e un’azione, Reprendre l’ultimo gioco del profilo attivo o Ajouter un jeu il primo giorno, e la riga dei salvataggi con il cloud collegato e fermo. |
 | [core/OortLibrary/OortLibrary.swift](../../core/OortLibrary/OortLibrary.swift) | Espone la versione nominale del modulo Core. |
 | [LaunchReveal.swift](../../apps/mac/OortMac/Views/Launch/LaunchReveal.swift) | Rende visibile la finestra al primo frame del moonlight, con dissolvenza e scadenza, poi consente il fullscreen; integra il bootstrap con un NSView non interattivo. |
 | [DevelopmentStartupView.swift](../../apps/mac/OortMac/Views/Launch/DevelopmentStartupView.swift) | Avvio asincrono: blocco del profilo, copia prima degli scrittori, avanzamento, recupero e conflitto legacy; segnala i lavori lasciati da Oort NX 0.3.0 o precedente, con la cartella e Show in Finder. |
@@ -1256,6 +1257,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [core/Tests/OortLibraryTests/ActionBarOrderTests.swift](../../core/Tests/OortLibraryTests/ActionBarOrderTests.swift) | Ordine della barra, elenco verticale, domande e focus iniziale. |
 | [core/Tests/OortLibraryTests/AppRouterTests.swift](../../core/Tests/OortLibraryTests/AppRouterTests.swift) | Route, overlay, precedenza fullscreen, tasti di ogni sottomenu e navigazione LB/RB del control center, focus senza Inbox, navigazione del centro attività e ritorno distinto dal clic fuori. |
 | [core/Tests/OortLibraryTests/UndoOffersTests.swift](../../core/Tests/OortLibraryTests/UndoOffersTests.swift) | Annullare una volta, l’ultimo gesto soltanto, anche dal centro attività. |
+| [core/Tests/OortLibraryTests/ActivityIdleTests.swift](../../core/Tests/OortLibraryTests/ActivityIdleTests.swift) | Centro attività vuoto: la riga `idle` col focus, l’ultimo gioco del profilo e quando, il primo giorno, la riga dei salvataggi. |
 | [core/Tests/OortLibraryTests/TipsTests.swift](../../core/Tests/OortLibraryTests/TipsTests.swift) | Un suggerimento una volta, uno per sessione, nessuno da spenti. |
 | [core/Tests/OortLibraryTests/RecentSearchesTests.swift](../../core/Tests/OortLibraryTests/RecentSearchesTests.swift) | Ricerche recenti per profilo; errori e schermate vuote dicono cosa fare nelle sette lingue. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/AppSettingsStoreTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/AppSettingsStoreTests.swift) | Default e reset di Inbox, errori, recupero, nomi e ordine delle sezioni, chiavi correnti e del modulo, card Spotlight rimosse, ultima selezione in background e alla chiusura. |

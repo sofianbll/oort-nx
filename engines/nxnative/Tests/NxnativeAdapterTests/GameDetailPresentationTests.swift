@@ -147,6 +147,23 @@ final class GameDetailPresentationTests: XCTestCase {
         XCTAssertEqual(rank(c), "#3 of 3")
     }
 
+    /// A game never played says it once, never « — » and « Never » (F3, 0.6.4); both cells return after a session.
+    func testNeverPlayedShowsOneCell() {
+        let old = L10n.context
+        defer { L10n.setContext(old) }
+        L10n.setContext(AppLocale(language: .french, region: "FR"))
+        let never = GameDetailPresentation(game: game("A"), metadata: nil, totalPlaytime: 0, lastPlayed: nil)
+        XCTAssertEqual(never.playStats().map(\.label), ["PLAYTIME"])
+        XCTAssertEqual(never.playStats().map(\.value), ["Pas encore joué"])
+        XCTAssertEqual(never.playStats(context: AppLocale(language: .german, region: "DE")).map(\.value), ["Noch nicht gespielt"],
+                       "the page's own language, whatever the app's context")
+        let played = GameDetailPresentation(game: game("A"), metadata: nil, totalPlaytime: 0,
+                                            lastPlayed: Date().addingTimeInterval(-120))
+        XCTAssertEqual(played.playStats().map(\.label), ["PLAYTIME", "LAST PLAYED"])
+        let carried = GameDetailPresentation(game: game("A"), metadata: nil, totalPlaytime: 3_600, lastPlayed: nil)
+        XCTAssertEqual(carried.playStats().count, 2)
+    }
+
     func testUnplayedHasNoRank() {
         let a = game("A"), b = game("B")
         let p = GameDetailPresentation(game: a, metadata: nil, totalPlaytime: 0, lastPlayed: nil,
