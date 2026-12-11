@@ -1,3 +1,4 @@
+// Adapted from NX2Apple frontend-ios/Sources/ShellHost/HostText.swift at a79d397 (MIT, Copyright (c) 2026 seedds, jhaizhou, LNPANDY and NX2Apple contributors): ProblemCause and GameProblem, which the import leaves out of HostText.swift. Changes: mobile/PROVENANCE.md.
 import Foundation
 
 /// What is wrong with a game that cannot run. Each system says it in the player's language.

@@ -317,6 +317,7 @@ def main(checkout):
 [NX2Apple](https://github.com/LNPANDY/NX2Apple) at `{commit}`, {CREDIT}. The licence text is in the root `NOTICE`.
 `mobile/scripts/import_nx2apple.py <checkout>` writes these files and this list. The SHA-256 is the original file's.
 No view of NX2Apple's is here: the screens are Oort NX's (`Sources/OortMobile`). French says "tu" (`scripts/french_tu.py`).
+Also from NX2Apple, outside the table (each carries its own origin line or note): `App/OortApp.swift` and `App/project.yml` (adapted by hand), `Sources/ShellHost/GameProblem.swift` (adapted from `HostText.swift`) and `Tests/ShellHostTests/Fixtures/` (copied as is; see its `README.md`).
 
 | File | From | SHA-256 | Change |
 |---|---|---|---|
