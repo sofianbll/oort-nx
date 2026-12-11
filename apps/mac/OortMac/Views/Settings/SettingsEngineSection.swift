@@ -495,7 +495,7 @@ struct SettingsEngineSection: View {
 
     /// One column of names, as wide as the longest one: a name stays on its line and every value starts at the same place.
     private func checkGrid<Rows: View>(@ViewBuilder rows: () -> Rows) -> some View {
-        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: canvas.u(SeleneTokens.Space.gap),
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: canvas.u(SeleneTokens.Space.medium),
              verticalSpacing: canvas.u(SeleneTokens.Space.medium), content: rows)
     }
 
@@ -510,7 +510,8 @@ struct SettingsEngineSection: View {
                 .seleneFont(.text, .semibold)
                 .foregroundColor(SeleneTheme.ink)
                 .fixedSize()
-            Text(detail)
+            // An empty text has no baseline for its row to stand on.
+            Text(detail.isEmpty ? " " : detail)
                 .seleneFont(.badge, .regular, design: .monospaced)
                 .foregroundColor(SeleneTheme.ink60)
                 .lineLimit(2)
@@ -519,6 +520,7 @@ struct SettingsEngineSection: View {
             Text(look.badge)
                 .seleneFont(.badge, .bold, design: .monospaced)
                 .foregroundColor(look.color)
+                .gridColumnAlignment(.trailing)
         }
     }
 
