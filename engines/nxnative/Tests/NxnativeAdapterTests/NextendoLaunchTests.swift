@@ -139,14 +139,16 @@ final class NextendoLaunchTests: XCTestCase {
     }
 
     func testSilentServerPlaysOfflineWithinTheDeadline() async throws {
+        let app = try gameApp(), store = try await signedIn()
         let started = ContinuousClock.now
         // The rotation runs detached and ignores cancellation, like a request the server never answers.
-        let result = try await check(app: try gameApp(), store: try await signedIn(), within: .milliseconds(200)) { request in
+        let result = try await check(app: app, store: store, within: .milliseconds(200)) { request in
             try? await Task.sleep(for: .seconds(5))
             return self.reply(request, 504, "{}")
         }
         assertOffline(result, .timeout)
-        XCTAssertLessThan(ContinuousClock.now - started, .seconds(2))
+        // Only the check is timed, and against the default deadline: ignoring `within` would take all of it.
+        XCTAssertLessThan(ContinuousClock.now - started, NextendoLaunch.checkDeadline)
         XCTAssertLessThanOrEqual(NextendoLaunch.checkDeadline, .seconds(4))
     }
 
@@ -172,13 +174,15 @@ final class NextendoLaunchTests: XCTestCase {
         guard fd >= 0 else { return }
         defer { close(fd) }
         XCTAssertEqual(flock(fd, LOCK_EX | LOCK_NB), 0)
+        let app = try gameApp()
         let started = ContinuousClock.now
-        let result = try await check(app: try gameApp(), store: store, within: .milliseconds(200)) { _ in
+        let result = try await check(app: app, store: store, within: .milliseconds(200)) { _ in
             XCTFail("The token is locked; nothing is sent")
             throw URLError(.cancelled)
         }
         assertOffline(result, .timeout)
-        XCTAssertLessThan(ContinuousClock.now - started, .seconds(2))
+        // Only the check is timed, and against the default deadline: ignoring `within` would take all of it.
+        XCTAssertLessThan(ContinuousClock.now - started, NextendoLaunch.checkDeadline)
         XCTAssertEqual(flock(fd, LOCK_UN), 0)
     }
 
