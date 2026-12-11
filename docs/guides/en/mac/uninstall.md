@@ -14,15 +14,15 @@ Move Oort NX to the Trash. Your built games, files and saves stay.
 
 <!-- missing trash: Oort NX dragged to the Trash. -->
 
-## Keep your profiles’ saves
-<!-- step keep code d3a0758f:engines/nxnative/NxnativeAdapter/Saves/SaveLocation.swift d3a0758f:core/OortLibrary/Library/LocalProfileStore.swift -->
-If you added a profile, its saves are in the folder the next step erases. Close your games, then, in the Finder, choose **Go › Go to Folder…** and paste `~/Library/Application Support/Oort NX`. Copy `ProfileSaves` and `profiles.json` together to Documents: the second says which profile each save belongs to.
+## Keep what you don’t want to lose
+<!-- step keep code d3a0758f:engines/nxnative/NxnativeAdapter/Saves/SaveLocation.swift d3a0758f:apps/mac/OortMac/ViewModels/AppViewModel+Saves.swift -->
+The `Oort NX` folder holds the only saves of added profiles and guests (`ProfileSaves`), your save backups, your keys and your play time. To keep them, close your games. In the Finder, choose **Go › Go to Folder…**, paste `~/Library/Application Support`, then copy the whole `Oort NX` folder to Documents.
 
-<!-- missing profile-saves: The Finder showing ProfileSaves and profiles.json, invented profiles. -->
+<!-- missing profile-saves: The Finder showing the copy of Oort NX’s folder in Documents. -->
 
 ## Erase its library if you like
 <!-- step data code 7b5fad9f:core/OortLibrary/App/AppDataProfile.swift 7b5fad9f:docs/how-it-works/architecture.md -->
-First copy what you want to keep somewhere else: your profiles’ saves, your save backups and the copy of your keys. In the Finder, choose **Go › Go to Folder…**, paste `~/Library/Application Support/Oort NX`, then move the folder to the Trash.
+Check your copy first, if you made one. Then, in `~/Library/Application Support`, move the `Oort NX` folder to the Trash: everything in it goes too.
 
 <!-- missing finder-library: The Finder, Go to Folder with the path of Oort NX's folder. -->
 
