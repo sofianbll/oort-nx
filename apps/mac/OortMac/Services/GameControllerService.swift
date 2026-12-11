@@ -80,6 +80,9 @@ final class GameControllerService: ObservableObject {
         return gcSource.preferredID.flatMap { gcPads[$0] }
     }
     private var roster = ControllerRoster()
+    /// GameController views drawn on the HID card of a pad of the same model (`pairForDrawing`).
+    private var drawnOn: [ObjectIdentifier: ObjectIdentifier] = [:]
+    private var lastPress: (id: ObjectIdentifier, fromHID: Bool, time: TimeInterval, crowded: Bool)?
     private var visibleControllers: [ControllerRoster.Entry] = []
     /// Each connected controller's own hands, by connection, once something draws it (`live(for:)`).
     private var lives: [String: ControllerLive] = [:]
@@ -258,6 +261,8 @@ final class GameControllerService: ObservableObject {
         sleeping = true
         finishAssignment(event: .cancelled)
         roster.suspend()
+        drawnOn.removeAll()
+        lastPress = nil
         gcPads.removeAll()
         lastUsed = nil
         hidPads.removeAll()
@@ -298,6 +303,7 @@ final class GameControllerService: ObservableObject {
                 gcPads[identity.id] = identity
             }
         case let .disconnected(id):
+            lastPress = nil
             roster.disconnect(id)
             if lastUsed == id { lastUsed = nil }
             if fromHID {
@@ -306,10 +312,11 @@ final class GameControllerService: ObservableObject {
                 gcPads.removeValue(forKey: id)
             }
         case let .trigger(id, button, value):
-            draw(id, fromHID: false, trigger: true) { $0.pull(button, value) }
+            draw(id, fromHID: fromHID) { $0.pull(button, value) }
             if activePad?.id == id, isAppActive { onLive { $0.pull(button, value) } }
             return
         case let .input(id, input):
+            if !fromHID, case .button(_, true) = input { pairForDrawing(id, fromHID: false) }
             draw(id, fromHID: fromHID) { $0.receive(input) }
             if let waiting = assignment {
                 if case let .button(button, true) = input {
@@ -330,6 +337,7 @@ final class GameControllerService: ObservableObject {
             if activePad?.id == id { handleInput(input) }
             return
         case let .buttonPressed(id):
+            if fromHID { pairForDrawing(id, fromHID: true) }
             if assignment != nil { queueAssignment(id, fromHID: fromHID) }
             else {
                 emitButtonPress(id)
@@ -403,15 +411,50 @@ final class GameControllerService: ObservableObject {
         return live
     }
 
-    /// A HID pad paired with its GameController view draws from HID only, so two calibrations never fight over its
-    /// sticks; the GameController view still gives the triggers' values, which HID does not report.
-    private func draw(_ id: ObjectIdentifier, fromHID: Bool, trigger: Bool = false,
-                      _ change: @escaping @MainActor (ControllerLive) -> Void) {
-        guard isAppActive, !lives.isEmpty,
-              let entry = visibleControllers.first(where: { $0.controller.id == id || $0.secondaryGCID == id }),
-              trigger || fromHID == entry.isHID,
+    /// Each pad draws from one source, so two calibrations never fight over its sticks: GameController when it reads
+    /// the whole pad, HID otherwise. Of most pads GameController knows, HID only says that a button was pressed.
+    private func draw(_ id: ObjectIdentifier, fromHID: Bool, _ change: @escaping @MainActor (ControllerLive) -> Void) {
+        guard isAppActive, !lives.isEmpty else { return }
+        let card = drawnOn[id] ?? id
+        guard let entry = visibleControllers.first(where: { $0.controller.id == card || $0.secondaryGCID == card }),
               let live = lives[entry.connectionID] else { return }
+        let view = entry.isHID ? entry.secondaryGCID : entry.controller.id
+        let hasGameController = view.map { gcPads[$0] != nil } ?? drawnOn.values.contains(entry.controller.id)
+        guard fromHID != hasGameController else { return }
         onMain { change(live) }
+    }
+
+    /// Of two pads of the same model, nothing says which GameController view is which HID card (`ControllerRoster`): a
+    /// press both sources report together pairs them, for the drawing and nothing else. A later press corrects it.
+    private func pairForDrawing(_ id: ObjectIdentifier, fromHID: Bool) {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard let last = lastPress, now - last.time < 0.05 else {
+            lastPress = (id, fromHID, now, crowded: false)
+            return
+        }
+        // Two pads pressed at once say nothing: the next press alone will.
+        guard last.fromHID != fromHID, !last.crowded else {
+            lastPress = (id, fromHID, now, crowded: last.crowded || last.id != id)
+            return
+        }
+        lastPress = nil
+        let (gc, hid) = fromHID ? (last.id, id) : (id, last.id)
+        guard drawnOn[gc] != hid, let pad = gcPads[gc], !visibleControllers.contains(where: {
+            $0.controller.id == gc || $0.secondaryGCID == gc
+        }), visibleControllers.contains(where: {
+            $0.controller.id == hid && $0.secondaryGCID == nil && $0.controller.modelKey == pad.modelKey
+        }), !hidPads.contains(where: { $0.identity.id == hid }) else { return }
+        let wrong = drawnOn[gc]
+        drawnOn = drawnOn.filter { $0.value != hid }
+        drawnOn[gc] = hid
+        letGo(visibleControllers.filter { $0.controller.id == hid || $0.controller.id == wrong })
+    }
+
+    /// Cards read from another view than before drop what that one held: its releases no longer reach them.
+    private func letGo(_ entries: [ControllerRoster.Entry]) {
+        for entry in entries {
+            if let live = lives[entry.connectionID] { onMain { live.reset() } }
+        }
     }
 
     /// Lights each controller's player number (`ControllerPlayerNumbers`), by connection; no number turns them off.
@@ -419,14 +462,29 @@ final class GameControllerService: ObservableObject {
     /// lights here, as the launcher sends it no output report.
     func showPlayerNumbers(_ numbers: [String: Int]) {
         guard isAppActive, !sleeping else { return }
+        var shown: Set<ObjectIdentifier> = []
         for entry in visibleControllers {
             guard let id = entry.isHID ? entry.secondaryGCID : entry.controller.id else { continue }
             gcSource.showPlayer(id, numbers[entry.connectionID])
+            shown.insert(id)
         }
+        // A pad that a second one of its model made impossible to tell apart drops the number it had.
+        for id in gcPads.keys where !shown.contains(id) { gcSource.showPlayer(id, nil) }
     }
 
     private func updateRoster() {
         let visible = roster.visible
+        let before = Dictionary(visibleControllers.map { ($0.connectionID, $0.secondaryGCID) }) { first, _ in first }
+        let links = drawnOn
+        drawnOn = links.filter { gc, hid in
+            gcPads[gc] != nil && !visible.contains { $0.controller.id == gc }
+                && visible.contains { $0.controller.id == hid && $0.secondaryGCID == nil }
+        }
+        letGo(visible.filter { entry in
+            guard let was = before[entry.connectionID] else { return false }
+            let id = entry.controller.id
+            return was != entry.secondaryGCID || (links.values.contains(id) && !drawnOn.values.contains(id))
+        })
         visibleControllers = visible
         let present = Set(visible.map(\.connectionID))
         lives = lives.filter { present.contains($0.key) }

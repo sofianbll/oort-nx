@@ -28,8 +28,7 @@ extension AppViewModel {
 
     @MainActor func watchPlayerPads() {
         Self.playerPads.watch(GameControllerService.shared)
-        ControllerPlayerLights.shared.gameRunning = { [weak self] in (self?.runningGameCount ?? 0) > 0 }
-        ControllerPlayerLights.shared.watch(GameControllerService.shared)
+        ControllerPlayerLights.shared.watch(GameControllerService.shared, games: $runningGameCount)
         refreshPlayerLights()
     }
 

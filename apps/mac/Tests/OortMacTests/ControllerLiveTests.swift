@@ -1,3 +1,4 @@
+import Combine
 import XCTest
 import OortLibrary
 @testable import OortMac
@@ -69,6 +70,137 @@ import OortLibrary
 
         service.showPlayerNumbers([:])
         XCTAssertEqual(gc.lights[ObjectIdentifier(first)], .some(nil))
+    }
+
+    func testAPadSeenByBothSourcesDrawsWhatGameControllerReads() {
+        let (service, gc, hid) = makeService()
+        let pad = Handle(), view = Handle()
+        let name = "DualSense Wireless Controller"
+        gc.onEvent?(.connected(ControllerIdentity(id: ObjectIdentifier(pad), name: name, brand: .playstation)))
+        // Its hardware identity keeps the HID view, which only knows that some button was pressed.
+        hid.onEvent?(.connected(ControllerIdentity(id: ObjectIdentifier(view), name: name, brand: .playstation,
+                                                   stableID: "hid:one", supportsNavigation: false), claimedByGC: true))
+        let pads = service.connectedControllers
+        XCTAssertEqual(pads.map(\.stableID), ["hid:one"])
+        let live = service.live(for: pads[0].id)
+
+        gc.onEvent?(.input(ObjectIdentifier(pad), .button(.a, true)))
+        gc.onEvent?(.input(ObjectIdentifier(pad), .leftStick(SIMD2(0, 1))))
+        gc.onEvent?(.trigger(ObjectIdentifier(pad), .zl, 0.5))
+        XCTAssertEqual(live.held, [.a])
+        XCTAssertEqual(live.triggers[.zl], 0.5)
+        // One source at a time: the other calibration never moves the same stick.
+        hid.onEvent?(.input(ObjectIdentifier(view), .leftStick(SIMD2(1, 0))))
+        XCTAssertEqual(live.left, SIMD2(0, 1))
+    }
+
+    /// Two Xbox pads over Bluetooth: each has a hardware identity, and nothing says which view is which.
+    func testTwoPadsOfTheSameModelDrawOnceAPressPairsTheirViews() {
+        let (service, gc, hid) = makeService()
+        let pads = [Handle(), Handle()], views = [Handle(), Handle()]
+        let name = "Xbox Wireless Controller"
+        for pad in pads {
+            gc.onEvent?(.connected(ControllerIdentity(id: ObjectIdentifier(pad), name: name, brand: .xbox)))
+        }
+        for (index, view) in views.enumerated() {
+            hid.onEvent?(.connected(ControllerIdentity(id: ObjectIdentifier(view), name: name, brand: .xbox,
+                                                       stableID: "hid:\(index)", supportsNavigation: false), claimedByGC: true))
+        }
+        let cards = service.connectedControllers
+        XCTAssertEqual(cards.map(\.stableID), ["hid:0", "hid:1"])
+        let one = service.live(for: cards[0].id), two = service.live(for: cards[1].id)
+
+        // Crossed on purpose: the order of connection proves nothing.
+        gc.onEvent?(.input(ObjectIdentifier(pads[0]), .button(.a, true)))
+        XCTAssertTrue(one.held.isEmpty && two.held.isEmpty, "Nothing is guessed")
+        hid.onEvent?(.buttonPressed(ObjectIdentifier(views[1])))
+        gc.onEvent?(.input(ObjectIdentifier(pads[0]), .leftStick(SIMD2(0, 1))))
+        XCTAssertEqual(two.left, SIMD2(0, 1))
+        XCTAssertEqual(one.left, .zero)
+
+        hid.onEvent?(.buttonPressed(ObjectIdentifier(views[0])))
+        gc.onEvent?(.input(ObjectIdentifier(pads[1]), .button(.b, true)))
+        XCTAssertEqual(one.held, [.b])
+        XCTAssertTrue(two.held.isEmpty)
+    }
+
+    func testAPadGameControllerCannotReadDrawsFromHID() {
+        let (service, gc, hid) = makeService()
+        let pad = Handle(), view = Handle()
+        let name = "Joy-Con (L)"
+        gc.onEvent?(.connected(ControllerIdentity(id: ObjectIdentifier(pad), name: name, brand: .nintendoSwitch,
+                                                  supportsNavigation: false)))
+        hid.onEvent?(.connected(ControllerIdentity(id: ObjectIdentifier(view), name: name, brand: .nintendoSwitch,
+                                                   stableID: "hid:two"), claimedByGC: true))
+        let pads = service.connectedControllers
+        XCTAssertEqual(pads.map(\.stableID), ["hid:two"])
+        let live = service.live(for: pads[0].id)
+        hid.onEvent?(.input(ObjectIdentifier(view), .button(.up, true)))
+        XCTAssertEqual(live.held, [.up])
+    }
+
+    func testADrawingRestsOnceItsHandsAreGone() {
+        let live = ControllerLive()
+        live.receive(.button(.a, true))
+        XCTAssertTrue(live.awake)
+        // As when Oort leaves the front: the release never comes.
+        live.reset()
+        XCTAssertFalse(live.awake)
+    }
+
+    func testAPadLosingOneOfItsTwoViewsLetsGo() {
+        let (service, gc, hid) = makeService()
+        let pad = Handle(), view = Handle()
+        let name = "DualSense Wireless Controller"
+        gc.onEvent?(.connected(ControllerIdentity(id: ObjectIdentifier(pad), name: name, brand: .playstation)))
+        hid.onEvent?(.connected(ControllerIdentity(id: ObjectIdentifier(view), name: name, brand: .playstation,
+                                                   stableID: "hid:one", supportsNavigation: false), claimedByGC: true))
+        let card = service.connectedControllers[0].id
+        let live = service.live(for: card)
+        gc.onEvent?(.input(ObjectIdentifier(pad), .button(.a, true)))
+        XCTAssertEqual(live.held, [.a])
+        gc.onEvent?(.disconnected(ObjectIdentifier(pad)))
+        XCTAssertEqual(service.connectedControllers.map(\.id), [card])
+        XCTAssertTrue(live.held.isEmpty)
+    }
+
+    func testASecondPadOfTheSameModelLeavesNoButtonNorNumberLit() {
+        let (service, gc, hid) = makeService()
+        let pads = [Handle(), Handle()], views = [Handle(), Handle()]
+        let name = "Xbox Wireless Controller"
+        func connect(_ index: Int) {
+            gc.onEvent?(.connected(ControllerIdentity(id: ObjectIdentifier(pads[index]), name: name, brand: .xbox)))
+            hid.onEvent?(.connected(ControllerIdentity(id: ObjectIdentifier(views[index]), name: name, brand: .xbox,
+                                                       stableID: "hid:\(index)", supportsNavigation: false), claimedByGC: true))
+        }
+        connect(0)
+        let card = service.connectedControllers[0].id
+        let live = service.live(for: card)
+        gc.onEvent?(.input(ObjectIdentifier(pads[0]), .button(.a, true)))
+        XCTAssertEqual(live.held, [.a])
+        service.showPlayerNumbers([card: 1])
+        XCTAssertEqual(gc.lights[ObjectIdentifier(pads[0])], .some(1))
+        // Its GameController view cannot be told from the new one's: the release will not reach its card.
+        connect(1)
+        XCTAssertTrue(live.held.isEmpty)
+        service.showPlayerNumbers([card: 1])
+        XCTAssertEqual(gc.lights[ObjectIdentifier(pads[0])], .some(nil))
+    }
+
+    func testTheLightsComeBackWhenTheLastGameCloses() async throws {
+        let (service, gc, _) = makeService()
+        let pad = Handle()
+        let id = ObjectIdentifier(pad)
+        gc.onEvent?(.connected(ControllerIdentity(id: id, name: "DualSense Wireless Controller", brand: .playstation)))
+        // Oort opens while a game already runs.
+        let games = CurrentValueSubject<Int, Never>(1)
+        let lights = ControllerPlayerLights()
+        lights.watch(service, games: games)
+        lights.keyboardOwnsPlayerOne = true
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertTrue(gc.lights.isEmpty, "The engine has the lights while a game runs")
+        games.send(0)
+        XCTAssertEqual(gc.lights[id], .some(2))
     }
 
     func testTheHIDViewOfAGameControllerPadGivesItsLink() {

@@ -42,6 +42,9 @@ import OortLibrary
         right = .zero
         triggers = [:]
         released = [:]
+        // Nothing is held nor fading any more: the drawing rests.
+        rest?.cancel()
+        if awake { awake = false }
     }
 
     /// 1 while held, then out.
