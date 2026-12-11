@@ -150,6 +150,11 @@ final class LibraryRefreshModel: ObservableObject {
 
     private func stale(_ failure: CloudLibraryFailure) -> LibraryRefresh.State {
         cloudFailure = failure
+        // Google still limits access after Oort's own tries: the same notice as a transfer's, with the number of tries
+        // and the time of the one try scheduled; Try now reads the whole library again.
+        if failure == .rateLimitedAfterRetries {
+            app.showRateLimit(title: L10n.text("Cloud library")) { [weak self] in self?.start() }
+        }
         let shown = app.cloudLibrary.lastCompleteCheck.map {
             L10n.format("The cloud games shown are those of %@.",
                         [$0.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: L10n.context.formatLocale))])
