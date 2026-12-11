@@ -67,6 +67,14 @@ enum DevelopmentStartupFailure: Error { case otherCopyRunning }
 // ACTUAL_COORDINATOR
 
 @main struct Check {
+    /// Says what the start did instead, so that a failure seen once on a CI machine can be read.
+    @MainActor static func expect(_ expected: Bool, _ what: String, _ startup: DevelopmentStartup, line: UInt = #line) {
+        precondition(expected, """
+            \(what). Got shell: \(startup.shell != nil), failure: \(startup.failure ?? "none"), \
+            notice: \(String(describing: startup.downgradeNotice)), conflict: \(startup.legacyConflict != nil), \
+            recovery: \(startup.recovery != nil), working: \(startup.working)
+            """, line: line)
+    }
     @MainActor static func main() async throws {
         let root = URL(fileURLWithPath: CommandLine.arguments[1])
         AppData.supportRoot = root
@@ -103,16 +111,16 @@ enum DevelopmentStartupFailure: Error { case otherCopyRunning }
             precondition(first?.downgradeNotice == .copy([]))
             let second = DevelopmentStartup()
             await second.prepare()
-            precondition(second.failure != nil && second.shell == nil && second.downgradeNotice == nil,
-                         "another copy cannot advance even while the first waits for approval")
+            expect(second.failure != nil && second.shell == nil && second.downgradeNotice == nil,
+                   "another copy cannot advance even while the first waits for approval", second)
             first = nil
             await second.prepare()
-            precondition(second.downgradeNotice == .copy([]))
+            expect(second.downgradeNotice == .copy([]), "the second copy advances once the first is gone", second)
             await second.prepare(acceptingDowngradeWarning: true)
-            precondition(second.shell != nil)
+            expect(second.shell != nil, "the second copy opens once the notice is accepted", second)
             let third = DevelopmentStartup()
             await third.prepare()
-            precondition(third.failure != nil && third.shell == nil, "the lease outlives checkpoint publication")
+            expect(third.failure != nil && third.shell == nil, "the lease outlives checkpoint publication", third)
             print("Profile lease holds through the notice and after opening the shell.")
             return
         case "disk-full":
@@ -155,18 +163,31 @@ enum DevelopmentStartupFailure: Error { case otherCopyRunning }
         // Older app creates a legacy library after an initially empty migration.
         try Data("older-app bytes".utf8).write(to: legacy)
 
+        // A start that is over frees the profile at once. The copy-progress timer it cancelled used to keep it, and
+        // its lease, until the timer's turn came: on a busy machine the next start then found the profile taken.
+        weak var over: DevelopmentStartup?
+        do {
+            let startup = DevelopmentStartup { _, _ in .warning([]) }
+            await startup.prepare()
+            expect(startup.downgradeNotice == .copy([]), "the start stops at the notice", startup)
+            over = startup
+        }
+        precondition(over == nil, "a start that is over still holds the profile lease")
+
         do {
             let startup = DevelopmentStartup()
             await startup.prepare()
-            precondition(startup.shell == nil && startup.downgradeNotice == .copy([]) && startup.failure == nil,
-                         "Expected downgrade warning, got \(String(describing: startup.downgradeNotice)); failure: \(startup.failure ?? "none")")
-            precondition(startup.recovery == nil && startup.legacyConflict == nil)
+            expect(startup.shell == nil && startup.downgradeNotice == .copy([]) && startup.failure == nil,
+                   "the first start warns before it writes", startup)
+            expect(startup.recovery == nil && startup.legacyConflict == nil, "the warning comes before any repair", startup)
             await startup.prepare(acceptingDowngradeWarning: true)
-            precondition(startup.shell == nil && startup.failure != nil)
-            precondition(startup.legacyConflict != nil && startup.recovery == nil && !startup.working)
+            expect(startup.shell == nil && startup.failure != nil, "the older app's library stops the start", startup)
+            expect(startup.legacyConflict != nil && startup.recovery == nil && !startup.working,
+                   "the older app's library offers to keep the current one", startup)
             await startup.keepCurrentLibrary()
-            precondition(startup.shell?.catalog.games == mixed.games)
-            precondition(startup.failure == nil && startup.legacyConflict == nil && !startup.working)
+            expect(startup.shell?.catalog.games == mixed.games, "keeping the current library opens it unchanged", startup)
+            expect(startup.failure == nil && startup.legacyConflict == nil && !startup.working,
+                   "keeping the current library clears the conflict", startup)
         }
         let unchangedLegacy = try Data(contentsOf: legacy)
         precondition(unchangedLegacy == Data("older-app bytes".utf8))
@@ -175,31 +196,32 @@ enum DevelopmentStartupFailure: Error { case otherCopyRunning }
         do {
             let stale = DevelopmentStartup()
             await stale.prepare()
-            precondition(stale.legacyConflict != nil && stale.shell == nil)
+            expect(stale.legacyConflict != nil && stale.shell == nil, "a second edit by the older app is a new conflict", stale)
             try Data("third edit".utf8).write(to: legacy)
             await stale.keepCurrentLibrary()
-            precondition(stale.shell == nil && stale.legacyConflict == nil && !stale.working)
-            precondition(stale.failure != nil)
+            expect(stale.shell == nil && stale.legacyConflict == nil && !stale.working && stale.failure != nil,
+                   "a choice made before the third edit is refused", stale)
             await stale.prepare()
-            precondition(stale.legacyConflict != nil)
+            expect(stale.legacyConflict != nil, "the third edit is offered again", stale)
             await stale.keepCurrentLibrary()
-            precondition(stale.shell?.catalog.games == mixed.games)
+            expect(stale.shell?.catalog.games == mixed.games, "the new choice opens the library unchanged", stale)
         }
         do {
             let healthy = DevelopmentStartup()
             await healthy.prepare()
-            precondition(healthy.shell != nil && healthy.legacyConflict == nil && healthy.recovery == nil)
+            expect(healthy.shell != nil && healthy.legacyConflict == nil && healthy.recovery == nil,
+                   "the next start opens the library with nothing to ask", healthy)
         }
 
         AppData.rejectPreparation = true
         do {
             let blocked = DevelopmentStartup()
             await blocked.prepare()
-            precondition(blocked.shell == nil && blocked.failure != nil && !blocked.working)
-            precondition(blocked.legacyConflict == nil && blocked.recovery == nil)
+            expect(blocked.shell == nil && blocked.failure != nil && !blocked.working, "an unreadable profile stops the start", blocked)
+            expect(blocked.legacyConflict == nil && blocked.recovery == nil, "an unreadable profile offers no repair", blocked)
             AppData.rejectPreparation = false
             await blocked.prepare()
-            precondition(blocked.shell != nil && blocked.failure == nil)
+            expect(blocked.shell != nil && blocked.failure == nil, "Retry opens a profile that can be read again", blocked)
         }
 
         let checkpoint = root.appendingPathComponent("DowngradeProtection/checkpoint.plist")
@@ -208,22 +230,23 @@ enum DevelopmentStartupFailure: Error { case otherCopyRunning }
         do {
             let withoutCopy = DevelopmentStartup()
             await withoutCopy.prepare()
-            precondition(withoutCopy.shell == nil && withoutCopy.failure == nil && withoutCopy.downgradeNotice == .failed)
-            precondition(withoutCopy.recovery == nil && withoutCopy.legacyConflict == nil)
+            expect(withoutCopy.shell == nil && withoutCopy.failure == nil && withoutCopy.downgradeNotice == .failed,
+                   "a damaged copy stops the start", withoutCopy)
+            expect(withoutCopy.recovery == nil && withoutCopy.legacyConflict == nil, "a damaged copy offers no repair", withoutCopy)
             await withoutCopy.prepare()
-            precondition(withoutCopy.downgradeNotice == .failed)
+            expect(withoutCopy.downgradeNotice == .failed, "Retry does not hide a damaged copy", withoutCopy)
             await withoutCopy.continueWithoutCopy()
-            precondition(withoutCopy.shell != nil && withoutCopy.downgradeNotice == nil)
+            expect(withoutCopy.shell != nil && withoutCopy.downgradeNotice == nil, "the player can open without a copy", withoutCopy)
         }
         let unchanged = try Data(contentsOf: checkpoint)
         precondition(unchanged == Data("damaged checkpoint".utf8))
 
         let nextStart = DevelopmentStartup()
         await nextStart.prepare()
-        precondition(nextStart.shell == nil && nextStart.downgradeNotice == .failed, "Skipping is only in memory")
+        expect(nextStart.shell == nil && nextStart.downgradeNotice == .failed, "Skipping is only in memory", nextStart)
         try verified.write(to: checkpoint)
         await nextStart.prepare()
-        precondition(nextStart.shell != nil && nextStart.downgradeNotice == nil)
+        expect(nextStart.shell != nil && nextStart.downgradeNotice == nil, "the repaired copy lets the start through", nextStart)
         print("Actual startup recovery checks passed: one-time warning, legacy conflict, retry, and skip for one start only.")
     }
 }
