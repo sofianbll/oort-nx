@@ -130,10 +130,15 @@ struct SeleneToggleStyle: ToggleStyle {
     init() {}
     func makeBody(configuration: Configuration) -> some View {
         SeleneSwitch(isOn: configuration.$isOn)
+            .accessibilityRepresentation {
+                Toggle(isOn: configuration.$isOn) { configuration.label }
+                    .toggleStyle(.switch)
+            }
     }
 }
 
 struct SeleneToggleRow: View {
+    @Environment(\.nxAppLocale) private var localization
     let title: String
     let subtitle: String?
     let info: String?
@@ -150,7 +155,7 @@ struct SeleneToggleRow: View {
 
     var body: some View {
         SeleneRow(title, subtitle: subtitle, info: info, platform: platform) {
-            Toggle("", isOn: $isOn)
+            Toggle(L10n.text(title, context: localization), isOn: $isOn)
                 .labelsHidden()
                 .toggleStyle(SeleneToggleStyle())
         }
