@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Check the real update coordinator against an offline, synthetic release bundle."""
+"""Check the real update coordinator against an offline, synthetic release bundle.
+
+The preparation of a downloaded update is exercised too: a stand-in extractor records what it is given, so a wrong or
+absent digest must stop before extraction and an unsigned bundle must stop after it."""
 import os
 from pathlib import Path
 import plistlib
@@ -15,6 +18,7 @@ BIN = ROOT / ".build/debug"
 HOST = r'''
 import AppKit
 import Combine
+import CryptoKit
 import OortLibrary
 
 enum SeleneConfirmButton { case confirm, cancel }
@@ -80,8 +84,121 @@ enum AppDelegate { @MainActor static var relaunchScheduled = false }
         precondition(!FileManager.default.fileExists(atPath: folder.path), "nothing is downloaded")
         updater.confirmDialog()
         precondition(!updater.isCheckPresented && updater.state == refusal, "OK closes the dialog and starts nothing")
+
+        // The preparation itself: the digest is checked before anything is extracted, the signature after.
+        // The extractor is a stand-in script in the app's own runtime folder, so what it is given is recorded.
+        func require(_ condition: Bool, _ message: String) {
+            if !condition { fputs("FAIL: \(message)\n", stderr); exit(1) }
+        }
+        let fm = FileManager.default
+        guard let resources = Bundle.main.resourceURL else { fputs("FAIL: the fixture app has no Resources.\n", stderr); exit(1) }
+        let python = resources.appendingPathComponent("Runtime/python/bin/python3")
+        let work = scratch.appendingPathComponent("Prepare")
+        let preparedZip = work.appendingPathComponent("Oort-NX-9.0.0.zip")
+        let unpacked = work.appendingPathComponent("unpacked")
+        let calls = scratch.appendingPathComponent("extractor-arguments")
+        let archive = Data("synthetic update archive".utf8)
+        let goodDigest = SHA256.hash(data: archive).map { String(format: "%02x", $0) }.joined()
+        func fixtureRelease(digest: String?) -> AppUpdate.Release {
+            var parsed = AppUpdate.parseRelease(Data("""
+            {"tag_name":"v9.0.0","assets":[{"name":"Oort-NX-9.0.0.zip","size":24,
+              "browser_download_url":"https://github.com/Bium23/NxLibrary/releases/download/v9.0.0/Oort-NX-9.0.0.zip",
+              "digest":"sha256:\(goodDigest)"}]}
+            """.utf8))!
+            parsed.digest = digest
+            return parsed
+        }
+        func fixtureApp(signed: Bool, minimumOS: String? = nil) throws -> URL {
+            let app = scratch.appendingPathComponent("app-\(signed)-\(minimumOS ?? "any")/\(AppUpdate.bundleName)")
+            let executable = app.appendingPathComponent("Contents/MacOS/NXLibrary")
+            let resource = app.appendingPathComponent("Contents/Resources/check.txt")
+            try fm.createDirectory(at: executable.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try fm.createDirectory(at: resource.deletingLastPathComponent(), withIntermediateDirectories: true)
+            var info: [String: Any] = ["CFBundleIdentifier": AppDataProfile.identifier, "CFBundleExecutable": "NXLibrary",
+                                       "CFBundleShortVersionString": "9.0.0", AppUpdate.releaseMarker: true]
+            if let minimumOS { info["LSMinimumSystemVersion"] = minimumOS }
+            try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+                .write(to: app.appendingPathComponent("Contents/Info.plist"))
+            try Data("original".utf8).write(to: resource)
+            if signed {
+                try fm.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: executable)
+                let signer = Process()
+                signer.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
+                signer.arguments = ["--force", "--sign", "-", app.path]
+                signer.standardOutput = FileHandle.nullDevice
+                signer.standardError = FileHandle.nullDevice
+                try signer.run(); signer.waitUntilExit()
+                require(signer.terminationStatus == 0, "the fixture app could not be signed")
+            } else {
+                try Data("#!/bin/sh\n".utf8).write(to: executable)
+                try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: executable.path)
+            }
+            return app
+        }
+        func attempt(_ candidate: AppUpdate.Release, extracting app: URL?, leftover: URL? = nil) throws
+            -> Result<URL, AppUpdater.PreparationError> {
+            try? fm.removeItem(at: work)
+            try? fm.removeItem(at: calls)
+            try fm.createDirectory(at: work, withIntermediateDirectories: true)
+            try archive.write(to: preparedZip)
+            if let leftover {
+                try fm.createDirectory(at: unpacked, withIntermediateDirectories: true)
+                try fm.copyItem(at: leftover, to: unpacked.appendingPathComponent(AppUpdate.bundleName))
+            }
+            let unpack = app.map {
+                "mkdir -p \"$5\" && /usr/bin/ditto --noextattr --noqtn \"\($0.path)\" \"$5/\(AppUpdate.bundleName)\"\n"
+            } ?? ""
+            try fm.createDirectory(at: python.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"\(calls.path)\"\n\(unpack)exit 0\n".utf8).write(to: python)
+            try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: python.path)
+            return AppUpdater.prepare(zip: preparedZip, release: candidate, folder: work,
+                                      runningOS: ProcessInfo.processInfo.operatingSystemVersion)
+        }
+        func failure(_ result: Result<URL, AppUpdater.PreparationError>) -> String? {
+            if case .failure(let error) = result { return error.message }
+            return nil
+        }
+        let signedApp = try fixtureApp(signed: true), unsignedApp = try fixtureApp(signed: false)
+        let right = fixtureRelease(digest: "sha256:" + goodDigest)
+
+        // A wrong or absent digest stops the install before the archive reaches the extractor.
+        let digestRefusal = L10n.text("The download did not match the release; nothing was changed.")
+        for (name, candidate) in [("wrong", fixtureRelease(digest: "sha256:" + String(repeating: "0", count: 64))),
+                                  ("missing", fixtureRelease(digest: nil))] {
+            let result = try attempt(candidate, extracting: signedApp)
+            require(failure(result) == digestRefusal, "a \(name) digest was not refused by the digest check: \(result)")
+            require(!fm.fileExists(atPath: calls.path), "a \(name) digest still reached the extractor")
+        }
+
+        // The right digest and an unsigned bundle: extracted, then stopped by the signature check.
+        let unsignedResult = try attempt(right, extracting: unsignedApp)
+        require(failure(unsignedResult) == L10n.text("The app signature could not be verified; nothing was changed."),
+                "an unsigned bundle was not refused by the signature check: \(unsignedResult)")
+        let arguments = ((try? String(contentsOf: calls, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
+        require(arguments.count == 5 && arguments[0] == "-I" && arguments[1] == "-B"
+                && URL(fileURLWithPath: arguments[2]).lastPathComponent == "validate_update.py"
+                && arguments[3] == preparedZip.path && arguments[4] == unpacked.path,
+                "the extractor was given \(arguments)")
+
+        // The same, signed: prepared, so the two refusals above come from the checks and not from the fixture.
+        let prepared = try attempt(right, extracting: signedApp)
+        guard case .success(let placed) = prepared, placed.path == unpacked.appendingPathComponent(AppUpdate.bundleName).path else {
+            fputs("FAIL: a correct digest and a signed bundle were not prepared: \(prepared)\n", stderr)
+            exit(1)
+        }
+
+        // A staged app left by an earlier attempt is never trusted: the archive is extracted again.
+        let leftover = try attempt(right, extracting: nil, leftover: signedApp)
+        require(failure(leftover) == L10n.format("The download is not a valid Arcane %@; nothing was changed.", ["9.0.0"]),
+                "an app left on disk was used instead of a new extraction: \(leftover)")
+        require(!fm.fileExists(atPath: unpacked.path), "the app left on disk was not removed")
+
+        // A bundle that needs a newer macOS is named as such, not as a damaged download.
+        let tooOldResult = try attempt(right, extracting: try fixtureApp(signed: false, minimumOS: "9999"))
+        require(failure(tooOldResult) == L10n.format("Arcane %@ needs macOS %@ or later; nothing was changed.", ["9.0.0", "9999"]),
+                "a bundle for a newer macOS was not named: \(tooOldResult)")
         print("Verified update survives a running game and lease contention; retry rejects a changed ZIP; "
-              + "a macOS too old downloads nothing: PASS")
+              + "a macOS too old downloads nothing; the digest and the signature are checked in order: PASS")
     }
 }
 '''
@@ -91,6 +208,7 @@ with tempfile.TemporaryDirectory(prefix="oort-update-wait-") as path:
     app = scratch / "Fixture.app/Contents"
     executable = app / "MacOS/probe"
     executable.parent.mkdir(parents=True)
+    (app / "Resources").mkdir()  # the preparation reads the runtime and the extractor from here
     (app / "Info.plist").write_bytes(plistlib.dumps({
         "CFBundleIdentifier": "invalid.oort.update-fixture",
         "CFBundleExecutable": "probe", "CFBundlePackageType": "APPL",
@@ -101,6 +219,11 @@ with tempfile.TemporaryDirectory(prefix="oort-update-wait-") as path:
     updater = scratch / "AppUpdater.swift"
     # Expose only the already-verified boundary in this test copy.
     source = (ROOT / "apps/mac/OortMac/Services/AppUpdater.swift").read_text()
+    # The preparation is exposed too; a renamed declaration must stop the probe, not skip its checks.
+    for private, exposed in (("nonisolated private static func prepare(", "nonisolated static func prepare("),
+                             ("private struct PreparationError: Error {", "struct PreparationError: Error {")):
+        assert private in source, f"AppUpdater.swift no longer declares: {private}"
+        source = source.replace(private, exposed)
     updater.write_text(source.replace("private func install(staged:", "func install(staged:")
                        .replace("@Published private(set) var state: State", "@Published var state: State")
                        .replace('AppData.supportRoot.appendingPathComponent("Temp/Update")',
