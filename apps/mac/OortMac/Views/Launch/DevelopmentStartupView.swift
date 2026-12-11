@@ -70,9 +70,10 @@ final class DevelopmentStartup: ObservableObject {
             }
             if !AppData.profile.isDevelopment && !skipCheckpoint {
                 paletteID = await Task.detached { DowngradeCheckpoint.savedPalette(in: AppData.supportRoot) }.value
-                let progress = Task {
+                // Weak: once cancelled it can still wait for its turn, and must not keep the profile lease meanwhile.
+                let progress = Task { [weak self] in
                     try await Task.sleep(for: .seconds(1))
-                    showCopyProgress = true
+                    self?.showCopyProgress = true
                 }
                 defer { progress.cancel(); showCopyProgress = false }
                 do {
