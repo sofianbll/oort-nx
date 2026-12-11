@@ -36,7 +36,7 @@
       "\"Library/Application Support/nxnative/": ["engines/nxnative/NxnativeAdapter/Saves/SaveLocation.swift"],
       "NAME=\"Oort NX\"": ["scripts/build_app.sh"],
       "NAME=\"Oort NX Dev\"": ["scripts/build_app.sh"],
-      "BUNDLE_ID=\"io.github.sofianbll.oortnx\"": ["scripts/build_app.sh"],
+      "BUNDLE_ID=\"app.oortnx.mac\"": ["scripts/build_app.sh"],
       "BUNDLE_ID=\"io.github.sofianbll.oortnx.dev\"": ["scripts/build_app.sh"],
       "BUNDLE_ID=\"$BUNDLE_ID.trial2\"": ["scripts/build_app.sh"],
       "<key>CFBundleExecutable</key><string>Oort NX</string>": ["scripts/build_app.sh"],
@@ -80,7 +80,8 @@
       "\"NXLibrary_UpstreamStatus\"": ["core/OortLibrary/App/DevelopmentProfileImporter.swift", "engines/nxnative/NxnativeAdapter/Setup/UpstreamChecker.swift"]
     },
     "retired": {
-      "\"identifier\": \"io.github.sofianbll.oort-nx.desktop\"": "From 0.6.3 Windows and Linux are app.oortnx.desktop (maintainer's decision, 9 Dec 2026); the first start copies the previous data folder, which stays untouched and keeps its name in PREVIOUS_IDENTIFIER."
+      "\"identifier\": \"io.github.sofianbll.oort-nx.desktop\"": "From 0.6.3 Windows and Linux are app.oortnx.desktop (maintainer's decision, 9 Dec 2026); the first start copies the previous data folder, which stays untouched and keeps its name in PREVIOUS_IDENTIFIER.",
+      "BUNDLE_ID=\"io.github.sofianbll.oortnx\"": "From 0.6.3 a Mac release is app.oortnx.mac (maintainer's decision, 5 Dec 2026); its first launch copies the previous preferences domain, which stays untouched (PreferencesAdoption), and copies from 0.6.2 on already accept the update."
     }
   },
   "former": [

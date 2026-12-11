@@ -347,6 +347,7 @@ struct AppShellView: View {
         .onChange(of: viewModel.settingsNotice?.id) { _, id in
             if id == nil {
                 presentLegacyNotice()
+                presentIdentifierNotice()
                 presentCloudNotice()
             }
         }

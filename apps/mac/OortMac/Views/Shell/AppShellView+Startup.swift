@@ -16,6 +16,15 @@ extension AppViewModel {
     }
 }
 
+extension SettingsNotice {
+    /// E17: the notice after the move to `app.oortnx.mac`. Its main answer opens Settings → Permissions; Later leaves.
+    static func identifierMoved(openPermissions: @escaping () -> Void) -> SettingsNotice {
+        SettingsNotice(title: L10n.text("macOS may ask you again"),
+            message: L10n.text("This version of Oort NX uses a new identifier on this Mac. Your library and settings are kept. macOS may ask again to allow notifications and controllers, and to let Oort NX read its Google Drive connection in your keychain."),
+            retry: openPermissions, actionTitle: "See permissions", cancelTitle: "Later", primaryFirst: true)
+    }
+}
+
 /// What the shell starts when it appears, and the first launch's choices and the last home screen.
 extension AppShellView {
     /// A launch lock left by a quit or crash would refuse Play for ever. Drop the locks of apps that are not
@@ -37,6 +46,14 @@ extension AppShellView {
         }
     }
 
+    /// Once, after the first launch under `app.oortnx.mac`: macOS may ask for its permissions again.
+    func presentIdentifierNotice() {
+        guard viewModel.settingsNotice == nil, PreferencesAdoption.takeNotice(AppData.preferences) else { return }
+        let notice = SettingsNotice.identifierMoved { router.openSettings(.permissions) }
+        viewModel.showSettingsNotice(title: notice.title, message: notice.message, actionTitle: notice.actionTitle,
+                                     cancelTitle: notice.cancelTitle, primaryFirst: notice.primaryFirst, retry: notice.retry)
+    }
+
     func startRuntime() {
         AppDelegate.requestGuestQuit = requestGuestQuit
         if profiles.failed {
@@ -45,6 +62,8 @@ extension AppShellView {
         }
         presentLegacyNotice()
         askToMoveIfTranslocated()
+        // Shown once: after the question above, which would replace it.
+        presentIdentifierNotice()
         viewModel.bindPlaySessions(playSessions, settings: settings)
         releaseOrphanedPlayLocks()
         playSessions.profileID = profiles.active?.id == profiles.originalID ? nil : profiles.active?.id

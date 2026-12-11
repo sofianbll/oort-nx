@@ -130,6 +130,8 @@ struct SettingsSectionContent: View {
             SettingsKeysSection(viewModel: viewModel, setup: viewModel.setup, onActions: onActions)
         case .console:
             SettingsConsoleSection(onActions: onActions, onOpenConsole: onOpenConsole)
+        case .permissions:
+            SettingsPermissionsSection(viewModel: viewModel, settings: settings, onActions: onActions)
         case .about:
             SettingsAboutSection(viewModel: viewModel, setup: viewModel.setup, onActions: onActions)
         }

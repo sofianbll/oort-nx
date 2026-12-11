@@ -124,7 +124,7 @@ Until then a change keeps what is there, and says so.
 
 | Question | Facts |
 |---|---|
-| "Five" for the Settings sidebar | Four groups of at most five pass V4, but the sidebar shows sixteen names. |
+| "Five" for the Settings sidebar | Four groups of at most five pass V4, but the sidebar shows seventeen names. |
 | Address in French | The catalog speaks as *vous* in 522 texts (228 by the pronoun, 294 by a verb in -ez) and says *tu* in 4; the voice guide proposes *tu*. |
 | Text at three metres | [Xbox guideline 101](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/101) asks for 26 px at 1080p; the roles are 16, 19 and 22. Text to 200 % is not built. |
 | Typeface | [DESIGN.md](../../DESIGN.md) says Inter; the app draws the system font. |
