@@ -98,6 +98,17 @@ struct OortKeyboard: View {
     /// The field is in the file picker's sheet, which draws the keyboard itself.
     @Published private(set) var inSheet = false
     @Published var keyboard = OnScreenKeyboard()
+    /// Settings › Controllers › On-screen keyboard.
+    var layoutChoice = OnScreenKeyboardChoice.likeTheMac
+    /// The letters a new keyboard opens with: the Mac's own unless the player chose a family.
+    var layout: KeyboardLayoutFamily { layoutChoice.family(mac: MacKeyboardLayout.current.family) }
+    /// Under the keys: their family, and where to change it.
+    var layoutLine: String {
+        let family = layout.title
+        return layoutChoice == .likeTheMac
+            ? L10n.format("%@, like this Mac. Settings › Controllers › On-screen keyboard.", [family])
+            : L10n.format("%@. Settings › Controllers › On-screen keyboard.", [family])
+    }
     /// Screens that draw their own keys (the profile's name).
     var ownKeys = 0
     private var controllerInHand = false
@@ -153,7 +164,7 @@ struct OortKeyboard: View {
         guard let next = window.firstResponder as? NSTextView, next.isEditable else { return close() }
         guard ownKeys == 0, controllerInHand else { return close() }
         if let finished, owner(next) === finished { return }
-        if !isOpen || field !== next { keyboard = OnScreenKeyboard() }
+        if !isOpen || field !== next { keyboard = OnScreenKeyboard(layout: layout) }
         field = next
         inSheet = window.isSheet
         isSecret = Self.isSecret(owner(next))
@@ -270,6 +281,7 @@ struct OortKeyboardPanel: View {
             VStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
                 readout
                 OortKeyboard(keyboard: $presentation.keyboard, press: presentation.press)
+                OortKeyboardLayoutLine(text: presentation.layoutLine)
             }
             .padding(canvas.u(SeleneTokens.Space.large))
             .oortPanel(radius: canvas.u(SeleneTokens.Radius.modal), floats: true)
@@ -300,5 +312,18 @@ struct OortKeyboardPanel: View {
         .frame(width: canvas.u(OnScreenKeyboard.width), height: canvas.u(64))
         .oortWell(radius: canvas.u(SeleneTokens.Radius.field))
         .accessibilityHidden(true)
+    }
+}
+
+/// The keyboard's family and where to change it, under the keys.
+struct OortKeyboardLayoutLine: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .seleneFont(.text)
+            .foregroundStyle(SeleneTheme.ink75)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
     }
 }

@@ -239,6 +239,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var appLanguage: AppLanguage = .automatic
     public var appRegion: String? = nil
     public var inGameHomeButton: InGameHomeButton = .auto
+    public var onScreenKeyboard: OnScreenKeyboardChoice = .likeTheMac
     public var multiplayerVPN: MultiplayerVPN = .none
     public var multiplayerDefault: MultiplayerMode = .offline
     public var multiplayerLocalMode: MultiplayerLocalMode = .auto
@@ -431,7 +432,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey, CaseIterable {
         case launcherChoices
         case appLanguage, appRegion, remotePlayMode
-        case inGameHomeButton
+        case inGameHomeButton, onScreenKeyboard
         case multiplayerVPN, multiplayerDefault, multiplayerLocalMode, multiplayerAdapter, onlinePlayersDisplay
         case backgroundShade, readableText, reduceMotion, showButtonHints, showClock
         case restoreLastGame, checkEngineAtLaunch, refreshLibraryAtLaunch, lastSelectedGameID
@@ -461,6 +462,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         appLanguage = (try container.decodeIfPresent(String.self, forKey: .appLanguage)).flatMap(AppLanguage.init(rawValue:)) ?? .automatic
         appRegion = AppLocale.validRegion(try container.decodeIfPresent(String.self, forKey: .appRegion))
         inGameHomeButton = (try? container.decode(InGameHomeButton.self, forKey: .inGameHomeButton)) ?? .auto
+        // ignored: a missing or unknown choice follows the Mac's own layout.
+        onScreenKeyboard = (try? container.decode(OnScreenKeyboardChoice.self, forKey: .onScreenKeyboard)) ?? .likeTheMac
         multiplayerVPN = (try? container.decode(MultiplayerVPN.self, forKey: .multiplayerVPN))
             ?? ((try? container.decode(String.self, forKey: .remotePlayMode)) == "automatic" ? .zeroTier : .none)
         multiplayerDefault = (try? container.decode(MultiplayerMode.self, forKey: .multiplayerDefault)) ?? .offline
@@ -545,6 +548,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try c.encode(appLanguage, forKey: .appLanguage)
         try c.encodeIfPresent(appRegion, forKey: .appRegion)
         try c.encode(inGameHomeButton, forKey: .inGameHomeButton)
+        try c.encode(onScreenKeyboard, forKey: .onScreenKeyboard)
         try c.encode(backgroundShade, forKey: .backgroundShade)
         try c.encode(readableText, forKey: .readableText)
         try c.encode(reduceMotion, forKey: .reduceMotion)

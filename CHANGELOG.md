@@ -7,6 +7,9 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Changed
 
 - **Switch on Mac:** new builds use an nxnative engine with five upstream fixes: the controller bus no longer stops a game when absent, Stadia controllers rumble, a crash with some Joy-Con setups is fixed, the picture keeps its pace on slower screens, and Switch 2 games gain a **TV resolution** setting (720p to 4K) under **Picture** in the game options. Installed game apps keep their current engine until you compile them again.
+- On Mac, the on-screen keyboard has the letters of your Mac's keyboard: AZERTY on a French Mac, QWERTZ on a German one. **Settings → Controllers → On-screen keyboard** picks another, and a line under the keys says which.
+- On Mac, **Controls → In game** names the game keys as your keyboard prints them: Z Q S D for the left stick on an AZERTY Mac, as the engine reads keys by their place. Its **Library** and **In game** tabs are in your language.
+- On Mac, a tip is as wide as its sentence.
 - On Windows and Linux, the app takes the identifier `app.oortnx.desktop`, and its folder follows: `%LOCALAPPDATA%\app.oortnx.desktop` and `~/.local/share/app.oortnx.desktop`. The first start copies your games, play time and settings from the previous folder, which stays as it was. Uninstalling with "Delete the application data" removes both.
 
 ### Fixed

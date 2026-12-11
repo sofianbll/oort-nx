@@ -36,11 +36,14 @@ struct ControlsView: View {
     private var entries: [OortControllerMap.Entry] {
         let kind = shownKind, shape = ControllerShape.of(kind)
         if inGame {
-            // The engine's keys (front_mac.m, key_bit), by the Switch button each one is.
+            // The engine's keys (front_mac.m, key_bit) by place, named as this Mac's keyboard prints them.
+            let mac = MacKeyboardLayout.current
             let keys: [(ControllerButton, String, String)] = [
-                (.zl, "ZL", "Z"), (.l, "L", "Q"), (.l3, L10n.text("Left stick"), "W A S D"),
-                (.up, L10n.text("D-pad"), L10n.text("Arrow keys")), (.view, "−", "Tab"), (.zr, "ZR", "C"), (.r, "R", "E"),
-                (.x, "X", "U"), (.y, "Y", "I"), (.a, "A", "J"), (.b, "B", "K"), (.menu, "+", "Return"),
+                (.zl, "ZL", mac.name(GameKeys.zl)), (.l, "L", mac.name(GameKeys.l)),
+                (.l3, L10n.text("Left stick"), mac.names(GameKeys.leftStick)),
+                (.up, L10n.text("D-pad"), L10n.text("Arrow keys")), (.view, "−", "Tab"), (.zr, "ZR", mac.name(GameKeys.zr)),
+                (.r, "R", mac.name(GameKeys.r)), (.x, "X", mac.name(GameKeys.x)), (.y, "Y", mac.name(GameKeys.y)),
+                (.a, "A", mac.name(GameKeys.a)), (.b, "B", mac.name(GameKeys.b)), (.menu, "+", "Return"),
                 (.r3, L10n.text("Right stick"), L10n.text("Shift + Arrow keys")),
             ]
             return keys.map { button, title, key in
@@ -65,14 +68,15 @@ struct ControlsView: View {
 
     private var rows: [(String, String)] {
         if inGame {
-            // nxnative dm/host/front_mac.m: key_bit, on_key and push.
+            // nxnative dm/host/front_mac.m: key_bit, on_key and push. Keys by place, named as on this Mac.
+            let mac = MacKeyboardLayout.current
             return [
-                (L10n.text("Left stick"), "W · A · S · D"),
+                (L10n.text("Left stick"), mac.names(GameKeys.leftStick, separator: " · ")),
                 (L10n.text("D-pad"), L10n.text("Arrow keys")),
-                ("A · B · X · Y", "J · K · U · I"),
-                ("L · R", "Q · E"),
-                ("ZL · ZR", "Z · C"),
-                (L10n.text("Press left / right stick"), "F · G"),
+                ("A · B · X · Y", mac.names([GameKeys.a, GameKeys.b, GameKeys.x, GameKeys.y], separator: " · ")),
+                ("L · R", mac.names([GameKeys.l, GameKeys.r], separator: " · ")),
+                ("ZL · ZR", mac.names([GameKeys.zl, GameKeys.zr], separator: " · ")),
+                (L10n.text("Press left / right stick"), mac.names([GameKeys.leftPress, GameKeys.rightPress], separator: " · ")),
                 (L10n.text("Plus · Minus"), L10n.text("Return · Tab")),
                 (L10n.text("Shake"), L10n.text("Hold Space")),
                 (L10n.text("Right stick"), L10n.text("Shift + Arrow keys · Controller")),
@@ -109,7 +113,7 @@ struct ControlsView: View {
                             .seleneFont(.text)
                             .foregroundColor(SeleneTheme.ink60)
                             .padding(.bottom, canvas.u(SeleneTokens.Space.control))
-                        SeleneSegmented(selection: $inGame, options: [(false, "Library"), (true, "In game")])
+                        SeleneSegmented(selection: $inGame, options: [(false, L10n.text("Library")), (true, L10n.text("In game"))])
                             .padding(.bottom, canvas.u(SeleneTokens.Space.control))
                         SeleneSegmented(selection: Binding(get: { .init(shownKind) }, set: { picked = $0 }),
                                         options: ControllerShape.Family.allCases.map { ($0, $0.kind(connected: connectedKind).title) })

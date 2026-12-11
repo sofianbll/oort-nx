@@ -431,6 +431,9 @@ extension AppShellView {
             .onChange(of: settings.settings.launcherChoices.controllerDeadzone) { _, value in
                 GameControllerService.shared.useDeadzone(value)
             }
+            .onChange(of: settings.settings.onScreenKeyboard) { _, value in
+                OortKeyboardPresentation.shared.layoutChoice = value
+            }
             .onChange(of: settings.settings.launcherChoices.gamepadLayout) { _, value in
                 GameControllerService.shared.layout = GamepadLayout(settings.settings)
                 if var profile = profiles.active, profile.gamepadLayout != value {

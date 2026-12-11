@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 9 dicembre 2026. Il repository versiona **1941 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 9 dicembre 2026. Il repository versiona **1946 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -284,6 +284,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [apps/mac/OortMac/Services/ControllerHardwareID.swift](../../apps/mac/OortMac/Services/ControllerHardwareID.swift) | Deriva un HMAC con sale locale dal seriale HID o dall'indirizzo Bluetooth esposto; non salva il valore originale. |
 | [apps/mac/OortMac/Services/ControllerRoster.swift](../../apps/mac/OortMac/Services/ControllerRoster.swift) | Assegna ID di connessione e riconcilia gruppi HID/GameController senza attribuire il seriale a un pad per nome. |
 | [apps/mac/OortMac/Services/GameControllerService.swift](../../apps/mac/OortMac/Services/GameControllerService.swift) | Pubblica pad, batteria, pressioni e attività. Sorveglia la scadenza HID anche con un pad attivo e filtra le ripetizioni dei tasti di conferma. Giocatori può consumare una pressione prima della navigazione. |
+| [apps/mac/OortMac/Services/MacKeyboardLayout.swift](../../apps/mac/OortMac/Services/MacKeyboardLayout.swift) | Ciò che scrive ogni tasto con la disposizione del Mac (`UCKeyTranslate`): famiglia, nomi dei tasti di gioco e valore «Come questo Mac». |
 | [apps/mac/OortMac/Services/GCControllerSource.swift](../../apps/mac/OortMac/Services/GCControllerSource.swift) | Osserva i pad GameController e la scelta Home di macOS, legge batteria e simboli e identifica il pad con luce o vibrazione. |
 | [apps/mac/OortMac/Services/HIDControllerSource.swift](../../apps/mac/OortMac/Services/HIDControllerSource.swift) | Osserva i pad HID fisici in modalità condivisa; riserva i report Nintendo `0x3F` e `0x30` all'input Nintendo. |
 | [apps/mac/OortMac/Services/LaunchReadinessProbe.swift](../../apps/mac/OortMac/Services/LaunchReadinessProbe.swift) | Attende una finestra visibile del gioco (per bundle o, per Steam, per pid) per terminare la schermata di lancio. |
@@ -475,6 +476,7 @@ Cartella `core/OortLibrary/Selene/`.
 | [core/OortLibrary/Selene/LaunchExit.swift](../../core/OortLibrary/Selene/LaunchExit.swift) | Dopo quattro secondi dice come uscire dalla schermata di avvio: B o Esc se Oort riceve i tasti, altrimenti il clic. |
 | [core/OortLibrary/Selene/RailScroll.swift](../../core/OortLibrary/Selene/RailScroll.swift) | Traduce rotella e due dita in passi della riga: un riquadro per riquadro di corsa, uno per scatto. |
 | [core/OortLibrary/Selene/OnScreenKeyboard.swift](../../core/OortLibrary/Selene/OnScreenKeyboard.swift) | Pagine, tasti, maiuscole e spostamento del focus della tastiera a schermo. |
+| [core/OortLibrary/Selene/KeyboardLayoutFamily.swift](../../core/OortLibrary/Selene/KeyboardLayoutFamily.swift) | Famiglia della tastiera del Mac (QWERTY, AZERTY, QWERTZ) da ciò che scrivono i tasti di Q, W e Y; scelta della tastiera a schermo; tasti di gioco dell'engine per posizione e loro nome sul Mac. |
 | [core/OortLibrary/Selene/MaterialIcon.swift](../../core/OortLibrary/Selene/MaterialIcon.swift) | Elenca i glifi del font incluso, compresi cancellazione e conferma del PIN. |
 | [core/OortLibrary/Selene/MenuSelectionModel.swift](../../core/OortLibrary/Selene/MenuSelectionModel.swift) | Gestisce icone, voci delle schede e pillole Power; salta l'Inbox disattivata e lascia il focus sull'icona alla chiusura. |
 | [core/OortLibrary/Selene/MoonlightAppearance.swift](../../core/OortLibrary/Selene/MoonlightAppearance.swift) | Identità delle superfici classica/Arcane/Flow e campionamento dei colori locali condiviso fra shader e fallback. |
@@ -1066,6 +1068,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [PRODUCT.md](../../PRODUCT.md) | Per chi è Oort, cosa promette e cosa evita. |
 | [apps/mac/OortMac/Services/ControllerLive.swift](../../apps/mac/OortMac/Services/ControllerLive.swift) | Stato vivo del controller attivo (tasti tenuti, stick), separato dal servizio per non ridisegnare le altre viste. |
 | [apps/mac/OortMac/Views/OortUI/OortControllerView.swift](../../apps/mac/OortMac/Views/OortUI/OortControllerView.swift) | Controller disegnato a punti, con gli ingressi reali accesi, e la sua mappa dei comandi. |
+| [apps/mac/OortMac/Views/OortUI/OortFitWidth.swift](../../apps/mac/OortMac/Views/OortUI/OortFitWidth.swift) | Larghezza secondo il contenuto fra un minimo e un massimo (T1); l'altezza segue la larghezza ottenuta. |
 | [apps/mac/OortMac/Views/OortUI/OortMeter.swift](../../apps/mac/OortMac/Views/OortUI/OortMeter.swift) | Barra di avanzamento, misurata o indeterminata. |
 | [apps/mac/OortMac/Views/OortUI/OortSearchField.swift](../../apps/mac/OortMac/Views/OortUI/OortSearchField.swift) | Campo di ricerca condiviso. |
 | [apps/mac/OortMac/Views/OortUI/OortSetupCard.swift](../../apps/mac/OortMac/Views/OortUI/OortSetupCard.swift) | Scheda di scelta della prima configurazione. |
@@ -1229,6 +1232,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/Tests/OortMacTests/NaturalLanguageDetectorTests.swift](../../apps/mac/Tests/OortMacTests/NaturalLanguageDetectorTests.swift) | NaturalLanguage dà ai testi di prova le lingue che i test del Core assumono; quando cercare Wikipedia con il vero rilevatore. |
 | [apps/mac/Tests/OortMacTests/L10nAgainstBundleTests.swift](../../apps/mac/Tests/OortMacTests/L10nAgainstBundleTests.swift) | Ogni chiave del catalogo, nelle sette lingue e con più numeri, dà con `L10n` lo stesso testo del catalogo compilato da Apple (`xcstringstool`). |
 | [apps/mac/Tests/OortMacTests/MacPlatformServicesTests.swift](../../apps/mac/Tests/OortMacTests/MacPlatformServicesTests.swift) | L'app dà al Core ogni giunto Mac, come prima istruzione dell'avvio. |
+| [apps/mac/Tests/OortMacTests/MacKeyboardLayoutTests.swift](../../apps/mac/Tests/OortMacTests/MacKeyboardLayoutTests.swift) | Disposizioni vere di macOS (francese, US, tedesca), anche non attive: famiglia e nomi Z Q S D, W A S D, Y. |
 | [apps/mac/Tests/OortMacTests/ConvolutionAgainstAccelerateTests.swift](../../apps/mac/Tests/OortMacTests/ConvolutionAgainstAccelerateTests.swift) | La convoluzione del Core contro `vDSP_conv` che ha sostituito, alle dimensioni reali: scarto sotto mezzo campione WAV. |
 | [apps/mac/Tests/OortMacTests/MotionTests.swift](../../apps/mac/Tests/OortMacTests/MotionTests.swift) | Verifica che in movimento ridotto restino solo i fonduti previsti. |
 | [apps/mac/Tests/OortMacTests/SteamManifestWatcherTests.swift](../../apps/mac/Tests/OortMacTests/SteamManifestWatcherTests.swift) | FSEvents segue nuove radici e volumi tornati disponibili, ma una scansione tardiva non riapre lo stream dopo `stop`. |
@@ -1305,6 +1309,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [core/Tests/OortLibraryTests/ObservedStoresTests.swift](../../core/Tests/OortLibraryTests/ObservedStoresTests.swift) | Gli store osservati avvisano chi li legge quando ciò che mostra cambia (Observation, su ogni sistema). |
 | [core/Tests/OortLibraryTests/System/OortSystemTests.swift](../../core/Tests/OortLibraryTests/System/OortSystemTests.swift) | Il Core di sistema su ogni sistema: rinomina senza sostituire, scambio, date, nomi, peso senza seguire i link, Cestino rifiutato dove manca. |
 | [core/Tests/OortLibraryTests/OnScreenKeyboardTests.swift](../../core/Tests/OortLibraryTests/OnScreenKeyboardTests.swift) | Caratteri disponibili, maiuscole, focus e cambio pagina della tastiera a schermo. |
+| [core/Tests/OortLibraryTests/KeyboardLayoutFamilyTests.swift](../../core/Tests/OortLibraryTests/KeyboardLayoutFamilyTests.swift) | Famiglia QWERTY, AZERTY e QWERTZ da tasti finti, nomi dei tasti di gioco e ripiego, scelta e lettura delle impostazioni senza il campo. |
 | [core/Tests/OortLibraryTests/SettingsResetQuestionTests.swift](../../core/Tests/OortLibraryTests/SettingsResetQuestionTests.swift) | Domanda prima di ogni ripristino di gruppo e suo testo. |
 | [core/Tests/OortCoreTests/ControllerInputTests.swift](../../core/Tests/OortCoreTests/ControllerInputTests.swift) | Report Nintendo sintetici, calibrazione, transizioni e precedenza di GameController. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/CheatCopyTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/CheatCopyTests.swift) | Testi di intestazione, rifiuto, conferma e rimozione dei cheats. |

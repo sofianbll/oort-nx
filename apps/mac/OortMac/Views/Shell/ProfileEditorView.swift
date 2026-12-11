@@ -19,7 +19,7 @@ struct ProfileEditorView: View {
     @State var step: Step = .name
     @State private var indexes = [0, 0, 0, 0]
     @State private var error: String?
-    @State private var keyboard = OnScreenKeyboard()
+    @State private var keyboard = OnScreenKeyboard(layout: OortKeyboardPresentation.shared.layout)
     @State private var customBackground: URL?
     @State private var savedBackgroundID: String?
     @State var cachedPortraits: [CachedAvatar] = []
@@ -180,6 +180,7 @@ struct ProfileEditorView: View {
                 .focused($nameFocused)
                 .onSubmit { advance() }
             OortKeyboard(keyboard: $keyboard, lit: !nameFocused, press: press)
+            OortKeyboardLayoutLine(text: OortKeyboardPresentation.shared.layoutLine)
         }
         // Its keys are always on screen: the shared keyboard stays away.
         .onAppear { OortKeyboardPresentation.shared.ownKeys += 1 }

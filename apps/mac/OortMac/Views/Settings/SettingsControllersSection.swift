@@ -33,6 +33,9 @@ struct SettingsControllersSection: View {
             }
 
             SeleneCycleRow("Controller layout", value: layout.title, cycle: stepLayout)
+            SeleneCycleRow("On-screen keyboard", subtitle: "The letters of the keyboard you type on with a controller.",
+                           value: MacKeyboardLayout.title(settings.settings.onScreenKeyboard), verbatimValue: true,
+                           cycle: stepKeyboard)
             let pad = ConnectedPad(connected: controller.isGamepadConnected, brand: controller.activeBrand)
             SeleneRow("While browsing", subtitle: layout.guide(hasHome: controller.homeAccess.hasHome).filter {
                 [.menu, .view, .y, .home].contains($0.prompt)
@@ -72,6 +75,7 @@ struct SettingsControllersSection: View {
                 controller.refreshControllers()
             },
             .value("controllerLayout", "Controller layout", cycle: stepLayout),
+            .value("onScreenKeyboard", "On-screen keyboard", cycle: stepKeyboard),
             .init(id: "layout", title: "Button layout") {
                 onViewControls()
             },
@@ -91,6 +95,10 @@ struct SettingsControllersSection: View {
 
     private func stepHomeButton(_ step: Int) {
         settings.settings.inGameHomeButton = settings.settings.inGameHomeButton.stepped(step)
+    }
+
+    private func stepKeyboard(_ step: Int) {
+        settings.settings.onScreenKeyboard = settings.settings.onScreenKeyboard.stepped(step)
     }
 
     private func stepLayout(_ step: Int) {
