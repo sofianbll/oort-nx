@@ -252,11 +252,12 @@ extension AddGameView {
         if let problem = porting.buildDestinationProblem {
             return AddGameRow(id: "destination", kind: .warning(action: nil), title: L10n.text("App folder unavailable"), about: problem)
         }
-        // The folder's name as Settings → Game folders shows it; the full path stays in the tooltip and for VoiceOver.
+        // The folder by its Finder name, read once as the game's page reads it (`DetailsLink.folderName`); the full path
+        // stays in the tooltip and for VoiceOver.
         let app = porting.selectedBuildAppURL
         return AddGameRow(id: "destination", kind: .note,
                           title: L10n.format("Installs to your “%@” folder. If the build fails or is canceled, the previous app stays as it was.",
-                                             [GameAppDestination.folderName(of: app)]),
+                                             [DetailsLink.folderName(of: app) ?? app.deletingLastPathComponent().lastPathComponent]),
                           help: app.path)
     }
 
