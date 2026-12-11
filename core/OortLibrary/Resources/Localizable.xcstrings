@@ -1,6 +1,15 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Removal pending": {"comment":"VoiceOver: the value of a game's tile while its removal waits for the Undo time; the tile is dimmed and does nothing meanwhile.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Removal pending"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Retrait en attente"}},
+      "de":{"stringUnit":{"state":"translated","value":"Entfernung ausstehend"}},
+      "es":{"stringUnit":{"state":"translated","value":"Retirada pendiente"}},
+      "it":{"stringUnit":{"state":"translated","value":"Rimozione in attesa"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Remoção pendente"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"等待移除"}}
+    }},
     "It changed while you waited. Remove it again if you still want to.": {"comment":"Remove: the Undo time is up but the game's app was replaced meanwhile; it stays. Follows \"%@ is still in your library.\"","localizations":{
       "en":{"stringUnit":{"state":"translated","value":"It changed while you waited. Remove it again if you still want to."}},
       "fr":{"stringUnit":{"state":"translated","value":"Il a changé pendant l’attente. Retire-le de nouveau si tu le veux toujours."}},

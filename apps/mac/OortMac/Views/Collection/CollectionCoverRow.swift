@@ -71,7 +71,8 @@ struct CollectionCoverRow: View {
         let face = RoundedRectangle(cornerRadius: canvas.u(SeleneTokens.Radius.content), style: .continuous)
         let cloudState = game.nxnativeGame.flatMap(cloud.stateForTile)
         return OortGameTile(title: game.name, selected: selected, preset: .collection,
-                            select: { onSelect(game) }, activate: { onActivate(game) }, options: { onOptions(game) }) {
+                            select: { onSelect(game) }, activate: { onActivate(game) }, options: { onOptions(game) },
+                            removalPending: leavingGameID == game.id) {
             Group {
                 if let native = game.nxnativeGame {
                     SwitchBoxArtCover(game: native, width: w, height: h, officialName: officialName(native),
