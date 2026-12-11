@@ -55,8 +55,15 @@ enum AppDelegate { @MainActor static var relaunchScheduled = false }
         updater.acquireInstallLease = { fatalError("A changed archive must not reach installation") }
         updater.confirmDialog()
         precondition(updater.state == .verifying, "retry uses the existing archive, not a new download")
-        for await state in updater.$state.values {
-            if case .failed = state { break }
+        // The changed archive fails verification off the main actor: wait for that state, up to 20 s on a slow runner.
+        let failedBy = ContinuousClock.now + .seconds(20)
+        while ContinuousClock.now < failedBy {
+            if case .failed = updater.state { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        guard case .failed = updater.state else {
+            fputs("FAIL: verification of the changed archive did not fail within 20 s, state: \(updater.state)\n", stderr)
+            exit(1)
         }
         precondition(!FileManager.default.fileExists(atPath: zip.path))
         // The release needs a macOS no Mac has: refused when Update is pressed, with nothing downloaded and no Retry.

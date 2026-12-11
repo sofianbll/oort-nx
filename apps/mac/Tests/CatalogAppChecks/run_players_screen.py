@@ -225,8 +225,17 @@ final class HomeSettingsFixture: ControllerHomeSettings {
     }
 
     @MainActor static func settled(_ model: PlayersScreenModel) async {
-        for _ in 0..<500 where model.saving { await Task.yield() }
-        precondition(!model.saving)
+        // Saving finishes off the main actor: wait for it itself, up to 20 s on a slow runner.
+        let deadline = ContinuousClock.now + .seconds(20)
+        while model.saving && ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(5)) }
+        precondition(!model.saving, "The Players plan was still saving after 20 s")
+    }
+
+    /// The service hands every controller action to the main queue: a block queued after it runs after them all.
+    @MainActor static func mainQueueDrained() async {
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            DispatchQueue.main.async { done.resume() }
+        }
     }
 
     @MainActor static func checkInput() async throws {
@@ -390,8 +399,8 @@ final class HomeSettingsFixture: ControllerHomeSettings {
         precondition(model.joinedPlayer == 2 && view.gridFocus == .player(1) && navigated.isEmpty)
         gc.onEvent?(.input(firstID, .button(.a, false)))
         gc.onEvent?(.input(firstID, .button(.a, true)))
-        try await Task.sleep(for: .milliseconds(15))
-        precondition(navigated == [.confirm])
+        await mainQueueDrained()
+        precondition(navigated == [.confirm], "A press after joining must reach navigation once, got \(navigated)")
 
         view.handleController(.secondaryAction)
         precondition(view.isMoving && view.gridFocus == .swapWith(1))
@@ -438,12 +447,12 @@ final class HomeSettingsFixture: ControllerHomeSettings {
         let stopHID = onlyHID.watchPlayerJoining { _ in true }
         hid.onEvent?(.buttonPressed(secondID))
         hid.onEvent?(.input(secondID, .button(.b, true)))
-        try await Task.sleep(for: .milliseconds(15))
-        precondition(navigated == [.confirm], "HID input after a consumed join must not become Back")
+        await mainQueueDrained()
+        precondition(navigated == [.confirm], "HID input after a consumed join must not become Back, got \(navigated)")
         stopHID()
         hid.onEvent?(.input(secondID, .button(.b, true)))
-        try await Task.sleep(for: .milliseconds(15))
-        precondition(navigated == [.confirm, .cancel], "Outside Players, the same HID input is Back")
+        await mainQueueDrained()
+        precondition(navigated == [.confirm, .cancel], "Outside Players, the same HID input is Back, got \(navigated)")
         withExtendedLifetime([first, second]) {}
         print("Players: eight places, horizontal/vertical focus, joining without navigation, moving to an empty place and direct merge target")
     }
