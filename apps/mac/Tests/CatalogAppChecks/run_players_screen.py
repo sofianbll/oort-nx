@@ -222,6 +222,8 @@ final class HomeSettingsFixture: ControllerHomeSettings {
                 name: "\(prefix)-voisin-manettes", size: size, locale: locale)
             }
         }
+        // Last: it makes an app, with its preferences.
+        try checkSettingsOpensPlayers()
     }
 
     @MainActor static func settled(_ model: PlayersScreenModel) async {
@@ -472,9 +474,55 @@ final class HomeSettingsFixture: ControllerHomeSettings {
         print("Players: identical rendering over white and black with all \(palettes.count) bundled palettes")
     }
 
-    @MainActor static func checkParents() throws {
-        let locale = AppLocale(language: .french, region: "FR")
+    /// Players is really on screen, or not. It says its place for the sounds while it is there; bright pixels alone
+    /// would take the screen it opens from for it.
+    @MainActor static func confirmPlayers(open: Bool, from parent: String) {
+        // Two seconds at most for a window that is never shown.
+        for _ in 0..<60 where (SoundEffectService.shared.openPlace == .players) != open {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.035))
+        }
+        precondition((SoundEffectService.shared.openPlace == .players) == open,
+                     "Players \(open ? "did not open" : "is open") from \(parent)")
+    }
+
+    /// Settings › Controllers › Players, by its row: the page gains and loses rows, so a count of them means nothing.
+    @MainActor static func openPlayersFromSettings(_ host: NSView, _ router: AppRouter) throws {
+        router.openSettings(.controllers, rowID: "players")
+        try capture(host, nil)
+        // A controller's card opens Players too: the focus must be on the row.
+        precondition(router.settingsRowID == nil, "Settings did not find the Players row")
+        confirmPlayers(open: false, from: "Settings, before its row is pressed")
+        send(.nxSettingsGamepadAction, .confirm)
+        try capture(host, nil)
+        confirmPlayers(open: true, from: "Settings")
+    }
+
+    @MainActor static func checkSettingsOpensPlayers() throws {
+        let locale = AppLocale(language: .english, region: "US")
         L10n.setContext(locale)
+        let (vm, settings, router, _) = fixtureApp()
+        router.openSettings(.controllers)
+        try withHost(SettingsView(initialSection: .controllers, viewModel: vm, settings: settings, router: router,
+                                  artwork: ArtworkStore()),
+                     size: CGSize(width: 1440, height: 810), locale: locale) { host in
+            try openPlayersFromSettings(host, router)
+            send(.nxSettingsGamepadAction, .cancel)
+            try capture(host, nil)
+            confirmPlayers(open: false, from: "Settings, after Back")
+        }
+        print("Players: Settings opens it and Back leaves it")
+    }
+
+    @MainActor static func send(_ input: Notification.Name, _ actions: GamepadAction...) {
+        for action in actions {
+            NotificationCenter.default.post(name: input, object: action)
+            RunLoop.main.run(until: Date().addingTimeInterval(0.035))
+        }
+    }
+
+    /// An app on synthetic data, with one game.
+    @MainActor static func fixtureApp() -> (AppViewModel, AppSettingsStore, AppRouter, PortedGame) {
+        suppressProbeNotifications()
         let settings = AppSettingsStore(fileURL: AppData.supportRoot.appendingPathComponent("settings.json"))
         settings.settings.checkEngineAtLaunch = false
         settings.settings.refreshLibraryAtLaunch = false
@@ -489,15 +537,15 @@ final class HomeSettingsFixture: ControllerHomeSettings {
                               catalog: .init(sources: [.init(integration: .nxnative, isEnabled: true)],
                                              games: [.init(nxnative: game)]),
                               repository: .init(store: .init(directory: AppData.supportRoot)), localProfiles: profiles)
-        let router = AppRouter(settings: settings)
+        return (vm, settings, AppRouter(settings: settings), game)
+    }
+
+    @MainActor static func checkParents() throws {
+        let locale = AppLocale(language: .french, region: "FR")
+        L10n.setContext(locale)
+        let (vm, settings, router, game) = fixtureApp()
         let artwork = ArtworkStore()
         let size = CGSize(width: 1440, height: 810)
-        func send(_ input: Notification.Name, _ actions: GamepadAction...) {
-            for action in actions {
-                NotificationCenter.default.post(name: input, object: action)
-                RunLoop.main.run(until: Date().addingTimeInterval(0.035))
-            }
-        }
         func wallpaper(_ name: String, _ colors: [[UInt8]]) throws -> (String, URL) {
             let image = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 120, pixelsHigh: 68,
                                           bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
@@ -545,12 +593,15 @@ final class HomeSettingsFixture: ControllerHomeSettings {
                                        size: size, locale: locale, backdrop: backdrop) { host in
                 let input = Notification.Name.nxSettingsGamepadAction
                 try capture(host, "reglages-\(name)")
-                send(input, .navigateRight, .navigateDown, .navigateDown, .navigateDown, .navigateDown, .confirm)
+                try openPlayersFromSettings(host, router)
                 let players = try capture(host, "reglages-\(name)-joueurs")
                 confirmForeground(players, from: "Settings")
                 send(input, .cancel)
+                confirmPlayers(open: false, from: "Settings, after Back")
                 if name == "clair" {
-                    send(input, .navigateUp, .navigateUp, .confirm)
+                    router.openSettings(.controllers, rowID: "layout")
+                    try capture(host, nil)
+                    send(input, .confirm)
                     try capture(host, "reglages-clair-disposition")
                     send(input, .cancel)
                 }
@@ -664,6 +715,7 @@ final class HomeSettingsFixture: ControllerHomeSettings {
                 send(input, .confirm)
                 let players = try capture(host, "jeu-\(name)-joueurs")
                 confirmForeground(players, from: "Game Options")
+                confirmPlayers(open: true, from: "Game Options")
                 send(input, .cancel)
                 if name == "clair" {
                     for _ in 0..<12 { send(input, .navigateDown) }
@@ -809,7 +861,8 @@ if __name__ == "__main__":
         shutil.copyfile(ROOT / "design/Selene/palettes.json", stage / "palettes.json")
         os.environ["PLAYERS_STAGE"] = str(stage)
         try:
-            run_host(HOST, save_model=True)
+            # No sound, and no controller of this Mac.
+            run_host(HOST, save_model=True, environment={"OORT_HEADLESS_INPUT": "1"})
         finally:
             captures = sorted(p for p in stage.glob("*.png") if not p.name.startswith("fixture-"))
             if output:

@@ -44,4 +44,24 @@ final class SettingsRowButtonsTests: XCTestCase {
         row.press(button: 0)
         XCTAssertEqual(pressed, ["sign out", "check", "copy"])
     }
+
+    /// Eight controllers in two rows, the last one in focus: the first one leaves, every card moves up one place.
+    func testAButtonIsFoundWhereverItsRowPutsIt() {
+        func rows(_ ids: [String]) -> [SettingsRowAction] {
+            stride(from: 0, to: ids.count, by: 4).map { start in
+                let row = Array(ids[start..<min(start + 4, ids.count)])
+                return SettingsRowAction(id: "cards-\(start)", title: "cards", additionalButtons: row.dropFirst().map { _ in {} },
+                                         buttonIDs: row) {}
+            }
+        }
+        let pads = (1...8).map { "pad \($0)" }
+        let before = SettingsRowAction.place(ofButton: "pad 8", in: rows(pads))
+        XCTAssertEqual(before?.row, 1)
+        XCTAssertEqual(before?.button, 3)
+        let after = SettingsRowAction.place(ofButton: "pad 8", in: rows(Array(pads.dropFirst())))
+        XCTAssertEqual(after?.row, 1)
+        XCTAssertEqual(after?.button, 2)
+        XCTAssertEqual(SettingsRowAction.place(ofButton: "pad 5", in: rows(Array(pads.dropFirst())))?.row, 0)
+        XCTAssertNil(SettingsRowAction.place(ofButton: "pad 1", in: rows(Array(pads.dropFirst()))))
+    }
 }

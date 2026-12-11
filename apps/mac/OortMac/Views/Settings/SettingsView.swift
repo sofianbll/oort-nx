@@ -36,6 +36,8 @@ struct SettingsView: View {
     }
     @State private var openedFromIntegrations: Bool
     @State private var showingControls = false
+    /// The controllers' Keys open the guide on the game's keys; the palette's guide, on the library's.
+    @State private var controlsInGame = false
     /// Opens the controls guide instead of focusing a row (`AppRouter.openSettings`).
     static let controlsGuideRowID = "controlsGuide"
     @State private var showingPlayers = false
@@ -283,7 +285,7 @@ struct SettingsView: View {
         .allowsHitTesting(!showingControls)
         .overlay {
             if showingControls {
-                ControlsView(layout: GamepadLayout(editor.settings), canHandleInput: {
+                ControlsView(layout: GamepadLayout(editor.settings), inGame: controlsInGame, canHandleInput: {
                     !router.isMenuPresented && !viewModel.showSetupCheck
                         && !viewModel.shellDialogOwnsInput && !viewModel.isWelcomeOpen && !NativeMenuCommands.shared.isTracking
                         && viewModel.settingsNotice == nil && viewModel.gameWithInstallFailure == nil
@@ -543,7 +545,6 @@ struct SettingsView: View {
             }
             .scrollIndicators(.hidden)
             .onChange(of: focusArea == .rows ? focusedRow?.rowID : nil) { _, rowID in
-                rowButton = 0
                 openHelp = nil
                 guard let rowID else { return }
                 let id = "selene-row-\(rowID)"
@@ -566,7 +567,10 @@ struct SettingsView: View {
             onEditProfileName: { editingProfileName = true },
             onProfilePIN: openPIN,
             onRemovePIN: { openPIN(removing: true) },
-            onViewControls: { showingControls = true },
+            onViewControls: {
+                controlsInGame = true
+                showingControls = true
+            },
             onOpenPlayers: { playersFocus = $0; showingPlayers = true },
             onChooseLanguage: { localePicker = .language },
             onChooseRegion: { localePicker = .region },
@@ -658,7 +662,7 @@ struct SettingsView: View {
         }
         if focusArea == .sidebar {
             hints.append(HintItem(.a, L10n.text("Open")) { enterSection() })
-        } else if let title = focusedRow?.confirmTitle {
+        } else if let title = focusedRow?.confirmTitle?(rowButton) {
             hints.append(HintItem(.a, L10n.text(title)))
         } else if focusedRow?.cycle != nil {
             hints.append(HintItem(.a, L10n.text("Change")))
@@ -689,6 +693,8 @@ struct SettingsView: View {
         // One focus slot per visible row; reset the button when an action appears or disappears.
         let focusedID = focusArea == .rows ? focusedRow?.id : nil
         let focusedButtonCount = focusedRow?.buttonCount
+        let focusedButtonID = focusArea == .rows && focusedRow?.buttonIDs.indices.contains(rowButton) == true
+            ? focusedRow?.buttonIDs[rowButton] : nil
         let reset = resettable ? [SettingsRowAction(id: "resetGroup", title: Self.resetRow, activate: askToReset)] : []
         let actions = page.inlineSections.flatMap { pageActions[$0] ?? [] } + subjectActions
         rowActions = SettingsRowAction.primaryActions(actions.isEmpty ? [] : actions + reset)
@@ -696,7 +702,10 @@ struct SettingsView: View {
             rowFocus.index = index
         }
         rowFocus.move(by: 0, count: rowActions.count)
-        if focusedID != focusedRow?.id || focusedButtonCount != focusedRow?.buttonCount { rowButton = 0 }
+        if let focusedButtonID, let place = SettingsRowAction.place(ofButton: focusedButtonID, in: rowActions) {
+            rowFocus.index = place.row
+            rowButton = place.button
+        } else if focusedButtonID != nil || focusedID != focusedRow?.id || focusedButtonCount != focusedRow?.buttonCount { rowButton = 0 }
         if rowActions.isEmpty, focusArea == .rows { focusArea = .sidebar }
         focusRequestedSetting()
     }
@@ -705,18 +714,20 @@ struct SettingsView: View {
         let externalID = page.inlineSections.contains(initialSection) ? router.settingsRowID : nil
         guard let id = requestedRowID ?? externalID else { return }
         if externalID == Self.controlsGuideRowID {
+            controlsInGame = false
             showingControls = true
             router.takeSettingsRowFocus()
             return
         }
         let alias = (SettingsCatalog.all.first { $0.id == id }?.group ?? section).map { SettingsDraftFields.row(id, in: $0) }
+        let place = SettingsRowAction.place(ofButton: id, in: rowActions)
         guard
-              let index = rowActions.firstIndex(where: {
+              let index = place?.row ?? rowActions.firstIndex(where: {
                   $0.id == id || $0.rowID == id || (id == "cloudLibraryService" && $0.id == "cloudRecovery")
                       || $0.rowID == alias
               }) else { return }
         rowFocus.index = index
-        rowButton = 0
+        rowButton = place?.button ?? 0
         focusArea = .rows
         requestedRowID = nil
         if externalID == id { router.takeSettingsRowFocus() }
@@ -905,7 +916,10 @@ struct SettingsView: View {
         case .sidebar:
             moveSection(by: delta)
         case .rows:
+            let row = rowFocus.index
             rowFocus.move(by: delta, count: rowActions.count)
+            // Here, not when the row under the focus changes: a card that moves up a row keeps its button.
+            if rowFocus.index != row { rowButton = 0 }
         }
     }
 

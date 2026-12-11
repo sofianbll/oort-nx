@@ -45,9 +45,12 @@ final class PlayersLaunchTests: XCTestCase {
     }
 
     private func run(_ fixture: Fixture, _ plan: PlayerPlan, explicit: [String: String] = [:],
-                     choices: SavedChoicesStore = MemorySavedChoices(), profiles: [LocalProfile] = []) -> PlayersLaunch {
+                     choices: SavedChoicesStore = MemorySavedChoices(), profiles: [LocalProfile] = [],
+                     features: PlayersLaunch.EngineFeatures = .init(),
+                     connected: [ConnectedPlayerController] = [], fingerprints: [String: String] = [:]) -> PlayersLaunch {
         PlayersLaunch.evaluate(plan: plan, app: fixture.app, titleID: fixture.id, home: fixture.home,
-                               environment: explicit, savedChoices: choices, profiles: profiles)
+                               environment: explicit, savedChoices: choices, profiles: profiles, features: features,
+                               connected: connected, fingerprints: fingerprints)
     }
 
     private func launch(_ fixture: Fixture, players: PlayersLaunch? = nil,
@@ -418,6 +421,34 @@ final class PlayersLaunchTests: XCTestCase {
         XCTAssertTrue(run(features).status.supportsExtendedMerge)
         XCTAssertEqual(run(.init()).additions, [merge: "1"])
         XCTAssertFalse(run(.init()).status.supportsExtendedMerge)
+    }
+
+    func testOwnPlayerKeyboardOnlyDisplacesTheFirstController() throws {
+        let f = try fixture()
+        var plan = PlayerPlan(mode: .inOrder)
+        try plan.set(.init(controller: .init(stableID: "pad-one")), at: 1)
+        try plan.set(.init(controller: .init(stableID: "pad-two")), at: 2)
+        let live = [
+            ConnectedPlayerController(id: "first", stableID: "pad-one"),
+            ConnectedPlayerController(id: "second", stableID: "pad-two"),
+        ]
+        let first = String(repeating: "a", count: 64)
+        let second = String(repeating: "b", count: 64)
+        let hashes = ["pad-one": first, "pad-two": second]
+
+        let shared = run(f, plan, features: .init(order: true), connected: live, fingerprints: hashes)
+        XCTAssertTrue(shared.status.controllerOrder.isEmpty)
+        XCTAssertEqual(shared.additions["DM_PAD_ORDER"], "1:\(first),2:\(second)")
+
+        let explicit = run(f, plan, explicit: ["DM_KBD_PLAYER": "own"],
+                           features: .init(order: true), connected: live, fingerprints: hashes)
+        XCTAssertEqual(explicit.status.controllerOrder, [1: .incompatibleKeyboardSlot])
+        XCTAssertEqual(explicit.additions["DM_PAD_ORDER"], "2:\(second)")
+
+        try f.write("DM_KBD_PLAYER=own\n", to: f.titleEnv)
+        let title = run(f, plan, features: .init(order: true), connected: live, fingerprints: hashes)
+        XCTAssertEqual(title.status.controllerOrder, [1: .incompatibleKeyboardSlot])
+        XCTAssertEqual(title.additions["DM_PAD_ORDER"], "2:\(second)")
     }
 
     func testPortraitsAndNamesHonorEachKeyAndLiveUntilExitOrOpenFailure() throws {
