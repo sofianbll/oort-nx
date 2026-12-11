@@ -508,7 +508,6 @@
    "engines/nxnative/Tests/NxnativeAdapterTests/BuildScratchTests.swift": 1,
    "engines/nxnative/Tests/NxnativeAdapterTests/BuildServiceTests.swift": 14,
    "engines/nxnative/Tests/NxnativeAdapterTests/CatalogRecoveryTests.swift": 1,
-   "engines/nxnative/Tests/NxnativeAdapterTests/CatalogSourcesModelTests.swift": 1,
    "engines/nxnative/Tests/NxnativeAdapterTests/CheatInstallTests.swift": 1,
    "engines/nxnative/Tests/NxnativeAdapterTests/CheatLocatorTests.swift": 1,
    "engines/nxnative/Tests/NxnativeAdapterTests/CheatStoreTests.swift": 6,

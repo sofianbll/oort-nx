@@ -61,7 +61,7 @@ final class CatalogSourcesModelTests: XCTestCase {
         }
         XCTAssertEqual(calls.value, 0); XCTAssertEqual(model.status, .disabled)
         model.configure(enabled: true, root: f.root)
-        await fulfillment(of: [done], timeout: 3)
+        await fulfillment(of: [done], timeout: 30)
         XCTAssertEqual(calls.value, 1); XCTAssertEqual(model.status, .ready)
         XCTAssertEqual(model.observedGameCount, 1)
         XCTAssertEqual(try repository.load().source(.steam)?.isEnabled, true)
@@ -70,16 +70,23 @@ final class CatalogSourcesModelTests: XCTestCase {
         let (f, repository, initial) = try prepared()
         let entered = expectation(description: "worker")
         let gate = DispatchSemaphore(value: 0)
+        defer { gate.signal() }
         let scan = snapshot(f.root)
+        let returned = expectation(description: "worker returned")
         let rejected = expectation(description: "must not discover"); rejected.isInverted = true
         let model = CatalogSourcesModel(repository: repository, initialConfiguration: initial, scanner: { _, _ in
-            entered.fulfill(); _ = gate.wait(timeout: .now() + 2); return scan
+            entered.fulfill()
+            // Held until the test releases it, so the worker can only return after the source was disabled.
+            _ = gate.wait(timeout: .now() + 30)
+            returned.fulfill()
+            return scan
         }) { if $0.games.contains(where: { $0.steamGame != nil }) { rejected.fulfill() } }
         model.configure(enabled: true, root: f.root)
-        await fulfillment(of: [entered], timeout: 3)
+        await fulfillment(of: [entered], timeout: 30)
         model.configure(enabled: false, root: nil)
         gate.signal()
-        await fulfillment(of: [rejected], timeout: 0.15)
+        await fulfillment(of: [returned], timeout: 30)
+        await fulfillment(of: [rejected], timeout: 0.5)
         XCTAssertEqual(model.status, .disabled)
         XCTAssertEqual(try repository.load().games.count, 1)
     }
@@ -87,12 +94,13 @@ final class CatalogSourcesModelTests: XCTestCase {
         let (f, repository, initial) = try prepared()
         let entered = expectation(description: "worker")
         let gate = DispatchSemaphore(value: 0)
+        defer { gate.signal() }
         let scan = snapshot(f.root)
         let model = CatalogSourcesModel(repository: repository, initialConfiguration: initial, scanner: { _, _ in
-            entered.fulfill(); _ = gate.wait(timeout: .now() + 2); return scan
+            entered.fulfill(); _ = gate.wait(timeout: .now() + 30); return scan
         }, onCommit: { _ in })
         model.configure(enabled: true, root: f.root)
-        await fulfillment(of: [entered], timeout: 3)
+        await fulfillment(of: [entered], timeout: 30)
         model.cancel(); gate.signal()
         XCTAssertEqual(model.status, .cancelled)
         XCTAssertEqual(try repository.load().source(.steam)?.isEnabled, true)
@@ -102,21 +110,30 @@ final class CatalogSourcesModelTests: XCTestCase {
         let (f, repository, initial) = try prepared()
         let entered = expectation(description: "old worker"), done = expectation(description: "new worker")
         let gate = DispatchSemaphore(value: 0), other = f.root.appendingPathComponent("Other")
+        defer { gate.signal() }
+        let oldReturned = expectation(description: "old worker returned")
         let oldCommitted = expectation(description: "old source must not commit"); oldCommitted.isInverted = true
         let old = snapshot(f.root, id: 10), new = snapshot(other, id: 20)
         let model = CatalogSourcesModel(repository: repository, initialConfiguration: initial, scanner: { root, _ in
-            if root.path == f.root.path { entered.fulfill(); _ = gate.wait(timeout: .now() + 2); return old }
+            if root.path == f.root.path {
+                entered.fulfill()
+                // Held until the new root has committed, however slow the host is: the old worker must return last.
+                _ = gate.wait(timeout: .now() + 30)
+                oldReturned.fulfill()
+                return old
+            }
             return new
         }) {
             if $0.games.contains(where: { $0.steamGame?.appID == 20 }) { done.fulfill() }
             if $0.games.contains(where: { $0.steamGame?.appID == 10 }) { oldCommitted.fulfill() }
         }
         model.configure(enabled: true, root: f.root)
-        await fulfillment(of: [entered], timeout: 3)
+        await fulfillment(of: [entered], timeout: 30)
         model.configure(enabled: true, root: other)
-        await fulfillment(of: [done], timeout: 3)
+        await fulfillment(of: [done], timeout: 30)
         gate.signal()
-        await fulfillment(of: [oldCommitted], timeout: 0.15)
+        await fulfillment(of: [oldReturned], timeout: 30)
+        await fulfillment(of: [oldCommitted], timeout: 0.5)
         XCTAssertEqual(try repository.load().games.compactMap { $0.steamGame?.appID }, [20])
         XCTAssertEqual(model.configuration.rootURL?.path, other.path)
         XCTAssertEqual(model.status, .ready)
@@ -125,15 +142,16 @@ final class CatalogSourcesModelTests: XCTestCase {
         let (f, repository, initial) = try prepared()
         let entered = expectation(description: "worker"), done = expectation(description: "committed")
         let gate = DispatchSemaphore(value: 0), scan = snapshot(f.root)
+        defer { gate.signal() }
         let model = CatalogSourcesModel(repository: repository, initialConfiguration: initial, scanner: { _, _ in
-            entered.fulfill(); _ = gate.wait(timeout: .now() + 2); return scan
+            entered.fulfill(); _ = gate.wait(timeout: .now() + 30); return scan
         }) { if $0.games.contains(where: { $0.steamGame != nil }) { done.fulfill() } }
         model.configure(enabled: true, root: f.root)
-        await fulfillment(of: [entered], timeout: 3)
+        await fulfillment(of: [entered], timeout: 30)
         let id = try repository.load().games[0].id
         _ = try repository.setFavorite(false, for: id)
         gate.signal()
-        await fulfillment(of: [done], timeout: 3)
+        await fulfillment(of: [done], timeout: 30)
         XCTAssertFalse(try repository.load().games[0].isFavorite)
         XCTAssertEqual(model.status, .ready)
     }
@@ -149,10 +167,10 @@ final class CatalogSourcesModelTests: XCTestCase {
             if model.status == .failed { failed.fulfill() }; if model.status == .partial { partial.fulfill() }
         }
         model.configure(enabled: true, root: f.root)
-        await fulfillment(of: [failed], timeout: 3)
+        await fulfillment(of: [failed], timeout: 30)
         XCTAssertEqual(try repository.load().games.count, 1)
         model.refresh()
-        await fulfillment(of: [partial], timeout: 3)
+        await fulfillment(of: [partial], timeout: 30)
         XCTAssertEqual(try repository.load().games.count, 2)
         XCTAssertEqual(model.issues.count, 1)
         withExtendedLifetime(observation) {}
@@ -170,7 +188,7 @@ final class CatalogSourcesModelTests: XCTestCase {
             if doc.games.contains(where: { $0.steamGame != nil }) { done.fulfill() }
         }
         model.configure(enabled: true, root: f.root)
-        await fulfillment(of: [done], timeout: 3)
+        await fulfillment(of: [done], timeout: 30)
         XCTAssertEqual(model.observedGameCount, 1)
         XCTAssertEqual(model.reviewCount, 0)
     }
@@ -216,10 +234,13 @@ final class CatalogSourcesModelTests: XCTestCase {
         XCTAssertNotEqual(model.status, .scanning)
     }
 
+    /// Waits for the scan `configure` or `refresh` just started: the status is already `.scanning` when they return.
     private func settled(_ model: CatalogSourcesModel) async {
-        for _ in 0..<200 where model.status == .scanning || model.status == .idle { try? await Task.sleep(nanoseconds: 10_000_000) }
+        await model.settled()
     }
-    private func watching(delay: TimeInterval = 0, extraLibraries: [URL] = []) async throws -> (CatalogSourcesModel, SourceCallCounter, URL) {
+    /// `holdSecondScan` blocks the scan that follows the first one until the test releases it.
+    private func watching(holdSecondScan: (entered: XCTestExpectation, release: DispatchSemaphore)? = nil,
+                          extraLibraries: [URL] = []) async throws -> (CatalogSourcesModel, SourceCallCounter, URL) {
         let (f, repository, initial) = try prepared()
         let calls = SourceCallCounter()
         let base = snapshot(f.root)
@@ -229,7 +250,13 @@ final class CatalogSourcesModelTests: XCTestCase {
                          games: base.games, issues: [])
         } else { scan = base }
         let model = CatalogSourcesModel(repository: repository, initialConfiguration: initial,
-                                        scanner: { _, _ in calls.increment(); if delay > 0 { Thread.sleep(forTimeInterval: delay) }; return scan },
+                                        scanner: { _, _ in
+                                            if calls.increment() == 2, let hold = holdSecondScan {
+                                                hold.entered.fulfill()
+                                                _ = hold.release.wait(timeout: .now() + 30)
+                                            }
+                                            return scan
+                                        },
                                         rescanQuiet: 0.05, rescanSpacing: Self.rescanSpacing) { _ in }
         model.configure(enabled: true, root: f.root)
         await settled(model)
@@ -245,22 +272,48 @@ final class CatalogSourcesModelTests: XCTestCase {
     func testBurstOfChangesRescansOnce() async throws {
         let (model, calls, _) = try await watching()
         XCTAssertEqual(calls.value, 1)
+        let rescan = expectation(description: "the rescan starts")
+        rescan.assertForOverFulfill = false
+        let observation = model.observe { change in
+            if change == .status, model.status == .scanning { rescan.fulfill() }
+        }
+        defer { observation.cancel() }
         // Deliver one burst without letting an overloaded test host turn it into separate quiet periods.
         for _ in 0..<5 { model.steamFilesChanged() }
+        await fulfillment(of: [rescan], timeout: 30)
+        await model.settled()
+        // A rescan the burst wrongly queued would start within the spacing; the window outlasts it.
         try await Task.sleep(nanoseconds: 600_000_000)
-        await settled(model)
+        await model.settled()
         XCTAssertEqual(calls.value, 2)
     }
 
     func testChangeDuringScanRescansOnceAfterIt() async throws {
-        let (model, calls, _) = try await watching(delay: 0.3)
+        let held = expectation(description: "the second scan is running")
+        let release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        let (model, calls, _) = try await watching(holdSecondScan: (held, release))
         XCTAssertEqual(calls.value, 1)
+        let queued = expectation(description: "the queued rescan starts")
+        var starts = 0
+        let observation = model.observe { change in
+            guard change == .status, model.status == .scanning else { return }
+            starts += 1
+            if starts == 2 { queued.fulfill() }
+        }
+        defer { observation.cancel() }
         model.refresh()
-        try await Task.sleep(nanoseconds: 30_000_000)
+        await fulfillment(of: [held], timeout: 30)
         XCTAssertEqual(model.status, .scanning)
         for _ in 0..<3 { model.steamFilesChanged() }
-        try await Task.sleep(nanoseconds: 1_200_000_000)
-        await settled(model)
+        // The quiet period is 50 ms: the rescan is due while the second scan is still held.
+        try await Task.sleep(nanoseconds: 500_000_000)
+        release.signal()
+        await fulfillment(of: [queued], timeout: 30)
+        await model.settled()
+        // A second queued rescan would start within the spacing; the window outlasts it.
+        try await Task.sleep(nanoseconds: 600_000_000)
+        await model.settled()
         XCTAssertEqual(calls.value, 3)
     }
 
@@ -277,7 +330,7 @@ final class CatalogSourcesModelTests: XCTestCase {
         }
         defer { observation.cancel() }
         model.steamFilesChanged()
-        await fulfillment(of: [rescans], timeout: 5)
+        await fulfillment(of: [rescans], timeout: 30)
         await settled(model)
         XCTAssertEqual(calls.value, 3)
         guard starts.count == 2 else { return XCTFail("Expected two rescan starts") }
