@@ -223,11 +223,12 @@ final class CloudGameArchiveTests: XCTestCase {
         let cacheWriter = CloudGameArchive(backend: other)
         let sendingCache = Task { try await cacheWriter.upload(f.game, kinds: [.cache]) }
         defer { sendingCache.cancel(); try? FileManager.default.removeItem(at: flag) }
-        for _ in 0..<500 {
-            if FileManager.default.fileExists(atPath: started.path) { break }
+        let deadline = ContinuousClock.now + .seconds(30)
+        while !FileManager.default.fileExists(atPath: started.path), ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(20))
         }
-        _ = try XCTUnwrap(FileManager.default.fileExists(atPath: started.path) ? started : nil)
+        _ = try XCTUnwrap(FileManager.default.fileExists(atPath: started.path) ? started : nil,
+                          "The cache upload never reached its pause point")
         try Data("app A".utf8).write(to: f.app.appendingPathComponent("Contents/Resources/empty"))
         try command("/usr/bin/codesign", ["--force", "--sign", "-", f.app.path])
         let appA = try await f.service.upload(f.game, kinds: [.app])
@@ -390,11 +391,14 @@ final class CloudGameArchiveTests: XCTestCase {
         let service = f.service
         let task = Task { try await service.upload(f.game) }
         defer { task.cancel(); try? FileManager.default.removeItem(at: flag) }
-        for _ in 0..<500 {
-            if FileManager.default.fileExists(atPath: started.path) { break }
+        let deadline = ContinuousClock.now + .seconds(30)
+        while !FileManager.default.fileExists(atPath: started.path), ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(20))
         }
-        XCTAssertTrue(FileManager.default.fileExists(atPath: started.path))
+        // The fake tool writes this file when the cache upload reaches its pause: without it nothing below means anything.
+        guard FileManager.default.fileExists(atPath: started.path) else {
+            return XCTFail("The cache upload never reached its pause point")
+        }
         let backend = RcloneStorageBackend(remote: "fixture", root: "Games",
             executable: f.root.appendingPathComponent("fake-rclone"), config: f.root.appendingPathComponent("rclone.conf"))
         let reader = CloudGameArchive(backend: try XCTUnwrap(backend.reference(folderID: "1Reference")))
@@ -1397,6 +1401,24 @@ final class CloudGameArchiveTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: f.trash.path), [])
     }
 
+    // Freeing a cache must not trash a newer local edit made while permission is being checked.
+    func testFreeRechecksCacheAfterBeforeMutation() async throws {
+        let f = try fixture(useSyntheticBackend: true)
+        defer { try? FileManager.default.removeItem(at: f.root) } // ignored: best-effort fixture cleanup
+        let service = f.service
+        _ = try await service.upload(f.game)
+        let file = f.cache.appendingPathComponent("run.key")
+        let changed = Data("new local build".utf8)
+        do {
+            try await service.free(.cache, for: f.game, confirmed: true, beforeMutation: {
+                try changed.write(to: file)
+            })
+            XCTFail("The changed cache is no longer backed up")
+        } catch { XCTAssertEqual(error as? CloudArchiveError, .localChanged) }
+        XCTAssertEqual(try Data(contentsOf: file), changed)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: f.trash.path), [])
+    }
+
     func testArchiveDoesNotIncludeTheDeviceSaveOrUsersRegistryInALegacyRunFolder() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -1539,6 +1561,40 @@ final class CloudGameArchiveTests: XCTestCase {
         try CloudGameArchive.recoverInterruptedFree(at: f.cache)
         XCTAssertEqual(try cacheContents(f.cache), "cache-data")
         XCTAssertFalse(fm.fileExists(atPath: stage.path))
+    }
+
+    // Restarting an interrupted Free must not move files from the original build into a replacement cache.
+    func testInterruptedFreeDoesNotRecoverIntoReplacementCache() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let cache = root.appendingPathComponent("Cache", isDirectory: true)
+        let stage = root.appendingPathComponent(".arcane-cloud-\(UUID())", isDirectory: true)
+        let bucket = stage.appendingPathComponent("Cache", isDirectory: true)
+        defer { try? fm.removeItem(at: root) } // ignored: best-effort fixture cleanup
+        try fm.createDirectory(at: cache, withIntermediateDirectories: true)
+        try fm.createDirectory(at: bucket, withIntermediateDirectories: true)
+        let staged = bucket.appendingPathComponent("payload")
+        let contents = Data([42])
+        try contents.write(to: staged)
+        let targetNode = try CloudArchiveInventory.node(at: cache)
+        let fileNode = try CloudArchiveInventory.node(at: staged)
+        let journal = stage.appendingPathComponent("free-recovery.json")
+        let record = """
+        {"name":"Cache","target":{"device":\(targetNode.st_dev),"inode":\(targetNode.st_ino)},
+        "roots":{"payload":{"device":\(fileNode.st_dev),"inode":\(fileNode.st_ino)}}}
+        """
+        try Data(record.utf8).write(to: journal)
+        try fm.moveItem(at: cache, to: root.appendingPathComponent("Previous", isDirectory: true))
+        try fm.createDirectory(at: cache, withIntermediateDirectories: false)
+        let replacement = cache.appendingPathComponent("new-build")
+        try Data([1]).write(to: replacement)
+        XCTAssertThrowsError(try CloudGameArchive.recoverInterruptedFree(at: cache)) {
+            XCTAssertEqual($0 as? CloudArchiveError, .localChanged)
+        }
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: cache.path), ["new-build"])
+        XCTAssertEqual(try Data(contentsOf: replacement), Data([1]))
+        XCTAssertEqual(try Data(contentsOf: staged), contents)
+        XCTAssertTrue(fm.fileExists(atPath: journal.path))
     }
 
     private struct Fixture {

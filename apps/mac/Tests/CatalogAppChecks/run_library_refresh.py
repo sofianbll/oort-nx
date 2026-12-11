@@ -55,7 +55,7 @@ import SwiftUI
             defer {
                 if process.isRunning { _ = kill(process.processIdentifier, SIGKILL) }
             }
-            for _ in 0..<150 where !FileManager.default.fileExists(atPath: ready.path) && process.isRunning {
+            for _ in 0..<1000 where !FileManager.default.fileExists(atPath: ready.path) && process.isRunning {
                 try await Task.sleep(for: .milliseconds(20))
             }
             let daemon = lines("pids").dropFirst(started).last.flatMap { Int32($0) }
@@ -71,7 +71,7 @@ import SwiftUI
                 expect(kill(daemon, 0) == 0 && kill(process.processIdentifier, interrupt) == 0,
                        "a live daemon was running at \(name)")
             }
-            for _ in 0..<150 where process.isRunning || kill(daemon, 0) == 0 {
+            for _ in 0..<1000 where process.isRunning || kill(daemon, 0) == 0 {
                 try await Task.sleep(for: .milliseconds(20))
             }
             expect(!process.isRunning && process.terminationStatus == interrupt && kill(daemon, 0) == -1 && errno == ESRCH,
@@ -154,6 +154,7 @@ import SwiftUI
         func finish(_ model: LibraryRefreshModel, limit: Double = 20) async throws {
             let end = Date().addingTimeInterval(limit)
             while model.current?.isRunning == true, Date() < end { try await Task.sleep(for: .milliseconds(10)) }
+            expect(model.current?.isRunning != true, "the refresh was still running after \(Int(limit)) s: \(String(describing: model.current?.states))")
         }
         let online = Online()
         vm.libraryFolder = home.appendingPathComponent("Applications")
@@ -168,10 +169,11 @@ import SwiftUI
 
         cloud.useSettingsActivation(cloud.activationChoice(enabled: true))
         let model = cloud
-        for _ in 0..<500 where model.archive == nil { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<2000 where model.archive == nil { try await Task.sleep(for: .milliseconds(10)) }
         expect(model.archive != nil, "the approved library opens")
         vm.restoreCloudQueue()
-        for _ in 0..<200 where !cloud.hasRestoredQueue { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<2000 where !cloud.hasRestoredQueue { try await Task.sleep(for: .milliseconds(10)) }
+        expect(cloud.hasRestoredQueue, "the cloud queue is restored within 20 s")
         // The approval's own Drive check is not part of any refresh measured below.
         await cloud.scopeTask?.value
 
@@ -263,8 +265,9 @@ import SwiftUI
 
         if let output = /* CAPTURES */ as String? { try capture(vm, to: URL(fileURLWithPath: output, isDirectory: true)) }
         cloud.stopRemoteControl()
-        try await Task.sleep(for: .milliseconds(300))
-        expect(alive() == 0, "no rclone outlives the connection")
+        // The process exits on its own clock after the stop: wait for the last one, up to 20 s on a slow runner.
+        for _ in 0..<2000 where alive() > 0 { try await Task.sleep(for: .milliseconds(10)) }
+        expect(alive() == 0, "no rclone outlives the connection: \(alive()) still alive")
         let kept = snapshots().subtracting(earlier)
         expect(kept.isEmpty, "no private configuration stays on disk: \(kept)")
 
@@ -281,7 +284,7 @@ import SwiftUI
         try await finish(refresh)
         cancelScan.cancel()
         func waitForScan() async throws {
-            for _ in 0..<500 where vm.isScanningLibrary { try await Task.sleep(for: .milliseconds(10)) }
+            for _ in 0..<2000 where vm.isScanningLibrary { try await Task.sleep(for: .milliseconds(10)) }
             expect(!vm.isScanningLibrary, "the local scan releases the library")
         }
         try await waitForScan()

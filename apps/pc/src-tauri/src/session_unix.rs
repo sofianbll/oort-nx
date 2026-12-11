@@ -196,6 +196,14 @@ mod tests {
         }
     }
 
+    // A force-killed game must keep the shutdown code its manifest can explain to the player.
+    #[test]
+    fn a_killed_game_keeps_its_signal_exit_code() {
+        let t = sh("kill -KILL \"$$\"");
+        t.wait();
+        assert_eq!(t.exit_code(), Some(i64::from(128 + libc::SIGKILL)));
+    }
+
     #[test]
     fn a_game_is_known_by_its_folder_or_its_number() {
         let folder = Path::new("/home/a/Steam/steamapps/common/Drift");

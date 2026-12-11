@@ -176,6 +176,16 @@ final class RcloneStorageBackendTests: XCTestCase {
         } catch { XCTAssertEqual(error as? CloudLibraryFailure, .offline) }
     }
 
+    // A successful CLI exit must not hide that some folders in the player's cloud library are missing from the result.
+    func testSuccessfulCLIListingWithIncompleteWarningIsRejected() async {
+        let backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, args, _ in
+            XCTAssertEqual(Array(args.prefix(2)), ["lsjson", "fixture:Games"])
+            return .init(status: 0, stdout: #"[{"Path":"A","Name":"A","Size":-1,"IsDir":true}]"#,
+                         stderr: "search result INCOMPLETE")
+        }
+        await assertError(.invalidResponse) { _ = try await backend.rootDirectories() }
+    }
+
     func testLocalDiskFullIsNotOfflineOrDriveQuota() async throws {
         let destination = FileManager.default.temporaryDirectory
         let volume = try destination.resourceValues(forKeys: [.volumeLocalizedNameKey]).volumeLocalizedName
@@ -309,6 +319,64 @@ final class RcloneStorageBackendTests: XCTestCase {
         XCTAssertEqual(commands, 1)
     }
 
+    // A bulk upload may already have written files when Drive rate-limits it; replay can create duplicates.
+    func testRateLimitedCopyToDriveIsNeverRetried() async throws {
+        let calls = Calls()
+        let local = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: local, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: local) } // ignored: best-effort fixture cleanup
+        try Data([1]).write(to: local.appendingPathComponent("payload"))
+        var backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, args, _ in
+            XCTAssertEqual(Array(args.prefix(3)), ["copy", ":local,links=true:" + local.path, "fixture:Games/Title"])
+            _ = await calls.command()
+            return .init(status: 1, stdout: "", stderr: "googleapi: Error 429: Rate Limit Exceeded, rateLimitExceeded")
+        }
+        backend.rateLimitPause = { await calls.pause($0) }
+        do {
+            try await backend.copyFiles(["payload"], from: local, to: .init("Title"), reusing: nil, progress: nil)
+            XCTFail("Drive refused the upload")
+        } catch { XCTAssertEqual(error as? CloudLibraryFailure, .rateLimited) }
+        let pauses = await calls.pauses, commands = await calls.commands
+        XCTAssertEqual(pauses, [])
+        XCTAssertEqual(commands, 1)
+    }
+
+    // A single-object upload may already have reached Drive staging when the server refuses it.
+    func testRateLimitedSingleObjectUploadIsNeverRetried() async throws {
+        let calls = Calls()
+        let local = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: local) } // ignored: best-effort fixture cleanup
+        try Data("a".utf8).write(to: local)
+        let object = StorageObject(key: .init("manifest"), size: 1,
+                                   hashes: ["sha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"])
+        var backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, args, _ in
+            switch args.first {
+            case "lsjson":
+                XCTAssertEqual(Array(args.prefix(3)), ["lsjson", "fixture:Games/manifest", "--stat"])
+                return .init(status: 0, stdout: "null", stderr: "")
+            case "copyto":
+                XCTAssertEqual(args[1], local.path)
+                XCTAssertTrue(args[2].hasPrefix("fixture:Games/.arcane-upload/"))
+                _ = await calls.command()
+                return .init(status: 1, stdout: "", stderr: "googleapi: Error 429: Rate Limit Exceeded, rateLimitExceeded")
+            case "deletefile":
+                XCTAssertTrue(args[1].hasPrefix("fixture:Games/.arcane-upload/"))
+                return .init(status: 0, stdout: "", stderr: "")
+            default:
+                XCTFail("Unexpected command: \(args.prefix(3))")
+                throw StorageBackendError.invalidConfiguration
+            }
+        }
+        backend.rateLimitPause = { await calls.pause($0) }
+        do {
+            try await backend.put(local, as: object)
+            XCTFail("Drive refused the upload")
+        } catch { XCTAssertEqual(error as? CloudLibraryFailure, .rateLimited) }
+        let pauses = await calls.pauses, commands = await calls.commands
+        XCTAssertEqual(pauses, [])
+        XCTAssertEqual(commands, 1)
+    }
+
     func testOtherFailuresAreNotRetried() async throws {
         let calls = Calls()
         var backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, args, _ in
@@ -394,6 +462,45 @@ final class RcloneStorageBackendTests: XCTestCase {
         try await personal.delete(key)
         let afterPersonalDelete = await drive.calls
         XCTAssertEqual(afterPersonalDelete.dropFirst(reads.count).compactMap(\.first), ["listremotes", "deletefile"])
+    }
+
+    // Restoring a cloud archive must not create links before their targets are checked.
+    func testDecodeLinksRejectsSidecarsBeforeLaunchingRclone() async throws {
+        let calls = Calls()
+        let local = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: local, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: local) } // ignored: best-effort fixture cleanup
+        let backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, args, _ in
+            XCTAssertEqual(Array(args.prefix(3)), ["copy", "fixture:Games/Title", ":local,links=true:" + local.path])
+            _ = await calls.command()
+            return .init(status: 0, stdout: "", stderr: "")
+        }
+        for sidecar in ["entry.rclonelink", "entry.RCLONELINK"] {
+            await assertError(.invalidKey) {
+                try await backend.downloadFiles(["payload", sidecar], from: .init("Title"), to: local,
+                                                decodeLinks: true, progress: nil)
+            }
+        }
+        let refused = await calls.commands
+        XCTAssertEqual(refused, 0)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: local.path), [])
+        try await backend.downloadFiles(["payload"], from: .init("Title"), to: local, decodeLinks: true, progress: nil)
+        let accepted = await calls.commands
+        XCTAssertEqual(accepted, 1)
+    }
+
+    // Restoring multiple cloud files must not hand rclone a path that leaves the selected destination.
+    func testBulkDownloadRejectsTraversalInFileList() async throws {
+        let local = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: local, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: local) } // ignored: best-effort fixture cleanup
+        let backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, _, _ in
+            XCTFail("An invalid file list must not launch rclone")
+            return .init(status: 0, stdout: "", stderr: "")
+        }
+        await assertError(.invalidKey) {
+            try await backend.downloadFiles(["payload", "../outside"], from: .init("Title"), to: local, progress: nil)
+        }
     }
 
     func testPrefixListingDistinguishesMissingFromEmptyDirectoryWithoutLaunchingRclone() async throws {
@@ -709,15 +816,22 @@ final class RcloneStorageBackendTests: XCTestCase {
         copying.assertForOverFulfill = false
         let resume = DispatchSemaphore(value: 0)
         defer { resume.signal() }
+        final class Once: @unchecked Sendable { // allowed: the lock guards its only field
+            private let lock = NSLock(); private var taken = false // allowed: guards `taken`
+            func first() -> Bool { lock.withLock { let was = taken; taken = true; return !was } }
+        }
+        let held = Once()
         let transfer = Task {
             try await fixture.backend.put(fixture.source, as: fixture.object) { progress in
-                if progress.bytesTransferred > 0 {
+                // Only the first report is held, so a later one cannot stall the cancelled transfer for the whole guard.
+                if progress.bytesTransferred > 0, held.first() {
                     copying.fulfill()
-                    _ = resume.wait(timeout: .now() + 5)
+                    // Held until the test cancels; a timeout is a failure, never a silent publish.
+                    if resume.wait(timeout: .now() + 30) == .timedOut { XCTFail("The test never released the transfer") }
                 }
             }
         }
-        await fulfillment(of: [copying], timeout: 4)
+        await fulfillment(of: [copying], timeout: 25)
         let beforeCancel = try await fixture.backend.list()
         XCTAssertEqual(beforeCancel, [])
         let staging = fixture.remote.appendingPathComponent(".arcane-upload", isDirectory: true)
@@ -732,6 +846,35 @@ final class RcloneStorageBackendTests: XCTestCase {
             XCTAssertEqual(afterCancel, [])
             try fixture.assertStagingEmpty()
         }
+    }
+
+    // Cancelling a download must not publish the staging file even if rclone reports success afterward.
+    func testCancelledDownloadDoesNotPublishStagedFile() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: root) } // ignored: best-effort fixture cleanup
+        let destination = root.appendingPathComponent("payload")
+        let backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, args, _ in
+            switch args.first {
+            case "lsjson":
+                return .init(status: 0, stdout: #"{"Path":"payload","Name":"payload","Size":3}"#, stderr: "")
+            case "copyto":
+                let staging = try XCTUnwrap(OortSystem.absoluteFilePath(args[2]))
+                try Data([1]).write(to: staging)
+                withUnsafeCurrentTask { $0?.cancel() }
+                return .init(status: 0, stdout: "", stderr: "")
+            default:
+                XCTFail("Unexpected command: \(args.prefix(3))")
+                throw StorageBackendError.invalidConfiguration
+            }
+        }
+        let transfer = Task { try await backend.get(.init("payload"), to: destination) }
+        do {
+            try await transfer.value
+            XCTFail("Expected cancellation")
+        } catch is CancellationError {}
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: root.path), [])
     }
 
     func testRejectsTraversalAndRcloneConnectionStrings() async throws {

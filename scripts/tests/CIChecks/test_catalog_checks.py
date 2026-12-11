@@ -2,10 +2,12 @@
 
 from contextlib import redirect_stderr
 from io import StringIO
+import os
 from pathlib import Path
 import plistlib
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -63,6 +65,33 @@ class CatalogChecksTests(unittest.TestCase):
             # Exercise the same sequence runner without building the application.
             self.assertEqual(checks.run([failed, passed], root, root / "Preferences"), 1)
             self.assertTrue(executed.exists())
+
+    def test_stuck_probe_is_named_and_killed_with_its_children_and_the_next_one_runs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            child_pid = root / "child.pid"
+            stuck = root / "run_stuck.py"
+            stuck.write_text("import subprocess, time\nfrom pathlib import Path\n"
+                             f"Path({str(child_pid)!r}).write_text(str(subprocess.Popen(['sleep', '600']).pid))\n"
+                             "time.sleep(600)\n")
+            executed = root / "executed"
+            passed = root / "run_pass.py"
+            passed.write_text(f"from pathlib import Path\nPath({str(executed)!r}).touch()\n")
+            report = StringIO()
+            with redirect_stderr(report):
+                self.assertEqual(checks.run([stuck, passed], root, root / "Preferences", timeout=3), 1)
+            self.assertIn("run_stuck.py: stuck for more than 3s", report.getvalue())
+            self.assertTrue(executed.exists())
+            child = int(child_pid.read_text())
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline:
+                try:
+                    os.kill(child, 0)
+                except ProcessLookupError:
+                    break
+                time.sleep(0.05)
+            else:
+                self.fail("the stuck probe's child survived the kill")
 
     def test_account_preferences_changes_are_logged_without_failing_the_probe(self):
         with tempfile.TemporaryDirectory() as tmp:

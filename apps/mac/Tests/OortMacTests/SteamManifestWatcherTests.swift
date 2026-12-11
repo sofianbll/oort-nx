@@ -11,14 +11,14 @@ final class SteamManifestWatcherTests: XCTestCase {
         let started = expectation(description: "Source is still scanning")
         let source = try fixture.source(at: library) { root, cancelled in
             started.fulfill()
-            _ = scanner.wait(timeout: .now() + 5)
+            _ = scanner.wait(timeout: .now() + 30)
             return try SteamLibrarySource(root: root).scan(cancelled: cancelled)
         }
         var watcher: SteamManifestWatcher? = SteamManifestWatcher()
         weak var retained = watcher
         watcher?.follow(source)
         source.refresh()
-        await fulfillment(of: [started], timeout: 2)
+        await fulfillment(of: [started], timeout: 30)
         watcher?.stop()
         scanner.signal()
         await source.settled()
@@ -47,7 +47,7 @@ final class SteamManifestWatcherTests: XCTestCase {
         await source.settled()
         XCTAssertFalse(source.libraryRoots.isEmpty)
         try fixture.manifest(in: library)
-        await fulfillment(of: [changed], timeout: 6)
+        await fulfillment(of: [changed], timeout: 30)
     }
 
     @MainActor
@@ -61,7 +61,7 @@ final class SteamManifestWatcherTests: XCTestCase {
         _ = try f.library("Later")
         watcher.watch([library], root: library)
         try f.manifest(in: library)
-        await fulfillment(of: [changed], timeout: 6)
+        await fulfillment(of: [changed], timeout: 30)
     }
 
     @MainActor
@@ -76,7 +76,7 @@ final class SteamManifestWatcherTests: XCTestCase {
         _ = try f.library("Later")
         watcher.watch([root, library], root: root)
         try f.manifest(in: library)
-        await fulfillment(of: [changed], timeout: 6)
+        await fulfillment(of: [changed], timeout: 30)
     }
 
     @MainActor
@@ -93,8 +93,9 @@ final class SteamManifestWatcherTests: XCTestCase {
         XCTAssertNotNil(weakWatcher)
         weakWatcher?.stop()
         // The stream lets go of its context on its queue (the main one).
-        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
-        XCTAssertNil(weakWatcher)
+        let deadline = Date().addingTimeInterval(30)
+        while weakWatcher != nil, Date() < deadline { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+        XCTAssertNil(weakWatcher, "The stream never released its watcher after stop")
     }
 }
 

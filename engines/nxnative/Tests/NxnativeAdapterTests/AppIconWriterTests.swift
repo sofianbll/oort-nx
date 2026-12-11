@@ -214,6 +214,31 @@ final class AppIconWriterTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("3"), encoding: .utf8), "launcher")
     }
 
+    // Rolling back by path instead of bundle identity overwrites the icon and executable of a different app.
+    func testFailedSigningDoesNotRestoreOverAReplacementApp() throws {
+        let fm = FileManager.default
+        let app = try makeApp(icon: "original")
+        let parked = root.appendingPathComponent("Original.app")
+        let executable = app.appendingPathComponent("Contents/MacOS/nxnative")
+        let replacement = Data("replacement executable".utf8)
+        runner.codesignStatus = [1]
+        runner.onSign = {
+            try fm.moveItem(at: app, to: parked)
+            _ = try self.makeApp(icon: "replacement icon")
+            try replacement.write(to: executable)
+        }
+
+        XCTAssertThrowsError(try writer.apply(image: png, to: app, key: "fixture")) { error in
+            guard case .recoveryRequired(let path)? = error as? AppIconWriter.Failure else {
+                return XCTFail("Unexpected error: \(error)")
+            }
+            XCTAssertTrue(fm.fileExists(atPath: URL(fileURLWithPath: path).appendingPathComponent("restore.json").path))
+        }
+        XCTAssertEqual(icon(app), "replacement icon")
+        XCTAssertEqual(try Data(contentsOf: executable), replacement)
+        XCTAssertEqual(icon(parked), "icns")
+    }
+
     func testOriginalIconIsRememberedIncludingItsAbsence() throws {
         let own = try makeApp(icon: "original")
         XCTAssertTrue(writer.hasOriginalIcon(own, key: "0100"))

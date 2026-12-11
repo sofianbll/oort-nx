@@ -103,8 +103,8 @@ final class NXNativeGameSettingsTests: XCTestCase {
         XCTAssertEqual(f.store.values[domain], controls)
     }
 
-    private func settings(_ f: Fixture) throws -> NXNativeGameSettings {
-        try XCTUnwrap(NXNativeGameSettings.forGame(f.game, store: f.store, supportDirectory: f.support,
+    private func settings(_ f: Fixture, store: SavedChoicesStore? = nil) throws -> NXNativeGameSettings {
+        try XCTUnwrap(NXNativeGameSettings.forGame(f.game, store: store ?? f.store, supportDirectory: f.support,
                                                    preferences: f.preferences))
     }
 
@@ -140,6 +140,39 @@ final class NXNativeGameSettingsTests: XCTestCase {
         try target.restore(before)
         XCTAssertEqual(target.savedChoices(), before)
         XCTAssertEqual(target.snapshot().value("DM_RUMBLE"), "1")
+    }
+
+    // A copy must not leave the target's first setting changed when saving the next setting fails.
+    func testCopyRestoresFirstWriteWhenSecondFails() throws {
+        let source = try settings(fixture())
+        try source.set("DM_FULLSCREEN", to: "1")
+        try source.set("DM_RUMBLE", to: "0")
+        let f = try fixture()
+        try f.store.set("0", "DM_OPMODE", domain: domain)
+        try f.store.set("0", "DM_RUMBLE", domain: domain)
+        let target = try settings(f, store: RejectingFullscreenChoice(store: f.store))
+        let before = target.savedChoices()
+        let copy = GameSettingsCopy(from: source.snapshot(migrating: false), to: target.snapshot(migrating: false))
+        XCTAssertEqual(copy.changes.map(\.env), ["DM_OPMODE", "DM_FULLSCREEN"])
+
+        XCTAssertThrowsError(try target.apply(copy)) { error in
+            XCTAssertEqual(error as? SavedChoicesError, .notSaved(self.domain))
+        }
+        XCTAssertEqual(target.savedChoices(), before)
+    }
+
+    private struct RejectingFullscreenChoice: SavedChoicesStore {
+        let store: MemorySavedChoices
+
+        func value(_ env: String, domain: String) -> String? { store.value(env, domain: domain) }
+
+        func set(_ value: String?, _ env: String, domain: String) throws {
+            if env == "DM_FULLSCREEN", value == "1" {
+                XCTAssertNil(store.value("DM_OPMODE", domain: domain), "The first write took effect before the failure.")
+                throw SavedChoicesError.notSaved(domain)
+            }
+            try store.set(value, env, domain: domain)
+        }
     }
 
     func testACopyLeavesWhatEnvFixesAndWhatTheOtherBuildRefuses() throws {

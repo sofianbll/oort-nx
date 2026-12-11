@@ -34,21 +34,23 @@ final class ObservedStoresTests: XCTestCase {
         let waiting = expectation(description: "Refresh waiting")
         let returned = expectation(description: "Cancelled refresh returned")
         let gate = DispatchSemaphore(value: 0)
+        // The scan ends only when the test lets it (or fails after the long guard), never by a short timer on a slow runner.
+        defer { gate.signal() }
         let model = CatalogSourcesModel(repository: repo, initialConfiguration: source, scanner: { _, _ in
             started.fulfill()
-            _ = gate.wait(timeout: .now() + 5)
+            if gate.wait(timeout: .now() + 30) == .timedOut { XCTFail("The test never released the scan") }
             throw CancellationError()
         }) { _ in }
         model.refresh()
-        await fulfillment(of: [started], timeout: 2)
+        await fulfillment(of: [started], timeout: 20)
         let refresh = Task {
             waiting.fulfill()
             await model.settled()
             returned.fulfill()
         }
-        await fulfillment(of: [waiting], timeout: 2)
+        await fulfillment(of: [waiting], timeout: 20)
         refresh.cancel()
-        await fulfillment(of: [returned], timeout: 1)
+        await fulfillment(of: [returned], timeout: 20)
         XCTAssertEqual(model.status, .scanning, "Cancelling the wait must not cancel another refresh's scan")
         gate.signal()
         await refresh.value

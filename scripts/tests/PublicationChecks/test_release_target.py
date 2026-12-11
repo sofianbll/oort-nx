@@ -47,6 +47,7 @@ class ReleasePromotion(unittest.TestCase):
         self.existing = ""
         self.draft = None
         self.release_list_ok = True
+        self.job_total = self.manifest = None
         self.dirty = ""
         self.proof = {"head_sha": self.commit, "head_branch": f"ci/candidate/{self.commit}", "event": "push",
                       "conclusion": "success", "path": ".github/workflows/ci-complete.yml"}
@@ -109,10 +110,12 @@ class ReleasePromotion(unittest.TestCase):
         if args == run:
             return json.dumps(self.proof)
         if args == (*run[:-1], f"{run[-1]}/jobs?filter=latest&per_page=100"):
-            return json.dumps({"total_count": len(self.jobs), "jobs": self.jobs})
+            return json.dumps({"total_count": len(self.jobs) if self.job_total is None else self.job_total,
+                               "jobs": self.jobs})
         if args[:-1] == ("gh", "run", "download", "42", "--repo", f"github.com/{self.repo}",
                          "--name", "oort-nx-certified-manifest", "--dir"):
             (Path(args[-1]) / "RELEASE-SHA256SUMS").write_text(
+                self.manifest if self.manifest is not None else
                 "\n".join(f"{hashlib.sha256(name.encode()).hexdigest()}  {name}" for name in [*self.names, self.arm_name]))
             return ""
         self.fail(f"unexpected external command: {args}")
@@ -224,6 +227,75 @@ class ReleasePromotion(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "successful complete CI"):
                     self.check()
         self.assertFalse(any(args[:2] in {("git", "tag"), ("git", "push"), ("gh", "release")} for args in self.calls))
+
+    # A release could ship packages certified by a different workflow.
+    def test_rejects_successful_run_from_another_workflow(self):
+        self.assertEqual(self.check(), self.repo)
+        self.proof["path"] = ".github/workflows/ci.yml"
+        with self.assertRaisesRegex(ValueError, "successful complete CI"):
+            self.check()
+
+    # A release could ship packages from a green run outside the exact candidate branch.
+    def test_rejects_successful_run_from_another_branch(self):
+        self.assertEqual(self.check(), self.repo)
+        self.proof["head_branch"] = "main"
+        with self.assertRaisesRegex(ValueError, "successful complete CI"):
+            self.check()
+
+    # Players could receive an update ZIP with the right name but different bytes from the certified build.
+    def test_rejects_changed_mac_zip_even_with_correct_name(self):
+        self.assertEqual(self.check(), self.repo)
+        name = f"Oort-NX-{self.tag[1:]}.zip"
+        (self.packages / name).write_bytes(b"Different bytes at the same path")
+        with self.assertRaisesRegex(ValueError, "differs from the verified CI bytes: " + name):
+            self.check()
+
+    # A green job of another commit could stand in for the proof of the commit being released.
+    def test_ignores_successful_jobs_from_another_commit(self):
+        self.assertEqual(self.check(), self.repo)
+        self.jobs[0]["head_sha"] = "4" * 40
+        with self.assertRaisesRegex(ValueError, "CI proof missing or unsuccessful: Oort CI / Complete"):
+            self.check()
+
+    # A job list cut short by paging could hide a failed or missing job.
+    def test_refuses_an_incomplete_job_list(self):
+        self.assertEqual(self.check(), self.repo)
+        self.job_total = len(self.jobs) + 1
+        with self.assertRaisesRegex(ValueError, "job list is incomplete"):
+            self.check()
+
+    # A symbolic link with the certified bytes could be swapped for other bytes before upload.
+    @unittest.skipIf(os.name == "nt", "symbolic links need a privilege on Windows")
+    def test_rejects_a_symlinked_package_with_the_certified_bytes(self):
+        name = self.names[1]
+        target = self.root / "work" / "elsewhere"
+        target.write_text(name)
+        (self.packages / name).unlink()
+        (self.packages / name).symlink_to(target)
+        with self.assertRaisesRegex(ValueError, "expected a regular package file: " + name):
+            self.check()
+
+    # A missing or extra package file could publish a set CI never certified.
+    def test_rejects_a_missing_or_extra_package(self):
+        self.assertEqual(self.check(), self.repo)
+        extra = self.packages / "Oort-NX-extra.bin"
+        extra.write_text("extra")
+        with self.assertRaisesRegex(ValueError, "provide the five desktop packages"):
+            self.check()
+        extra.unlink()
+        (self.packages / self.names[0]).unlink()
+        with self.assertRaisesRegex(ValueError, "provide the five desktop packages"):
+            self.check()
+
+    # A manifest with a repeated or missing entry could certify another set than the one published.
+    def test_rejects_a_repeated_or_incomplete_manifest(self):
+        self.assertEqual(self.check(), self.repo)
+        full = [f"{hashlib.sha256(name.encode()).hexdigest()}  {name}" for name in [*self.names, self.arm_name]]
+        for lines, message in ((full + full[:1], "invalid package manifest"), (full[:-1], "incomplete package manifest")):
+            with self.subTest(message=message):
+                self.manifest = "\n".join(lines)
+                with self.assertRaisesRegex(ValueError, message):
+                    self.check()
 
     def test_rejects_rebuilt_bytes_and_requires_real_green_for_selected_arm64(self):
         arm = self.packages / self.arm_name

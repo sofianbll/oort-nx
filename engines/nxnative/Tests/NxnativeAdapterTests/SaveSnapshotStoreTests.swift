@@ -99,6 +99,57 @@ final class SaveSnapshotStoreTests: XCTestCase {
         XCTAssertEqual(value.withUnsafeBytes { setxattr(copied.path, "org.d2rmobile.guest-name", $0.baseAddress, $0.count, 0, XATTR_NOFOLLOW) }, 0)
         XCTAssertThrowsError(try store.verify(snapshotID: snapshot.id, titleID: h.tid))
     }
+
+    // A backup folder replaced by a link must not point the player outside the managed backups.
+    func testDirectoryRefusesLinkedBackupFolder() throws {
+        let h = try SaveTestHome(); defer { h.remove() }
+        let location = try h.location(); let store = SaveSnapshotStore(root: h.backups)
+        try h.write("progress", location.directory(.account).appendingPathComponent("data"))
+        let snapshot = try store.create(location: location, identity: h.identity, reason: .manual)
+        let directory = try store.directory(snapshotID: snapshot.id, titleID: h.tid)
+        let outside = h.base.appendingPathComponent("outside")
+        try FileManager.default.moveItem(at: directory, to: outside)
+        try FileManager.default.createSymbolicLink(at: directory, withDestinationURL: outside)
+
+        XCTAssertThrowsError(try store.directory(snapshotID: snapshot.id, titleID: h.tid)) {
+            XCTAssertEqual($0 as? SaveFailure, .unsafePath)
+        }
+        XCTAssertEqual(try String(contentsOf: outside.appendingPathComponent("save/data"), encoding: .utf8), "progress")
+    }
+
+    // A backup for another game must not verify under this game's folder, even when its files match its inventory.
+    func testVerifyRefusesBackupManifestForAnotherTitle() throws {
+        let h = try SaveTestHome(); defer { h.remove() }
+        let location = try h.location(); let store = SaveSnapshotStore(root: h.backups)
+        try h.write("progress", location.directory(.account).appendingPathComponent("data"))
+        var snapshot = try store.create(location: location, identity: h.identity, reason: .manual)
+        let directory = try store.directory(snapshotID: snapshot.id, titleID: h.tid)
+        snapshot.identity.titleID = "0100000000000002"
+        try JSONEncoder().encode(snapshot).write(to: directory.appendingPathComponent("manifest.json"))
+
+        XCTAssertThrowsError(try store.verify(snapshotID: snapshot.id, titleID: h.tid)) {
+            XCTAssertEqual($0 as? SaveFailure, .invalidSnapshot)
+        }
+    }
+
+    // A corrupt backup must not reach the list with sizes that would overflow its displayed total.
+    func testListRefusesBackupWithOverflowingByteCount() throws {
+        let h = try SaveTestHome(); defer { h.remove() }
+        let location = try h.location(); let store = SaveSnapshotStore(root: h.backups)
+        try h.write("one", location.directory(.account).appendingPathComponent("a"))
+        try h.write("two", location.directory(.account).appendingPathComponent("b"))
+        var snapshot = try store.create(location: location, identity: h.identity, reason: .manual)
+        let directory = try store.directory(snapshotID: snapshot.id, titleID: h.tid)
+        for index in snapshot.entries.indices where !snapshot.entries[index].isDirectory {
+            snapshot.entries[index].byteCount = .max
+        }
+        try JSONEncoder().encode(snapshot).write(to: directory.appendingPathComponent("manifest.json"))
+
+        XCTAssertThrowsError(try store.list(titleID: h.tid)) {
+            XCTAssertEqual($0 as? SaveFailure, .invalidSnapshot)
+        }
+    }
+
     func testFolderPickerRestoresBothSlotsFromADatedBackup() throws {
         let h = try SaveTestHome(); defer { h.remove() }
         let location = try h.location()
@@ -126,15 +177,26 @@ final class SaveSnapshotStoreTests: XCTestCase {
         XCTAssertThrowsError(try store.previewFolder(folder.appendingPathComponent("save"), slot: .account, location: location))
     }
 
-    func testFailedCopyDoesNotPublishBackup() throws {
+    // Running out of room mid-copy must not leave a partial backup taking space on the player's disk.
+    func testFullDiskDuringBackupCopyRemovesPartialBackup() throws {
         let h = try SaveTestHome(); defer { h.remove() }
         let location = try h.location()
         try h.write("old", location.directory(.account).appendingPathComponent("data"))
         var io = SaveFileIO()
-        io.copy = { _, _ in throw SaveFailure.io("Disk full") }
+        var copyStarted = false
+        io.copy = { _, destination in
+            try h.write("partial", destination.appendingPathComponent("data"))
+            copyStarted = true
+            throw SaveFailure.noSpace
+        }
         let store = SaveSnapshotStore(root: h.backups, io: io)
-        XCTAssertThrowsError(try store.create(location: location, identity: h.identity, reason: .manual))
+        XCTAssertThrowsError(try store.create(location: location, identity: h.identity, reason: .manual)) {
+            XCTAssertEqual($0 as? SaveFailure, .noSpace)
+        }
+        XCTAssertTrue(copyStarted)
         XCTAssertEqual(try store.list(titleID: h.tid), [])
+        let titleFolder = try store.backupFolder(titleID: h.tid)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: titleFolder.path), [])
         XCTAssertEqual(try String(contentsOf: location.directory(.account).appendingPathComponent("data"), encoding: .utf8), "old")
     }
 }

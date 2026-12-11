@@ -148,6 +148,23 @@ extension ProfileScreenProbe {
         precondition(events == [.result(.refused(.handoffRejected))] && vm.settingsNotice?.title == "Could not open the Mac app")
         vm.settingsNotice = nil
 
+        // Without the identity re-check after the reservation, the app swapped while Play waits is opened unverified.
+        let beforeSwap = sent.count
+        var swapped: [PlayEvent] = []
+        precondition(vm.play(game) { swapped.append($0) } == .accepted(.pending), "Play must accept the app that is still linked")
+        // No suspension since the admission: the reservation has not resumed, so the replacement lands inside the wait.
+        let replacement = executable.deletingLastPathComponent().appendingPathComponent("Replacement")
+        try originalBytes[1].write(to: replacement)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: replacement.path)
+        try fm.removeItem(at: executable)
+        try fm.moveItem(at: replacement, to: executable)
+        let swapEnd = ContinuousClock.now + .seconds(3)
+        while swapped.isEmpty && sent.count == beforeSwap && .now < swapEnd { try await Task.sleep(for: .milliseconds(20)) }
+        if sent.count > beforeSwap { complete?(true); complete = nil }
+        try await waitForReceipt()
+        precondition(swapped == [.result(.refused(.stale))] && sent.count == beforeSwap,
+                     "An app replaced while Play waited must be refused and never handed to macOS")
+
         let variants: [(String, AppLocale, CGSize, ButtonNameStyle)] = [
             ("en-wide", .init(language: .english, region: "US"), .init(width: 1440, height: 810), .xbox),
             ("fr-wide", .init(language: .french, region: "FR"), .init(width: 1440, height: 810), .xbox),

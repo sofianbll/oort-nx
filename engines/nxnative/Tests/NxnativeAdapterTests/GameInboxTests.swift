@@ -141,4 +141,31 @@ final class GameInboxTests: XCTestCase {
             XCTAssertThrowsError(try Data(contentsOf: source))
         }
     }
+
+    // Sorting must keep the original if the filed copy changes after discovery, while Trash permission is granted.
+    func testDestinationChangedInsideTrashPermissionKeepsOriginal() throws {
+        try fixture { folder, root in
+            let source = folder.appendingPathComponent("received.nsp")
+            let trash = folder.appendingPathComponent("Trash")
+            let original = Data([1, 2, 3]), changed = Data([4, 5])
+            try original.write(to: source)
+            let content = PackageContent(kind: .base, titleId: 0x0100000000001000, version: 0)
+            let entry = try XCTUnwrap(GameInbox.plan(inputs: GameInbox.inputs([source]), readings: [
+                source: .contents([content])
+            ], root: root) { _ in "Fixture" }.first)
+            let destination = try XCTUnwrap(entry.destination)
+            XCTAssertThrowsError(try GameInbox.store(entry, root: root, discover: { file, identified in
+                XCTAssertEqual(identified, content)
+                XCTAssertEqual(try Data(contentsOf: file), original)
+                return true
+            }, trash: { try FileManager.default.moveItem(at: $0, to: trash) }, withTrashPermission: { incoming, commit in
+                XCTAssertEqual(incoming, source)
+                try changed.write(to: destination)
+                try commit()
+            }))
+            XCTAssertFalse(FileManager.default.fileExists(atPath: trash.path))
+            XCTAssertEqual(try Data(contentsOf: source), original)
+            XCTAssertEqual(try Data(contentsOf: destination), changed)
+        }
+    }
 }

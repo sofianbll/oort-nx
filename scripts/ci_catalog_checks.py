@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import plistlib
 import pwd
+import signal
 import stat
 import subprocess
 import sys
@@ -16,6 +17,8 @@ import time
 from xml.parsers.expat import ExpatError
 
 ROOT = Path(__file__).resolve().parents[1]
+# The slowest probe takes about 90 s in CI. A stuck one would otherwise hold a Mac runner until the job limit.
+PROBE_TIMEOUT = 600
 
 
 def partition(paths):
@@ -95,7 +98,25 @@ def log_preferences_changes(before, after, probe):
               file=sys.stderr, flush=True)
 
 
-def run(paths, temp, preferences):
+def run_probe(path, env, timeout):
+    """Run one probe in its own process group; one that outlives the limit is killed with its children."""
+    process = subprocess.Popen([sys.executable, str(path)], cwd=ROOT, env=env, start_new_session=True)
+    try:
+        return process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        print(f"{path.name}: stuck for more than {timeout:g}s, killing its process group", file=sys.stderr, flush=True)
+        return 124
+    finally:
+        # Also on an interrupt: a probe in its own session does not receive the runner's Ctrl-C.
+        if process.poll() is None:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process.wait()
+
+
+def run(paths, temp, preferences, timeout=PROBE_TIMEOUT):
     failed = False
     for path in paths:
         with tempfile.TemporaryDirectory(prefix="oort-home-", dir=temp) as home:
@@ -107,7 +128,7 @@ def run(paths, temp, preferences):
             print(f"Running {path.name}", flush=True)
             start = time.monotonic()
             env = dict(os.environ, HOME=home, CFFIXED_USER_HOME=home, OORT_PROBE_BUILD_HOME=str(Path.home()))
-            code = subprocess.run([sys.executable, str(path)], cwd=ROOT, env=env).returncode
+            code = run_probe(path, env, timeout)
             elapsed = time.monotonic() - start
             if before is not None:
                 try:

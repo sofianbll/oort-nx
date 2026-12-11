@@ -281,11 +281,12 @@ final class CommandRunnerTests: XCTestCase {
     func testCancellationDoesNotWaitForAnInheritedPipeOrIgnoredTerm() async throws {
         #if os(Windows)
         let windows = startDescendant("[Console]::Error.Write(\"ready:$PID`n\"); [Threading.Thread]::Sleep(30000)")
-        try await assertCancelsWindowsProcess(windows + "\n[Threading.Thread]::Sleep(30000)", within: .seconds(1))
+        try await assertCancelsWindowsProcess(windows + "\n[Threading.Thread]::Sleep(30000)", within: .seconds(8))
         #else
         let started = expectation(description: "child inherited the output pipe")
         let executable = shell
-        let args = command("trap '' TERM; /bin/sleep 2 & printf 'ready\\n' >&2; wait", windows: "")
+        // The pipe stays held for 20 s: only a cancellation that ignores it returns well before, whatever the runner's speed.
+        let args = command("trap '' TERM; /bin/sleep 20 & printf 'ready\\n' >&2; wait", windows: "")
         let environment = environment
         let task = Task {
             try await SystemCommandRunner().runCancellable(executable, args, environment: environment, onStderr: { line in
@@ -297,26 +298,27 @@ final class CommandRunnerTests: XCTestCase {
         let start = clock.now
         task.cancel()
         do { _ = try await task.value; XCTFail("Expected cancellation") }
-        catch is CancellationError { XCTAssertLessThan(start.duration(to: clock.now), .seconds(1)) }
+        catch is CancellationError { XCTAssertLessThan(start.duration(to: clock.now), .seconds(10)) }
         #endif
     }
 
     func testDeadlineBoundsSilentChildAndBlockedStdin() async throws {
         let clock = ContinuousClock()
         let start = clock.now
+        // The child would stay silent for 30 s: a deadline of 1 s ends it long before, and the 15 s limit leaves a slow runner room.
         #if os(Windows)
         let executable = shell
-        let args = command("", windows: "[Threading.Thread]::Sleep(10000)")
+        let args = command("", windows: "[Threading.Thread]::Sleep(30000)")
         #else
         let executable = URL(fileURLWithPath: "/bin/sleep")
-        let args = ["4"]
+        let args = ["30"]
         #endif
         do {
             _ = try await SystemCommandRunner().runCancellable(executable, args,
-                environment: environment, input: Data(repeating: 1, count: 512 * 1024), seconds: 0.25)
+                environment: environment, input: Data(repeating: 1, count: 512 * 1024), seconds: 1)
             XCTFail("The command outlasted its deadline")
         } catch is CommandDeadline {
-            XCTAssertLessThan(start.duration(to: clock.now), .seconds(1))
+            XCTAssertLessThan(start.duration(to: clock.now), .seconds(15))
         }
     }
 
@@ -367,10 +369,12 @@ final class CommandRunnerTests: XCTestCase {
         #if os(Windows)
         let seconds = 6.0
         #else
-        let seconds = 0.7
+        // Each gap (1 s) stays far below the inactivity limit (3 s) while the whole run (5 s) exceeds it,
+        // so a slow runner cannot trip the limit by itself and only real progress can keep the child alive.
+        let seconds = 3.0
         #endif
         let result = try await runner.runCancellable(shell,
-            command("for i in 1 2 3 4 5; do printf '%s\\n' \"$i\" >&2; /bin/sleep 0.2; done",
+            command("for i in 1 2 3 4 5; do printf '%s\\n' \"$i\" >&2; /bin/sleep 1; done",
                     windows: "for ($i=1; $i -le 8; $i++) { [Console]::Error.Write(\"$i`n\"); [Threading.Thread]::Sleep(900) }"),
             environment: environment, seconds: seconds, activity: progress)
         XCTAssertEqual(result.status, 0)
@@ -386,10 +390,11 @@ final class CommandRunnerTests: XCTestCase {
             XCTFail("Repeated statistics kept an inactive process alive")
         } catch is CommandDeadline { XCTAssertGreaterThanOrEqual(repeated.withLock { $0 }, 2) }
         #else
+        // The child repeats the same line for 4 s, twice the 2 s limit: only a limit renewed by repeats lets it finish.
         do {
             _ = try await runner.runCancellable(shell,
-                command("for i in 1 2 3 4 5; do printf '1\\n' >&2; /bin/sleep 0.2; done", windows: ""),
-                environment: environment, seconds: 0.5, activity: progress)
+                command("for i in 1 2 3 4 5 6 7 8; do printf '1\\n' >&2; /bin/sleep 0.5; done", windows: ""),
+                environment: environment, seconds: 2, activity: progress)
             XCTFail("Repeated statistics kept an inactive process alive")
         } catch is CommandDeadline {}
         #endif

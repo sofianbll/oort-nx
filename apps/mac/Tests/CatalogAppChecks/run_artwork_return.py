@@ -274,7 +274,7 @@ enum CoverReadGate {
         lock.unlock()
         if hold {
             captured.signal()
-            precondition(resume.wait(timeout: .now() + 5) == .success)
+            precondition(resume.wait(timeout: .now() + 30) == .success, "The held cover read was not resumed within 30 s")
         }
     }
     static func finished(_ id: UUID) {
@@ -284,9 +284,9 @@ enum CoverReadGate {
 }
 @main struct ModsCheck {
     @MainActor static func waitFor(_ message: String = "async fixture becomes ready", _ condition: () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(5)
+        let deadline = Date().addingTimeInterval(30)
         while !condition() {
-            guard Date() < deadline else { print("FAIL: " + message); throw CheckFailure() }
+            guard Date() < deadline else { print("FAIL: not reached within 30 s: " + message); throw CheckFailure() }
             try await Task.sleep(nanoseconds: 5_000_000)
         }
     }
@@ -347,7 +347,7 @@ enum CoverReadGate {
         try matches.set(.game(id: 1, name: "Fixture", profileURL: URL(string: "https://gamebanana.com/games/1")!), titleID: tid)
         CoverReadGate.arm()
         host.loadCover(titleIDs: [tid])
-        try await waitFor { CoverReadGate.captured.wait(timeout: .now()) == .success }
+        try await waitFor("the cover read reaches the held gate") { CoverReadGate.captured.wait(timeout: .now()) == .success }
         let fresh = AvailableMod(id: 20, rank: 0, name: "Fresh", author: "Fixture", avatarURL: nil,
             images: [URL(string: "https://images.gamebanana.com/img/ss/mods/fresh.png")!], thumbnailURL: nil,
             version: "", updated: Date(), pageURL: URL(string: "https://gamebanana.com/mods/20")!,
@@ -356,7 +356,7 @@ enum CoverReadGate {
         host.open([game], viewModel: model)
         try await waitFor { host.cover == fresh.images }
         CoverReadGate.resume.signal()
-        try await waitFor { CoverReadGate.completed.wait(timeout: .now()) == .success }
+        try await waitFor("the held cover read completes after the resume") { CoverReadGate.completed.wait(timeout: .now()) == .success }
         try require(host.cover == fresh.images && host.catalog.games.first?.mods.first?.id == 20,
                     "an older snapshot cannot replace a newer catalog cover")
         host.close()

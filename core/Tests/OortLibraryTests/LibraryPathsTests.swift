@@ -352,6 +352,41 @@ final class LibraryPathsTests: XCTestCase {
         XCTAssertEqual(after, before)
     }
 
+    // Without the final byte check, path repair can overwrite settings changed after its initial read.
+    func testPathRepairKeepsSettingsEditedDuringRepair() throws {
+        try copiedByAnEarlierVersion()
+        let edited = #"{"showClock":false}"#
+        let before = try text("settings.json", in: new)
+        XCTAssertThrowsError(try repair(replace: { file, data in
+            try LibraryPaths.replace(file, with: data)
+            if file.lastPathComponent == "catalog.json" {
+                try self.put(edited, "settings.json", in: self.new)
+            }
+        })) {
+            guard case InstallationFileReadError.sourceChanged = $0 else { return XCTFail("Unexpected error: \($0)") }
+        }
+        XCTAssertEqual(try text("settings.json", in: new), edited)
+        XCTAssertEqual(try text("settings.json", in: backup), before)
+        XCTAssertFalse(fm.fileExists(atPath: new.appendingPathComponent(LibraryPathRepair.marker).path))
+    }
+
+    // Without the second marker check, retiring an old removal journal can migrate newer choices again.
+    func testRetiringAnInheritedRemovalDoesNotRepeatPathRepair() throws {
+        try copiedByAnEarlierVersion()
+        XCTAssertTrue(try repair())
+        let chosen = old.appendingPathComponent("workspaces/0100AAAA").path
+        preferences["folder"] = chosen
+        for root in [old, new] {
+            try put("{}", LibraryPaths.removalJournal, in: root)
+        }
+
+        XCTAssertFalse(try repair())
+        XCTAssertEqual(preferences["folder"] as? String, chosen)
+        XCTAssertFalse(fm.fileExists(atPath: new.appendingPathComponent(LibraryPaths.removalJournal).path))
+        XCTAssertEqual(try text(LibraryPaths.inheritedRemoval, in: new), "{}")
+        XCTAssertEqual(try text(LibraryPaths.removalJournal, in: old), "{}")
+    }
+
     // MARK: - Dead links
 
     func testDeadWorkspaceLinksAreIgnoredReportedAndKept() throws {
