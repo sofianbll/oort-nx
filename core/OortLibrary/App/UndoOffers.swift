@@ -95,7 +95,10 @@ public final class UndoOffers {
     /// A gesture that happens only when `seconds` have run: `commit` then, or `undo` if the player asks first.
     public func offer(_ message: String, about subject: UUID, lasting seconds: TimeInterval, now: Date = Date(),
                       undo: @escaping () -> Void, commit: @escaping () -> Void) {
+        // The notice that waited behind the removal now ending still comes, after this one (PR #61 review).
+        let carried = deferred
         finish()
+        deferred = carried
         offer = Offer(id: UUID(), message: message, subject: subject)
         countdown = Countdown(total: seconds, now: now)
         self.undo = undo

@@ -16,7 +16,10 @@ extension AppViewModel {
     func play(_ game: CatalogGame, request: RequestID = RequestID(UUID()), resumeOnly: Bool = false,
               observe: PlayObserver? = nil) -> PlayResult {
         // A game waiting to leave the library does not start: Undo brings Play back.
-        if undoOffers.pendingSubject == game.id { return .refused(.missingTarget) }
+        if undoOffers.pendingSubject == game.id {
+            SoundEffectService.shared.play(.error)
+            return .refused(.missingTarget)
+        }
         let result = engine.play(playTarget(for: game, resumeOnly: resumeOnly), profile: playProfile, request: request) {
             [weak self] fact in
             if fact.event == .result(.refused(.outcomeUnknown)) { self?.reportUncertainPlay(game) }

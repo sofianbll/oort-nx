@@ -127,6 +127,19 @@ import XCTest
         XCTAssertEqual(undone, 0)
     }
 
+    /// A second removal ends the first, and the notice that waited behind it is not lost: it comes after the second.
+    func testAWaitingNoticeSurvivesASecondRemoval() async {
+        let offers = UndoOffers()
+        var removed: [String] = []
+        offers.offer("a leaves", about: UUID(), lasting: 10, now: start, undo: {}, commit: { removed.append("a") })
+        offers.offer("Y left your favorites") {}
+        offers.offer("c leaves", about: UUID(), lasting: 10, now: start, undo: {}, commit: { removed.append("c") })
+        XCTAssertEqual(removed, ["a"])
+        XCTAssertEqual(offers.offer?.message, "c leaves")
+        XCTAssertTrue(offers.finishIfDue(at: start.addingTimeInterval(10)))
+        XCTAssertEqual(offers.offer?.message, "Y left your favorites", "its Undo is still reachable")
+    }
+
     func testTheWaitingGestureTakesItsTurnAfterUndoToo() async {
         let offers = UndoOffers()
         var removed = 0
