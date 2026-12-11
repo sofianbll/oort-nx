@@ -270,6 +270,10 @@ extension AppViewModel {
             } else {
                 overrides[GameDisplay.key] = nil
             }
+            // The game's own choice, if any, stays; the launcher only adds the player's.
+            if overrides[KeyboardPlays.engineKey] == nil {
+                overrides[KeyboardPlays.engineKey] = settingsStore?.settings.keyboardPlays.engineValue
+            }
             let players = await preparePlayers(for: game, titleID: titleId, environment: overrides)
             await openGame(game, native: native, profile: profile, titleId: titleId, token: saveLaunchToken, environment: overrides,
                            players: players, overlay: overlay, snapshot: overlayData.snapshot, gesture: gesture)

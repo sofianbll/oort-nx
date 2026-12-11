@@ -11,11 +11,16 @@ public struct SettingsRowAction: Identifiable {
     public let activate: () -> Void
     /// A second button on the row, such as Back to tested beside Update: Right moves the focus to it, Left back.
     public let secondary: (title: String, activate: () -> Void)?
+    /// X on this row, given the focused button: Identify on a row of controller cards. Without it, X resets.
+    public let alternate: (title: (Int) -> String, activate: (Int) -> Void)?
+    /// What A does, for the hints bar, when it says more than Select.
+    public let confirmTitle: String?
     private let additionalButtons: [() -> Void]
 
     public init(id: String, title: String, rowID: String? = nil, isEnabled: Bool = true,
                 cycle: ((Int) -> Void)? = nil, secondary: (title: String, activate: () -> Void)? = nil,
-                additionalButtons: [() -> Void] = [],
+                additionalButtons: [() -> Void] = [], alternate: (title: (Int) -> String, activate: (Int) -> Void)? = nil,
+                confirmTitle: String? = nil,
                 activate: @escaping () -> Void) {
         self.id = id
         self.rowID = rowID ?? title
@@ -24,6 +29,8 @@ public struct SettingsRowAction: Identifiable {
         self.cycle = cycle
         self.activate = activate
         self.secondary = secondary
+        self.alternate = alternate
+        self.confirmTitle = confirmTitle
         self.additionalButtons = additionalButtons
     }
 

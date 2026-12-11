@@ -195,39 +195,55 @@ final class GCControllerSource: ControllerSource {
                      canIdentifyWithRumble: controller.haptics != nil)
     }
 
+    /// A medium rumble of 0.2 s, and its lights (colour bar, player lights) blink twice, as far as the pad has them.
     func identify(_ id: ObjectIdentifier) -> Bool {
         guard let controller = connected[id] else { return false }
         stopIdentification.removeValue(forKey: id)?()
-        let cleanup: () -> Void
-        let duration: TimeInterval
+        var blinks: [(Bool) -> Void] = []
+        var cleanups: [() -> Void] = []
         if let light = controller.light {
             let previous = light.color
             let flash = previous.red > 0.5 ? GCColor(red: 0, green: 0.7, blue: 1) : GCColor(red: 1, green: 1, blue: 1)
-            light.color = flash
-            cleanup = { if light.color == flash { light.color = previous } }
-            duration = 0.7
-        } else if let engine = controller.haptics?.createEngine(withLocality: .default) {
+            blinks.append { on in light.color = on ? flash : previous }
+            cleanups.append { if light.color == flash { light.color = previous } }
+        }
+        let index = controller.playerIndex
+        if index != .indexUnset {
+            blinks.append { on in controller.playerIndex = on ? .indexUnset : index }
+            cleanups.append { if controller.playerIndex == .indexUnset { controller.playerIndex = index } }
+        }
+        if let engine = controller.haptics?.createEngine(withLocality: .default) {
             do {
                 let event = CHHapticEvent(eventType: .hapticContinuous,
                                           parameters: [.init(parameterID: .hapticIntensity, value: 0.55)],
-                                          relativeTime: 0, duration: 0.25)
+                                          relativeTime: 0, duration: 0.2)
                 let player = try engine.makePlayer(with: CHHapticPattern(events: [event], parameters: []))
                 try engine.start()
                 try player.start(atTime: CHHapticTimeImmediate)
-                cleanup = { _ = player; engine.stop(completionHandler: nil) }
-                duration = 0.35
+                cleanups.append { _ = player; engine.stop(completionHandler: nil) }
             } catch {
                 engine.stop(completionHandler: nil)
-                return false
             }
-        } else { return false }
-        let timer = Timer(timeInterval: duration, repeats: false) { [weak self] _ in
-            self?.stopIdentification.removeValue(forKey: id)?()
         }
-        stopIdentification[id] = { timer.invalidate(); cleanup() }
+        guard !cleanups.isEmpty else { return false }
+        // On, off, on, then as it was: 0.15 s each.
+        let lights = blinks, undo = cleanups
+        lights.forEach { $0(true) }
+        let steps = BlinkSteps()
+        let timer = Timer(timeInterval: 0.15, repeats: true) { [weak self] _ in
+            steps.count += 1
+            if steps.count < 3 {
+                lights.forEach { $0(steps.count.isMultiple(of: 2)) }
+            } else {
+                self?.stopIdentification.removeValue(forKey: id)?()
+            }
+        }
+        stopIdentification[id] = { timer.invalidate(); undo.forEach { $0() } }
         RunLoop.main.add(timer, forMode: .common)
         return true
     }
+
+    private final class BlinkSteps { var count = 0 }
 
     /// Players 1 to 4 light their lights as the engine does in a game (`pad_apple.h`); the others and no player
     /// turn them off. Only a change is written, so an unchanged roster never blinks a pad.

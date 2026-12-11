@@ -435,6 +435,9 @@ extension AppShellView {
                 OortKeyboardPresentation.shared.layoutChoice = value
             }
             .onChange(of: settings.settings.launcherChoices.players) { viewModel.refreshPlayerLights() }
+            .onChange(of: settings.settings.keyboardPlays) { _, value in
+                ControllerPlayerLights.shared.keyboardOwnsPlayerOne = value == .ownPlayer
+            }
             .onChange(of: settings.settings.launcherChoices.gamepadLayout) { _, value in
                 GameControllerService.shared.layout = GamepadLayout(settings.settings)
                 if var profile = profiles.active, profile.gamepadLayout != value {

@@ -54,6 +54,7 @@ extension AppShellView {
         }
         GameControllerService.shared.useDeadzone(settings.settings.launcherChoices.controllerDeadzone)
         OortKeyboardPresentation.shared.layoutChoice = settings.settings.onScreenKeyboard
+        ControllerPlayerLights.shared.keyboardOwnsPlayerOne = settings.settings.keyboardPlays == .ownPlayer
         GameControllerService.shared.layout = GamepadLayout(settings.settings)
         GameControllerService.shared.isBrowsing = { [weak router, weak viewModel] in
             guard let router, let viewModel, !OortKeyboardPresentation.shared.isOpen, !router.isThemePickerOpen, !router.isSearchPresented, !router.isPalettePresented,

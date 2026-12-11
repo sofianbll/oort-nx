@@ -179,15 +179,16 @@ public enum SettingsCatalog {
                "Game apps you hid from Game options; Show puts one back in your lists."),
 
         // Controllers
-        action("controllerStatus", .controllers, "Gamepad",
-               "The connected controller and how its buttons map."),
-        action("buttonLayout", .controllers, "Button layout", "View the library controls."),
+        action("controllerStatus", .controllers, "Add a controller", "Press a button on it. Up to 8 players."),
+        action("buttonLayout", .controllers, "Keys and buttons", "Controllers and keyboard, in game"),
         row("controllerLayout", .controllers, "Controller layout",
             "While browsing", \.launcherChoices.gamepadLayout),
         action("controllerDeadzone", .controllers, "Stick navigation deadzone",
                "Thumbstick threshold for library navigation; does not alter game input."),
         row("inGameHomeButton", .controllers, "Home button in games",
             "Auto follows the controller layout.", \.inGameHomeButton),
+        row("keyboardPlays", .controllers, "The keyboard plays",
+            "With player 1, or as player 1 on its own: the controllers then start at player 2.", \.keyboardPlays),
         row("onScreenKeyboard", .controllers, "On-screen keyboard",
             "The letters of the keyboard you type on with a controller.", \.onScreenKeyboard),
 

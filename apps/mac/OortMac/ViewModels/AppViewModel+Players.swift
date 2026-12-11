@@ -71,9 +71,13 @@ extension AppViewModel {
 
     @MainActor func playerLaunchStatus(for game: PortedGame) async -> PlayersLaunchStatus? {
         guard let titleID = game.titleId, !titleID.isEmpty else { return nil }
-        let explicit = playProfile.isGuest ? NextendoLaunch.guestEnvironment() :
+        var explicit = playProfile.isGuest ? NextendoLaunch.guestEnvironment() :
             runtimeSettings.gameSettings(for: game)?.multiplayerLaunch(
                 settings: settingsStore?.settings ?? AppSettings(), adapters: .current()).environment ?? [:]
+        // As at Play: the player's keyboard choice, unless the game has its own.
+        if explicit[KeyboardPlays.engineKey] == nil {
+            explicit[KeyboardPlays.engineKey] = settingsStore?.settings.keyboardPlays.engineValue
+        }
         return await preparePlayers(for: game, titleID: titleID, environment: explicit, preview: true).status
     }
 

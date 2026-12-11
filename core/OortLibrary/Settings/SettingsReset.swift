@@ -52,6 +52,7 @@ public enum SettingsReset {
             next.launcherChoices.gamepadLayout = defaults.launcherChoices.gamepadLayout
             next.inGameHomeButton = defaults.inGameHomeButton
             next.onScreenKeyboard = defaults.onScreenKeyboard
+            next.keyboardPlays = defaults.keyboardPlays
         case .spotlight:
             next.visibleSpotlightCards = defaults.visibleSpotlightCards
             next.showsRecentBuilds = defaults.showsRecentBuilds

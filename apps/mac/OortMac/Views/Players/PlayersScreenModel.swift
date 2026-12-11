@@ -53,6 +53,8 @@ import OortLibrary
     @Published var supportsExtendedMerge = false
     @Published var showsGameLimits = false
     @Published private var joinedController: String?
+    /// Where the focus opens once the plan is read: the player whose card was chosen in Settings.
+    var pendingFocus: Row?
 
     init(session: PlayersScreenSession, read: @escaping () async throws -> PlayerPlan?,
          write: @escaping (PlayerPlan) async throws -> Void,
@@ -132,6 +134,11 @@ import OortLibrary
             plan = saved ?? PlayerPlan()
             readable = true
             message = nil
+            if let pending = pendingFocus {
+                pendingFocus = nil
+                // A player without a place yet: the focus waits on Add, the way to give it one.
+                focus = rows.contains(pending) ? pending : rows.contains(.add) ? .add : focus
+            }
         } catch {
             readable = false
             focus = .retry

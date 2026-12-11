@@ -99324,6 +99324,196 @@
         "pt-BR": {"stringUnit": {"state": "translated", "value": "%@. Ajustes › Controles › Teclado na tela."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "%@。设置 › 手柄 › 屏幕键盘。"}}
       }
+    },
+    "Change player": {"comment":"Settings › Controllers and players: a controller's card, the main action on its player's line (SettingsControllersSection.swift).","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Change player"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Changer de joueur"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Cambia giocatore"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Spieler ändern"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cambiar de jugador"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Trocar de jogador"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "更换玩家"}}
+      }
+    },
+    "Keyboard: Keys": {"comment":"Settings › Controllers and players: the button on the keyboard's card that opens the keys it plays with.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Keys"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Touches"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Tasti"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Tasten"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Teclas"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Teclas"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "按键"}}
+      }
+    },
+    "Plugged in": {"comment":"A controller card's corner, for the Mac keyboard: it has no battery.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Plugged in"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Toujours branché"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Sempre collegata"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Immer verbunden"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Siempre conectado"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Sempre conectado"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "始终连接"}}
+      }
+    },
+    "Battery unknown": {"comment":"VoiceOver, a controller card's corner: the controller does not report its battery.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Battery unknown"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Batterie inconnue"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Batteria sconosciuta"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Akku unbekannt"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Batería desconocida"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Bateria desconhecida"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "电量未知"}}
+      }
+    },
+    "No player": {"comment":"A controller card past the eighth player: the controller has no player.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "No player"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Aucun joueur"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Nessun giocatore"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Kein Spieler"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Sin jugador"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Sem jogador"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无玩家"}}
+      }
+    },
+    "Add a controller": {"comment":"Settings › Controllers and players: the dashed card under the controllers.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Add a controller"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ajouter une manette"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Aggiungi un controller"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Controller hinzufügen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Añadir un mando"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Adicionar um controle"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "添加手柄"}}
+      }
+    },
+    "Press a button on it. Up to 8 players.": {"comment":"Settings › Controllers and players: how to add a controller, under Add a controller.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Press a button on it. Up to 8 players."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Appuie sur un de ses boutons. Jusqu’à 8 joueurs."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Premi uno dei suoi pulsanti. Fino a 8 giocatori."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Drück eine seiner Tasten. Bis zu 8 Spieler."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Pulsa uno de sus botones. Hasta 8 jugadores."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Aperte um dos botões dele. Até 8 jogadores."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "按下它的任意按钮。最多 8 名玩家。"}}
+      }
+    },
+    "%lld controllers": {"comment":"Settings › Controllers and players: how many controllers are connected, above the cards.","localizations":{
+        "en": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld controller"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld controllers"}}}}},
+        "fr": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld manette"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld manettes"}}}}},
+        "it": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld controller"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld controller"}}}}},
+        "de": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld Controller"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld Controller"}}}}},
+        "es": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld mando"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld mandos"}}}}},
+        "pt-BR": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld controle"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld controles"}}}}},
+        "zh-Hans": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld 个手柄"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld 个手柄"}}}}}
+      }
+    },
+    "%lld players": {"comment":"Settings › Controllers and players: how many players there are, with the keyboard as a player of its own.","localizations":{
+        "en": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld player"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld players"}}}}},
+        "fr": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld joueur"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld joueurs"}}}}},
+        "it": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld giocatore"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld giocatori"}}}}},
+        "de": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld Spieler"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld Spieler"}}}}},
+        "es": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld jugador"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld jugadores"}}}}},
+        "pt-BR": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld jogador"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld jogadores"}}}}},
+        "zh-Hans": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld 名玩家"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld 名玩家"}}}}}
+      }
+    },
+    "%lld controllers · maximum": {"comment":"Settings › Controllers and players: eight controllers, the most Oort NX and the engine take.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "%lld controllers · maximum"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%lld manettes · maximum"}},
+        "it": {"stringUnit": {"state": "translated", "value": "%lld controller · massimo"}},
+        "de": {"stringUnit": {"state": "translated", "value": "%lld Controller · Maximum"}},
+        "es": {"stringUnit": {"state": "translated", "value": "%lld mandos · máximo"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%lld controles · máximo"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "%lld 个手柄 · 已达上限"}}
+      }
+    },
+    "Plays with player 1 (%@). %@ move, %@ are A and B.": {"comment":"Settings › Controllers and players: the keyboard band; the first %@ is player 1's name, then the keys of the left stick (Z Q S D) and of A and B (J K), named as on this Mac.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Plays with player 1 (%@). %@ move, %@ are A and B."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Joue avec le joueur 1 (%@). %@ déplacent, %@ font A et B."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Gioca con il giocatore 1 (%@). %@ muovono, %@ sono A e B."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Spielt mit Spieler 1 (%@). %@ bewegen, %@ sind A und B."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Juega con el jugador 1 (%@). %@ mueven, %@ son A y B."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Joga com o jogador 1 (%@). %@ movem, %@ são A e B."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "与玩家 1（%@）一起玩。%@ 移动，%@ 是 A 和 B。"}}
+      }
+    },
+    "Mac keyboard · %@": {"comment":"Settings › Controllers and players: the keyboard's model line; %@ is its family, such as AZERTY.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Mac keyboard · %@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Clavier du Mac · %@"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Tastiera del Mac · %@"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Mac-Tastatur · %@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Teclado del Mac · %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Teclado do Mac · %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Mac 键盘 · %@"}}
+      }
+    },
+    "The keyboard plays": {"comment":"Settings › Controllers and players: who the Mac's keyboard plays for in a game.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The keyboard plays"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le clavier joue"}},
+        "it": {"stringUnit": {"state": "translated", "value": "La tastiera gioca"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die Tastatur spielt"}},
+        "es": {"stringUnit": {"state": "translated", "value": "El teclado juega"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O teclado joga"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "键盘操控"}}
+      }
+    },
+    "With player 1, or as player 1 on its own: the controllers then start at player 2.": {"comment":"Settings › Controllers and players › The keyboard plays, its help.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "With player 1, or as player 1 on its own: the controllers then start at player 2."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Avec le joueur 1, ou comme joueur 1 à lui seul : les manettes commencent alors au joueur 2."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Con il giocatore 1, o come giocatore 1 da sola: i controller partono allora dal giocatore 2."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Mit Spieler 1 oder allein als Spieler 1: Die Controller beginnen dann bei Spieler 2."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Con el jugador 1, o como jugador 1 por sí solo: los mandos empiezan entonces en el jugador 2."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Com o jogador 1, ou como jogador 1 sozinho: os controles começam então no jogador 2."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "与玩家 1 一起，或单独作为玩家 1：此时手柄从玩家 2 开始。"}}
+      }
+    },
+    "With player 1": {"comment":"Settings › Controllers and players › The keyboard plays: with player 1, as the engine does by default.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "With player 1"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Avec le joueur 1"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Con il giocatore 1"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Mit Spieler 1"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Con el jugador 1"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Com o jogador 1"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "与玩家 1 一起"}}
+      }
+    },
+    "As its own player": {"comment":"Settings › Controllers and players › The keyboard plays: player 1 on its own.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "As its own player"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Comme un joueur à part"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Come giocatore a sé"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Als eigener Spieler"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Como un jugador aparte"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Como um jogador à parte"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "作为独立玩家"}}
+      }
+    },
+    "Keys and buttons": {"comment":"Settings › Controllers and players: the row that opens the controls guide.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Keys and buttons"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Touches et boutons"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Tasti e pulsanti"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Tasten und Knöpfe"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Teclas y botones"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Teclas e botões"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "按键与按钮"}}
+      }
+    },
+    "Controllers and keyboard, in game": {"comment":"Settings › Controllers and players › Keys and buttons, its subtitle.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Controllers and keyboard, in game"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Manettes et clavier, en jeu"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Controller e tastiera, in gioco"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Controller und Tastatur, im Spiel"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Mandos y teclado, en el juego"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Controles e teclado, no jogo"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "游戏中的手柄与键盘"}}
+      }
+    },
+    "Your controllers and their players, the keyboard, and the library controls.": {"comment":"Settings › Controllers: what the section holds, in the sidebar's search and help.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Your controllers and their players, the keyboard, and the library controls."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Tes manettes et leurs joueurs, le clavier et les commandes de la bibliothèque."}},
+        "it": {"stringUnit": {"state": "translated", "value": "I tuoi controller e i loro giocatori, la tastiera e i comandi della libreria."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Deine Controller und ihre Spieler, die Tastatur und die Bibliothekssteuerung."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tus mandos y sus jugadores, el teclado y los controles de la biblioteca."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Seus controles e os jogadores deles, o teclado e os controles da biblioteca."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的手柄及其玩家、键盘，以及游戏库控制。"}}
+      }
     }
   },
   "version": "1.0"

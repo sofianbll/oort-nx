@@ -13,9 +13,10 @@ extension AppViewModel {
     @MainActor func playersScreen(game: PortedGame? = nil, input: Notification.Name,
                                   settingsEditor: SettingsEditor? = nil,
                                   hasSettingsDraft: Bool = false, saveSettingsDraft: (() -> Void)? = nil,
+                                  focusPlayer: Int? = nil,
                                   canHandleInput: @escaping () -> Bool, onClose: @escaping () -> Void) -> PlayersScreenHost {
         let controller = GameControllerService.shared
-        return PlayersScreenHost(model: PlayersScreenModel(session: settingsEditor?.playersSession ?? Self.playersScreenSession,
+        let model = PlayersScreenModel(session: settingsEditor?.playersSession ?? Self.playersScreenSession,
                                                            read: {
                                                                guard let editor = settingsEditor else { return try await self.readPlayerPlan() }
                                                                if !editor.hasReadPlayers {
@@ -47,7 +48,9 @@ extension AppViewModel {
                                                                        && NSApp.modalWindow == nil && NSApp.keyWindow?.attachedSheet == nil
                                                                        ? event : .cancelled)
                                                                }
-                                                           }),
+                                                           })
+        model.pendingFocus = focusPlayer.map(PlayersScreenModel.Row.player)
+        return PlayersScreenHost(model: model,
                                  controller: controller, input: input,
                                  canHandleInput: canHandleInput, onClose: onClose,
                                  readNotes: game.map { game in { await self.playersScreenNotes(for: game) } },
