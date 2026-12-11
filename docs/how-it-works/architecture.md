@@ -1151,6 +1151,8 @@ Nel repository, `.build/` contiene gli output SwiftPM, `work/Runtime` il runtime
 - Una copia di release che macOS esegue come copia temporanea (App Translocation, `AppUpdate.isTranslocated`) non si aggiorna mai: a ogni avvio `AppShellView` chiede di spostarla in Applicazioni con un `SettingsNotice` (`AppUpdate.asksToBeMoved`). Il pulsante apre `/Applications`, perché il percorso temporaneo non aiuta a ritrovare l'originale.
 - Il gate si verifica prima del download e prima dell'installazione. Se un gioco o un altro lavoro blocca l'installazione dopo la verifica, il dialogo indica che l'aggiornamento è pronto. Il tasto Install riprende dallo stesso ZIP, ripete la verifica in locale e ricontrolla il gate; non riscarica il pacchetto.
 
+- Ogni dialogo che conosce la release ne mostra le note, anche dopo l'installazione, tranne quando serve un macOS più recente. `ReleaseNotesLayout.excerpt` ne tiene il riassunto breve (`### En bref` o `### In short`) in francese, o in inglese per tutte le altre lingue; senza riassunto, tutte le note di quella lingua; senza sezioni di lingua, il testo intero. Il riquadro è alto quanto le note, fino a 260u; oltre, si scorrono con Su e Giù e l'aiuto lo dice (« Scroll »). *Perché:* le note intere di GitHub sono lunghe e in due lingue.
+
 **Download e verifica.**
 - `AppUpdater` interroga `sofianbll/oort-nx` senza autenticazione, seguendo il normale reindirizzamento GitHub. Le regole di versione, requisiti, digest, identità del bundle e installazione sono in `AppUpdate`.
 - Una prerelease consulta una pagina di 100 versioni perché il repository è condiviso; `AppUpdate` ignora le versioni degli altri sistemi e mantiene il limite JSON di 1 MiB. Una versione stabile usa ancora `releases/latest`.

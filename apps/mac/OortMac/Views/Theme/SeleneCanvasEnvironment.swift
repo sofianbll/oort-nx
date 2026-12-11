@@ -83,6 +83,15 @@ extension View {
                             startPoint: .leading, endPoint: .trailing))
     }
 
+    /// The same for a scrolling column, over `fraction` of its height.
+    func verticalEdgeFade(_ fraction: CGFloat = 0.15, edges: Edge.Set = .vertical) -> some View {
+        mask(LinearGradient(stops: [.init(color: edges.contains(.top) ? .clear : .black, location: 0),
+                                    .init(color: .black, location: fraction),
+                                    .init(color: .black, location: 1 - fraction),
+                                    .init(color: edges.contains(.bottom) ? .clear : .black, location: 1)],
+                            startPoint: .top, endPoint: .bottom))
+    }
+
     /// Measures the available space and publishes it as `seleneCanvas`.
     func seleneCanvasRoot(zoom: CGFloat = 1) -> some View {
         modifier(SeleneCanvasRoot(zoom: zoom))

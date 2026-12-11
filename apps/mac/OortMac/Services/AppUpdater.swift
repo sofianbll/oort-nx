@@ -14,7 +14,9 @@ final class AppUpdater: ObservableObject {
     @Published var offer: AppUpdate.Release?
     @Published var isCheckPresented = false
     @Published private(set) var checkedRelease: AppUpdate.Release?
+    /// How far down the dialog's notes are, in line heights, and how far they can go (0: they fit).
     @Published var notesScroll = 0
+    @Published var notesScrollEnd = 0
     @Published var offerFocus: SeleneConfirmButton = .confirm
     /// Why an update must wait ("After the porting"); nil when it may run. Set by the shell.
     var blockedReason: () -> String? = { nil }
@@ -53,10 +55,10 @@ final class AppUpdater: ObservableObject {
     var canInstallRelease: Bool {
         release.map { AppUpdate.mayInstall($0, runningVersion: runningVersion, installation: installation) } == true
     }
-    /// The release whose notes the dialog shows; none once it is installed, when only the restart is left.
-    var dialogRelease: AppUpdate.Release? {
-        if case .installed = state { return nil }
-        return offer ?? checkedRelease ?? release
+    /// The release whose notes the dialog shows.
+    var dialogRelease: AppUpdate.Release? { offer ?? checkedRelease ?? release }
+    var dialogNotes: String {
+        dialogRelease.map { ReleaseNotesLayout.excerpt($0.notes, language: L10n.context.language) } ?? ""
     }
     var dialogHasSecondaryButton: Bool {
         switch state {
@@ -296,6 +298,7 @@ final class AppUpdater: ObservableObject {
                     } else {
                         self.state = .installed(version: release.version)
                         // The dialog may have been closed during the download: what to do now is shown again.
+                        self.notesScroll = 0
                         self.offerFocus = .confirm
                         self.isCheckPresented = true
                     }

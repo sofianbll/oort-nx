@@ -82,17 +82,18 @@ struct AppUpdateDialog: View {
     }
 
     var body: some View {
+        let notes = showsNotes ? updater.dialogNotes : ""
         SeleneConfirmDialog(title: title, message: message,
             confirmTitle: primaryTitle, cancelTitle: updater.dialogHasSecondaryButton ? L10n.text(cancelTitle) : nil,
-            confirmEnabled: canConfirm,
+            confirmEnabled: canConfirm, scrolls: !notes.isEmpty && updater.notesScrollEnd > 0,
             focus: $updater.offerFocus, onCancel: updater.later, onConfirm: updater.confirmDialog) {
                 if case .checking = updater.state { ProgressView().padding(.top, SeleneTokens.Space.medium) }
-                if showsNotes, let release = updater.dialogRelease, !release.notes.isEmpty {
+                if !notes.isEmpty, let release = updater.dialogRelease {
                     Text(L10n.format("Release notes · %@", [String(describing: release.version)]))
                         .seleneFont(.text, .semibold)
                         .foregroundColor(SeleneTheme.ink60)
                         .padding(.top, SeleneTokens.Space.control)
-                    SeleneDialogNotes(detail: release.notes, scrollRequest: updater.notesScroll)
+                    SeleneDialogNotes(detail: notes, scrollRequest: updater.notesScroll) { updater.notesScrollEnd = $0 }
                 }
             }
     }

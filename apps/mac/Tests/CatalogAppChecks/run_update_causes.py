@@ -11,6 +11,7 @@ from run_protected_builds import FIXTURE
 
 HOST = r'''
 import AppKit
+import SwiftUI
 @testable import OortLibrary
 @testable import NxnativeAdapter
 @testable import OortMac
@@ -18,6 +19,26 @@ import AppKit
 var failures = 0
 func require(_ condition: Bool, _ message: String) {
     if !condition { print("FAIL: " + message); failures += 1 }
+}
+
+func release(_ body: String) -> AppUpdate.Release? {
+    let asset: [String: Any] = ["name": "Oort-NX-0.6.3.zip", "size": 16, "digest": "sha256:" + String(repeating: "0", count: 64),
+                                "browser_download_url": "https://github.com/Bium23/NxLibrary/releases/download/v0.6.3/Oort-NX-0.6.3.zip"]
+    return AppUpdate.parseRelease(try! JSONSerialization.data(withJSONObject: ["tag_name": "v0.6.3", "body": body, "assets": [asset]]))
+}
+
+/// The last line the dialog's notes scroll to, once drawn in a window that is never shown.
+@MainActor func scrollEnd(_ updater: AppUpdater) -> Int {
+    let host = NSHostingView(rootView: AppUpdateDialog(updater: updater, requirementNotes: [], blockedReason: nil)
+        .frame(width: 1440, height: 900).seleneCanvasRoot().environment(\.nxAppLocale, L10n.context))
+    let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 1440, height: 900), styleMask: [.borderless], backing: .buffered, defer: false)
+    window.contentView = host
+    for _ in 0..<40 {
+        RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+        host.layoutSubtreeIfNeeded()
+    }
+    defer { window.contentView = nil }
+    return updater.notesScrollEnd
 }
 
 @main struct UpdateCausesProbe {
@@ -43,8 +64,8 @@ func require(_ condition: Bool, _ message: String) {
             require(offline.primaryTitle == P("Retry", "Réessayer") && L10n.text(offline.cancelTitle) == P("Close", "Fermer"),
                     "E15 buttons: \(offline.primaryTitle) / \(offline.cancelTitle)")
 
-            // E14 · U1: installed, not reopened: Quit, or Later. No check offers the same version again. The dialog of a
-            // loaded release shows its notes, but not once it is installed: the validated screen has none.
+            // E14 · U1: installed, not reopened: Quit, or Later. No check offers the same version again. The dialog keeps
+            // the release notes (the maintainer's choice, 10 December 2026).
             updater.offer = AppUpdate.parseRelease(Data(#"""
             {"tag_name":"v0.6.3","body":"Synthetic note.","assets":[{"name":"Oort-NX-0.6.3.zip","size":16,
               "browser_download_url":"https://github.com/Bium23/NxLibrary/releases/download/v0.6.3/Oort-NX-0.6.3.zip",
@@ -52,12 +73,22 @@ func require(_ condition: Bool, _ message: String) {
             """#.utf8))
             require(updater.dialogRelease?.notes == "Synthetic note.", "E14: the dialog of a loaded release shows its notes")
             updater.oortProbeState(.installed(version: "0.6.3"))
-            require(updater.dialogRelease == nil, "E14: an installed update shows no release notes")
+            require(updater.dialogRelease?.notes == "Synthetic note.", "E14: an installed update keeps its release notes")
+            require(scrollEnd(updater) == 0, "E14: one note shows whole")
+            func items(_ text: String) -> String { (1...20).map { "- \(text) \($0)." }.joined(separator: "\n") }
+            updater.offer = release("## En français\n\n### Correctifs\n\n\(items("Note"))\n\n## In English\n\n### Fixed\n\n\(items("Item"))")
+            require(updater.dialogNotes.contains(P("Item 20.", "Note 20.")) && !updater.dialogNotes.contains(P("Note", "Item")),
+                    "E14: the notes are in the player's language: \(updater.dialogNotes)")
+            let end = scrollEnd(updater)
+            require(end > 9 && end < 19, "E14: long notes scroll to their last line and stop there: \(end)")
+            updater.offer = release("## En français\n\n### En bref\n\n- Court.\n\n### Correctifs\n\n\(items("Note"))\n\n## In English\n\n### In short\n\n- Short.\n\n### Fixed\n\n\(items("Item"))")
+            require(updater.dialogNotes == P("- Short.", "- Court."), "E14: the short summary is all the dialog shows: \(updater.dialogNotes)")
+            require(scrollEnd(updater) == 0, "E14: a short summary does not scroll")
             updater.offer = nil
             let installed = AppUpdateDialog(updater: updater, requirementNotes: [], blockedReason: nil)
             require(installed.title == P("Update installed", "Mise à jour installée"), "E14 title: \(installed.title)")
-            require(installed.message == P("Oort NX 0.6.3 is installed. Quit and open Oort NX again to finish.",
-                                           "Oort NX 0.6.3 est installé. Quitte et rouvre Oort NX pour terminer."), "E14 message: \(installed.message)")
+            require(installed.message == P("Oort NX 0.6.3 is installed.\nQuit and open Oort NX again to finish.",
+                                           "Oort NX 0.6.3 est installé.\nQuitte et rouvre Oort NX pour terminer."), "E14 message: \(installed.message)")
             require(installed.primaryTitle == P("Quit Oort NX", "Quitter Oort NX") && updater.dialogHasSecondaryButton
                     && L10n.text(installed.cancelTitle) == P("Later", "Plus tard"),
                     "E14 buttons: \(installed.primaryTitle) / \(installed.cancelTitle)")
@@ -114,4 +145,4 @@ func require(_ condition: Bool, _ message: String) {
 }
 '''
 
-run_host(HOST + FIXTURE, save_model=True, package_name=package_name())
+run_host(HOST + FIXTURE, save_model=True, environment={"OORT_HEADLESS_INPUT": "1"}, package_name=package_name())

@@ -13,6 +13,24 @@ public enum ReleaseNotesLayout {
         public let text: String
     }
 
+    /// What the update dialogs show of a release's notes: the short summary ("### En bref", "### In short") of the
+    /// player's language, else all of that language's notes. French has its own section; every other language reads
+    /// the English one. Notes without those sections stay whole.
+    public static func excerpt(_ notes: String, language: AppLanguage) -> String {
+        let all = notes.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
+        let spoken = (language == .french ? section("En français", of: all) : nil) ?? section("In English", of: all) ?? all
+        let summary = section("En bref", of: spoken) ?? section("In short", of: spoken) ?? []
+        let short = summary.contains { line($0).kind == .item } ? summary : spoken
+        return short.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The lines under a heading, up to the next one of its level or above; nil without that heading.
+    private static func section(_ title: String, of lines: [String]) -> [String]? {
+        func level(_ line: String) -> Int { line.drop { $0 == " " }.prefix { $0 == "#" }.count }
+        guard let start = lines.firstIndex(where: { level($0) > 0 && Self.line($0).text == title }) else { return nil }
+        return Array(lines[(start + 1)...].prefix { level($0) == 0 || level($0) > level(lines[start]) })
+    }
+
     public static func lines(_ notes: String) -> [Line] {
         notes.components(separatedBy: "\n").map(line)
     }

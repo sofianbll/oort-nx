@@ -424,7 +424,7 @@ flowchart TD
     G --> H["Scambio atomico"]
     H --> I["Vecchia app nel Cestino; se fallisce, conservarla nella cartella esclusiva"]
     I --> J["Riavvio allo stesso percorso"]
-    J -->|"non si riapre"| K["Update installed · Quit Oort NX o Later"]
+    J -->|"non si riapre"| K["Update installed · note di release · Quit Oort NX o Later"]
 ```
 
 Alla chiusura successiva, una copia release che si chiama ancora `NX Library.app` diventa `Oort NX.app` se la destinazione è libera; una copia `Arcane.app` resta al suo percorso (`AppBundleRename`, chiamato da `AppDelegate.applicationWillTerminate`). Non succede se un riavvio è in programma, perché l'aiuto che riapre l'app usa il percorso attuale.
