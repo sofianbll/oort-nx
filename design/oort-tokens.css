@@ -7,7 +7,8 @@
   --text-heading: calc(28 * var(--u));
   --text-screen: calc(40 * var(--u));
   --text-hero: calc(62 * var(--u));
-  --leading-body: 1.2;
+  --leading-face: 1.2;
+  --leading-body: 1.4;
   --leading-heading: 1.17;
   --leading-prose: 1.7;
   --font-sans: Geist, system-ui, sans-serif;
@@ -59,7 +60,8 @@
   --space-key-detail-measure: calc(220 * var(--u));
   --space-settings-measure: calc(1120 * var(--u));
   --space-credit-card: calc(320 * var(--u));
-  --space-page-minimum-font: calc(11 * var(--u));
+  --space-text-floor-points: 12px;
+  --space-badge-floor-points: 11px;
   --space-pill-width: calc(180 * var(--u));
   --space-pill-height: calc(60 * var(--u));
   --space-pill-inset: calc(36 * var(--u));
@@ -70,7 +72,8 @@
   --space-thin-stroke: calc(1 * var(--u));
   --space-segment-inset: calc(3 * var(--u));
   --space-dialog-inset: calc(40 * var(--u));
-  --space-dialog-text-measure: calc(560 * var(--u));
+  --space-dialog-card-inset: calc(48 * var(--u));
+  --space-dialog-text-measure: calc(640 * var(--u));
   --space-dialog-hints-clearance: calc(72 * var(--u));
   --space-dialog-action-gap: calc(34 * var(--u));
   --space-row-leading: calc(26 * var(--u));

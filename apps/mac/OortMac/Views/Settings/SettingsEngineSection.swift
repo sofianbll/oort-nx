@@ -12,6 +12,7 @@ struct SettingsEngineSection: View {
     @Environment(\.seleneFocusedRowID) private var focusedRowTitle
     @Environment(\.seleneFocusedButton) private var focusedButton
     @Environment(\.passiveSettingsArrival) private var passiveArrival
+    @Environment(\.seleneCanvas) private var canvas
     /// The row whose button a press refused while the chosen folder is not saved ("Save first.").
     @State private var refusedUntilSaved: String?
     private var configurationLocked: Bool { viewModel.isBuilding || viewModel.isUpdatingApp }
@@ -97,9 +98,11 @@ struct SettingsEngineSection: View {
                 }
 
                 if let report = setup.compatibilityReport {
-                    ForEach(report.checks, id: \.id) { check in
-                        checkRow(title: check.title, status: check.status, detail: detail(for: check),
-                                 metal: check.id == "metal" ? report.metal : nil)
+                    checkGrid {
+                        ForEach(report.checks, id: \.id) { check in
+                            checkRow(title: check.title, status: check.status, detail: detail(for: check),
+                                     metal: check.id == "metal" ? report.metal : nil)
+                        }
                     }
                 } else if setup.isCheckingEnvironment {
                     HStack(spacing: SeleneTokens.Space.compact) {
@@ -112,14 +115,16 @@ struct SettingsEngineSection: View {
 
                 if let environment = setup.environmentStatus {
                     Divider().overlay(SeleneTheme.ink15)
-                    buildRow("Xcode", ok: environment.xcodeVersion != nil,
-                             detail: environment.xcodeVersion ?? L10n.text("not found"))
-                    buildRow(L10n.text("Metal compiler"), ok: environment.metalVersion != nil,
-                             detail: environment.metalVersion ?? L10n.text("not found"))
-                    buildRow(L10n.text("Python and build tools"), ok: environment.pythonURL != nil,
-                             detail: runtimeDetail(environment))
-                    ForEach(environment.tools) { tool in
-                        buildRow(tool.name, ok: tool.ok, detail: tool.detail)
+                    checkGrid {
+                        buildRow("Xcode", ok: environment.xcodeVersion != nil,
+                                 detail: environment.xcodeVersion ?? L10n.text("not found"))
+                        buildRow(L10n.text("Metal compiler"), ok: environment.metalVersion != nil,
+                                 detail: environment.metalVersion ?? L10n.text("not found"))
+                        buildRow(L10n.text("Python and build tools"), ok: environment.pythonURL != nil,
+                                 detail: runtimeDetail(environment))
+                        ForEach(environment.tools) { tool in
+                            buildRow(tool.name, ok: tool.ok, detail: tool.detail)
+                        }
                     }
 
                     if !environment.issues.isEmpty {
@@ -488,27 +493,35 @@ struct SettingsEngineSection: View {
         return check.detail
     }
 
+    /// One column of names, as wide as the longest one: a name stays on its line and every value starts at the same place.
+    private func checkGrid<Rows: View>(@ViewBuilder rows: () -> Rows) -> some View {
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: canvas.u(SeleneTokens.Space.medium),
+             verticalSpacing: canvas.u(SeleneTokens.Space.medium), content: rows)
+    }
+
     /// `metal` (the Metal row only): a newer compiler reads as information, an older one as a warning, not as BLOCK.
     private func checkRow(title: String, status: CheckStatus, detail: String, metal: MetalStanding? = nil) -> some View {
         let look = rowLook(status: status, metal: metal)
-        return HStack(alignment: .top, spacing: SeleneTokens.Space.compact) {
+        return GridRow {
             Image(systemName: look.icon)
                 .seleneFont(.text, .bold)
                 .foregroundColor(look.color)
-                .frame(width: 14)
             Text(title)
                 .seleneFont(.text, .semibold)
                 .foregroundColor(SeleneTheme.ink)
-                .frame(width: 96, alignment: .leading)
-            Text(detail)
+                .fixedSize()
+            // An empty text has no baseline for its row to stand on.
+            Text(detail.isEmpty ? " " : detail)
                 .seleneFont(.badge, .regular, design: .monospaced)
                 .foregroundColor(SeleneTheme.ink60)
                 .lineLimit(2)
                 .textSelection(.enabled)
-            Spacer(minLength: 0)
+                .accessibilityHidden(detail.isEmpty)
+                .frame(maxWidth: .infinity, alignment: .leading)
             Text(look.badge)
                 .seleneFont(.badge, .bold, design: .monospaced)
                 .foregroundColor(look.color)
+                .gridColumnAlignment(.trailing)
         }
     }
 
@@ -529,21 +542,20 @@ struct SettingsEngineSection: View {
     }
 
     private func buildRow(_ title: String, ok: Bool, detail: String) -> some View {
-        HStack(spacing: SeleneTokens.Space.compact) {
+        GridRow {
             Image(systemName: ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
                 .seleneFont(.badge, .bold)
                 .foregroundColor(ok ? SeleneTheme.success : SeleneTheme.danger)
-                .frame(width: 13)
             Text(title)
                 .seleneFont(.text, .semibold)
                 .foregroundColor(SeleneTheme.ink)
-                .frame(width: 116, alignment: .leading)
+                .fixedSize()
             Text(detail)
                 .seleneFont(.badge, .regular, design: .monospaced)
                 .foregroundColor(SeleneTheme.ink60)
                 .lineLimit(1)
                 .truncationMode(.middle)
-            Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

@@ -45,9 +45,10 @@
     "hero": {"$value": {"value": 62, "unit": "px"}}
   },
   "leading": {
-    "$description": "Browser line boxes approximate the intrinsic SwiftUI line metrics while keeping the platform faces. `prose` is the line height of running text on a page to read, such as the documentation.",
+    "$description": "Line heights, in text sizes. `face` is the line box SwiftUI gives a text on its own; `body` is the one running text is drawn with in the app, up to the reading size; `prose` is the one of a page to read, such as the documentation.",
     "$type": "number",
-    "body": {"$value": 1.2},
+    "face": {"$value": 1.2},
+    "body": {"$value": 1.4},
     "heading": {"$value": 1.17},
     "prose": {"$value": 1.7}
   },
@@ -78,7 +79,7 @@
     "slashed-zero": {"$value": "ss09"}
   },
   "space": {
-    "$description": "Selene canvas units, not fixed AppKit points.",
+    "$description": "Selene canvas units, not fixed AppKit points; only a name that ends in `-points` is in points.",
     "$type": "dimension",
     "hairline": {"$value": {"value": 4, "unit": "px"}},
     "seam": {"$value": {"value": 2, "unit": "px"}},
@@ -115,7 +116,8 @@
     "key-detail-measure": {"$value": {"value": 220, "unit": "px"}},
     "settings-measure": {"$value": {"value": 1120, "unit": "px"}},
     "credit-card": {"$value": {"value": 320, "unit": "px"}},
-    "page-minimum-font": {"$value": {"value": 11, "unit": "px"}},
+    "text-floor-points": {"$description": "The smallest text, in points whatever the canvas.", "$value": {"value": 12, "unit": "px"}},
+    "badge-floor-points": {"$description": "The smallest badge, in points whatever the canvas.", "$value": {"value": 11, "unit": "px"}},
     "pill-width": {"$value": {"value": 180, "unit": "px"}},
     "pill-height": {"$value": {"value": 60, "unit": "px"}},
     "pill-inset": {"$value": {"value": 36, "unit": "px"}},
@@ -126,7 +128,8 @@
     "thin-stroke": {"$value": {"value": 1, "unit": "px"}},
     "segment-inset": {"$value": {"value": 3, "unit": "px"}},
     "dialog-inset": {"$value": {"value": 40, "unit": "px"}},
-    "dialog-text-measure": {"$value": {"value": 560, "unit": "px"}},
+    "dialog-card-inset": {"$value": "{space.group}"},
+    "dialog-text-measure": {"$value": {"value": 640, "unit": "px"}},
     "dialog-hints-clearance": {"$value": {"value": 72, "unit": "px"}},
     "dialog-action-gap": {"$value": {"value": 34, "unit": "px"}},
     "row-leading": {"$value": {"value": 26, "unit": "px"}},

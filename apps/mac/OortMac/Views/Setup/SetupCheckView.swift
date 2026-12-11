@@ -239,7 +239,8 @@ struct SetupCheckView: View {
             }
         }
         .padding(canvas.u(SeleneTokens.Space.titleGap))
-        .frame(width: canvas.u(960), height: canvas.u(156), alignment: .topLeading)
+        .frame(width: canvas.u(960), alignment: .topLeading)
+        .frame(minHeight: canvas.u(156), alignment: .topLeading)
         .oortPanel(radius: canvas.u(SeleneTheme.cardRadius))
         .clipped()
     }

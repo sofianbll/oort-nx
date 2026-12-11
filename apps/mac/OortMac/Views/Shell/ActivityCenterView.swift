@@ -86,7 +86,7 @@ struct ActivityCenterView: View {
             }
             .foregroundColor(SeleneTheme.ink)
             .multilineTextAlignment(.leading)
-            .modifier(SeleneDialogCard(width: 920))
+            .modifier(SeleneDialogCard(width: 920, inset: SeleneTokens.Space.dialogInset))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             SeleneHintsBar(left: [HintItem(.b, "Close", action: onBack)],

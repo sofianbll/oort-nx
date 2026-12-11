@@ -45,11 +45,20 @@ struct DetailsTopBlock: View {
     var onPill: (Int) -> Void = { _ in }
     var onOpenLog: () -> Void = {}
 
-    /// Longer than this, the description gets a "Read more" (five lines hold about 520 characters at this width).
-    static let readMoreThreshold = 520
+    private static let textRole = SeleneTokens.Text.text.rawValue
 
-    static func readsMore(_ about: GameAboutDescription) -> Bool {
-        about.text.count > readMoreThreshold || about.preview != nil
+    private static func descriptionHeight(_ canvas: SeleneCanvas) -> CGFloat { canvas.u(130) }
+
+    /// Five lines, or fewer where the reading floor enlarges the text.
+    private static func descriptionLines(_ canvas: SeleneCanvas) -> Int {
+        min(5, canvas.wholeLines(textRole, in: descriptionHeight(canvas)))
+    }
+
+    /// Longer than its lines hold, the description gets a "Read more": a line holds about 104 characters at this
+    /// width, fewer where the reading floor enlarges the text.
+    static func readsMore(_ about: GameAboutDescription, canvas: SeleneCanvas) -> Bool {
+        let perLine = 104 * canvas.u(textRole) / canvas.textPoints(textRole)
+        return about.text.count > Int(perLine * CGFloat(descriptionLines(canvas))) || about.preview != nil
     }
 
     var body: some View {
@@ -417,7 +426,8 @@ struct DetailsTopBlock: View {
                     if !showingPreview, let page = about.wikipediaPage {
                         WikipediaCredit(pageURL: page)
                     }
-                    if Self.readsMore(about) {
+                    // Open, it keeps its way back even in a window that grew enough to hold it.
+                    if expanded || Self.readsMore(about, canvas: canvas) {
                         Button(expanded ? L10n.text("Show less") : L10n.text("Read more")) { expanded.toggle() }
                             .buttonStyle(OortPressStyle())
                             .seleneFont(.text, .semibold)
@@ -425,16 +435,17 @@ struct DetailsTopBlock: View {
                             .seleneKeyRing(readMoreFocused)
                     }
                 }
+                let height = Self.descriptionHeight(canvas)
                 if expanded {
                     ScrollView(.vertical, showsIndicators: false) {
                         descriptionText(text)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .frame(height: canvas.u(130))
+                    .frame(height: height)
                 } else {
                     descriptionText(text)
-                        .lineLimit(5)
-                        .frame(maxHeight: canvas.u(130), alignment: .top)
+                        .lineLimit(Self.descriptionLines(canvas))
+                        .frame(maxHeight: height, alignment: .top)
                         .clipped()
                 }
             }
@@ -446,7 +457,6 @@ struct DetailsTopBlock: View {
     private func descriptionText(_ text: String) -> some View {
         Text(text)
             .seleneFont(.text)
-            .lineSpacing(canvas.u(3))
             .foregroundColor(SeleneTheme.ink90)
             .fixedSize(horizontal: false, vertical: true)
             .multilineTextAlignment(.leading)

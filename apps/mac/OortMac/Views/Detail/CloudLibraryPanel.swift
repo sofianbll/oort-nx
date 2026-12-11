@@ -127,7 +127,7 @@ struct CloudLibraryPanel: View {
                 }
             }
         }
-        .modifier(SeleneDialogCard(width: 920))
+        .modifier(SeleneDialogCard(width: 920, inset: SeleneTokens.Space.dialogInset))
     }
 
     private func artifactRow(_ item: CloudLibraryItem) -> some View {

@@ -52,6 +52,25 @@ public struct SeleneCanvas: Equatable {
     public func u(_ value: CGFloat) -> CGFloat {
         value * scale
     }
+
+    /// The size a text is drawn at, in points: it follows the canvas down to a size that can still be read. `larger`
+    /// is the system's larger text, 1 when it is off.
+    public func textPoints(_ units: CGFloat, larger: CGFloat = 1) -> CGFloat {
+        max(u(units) * larger, units <= SeleneTokens.Text.badge.rawValue ? SeleneTokens.Space.badgeFloorPoints
+                                                                          : SeleneTokens.Space.textFloorPoints)
+    }
+
+    /// The space added between the lines of a text of `units`, drawn at `points`: running text breathes up to the
+    /// reading size, and a larger heading keeps the face's own lines.
+    public static func lineSpacing(_ units: CGFloat, points: CGFloat) -> CGFloat {
+        units <= SeleneTokens.Text.row.rawValue ? points * (SeleneTokens.Leading.body - SeleneTokens.Leading.face) : 0
+    }
+
+    /// How many whole lines of a text of `units` stand in `height` points, at least one.
+    public func wholeLines(_ units: CGFloat, in height: CGFloat) -> Int {
+        let points = textPoints(units), gap = Self.lineSpacing(units, points: points)
+        return max(1, Int((height + gap) / (points * SeleneTokens.Leading.face + gap)))
+    }
 }
 
 /// The interface size the player chooses, in steps of 5 %.

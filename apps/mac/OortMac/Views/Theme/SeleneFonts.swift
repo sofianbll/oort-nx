@@ -27,7 +27,7 @@ struct IconOnCaps: ViewModifier {
     let weight: NSFont.Weight
 
     func body(content: Content) -> some View {
-        let caps = NSFont.systemFont(ofSize: max(minimum, canvas.u(size)), weight: weight).capHeight
+        let caps = NSFont.systemFont(ofSize: max(minimum, canvas.textPoints(size)), weight: weight).capHeight
         return content.alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + caps / 2 }
     }
 }
