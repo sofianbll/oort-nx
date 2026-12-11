@@ -18,6 +18,17 @@ final class VocabularyTests: XCTestCase {
         }
     }
 
+    /// The console's count of errors was "1 error" in every language.
+    func testTheConsoleCountsItsErrorsInThePlayersLanguage() {
+        let expected: [(AppLanguage, String, String)] = [(.english, "1 error", "2 errors"), (.french, "1 erreur", "2 erreurs"),
+                                                         (.german, "1 Fehler", "2 Fehler"), (.italian, "1 errore", "2 errori")]
+        for (language, one, two) in expected {
+            let context = AppLocale(language: language, region: nil)
+            XCTAssertEqual(L10n.count("%lld errors", 1, context: context), one)
+            XCTAssertEqual(L10n.count("%lld errors", 2, context: context), two)
+        }
+    }
+
     /// Remove leaves the list and erases nothing; Delete erases, or goes to the Trash.
     func testRemoveAndDeleteAreTwoWords() throws {
         for language in ["fr", "de", "es", "it", "pt-BR", "zh-Hans"] {
