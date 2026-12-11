@@ -12,4 +12,5 @@ import names  # noqa: E402  architecture/names.json
 with tempfile.TemporaryDirectory(prefix="kb-", dir="/private/tmp") as scratch:
     output = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(scratch) / "screens"
     subprocess.run([ROOT / ".build/debug" / names.APP, "--render-keyboard", output], cwd=ROOT, check=True, timeout=300,
-                   env=dict(os.environ, HOME=scratch, CFFIXED_USER_HOME=scratch, TMPDIR=scratch))
+                   env=dict(os.environ, HOME=scratch, CFFIXED_USER_HOME=scratch, TMPDIR=scratch,
+                            OORT_HEADLESS_INPUT="1"))  # No sound.
