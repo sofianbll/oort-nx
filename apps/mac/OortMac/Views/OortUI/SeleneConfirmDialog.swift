@@ -106,6 +106,23 @@ struct SeleneDialogNotes: View {
         let below: Bool
     }
 
+    /// As tall as its content, up to `height`, where `frame(maxHeight:)` would stretch short notes to it.
+    private struct UpTo: Layout {
+        let height: CGFloat
+
+        private func limited(_ proposal: ProposedViewSize) -> ProposedViewSize {
+            .init(width: proposal.width, height: min(proposal.height ?? height, height))
+        }
+
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+            subviews.first?.sizeThatFits(limited(proposal)) ?? .zero
+        }
+
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            subviews.first?.place(at: bounds.origin, proposal: limited(proposal))
+        }
+    }
+
     private var lineHeight: CGFloat { canvas.u(SeleneTokens.Text.text.rawValue * SeleneTokens.Leading.body + SeleneTokens.Space.badge) }
 
     var body: some View {
@@ -124,11 +141,12 @@ struct SeleneDialogNotes: View {
                     }
                     .padding(canvas.u(SeleneTokens.Space.medium))
                 } else {
-                    ViewThatFits(in: .vertical) {
-                        noteLines(lines).padding(canvas.u(SeleneTokens.Space.medium)).onAppear { onScrollEnd(0) }
-                        scrollingNotes(lines)
+                    UpTo(height: canvas.u(260)) {
+                        ViewThatFits(in: .vertical) {
+                            noteLines(lines).padding(canvas.u(SeleneTokens.Space.medium)).onAppear { onScrollEnd(0) }
+                            scrollingNotes(lines)
+                        }
                     }
-                    .frame(maxHeight: canvas.u(260))
                 }
             }
             .background(
@@ -266,16 +284,25 @@ struct SeleneDialogCard: ViewModifier {
             .frame(width: width.map(canvas.u))
             .oortPanel(radius: canvas.u(SeleneTokens.Radius.dialog), floats: true)
             .overlay(alignment: .bottom) {
-                if hasHints {
-                    SeleneHintsBar(left: [cancelHint, scrollHint].compactMap { $0 },
-                                   right: [confirmHint].compactMap { $0 },
-                                   bottom: SeleneTokens.Space.control, leftInset: 0)
+                if hasHints, scrollHint != nil {
+                    // The scroll hint gives way where three of them would wrap over the buttons.
+                    ViewThatFits(in: .horizontal) {
+                        hintsBar([cancelHint, scrollHint])
+                        hintsBar([cancelHint])
+                    }
+                } else if hasHints {
+                    hintsBar([cancelHint])
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: canvas.u(SeleneTokens.Radius.dialog), style: .continuous))
             .shadow(color: SeleneTheme.artShade.opacity(SeleneTokens.Effect.dialogShadowOpacity),
                     radius: canvas.u(SeleneTokens.Effect.dialogShadowRadius))
             .environment(\.seleneMinimumFont, 12)
+    }
+
+    private func hintsBar(_ left: [HintItem?]) -> SeleneHintsBar {
+        SeleneHintsBar(left: left.compactMap { $0 }, right: [confirmHint].compactMap { $0 },
+                       bottom: SeleneTokens.Space.control, leftInset: 0)
     }
 }
 
