@@ -819,6 +819,35 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    // After the copy this start must open the new folder with the player's play time, not the previous one.
+    #[test]
+    fn the_start_after_a_copy_opens_the_new_folder_with_the_previous_data() {
+        let root = scratch("start-copy");
+        let previous = root.join(PREVIOUS_IDENTIFIER);
+        let data = root.join("app.oortnx.desktop");
+        write(&previous.join("sessions.json"), "[60]");
+        write(&previous.join("settings.json"), "{\"theme\":\"nord\"}");
+        assert_eq!(start_folder(&data), data);
+        assert_eq!(std::fs::read_to_string(data.join("sessions.json")).unwrap(), "[60]");
+        assert_eq!(std::fs::read_to_string(data.join("settings.json")).unwrap(), "{\"theme\":\"nord\"}");
+        assert_eq!(std::fs::read_to_string(previous.join("sessions.json")).unwrap(), "[60]", "the previous folder is only read");
+        assert_eq!(start_folder(&data), data, "and the next start stays there");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    // A new folder already in use must stay the one opened, even when an old one with play time is still there.
+    #[test]
+    fn a_new_folder_in_use_is_opened_as_it_is_beside_a_previous_one() {
+        let root = scratch("start-used");
+        let previous = root.join(PREVIOUS_IDENTIFIER);
+        let data = root.join("app.oortnx.desktop");
+        write(&previous.join("sessions.json"), "[60]");
+        write(&data.join("sessions.json"), "[7]");
+        assert_eq!(start_folder(&data), data);
+        assert_eq!(std::fs::read_to_string(data.join("sessions.json")).unwrap(), "[7]");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     #[test]
     fn a_fresh_install_or_a_folder_in_use_is_left_alone() {
         let root = scratch("alone");

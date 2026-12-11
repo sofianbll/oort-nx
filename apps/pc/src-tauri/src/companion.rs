@@ -161,6 +161,16 @@ printf '{"id":2,"result":"%s"}\n' "$result""#,
         assert_eq!(c.ask("retry", json!({})), Ok(json!("fresh")));
     }
 
+    // A line that is not JSON must reach the page as an error, never take the host down or leave the next request unanswered.
+    #[test]
+    fn a_garbled_line_is_an_error_and_the_next_request_is_answered() {
+        let c = fake(
+            r#"while read l; do id=$(echo "$l" | sed 's/.*"id":\([0-9]*\).*/\1/'); case "$l" in *garble*) echo 'not json';; *) echo "{\"id\":$id,\"result\":\"next\"}";; esac; done"#,
+        );
+        assert_eq!(c.ask("garble", json!({})), Err("core-reply".into()));
+        assert_eq!(c.ask("again", json!({})), Ok(json!("next")));
+    }
+
     #[test]
     fn a_refused_core_never_starts() {
         let c = Companion::refused("already-open");
