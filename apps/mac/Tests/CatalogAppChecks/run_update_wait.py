@@ -20,6 +20,32 @@ import OortLibrary
 enum SeleneConfirmButton { case confirm, cancel }
 enum AppDelegate { @MainActor static var relaunchScheduled = false }
 
+@MainActor enum ReleaseFixture {
+    static let preferences = UserDefaults(suiteName:
+        URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("update-preferences").path)!
+    static var now = Date(timeIntervalSince1970: 1_000_000)
+    static var minimum = "9999"
+    static var version = "9.0.0"
+
+    static func response(for request: URLRequest) async throws -> (Data, URLResponse) {
+        let url = request.url!
+        precondition(url.absoluteString == "https://api.github.com/repos/sofianbll/oort-nx/releases/latest")
+        let body = Data("""
+        {"tag_name":"v\(version)","body":"Test notes.\\n<!-- nxlibrary-requires macos=\(minimum) -->",
+         "assets":[{"name":"Oort-NX-\(version).zip","size":16,
+          "browser_download_url":"https://github.com/sofianbll/oort-nx/releases/download/v\(version)/Oort-NX-\(version).zip",
+          "digest":"sha256:0000000000000000000000000000000000000000000000000000000000000000"}]}
+        """.utf8)
+        return (body, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+
+    static func awaitResult(_ updater: AppUpdater) async {
+        precondition(updater.state == .checking, "the release check did not start")
+        for await state in updater.$state.values where state != .checking { return }
+        preconditionFailure("the release check produced no result")
+    }
+}
+
 @main struct UpdateWaitProbe {
     @MainActor static func main() async throws {
         let scratch = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
@@ -82,6 +108,74 @@ enum AppDelegate { @MainActor static var relaunchScheduled = false }
         precondition(!updater.isCheckPresented && updater.state == refusal, "OK closes the dialog and starts nothing")
         print("Verified update survives a running game and lease contention; retry rejects a changed ZIP; "
               + "a macOS too old downloads nothing: PASS")
+        await checkReleaseOffers(folder: folder)
+    }
+
+    @MainActor static func checkReleaseOffers(folder: URL) async {
+        var failures = 0
+        func require(_ condition: Bool, _ message: String) {
+            if !condition { print("FAIL: \(message)"); failures += 1 }
+        }
+
+        let runningOS = ProcessInfo.processInfo.operatingSystemVersion
+        let refusal: AppUpdateState = .needsNewerMacOS(version: "9.0.0", minimum: "9999", running: AppUpdate.label(runningOS))
+        let day: TimeInterval = 24 * 3600
+        let first = AppUpdater()
+        first.checkAtLaunch(enabled: true)
+        await ReleaseFixture.awaitResult(first)
+        require(first.state == refusal, "About names the macOS requirement after the automatic check")
+        require(first.offer == nil && !first.isCheckPresented, "an incompatible release must not open a dialog at launch")
+
+        ReleaseFixture.now = ReleaseFixture.now.addingTimeInterval(day)
+        let nextDay = AppUpdater()
+        nextDay.checkAtLaunch(enabled: true)
+        await ReleaseFixture.awaitResult(nextDay)
+        require(nextDay.state == refusal && nextDay.offer == nil && !nextDay.isCheckPresented,
+                "a fresh launch 24 hours later must still keep the incompatibility in About")
+
+        nextDay.checkNow()
+        await ReleaseFixture.awaitResult(nextDay)
+        require(nextDay.state == refusal && nextDay.isCheckPresented && nextDay.offer == nil
+                && !nextDay.canInstallRelease && !nextDay.dialogHasSecondaryButton && nextDay.offerFocus == .confirm,
+                "Check now presents the macOS requirement with only OK and no install action")
+        if nextDay.state == refusal {
+            nextDay.confirmDialog()
+            require(!nextDay.isCheckPresented && nextDay.state == refusal, "OK leaves the About status in place")
+        }
+        require(!FileManager.default.fileExists(atPath: folder.path), "no archive is downloaded for the incompatible release")
+
+        ReleaseFixture.minimum = AppUpdate.label(runningOS)
+        ReleaseFixture.version = "9.0.1"
+        ReleaseFixture.now = ReleaseFixture.now.addingTimeInterval(day)
+        let compatible = AppUpdater()
+        compatible.checkAtLaunch(enabled: true)
+        await ReleaseFixture.awaitResult(compatible)
+        require(compatible.offer?.version == "9.0.1" && compatible.canInstallRelease
+                && compatible.offerFocus == .cancel, "a compatible release still opens the usual offer with Later focused")
+
+        ReleaseFixture.now = ReleaseFixture.now.addingTimeInterval(3600)
+        compatible.later()
+        require(compatible.offer == nil, "Later closes the offer")
+        ReleaseFixture.now = ReleaseFixture.now.addingTimeInterval(day - 3600)
+        let postponed = AppUpdater()
+        postponed.checkAtLaunch(enabled: true)
+        await ReleaseFixture.awaitResult(postponed)
+        require(postponed.offer == nil && postponed.release?.version == "9.0.1",
+                "Later suppresses the same compatible release for 24 hours, while About still offers it")
+        postponed.checkNow()
+        await ReleaseFixture.awaitResult(postponed)
+        require(postponed.isCheckPresented && postponed.offer == nil && postponed.canInstallRelease
+                && postponed.dialogHasSecondaryButton && postponed.release?.version == "9.0.1",
+                "Check now still presents a compatible release during the Later delay")
+        postponed.later()
+
+        ReleaseFixture.now = ReleaseFixture.now.addingTimeInterval(day)
+        let eligibleAgain = AppUpdater()
+        eligibleAgain.checkAtLaunch(enabled: true)
+        await ReleaseFixture.awaitResult(eligibleAgain)
+        require(eligibleAgain.offer?.version == "9.0.1", "the compatible offer returns after the Later and check delays")
+        if failures > 0 { exit(1) }
+        print("Incompatible at launch and the next day; manual result; compatible offer and Later: PASS")
     }
 }
 '''
@@ -99,15 +193,26 @@ with tempfile.TemporaryDirectory(prefix="oort-update-wait-") as path:
     main = scratch / "Probe.swift"
     main.write_text(HOST)
     updater = scratch / "AppUpdater.swift"
-    # Expose only the already-verified boundary in this test copy.
+    # Use the same coordinator with a disposable bundle, preferences, clock and release response.
     source = (ROOT / "apps/mac/OortMac/Services/AppUpdater.swift").read_text()
-    updater.write_text(source.replace("private func install(staged:", "func install(staged:")
-                       .replace("@Published private(set) var state: State", "@Published var state: State")
-                       .replace('AppData.supportRoot.appendingPathComponent("Temp/Update")',
-                                'URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("Update")'))
+    for original, fixture in {
+        "private func install(staged:": "func install(staged:",
+        "@Published private(set) var state: State": "@Published var state: State",
+        'AppData.supportRoot.appendingPathComponent("Temp/Update")':
+            'URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("Update")',
+        "AppUpdate.repository()": "AppUpdate.repository(defaults: ReleaseFixture.preferences)",
+        "private let defaults = AppData.preferences": "private let defaults = ReleaseFixture.preferences",
+        "URLSession.shared.data(for: request)": "ReleaseFixture.response(for: request)",
+        "Date()": "ReleaseFixture.now",
+    }.items():
+        if original not in source:
+            raise RuntimeError(f"Fixture boundary disappeared: {original}")
+        source = source.replace(original, fixture)
+    updater.write_text(source)
     env = dict(os.environ, HOME=str(scratch), CFFIXED_USER_HOME=str(scratch), PACKAGE_RESOURCE_BUNDLE_PATH=str(BIN))
     subprocess.run(["xcrun", "swiftc", "-j", "1", "-parse-as-library", "-I", str(BIN),
                     str(main), str(updater), str(ROOT / "apps/mac/OortMac/Services/AppUpdate+Install.swift"),
                     *probe_start.core(BIN),
                     "-o", str(executable)], cwd=ROOT, env=env, check=True)
-    subprocess.run([str(executable), str(scratch)], cwd=scratch, env=env, check=True, timeout=30)
+    subprocess.run(["sandbox-exec", "-p", "(version 1) (allow default) (deny network*)",
+                    str(executable), str(scratch)], cwd=scratch, env=env, check=True, timeout=30)
