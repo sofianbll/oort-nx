@@ -16,6 +16,6 @@ Appui long sur l’icône, puis désinstaller. Tes jeux restent, seuls les régl
 
 ## Retirer un jeu
 <!-- step game code 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameLauncher.kt 2db1c5ac:android/app/src/main/res/values/strings.xml -->
-Sur sa fiche, **Désinstaller** ouvre sa page Android. Exporte d’abord sa sauvegarde.
+[Exporte d’abord sa sauvegarde](saves.md), puis copie l’export sur un ordinateur : il est effacé avec le jeu. Ensuite, sur sa fiche, **Désinstaller** ouvre sa page Android.
 
 ![Le bas de la fiche d’un jeu](../../media/android/game-bottom.fr.webp)
