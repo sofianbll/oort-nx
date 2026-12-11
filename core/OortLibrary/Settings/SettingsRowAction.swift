@@ -46,6 +46,31 @@ public struct SettingsRowAction: Identifiable {
         return nil
     }
 
+    public struct Focus: Equatable {
+        public var row: Int
+        public var button: Int
+        public init(row: Int, button: Int) { self.row = row; self.button = button }
+    }
+
+    /// Where the focus is once the rows change under it: the same row, and on it the same button, by what they are
+    /// (`id`, `buttonIDs`) rather than by place. A controller that unplugs moves every card after it up one place; the
+    /// chosen card stays chosen. A row or button that is gone, or a row whose buttons changed, falls back to its first.
+    public static func refocus(row: Int, button: Int, rowsFocused: Bool,
+                               from old: [SettingsRowAction], to new: [SettingsRowAction]) -> Focus {
+        let oldRow = old.indices.contains(row) ? old[row] : nil
+        let rowID = rowsFocused ? oldRow?.id : nil
+        let buttonID = rowsFocused && oldRow?.buttonIDs.indices.contains(button) == true ? oldRow?.buttonIDs[button] : nil
+        var index = row
+        if let rowID, let moved = new.firstIndex(where: { $0.id == rowID }) { index = moved }
+        index = new.isEmpty ? 0 : min(max(index, 0), new.count - 1)
+        if let buttonID, let found = place(ofButton: buttonID, in: new) {
+            return Focus(row: found.row, button: found.button)
+        }
+        let newRow = new.indices.contains(index) ? new[index] : nil
+        let changed = buttonID != nil || rowID != newRow?.id || oldRow?.buttonCount != newRow?.buttonCount
+        return Focus(row: index, button: changed ? 0 : button)
+    }
+
     public static func value(_ id: String, _ title: String,
                              cycle: @escaping (Int) -> Void) -> SettingsRowAction {
         SettingsRowAction(id: id, title: title, cycle: cycle) { cycle(1) }

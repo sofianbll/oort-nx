@@ -341,6 +341,22 @@ final class HomeSettingsFixture: ControllerHomeSettings {
         precondition(m.rows == [.retry] && m.focusedRow == .retry)
         screen.handleController(.cancel)
         precondition(closed == 1)
+        // "Change player" on the third card: the grid waits on place 3, empty, and A gives that one a player, not the
+        // first free place.
+        let g = PlayersFixture()
+        var saved = PlayerPlan()
+        try saved.set(.init(profileID: g.profiles[0].id), at: 2)
+        g.plan = saved
+        let n = await g.screen()
+        let third = PlayersScreen(model: n, onClose: {})
+        n.pendingFocus = .player(3)
+        await n.load()
+        precondition(third.gridFocus == .player(3) && n.nextNumber == 1, "Change player left the card's number")
+        third.handleController(.confirm)
+        precondition(n.page == .profiles(3))
+        n.select(.profile(nil))
+        await settled(n)
+        precondition(n.numbers == [2, 3])
         print("Players: original plan API, capture, twins, identify, PIN, swap, removal, merge and failure handling")
     }
 
@@ -511,6 +527,37 @@ final class HomeSettingsFixture: ControllerHomeSettings {
             confirmPlayers(open: false, from: "Settings, after Back")
         }
         print("Players: Settings opens it and Back leaves it")
+        try checkPadUnplugged(vm, settings, router, locale: locale)
+    }
+
+    /// The real Settings with eight fake controllers, the last card chosen, then the first controller unplugs: X, which
+    /// identifies the chosen card's controller, says which card is chosen.
+    @MainActor static func checkPadUnplugged(_ vm: AppViewModel, _ settings: AppSettingsStore, _ router: AppRouter,
+                                             locale: AppLocale) throws {
+        let service = GameControllerService.shared
+        guard let source = Mirror(reflecting: service).children.first(where: { $0.label == "gcSource" })?.value
+            as? EmptyControllerSource else { preconditionFailure("The probe reads this Mac's controllers") }
+        let pads = (1...8).map { _ in NSObject() }
+        for (index, pad) in pads.enumerated() {
+            source.onEvent?(.connected(ControllerIdentity(id: ObjectIdentifier(pad), name: "Pad \(index + 1)", brand: .xbox)))
+        }
+        defer { for pad in pads { source.onEvent?(.disconnected(ObjectIdentifier(pad))) } }
+        precondition(service.connectedControllers.count == 8)
+        router.openSettings(.controllers, rowID: service.connectedControllers[7].id)
+        try withHost(SettingsView(initialSection: .controllers, viewModel: vm, settings: settings, router: router,
+                                  artwork: ArtworkStore()),
+                     size: CGSize(width: 1440, height: 810), locale: locale) { host in
+            try capture(host, nil)
+            precondition(router.settingsRowID == nil, "Settings did not find the controller's card")
+            let last = ObjectIdentifier(pads[7])
+            send(.nxSettingsGamepadAction, .secondaryAction)
+            precondition(source.identified == [last], "X did not identify the chosen card's controller")
+            source.onEvent?(.disconnected(ObjectIdentifier(pads[0])))
+            for _ in 0..<4 { try capture(host, nil) }
+            send(.nxSettingsGamepadAction, .secondaryAction)
+            precondition(source.identified == [last, last], "The choice left its card when another controller unplugged")
+        }
+        print("Players: a controller unplugs, the chosen card stays chosen")
     }
 
     @MainActor static func send(_ input: Notification.Name, _ actions: GamepadAction...) {

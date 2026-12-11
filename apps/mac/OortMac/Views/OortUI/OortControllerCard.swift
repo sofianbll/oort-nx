@@ -51,6 +51,8 @@ struct OortControllerCard<Drawing: View>: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel([title, model, player].joined(separator: ", "))
+        // A compact card draws no button for its tool: VoiceOver gets it as an action of the card.
+        .accessibilityActions { if size == .compact { Button(tool, action: onTool) } }
     }
 
     private var gridCard: some View {
@@ -88,6 +90,8 @@ struct OortControllerCard<Drawing: View>: View {
                 .lineLimit(1)
                 // Four cards in a row: "Joueur 4" beside "64 %" shrinks rather than loses its number.
                 .minimumScaleFactor(0.8)
+                // The card's label already says it: VoiceOver does not read it twice.
+                .accessibilityHidden(true)
             Spacer(minLength: canvas.u(size == .compact ? SeleneTokens.Space.hairline : SeleneTokens.Space.compact))
             OortPowerBadge(power: power, link: link)
         }
@@ -99,6 +103,7 @@ struct OortControllerCard<Drawing: View>: View {
             .foregroundStyle(SeleneTheme.ink60)
             .lineLimit(1)
             .truncationMode(.middle)
+            .accessibilityHidden(true)
     }
 
     private var portraitSize: CGFloat {
@@ -262,14 +267,17 @@ struct OortPowerBadge: View {
         }
     }
 
-    private var spoken: String {
+    private var spoken: String { Self.spoken(power: power, link: link, context: localization) }
+
+    /// What VoiceOver says of the corner: the level and whether it charges, or that the level is unknown, then the link.
+    static func spoken(power: OortControllerPower, link: ControllerTransport?, context: AppLocale) -> String {
         let battery: String
         switch power {
-        case let .battery(level, _):
-            battery = L10n.format("Battery: %@", [Double(level).formatted(.percent.precision(.fractionLength(0))
-                .locale(localization.formatLocale))], context: localization)
-        case .unknown: battery = L10n.text("Battery unknown", context: localization)
-        case .pluggedIn: battery = L10n.text("Plugged in", context: localization)
+        case let .battery(level, charging):
+            let percent = Double(level).formatted(.percent.precision(.fractionLength(0)).locale(context.formatLocale))
+            battery = L10n.format(charging == true ? "Battery: %@, charging" : "Battery: %@", [percent], context: context)
+        case .unknown: battery = L10n.text("Battery level unknown", context: context)
+        case .pluggedIn: battery = L10n.text("Plugged in", context: context)
         }
         guard let link else { return battery }
         return battery + ", " + (link == .bluetooth ? "Bluetooth" : "USB")
@@ -376,6 +384,7 @@ struct OortKeyboardBand: View {
         }
         .padding(canvas.u(SeleneTokens.Space.medium))
         .oortPanel(radius: canvas.u(SeleneTokens.Radius.card))
-        .accessibilityElement(children: .combine)
+        // Its button stays a button for VoiceOver: a combined element would swallow it.
+        .accessibilityElement(children: .contain)
     }
 }

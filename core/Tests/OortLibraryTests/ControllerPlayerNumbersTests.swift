@@ -22,13 +22,36 @@ final class ControllerPlayerNumbersTests: XCTestCase {
         XCTAssertEqual(ControllerPlayerNumbers.assign(pads, plan: plan, keyboardOwnsPlayerOne: true), ["a": 3, "b": 2, "c": 4])
     }
 
-    func testAPressConfirmsAControllerThatCannotBeToldApart() throws {
+    func testAControllerThatCannotBeToldApartIsNeverReserved() throws {
         let twins = ["x", "y"].map { ConnectedPlayerController(id: $0, modelKey: "same") }
         var plan = PlayerPlan(mode: .inOrder)
         try plan.set(PlayerSlot(controller: RememberedPlayerController(modelKey: "same")), at: 2)
-        // Unconfirmed, the place is not reserved: the engine gets no order for it either.
+        // A press in Players confirms "x" there, but the launch resolves without it and sends no order for the
+        // place (`unconfirmedController`): the engine numbers them as they connected, and so do the cards and lights.
         XCTAssertEqual(ControllerPlayerNumbers.assign(twins, plan: plan), ["x": 1, "y": 2])
-        XCTAssertEqual(ControllerPlayerNumbers.assign(twins, plan: plan, confirmed: [2: "x"]), ["x": 2, "y": 1])
+    }
+
+    func testOneModelMatchIsNotAnIdentity() throws {
+        let alone = [ConnectedPlayerController(id: "x", modelKey: "same")]
+        var plan = PlayerPlan(mode: .inOrder)
+        try plan.set(PlayerSlot(controller: RememberedPlayerController(modelKey: "same")), at: 3)
+        XCTAssertEqual(ControllerPlayerNumbers.assign(alone, plan: plan), ["x": 1])
+    }
+
+    func testTheKeyboardOnItsOwnOnlyDropsThePlayerOneReservation() throws {
+        var plan = PlayerPlan(mode: .inOrder)
+        try plan.set(PlayerSlot(controller: RememberedPlayerController(stableID: "hid:c")), at: 1)
+        try plan.set(PlayerSlot(controller: RememberedPlayerController(stableID: "hid:b")), at: 2)
+        XCTAssertEqual(ControllerPlayerNumbers.assign(pads, plan: plan), ["c": 1, "b": 2, "a": 3])
+        // The engine refuses a reservation of player 1 and keeps the others: "b" stays 2, nobody else takes 2.
+        XCTAssertEqual(ControllerPlayerNumbers.assign(pads, plan: plan, keyboardOwnsPlayerOne: true), ["b": 2, "a": 3, "c": 4])
+    }
+
+    func testTheKeyboardOnItsOwnIsIgnoredWhenTheControllersMerge() throws {
+        var plan = PlayerPlan(mode: .merge)
+        XCTAssertEqual(ControllerPlayerNumbers.assign(pads, plan: plan, keyboardOwnsPlayerOne: true), ["a": 1, "b": 1, "c": 1])
+        try plan.setMergePlayer(3)
+        XCTAssertEqual(ControllerPlayerNumbers.assign(pads, plan: plan, keyboardOwnsPlayerOne: true), ["a": 3, "b": 3, "c": 3])
     }
 
     func testEveryControllerOnOnePlayerIsThatPlayer() throws {

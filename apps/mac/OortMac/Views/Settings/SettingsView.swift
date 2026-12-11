@@ -691,21 +691,14 @@ struct SettingsView: View {
 
     private func updateActions() {
         // One focus slot per visible row; reset the button when an action appears or disappears.
-        let focusedID = focusArea == .rows ? focusedRow?.id : nil
-        let focusedButtonCount = focusedRow?.buttonCount
-        let focusedButtonID = focusArea == .rows && focusedRow?.buttonIDs.indices.contains(rowButton) == true
-            ? focusedRow?.buttonIDs[rowButton] : nil
+        let previous = rowActions
         let reset = resettable ? [SettingsRowAction(id: "resetGroup", title: Self.resetRow, activate: askToReset)] : []
         let actions = page.inlineSections.flatMap { pageActions[$0] ?? [] } + subjectActions
         rowActions = SettingsRowAction.primaryActions(actions.isEmpty ? [] : actions + reset)
-        if let focusedID, let index = rowActions.firstIndex(where: { $0.id == focusedID }) {
-            rowFocus.index = index
-        }
-        rowFocus.move(by: 0, count: rowActions.count)
-        if let focusedButtonID, let place = SettingsRowAction.place(ofButton: focusedButtonID, in: rowActions) {
-            rowFocus.index = place.row
-            rowButton = place.button
-        } else if focusedButtonID != nil || focusedID != focusedRow?.id || focusedButtonCount != focusedRow?.buttonCount { rowButton = 0 }
+        let focus = SettingsRowAction.refocus(row: rowFocus.index, button: rowButton, rowsFocused: focusArea == .rows,
+                                              from: previous, to: rowActions)
+        rowFocus.index = focus.row
+        rowButton = focus.button
         if rowActions.isEmpty, focusArea == .rows { focusArea = .sidebar }
         focusRequestedSetting()
     }

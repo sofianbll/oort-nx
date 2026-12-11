@@ -43,8 +43,7 @@ struct SettingsControllersSection: View {
     private var cards: [Card] {
         let pads = controller.connectedControllers
         let numbers = ControllerPlayerNumbers.assign(pads.map { .init(id: $0.id, stableID: $0.stableID, modelKey: $0.modelKey) },
-                                                     plan: plan, confirmed: settings.playersSession.confirmed,
-                                                     keyboardOwnsPlayerOne: keyboardOwn)
+                                                     plan: plan, keyboardOwnsPlayerOne: keyboardOwn)
         let padCards = pads.map { Card(id: $0.id, number: numbers[$0.id], pad: $0) }
             .sorted { ($0.number ?? .max) < ($1.number ?? .max) }
         // Alone, or as its own player, the keyboard has a card; with player 1 it is a band under the cards.
