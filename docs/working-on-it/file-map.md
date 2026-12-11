@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 9 dicembre 2026. Il repository versiona **1941 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 9 dicembre 2026. Il repository versiona **1942 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -1507,7 +1507,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [CatalogModelTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/CatalogModelTests.swift) | Conservazione del record precedente, proprietà comuni e separazione delle azioni per integrazione. |
 | [CatalogStoreTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/CatalogStoreTests.swift) | Conversione, backup, corruzione, versioni, input cambiati, scrittori concorrenti, guasti di pubblicazione e tipi noti disattivati in un nuovo profilo. |
 | [MacShortcutTests.swift](../../core/Tests/OortLibraryTests/MacShortcutTests.swift) | Aggiunta e deduplicazione, persistenza, app spostate o sostituite, ricollegamento e rimozione con bundle sintetici compilati. |
-| [MacShortcutProbe.swift](../../apps/mac/Tests/CatalogAppChecks/MacShortcutProbe.swift) | Sorgenti, libreria e dialoghi EN/FR fuori schermo; Play mediante Launch Services della sola fixture compilata, senza sessioni né modifiche al bundle. |
+| [MacShortcutProbe.swift](../../apps/mac/Tests/CatalogAppChecks/MacShortcutProbe.swift) | Sorgenti, libreria e dialoghi EN/FR fuori schermo; Play mediante Launch Services della sola fixture compilata, senza sessioni né modifiche al bundle; l’app sostituita durante l’attesa della prenotazione è rifiutata. |
 | [ControllerIdentityProbe.swift](../../apps/mac/Tests/CatalogAppChecks/ControllerIdentityProbe.swift) | Twin, duplicati HID/GameController, pressioni, identificazione, sospensione e riconnessione con sorgenti sintetiche; ripiego HID senza refresh manuale. |
 | [Beta4InputScreens.swift](../../apps/mac/Tests/CatalogAppChecks/Beta4InputScreens.swift) | Sonda fuori schermo per annunci della ricerca, pulsante di chiusura dell'avvio e attività del cursore in finestra. |
 | [run_beta4_input_screens.py](../../apps/mac/Tests/CatalogAppChecks/run_beta4_input_screens.py) | Esegue le sonde schermate e cattura il pulsante di chiusura del lancio inattivo. |
@@ -1587,6 +1587,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [run_guest_quit.py](../../apps/mac/Tests/CatalogAppChecks/run_guest_quit.py) | Esegue il veto durante l’adozione della cache, la conferma ospite, la domanda durante una compilazione e l’uscita con esiti sintetici. |
 | [run_protected_builds.py](../../apps/mac/Tests/CatalogAppChecks/run_protected_builds.py) | Secondo gioco aggiunto durante una compilazione, domande prima di uscire, chiudere o annullare; modelli e delegate reali, `/bin/sleep` al posto del motore, nessuna finestra mostrata. |
 | [run_profile_collection_game.py](../../apps/mac/Tests/CatalogAppChecks/run_profile_collection_game.py) | Verifica la selezione dei giochi Switch e Steam nel menu nativo della Collection di un profilo. |
+| [run_profile_pin_gate.py](../../apps/mac/Tests/CatalogAppChecks/run_profile_pin_gate.py) | Compila le decisioni del selettore dei profili in un host semplice: un profilo bloccato chiede il codice, anche all’avvio; una risposta per un altro profilo è ignorata; solo il codice accettato lo apre. |
 | [run_logo_cancellation.py](../../apps/mac/Tests/CatalogAppChecks/run_logo_cancellation.py) | Verifica il recupero del logo tornando prima che la ricerca annullata finisca, senza rete. |
 | [run_metadata_preload.py](../../apps/mac/Tests/CatalogAppChecks/run_metadata_preload.py) | Verifica le letture fuori dal main thread, la pubblicazione sul main thread e lo scarto dei risultati dopo lo svuotamento (EN/FR). |
 | [run_spotlight_notification_select.py](../../apps/mac/Tests/CatalogAppChecks/run_spotlight_notification_select.py) | Verifica la selezione da una notifica, anche chiudendo Add Game mentre è in corso un altro porting. |
@@ -1596,7 +1597,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [run_collection_query_count.py](../../apps/mac/Tests/CatalogAppChecks/run_collection_query_count.py) | Conta le valutazioni della query di Collection con una selezione Switch su 300 giochi sintetici. |
 | [run_save_restart.py](../../apps/mac/Tests/CatalogAppChecks/run_save_restart.py) | Arresti reali e nuovi processi nei checkpoint di transazione, recovery e pulizia; verifica tutti gli utenti, registro e integrità dei backup su fixture temporanee. |
 | [run_save_profile_isolation.py](../../apps/mac/Tests/CatalogAppChecks/run_save_profile_isolation.py) | Un recupero fallito in un profilo non impedisce a un altro di giocare allo stesso titolo. |
-| [run_save_unreadable_profile.py](../../apps/mac/Tests/CatalogAppChecks/run_save_unreadable_profile.py) | Profili illeggibili: rifiuta contesto, backup, apertura cartella e recupero dei salvataggi originali. |
+| [run_save_unreadable_profile.py](../../apps/mac/Tests/CatalogAppChecks/run_save_unreadable_profile.py) | Profili illeggibili: rifiuta contesto, backup, apertura cartella e recupero dei salvataggi originali; una compilazione in attesa resta in staging e l’errore è mostrato. |
 | [run_install_profiles_wiring.py](../../apps/mac/Tests/CatalogAppChecks/run_install_profiles_wiring.py) | Verifica che il rifiuto dei profili raggiunga worker, retry e dialogo d'installazione. |
 | [run_entrance.py](../../apps/mac/Tests/CatalogAppChecks/run_entrance.py) | Esegue i metodi reali di input e readiness: nessun comando agisce o salta l’entrata prima dell’atterraggio, clic su Profili, precedenza delle coperture, drawable mancante e presentazione su entrambi i percorsi. Nessuna finestra o GPU reale. |
 | [run_icon_cache.py](../../apps/mac/Tests/CatalogAppChecks/run_icon_cache.py) | Esegue il vero `GameIconProvider`: un gioco senza icona non si rilegge dal disco a ogni disegno; dopo `forget` o la build si legge di nuovo. |
