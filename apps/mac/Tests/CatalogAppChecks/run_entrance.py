@@ -171,13 +171,16 @@ final class InputHost {
             require(renderer.engine.submissions == 1 && LaunchReveal.frames == 0,
                     "Submitting a frame must not announce presentation")
             drawable.present()
-            for _ in 0..<100 where LaunchReveal.frames == 0 { await Task.yield() }
-            require(LaunchReveal.frames == 1, "The first presented drawable must release the reveal gate")
+            // The reveal runs in a task the presentation handler starts: wait for it, up to 20 s on a slow runner.
+            let deadline = ContinuousClock.now + .seconds(20)
+            while LaunchReveal.frames == 0 && ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(5)) }
+            require(LaunchReveal.frames == 1, "The first presented drawable must release the reveal gate, got \(LaunchReveal.frames) releases")
             let another = CAMetalDrawable()
             renderer.draw(another)
             another.present()
-            for _ in 0..<20 { await Task.yield() }
-            require(LaunchReveal.frames == 1, "Later frames must not release the reveal gate twice")
+            // A main-actor task queued after any release task runs after it: the absence is checked once it has run.
+            await Task { @MainActor in }.value
+            require(LaunchReveal.frames == 1, "Later frames must not release the reveal gate twice, got \(LaunchReveal.frames) releases")
         }
         if failures > 0 { exit(1) }
         print("Entrance checks passed: no skip during the entrance, covers, presentation readiness of the link's drawable.")

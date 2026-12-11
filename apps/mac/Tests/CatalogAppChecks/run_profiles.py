@@ -1044,8 +1044,10 @@ import NxnativeAdapter
         precondition(presenter.shown == nil, "A pending session card must not follow a profile switch")
 
         presenter.ended(summary, enabled: true)
-        try await Task.sleep(nanoseconds: SessionCardPresenter.delay + 500_000_000)
-        precondition(presenter.shown == summary, "The new session card should appear")
+        // The card shows after its delay and stays 8 s: wait for it, up to 20 s on a slow runner.
+        let shownBy = ContinuousClock.now + .seconds(20)
+        while presenter.shown == nil && ContinuousClock.now < shownBy { try await Task.sleep(for: .milliseconds(20)) }
+        precondition(presenter.shown == summary, "The new session card should appear within 20 s")
         func layer() -> some View {
             ZStack {
                 SeleneBackdrop().still(true)
