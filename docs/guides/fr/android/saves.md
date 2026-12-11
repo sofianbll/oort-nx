@@ -16,6 +16,6 @@ Les sauvegardes restent dans les fichiers du jeu. Oort ne peut ni les lire ni le
 
 ## Exporte avant de désinstaller
 <!-- step export code 2db1c5ac:android/app/src/main/res/values/strings.xml -->
-Dans le menu pause, choisis **Game › Export save**, affiché en anglais. Copie l’export sur ton ordinateur, car la désinstallation efface les sauvegardes et les exports restés dans le dossier du jeu. Pas essayé avec un vrai jeu.
+Dans le menu pause du jeu, choisis **Game › Export save**, affiché en anglais. Copie ensuite `Android/data/<paquet du jeu>/files/saves` sur un ordinateur : désinstaller le jeu efface la sauvegarde et son export. Sans cette copie, garde le jeu : rien de cela n’a été essayé avec un vrai jeu.
 
 ![Le bas de la fiche d’un jeu](../../media/android/game-bottom.fr.webp)

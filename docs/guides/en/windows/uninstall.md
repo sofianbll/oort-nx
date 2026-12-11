@@ -16,6 +16,6 @@ In **Settings › Apps** on Windows, find Oort NX and choose **Uninstall**. Your
 
 ## Erase your library if you like
 <!-- step library checked 7b5fad9f:apps/pc/tests/windows/prove.ps1 7b5fad9f:apps/pc/src-tauri/src/lib.rs -->
-By default, your library stays in `%LOCALAPPDATA%\io.github.sofianbll.oort-nx.desktop` through 0.6.2 and in `%LOCALAPPDATA%\app.oortnx.desktop` starting with 0.6.3. After an update, both folders may exist. To erase your library, settings and play time, delete these folders if they exist.
+With 0.6.2 or earlier, your library is in `%LOCALAPPDATA%\io.github.sofianbll.oort-nx.desktop`; with 0.6.3 or later, it is in `%LOCALAPPDATA%\app.oortnx.desktop`. If you keep Oort, delete neither: each may hold your library. To erase your library, settings and play time, delete the ones that exist.
 
 <!-- missing data-folder: The data folder, with an invented library. -->

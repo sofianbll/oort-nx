@@ -16,7 +16,7 @@ Oort reads the folders and programs you add. It also looks for the programs’ n
 
 ## Writes
 <!-- step writes code 7b5fad9f:apps/pc/companion/Store.swift 7b5fad9f:apps/pc/companion/Places.swift -->
-By default, Oort writes to `%LOCALAPPDATA%\io.github.sofianbll.oort-nx.desktop` through 0.6.2 and to `%LOCALAPPDATA%\app.oortnx.desktop` starting with 0.6.3. If copying the data fails, Oort uses the old folder for that launch. Oort can also write to the settings files a recompiled game declares, but it does not write to Steam’s files.
+With 0.6.2 or earlier, Oort writes to `%LOCALAPPDATA%\io.github.sofianbll.oort-nx.desktop`; with 0.6.3 or later, it writes to `%LOCALAPPDATA%\app.oortnx.desktop`, or to the old folder if copying the data fails. Oort can also write to the settings files a recompiled game declares, but it does not write to Steam’s files.
 
 ![Settings › About](../../media/windows/settings-about.en.webp)
 

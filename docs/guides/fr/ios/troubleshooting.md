@@ -10,7 +10,7 @@ captures: settings-end, code-refused, damaged, settings-end
 
 ## L’app ne s’ouvre plus
 <!-- step expired code beb81a9b:mobile/Sources/OortMobile/SettingsScreens.swift beb81a9b:mobile/Sources/ShellHost/ProvisioningProfile.swift -->
-La signature a peut-être expiré. Si Oort connaît la date d’expiration, un avertissement apparaît dans **Réglages** quand il reste 48 heures ou moins. Oort conseille de réinstaller l’app avec le même compte, une procédure que nous n’avons pas essayée.
+La signature a peut-être expiré. Si Oort connaît la date d’expiration, un avertissement apparaît dans **Réglages** quand il reste 48 heures ou moins. Rafraîchis Oort NX avec le même outil et le même compte, sans supprimer l’app, car iOS effacerait tes sauvegardes : nous ne l’avons pas essayé.
 
 ![Le bas des Réglages](../../media/ios/settings-end.fr.webp)
 

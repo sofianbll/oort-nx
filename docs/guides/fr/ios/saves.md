@@ -10,7 +10,7 @@ captures: game-more, settings, game-more
 
 ## Où elles sont
 <!-- step where code beb81a9b:mobile/Sources/OortMobile/GameScreens.swift -->
-Dans Fichiers, ouvre **Sur mon iPhone** ou **Sur mon iPad**, puis **Oort NX › games**. Ouvre le dossier du jeu, puis `save`.
+Dans Fichiers, ouvre **Sur mon iPhone** ou **Sur mon iPad**, puis **Oort NX › games** et le dossier du jeu. Ses sauvegardes sont tous les éléments dont le nom commence par `save`, dont `save` et parfois `save_device`.
 
 ![La suite de la fiche d’un jeu](../../media/ios/game-more.fr.webp)
 

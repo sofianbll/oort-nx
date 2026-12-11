@@ -16,6 +16,6 @@ Saves stay in the game’s files. Oort cannot read or copy them.
 
 ## Export before uninstalling
 <!-- step export code 2db1c5ac:android/app/src/main/res/values/strings.xml -->
-In the game’s pause menu, choose **Game › Export save**. Copy the export to your computer, because uninstalling the game deletes its saves and any exports left in its folder. Not tried with a real game.
+In the game’s pause menu, choose **Game › Export save**. Then copy `Android/data/<the game’s package>/files/saves` to a computer: uninstalling the game deletes the save and its export. Without that copy, keep the game: we have not tried this with a real game.
 
 ![The bottom of a game’s page](../../media/android/game-bottom.en.webp)

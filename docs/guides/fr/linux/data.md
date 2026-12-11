@@ -16,7 +16,7 @@ Oort lit les dossiers et les programmes que tu ajoutes, dont le nom et l’icôn
 
 ## Écrit
 <!-- step writes code 7b5fad9f:apps/pc/companion/Store.swift 7b5fad9f:apps/pc/companion/Places.swift -->
-Par défaut, Oort écrit dans `~/.local/share/io.github.sofianbll.oort-nx.desktop` jusqu’à la 0.6.2 et dans `~/.local/share/app.oortnx.desktop` à partir de la 0.6.3. Si la copie des données échoue, Oort réutilise l’ancien dossier pour ce lancement. Oort peut écrire dans les fichiers de réglages déclarés par un jeu recompilé, mais n’écrit rien chez Steam.
+Avec la 0.6.2 ou avant, Oort écrit dans `~/.local/share/io.github.sofianbll.oort-nx.desktop` ; avec la 0.6.3 ou après, dans `~/.local/share/app.oortnx.desktop`, ou dans l’ancien dossier si la copie des données échoue. Oort peut écrire dans les fichiers de réglages déclarés par un jeu recompilé, mais n’écrit rien chez Steam.
 
 ![Réglages › Informations (capturé sous Windows)](../../media/windows/settings-about.fr.webp)
 

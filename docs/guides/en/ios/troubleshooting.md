@@ -10,7 +10,7 @@ captures: settings-end, code-refused, damaged, settings-end
 
 ## The app no longer opens
 <!-- step expired code beb81a9b:mobile/Sources/OortMobile/SettingsScreens.swift beb81a9b:mobile/Sources/ShellHost/ProvisioningProfile.swift -->
-The signature may have expired. If Oort can read the expiry date, a warning appears in **Settings** when 48 hours or less remain. The app suggests reinstalling with the same account, which we have not tried.
+The signature may have expired. If Oort can read the expiry date, a warning appears in **Settings** when 48 hours or less remain. Refresh Oort NX with the same tool and account without deleting the app, as iOS would erase your saves: we have not tried this.
 
 ![The end of Settings](../../media/ios/settings-end.en.webp)
 

@@ -10,7 +10,7 @@ captures: game-more, settings, game-more
 
 ## Where they are
 <!-- step where code beb81a9b:mobile/Sources/OortMobile/GameScreens.swift -->
-In Files, open **On My iPhone** or **On My iPad**, then **Oort NX › games**. Open the game’s folder, then `save`.
+In Files, open **On My iPhone** or **On My iPad**, then **Oort NX › games** and the game’s folder. Its saves are all the items whose names start with `save`, including `save` and sometimes `save_device`.
 
 ![More of a game’s page](../../media/ios/game-more.en.webp)
 

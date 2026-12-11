@@ -16,6 +16,6 @@ With a free account, refresh Oort NX in SideStore before it expires, with Wi-Fi 
 
 ## New version
 <!-- step update code beb81a9b:mobile/Sources/OortMobile/Resources/Localizable.xcstrings https://github.com/sofianbll/oort-nx/releases/tag/ios-v0.1.0-alpha.1 -->
-If you use SideStore, add the new IPA with the same account without deleting Oort NX. This is the first alpha. No Oort NX update has been tested.
+Add the new IPA with the same tool and account, without deleting Oort NX. This is the first alpha. No Oort NX update has been tested.
 
 ![The end of Settings](../../media/ios/settings-end.en.webp)

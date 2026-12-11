@@ -16,6 +16,6 @@ Dans le terminal, lance `sudo apt remove oort-nx`. Tes jeux restent en place.
 
 ## Efface ta bibliothèque si tu veux
 <!-- step library checked 7b5fad9f:apps/pc/tests/linux/prove.sh 7b5fad9f:apps/pc/src-tauri/src/lib.rs -->
-Par défaut, ta bibliothèque reste dans `~/.local/share/io.github.sofianbll.oort-nx.desktop` jusqu’à la 0.6.2 et dans `~/.local/share/app.oortnx.desktop` à partir de la 0.6.3. Après une mise à jour, les deux dossiers peuvent exister. Pour effacer ta bibliothèque, tes réglages et ton temps de jeu, supprime ces dossiers s’ils existent.
+Avec la 0.6.2 ou avant, ta bibliothèque est dans `~/.local/share/io.github.sofianbll.oort-nx.desktop` ; avec la 0.6.3 ou après, dans `~/.local/share/app.oortnx.desktop`. Si tu gardes Oort, ne supprime aucun des deux : chacun peut contenir ta bibliothèque. Pour effacer ta bibliothèque, tes réglages et ton temps de jeu, supprime ceux qui existent.
 
 <!-- missing data-folder: Le dossier de données, avec une bibliothèque inventée. -->

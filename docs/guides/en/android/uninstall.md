@@ -16,6 +16,6 @@ On Oort’s app info page in Android settings, tap **Uninstall**. Your games sta
 
 ## Remove a game
 <!-- step game code 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameLauncher.kt 2db1c5ac:android/app/src/main/res/values/strings.xml -->
-Export your save first and copy it to your computer. On the game’s page in Oort, tap **Uninstall** to open its Android app info. On that page, tap **Uninstall**.
+[Export your save first](saves.md), then copy the export to a computer: it is deleted with the game. On the game’s page in Oort, tap **Uninstall** to open its Android app info. On that page, tap **Uninstall**.
 
 ![The bottom of a game’s page](../../media/android/game-bottom.en.webp)

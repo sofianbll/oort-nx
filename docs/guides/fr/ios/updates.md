@@ -16,6 +16,6 @@ Avec un compte gratuit, rafraîchis Oort NX dans SideStore avant l’expiration,
 
 ## Nouvelle version
 <!-- step update code beb81a9b:mobile/Sources/OortMobile/Resources/Localizable.xcstrings https://github.com/sofianbll/oort-nx/releases/tag/ios-v0.1.0-alpha.1 -->
-Si tu utilises SideStore, ajoute le nouvel IPA avec le même compte, sans supprimer Oort NX. Cette alpha est la première. Aucune mise à jour d’Oort NX n’a été essayée.
+Ajoute le nouvel IPA avec le même outil et le même compte, sans supprimer Oort NX. Cette alpha est la première. Aucune mise à jour d’Oort NX n’a été essayée.
 
 ![Le bas des Réglages](../../media/ios/settings-end.fr.webp)

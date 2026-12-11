@@ -16,6 +16,6 @@ Sur la fiche d’Oort dans les réglages Android, touche **Désinstaller**. Tes 
 
 ## Retirer un jeu
 <!-- step game code 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/GameLauncher.kt 2db1c5ac:android/app/src/main/res/values/strings.xml -->
-Exporte d’abord ta sauvegarde et copie-la sur ton ordinateur. Sur la fiche du jeu dans Oort, touche **Désinstaller** pour ouvrir sa fiche Android. Sur cette fiche, touche **Désinstaller**.
+[Exporte d’abord ta sauvegarde](saves.md), puis copie l’export sur un ordinateur : il est effacé avec le jeu. Sur la fiche du jeu dans Oort, touche **Désinstaller** pour ouvrir sa fiche Android. Sur cette fiche, touche **Désinstaller**.
 
 ![Le bas de la fiche d’un jeu](../../media/android/game-bottom.fr.webp)
