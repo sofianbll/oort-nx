@@ -4,30 +4,30 @@ system: mac
 topic: data
 order: 15
 minutes: 3
-tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
+tried: Automated checks used invented games. We did not launch a real game, transfer files on Google Drive or use a real controller with this version.
 captures: settings-integrations, settings-storage, settings-about, settings-cloud
 ---
 
 ## Reads
 <!-- step reads code 7b5fad9f:docs/how-it-works/steam.md 7b5fad9f:docs/how-it-works/architecture.md -->
-The folders you choose. If you turn it on, Steam’s game lists. If you build, your files and your keys, on this Mac.
+Oort reads the folders you choose. It reads Steam lists on first launch to suggest adding Steam as a source, and scans them again if you enable it. To build on this Mac, it reads the game files and keys it needs.
 
 ![Settings › Integrations](../../media/mac/settings-integrations.en.webp)
 
 ## Writes
 <!-- step writes code 7b5fad9f:docs/how-it-works/architecture.md 7b5fad9f:core/OortLibrary/App/AppDataProfile.swift -->
-`~/Library/Application Support/Oort NX`, the apps it builds, and the settings and mods of built games. Nothing in Steam. Only you can read the copy of your keys.
+Oort writes to `~/Library/Application Support/Oort NX` and saves the apps it builds, along with their settings and mods. It does not change Steam files. File permissions restrict access to the copy of your keys to your macOS account.
 
 ![Settings › Storage](../../media/mac/settings-storage.en.webp)
 
-## Sends, by itself
+## Sends automatically
 <!-- step alone code 7b5fad9f:core/OortLibrary/Resources/Localizable.xcstrings 7b5fad9f:docs/how-it-works/architecture.md -->
-It asks GitHub whether a newer version exists. It looks for pictures, scores and descriptions with your games’ name or number: Nlib, GameTDB, Steam, Wikidata, Wikipedia and other public sources.
+By default, Oort checks GitHub for updates; it checks GameBanana for mods when you open a Switch game’s page. To look up pictures, ratings and descriptions, it uses the game’s name or ID and sometimes the language. It checks public sources such as Nlib, GameTDB, Steam, Wikidata and Wikipedia.
 
 ![Settings › About](../../media/mac/settings-about.en.webp)
 
-## Sends, if you ask
+## Sends at your request
 <!-- step asked code 7b5fad9f:core/OortLibrary/Resources/Localizable.xcstrings 7b5fad9f:PLAYER-GUIDE.md -->
-Google Drive, Nextendo, GameBanana mods, SteamGridDB, IGDB: only once turned on, with your own account where one is needed. Building sends no game file and no key.
+Google Drive, Nextendo, SteamGridDB and IGDB are optional. Oort uses the account or credentials you set up for these services. Building sends no game file and no key.
 
 ![Settings › Cloud library](../../media/mac/settings-cloud.en.webp)

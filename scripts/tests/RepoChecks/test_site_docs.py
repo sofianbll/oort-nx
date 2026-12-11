@@ -61,6 +61,12 @@ class SiteDocsTests(unittest.TestCase):
         self.assertIn("aide/index.html: /missing.png leads nowhere", problems)
         self.assertIn("aide/index.html: /guides/gone/ leads nowhere", problems)
 
+    def test_check_refuses_a_site_without_its_sitemap(self):
+        write(self.site, "sitemap.xml", "<urlset></urlset>")
+        self.assertIn("sitemap.xml is missing or empty: no address can be checked", site_docs.check(self.site))
+        (self.site / "sitemap.xml").unlink()
+        self.assertIn("sitemap.xml is missing or empty: no address can be checked", site_docs.check(self.site))
+
 
 if __name__ == "__main__":
     unittest.main()

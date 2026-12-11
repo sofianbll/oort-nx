@@ -10,7 +10,7 @@ captures: missing:localdevvpn, missing:iloader, missing:iloader-install, missing
 
 ## Prépare l’iPhone
 <!-- step vpn elsewhere https://docs.sidestore.io/docs/installation/prerequisites -->
-Il lui faut un code et le Wi-Fi. Installe **LocalDevVPN** depuis l’App Store et connecte-le : [préparation SideStore](https://docs.sidestore.io/docs/installation/prerequisites).
+Il lui faut un code, le Wi-Fi et l’app **LocalDevVPN**, connectée : suis la [préparation SideStore](https://docs.sidestore.io/docs/installation/prerequisites). Le 10 décembre 2026, LocalDevVPN n’était plus sur l’App Store. Sans cette app, cette méthode ne marche pas.
 
 <!-- missing localdevvpn: LocalDevVPN connecté. -->
 

@@ -10,18 +10,18 @@ captures: settings-integrations, settings-integrations, steam-spotlight
 
 ## Active Steam
 <!-- step on checked 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsSourcesSection.swift 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py -->
-**Réglages › Intégrations** : active **Steam**, puis **Enregistrer**. Oort lit la liste des jeux installés et n’écrit rien chez Steam.
+Dans **Réglages › Intégrations**, active **Steam**, puis choisis **Enregistrer**. Oort lit la liste des jeux installés sans modifier les fichiers de Steam.
 
 ![Réglages › Intégrations](../../media/mac/settings-integrations.fr.webp)
 
 ## Actualise
 <!-- step refresh code 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsSourcesSection.swift 7b5fad9f:docs/how-it-works/steam.md -->
-**Actualiser Steam** relit la liste. Seuls les jeux pour Mac installés apparaissent.
+Sur la ligne **Actualiser Steam**, choisis **Actualiser** pour relire la liste. Oort recherche des jeux Mac natifs dans tes bibliothèques Steam.
 
 ![Réglages › Intégrations](../../media/mac/settings-integrations.fr.webp)
 
 ## Joue
 <!-- step play checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_profiles.py 7b5fad9f:docs/how-it-works/steam.md -->
-**Jouer** passe par Steam, qui ouvre le jeu. Vérifié avec un faux Steam.
+Choisis **Jouer** pour demander à Steam de lancer le jeu. La vérification automatique a simulé cette demande.
 
 ![Un jeu Steam inventé (image en anglais)](../../media/mac/steam-spotlight.en.webp)

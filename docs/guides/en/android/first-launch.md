@@ -10,18 +10,18 @@ captures: empty, home-swiped, library
 
 ## No game? That is normal
 <!-- step empty checked 2db1c5ac:android/tools/emulator_check.py 2db1c5ac:android/app/src/main/res/values/strings.xml -->
-Oort contains no game, key or engine. Install an nx2android game, then **Refresh library**.
+Oort contains no game, key or engine. Install an nx2android game, then tap **Refresh library**.
 
 ![The app with no game](../../media/android/empty.en.webp)
 
 ## Spotlight
 <!-- step home checked 2db1c5ac:android/tools/emulator_check.py -->
-Swipe the large picture to change game. **Play** is under the thumb.
+Swipe the large picture to switch games, then tap **Play**.
 
 ![The home screen, another invented game](../../media/android/home-swiped.en.webp)
 
 ## Four tabs
 <!-- step tabs checked 2db1c5ac:android/tools/emulator_check.py -->
-Spotlight, Library, Controllers and Settings. In **Library**, **Sort** at the top lets you choose **Recent** or **Name**.
+The tabs are **Spotlight**, **Library**, **Controllers** and **Settings**. In **Library**, open **Sort** and choose **Recent** or **Name**.
 
 ![The library with invented games](../../media/android/library.en.webp)

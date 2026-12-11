@@ -10,18 +10,18 @@ captures: picker, settings, settings
 
 ## Lit
 <!-- step reads code beb81a9b:mobile/Sources/OortMobile/FrameworkImport.swift beb81a9b:mobile/PROVENANCE.md -->
-Les jeux que tu ajoutes, et les dossiers de Fichiers que tu choisis.
+Oort lit les jeux que tu ajoutes et les dossiers que tu choisis dans Fichiers.
 
 ![Fichiers, d’Apple](../../media/ios/picker.fr.webp)
 
 ## Écrit
 <!-- step writes code beb81a9b:mobile/Sources/OortMobile/FrameworkImport.swift beb81a9b:mobile/Sources/ShellHost/PlayHistoryStore.swift -->
-Son propre dossier, visible dans Fichiers : jeux, sauvegardes, réglages et temps de jeu. Dans **Réglages**, **Données et sauvegardes**, tu peux choisir un **Dossier des données de tous les jeux** et un **Dossier suivi par les sauvegardes**.
+Oort écrit les jeux, les sauvegardes et le temps de jeu dans son dossier visible dans Fichiers. Les réglages de l’app sont stockés séparément. Dans **Réglages › Données et sauvegardes**, choisis **Dossier des données de tous les jeux** ou **Dossier suivi par les sauvegardes**.
 
 ![La page Réglages](../../media/ios/settings.fr.webp)
 
 ## Envoie
 <!-- step sends code beb81a9b:mobile/PROVENANCE.md beb81a9b:mobile/Sources/OortMobile/Resources/Localizable.xcstrings -->
-Rien : aucune requête réseau, aucun compte. L’outil qui signe l’app, lui, parle à Apple avec ton compte.
+Oort n’a pas de compte et n’envoie pas de données directement. Si tu choisis un dossier partagé, Oort peut y copier des sauvegardes. L’outil de signature, lui, contacte Apple avec ton compte.
 
 ![La page Réglages](../../media/ios/settings.fr.webp)

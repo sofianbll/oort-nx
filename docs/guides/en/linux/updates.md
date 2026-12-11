@@ -4,18 +4,18 @@ system: linux
 topic: updates
 order: 11
 minutes: 2
-tried: Tried on a fresh GitHub machine (Ubuntu 24.04), with invented games and an invented Steam. Never on a player’s computer.
+tried: Tested on a fresh GitHub machine running Ubuntu 24.04, with invented games and a simulated Steam client. Never tested on a player’s computer.
 captures: settings-about, whats-new
 ---
 
 ## See your version
 <!-- step check code 7b5fad9f:apps/pc/ui/app.js https://github.com/sofianbll/oort-nx/releases/tag/windows-v0.1.0-alpha.2 -->
-It is in **Settings › About**, on the **Version** row, which opens the page of versions in your browser. Oort does not look for updates by itself on this system.
+In **Settings › About**, the **Version** row shows your version and opens the releases page in your browser. Oort does not check for updates automatically on Linux.
 
 ![Settings › About (captured on Windows)](../../media/windows/settings-about.en.webp)
 
-## Install over it
+## Install without uninstalling
 <!-- step over checked 7b5fad9f:apps/pc/tests/linux/prove.sh -->
-Install the new .deb over it. Your library, favourites and play time stay: they are in another folder.
+Install the new `.deb` without removing the old package first. Oort keeps your library, favourites and play time in a separate folder.
 
-![What’s new, at the first start after the update (picture in French) (captured on Windows)](../../media/windows/whats-new.fr.webp)
+![What’s new on the first launch after the update (captured on Windows, in French)](../../media/windows/whats-new.fr.webp)

@@ -8,20 +8,20 @@ tried: Tried only in a simulator (iPhone and iPad, iOS 27.2) with invented games
 captures: empty, picker, import-refused
 ---
 
-## What it takes
+## What you need
 <!-- step know code beb81a9b:mobile/Sources/OortMobile/Resources/Localizable.xcstrings beb81a9b:mobile/Sources/OortMobile/FrameworkImport.swift -->
-A `DmGame….framework` folder, signed with the same account as the app. Oort for Mac cannot make one yet, and no real game was tried.
+Choose a `DmGame….framework` folder signed with the same certificate as Oort. The app’s signature must allow it to load that folder. Oort for Mac cannot prepare games for iPhone or iPad yet, and no real game was tried.
 
 ![The app with no game](../../media/ios/empty.en.webp)
 
 ## Choose the folder
 <!-- step pick checked beb81a9b:mobile/UITests/OortUITests.swift beb81a9b:mobile/Sources/OortMobile/FrameworkImport.swift -->
-**Add a game**, then the folder in Files. Oort copies it and leaves the original.
+Tap **Add a game**, then choose the folder in Files. Oort copies it into its own folder and leaves the original in place.
 
 ![Apple’s Files](../../media/ios/picker.en.webp)
 
 ## If Oort refuses
 <!-- step refused checked beb81a9b:mobile/UITests/OortUITests.swift -->
-Read the message: it is not a game, it has links to files outside its folder, there is not enough space, the signature differs, or the copy failed. Tap **OK**. Nothing has changed.
+Read the message to find out why the import failed. It may report an invalid folder, symbolic links, insufficient space, an incompatible signature or a failed copy. Tap **OK**.
 
-![The refused-folder message](../../media/ios/import-refused.en.webp)
+![The error message for a folder Oort could not import](../../media/ios/import-refused.en.webp)

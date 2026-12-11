@@ -10,24 +10,24 @@ captures: missing:release-page, missing:checksum, missing:apt-install, setup-wel
 
 ## Télécharge
 <!-- step download code 7b5fad9f:apps/pc/src-tauri/tauri.conf.json https://github.com/sofianbll/oort-nx/releases/latest -->
-Prends `Oort-NX-Linux-<version>-x64.deb` sur la [page des versions](https://github.com/sofianbll/oort-nx/releases/latest). Il faut un Linux 64 bits qui lit les paquets .deb ; seul Ubuntu 24.04 a été essayé.
+Télécharge `Oort-NX-Linux-<version>-x64.deb` sur la [page des versions](https://github.com/sofianbll/oort-nx/releases/latest). Il faut un Linux x86-64 qui accepte les paquets `.deb`. Les essais du projet utilisent Ubuntu 24.04.
 
 <!-- missing release-page: La page de la version sur GitHub, fichiers dépliés. -->
 
 ## Compare l’empreinte
 <!-- step checksum code 7b5fad9f:apps/pc/tests/linux/prove.sh https://github.com/sofianbll/oort-nx/releases/latest -->
-Si la page de la version propose un fichier d’empreintes (`SHA256SUMS`), lance `sha256sum -c SHA256SUMS --ignore-missing` dans le dossier du téléchargement : il doit répondre OK. Sinon, supprime le fichier.
+Dans la liste des fichiers de la version, relève l’empreinte `sha256:` du `.deb`. Dans le dossier du téléchargement, lance `sha256sum Oort-NX-Linux-<version>-x64.deb` avec le numéro de version à la place de `<version>`. Si les 64 caractères avant le nom du fichier ne correspondent pas à l’empreinte après `sha256:`, supprime le paquet.
 
 <!-- missing checksum: Le terminal avec l’empreinte et sa réponse. -->
 
 ## Installe le paquet
 <!-- step run checked 7b5fad9f:apps/pc/tests/linux/prove.sh -->
-Dans le dossier du téléchargement : `sudo apt install ./Oort-NX-Linux-<version>-x64.deb`. Les bibliothèques nécessaires viennent avec.
+Dans le dossier du téléchargement, lance `sudo apt install ./Oort-NX-Linux-<version>-x64.deb` avec le numéro de version à la place de `<version>`. APT installe aussi les dépendances nécessaires.
 
 <!-- missing apt-install: Le terminal pendant l’installation du .deb. -->
 
 ## Ouvre Oort NX
 <!-- step open checked 7b5fad9f:apps/pc/tests/linux/prove.sh -->
-Il est dans le menu des applications. **Bienvenue dans Oort NX** s’ouvre ; choisis **Passer les premiers pas** pour la quitter.
+Ouvre Oort NX depuis le menu des applications. Au premier lancement, **Bienvenue dans Oort NX** s’affiche. Choisis **Passer les premiers pas** pour fermer l’accueil.
 
 ![L’accueil guidé, page 1](../../media/linux/setup-welcome.fr.webp)

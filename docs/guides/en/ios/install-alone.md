@@ -4,7 +4,7 @@ system: ios
 topic: install-alone
 order: 3
 minutes: 20
-tried: Never tried by us. The steps come from the official pages, read on 25 November 2026.
+tried: We have not tried these steps. They come from the official pages we read on 25 November 2026.
 captures: missing:official-site, missing:alone-apps, missing:sideinstaller, missing:altload, home
 ---
 
@@ -16,13 +16,13 @@ captures: missing:official-site, missing:alone-apps, missing:sideinstaller, miss
 
 ## Install the free apps
 <!-- step apps elsewhere https://sideinstaller.net/install.html https://altload.org/apple-id.html -->
-SideInstaller asks for **LocalDevVPN** and **Open Minis**; AltLoad adds **rootshell**. They are on the App Store. You also need Wi-Fi and Developer Mode.
+Check the site for the current list of required free apps, as it changes often. Install them before you start. You also need Wi-Fi and Developer Mode.
 
 <!-- missing alone-apps: The apps on the Home Screen. -->
 
 ## With SideInstaller
 <!-- step side elsewhere https://sideinstaller.net/install.html -->
-Follow its [install page](https://sideinstaller.net/install.html). Then choose **Custom .ipa** and give it the Oort NX file, or SideStore first.
+Follow the [SideInstaller installation instructions](https://sideinstaller.net/install.html). Then choose **Custom .ipa** and select the Oort NX file, or install SideStore first.
 
 <!-- missing sideinstaller: SideInstaller, Custom .ipa choice. -->
 
@@ -34,6 +34,6 @@ Follow [Apple ID Install](https://altload.org/apple-id.html), not Direct Install
 
 ## iOS 26
 <!-- step older elsewhere https://sideinstaller.net -->
-It needs a pairing file made once on a computer: use the [iloader guide](install-iloader.md) instead.
+On iOS 26, you need to create a pairing file on a computer once. Follow the [iloader guide](install-iloader.md) instead.
 
 ![The home screen with invented games](../../media/ios/home.en.webp)

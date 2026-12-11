@@ -10,12 +10,12 @@ captures: missing:uninstall, missing:data-folder
 
 ## Retire l’app
 <!-- step remove checked 7b5fad9f:apps/pc/tests/windows/prove.ps1 -->
-**Paramètres Windows › Applications › Oort NX › Désinstaller**. Tes jeux ne sont pas touchés.
+Dans **Paramètres › Applications** de Windows, trouve Oort NX et choisis **Désinstaller**. Tes jeux restent en place.
 
 <!-- missing uninstall: La page ou le terminal de désinstallation. -->
 
 ## Efface ta bibliothèque si tu veux
 <!-- step library checked 7b5fad9f:apps/pc/tests/windows/prove.ps1 7b5fad9f:apps/pc/src-tauri/src/lib.rs -->
-Elle reste dans `%LOCALAPPDATA%\app.oortnx.desktop`. Supprime ce dossier pour oublier tes réglages et ton temps de jeu. Une copie d’avant la 0.6.3 a aussi laissé `%LOCALAPPDATA%\io.github.sofianbll.oort-nx.desktop` : supprime-le aussi.
+Avec la 0.6.2 ou avant, ta bibliothèque est dans `%LOCALAPPDATA%\io.github.sofianbll.oort-nx.desktop` ; avec la 0.6.3 ou après, dans `%LOCALAPPDATA%\app.oortnx.desktop`. Si tu gardes Oort, ne supprime aucun des deux : chacun peut contenir ta bibliothèque. Pour effacer ta bibliothèque, tes réglages et ton temps de jeu, supprime ceux qui existent.
 
 <!-- missing data-folder: Le dossier de données, avec une bibliothèque inventée. -->

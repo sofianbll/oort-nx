@@ -16,7 +16,7 @@ Touche **Jouer** sur la fiche.
 
 ## Pendant la partie
 <!-- step in-game checked beb81a9b:mobile/UITests/OortUITests.swift -->
-Vérifié avec un jeu inventé seulement. Le retour depuis un vrai jeu attend le moteur.
+Le lancement et le retour à Oort ont été vérifiés avec un jeu inventé sur simulateur. Aucun vrai jeu n’a été essayé.
 
 ![Un jeu inventé](../../media/ios/in-game.fr.webp)
 

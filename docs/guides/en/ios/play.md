@@ -16,12 +16,12 @@ Tap **Play** on the game page.
 
 ## While playing
 <!-- step in-game checked beb81a9b:mobile/UITests/OortUITests.swift -->
-Checked with an invented game only. Coming back from a real game waits for the engine.
+Starting a game and returning to Oort were checked with an invented game in the simulator. No real game has been tested.
 
 ![An invented game](../../media/ios/in-game.en.webp)
 
 ## Come back
 <!-- step back checked beb81a9b:mobile/UITests/OortUITests.swift beb81a9b:mobile/Sources/OortMobile/SettingsScreens.swift -->
-Play time is counted on this device, in **Settings › Play time**.
+Oort tracks play time on this device. See it in **Settings › Play time**.
 
 ![Oort after the game](../../media/ios/back.en.webp)

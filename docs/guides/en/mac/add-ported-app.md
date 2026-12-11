@@ -1,27 +1,27 @@
 ---
-title: Add a game already built (.app)
+title: Add a prebuilt game (.app)
 system: mac
 topic: add-ported-app
 order: 4
 minutes: 3
-tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
+tried: Automated checks used invented games. We did not launch a real game, transfer files on Google Drive or use a real controller with this version.
 captures: settings-switch, tour-games, adopted
 ---
 
 ## Say where your apps are
 <!-- step folder code 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsLibrarySection.swift 7b5fad9f:PLAYER-GUIDE.md -->
-**Settings › Switch › Game folders**, **Game apps** row. Changing folder moves no app.
+In **Settings › Switch › Game folders**, choose the folder containing your apps on the **Game apps** row. Changing folders does not move any apps.
 
 ![Settings › Switch](../../media/mac/settings-switch.en.webp)
 
-## Scan
+## Refresh the library
 <!-- step scan code 7b5fad9f:core/OortLibrary/Settings/SettingsCatalog.swift 7b5fad9f:PLAYER-GUIDE.md -->
-**Library refresh › Refresh**. A game already built starts without Xcode or its original files.
+If you changed the folder, choose **Save**. On the **Library refresh** row, choose **Refresh**. A prebuilt game runs without Xcode or its original files.
 
 ![Tour, step 4: invented games](../../media/mac/tour-games.en.webp)
 
-## Or give a copy
+## Or import a copy
 <!-- step adopt checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_cloud_screens.py 7b5fad9f:apps/mac/OortMac/Views/AddGame/AddGameRows.swift -->
-**Add game › Add ported app** copies the app and checks its signature. Only add what comes from a source you trust.
+Open **Add Game…**, then choose **Add ported app**. Oort copies the app into your game apps folder and checks its signature. Only add what comes from a source you trust.
 
-![The app added, content not verified (picture in French)](../../media/mac/adopted.fr.webp)
+![The added app, with its content marked as unverified (picture in French)](../../media/mac/adopted.fr.webp)
