@@ -709,15 +709,22 @@ final class RcloneStorageBackendTests: XCTestCase {
         copying.assertForOverFulfill = false
         let resume = DispatchSemaphore(value: 0)
         defer { resume.signal() }
+        final class Once: @unchecked Sendable { // allowed: the lock guards its only field
+            private let lock = NSLock(); private var taken = false // allowed: guards `taken`
+            func first() -> Bool { lock.withLock { let was = taken; taken = true; return !was } }
+        }
+        let held = Once()
         let transfer = Task {
             try await fixture.backend.put(fixture.source, as: fixture.object) { progress in
-                if progress.bytesTransferred > 0 {
+                // Only the first report is held, so a later one cannot stall the cancelled transfer for the whole guard.
+                if progress.bytesTransferred > 0, held.first() {
                     copying.fulfill()
-                    _ = resume.wait(timeout: .now() + 5)
+                    // Held until the test cancels; a timeout is a failure, never a silent publish.
+                    if resume.wait(timeout: .now() + 30) == .timedOut { XCTFail("The test never released the transfer") }
                 }
             }
         }
-        await fulfillment(of: [copying], timeout: 4)
+        await fulfillment(of: [copying], timeout: 25)
         let beforeCancel = try await fixture.backend.list()
         XCTAssertEqual(beforeCancel, [])
         let staging = fixture.remote.appendingPathComponent(".arcane-upload", isDirectory: true)
