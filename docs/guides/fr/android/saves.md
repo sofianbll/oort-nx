@@ -16,6 +16,6 @@ Android ferme les fichiers d’un jeu aux autres apps. Oort ne peut ni les lire,
 
 ## Exporte avant de désinstaller
 <!-- step export code 2db1c5ac:android/app/src/main/res/values/strings.xml -->
-Dans le jeu, ouvre le menu pause, puis l’onglet **Game**, puis **Export save** (le jeu écrit ces libellés en anglais). Désinstaller un jeu supprime ses sauvegardes. Pas essayé avec un vrai jeu.
+Dans le menu pause du jeu, ouvre l’onglet **Game**, puis **Export save** (le jeu écrit ces libellés en anglais). Copie ensuite `Android/data/<paquet du jeu>/files/saves` sur un ordinateur : désinstaller le jeu efface la sauvegarde et son export. Sans cette copie, garde le jeu : rien de cela n’a été essayé avec un vrai jeu.
 
 ![Le bas de la fiche d’un jeu](../../media/android/game-bottom.fr.webp)

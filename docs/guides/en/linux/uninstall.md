@@ -16,6 +16,6 @@ captures: missing:uninstall, missing:data-folder
 
 ## Erase your library if you like
 <!-- step library checked 7b5fad9f:apps/pc/tests/linux/prove.sh 7b5fad9f:apps/pc/src-tauri/src/lib.rs -->
-It stays in `~/.local/share/app.oortnx.desktop`. Delete that folder to forget your settings and play time. A copy from before 0.6.3 also left `~/.local/share/io.github.sofianbll.oort-nx.desktop`: delete it too.
+It stays in `~/.local/share/app.oortnx.desktop`. Delete that folder to forget your settings and play time. Through 0.6.2, it was `~/.local/share/io.github.sofianbll.oort-nx.desktop`: if you keep Oort, do not delete it, it may still hold your library.
 
 <!-- missing data-folder: The data folder, with an invented library. -->

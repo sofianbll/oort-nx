@@ -55,6 +55,34 @@ class SiteReleaseTests(unittest.TestCase):
         self.assertNotIn("nxlibrary", repr(notes), "the compatibility line is never shown on the site")
         self.assertNotIn("macos", repr(notes))
 
+    def test_the_short_summary_is_not_read_as_changes(self):
+        fr_summary = "### En bref\n\n#### Corrigé\n\n- Un jeu repart.\n\n### Améliorations"
+        en_summary = "### In short\n\n#### Fixed\n\n- A game starts again.\n\n### Changed"
+        body = BODY.replace("### Améliorations", fr_summary).replace("### Changed", en_summary)
+        self.assertEqual(site.parse_notes(body), site.parse_notes(BODY),
+                         "a summary adds no change and does not hide the sections after it")
+
+    def test_the_update_by_hand_notice_is_shown_open_with_its_link(self):
+        body = BODY.replace("### Améliorations", "### Mise à jour à la main\n\nCopie 0.6.1 : télécharge sur https://example.com/latest.\n\n### Améliorations") \
+                   .replace("### Changed", "### Update by hand\n\nCopy 0.6.1: download at https://example.com/latest.\n\n### Changed")
+        notes = site.parse_notes(body)
+        self.assertEqual(notes["fr"]["better"], ["Le moteur change."], "the notice is not a change")
+        out = site.notes_html(notes["fr"], {"new": "N", "better": "B", "fixed": "F"}, 4, "Pas encore essayé")
+        self.assertTrue(out.startswith('<p class="hand">'), "above the groups, outside the fold")
+        self.assertIn('<a href="https://example.com/latest">https://example.com/latest</a>.', out)
+        self.assertNotIn("télécharge", out.split("<details")[1], "and not repeated in the fold")
+
+    def test_a_title_indented_after_the_summary_is_not_swallowed_silently(self):
+        body = BODY.replace("### Améliorations", "### En bref\n\n- Un.\n\n ### Améliorations")
+        with self.assertRaises(SystemExit):
+            site.parse_notes(body)
+
+    def test_notes_with_no_change_stop_the_run(self):
+        body = BODY.replace("### Améliorations", "### En bref\n\n").replace("### Changed", "### In short\n\n")
+        body = "\n".join(line for line in body.splitlines() if not line.startswith("- "))
+        with self.assertRaises(SystemExit):
+            site.parse_notes(body)
+
     def test_an_unknown_section_stops_the_run(self):
         with self.assertRaises(SystemExit):
             site.parse_notes(BODY.replace("### Changed", "### Surprise"))

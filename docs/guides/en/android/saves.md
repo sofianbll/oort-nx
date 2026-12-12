@@ -16,6 +16,6 @@ Android closes a game’s files to other apps. Oort can neither read nor copy th
 
 ## Export before uninstalling
 <!-- step export code 2db1c5ac:android/app/src/main/res/values/strings.xml -->
-In the game, open the pause menu, then the **Game** tab, then **Export save** (the game writes these labels in English). Uninstalling a game deletes its saves. Not tried with a real game.
+In the game’s pause menu, open the **Game** tab, then **Export save** (the game writes these labels in English). Then copy `Android/data/<the game’s package>/files/saves` to a computer: uninstalling the game deletes the save and its export. Without that copy, keep the game: none of this was tried with a real game.
 
 ![The bottom of a game’s page](../../media/android/game-bottom.en.webp)

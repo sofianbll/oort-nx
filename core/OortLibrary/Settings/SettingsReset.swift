@@ -11,7 +11,7 @@ public enum SettingsReset {
              .multiplayer:
             return true
         case .search, .changed, .sources, .storage, .engine, .keys, .cloudSaves, .portingStorage,
-             .about, .console, .apiServices:
+             .about, .console, .apiServices, .permissions:
             return false
         }
     }
@@ -105,7 +105,7 @@ public enum SettingsReset {
             next.onlinePlayersDisplay = defaults.onlinePlayersDisplay
         case .profileIdentity, .profileSecurity, .profileNextendo, .profileCards,
              .games, .search, .changed, .sources, .storage, .engine, .keys, .cloudSaves,
-             .portingStorage, .about, .console, .apiServices:
+             .portingStorage, .about, .console, .apiServices, .permissions:
             break
         }
         return next

@@ -21,7 +21,9 @@ HEADINGS = {  # release section title -> site group
     'Améliorations': 'better', 'Changed': 'better',
     'Correctifs': 'fixed', 'Fixed': 'fixed',
     'À savoir': 'know', 'Known limits': 'know',
+    'Mise à jour à la main': 'hand', 'Update by hand': 'hand',  # shown in the open, above the changes
 }
+SUMMARY = {'En bref', 'In short'}  # the short summary at the top of each language, shown by the Mac update dialog
 FOLD = {'fr': 'Pas encore essayé', 'en': 'Not tried yet'}
 CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
 
@@ -51,30 +53,45 @@ def parse_notes(body):
     langs = {}
     for i in range(1, len(parts), 2):
         lang = 'fr' if parts[i] == 'En français' else 'en'
-        cur, sec = None, {'new': [], 'better': [], 'fixed': [], 'know': []}
+        cur, skip, sec = None, False, {'new': [], 'better': [], 'fixed': [], 'know': [], 'hand': []}
         for line in parts[i + 1].splitlines():
             m = re.match(r'^### (.+?)\s*$', line)
             if m:
+                # The short summary ("En bref" / "In short") is what the Mac update dialog shows; the site lists
+                # the same changes in full below it, so it is not read twice.
+                skip = m.group(1) in SUMMARY
+                if skip:
+                    cur = None
+                    continue
                 if m.group(1) not in HEADINGS:
                     die(f'unknown release section: {m.group(1)!r}')
                 cur = HEADINGS[m.group(1)]
+            elif skip:
+                if re.match(r'^\s+###\s', line):  # an indented title would be swallowed with the summary
+                    die(f'indented section title after the summary: {line.strip()!r}')
+                continue
             elif line.startswith('- ') and cur:
                 sec[cur].append(plain(line[2:]))
-            elif line.strip() and cur == 'know':
-                sec['know'].append(plain(line))
+            elif line.strip() and cur in ('know', 'hand'):
+                sec[cur].append(plain(line))
             elif line.startswith('- '):
                 die('bullet outside a section')
         langs[lang] = sec
     if set(langs) != {'fr', 'en'}:
         die('the release needs both « En français » and « In English » sections')
-    if len(langs['fr']['better']) + len(langs['fr']['fixed']) + len(langs['fr']['new']) != \
-            len(langs['en']['better']) + len(langs['en']['fixed']) + len(langs['en']['new']):
+    count = {l: len(s['better']) + len(s['fixed']) + len(s['new']) for l, s in langs.items()}
+    if count['fr'] != count['en']:
         die('French and English do not list the same number of changes')
+    if not count['fr']:
+        die('the release notes list no change')
     return langs
 
 
 def notes_html(sec, labels, level, fold_label):
     out, i = '', 0
+    for t in sec['hand']:  # who must act first: not folded, not among the changes
+        linked = re.sub(r'(https://[^\s<]+?)([.,;:]?(?:\s|$))', r'<a href="\1">\1</a>\2', t)
+        out += f'<p class="hand">{linked}</p>'
     for g in ('new', 'better', 'fixed'):
         if not sec[g]:
             continue

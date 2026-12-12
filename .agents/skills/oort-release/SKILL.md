@@ -17,7 +17,7 @@ description: Prepare an Oort NX release for the maintainer: clean tree, checks, 
 3. Check the version in `VERSION` matches the intended release, and that the engine pin is an exact commit of a tested fork, never a branch.
 4. Run `scripts/check` and `scripts/check swift` under [test isolation](../oort-change/SKILL.md#test-isolation). Record each result.
 5. Keep rehearsal notes under **Unreleased**. Before creating an approved tag, move the release notes into a dated section in [CHANGELOG.md](../../../CHANGELOG.md), commit them with `VERSION`, and run `scripts/release --check-tag` with the proposed tag. The site reads these files from the tag.
-6. Draft the French notes from [perso-release-notes.md](../../../docs/working-on-it/perso-release-notes.md). Link the engine commit and the known limits.
+6. Draft the French and English notes from [perso-release-notes.md](../../../docs/working-on-it/perso-release-notes.md). Each language opens with its short summary, **En bref** and **In short**: the app's update dialogs show only that. Link the engine commit and the known limits.
 7. Build with `scripts/release` or rehearse with the release workflow's manual dispatch. Record the read-back version and SHA-256 of each artifact.
 8. List what remains for the maintainer: manual checks, notarisation, the release decision.
 
