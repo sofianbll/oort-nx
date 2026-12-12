@@ -1,0 +1,70 @@
+name: CI experiment / desktop npm cache
+
+'on':
+  push:
+    branches: [ci/parallel-integration-checks]
+
+permissions:
+  contents: read
+
+jobs:
+  seed:
+    name: Populate the npm download cache
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &cache_location
+        name: Start with an empty npm directory
+        run: |
+          test ! -e "$RUNNER_TEMP/oort-desktop-npm"
+          echo "NPM_CONFIG_CACHE=$RUNNER_TEMP/oort-desktop-npm" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26.0.0'
+          cache: npm
+          cache-dependency-path: apps/pc/package-lock.json
+      - &install
+        name: Install from the same lockfile
+        working-directory: apps/pc
+        run: |
+          npm --version
+          time npm ci
+          node -p "require('./node_modules/@tauri-apps/cli/package.json').version"
+
+  compare:
+    name: Desktop npm (${{ matrix.mode }})
+    needs: seed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [uncached, restored]
+    steps:
+      - *checkout
+      - *cache_location
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        id: node
+        with:
+          node-version: '26.0.0'
+          package-manager-cache: false
+          cache: ${{ matrix.mode == 'restored' && 'npm' || '' }}
+          cache-dependency-path: apps/pc/package-lock.json
+      - name: Confirm the assigned cache condition
+        env:
+          MODE: ${{ matrix.mode }}
+          CACHE_HIT: ${{ steps.node.outputs.cache-hit }}
+        run: test "$MODE:$CACHE_HIT" = 'restored:true' || test "$MODE:$CACHE_HIT" = 'uncached:'
+      - *install
+      - name: Check generated files and run navigation tests
+        shell: bash
+        run: |
+          python3 scripts/generate --check
+          python3 scripts/generate
+          node --test --test-reporter=tap apps/pc/tests/nav.test.mjs | tee "$RUNNER_TEMP/navigation.tap"
+          grep -Ex '# skipped 0' "$RUNNER_TEMP/navigation.tap"
+          grep -E '^# (Subtest:|tests |pass |fail |cancelled |skipped |todo )' "$RUNNER_TEMP/navigation.tap" | sha256sum
