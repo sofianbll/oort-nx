@@ -10,7 +10,7 @@ These rules apply to work on Sofian's fork. They override the upstream rules bel
 - **Scope.** Get Sofian's decision before implementing a substantial UX redesign. Start a new fork lot from its agreed base in a separate worktree; integrate on the agreed branch. Name branches as [Branches](#branches) says.
 - **Delegation.** When delegation is authorized, brief every subagent in ponytail mode: smallest complete change, inherit these rules, preserve validated behavior, report concrete checks and limits. The coordinating agent verifies integration and obtains approvals.
 - **Preserve validation.** Before changing a flow, read `docs/working-on-it/validation.md` and protect already validated behavior with regression checks. Change a validated choice only with Sofian's explicit approval. Test passes, rendered evidence, installation and Sofian's manual confirmation are distinct.
-- **UI gate.** Apply the [fork conventions](docs/working-on-it/conventions.md#arcane-perso--regole-del-fork). Inspect a capture of every changed screen, panel and dialog before delivery, using the headless harness and synthetic data. Give Sofian the captures and the manual checks that remain. No computer-use or live app automation; Sofian does interactive checks.
+- **UI gate.** Apply the [fork conventions](docs/working-on-it/conventions.md#arcane-perso--regole-del-fork). Inspect a capture of every changed screen, panel and dialog before delivery, using the headless harness and synthetic data. Give Sofian the captures and the manual checks that remain. Follow [Verification](#verification) for interactive app checks.
 - **Start** any change with the [`oort-change`](.agents/skills/oort-change/SKILL.md) skill: it picks [`oort-visual-change`](.agents/skills/oort-visual-change/SKILL.md) or [`oort-core-change`](.agents/skills/oort-core-change/SKILL.md) and their [criteria](docs/working-on-it/change-criteria.md), and gives the list for the pull request. Check with `python3 scripts/check_ui_rules.py`. New Swift code follows the [code rules](docs/working-on-it/code-rules.md): `scripts/check code-rules` counts them (a warning for now; the debt list only shrinks).
 - **Other skills.** [`oort-contribute`](.agents/skills/oort-contribute/SKILL.md) prepares a pull request, [`oort-triage`](.agents/skills/oort-triage/SKILL.md) sorts an issue, [`oort-guides`](.agents/skills/oort-guides/SKILL.md) writes a player guide, [`oort-release`](.agents/skills/oort-release/SKILL.md) prepares a release.
 - **Search** the [component inventory](docs/working-on-it/components.md) before changing a screen.
@@ -92,7 +92,7 @@ Name a work branch `feat/<topic>`, `fix/<topic>`, `docs/<topic>` or `chore/<topi
 
 ## Verification
 
-The user performs interactive app and game checks. Never use computer-use tools or other UI automation. Agents run automated tests and build/install the app, then report any manual checks that remain.
+On Sofian's Mac, Sofian performs interactive app and game checks. Agents do not control the screen or automate the app, display windows, or play sound. On a disposable GitHub-hosted Mac, agents may automate the app UI for a test using synthetic data, with none of Sofian's data or secrets. Keep screenshots as evidence. Agents run automated tests and build/install the app, then report any manual checks that remain.
 
 ```bash
 scripts/check
