@@ -15943,6 +15943,18 @@
         }
       }
     },
+    "%lld errors": {
+      "comment": "Console: how many lines of the log are errors. Preserve %lld.",
+      "localizations": {
+        "en": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld error"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld errors"}}}}},
+        "it": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld errore"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld errori"}}}}},
+        "fr": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld erreur"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld erreurs"}}}}},
+        "de": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld Fehler"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld Fehler"}}}}},
+        "es": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld error"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld errores"}}}}},
+        "pt-BR": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld erro"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld erros"}}}}},
+        "zh-Hans": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld 个错误"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld 个错误"}}}}}
+      }
+    },
     "%lld lines": {
       "comment": "Actual quantity. Preserve %lld; native catalog supplies singular/plural.",
       "localizations": {

@@ -170,42 +170,77 @@ struct ConsoleView: View {
     private func countLine(_ logs: [LogEntry]) -> String {
         let errors = viewModel.logs.filter { $0.level == .error }.count
         let lines = logs.count == viewModel.logs.count ? L10n.count("%lld lines", logs.count) : L10n.format("Visible lines: %@ / %@", [String(describing: logs.count), String(describing: viewModel.logs.count)])
-        return errors == 0 ? lines : "\(lines) · \(errors) \(errors == 1 ? "error" : "errors")"
+        return errors == 0 ? lines : "\(lines) · \(L10n.count("%lld errors", errors))"
     }
 
+    /// One row where the language's words fit, two where they do not: no word is ever cut. Left and Right still go
+    /// through every control in the order it is read.
     private var controls: some View {
-        HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
-            ForEach(ConsoleFilter.allCases) { item in
-                pill(.filter(item)) {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
+                filters
+                Spacer(minLength: canvas.u(SeleneTokens.Space.panel))
+                search
+                actions
+            }
+            VStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
+                HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
+                    filters
+                    Spacer(minLength: canvas.u(SeleneTokens.Space.panel))
+                    search
+                }
+                HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
+                    actions
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+        .padding(.horizontal, canvas.u(SeleneTokens.Space.hairline))
+    }
+
+    private var filters: some View {
+        ForEach(ConsoleFilter.allCases) { item in
+            pill(.filter(item)) {
+                ZStack {
+                    // The chosen filter is bolder: its width is kept, so choosing one moves nothing.
+                    Text(L10n.text(item.title)).seleneFont(.text, .semibold).hidden()
                     Text(L10n.text(item.title))
                         .seleneFont(.text, filter == item ? .semibold : .regular)
                         .foregroundColor(filter == item ? SeleneTheme.ink : SeleneTheme.ink60)
                 }
-                .background(Capsule().fill(filter == item ? SeleneTheme.glassLight : Color.clear))
+                .fixedSize()
             }
-            Spacer(minLength: canvas.u(20))
-            pill(.search) {
-                HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
-                    MaterialIconView(.search, size: 16)
-                        .foregroundColor(SeleneTheme.ink60)
-                    if searching {
-                        TextField(L10n.text("Search"), text: $searchText)
-                            .textFieldStyle(.plain)
-                            .seleneFont(.text)
-                            .foregroundColor(SeleneTheme.ink)
-                            .focused($searchFocused)
-                            .onSubmit(endSearch)
-                    } else {
-                        Text(searchText.isEmpty ? L10n.text("Search") : searchText)
-                            .seleneFont(.text)
-                            .foregroundColor(searchText.isEmpty ? SeleneTheme.ink60 : SeleneTheme.ink)
-                            .lineLimit(1)
-                        Spacer(minLength: 0)
-                    }
+            .background(Capsule().fill(filter == item ? SeleneTheme.glassLight : Color.clear))
+        }
+    }
+
+    private var search: some View {
+        pill(.search) {
+            HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
+                MaterialIconView(.search, size: 16)
+                    .foregroundColor(SeleneTheme.ink60)
+                if searching {
+                    TextField(L10n.text("Search"), text: $searchText)
+                        .textFieldStyle(.plain)
+                        .seleneFont(.text)
+                        .foregroundColor(SeleneTheme.ink)
+                        .focused($searchFocused)
+                        .onSubmit(endSearch)
+                } else {
+                    Text(searchText.isEmpty ? L10n.text("Search") : searchText)
+                        .seleneFont(.text)
+                        .foregroundColor(searchText.isEmpty ? SeleneTheme.ink60 : SeleneTheme.ink)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
                 }
-                .frame(width: canvas.u(200), alignment: .leading)
             }
-            .oortWell(radius: canvas.u(SeleneTokens.Radius.field))
+            .frame(width: canvas.u(200), alignment: .leading)
+        }
+        .oortWell(radius: canvas.u(SeleneTokens.Radius.field))
+    }
+
+    private var actions: some View {
+        Group {
             pill(.follow) {
                 HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
                     Circle()
@@ -214,30 +249,36 @@ struct ConsoleView: View {
                     Text(L10n.text("Follow"))
                         .seleneFont(.text)
                         .foregroundColor(follow ? SeleneTheme.ink : SeleneTheme.ink60)
+                        .fixedSize()
                 }
             }
-            pill(.copy) {
-                Text(didCopy ? L10n.text("Copied") : L10n.text("Copy log"))
-                    .seleneFont(.text)
-                    .foregroundColor(SeleneTheme.ink)
-            }
-            pill(.diagnostics) {
-                Text(didCopyDiagnostics ? L10n.text("Copied") : L10n.text("Copy diagnostics"))
-                    .seleneFont(.text)
-                    .foregroundColor(SeleneTheme.ink)
-            }
+            pill(.copy) { copyTitle(L10n.text("Copy log"), copied: didCopy) }
+            pill(.diagnostics) { copyTitle(L10n.text("Copy diagnostics"), copied: didCopyDiagnostics) }
             pill(.reveal) {
                 Text(L10n.text("Show in Finder"))
                     .seleneFont(.text)
                     .foregroundColor(SeleneTheme.ink)
+                    .fixedSize()
             }
             pill(.clear) {
                 Text(L10n.text("Clear"))
                     .seleneFont(.text)
                     .foregroundColor(PortingPillCopy.softRed)
+                    .fixedSize()
             }
         }
-        .padding(.horizontal, canvas.u(SeleneTokens.Space.hairline))
+    }
+
+    /// Both texts keep their place, so saying "Copied" moves nothing.
+    private func copyTitle(_ title: String, copied: Bool) -> some View {
+        let done = L10n.text("Copied")
+        return ZStack {
+            Text(copied ? title : done).hidden()
+            Text(copied ? done : title)
+        }
+        .seleneFont(.text)
+        .foregroundColor(SeleneTheme.ink)
+        .fixedSize()
     }
 
     /// A quiet capsule: no fill of its own, the Selene focus ring when focused.
@@ -304,7 +345,7 @@ struct ConsoleView: View {
             Text(entry.formattedTimestamp)
                 .seleneFont(.badge, .regular, design: .monospaced)
                 .foregroundColor(SeleneTheme.ink25)
-                .frame(width: canvas.u(64), alignment: .leading)
+                .fixedSize()
             Text(entry.message)
                 .seleneFont(.badge, entry.level == .step ? .medium : .regular, design: .monospaced)
                 .foregroundColor(color(for: entry.level))
