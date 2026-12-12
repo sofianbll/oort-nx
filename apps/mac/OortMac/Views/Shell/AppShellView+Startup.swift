@@ -21,7 +21,8 @@ extension SettingsNotice {
     static func identifierMoved(acknowledge: (() -> Void)? = nil, openPermissions: @escaping () -> Void) -> SettingsNotice {
         SettingsNotice(title: L10n.text("macOS may ask you again"),
             message: L10n.text("This version of Oort NX uses a new identifier on this Mac. Your library and settings are kept. macOS may ask again to allow notifications and controllers. Depending on your keychain settings, macOS may also ask to read the Google Drive connection password."),
-            retry: openPermissions, onDismiss: acknowledge, actionTitle: "See permissions", cancelTitle: "Later", primaryFirst: true)
+            retry: openPermissions, onDismiss: acknowledge, dismissOnBackdrop: false,
+            actionTitle: "See permissions", cancelTitle: "Later", primaryFirst: true)
     }
 }
 

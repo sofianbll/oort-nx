@@ -12,6 +12,7 @@ struct SettingsNotice: Identifiable {
     let message: String
     var retry: (() -> Void)?
     var onDismiss: (() -> Void)? = nil
+    var dismissOnBackdrop = true
     var actionTitle = "Retry"
     var cancelTitle = "Back"
     var alternatives: [(title: String, run: () -> Void)] = []

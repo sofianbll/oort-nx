@@ -512,6 +512,7 @@ final class PermissionsModelTests: XCTestCase {
         let notice = SettingsNotice.identifierMoved { opened += 1 }
         XCTAssertEqual(notice.actionTitle, "See permissions")
         XCTAssertEqual(notice.cancelTitle, "Later")
+        XCTAssertFalse(notice.dismissOnBackdrop, "a click outside is not an answer to E17")
         XCTAssertTrue(notice.primaryFirst)
         XCTAssertEqual(notice.defaultAnswer, .retry, "it opens on the main answer")
         XCTAssertEqual(notice.choices, ["Later", "See permissions"], "a pair: the way out on the left, the action on the right")
