@@ -11,13 +11,13 @@ REF = f"refs/heads/ci/candidate/{COMMIT}"
 
 
 class CompleteCITests(unittest.TestCase):
-    def gate(self, ref=REF, presence=None, release="false", **override):
+    def gate(self, ref=REF, presence=None, release="false", commit=COMMIT, **override):
         presence = dict.fromkeys(("windows", "linux-desktop", "ios", "android"), "true") if presence is None else presence
         results = dict.fromkeys(("rules", "mac", "linux", "windows", "mobile"), "success")
         results |= {"release": release, "packages": "skipped"} | override
         flags = [value for name, result in (results | {f"{name}-present": flag for name, flag in presence.items()}).items()
                  for value in (f"--{name}", result)]
-        return subprocess.run([sys.executable, SCRIPT, COMMIT, ref, *flags], capture_output=True, text=True)
+        return subprocess.run([sys.executable, SCRIPT, commit, ref, *flags], capture_output=True, text=True)
 
     def test_exact_and_complete(self):
         self.assertEqual(self.gate().returncode, 0)
@@ -32,6 +32,13 @@ class CompleteCITests(unittest.TestCase):
                 result = self.gate(ref)
                 self.assertEqual(result.returncode, 1)
                 self.assertIn("exact commit", result.stderr)
+
+    # Packages could be certified without an unambiguous commit even though the branch text matches.
+    def test_matching_candidate_ref_is_not_enough_with_a_short_commit(self):
+        short = COMMIT[:7]
+        result = self.gate(ref=f"refs/heads/ci/candidate/{short}", commit=short)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("exact commit", result.stderr)
 
     def test_missing_or_non_green_platform_is_a_failure(self):
         for name in ("rules", "mac", "linux", "windows", "mobile"):

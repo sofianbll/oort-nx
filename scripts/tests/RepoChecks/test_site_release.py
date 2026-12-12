@@ -1,5 +1,10 @@
+import contextlib
+import io
+from pathlib import Path
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 
 from support import ROOT
 
@@ -90,6 +95,27 @@ class SiteReleaseTests(unittest.TestCase):
     def test_languages_must_agree(self):
         with self.assertRaises(SystemExit):
             site.parse_notes(BODY.replace("- Another one.\n", ""))
+
+    # The download site could treat an unpublished or prerelease version as the latest stable version.
+    def test_site_refuses_drafts_and_prereleases_even_with_a_stable_tag(self):
+        with tempfile.TemporaryDirectory() as folder:
+            page = '<article class="rel" id="v-1.2.3"><span class="tag now">Latest</span></article>'
+            (Path(folder) / "index.html").write_text(page)
+            release = {"draft": False, "prerelease": False, "published_at": "2026-01-01T00:00:00Z"}
+            with patch.object(sys, "argv", ["site_release.py", folder, "v1.2.3"]), \
+                    patch.object(site, "gh_json", return_value=release), patch.object(site, "finish") as finish, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                site.main()
+                finish.assert_called_once_with(Path(folder), [])
+                finish.reset_mock()
+                for flag in ("draft", "prerelease"):
+                    with self.subTest(flag=flag), patch.dict(release, {flag: True}), \
+                            contextlib.redirect_stderr(io.StringIO()) as stderr:
+                        with self.assertRaises(SystemExit) as stopped:
+                            site.main()
+                        self.assertEqual(stopped.exception.code, 1)
+                        self.assertIn("it does not become the latest", stderr.getvalue())
+                finish.assert_not_called()
 
     def test_notes_html_numbers_items_across_groups(self):
         sec = site.parse_notes(BODY)["fr"]

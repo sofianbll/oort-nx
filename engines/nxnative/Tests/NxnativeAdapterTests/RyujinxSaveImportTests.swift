@@ -45,6 +45,23 @@ final class RyujinxSaveImportTests: XCTestCase {
         }
     }
 
+    // A damaged Ryujinx container must not reach import confirmation just because its title ID survived.
+    func testTruncatedMetadataWithMatchingTitleIsRejected() throws {
+        let h = try SaveTestHome(); defer { h.remove() }
+        let container = try makeContainer(h)
+        let metadata = container.appendingPathComponent("ExtraData0")
+        let titleBytes = try Data(contentsOf: metadata).prefix(8)
+        try Data(titleBytes).write(to: metadata)
+        let location = try h.location()
+        let file = location.directory(.account).appendingPathComponent("data")
+        try h.write("current", file)
+        let store = SaveSnapshotStore(root: h.backups)
+
+        XCTAssertThrowsError(try store.stageImport(source: container, slot: .account, location: location))
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "current")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: location.root.path), ["save"])
+    }
+
     func testUnrelatedTitlesKeepTheirOwnLayoutsAndSaveDestinations() throws {
         let h = try SaveTestHome(); defer { h.remove() }
         let store = SaveSnapshotStore(root: h.backups)

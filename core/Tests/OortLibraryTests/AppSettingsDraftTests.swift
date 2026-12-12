@@ -101,10 +101,30 @@ final class AppSettingsDraftTests: XCTestCase {
             store.editingSettings.multiplayerDefault = .online
             store.editingSettings.soundVolume = 0.3
             let previous = try Data(contentsOf: store.fileURL)
-            files.interrupt = true
+            files.beforeReplacement = { throw CocoaError(.fileWriteNoPermission) }
             XCTAssertThrowsError(try store.commitDraft())
             XCTAssertEqual(try Data(contentsOf: store.fileURL), previous)
             XCTAssertEqual(AppSettingsStore(fileURL: store.fileURL).settings, AppSettings())
+            XCTAssertTrue(store.draft!.hasChanges)
+        }
+    }
+
+    // Without the pre-replacement comparison, an edit saved during staging is lost.
+    func testDraftDoesNotOverwriteSettingsWrittenDuringStaging() throws {
+        let files = InterruptBeforeReplacement()
+        try withStore(fileManager: files) { store in
+            store.editingSettings.soundVolume = 0.3
+            var other = store.settings
+            other.showClock = false
+            let newBytes = try JSONEncoder().encode(other)
+            let destination = store.fileURL
+            files.beforeReplacement = { try newBytes.write(to: destination, options: .atomic) }
+
+            XCTAssertThrowsError(try store.commitDraft()) {
+                XCTAssertEqual($0 as? AppSettingsDraft.Failure, .changedElsewhere)
+            }
+            XCTAssertEqual(try Data(contentsOf: destination), newBytes)
+            XCTAssertEqual(store.settings.soundVolume, 0.6)
             XCTAssertTrue(store.draft!.hasChanges)
         }
     }
@@ -158,10 +178,10 @@ final class AppSettingsDraftTests: XCTestCase {
 }
 
 private final class InterruptBeforeReplacement: FileManager, @unchecked Sendable {
-    var interrupt = false
+    var beforeReplacement: (() throws -> Void)?
 
     override func setAttributes(_ attributes: [FileAttributeKey: Any], ofItemAtPath path: String) throws {
-        if interrupt { throw CocoaError(.fileWriteNoPermission) }
+        try beforeReplacement?()
         try super.setAttributes(attributes, ofItemAtPath: path)
     }
 }

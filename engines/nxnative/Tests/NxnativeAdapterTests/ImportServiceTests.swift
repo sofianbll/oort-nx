@@ -226,6 +226,30 @@ final class ImportServiceTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: resource), edited)
     }
 
+    // Ignoring the previewed title when validating the staged copy lets another game's app through that approval.
+    func testAdoptionRejectsADifferentTitleAtThePreviewedSourcePath() async throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let folder = root.appendingPathComponent("Game apps")
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) } // ignored: fixture cleanup is best effort
+        let original = root.appendingPathComponent("Original.app")
+        let source = root.appendingPathComponent("Source.app")
+        let service = ImportService()
+        try signedApp(at: source, bundleID: "org.nxnative.0100000000010000")
+        let plan = try service.prepareAdoption(from: source, into: folder, existing: [])
+        XCTAssertEqual(plan.app.titleId, "0100000000010000")
+        try fm.moveItem(at: source, to: original)
+        try signedApp(at: source, bundleID: "org.nxnative.0100000000020000", version: "2")
+
+        await expectAdoptionError(.invalidApp) {
+            try await service.stageAdoption(plan, replacing: false, capacity: { _ in Int64.max })
+        }
+        XCTAssertEqual(BuildOutputInstaller.version(of: source), "2")
+        XCTAssertEqual(BuildOutputInstaller.version(of: original), "1")
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: folder.path), [])
+    }
+
     private func expectAdoptionError(_ expected: CloudArchiveError, line: UInt = #line,
                                      _ stage: () async throws -> ImportService.StagedAdoption) async {
         do {

@@ -1,4 +1,7 @@
 import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 @testable import OortLibrary
 
 final class AppUpdateTests: XCTestCase {
@@ -233,6 +236,27 @@ final class AppUpdateTests: XCTestCase {
         XCTAssertFalse(AppUpdate.trustedDownloadURL(URL(string: "https://github.com:444/example")!))
     }
 
+    // An update could send the player's download to an unrelated host.
+    func testDownloadDelegateRefusesUntrustedRedirects() throws {
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.invalidateAndCancel() }
+        let source = try XCTUnwrap(URL(string: "https://github.com/download"))
+        let trusted = try XCTUnwrap(URL(string: "https://release-assets.githubusercontent.com/update.zip"))
+        let other = try XCTUnwrap(URL(string: "https://example.invalid/update.zip"))
+        let response = try XCTUnwrap(HTTPURLResponse(url: source, statusCode: 302, httpVersion: nil, headerFields: nil))
+        let task = session.downloadTask(with: source)
+        let delegate = AppUpdateDownload(expectedBytes: 4, progress: { _ in }, complete: { _, _, _ in })
+        for (destination, allowed) in [(trusted, true), (other, false)] {
+            let decided = expectation(description: "Redirect decision for \(destination)")
+            delegate.urlSession(session, task: task, willPerformHTTPRedirection: response,
+                                newRequest: URLRequest(url: destination)) {
+                XCTAssertEqual($0?.url, allowed ? destination : nil)
+                decided.fulfill()
+            }
+            wait(for: [decided], timeout: 1)
+        }
+    }
+
     func testRequirementsAreReadFromTheNotesAndHidden() {
         let notes = "Faster loading.\n\n<!-- nxlibrary-requires xcode=27.2 engine=2716f78f01e90a9f9bbf0d09e7a798903525962f -->\n"
         let (requirements, shown) = AppUpdate.requirements(in: notes)
@@ -383,3 +407,4 @@ final class AppUpdateTests: XCTestCase {
         XCTAssertEqual(AppUpdate.repository(defaults: defaults), AppUpdate.defaultRepository)
     }
 }
+

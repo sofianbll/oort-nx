@@ -131,6 +131,36 @@ mod tests {
         assert_eq!(Companion::new("/nowhere/oort-core".into(), vec![]).ask("ok", json!({})), Err("core-start".into()));
     }
 
+    // Retrying after a silent core must not send the player's next request to the same process.
+    #[test]
+    fn a_timed_out_core_is_replaced_before_the_next_request() {
+        let c = fake(
+            r#"IFS= read -r first || exit
+case "$first" in
+    *'"method":"stall"'*) IFS= read -r next || exit; result=stale ;;
+    *) result=fresh ;;
+esac
+printf '{"id":2,"result":"%s"}\n' "$result""#,
+        );
+        assert_eq!(c.ask("stall", json!({})), Err("core-lost".into()));
+        assert_eq!(c.ask("retry", json!({})), Ok(json!("fresh")));
+    }
+
+    // After an out-of-order reply the player must retry with a fresh core, not the one that lost its place.
+    #[test]
+    fn a_mismatched_reply_discards_the_process() {
+        let c = fake(
+            r#"IFS= read -r first || exit
+case "$first" in
+    *'"method":"wrong"'*) printf '{"id":999,"result":null}\n'; IFS= read -r next || exit; result=stale ;;
+    *) result=fresh ;;
+esac
+printf '{"id":2,"result":"%s"}\n' "$result""#,
+        );
+        assert_eq!(c.ask("wrong", json!({})), Err("core-reply".into()));
+        assert_eq!(c.ask("retry", json!({})), Ok(json!("fresh")));
+    }
+
     #[test]
     fn a_refused_core_never_starts() {
         let c = Companion::refused("already-open");

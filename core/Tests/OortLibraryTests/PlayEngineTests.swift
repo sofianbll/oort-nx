@@ -77,13 +77,39 @@ final class PlayEngineTests: XCTestCase {
         let received = original.play(target, profile: profile, request: request)
         XCTAssertEqual(received.admission, .accepted(.pending))
         let reserved = await adapter.submission?.value
-        XCTAssertEqual(reserved, true)
+        XCTAssertEqual(reserved, .accepted(.handedOff))
         XCTAssertEqual(original.play(target, profile: profile, request: request), received)
         XCTAssertEqual(original.play(alias, profile: profile, request: RequestID(UUID())).admission, .refused(.outcomeUnknown))
         let restarted = PlayEngine([adapter], directory: directory)
         XCTAssertEqual(restarted.play(target, profile: profile, request: request).admission, .refused(.outcomeUnknown))
         XCTAssertEqual(restarted.play(alias, profile: profile, request: RequestID(UUID())).admission, .refused(.outcomeUnknown))
         XCTAssertEqual(adapter.attempts, 1)
+    }
+
+    // Two Play gestures must not both hand off the same app or leave the winning handoff unprotected.
+    @MainActor func testCompetingRequestsOnlyOneClaimsTheSameScope() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: directory) } // ignored: a temporary folder
+        let adapter = FixtureAdapter(source: FixtureRecord.integration, acceptance: .pending)
+        let engine = PlayEngine([adapter], directory: directory)
+        let target = PlayTarget(game: .init(record: FixtureRecord(), personalizationKey: "one"), sourceEnabled: true)
+        let alias = PlayTarget(game: .init(record: FixtureRecord(), personalizationKey: "two"), sourceEnabled: true)
+        let profile = PlayProfile(id: nil, isGuest: false, blocksPlay: false)
+        let first = RequestID(UUID()), second = RequestID(UUID())
+
+        // Both admissions run on the main actor before either submission task can start.
+        XCTAssertEqual(engine.play(target, profile: profile, request: first).admission, .accepted(.pending))
+        let firstSubmission = try XCTUnwrap(adapter.submission)
+        XCTAssertEqual(engine.play(alias, profile: profile, request: second).admission, .accepted(.pending))
+        let secondSubmission = try XCTUnwrap(adapter.submission)
+        let outcomes = [await firstSubmission.value, await secondSubmission.value]
+
+        XCTAssertEqual(outcomes.filter { $0 == .accepted(.handedOff) }.count, 1)
+        XCTAssertEqual(outcomes.filter { $0 == .refused(.outcomeUnknown) }.count, 1)
+        let winner = outcomes[0] == .accepted(.handedOff) ? first : second
+        let held = directory.appendingPathComponent("fixture-app.held")
+        XCTAssertEqual(try Data(contentsOf: held), Data(winner.id.uuidString.utf8))
     }
 
     @MainActor func testOrphanedHandoffIsReleasedAtLaunchSoPlayIsNoLongerRefused() async throws {
@@ -95,7 +121,7 @@ final class PlayEngineTests: XCTestCase {
         let crashed = PlayEngine([adapter], directory: directory)
         _ = crashed.play(target, profile: profile, request: RequestID(UUID()))
         let reserved = await adapter.submission?.value
-        XCTAssertEqual(reserved, true)
+        XCTAssertEqual(reserved, .accepted(.handedOff))
         let restarted = PlayEngine([adapter], directory: directory)
         XCTAssertEqual(restarted.play(target, profile: profile, request: RequestID(UUID())).admission, .refused(.outcomeUnknown))
 
@@ -160,7 +186,7 @@ final class PlayEngineTests: XCTestCase {
     var profile: PlayProfile?
     var attempts = 0
     var waiting: PlayGesture?
-    var submission: Task<Bool, Never>?
+    var submission: Task<PlayResult, Never>?
 
     init(source: CatalogIntegration, acceptance: PlayAcceptance) {
         self.source = source
@@ -173,7 +199,10 @@ final class PlayEngineTests: XCTestCase {
         if case .unavailable(let reason) = availability(of: target) { return .refused(reason) }
         if acceptance == .pending {
             if gesture.hasUnsettledHandoff("fixture-app") { return .refused(.outcomeUnknown) }
-            submission = Task { await gesture.reserve("fixture-app") == nil }
+            submission = Task {
+                if let refusal = await gesture.reserve("fixture-app") { return .refused(refusal) }
+                return .accepted(.handedOff)
+            }
         }
         waiting = gesture
         attempts += 1

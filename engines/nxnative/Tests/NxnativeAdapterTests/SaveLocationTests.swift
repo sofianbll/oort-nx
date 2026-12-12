@@ -53,4 +53,17 @@ final class SaveLocationTests: XCTestCase {
         try FileManager.default.createDirectory(at: h.support.appendingPathComponent("env.txt"), withIntermediateDirectories: true)
         XCTAssertThrowsError(try h.location())
     }
+
+    // The launcher must refuse save management when an overlong setting makes the game's configuration unreliable.
+    func testOverlongConfigurationLineRefusesSaveManagement() throws {
+        let h = try SaveTestHome(); defer { h.remove() }
+        let env = h.support.appendingPathComponent("env.txt")
+        try h.write("OTHER=" + String(repeating: "x", count: 4088) + "\nDM_SAVE_SYNC=0\n", env)
+        XCTAssertNoThrow(try h.location())
+
+        try h.write("OTHER=" + String(repeating: "x", count: 4089) + "\nDM_SAVE_SYNC=0\n", env)
+        XCTAssertThrowsError(try h.location()) {
+            XCTAssertEqual($0 as? SaveFailure, .unreadableConfiguration)
+        }
+    }
 }

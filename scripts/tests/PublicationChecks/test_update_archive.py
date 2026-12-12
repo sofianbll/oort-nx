@@ -1,5 +1,8 @@
-"""Exercise the archive gate used before the updater extracts anything."""
+"""Exercise update archive and rollback checkpoint validation."""
+import hashlib
+import os
 import pathlib
+import plistlib
 import struct
 import subprocess
 import sys
@@ -9,7 +12,8 @@ import zipfile
 import zlib
 
 
-SCRIPT = pathlib.Path(__file__).resolve().parents[3] / "scripts" / "validate_update.py"
+SCRIPTS = pathlib.Path(__file__).resolve().parents[2]
+SCRIPT = SCRIPTS / "validate_update.py"
 
 
 class UpdateArchiveTests(unittest.TestCase):
@@ -95,6 +99,24 @@ class UpdateArchiveTests(unittest.TestCase):
         self.archive.write_bytes(data)
         self.assertNotEqual(self.check(), 0)
 
+    # Update files with corrupted bytes could pass validation when their sizes still match.
+    def test_rejects_wrong_crc_with_correct_sizes(self):
+        self.make_archive()
+        self.assertEqual(self.check(), 0)
+        with zipfile.ZipFile(self.archive) as archive:
+            entry = archive.getinfo("Oort NX.app/Contents/Info.plist")
+        data = bytearray(self.archive.read_bytes())
+        central = data.index(b"PK\x01\x02")
+        struct.pack_into("<I", data, entry.header_offset + 14, entry.CRC ^ 1)
+        struct.pack_into("<I", data, central + 16, entry.CRC ^ 1)
+        self.archive.write_bytes(data)
+        for args in ((), (str(self.archive.with_name("unpacked")),)):
+            with self.subTest(extract=bool(args)):
+                result = subprocess.run([sys.executable, "-I", "-B", str(SCRIPT), str(self.archive), *args],
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("The update archive could not be verified.", result.stderr)
+
     def test_extraction_preserves_executable_and_relative_link(self):
         executable = zipfile.ZipInfo("Oort NX.app/Contents/MacOS/helper")
         executable.create_system = 3
@@ -114,6 +136,47 @@ class UpdateArchiveTests(unittest.TestCase):
     def test_rejects_invalid_zip(self):
         self.archive.write_bytes(b"not an archive")
         self.assertNotEqual(self.check(), 0)
+
+
+@unittest.skipUnless(all(hasattr(os, name) for name in ("O_NOFOLLOW", "O_NONBLOCK", "fchmod")),
+                     "checkpoint extractor uses POSIX file operations")
+class DowngradeCheckpointExtractionTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = pathlib.Path(self.temp.name)
+        self.source = self.root / "checkpoint.plist"
+        self.destination = self.root / "extracted"
+        content = b"fixture settings"
+        self.item = {"data": content, "sha256": hashlib.sha256(content).digest()}
+
+    def extract(self, files):
+        self.source.write_bytes(plistlib.dumps({"generation": 1, "files": files}))
+        return subprocess.run([sys.executable, "-I", "-B", str(SCRIPTS / "extract_downgrade_checkpoint.py"),
+                               str(self.source), str(self.destination)], capture_output=True, text=True)
+
+    # A rollback copy could use a parent path component rather than a canonical file name.
+    def test_rejects_parent_component_before_creating_destination(self):
+        sentinel = self.root / "settings.json"
+        sentinel.write_bytes(b"live settings")
+        result = self.extract({"nested/../settings.json": self.item})
+        self.assertIn("chemin invalide", result.stderr)
+        self.assertEqual(result.returncode, 1)
+        self.assertFalse(self.destination.exists())
+        self.assertEqual(sentinel.read_bytes(), b"live settings")
+        result = self.extract({"nested/settings.json": self.item})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.destination / "nested/settings.json").read_bytes(), self.item["data"])
+
+    # A rollback copy with altered settings could be unpacked as if it were intact.
+    def test_rejects_changed_bytes_before_creating_destination(self):
+        result = self.extract({"settings.json": self.item | {"data": b"altered settings"}})
+        self.assertIn("empreinte invalide", result.stderr)
+        self.assertEqual(result.returncode, 1)
+        self.assertFalse(self.destination.exists())
+        result = self.extract({"settings.json": self.item})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.destination / "settings.json").read_bytes(), self.item["data"])
 
 
 if __name__ == "__main__":
