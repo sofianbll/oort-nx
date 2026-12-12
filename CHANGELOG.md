@@ -20,6 +20,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 - On Mac, a message that arrives while a dialog is open waits for it: the controller and the keyboard keep acting on the dialog you see.
 - On Mac, Play is no longer refused for ever after Oort NX quit or crashed during a launch. At start, Oort NX drops the launch locks of games that are not running.
+- On Mac, if macOS refuses a Steam launch after you stop waiting, the next launch directly from Steam no longer credits the previous player's profile.
 - On Mac, the page of a game that was removed goes back to the screen you opened it from (Collection or Spotlight), not always to Spotlight.
 - On Mac, "Checking for updates…" and the update dialog's **Close** appear in your language.
 - On Mac, the app update knows the macOS a release needs before downloading it. On a Mac that cannot open it, nothing is downloaded: the dialog gives both macOS versions and says your current version keeps working, with **OK** instead of **Retry**.
