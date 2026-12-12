@@ -4,6 +4,8 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+## 0.6.3 — 2026-12-13
+
 ### Added
 
 - On Mac, **Permissions** in Settings shows the status of notifications, your game folders, external drives, the Google Drive connection and the controller Home button. Depending on the row and its status, choose **Allow**, **Check** or **Open System Settings**. Under **Ask for everything missing**, **Ask** starts one request at a time. If a request times out, Oort NX stops the series. Oort NX does not request these permissions when it starts or when you open the page. Use **Check** on the Google Drive connection row. Depending on your keychain settings, macOS may ask for access to the connection password again.
@@ -24,7 +26,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, if Oort NX quit or crashed during a launch, you can choose **Play** again. At startup, Oort NX releases the launch locks of games that are not running.
 - On Mac, when you remove a game, Oort NX takes you back to the screen where you opened its page, either Collection or Spotlight.
 - On Mac, "Checking for updates…" and the update dialog's **Close** appear in your language.
-- On Mac, Oort NX no longer offers updates at startup that need a newer macOS. **Settings › About** shows the requirement. **Check now** explains why the update cannot be installed: the dialog lists both macOS versions and offers **OK**. Nothing is downloaded, and your current version keeps working.
+- On Mac, if an update declares that it needs a newer macOS, Oort NX no longer offers it at startup. **Settings › About** shows the requirement after a check. **Check now** lists both macOS versions and offers **OK**. Nothing is downloaded, and your current version keeps working.
 - On Mac, when Google Drive limits requests, Oort NX retries a few times and waits longer between attempts. If the limit persists, it tells you and records the Google code in the system log.
 - On Mac, if Google Drive disconnects, a game whose app is in your cloud keeps **Download** dimmed. Press it to open Cloud library and reconnect. If you are offline, the game's page tells you when to refresh. For a game imported from the cloud but not yet listed, Oort NX offers **Refresh** instead of "Game files not found". When **Download** cannot start, the page gives the reason: an open game, saves in use, a library refresh, an app update, a build using these files, the game icon or storage cleanup.
 - On Mac, if Google Drive returns an unknown error, Oort NX asks you to try again and offers **Open log** instead of "Check rclone". For another provider, choose **Change connection**. If the Google Drive tool has moved, **Download** tells you so and opens Cloud library.
