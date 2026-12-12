@@ -10,7 +10,7 @@ captures: settings-about, missing:update-dialog, dmg
 
 ## Check
 <!-- step check checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py 7b5fad9f:core/OortLibrary/Settings/SettingsCatalog.swift -->
-**Settings › About › Check now**. If a version exists, **View update** then **Update** installs it. Oort also looks by itself, once a day at most.
+Choose **Settings › About › Check now**, then **Update** if the version is compatible. If it needs a newer macOS, **About** shows which version you need and your current copy keeps working. When Oort checks at startup, it only offers compatible updates.
 
 ![Settings › About, in a trial copy](../../media/mac/settings-about.en.webp)
 
