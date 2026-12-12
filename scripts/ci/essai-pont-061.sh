@@ -161,17 +161,18 @@ done
 echo "App wrote appLanguage=en (was Automatic) before update."
 capture 05-setting-saved
 
-step "live release feed and update offer"
-curl -fsS --proto '=https' --max-time 20 -H 'Accept: application/vnd.github+json' \
-    https://api.github.com/repos/sofianbll/oort-nx/releases/latest -o "$work/latest.json"
-expected_zip="$(jq -er --arg url "$download_root/v0.6.2/Oort-NX-0.6.2.zip" '
-    select(.tag_name == "v0.6.2" and .draft == false and .prerelease == false)
-    | .assets[] | select(.browser_download_url == $url)
-    | .digest | select(test("^sha256:[0-9a-f]{64}$")) | sub("^sha256:"; "")
-' "$work/latest.json")"
-printf 'Live release: v0.6.2; ZIP SHA-256: %s\n' "$expected_zip"
+step "0.6.1 built-in update check"
+# Published v0.6.2 ZIP digest (release asset 856087121). Only the app queries the live feed.
+expected_zip=6a737e5f6558789ff245699acf95ae2f3c5a03940ccd85398fe73bd47374772c
+printf 'Published 0.6.2 ZIP SHA-256: %s\n' "$expected_zip"
 ui press menu 'Check for Updates…'
-ui wait window 'Arcane 0.6.2' 'Oort NX 0.6.2'
+capture 06a-checking || echo "Screen capture unavailable at check start."
+ui wait window 'Arcane 0.6.2' 'Oort NX 0.6.2' 'Update unavailable' 'You’re up to date'
+if ! ui has window 'Arcane 0.6.2' 'Oort NX 0.6.2'; then
+    ui snapshot
+    capture 06b-no-062-offer
+    fail "The built-in check did not offer 0.6.2; see the dialog and app log. No retry."
+fi
 ui wait window 'Update'
 capture 06-update-offered
 
@@ -185,9 +186,9 @@ for (( attempt=0; attempt<180; attempt++ )); do
         # Open the staged file read-only; the running app owns its cleanup.
         if hash="$(shasum -a 256 "$zip")"; then
             actual_zip="${hash%% *}"
-            printf 'Release ZIP SHA-256: %s\nObserved app-downloaded ZIP SHA-256: %s\n' "$expected_zip" "$actual_zip" \
+            printf 'Published ZIP SHA-256: %s\nObserved app-downloaded ZIP SHA-256: %s\n' "$expected_zip" "$actual_zip" \
                 | tee "$evidence/update-digest.txt"
-            [[ $actual_zip == "$expected_zip" ]] || fail "The app's fetched ZIP did not match the live release."
+            [[ $actual_zip == "$expected_zip" ]] || fail "The app's fetched ZIP did not match the recorded release digest."
         fi
     fi
     if [[ $(app_version 2>/dev/null || true) == 0.6.2 ]]; then
@@ -197,6 +198,7 @@ for (( attempt=0; attempt<180; attempt++ )); do
             break
         fi
     elif ui has window 'Update unavailable'; then
+        ui snapshot
         fail "The app reports the update failed."
     fi
     sleep 1

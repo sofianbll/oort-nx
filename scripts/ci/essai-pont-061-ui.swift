@@ -58,6 +58,19 @@ func windows() -> [AXUIElement] {
     value(app, kAXWindowsAttribute) as? [AXUIElement] ?? []
 }
 
+func printSnapshot(_ snapshot: [AXUIElement]) {
+    for node in snapshot {
+        let role = value(node, kAXRoleAttribute) as? String ?? "?"
+        let labels = names(node)
+        if !labels.isEmpty { print("AX \(role): \(labels)") }
+    }
+}
+
+if command == "snapshot" {
+    printSnapshot(nodes(windows()))
+    exit(0)
+}
+
 if command == "ready" {
     let current = windows()
     let visible = current.filter { (value($0, kAXMinimizedAttribute) as? Bool) != true }
@@ -99,9 +112,5 @@ repeat {
     if command != "has" { Thread.sleep(forTimeInterval: 0.5) }
 } while Date() < deadline
 if command == "has" { exit(1) }
-for node in snapshot {
-    let role = value(node, kAXRoleAttribute) as? String ?? "?"
-    let labels = names(node)
-    if !labels.isEmpty { print("AX \(role): \(labels)") }
-}
+printSnapshot(snapshot)
 fail("Could not \(command) \(labels) in Oort NX \(args[1]).")
