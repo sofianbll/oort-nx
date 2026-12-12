@@ -6,13 +6,15 @@ usage: site_release.py SITE_DIR vX.Y.Z [--repo owner/name] [--out FILE]
 SITE_DIR is a checkout of gh-pages. The published, non-prerelease GitHub release gives the notes,
 the files, their sizes and their SHA-256 digests. What changes:
 - the "Latest" card becomes a past release; a card and a versions/X.Y.Z/ page (fr and en) are added;
-- the current links, numbers, sizes and digests (home page, 404, guide notices) move to the new version;
+- the current links, numbers, sizes and digests (home page, 404) move to the new version;
 - the Atom feeds and the sitemap get the new entry.
-The address (oortnx.app) and the guide notices are refreshed on every page, also when the site is on the tag already.
+The address (oortnx.app) and notices are refreshed outside the published guides, also when the site is on the tag already.
 Nothing else. Stops with exit code 1 on any unexpected format, before the caller commits.
 """
 import argparse, html, json, re, subprocess, sys
 from pathlib import Path
+
+from site_docs import owned
 
 FR_MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -150,10 +152,10 @@ def drop_current_notice(text):
 
 
 def finish(site, changed):
-    """The address and the guide notices, on every page of the site (idempotent)."""
+    """Refresh the address and notices without touching published guides (idempotent)."""
     for f in sorted(site.rglob('*')):
         rel_p = f.relative_to(site).as_posix()
-        if not f.is_file() or rel_p.startswith('.git') or f.suffix not in TEXT:
+        if not f.is_file() or rel_p.startswith('.git') or owned(rel_p) or f.suffix not in TEXT:
             continue
         t = f.read_text()
         u = drop_current_notice(rehost(t))
@@ -202,11 +204,11 @@ def main():
         die('the "Latest" card was not found')
     c.old = m.group(1)
     if c.old == c.new:
-        # The site is on this release already: only the address and the guide notices are brought up to date.
+        # The site is on this release already: only address and notice housekeeping remains.
         changed = []
         finish(site, changed)
         print('\n'.join(changed))
-        print(f'OK : {c.new} kept, address and guide notices refreshed')
+        print(f'OK : {c.new} kept, address and notices refreshed outside the guides')
         return
     if (site / 'versions' / c.new).exists():
         die(f'versions/{c.new} already exists')
@@ -298,12 +300,14 @@ def main():
     for u in re.findall(rf'<url><loc>[^<]*versions/{re.escape(c.old)}/</loc></url>', sm):
         sm = sm.replace(u, u.replace(f'versions/{c.old}/', f'versions/{c.new}/') + u, 1)
     ps.write_text(sm)
-    # --- the rest: 404 and guide notices (not versions/, feeds, sitemap or home)
+    # --- the rest, except paths already handled and files owned by the documentation
     tok = re.compile(r'(?<![\d.])' + re.escape(c.old) + r'(?!\d|\.\d|-(?:alpha|beta|rc))')
     done = {'index.html', 'en/index.html', 'sitemap.xml', 'feed.xml', 'en/feed.xml'}
     for f in sorted(site.rglob('*')):
         rel_p = f.relative_to(site).as_posix()
         if not f.is_file() or rel_p.startswith(('.git/', 'versions/', 'en/versions/')) or rel_p in done or f.suffix not in ('.html', '.js', '.json', '.xml', '.webmanifest'):
+            continue
+        if owned(rel_p):
             continue
         t = f.read_text()
         if tok.search(t):

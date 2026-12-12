@@ -6,8 +6,7 @@
 # Only this workflow writes to gh-pages, with the repository secret OORT_SITE_PUBLISH_TOKEN (a push made
 # with a token of the maintainer's account starts firebase.yml on gh-pages; GITHUB_TOKEN would not).
 # It reads releases but never publishes one: only release.yml may (scripts/release_metadata.py check-release).
-# Then it rebuilds the documentation (site/docs, from docs/guides) and puts it in place of guides/ and
-# en/guides/ (scripts/site_docs.py). `docs_only` rebuilds the documentation alone, without a release.
+# Only a manual run with `docs_only=true` rebuilds and replaces the documentation (scripts/site_docs.py).
 name: Public site
 
 'on':
@@ -96,19 +95,19 @@ jobs:
           assert now and now.group(1) == "${{ steps.update.outputs.tag }}"[1:], "the Latest card is not the new release"
           PY
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        if: steps.pick.outputs.skip != 'true'
+        if: steps.pick.outputs.skip != 'true' && steps.pick.outputs.docs_only == 'true'
         with:
           node-version: 26
           cache: npm
           cache-dependency-path: main/site/docs/package-lock.json
       - name: Build the documentation
-        if: steps.pick.outputs.skip != 'true'
+        if: steps.pick.outputs.skip != 'true' && steps.pick.outputs.docs_only == 'true'
         working-directory: main/site/docs
         run: |
           npm ci
           npm run build
       - name: Put the documentation on the site
-        if: steps.pick.outputs.skip != 'true'
+        if: steps.pick.outputs.skip != 'true' && steps.pick.outputs.docs_only == 'true'
         run: |
           python3 main/scripts/site_docs.py put site main/site/docs/dist
           python3 main/scripts/site_docs.py check site

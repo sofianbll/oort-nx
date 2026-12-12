@@ -440,3 +440,5 @@ Dopo il riavvio, Setup confronta l'engine locale con il pin della nuova app. Se 
 ## 10. Preparare il DMG
 
 `scripts/release` passa il bundle firmato a `build_dmg.sh`, che copia `Oort NX.app` senza risorse Finder e aggiunge il collegamento ad Applicazioni. Senza il ripiego esplicito `--plain-dmg`, aggiunge layout, sfondo e icona al volume, non all'app. Monta il DMG UDZO in sola lettura, verifica firma, plist e contenuto e smonta. Solo dopo questi controlli `scripts/release` conserva `Oort-NX-<version>.dmg`. Lo ZIP usato dall'updater è indipendente dal layout; il workflow carica entrambi come artefatti di CI.
+
+Sul sito, `site.yml` affida la release stabile a `site_release.py`, che lascia intatti i file delle guide. Un avvio manuale con `docs_only=true` passa invece a `site_docs.py`; le schede e i download della release non cambiano.

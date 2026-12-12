@@ -82,7 +82,7 @@ class SiteReleaseTests(unittest.TestCase):
         self.assertIn('<a href="https://example.com/latest">https://example.com/latest</a>.', out)
         self.assertNotIn("télécharge", out.split("<details")[1], "and not repeated in the fold")
 
-    def test_atom_carries_the_update_by_hand_notice_and_link_in_both_languages(self):
+    def test_release_updates_atom_and_keeps_the_published_guides(self):
         atom = "http://www.w3.org/2005/Atom"
         card = (
             '<article class="rel" id="v-0.6.2"><div><header><span class="tag now">Latest</span>'
@@ -109,11 +109,24 @@ class SiteReleaseTests(unittest.TestCase):
                 (old.parent / "0.6.1/index.html").write_text('<a class="nv" href="../0.6.2/"><em>Newer</em></a>')
                 (base / "feed.xml").write_text(feed)
             (root / "sitemap.xml").write_text("<urlset/>")
+            published_docs = (
+                "guides/index.html", "en/guides/index.html", "_astro/guide.js",
+                "pagefind/metadata.json", "guides.css", "guides.js",
+            )
+            doc_bytes = b"https://oortnx.web.app/versions/0.6.2/"
+            for name in published_docs:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(doc_bytes)
 
             with patch.object(sys, "argv", ["site_release.py", folder, "v0.6.3"]), \
                  patch.object(site, "gh_json", return_value=release), \
                  patch.object(site.subprocess, "run", return_value=SimpleNamespace(stdout=page)):
                 site.main()
+
+            for name in published_docs:
+                with self.subTest(published_doc=name):
+                    self.assertEqual((root / name).read_bytes(), doc_bytes)
 
             for filename, notice, change in (
                 ("feed.xml", "Copie 0.6.1 : télécharge sur", "Le moteur change."),
