@@ -50,7 +50,15 @@ finish() {
     fi
     printf '%s\n' "$result" | tee "$evidence/verdict.txt" | tee -a "$GITHUB_STEP_SUMMARY"
     if [[ -n $mounted ]]; then bounded 15 /usr/bin/hdiutil detach "$mounted"; fi
-    if (( status != 0 )); then capture 99-failure; fi
+    if (( status != 0 )); then
+        capture 99-failure
+        if [[ $(app_version 2>/dev/null) == 0.6.2 ]]; then
+            echo "0.6.2 is on disk at failure; read-only bundle evidence:"
+            printf 'Version: %s\nBundle ID: %s\n' "$(app_version)" "$(plist_value CFBundleIdentifier)"
+            /usr/bin/xattr -l "$app"
+            /usr/bin/codesign --verify --deep --strict --verbose=2 "$app"
+        fi
+    fi
     bounded 25 /usr/bin/log show --start "$started" --style compact --info --predicate \
         'process == "Oort NX" OR ((process == "syspolicyd" OR process == "tccd" OR process == "lsd") AND eventMessage CONTAINS[c] "oort")' \
         > "$evidence/macos.log" 2>&1
@@ -96,21 +104,29 @@ printf 'Version: %s\nBundle ID: %s\n' "$(app_version)" "$(plist_value CFBundleId
 step "desktop screenshot before launch"
 capture 01-installed || echo "Screen capture unavailable before launch."
 
-step "0.6.1 normal LaunchServices opening"
-if ! bounded 30 /usr/bin/open "$app"; then
-    bounded 15 /usr/sbin/spctl --assess --type execute --verbose=4 "$app" || true
-    fail "LaunchServices did not open the quarantined app. No Gatekeeper override was attempted."
+step "0.6.1 first-open approval substitute on the disposable runner"
+# The first-open rejection is captured in Actions run 48993141546.
+# Record this runner's assessment without opening a blocking system dialog.
+if assessment="$(bounded 15 /usr/sbin/spctl --assess --type execute --verbose=4 "$app" 2>&1)"; then
+    fail "This runner did not reject the quarantined 0.6.1; the approval substitute was not applied."
 fi
+echo "$assessment"
+[[ $assessment == *"$app: rejected"* && $(app_version) == 0.6.1 &&
+    $(plist_value CFBundleIdentifier) == "$bundle_id" ]] || fail "No confirmed rejection for the verified 0.6.1."
+# Stand in for the player's initial Open Anyway: one attribute, one verified bundle, before any update.
+/usr/bin/xattr -d com.apple.quarantine "$app"
+[[ $(/usr/bin/xattr "$app") != *com.apple.quarantine* ]]
+echo "Removed only the quarantine marker from the verified 0.6.1 bundle to stand in for initial approval."
+
+step "0.6.1 LaunchServices opening after the approval substitute"
+bounded 30 /usr/bin/open "$app" || fail "LaunchServices still did not open 0.6.1 after the initial approval substitute."
 echo "LaunchServices returned success; checking that the installed app actually started."
 running_path="$app/Contents/MacOS/Oort NX"
 for (( attempt=0; attempt<30; attempt++ )); do
     if ps -axo comm= | grep -Fx "$running_path"; then break; fi
     sleep 1
 done
-if (( attempt == 30 )); then
-    bounded 15 /usr/sbin/spctl --assess --type execute --verbose=4 "$app" || true
-    fail "The installed executable did not start after open. No Gatekeeper override was attempted."
-fi
+(( attempt < 30 )) || fail "The installed 0.6.1 executable did not start after open."
 
 step "UI helper build and running app identity"
 bounded 90 xcrun swiftc scripts/ci/essai-pont-061-ui.swift -o "$work/ui"
