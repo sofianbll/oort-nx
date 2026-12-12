@@ -57,10 +57,15 @@ struct PermissionsSources {
 }
 
 /// Settings → Permissions: what macOS lets Oort NX do, row by row, and the asks it makes one at a time.
-/// Nothing here runs on its own: a read of a state is silent, an ask only follows a press. One ask runs at a time, whether
-/// it is a row's or the chain's; leaving the page cancels it.
+/// Nothing here runs on its own: a read of a state is silent, an ask only follows a press.
 @MainActor
 final class PermissionsModel: ObservableObject {
+    /// A native request can outlast the page and the timed wait. Keep its slot until the source returns.
+    @MainActor final class RequestSlot: ObservableObject {
+        static let live = RequestSlot()
+        @Published fileprivate(set) var isOccupied = false
+    }
+
     enum Row: CaseIterable, Identifiable {
         case notifications, gameFolders, externalDrives, googleDrive
 
@@ -80,7 +85,8 @@ final class PermissionsModel: ObservableObject {
     enum State: Equatable { case notAsked, allowed, denied, notNeeded }
 
     @Published private(set) var states: [Row: State] = [:]
-    @Published private(set) var isAsking = false
+    @Published private var startedAsking = false
+    var isAsking: Bool { startedAsking || requestSlot.isOccupied }
     /// The folders the game-folder and external-drive rows speak about, as paths to show.
     @Published private(set) var internalFolders: [PermissionsFolder] = []
     @Published private(set) var externalFolders: [PermissionsFolder] = []
@@ -88,15 +94,20 @@ final class PermissionsModel: ObservableObject {
 
     private let sources: PermissionsSources
     private let timeouts: PermissionsTimeouts
+    private let requestSlot: RequestSlot
+    private var requestSlotChanges: AnyCancellable?
     /// A result that comes back after the folders changed is dropped.
     private var generation = 0
     private var job: Task<Void, Never>?
     /// The player was sent to System Settings from a row: the folder rows that were refused are to be checked again.
     private var sentToSettings = false
 
-    init(sources: PermissionsSources, timeouts: PermissionsTimeouts = .init()) {
+    init(sources: PermissionsSources, timeouts: PermissionsTimeouts = .init(), requestSlot: RequestSlot? = nil) {
+        let requestSlot = requestSlot ?? RequestSlot()
         self.sources = sources
         self.timeouts = timeouts
+        self.requestSlot = requestSlot
+        requestSlotChanges = requestSlot.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
         for row in Row.allCases { states[row] = .notAsked }
         loadFolders()
         resetFolderStates()
@@ -170,7 +181,7 @@ final class PermissionsModel: ObservableObject {
         return task
     }
 
-    /// The page is gone: the running ask stops, between two rows or at the answer it waits for.
+    /// The page is gone: stop the chain and ignore the answer, even if the native request is still open.
     func cancel() { job?.cancel() }
 
     func perform(_ row: Row) async {
@@ -196,12 +207,12 @@ final class PermissionsModel: ObservableObject {
 
     private func begin() -> Bool {
         guard !isAsking else { return false }
-        isAsking = true
+        startedAsking = true
         return true
     }
 
     private func end() {
-        isAsking = false
+        startedAsking = false
         job = nil
     }
 
@@ -210,14 +221,14 @@ final class PermissionsModel: ObservableObject {
             openSettings(pane)
             return
         }
-        await ask(row)
+        _ = await ask(row)
     }
 
     private func chain() async {
         for row in Row.allCases {
             if Task.isCancelled { return }
             guard state(row) == .notAsked, row != .googleDrive || showsDrive else { continue }
-            await ask(row)
+            guard await ask(row) else { return }
         }
     }
 
@@ -233,49 +244,51 @@ final class PermissionsModel: ObservableObject {
         externalFolders = folders.filter { sources.isRemovable($0.url) }
     }
 
-    private func ask(_ row: Row) async {
+    /// A refusal is an answer. Silence, cancellation or a changed folder stops the chain.
+    private func ask(_ row: Row) async -> Bool {
         switch row {
         case .notifications:
-            // An unanswered prompt leaves the state as macOS says it: not asked.
-            _ = await within(timeouts.player) { await self.sources.requestNotifications() }
-            if !Task.isCancelled { await refresh() }
-        case .gameFolders: await read(.gameFolders, internalFolders)
-        case .externalDrives: await read(.externalDrives, externalFolders)
+            let answer: Void? = await within(timeouts.player) { await self.sources.requestNotifications() }
+            guard !Task.isCancelled, answer != nil else { return false }
+            await refresh()
+        case .gameFolders: return await read(.gameFolders, internalFolders)
+        case .externalDrives: return await read(.externalDrives, externalFolders)
         case .googleDrive:
-            guard sources.hasDriveConnection() else { return }
+            guard sources.hasDriveConnection() else { return true }
             let answer = await within(timeouts.player) { await self.sources.readDrivePassword() }
-            if Task.isCancelled { return }
+            guard !Task.isCancelled else { return false }
             switch answer {
             case .read?: states[.googleDrive] = .allowed
             case .refused?: states[.googleDrive] = .denied
             case .absent?: states[.googleDrive] = .notNeeded
-            case nil: states[.googleDrive] = .notAsked
+            case nil: states[.googleDrive] = .notAsked; return false
             }
         }
+        return true
     }
 
-    private func read(_ row: Row, _ folders: [PermissionsFolder]) async {
+    private func read(_ row: Row, _ folders: [PermissionsFolder]) async -> Bool {
         let started = generation
         var refused: [PermissionsFolder] = []
         var read = 0
         for folder in folders {
             let access = await within(timeouts.folder) { await self.sources.access(folder.url) }
-            if Task.isCancelled { return }
+            guard !Task.isCancelled, started == generation else { return false }
             switch access {
             case .allowed?: read += 1
             case .denied?: refused.append(folder)
             case .missing?: break
             case nil:
                 // No answer in time: the row is not checked, and a late answer is never applied.
-                if started == generation { states[row] = .notAsked }
-                return
+                states[row] = .notAsked
+                return false
             }
         }
-        guard started == generation else { return }
         // A folder that is gone is not a refusal: it is left out, and a row with nothing to read asks nothing.
         states[row] = !refused.isEmpty ? .denied : read > 0 ? .allowed : .notNeeded
         let others = refusedFolders.filter { folder in !folders.contains(folder) }
         refusedFolders = others + refused
+        return true
     }
 
     // MARK: Waiting
@@ -306,7 +319,13 @@ final class PermissionsModel: ObservableObject {
                     return state.done
                 }
                 if finished { continuation.resume(returning: nil); return }
-                let job = Task { finish(await work()) }
+                let job = Task {
+                    guard !Task.isCancelled, !requestSlot.isOccupied else { finish(nil); return }
+                    requestSlot.isOccupied = true
+                    let value = await work()
+                    requestSlot.isOccupied = false
+                    finish(value)
+                }
                 let timer = Task {
                     try? await Task.sleep(for: limit) // ignored: a cancelled sleep means the answer came first
                     finish(nil)

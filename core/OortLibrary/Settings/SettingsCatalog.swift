@@ -203,7 +203,7 @@ public enum SettingsCatalog {
         action("artworkCache", .storage, "Artwork cache", "Clear downloaded images; manual picks are kept."),
         action("saveBackups", .storage, "Save backups", "Open the folder of verified per-game backups."),
         action("console", .console, "Console", "View, search and copy logs."),
-        action("askPermissions", .permissions, "Ask for everything missing", "Shows the macOS requests one after the other, then lists what is left for System Settings."),
+        action("askPermissions", .permissions, "Ask for everything missing", "Shows the requests one at a time. Each row says what to do next."),
 
         // About
         action("diagnostics", .about, "Copy diagnostics", "Copy a scrubbed support report."),

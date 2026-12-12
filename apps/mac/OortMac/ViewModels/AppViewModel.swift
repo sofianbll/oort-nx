@@ -119,8 +119,12 @@ final class AppViewModel: ObservableObject {
         let notice = SettingsNotice(title: title, message: message, retry: retry,
                                     actionTitle: actionTitle, cancelTitle: cancelTitle, alternatives: alternatives,
                                     // Trying again risks nothing.
-                                     primaryFirst: primaryFirst ?? (actionTitle == "Retry"), destructive: destructive,
-                                     choiceDetails: choiceDetails, duringSetup: duringSetup, notes: notes)
+                                      primaryFirst: primaryFirst ?? (actionTitle == "Retry"), destructive: destructive,
+                                      choiceDetails: choiceDetails, duringSetup: duringSetup, notes: notes)
+        showSettingsNotice(notice)
+    }
+
+    func showSettingsNotice(_ notice: SettingsNotice) {
         settingsNoticeNotesScroll = 0
         settingsNoticeAnswer = notice.defaultAnswer
         settingsNotice = notice

@@ -241,8 +241,8 @@ def main():
         nc = re.sub(r'<time datetime="[^"]*">[^<]*</time>', f'<time datetime="{c.date}">{fmt_date(lang, c.date)}</time>', nc, count=1)
         nc = re.sub(r'(<span>)(\d+)( [^<]+)(</span></p>)', lambda m: m.group(1) + str(n) + m.group(3) + m.group(4), nc, count=1)
         nc = re.sub(r'(<canvas class="emb" data-n=")[^"]*', lambda m: m.group(1) + ','.join(str(len(sec[g])) for g in ('new', 'better', 'fixed')), nc, count=1)
-        k = nc.index('<section class="grp">'); e = nc.index('<div class="files">')
-        nc = nc[:k] + notes_html(sec, labels, 4, FOLD[lang]) + nc[e:]
+        card_notes_start = nc.index('<section class="grp">'); e = nc.index('<div class="files">')
+        nc = nc[:card_notes_start] + notes_html(sec, labels, 4, FOLD[lang]) + nc[e:]
         # --- old card: no longer the latest
         oc = re.sub(r'<span class="tag now">[^<]*</span>', '', oldcard, count=1)
         rest = bump(s[:i], lang) + nc + oc + bump(s[j:], lang)
@@ -285,7 +285,7 @@ def main():
         pf = site / base / 'feed.xml'
         fs = pf.read_text()
         ent = re.search(r'<entry>.*?</entry>', fs, re.S).group(0)
-        content = nc[nc.index('<section class="grp">'): nc.rindex('</div></div></article>') + len('</div>')]
+        content = nc[card_notes_start: nc.rindex('</div></div></article>') + len('</div>')]
         ne = bump(ent, lang)
         ne = re.sub(r'<updated>[^<]*</updated>', f'<updated>{c.date}T12:00:00Z</updated>', ne, count=1)
         ne = re.sub(r'(<content type="html">).*?(</content>)', lambda m: m.group(1) + html.escape(content) + m.group(2), ne, count=1, flags=re.S)
