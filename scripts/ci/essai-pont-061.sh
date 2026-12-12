@@ -1,0 +1,189 @@
+#!/bin/bash
+set -euo pipefail
+
+if [[ ${GITHUB_ACTIONS:-} != true || ${RUNNER_ENVIRONMENT:-} != github-hosted ||
+      ${GITHUB_REPOSITORY:-} != sofianbll/oort-nx || ${GITHUB_REF:-} != refs/heads/ci/essai-pont-0.6.1 ]]; then
+    echo "This probe only runs on its GitHub-hosted CI branch." >&2
+    exit 2
+fi
+
+work="$(mktemp -d "$RUNNER_TEMP/oort-bridge.XXXXXX")"
+evidence="$RUNNER_TEMP/oort-bridge-evidence"
+mkdir "$evidence"
+exec > >(tee "$evidence/probe.log") 2>&1
+started="$(date '+%Y-%m-%d %H:%M:%S')"
+stage="runner"
+mounted=
+app="/Applications/Oort NX.app"
+plist="$app/Contents/Info.plist"
+bundle_id=io.github.sofianbll.oortnx
+support="$HOME/Library/Application Support/Oort NX"
+dmg="$work/Oort-NX-0.6.1.dmg"
+
+fail() { echo "ERROR: $*" >&2; exit 1; }
+capture() { /usr/sbin/screencapture -x -t png "$evidence/$1.png" && [[ -s "$evidence/$1.png" ]]; }
+plist_value() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist"; }
+app_version() { plist_value CFBundleShortVersionString; }
+language() { jq -er '.appLanguage' "$support/settings.json"; }
+
+finish() {
+    local status=$?
+    trap - EXIT
+    set +e
+    if [[ -n $mounted ]]; then /usr/bin/hdiutil detach "$mounted"; fi
+    if (( status != 0 )); then capture 99-failure; fi
+    /usr/bin/log show --start "$started" --style compact --info --predicate \
+        'process == "Oort NX" OR ((process == "syspolicyd" OR process == "tccd" OR process == "lsd") AND eventMessage CONTAINS[c] "oort")' \
+        > "$evidence/macos.log" 2>&1
+    if (( status == 0 )); then
+        result="PASS: Published 0.6.1 updated itself, reopened as 0.6.2, and retained the app language."
+    else
+        result="FAIL at $stage (exit $status). See probe.log and the captures that were available."
+    fi
+    printf '%s\n' "$result" | tee "$evidence/verdict.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+    exit "$status"
+}
+trap finish EXIT
+
+sw_vers
+uname -m
+[[ $(uname -m) == arm64 ]] || fail "An Apple Silicon runner is required."
+echo "Console user: $(stat -f %Su /dev/console) (job user: $(id -un))"
+/usr/sbin/spctl --status || true
+[[ ! -e $app && ! -L $app && ! -e $support ]] || fail "The runner does not have a clean Oort installation and profile."
+
+stage="0.6.1 DMG download and digest"
+download_root=https://github.com/sofianbll/oort-nx/releases/download
+# Published asset digest: https://api.github.com/repos/sofianbll/oort-nx/releases/tags/v0.6.1
+expected_dmg=57be36e9f003a5807dac774b7872fd842bce207e5a4dfffd808695a3f3a04b46
+curl -fsSL --proto '=https' --proto-redir '=https' --max-time 120 \
+    "$download_root/v0.6.1/Oort-NX-0.6.1.dmg" -o "$dmg"
+actual_dmg="$(shasum -a 256 "$dmg" | cut -d ' ' -f 1)"
+printf 'Release DMG SHA-256: %s\nObserved DMG SHA-256: %s\n' "$expected_dmg" "$actual_dmg"
+[[ $actual_dmg == "$expected_dmg" ]] || fail "Release DMG digest did not match."
+
+stage="0.6.1 copy and signature before launch"
+quarantine="$(printf '0081;%x;Safari;%s' "$(date +%s)" "$(uuidgen)")"
+/usr/bin/xattr -w com.apple.quarantine "$quarantine" "$dmg"
+printf 'DMG quarantine: '; /usr/bin/xattr -p com.apple.quarantine "$dmg"
+/usr/bin/hdiutil attach -nobrowse -readonly -mountpoint "$work/volume" "$dmg"
+mounted="$work/volume"
+/usr/bin/ditto "$mounted/Oort NX.app" "$app"
+/usr/bin/hdiutil detach "$mounted"
+mounted=
+if ! /usr/bin/xattr -p com.apple.quarantine "$app"; then
+    echo "ditto did not propagate the DMG quarantine; applying the simulated browser marker to the app."
+    /usr/bin/xattr -w com.apple.quarantine "$quarantine" "$app"
+fi
+printf 'Installed app quarantine: '; /usr/bin/xattr -p com.apple.quarantine "$app"
+printf 'Version: %s\nBundle ID: %s\n' "$(app_version)" "$(plist_value CFBundleIdentifier)"
+[[ $(app_version) == 0.6.1 && $(plist_value CFBundleIdentifier) == "$bundle_id" ]]
+/usr/bin/codesign -dv --verbose=4 "$app"
+/usr/bin/codesign --verify --deep --strict --verbose=2 "$app"
+capture 01-installed || echo "Screen capture unavailable before launch."
+
+stage="UI helper build"
+xcrun swiftc scripts/ci/essai-pont-061-ui.swift -o "$work/ui"
+
+stage="0.6.1 normal LaunchServices opening"
+/usr/bin/open "$app" || fail "LaunchServices did not open the quarantined app. No Gatekeeper override was attempted."
+old_pid=
+for (( attempt=0; attempt<30; attempt++ )); do
+    if old_pid="$("$work/ui" pid)"; then break; fi
+    sleep 1
+done
+[[ -n $old_pid ]] || fail "No running app at the installed path after open (check Gatekeeper and the console session)."
+printf 'Running 0.6.1 PID: %s\n' "$old_pid"
+sleep 2
+capture 02-running-061 || echo "Screen capture unavailable at first launch."
+
+stage="native accessibility authorization"
+"$work/ui" preflight
+[[ -s $evidence/01-installed.png && -s $evidence/02-running-061.png ]] || fail "Initial screenshots are missing."
+
+stage="0.6.1 settings through the UI"
+ui() { "$work/ui" "$@"; }
+if ui has window 'Skip setup'; then
+    capture 03-welcome
+    ui press window 'Skip setup'
+fi
+ui press menu 'Settings…'
+ui wait window 'Automatic (Mac)'
+capture 04-setting-automatic
+ui press window 'Automatic (Mac)'
+ui press window 'English'
+ui press window 'Save'
+ui press window 'Save'
+for (( attempt=0; attempt<15; attempt++ )); do
+    if [[ $(language 2>/dev/null || true) == en ]]; then break; fi
+    sleep 1
+done
+[[ $(language) == en ]] || fail "The app did not save the selected explicit language."
+echo "App wrote appLanguage=en (was Automatic) before update."
+capture 05-setting-saved
+
+stage="live release feed and update offer"
+curl -fsS --proto '=https' --max-time 20 -H 'Accept: application/vnd.github+json' \
+    https://api.github.com/repos/sofianbll/oort-nx/releases/latest -o "$work/latest.json"
+expected_zip="$(jq -er --arg url "$download_root/v0.6.2/Oort-NX-0.6.2.zip" '
+    select(.tag_name == "v0.6.2" and .draft == false and .prerelease == false)
+    | .assets[] | select(.browser_download_url == $url)
+    | .digest | select(test("^sha256:[0-9a-f]{64}$")) | sub("^sha256:"; "")
+' "$work/latest.json")"
+printf 'Live release: v0.6.2; ZIP SHA-256: %s\n' "$expected_zip"
+ui press menu 'Check for Updates…'
+ui wait window 'Arcane 0.6.2' 'Oort NX 0.6.2'
+ui wait window 'Update'
+capture 06-update-offered
+
+stage="app download, verification, and automatic relaunch"
+ui press window 'Update'
+zip="$support/Temp/Update/Oort-NX-0.6.2.zip"
+new_pid=
+for (( attempt=0; attempt<180; attempt++ )); do
+    if [[ ! -s $evidence/07-download-or-install.png ]]; then capture 07-download-or-install; fi
+    if [[ -f $zip && ! -s $evidence/update-digest.txt ]]; then
+        # Open the staged file read-only; the running app owns its cleanup.
+        if hash="$(shasum -a 256 "$zip")"; then
+            actual_zip="${hash%% *}"
+            printf 'Release ZIP SHA-256: %s\nObserved app-downloaded ZIP SHA-256: %s\n' "$expected_zip" "$actual_zip" \
+                | tee "$evidence/update-digest.txt"
+            [[ $actual_zip == "$expected_zip" ]] || fail "The app's fetched ZIP did not match the live release."
+        fi
+    fi
+    if [[ $(app_version 2>/dev/null || true) == 0.6.2 ]]; then
+        candidate="$("$work/ui" pid || true)"
+        if [[ -n $candidate && $candidate != "$old_pid" ]] && ! kill -0 "$old_pid" 2>/dev/null; then
+            new_pid="$candidate"
+            break
+        fi
+    elif ui has window 'Update unavailable'; then
+        fail "The app reports the update failed."
+    fi
+    sleep 1
+done
+[[ -n $new_pid ]] || fail "No replacement process at the installed path (original PID $old_pid)."
+printf 'Reopened without open/retry: old PID %s → new PID %s; version %s; bundle ID %s\n' \
+    "$old_pid" "$new_pid" "$(app_version)" "$(plist_value CFBundleIdentifier)"
+[[ $(plist_value CFBundleIdentifier) == "$bundle_id" ]]
+stage="0.6.2 main window without blocking dialog"
+for (( attempt=0; attempt<15; attempt++ )); do
+    if ui ready; then break; fi
+    sleep 1
+done
+(( attempt < 15 )) || fail "No usable frontmost Oort window after relaunch."
+capture 08-reopened-062
+
+stage="0.6.2 setting, signature, and quarantine"
+[[ $(language) == en ]] || fail "Saved language was lost."
+ui press menu 'Settings…'
+ui wait window 'English'
+echo "Reopened app displays English and the store still reads appLanguage=en."
+capture 09-setting-retained
+/usr/bin/codesign -dv --verbose=4 "$app"
+/usr/bin/codesign --verify --deep --strict --verbose=2 "$app"
+[[ $(/usr/bin/xattr "$app") != *com.apple.quarantine* ]] || fail "The replacement app is still quarantined."
+echo "Replacement app root has no quarantine attribute."
+if [[ ! -s $evidence/update-digest.txt ]]; then
+    echo "Staged ZIP not caught independently: only the app's mandatory digest check is established by the successful install."
+fi

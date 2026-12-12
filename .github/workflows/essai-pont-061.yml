@@ -1,0 +1,28 @@
+name: Oort NX 0.6.1 → 0.6.2 bridge
+
+'on':
+  push:
+    branches: [ci/essai-pont-0.6.1]
+
+permissions:
+  contents: read
+
+concurrency: oort-bridge-061-062
+
+jobs:
+  bridge:
+    if: github.repository == 'sofianbll/oort-nx'
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Try the published Mac update
+        run: bash scripts/ci/essai-pont-061.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: oort-bridge-061-062
+          path: ${{ runner.temp }}/oort-bridge-evidence/
+          if-no-files-found: error
