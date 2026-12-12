@@ -10,6 +10,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Changed
 
+- Publishing an Oort NX version updates the downloads and release notes on the website. The published guides stay as they are until the guides are published separately.
 - On Mac, new Switch builds start offline if the Nextendo profile is missing or damaged and you use Nextendo mode or automatic mode with a game built with Nextendo. The nxnative engine can create an SSL context offline. It remembers the window size for each game and labels keys according to your keyboard layout. On AZERTY, ⌘1 to ⌘4 and ⌘/ work without Shift.
 - On Mac, the release uses the `app.oortnx.mac` identifier and keeps your library. Oort NX copies settings from the previous domain, except update choices, without changing that domain. Dev copies keep their identifiers. After copying from a non-empty domain, Oort NX says that macOS may ask again for notification or controller access. The notice stays pending until you choose **See permissions**, which opens Settings, or **Later**, which dismisses it.
 - If a Mac copy of 0.6.1 or earlier finds 0.6.3, it downloads the update but refuses to install it because it does not recognise the new identifier. Download the DMG from [Releases](https://github.com/sofianbll/oort-nx/releases/latest). The release card and page on the website, and the French and English Atom feeds, show the manual update notice and link.

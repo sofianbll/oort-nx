@@ -230,6 +230,8 @@ Oort NX utilise son propre `MAJOR.MINOR.PATCH` : **PATCH** pour les correctifs s
 4. Après accord, le mainteneur publie le brouillon avec son compte GitHub ou une GitHub App autorisée. `GITHUB_TOKEN` ne déclenche pas le workflow du site sur `release: published`. Vérifier le résultat du workflow du site pour ce tag, séparément des paquets.
 5. Dans une release du fork, **Settings → About → Check now** propose les nouvelles versions compatibles. Après redémarrage, **Setup** propose le moteur épinglé. Les jeux existants gardent le moteur avec lequel ils ont été compilés ; **Upstream** compare toujours à `seedds/nxnative` `main`.
 
+La publication d'une version stable actualise les téléchargements et les notes du site sans modifier les guides en ligne. Pour publier les guides seuls, lancer `site.yml` à la main avec `docs_only=true` et `dry_run=true`, vérifier le résultat, puis relancer avec `dry_run=false` après accord.
+
 ### Distribution work still open
 
 The first public alpha uses the existing `local.nxlibrary` bundle identity and ad-hoc signing, without notarisation. Developer ID distribution will need signing-identity verification and notarisation. Updates verify GitHub's SHA-256 digest and the sealed app signature; ad-hoc signatures do not independently identify the publisher.
