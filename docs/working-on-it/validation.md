@@ -9,6 +9,8 @@ Come si aggiorna:
 
 ## Release del fork
 
+- **Pubblicazione separata delle guide — in attesa di verifica sul sito pubblico.** Una release stabile aggiorna i download e lascia le guide invariate. Un avvio manuale con `docs_only=true` aggiorna le guide lasciando intatte le pagine di versione. Provare entrambi i percorsi su copie del sito.
+
 - **Windows / Linux source move — pending.** On clean machines, install and update from the published PC alpha with a synthetic library. Check that folders, game IDs, settings, profiles and session history survive. Check keyboard, mouse and a physical controller. The CI fixtures do not establish those manual results.
 - **Windows / Linux repairable games — pending.** With a synthetic library: copy the files a game asks for into its folder and come back (its main button becomes Play); move a program away, then **Choose the program** (same game, play time and favorite kept); unplug the drive of a game folder (the first card names it; Look again brings the games back); cancel a setup step (no error); start a second Oort NX on the same library (it says so); read each message in French and English with keyboard, mouse and a physical controller. Windows only: a program set to run as administrator.
 - **Windows / Linux Integrations — pending.** With a synthetic library, compare the catalog and Link / Verify / Continue with Mac. Use a mouse, keyboard and controller: open a detail, toggle each switch, cancel deletion, and check focus on returning to Settings and Activity. Also check Steam in first steps, consent from game details and a repeated press.
