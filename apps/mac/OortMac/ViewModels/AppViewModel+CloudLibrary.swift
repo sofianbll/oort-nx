@@ -1566,8 +1566,15 @@ extension AppViewModel {
         Task { [weak self] in
             guard let self else { return }
             defer { self.cloudLibrary.isRestoringQueue = false }
-            let entries = await self.cloudLibrary.queueStore.load()
+            let saved = await self.cloudLibrary.queueStore.load()
+            if !saved.isEmpty, !self.cloudLibrary.isQuitting { await self.restoreActivity() }
             guard !self.cloudLibrary.isQuitting else { return }
+            // A failed result can still have an explicit retry in the queue.
+            let finished = Set(self.activityResults.entries.compactMap { result -> UUID? in
+                guard case .cloud(let entry) = result.job, entry.token == result.id, !result.canRetry else { return nil }
+                return result.id
+            })
+            let entries = saved.filter { $0.token.map { !finished.contains($0) } ?? true }
             let knownGames = self.libraryGames
             let gameIDs = Set(knownGames.map(\.id))
             let currentTool = self.cloudLibrary.transferToolIdentity
@@ -1590,7 +1597,7 @@ extension AppViewModel {
             self.cloudLibrary.hasRestoredQueue = true
             defer { self.checkCloudCatalog(); self.porting.scheduleNextBuild() }
             let games = self.libraryGames
-            guard !entries.isEmpty else { return }
+            guard !saved.isEmpty else { return }
             for entry in reconfirmations { self.showCloudReconfirmation(entry) }
             let resumable = entries.filter { !reconfirmations.contains($0) }
             let restored = CloudTransferQueue.restoring(resumable, gameIDs: Set(games.map(\.id)))

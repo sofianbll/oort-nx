@@ -18,6 +18,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Fixed
 
+- On Mac, after a crash, Oort NX no longer restarts cloud requests already marked cancelled or successful, including **Free up space**.
 - On Mac, a message that arrives while a dialog is open waits for it: the controller and the keyboard keep acting on the dialog you see.
 - On Mac, Play is no longer refused for ever after Oort NX quit or crashed during a launch. At start, Oort NX drops the launch locks of games that are not running.
 - On Mac, the page of a game that was removed goes back to the screen you opened it from (Collection or Spotlight), not always to Spotlight.
