@@ -149,7 +149,9 @@ ui wait window 'Automatic (Mac)'
 capture 04-setting-automatic
 ui press window 'Automatic (Mac)'
 ui press window 'English'
-ui press window 'Save'
+ui press window 'Y, Save'
+ui wait window 'Unsaved settings'
+capture 04b-confirm-save
 ui press window 'Save'
 for (( attempt=0; attempt<15; attempt++ )); do
     if [[ $(language 2>/dev/null || true) == en ]]; then break; fi
