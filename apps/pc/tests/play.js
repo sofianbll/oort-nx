@@ -36,7 +36,12 @@ probe(async P => {
   P.ok(took > 3.5 && took < 8, 'the session lasts as long as the game the stub started: ' + took.toFixed(1) + ' s');
   // A crash in the game's own words.
   ends.length = 0; await goTo('Broken Compass'); await P.press('a'); await P.until(() => document.querySelector('.dialog'), 12000); await P.shot('24-crash');
-  P.ok(P.text('.dialog').includes('wrong edition'), 'the manifest’s own message'); await P.press('a'); await P.until(() => oort.layers.length === 1);
+  P.ok(P.text('.dialog').includes('wrong edition'), 'the manifest’s own message');
+  const alert = document.querySelector('[role=alertdialog]');
+  P.same(alert.getAttribute('aria-modal'), 'true', 'Launch accessibility: the alert describes its modality');
+  P.ok(alert.querySelector('p')?.id && alert.getAttribute('aria-describedby') === alert.querySelector('p').id,
+    'Launch accessibility: the alert is described by the reason');
+  await P.press('a'); await P.until(() => oort.layers.length === 1);
   // A program that does not end: closed from Oort.
   ends.length = 0; await goTo('Endless Garden'); await P.press('a'); await P.until(() => document.querySelector('.launch [data-id=close]'), 9000); await P.shot('25-running'); await P.press('a'); await P.until(() => document.querySelector('.dialog')); await P.press('right'); await P.press('a');
   await P.until(() => ends.length, 12000, 'closed'); P.same(ends[0].crashed, false, 'closing is not a crash'); await P.until(() => oort.layers.length === 1);
@@ -44,6 +49,10 @@ probe(async P => {
   const tidal = find('Tidal Works'); await refused(inv('launch', { id: tidal.id, fullscreen: false }), 'prepare-first', 'set up first');
   await goTo('Tidal Works'); await P.press('a'); await P.until(() => document.querySelector('[data-id=option-hd]')); await P.shot('26-setup'); document.querySelector('.detail [data-id=primary]').click(); await P.until(() => document.querySelector('.bar')); await P.wait(900); await P.shot('27-setting-up');
   P.ok(parseFloat(document.querySelector('.bar').style.getPropertyValue('--at')) > .1, 'progress moves');
+  const progress = document.querySelector('.wait [role=progressbar]');
+  P.ok(Number(progress.getAttribute('aria-valuenow')) > .1 && progress.getAttribute('aria-valuemax') === '1',
+    'Preparation accessibility: the progress bar exposes its current fraction');
+  P.same(document.querySelector('.wait .say')?.getAttribute('role'), 'status', 'Preparation accessibility: the stage is announced without moving focus');
   await P.until(async () => (await ask('game', { id: tidal.id })).state === 'ready', 12000, 'ready'); await P.wait(400); await P.shot('28-set-up');
   while (oort.layers.length > 1) await P.press('b');
   // Any program, with its arguments.
