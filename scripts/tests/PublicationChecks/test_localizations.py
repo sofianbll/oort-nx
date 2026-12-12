@@ -30,6 +30,61 @@ class LocalizationChecks(unittest.TestCase):
             self.assertTrue(any('de' in error for error in errors))
             self.assertTrue(any('placeholder' in error.lower() for error in errors))
 
+    def test_every_key_needs_every_language_and_review_state_is_accepted_outside_en_fr(self):
+        module = self.module()
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / 'Localizable.xcstrings'
+            translations = {language: {'stringUnit': {'state': 'translated', 'value': 'Game'}} for language in module.LANGUAGES}
+            def write(strings):
+                path.write_text(json.dumps({'sourceLanguage': 'en', 'strings': strings, 'version': '1.0'}))
+            write({'PC: Game': {'localizations': translations}})
+            self.assertEqual(module.check_catalog(path), [])
+            translations['de']['stringUnit']['state'] = 'needs_review'
+            write({'PC: Game': {'localizations': translations}})
+            self.assertEqual(module.check_catalog(path), [])
+            self.assertEqual(module.awaiting_review(path), {'de': 1})
+            translations['fr']['stringUnit']['state'] = 'needs_review'
+            write({'PC: Game': {'localizations': translations}})
+            self.assertTrue(any(error.startswith('fr:') for error in module.check_catalog(path)))
+            translations['fr']['stringUnit']['state'] = 'translated'
+            translations['de']['stringUnit']['state'] = 'new'
+            write({'PC: Game': {'localizations': translations}})
+            self.assertTrue(any('unfinished' in error for error in module.check_catalog(path)))
+            translations['de']['stringUnit']['state'] = 'translated'
+            del translations['es']
+            write({'PC: Game': {'localizations': translations}})
+            self.assertTrue(any('es: missing' in error for error in module.check_catalog(path)))
+
+    def test_review_edge_cases_plurals_blank_values_and_unknown_languages(self):
+        module = self.module()
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / 'Localizable.xcstrings'
+            def unit(state, value='%lld games'):
+                return {'stringUnit': {'state': state, 'value': value}}
+            def write(de):
+                translations = {language: unit('translated') for language in module.LANGUAGES}
+                translations['de'] = de
+                path.write_text(json.dumps({'sourceLanguage': 'en', 'strings': {'%lld games': {'localizations': translations}}, 'version': '1.0'}))
+            def plural(one, other):
+                return {'variations': {'plural': {'one': one, 'other': other}}}
+            write(plural(unit('translated'), unit('needs_review')))
+            self.assertEqual(module.check_catalog(path), [])
+            self.assertEqual(module.awaiting_review(path), {'de': 1})
+            write(plural(unit('needs_review'), unit('needs_review')))
+            self.assertEqual(module.awaiting_review(path), {'de': 1})
+            write(plural(unit('translated'), unit('stale')))
+            self.assertTrue(any('unfinished' in error for error in module.check_catalog(path)))
+            write(plural(unit('translated'), unit('needs_review', '  ')))
+            self.assertTrue(any('unfinished' in error for error in module.check_catalog(path)))
+            write({'stringUnit': {'value': '%lld games'}})
+            self.assertTrue(any('unfinished' in error for error in module.check_catalog(path)))
+            write({**unit('translated'), **plural(unit('translated'), unit('translated'))})
+            self.assertTrue(any('both a string and plural' in error for error in module.check_catalog(path)))
+            translations = {language: unit('translated') for language in module.LANGUAGES}
+            translations['ja'] = unit('new')
+            path.write_text(json.dumps({'sourceLanguage': 'en', 'strings': {'%lld games': {'localizations': translations}}, 'version': '1.0'}))
+            self.assertTrue(any(error.startswith('ja:') for error in module.check_catalog(path)))
+
     def test_symbol_names_never_go_through_translation(self):
         module = self.module()
         with tempfile.TemporaryDirectory() as root:
@@ -41,12 +96,12 @@ class LocalizationChecks(unittest.TestCase):
             self.assertEqual(len(errors), 1)
             self.assertIn('View.swift:1', errors[0])
 
-    def test_pc_only_entries_keep_placeholders_and_both_shipped_languages(self):
+    def test_pc_only_entries_keep_placeholders_and_every_language(self):
         module = self.module()
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / 'Localizable.xcstrings'
             translations = {language: {'stringUnit': {'state': 'translated', 'value': 'Game %@'}}
-                            for language in module.PC_LANGUAGES}
+                            for language in module.LANGUAGES}
             catalogue = {'sourceLanguage': 'en', 'strings': {'PC: Game %@': {'localizations': translations}}}
             path.write_text(json.dumps(catalogue))
             self.assertEqual(module.check_catalog(path), [])
