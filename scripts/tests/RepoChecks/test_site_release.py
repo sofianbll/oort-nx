@@ -1,5 +1,10 @@
 import sys
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
+from xml.etree import ElementTree
 
 from support import ROOT
 
@@ -42,6 +47,13 @@ Not tried with a real game.
 
 <!-- nxlibrary-requires xcode=27.2 engine=abc macos=26.0 -->
 """
+NOTICE_BODY = BODY.replace(
+    "### Améliorations",
+    "### Mise à jour à la main\n\nCopie 0.6.1 : télécharge sur https://example.com/latest.\n\n### Améliorations",
+).replace(
+    "### Changed",
+    "### Update by hand\n\nCopy 0.6.1: download at https://example.com/latest.\n\n### Changed",
+)
 
 
 class SiteReleaseTests(unittest.TestCase):
@@ -63,14 +75,60 @@ class SiteReleaseTests(unittest.TestCase):
                          "a summary adds no change and does not hide the sections after it")
 
     def test_the_update_by_hand_notice_is_shown_open_with_its_link(self):
-        body = BODY.replace("### Améliorations", "### Mise à jour à la main\n\nCopie 0.6.1 : télécharge sur https://example.com/latest.\n\n### Améliorations") \
-                   .replace("### Changed", "### Update by hand\n\nCopy 0.6.1: download at https://example.com/latest.\n\n### Changed")
-        notes = site.parse_notes(body)
+        notes = site.parse_notes(NOTICE_BODY)
         self.assertEqual(notes["fr"]["better"], ["Le moteur change."], "the notice is not a change")
         out = site.notes_html(notes["fr"], {"new": "N", "better": "B", "fixed": "F"}, 4, "Pas encore essayé")
         self.assertTrue(out.startswith('<p class="hand">'), "above the groups, outside the fold")
         self.assertIn('<a href="https://example.com/latest">https://example.com/latest</a>.', out)
         self.assertNotIn("télécharge", out.split("<details")[1], "and not repeated in the fold")
+
+    def test_atom_carries_the_update_by_hand_notice_and_link_in_both_languages(self):
+        atom = "http://www.w3.org/2005/Atom"
+        card = (
+            '<article class="rel" id="v-0.6.2"><div><header><span class="tag now">Latest</span>'
+            '<p class="ttl">Oort NX</p></header>'
+            '<section class="grp"><h4>New</h4></section><section class="grp"><h4>Better</h4></section>'
+            '<section class="grp"><h4>Fixed</h4></section><div class="files">Downloads</div></div></article>'
+        )
+        page = card + '<nav class="pn"><a class="pv" href="../0.6.1/"><em>Older</em><strong>0.6.1</strong><span>Oort NX</span></a><span></span></nav>'
+        feed = (
+            f'<feed xmlns="{atom}"><title>Oort NX</title><id>urn:oort:feed</id><updated>2026-12-09T12:00:00Z</updated>'
+            '<author><name>Oort NX</name></author><entry><title>Oort NX 0.6.2</title>'
+            '<id>urn:oort:0.6.2</id><updated>2026-12-09T12:00:00Z</updated>'
+            '<content type="html">&lt;p&gt;Previous release&lt;/p&gt;</content></entry></feed>'
+        )
+        release = {"draft": False, "prerelease": False, "published_at": "2026-12-12", "assets": [], "body": NOTICE_BODY}
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            for base in (root, root / "en"):
+                old = base / "versions/0.6.2"
+                old.mkdir(parents=True)
+                (base / "index.html").write_text(card)
+                (old / "index.html").write_text(page)
+                (old.parent / "0.6.1").mkdir()
+                (old.parent / "0.6.1/index.html").write_text('<a class="nv" href="../0.6.2/"><em>Newer</em></a>')
+                (base / "feed.xml").write_text(feed)
+            (root / "sitemap.xml").write_text("<urlset/>")
+
+            with patch.object(sys, "argv", ["site_release.py", folder, "v0.6.3"]), \
+                 patch.object(site, "gh_json", return_value=release), \
+                 patch.object(site.subprocess, "run", return_value=SimpleNamespace(stdout=page)):
+                site.main()
+
+            for filename, notice, change in (
+                ("feed.xml", "Copie 0.6.1 : télécharge sur", "Le moteur change."),
+                ("en/feed.xml", "Copy 0.6.1: download at", "The engine changes."),
+            ):
+                with self.subTest(feed=filename):
+                    entries = ElementTree.parse(root / filename).findall(f"{{{atom}}}entry")
+                    self.assertEqual([entry.findtext(f"{{{atom}}}id") for entry in entries],
+                                     ["urn:oort:0.6.3", "urn:oort:0.6.2"])
+                    content = entries[0].find(f"{{{atom}}}content[@type='html']")
+                    self.assertIn(notice, content.text)
+                    self.assertIn('<a href="https://example.com/latest">https://example.com/latest</a>.', content.text)
+                    self.assertIn(change, content.text)
+                    self.assertIn("Downloads", content.text)
+                    self.assertEqual(entries[1].findtext(f"{{{atom}}}content"), "<p>Previous release</p>")
 
     def test_a_title_indented_after_the_summary_is_not_swallowed_silently(self):
         body = BODY.replace("### Améliorations", "### En bref\n\n- Un.\n\n ### Améliorations")

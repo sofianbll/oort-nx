@@ -197,11 +197,13 @@ public enum PreferencesAdoption {
         return values.count
     }
 
-    /// True once, after an adoption: the caller shows the notice, and it is not shown again.
-    public static func takeNotice(_ defaults: UserDefaults) -> Bool {
-        guard defaults.bool(forKey: noticeKey) else { return false }
+    public static func hasPendingNotice(_ defaults: UserDefaults) -> Bool {
+        defaults.bool(forKey: noticeKey)
+    }
+
+    /// Only a response to the notice clears it.
+    public static func acknowledgeNotice(_ defaults: UserDefaults) {
         defaults.removeObject(forKey: noticeKey)
-        return true
     }
 
     /// The release copy's settings, for a development copy's first import.

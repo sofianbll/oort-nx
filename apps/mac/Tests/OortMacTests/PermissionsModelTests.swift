@@ -56,6 +56,14 @@ final class PermissionsModelTests: XCTestCase {
     }
     private let quick = PermissionsTimeouts(folder: .milliseconds(60), player: .milliseconds(60))
 
+    private func waitUntilRequestReturns(_ model: PermissionsModel) async throws {
+        let deadline = ContinuousClock.now + .seconds(2)
+        while model.isAsking && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertFalse(model.isAsking, "a completed source releases the request slot")
+    }
+
     // MARK: States of each row
 
     func testNotificationsFollowTheSystemState() async {
@@ -331,7 +339,7 @@ final class PermissionsModelTests: XCTestCase {
         let task = try XCTUnwrap(model.pressAskAll())
         await task.value
         XCTAssertEqual(fake.log, ["notifications"], "no folder read and no password read after the page is gone")
-        XCTAssertFalse(model.isAsking)
+        try await waitUntilRequestReturns(model)
         XCTAssertEqual(model.state(.gameFolders), .notAsked)
     }
 
@@ -344,18 +352,71 @@ final class PermissionsModelTests: XCTestCase {
         await task.value
         XCTAssertEqual(fake.log, ["read /fixture/Games"], "the second folder is not read")
         XCTAssertEqual(model.state(.gameFolders), .notAsked)
-        XCTAssertFalse(model.isAsking)
+        try await waitUntilRequestReturns(model)
+    }
+
+    func testReopeningThePageCannotOverlapACancelledNativeRead() async throws {
+        let fake = Fake()
+        let slot = PermissionsModel.RequestSlot()
+        let first = PermissionsModel(sources: fake.sources, requestSlot: slot)
+        var release: CheckedContinuation<Void, Never>?
+        fake.duringRead = {
+            await withCheckedContinuation {
+                release = $0
+                first.cancel()
+            }
+        }
+        let task = try XCTUnwrap(first.press(.gameFolders))
+        await task.value
+
+        let reopened = PermissionsModel(sources: fake.sources, requestSlot: slot)
+        XCTAssertTrue(reopened.isAsking)
+        XCTAssertNil(reopened.pressAskAll())
+        XCTAssertEqual(fake.log, ["read /fixture/Games"])
+        try XCTUnwrap(release).resume()
+        try await waitUntilRequestReturns(reopened)
+
+        XCTAssertEqual(first.state(.gameFolders), .notAsked)
+        await reopened.perform(.gameFolders)
+        XCTAssertEqual(reopened.state(.gameFolders), .allowed)
+        XCTAssertEqual(fake.log, ["read /fixture/Games", "read /fixture/Games", "read /fixture/Apps"])
     }
 
     // MARK: A source that blocks
 
-    func testAFolderThatDoesNotAnswerGoesBackToNotCheckedAndTheAskEnds() async {
+    func testAnUnansweredFolderStopsAskAllAndBlocksAnotherRequestUntilTheReadReturns() async throws {
+        let fake = Fake()
+        fake.notification = .allowed
+        fake.removable = ["/fixture/Apps"]
+        let model = model(fake, timeouts: quick)
+        await model.refresh()
+        var release: CheckedContinuation<Void, Never>?
+        fake.duringRead = { await withCheckedContinuation { release = $0 } }
+        let task = try XCTUnwrap(model.pressAskAll())
+        await task.value
+
+        XCTAssertEqual(model.state(.gameFolders), .notAsked)
+        XCTAssertEqual(fake.log, ["read /fixture/Games"], "the time limit stops the chain before any other prompt")
+        let retry = model.press(.externalDrives)
+        XCTAssertNil(retry, "opendir can still wait for macOS; a new press cannot start a second request")
+        await retry?.value
+        let result = try XCTUnwrap(release)
+        result.resume()
+        try await waitUntilRequestReturns(model)
+
+        XCTAssertEqual(model.state(.gameFolders), .notAsked, "the late answer does not change the row")
+        await model.askForEverythingMissing()
+        XCTAssertEqual(fake.log, ["read /fixture/Games", "read /fixture/Games", "read /fixture/Apps", "password"])
+        XCTAssertEqual(model.state(.externalDrives), .allowed)
+    }
+
+    func testAFolderThatDoesNotAnswerGoesBackToNotCheckedAndTheAskEnds() async throws {
         let fake = Fake()
         fake.delay = .seconds(30)
         let model = model(fake, timeouts: quick)
         await model.perform(.gameFolders)
         XCTAssertEqual(model.state(.gameFolders), .notAsked)
-        XCTAssertFalse(model.isAsking)
+        try await waitUntilRequestReturns(model)
         XCTAssertEqual(fake.log, ["read /fixture/Games"], "the next folder is not tried after a silence")
         fake.delay = nil
         await model.perform(.gameFolders)
@@ -372,22 +433,22 @@ final class PermissionsModelTests: XCTestCase {
         XCTAssertEqual(model.state(.gameFolders), .notAsked)
     }
 
-    func testAKeychainThatWaitsForThePlayerGoesBackToNotChecked() async {
+    func testAKeychainThatWaitsForThePlayerGoesBackToNotChecked() async throws {
         let fake = Fake()
         fake.delay = .seconds(30)
         let model = model(fake, timeouts: quick)
         await model.perform(.googleDrive)
         XCTAssertEqual(model.state(.googleDrive), .notAsked)
-        XCTAssertFalse(model.isAsking)
+        try await waitUntilRequestReturns(model)
     }
 
-    func testAnUnansweredNotificationPromptLeavesTheStateAsMacOSSaysIt() async {
+    func testAnUnansweredNotificationPromptLeavesTheStateAsMacOSSaysIt() async throws {
         let fake = Fake()
         fake.delay = .seconds(30)
         let model = model(fake, timeouts: quick)
         await model.perform(.notifications)
         XCTAssertEqual(model.state(.notifications), .notAsked)
-        XCTAssertFalse(model.isAsking)
+        try await waitUntilRequestReturns(model)
     }
 
     // MARK: Keychain: read, refused, absent
@@ -451,6 +512,7 @@ final class PermissionsModelTests: XCTestCase {
         let notice = SettingsNotice.identifierMoved { opened += 1 }
         XCTAssertEqual(notice.actionTitle, "See permissions")
         XCTAssertEqual(notice.cancelTitle, "Later")
+        XCTAssertFalse(notice.dismissOnBackdrop, "a click outside is not an answer to E17")
         XCTAssertTrue(notice.primaryFirst)
         XCTAssertEqual(notice.defaultAnswer, .retry, "it opens on the main answer")
         XCTAssertEqual(notice.choices, ["Later", "See permissions"], "a pair: the way out on the left, the action on the right")

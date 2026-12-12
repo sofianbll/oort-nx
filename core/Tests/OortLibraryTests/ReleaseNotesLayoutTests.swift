@@ -49,12 +49,12 @@ final class ReleaseNotesLayoutTests: XCTestCase {
     """
 
     func testTheDialogShowsTheShortSummaryInThePlayersLanguage() {
-        XCTAssertEqual(ReleaseNotesLayout.excerpt(body, language: .french), "#### Corrigé\n\n- Jouer repart.")
+        XCTAssertEqual(ReleaseNotesLayout.excerpt(body, language: .french), "#### Corrigé\n- Jouer repart.")
         for language in [AppLanguage.english, .german] {
-            XCTAssertEqual(ReleaseNotesLayout.excerpt(body, language: language), "#### Fixed\n\n- Play works again.")
+            XCTAssertEqual(ReleaseNotesLayout.excerpt(body, language: language), "#### Fixed\n- Play works again.")
         }
         XCTAssertEqual(ReleaseNotesLayout.excerpt(body.replacingOccurrences(of: "\n", with: "\r\n"), language: .french),
-                       "#### Corrigé\n\n- Jouer repart.", "GitHub's editor ends lines with CRLF")
+                       "#### Corrigé\n- Jouer repart.", "GitHub's editor ends lines with CRLF")
     }
 
     func testWithoutASummaryTheDialogShowsTheNotesOfThePlayersLanguage() {

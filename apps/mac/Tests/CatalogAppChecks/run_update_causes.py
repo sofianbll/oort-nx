@@ -29,6 +29,7 @@ func release(_ body: String) -> AppUpdate.Release? {
 
 /// The last line the dialog's notes scroll to, once drawn in a window that is never shown.
 @MainActor func scrollEnd(_ updater: AppUpdater) -> Int {
+    updater.notesScrollEnd = -1 // A sentinel: zero must come from layout, not the initial value.
     let host = NSHostingView(rootView: AppUpdateDialog(updater: updater, requirementNotes: [], blockedReason: nil)
         .frame(width: 1440, height: 900).seleneCanvasRoot().environment(\.nxAppLocale, L10n.context))
     let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 1440, height: 900), styleMask: [.borderless], backing: .buffered, defer: false)
@@ -81,9 +82,16 @@ func release(_ body: String) -> AppUpdate.Release? {
                     "E14: the notes are in the player's language: \(updater.dialogNotes)")
             let end = scrollEnd(updater)
             require(end > 9 && end < 19, "E14: long notes scroll to their last line and stop there: \(end)")
-            updater.offer = release("## En français\n\n### En bref\n\n- Court.\n\n### Correctifs\n\n\(items("Note"))\n\n## In English\n\n### In short\n\n- Short.\n\n### Fixed\n\n\(items("Item"))")
-            require(updater.dialogNotes == P("- Short.", "- Court."), "E14: the short summary is all the dialog shows: \(updater.dialogNotes)")
-            require(scrollEnd(updater) == 0, "E14: a short summary does not scroll")
+            func summary(_ heading: String, _ fixed: String) -> String {
+                "#### \(heading)\n\n- A setting for TV resolution.\n- Older versions need a manual download.\n\n"
+                + "#### \(fixed)\n\n- Drive errors have a next step.\n- Play unlocks after an interrupted launch.\n- Dialogs keep controller focus."
+            }
+            updater.offer = release("## En français\n\n### En bref\n\n\(summary("Nouveau", "Corrigé"))\n\n### Correctifs\n\n\(items("Note"))\n\n"
+                + "## In English\n\n### In short\n\n\(summary("New", "Fixed"))\n\n### Fixed\n\n\(items("Item"))")
+            let summaryLines = ReleaseNotesLayout.lines(updater.dialogNotes)
+            require(summaryLines.filter { $0.kind == .item }.count == 5 && summaryLines.last?.text == "Dialogs keep controller focus.",
+                    "E14: the two-group summary is all the dialog shows: \(updater.dialogNotes)")
+            require(scrollEnd(updater) == 0, "E14: all five summary items fit without scrolling")
             updater.offer = nil
             let installed = AppUpdateDialog(updater: updater, requirementNotes: [], blockedReason: nil)
             require(installed.title == P("Update installed", "Mise à jour installée"), "E14 title: \(installed.title)")

@@ -155,7 +155,7 @@ After building Debug, `python3 apps/mac/Tests/CatalogAppChecks/run_credits.py /a
 
 Passing checks do not establish that an interactive update or a game works. See the [test catalog](file-map.md#test-e-fixture).
 
-For manual setup checks on an existing account, use **Settings → Start-up → Open Setup**: Continue opens Your games without resetting the library. Check file-picker cancellation, Back, Open library and source review. A fresh account additionally verifies Skip persistence and resuming an interrupted first setup. Interactive checks remain the user's responsibility; agents do not launch the UI.
+For manual setup checks on an existing account, use **Settings → Start-up → Open Setup**: Continue opens Your games without resetting the library. Check file-picker cancellation, Back, Open library and source review. A fresh account additionally verifies Skip persistence and resuming an interrupted first setup. For where agents may exercise the UI, see [Manual checks](#manual-checks).
 
 `scripts/release` runs `scripts/check app-probes all` after the Swift suite and stops if any check fails. `--ci-artifact` keeps the exact-pin Swift tests and verifies the packages; complete CI still runs all the probes. The probes use synthetic inputs and isolated homes. The downgrade comparison and download capture report a skip without their explicit inputs; the NUP engine-snapshot probe remains optional.
 
@@ -177,7 +177,7 @@ The Checks workflow uses SHA-256-verified rclone for the synthetic local transpo
 
 ### Manual checks
 
-Interactive app and game checks are performed by the user. Agents must not use computer-use or other UI automation. Compilation, unit tests and signature verification cannot establish that the interface or a game works.
+On Sofian's Mac, Sofian performs interactive app and game checks. App UI automation for an agent-run test is limited to disposable GitHub-hosted Macs under the [verification rules](../../AGENTS.md#verification). Compilation, unit tests and signature verification cannot establish that the interface or a game works.
 
 Before a game/toolchain combination is described as working, the user checks **Settings → Setup and engine**, builds a real game and launches it to a visible screen. Record the engine and Metal versions and whether the untested override was used.
 

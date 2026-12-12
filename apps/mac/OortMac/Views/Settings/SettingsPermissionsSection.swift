@@ -13,9 +13,9 @@ struct SettingsPermissionsSection: View {
 
     init(viewModel: AppViewModel, settings: SettingsEditor, onActions: @escaping ([SettingsRowAction]) -> Void) {
         #if DEBUG
-        let made = Self.oortProbeModel ?? PermissionsModel(sources: .live(viewModel: viewModel, settings: settings))
+        let made = Self.oortProbeModel ?? PermissionsModel(sources: .live(viewModel: viewModel, settings: settings), requestSlot: .live)
         #else
-        let made = PermissionsModel(sources: .live(viewModel: viewModel, settings: settings))
+        let made = PermissionsModel(sources: .live(viewModel: viewModel, settings: settings), requestSlot: .live)
         #endif
         _model = StateObject(wrappedValue: made)
         self.onActions = onActions
@@ -28,7 +28,7 @@ struct SettingsPermissionsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SeleneTokens.Space.large) {
-            OortReadout(text: L10n.text("What macOS lets Oort NX do on this Mac. Each permission is asked once by macOS; after a refusal, only System Settings can change it."))
+            OortReadout(text: L10n.text("What macOS lets Oort NX do on this Mac. Change refused folder and notification permissions in System Settings. If you have a Google Drive connection, check the keychain on its own row."))
             OortSettingsGroup {
                 askRow
                 SettingsSubheading("Permissions")
@@ -56,7 +56,7 @@ struct SettingsPermissionsSection: View {
     /// With nothing left to ask there is no button: the row only says what it does.
     @ViewBuilder private var askRow: some View {
         let title = L10n.text("Ask for everything missing")
-        let subtitle = L10n.text("Shows the macOS requests one after the other, then lists what is left for System Settings.")
+        let subtitle = L10n.text("Shows the requests one at a time. Each row says what to do next.")
         if model.isAsking || model.canAskAll {
             SeleneButtonRow(title, id: Self.askID, subtitle: subtitle, verbatimTitle: true, verbatimSubtitle: true,
                             buttonTitle: model.isAsking ? "Asking…" : "Ask", action: askAll)
@@ -113,7 +113,7 @@ struct SettingsPermissionsSection: View {
         switch model.state(.googleDrive) {
         case .notAsked, .notNeeded: L10n.text("Not checked yet · Oort NX reads its connection password in your keychain.")
         case .allowed: L10n.text("Allowed · Oort NX reads its connection password in your keychain.")
-        case .denied: L10n.text("Refused · Oort NX could not read its connection password. Check again and choose Always Allow.")
+        case .denied: L10n.text("Refused · Oort NX could not read its connection password. Select Check. If macOS asks, choose Always Allow.")
         }
     }
 

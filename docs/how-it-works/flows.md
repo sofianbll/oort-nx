@@ -262,6 +262,8 @@ Il download di rclone rifiuta una dimensione dichiarata diversa da quella previs
 
 **Settings → Switch → Engine e Settings → Multiplayer.** Newest engine, Update e Back to tested chiedono conferma prima di modificare il checkout; il pin del bundle è di sola lettura. L'override manuale della toolchain, il VPN, il default multigiocatore, la modalità locale, l'adattatore e l'ID client pubblico entrano nella bozza comune. Cambiare VPN imposta l'adattatore su Automatic nella bozza. L'editor dell’ID restituisce il valore a Settings senza usarlo per l'accesso prima del salvataggio.
 
+**Settings → Permissions.** Ask for everything missing passa alla richiesta successiva solo dopo una risposta, anche se è un rifiuto. Se la lettura di una cartella non risponde entro 10 s, la riga resta da verificare e la serie si ferma. Se macOS non ha ancora chiuso la richiesta, Oort NX non ne apre un'altra, neanche riaprendo la pagina. Poi un'altra pressione può riprovare. La riga Google Drive verifica il portachiavi con Check.
+
 **Game Options → All settings.** La pagina completa resta separata dalle azioni rapide. I controlli disponibili sono raggruppati per argomento; le chiavi sconosciute e le righe non modificabili di `env.txt` sono in Other. Mods, Cheats e Saves si aprono nel dettaglio, con le stesse conferme. B/Esc torna alla barra, poi al pannello rapido sulla riga All settings. Le modifiche per il gioco si applicano come prima, senza toccare la bozza di Settings.
 
 **Settings → Controllers o Game Options → Players.** Gli otto posti e le tre modalità restano visibili. Una pressione su una manetta libera occupa il primo posto senza controller, senza azionare il comando a fuoco. Sul posto, scegliere un profilo o un ospite nella fascia sotto la griglia; Move sceglie la destinazione nella stessa griglia e scambia i due posti se occupati. Remove libera il posto senza cancellare il profilo né scollegare il controller. Per confermare manualmente una manetta simile, il comando di assegnazione aspetta al massimo 12 secondi; B sul controller che naviga, Esc o Annulla chiudono l'attesa. In fusione il destinatario riceve tutti i controller; il gioco propone altri numeri solo con un host compatibile. I nomi valgono per Offline e Local, non sostituiscono il nome Nextendo. Le modifiche sono salvate subito. Indietro ritorna alle impostazioni o alle opzioni senza avviare il gioco.
@@ -412,9 +414,11 @@ La scheda Switch usa la fonte Nintendo Store originale di Arcane quando si selez
 
 ```mermaid
 flowchart TD
-    A["AppUpdater: release su GitHub"] --> B{"AppUpdate.mayInstall<br/>versione più nuova e copia installabile"}
+    A["AppUpdater: release più recente su GitHub"] --> M{"Il Mac soddisfa il minimo dichiarato?"}
+    M -->|"no"| N["Requisito in Settings → About<br/>Check now mostra i dettagli con OK"]
+    M -->|"sì o minimo non dichiarato"| B{"AppUpdate.mayInstall<br/>versione più nuova e copia installabile"}
     B -->|"no (copia Dev o sola lettura)"| X["Solo note di rilascio"]
-    B --> C["AppUpdateDownload: dimensione dichiarata, host GitHub"]
+    B -->|"sì, premendo Update"| C["AppUpdateDownload: dimensione dichiarata, host GitHub"]
     C --> D["validate_update.py: struttura e percorsi"]
     D --> F["Controllo di versione, identità e firma"]
     F --> E{"Gate e lease di installazione disponibili?"}
@@ -428,6 +432,8 @@ flowchart TD
 ```
 
 Alla chiusura successiva, una copia release che si chiama ancora `NX Library.app` diventa `Oort NX.app` se la destinazione è libera; una copia `Arcane.app` resta al suo percorso (`AppBundleRename`, chiamato da `AppDelegate.applicationWillTerminate`). Non succede se un riavvio è in programma, perché l'aiuto che riapre l'app usa il percorso attuale.
+
+Dopo l'adozione delle preferenze sotto il nuovo identificativo, **See permissions** apre la pagina Permissions e **Later** chiude l'avviso. Entrambe le risposte chiudono l'avviso una volta per tutte. Un clic sullo sfondo lo lascia aperto; se si esce senza rispondere, l'avviso può riapparire al prossimo avvio.
 
 Dopo il riavvio, Setup confronta l'engine locale con il pin della nuova app. Se la release specifica un repository, Clone, Update e Switch usano quello. Install all può clonare in una cartella mancante, ma per cambiare un checkout esistente bisogna scegliere la sua scheda e confermare il percorso e la versione. Un checkout modificato resta intatto. I giochi già compilati non vengono ricompilati dalla procedura.
 

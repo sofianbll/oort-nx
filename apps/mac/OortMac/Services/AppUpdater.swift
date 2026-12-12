@@ -146,6 +146,7 @@ final class AppUpdater: ObservableObject {
                 guard AppUpdate.isNewer(release.version, than: runningVersion) else {
                     lastRelease = nil; offer = nil; state = .upToDate; return
                 }
+                if markIncompatible(release) { return }
                 lastRelease = release
                 state = .available(release)
                 let laterVersion = defaults.string(forKey: Keys.laterVersion)
@@ -160,6 +161,15 @@ final class AppUpdater: ObservableObject {
                 state = .failed(L10n.text("GitHub did not answer. Check your connection, then try again."))
             }
         }
+    }
+
+    private func markIncompatible(_ release: AppUpdate.Release) -> Bool {
+        let runningOS = ProcessInfo.processInfo.operatingSystemVersion
+        guard let minimum = AppUpdate.neededMacOS(release.requirements, running: runningOS) else { return false }
+        lastRelease = nil
+        offerFocus = .confirm
+        state = .needsNewerMacOS(version: release.version, minimum: minimum, running: AppUpdate.label(runningOS))
+        return true
     }
 
     /// Hides the dialog for this version for a day; About still offers it.
@@ -186,14 +196,7 @@ final class AppUpdater: ObservableObject {
         default: return
         }
         isCheckPresented = true
-        // The release says what it needs: a Mac that cannot open it downloads nothing (the check on the
-        // unpacked app, in `prepare`, stays as the safety net for a release that did not say).
-        let runningOS = ProcessInfo.processInfo.operatingSystemVersion
-        if let minimum = AppUpdate.neededMacOS(release.requirements, running: runningOS) {
-            offerFocus = .confirm // OK is the only answer.
-            state = .needsNewerMacOS(version: release.version, minimum: minimum, running: AppUpdate.label(runningOS))
-            return
-        }
+        if markIncompatible(release) { return }
         state = .downloading(0)
         do {
             let fm = FileManager.default
