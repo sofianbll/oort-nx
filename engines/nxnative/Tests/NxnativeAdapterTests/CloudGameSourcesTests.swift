@@ -521,6 +521,32 @@ final class CloudGameSourcesTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
     }
 
+    // Free must not trash game file changes that are missing from the cloud copy.
+    func testFreeKeepsSourceChangedAtCommit() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root) } // ignored: fixture cleanup does not affect the assertions
+        let file = root.appendingPathComponent("Base.nsp")
+        let trash = root.appendingPathComponent("Trash")
+        try Data("1".utf8).write(to: file)
+        let listing = Self.entries(files: [file.lastPathComponent], md5: "c4ca4238a0b923820dcc509a6f75849b")
+        let backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, args, _ in
+            XCTAssertEqual(Array(args.prefix(2)), ["lsjson", "fixture:Games/GameFiles/Fixture"])
+            return .init(status: 0, stdout: listing, stderr: "")
+        }
+        let service = CloudGameSources(backend: backend, root: "Games/GameFiles", trash: {
+            try FileManager.default.moveItem(at: $0, to: trash)
+        })
+        let changed = "updated base"
+        await assertError(.localChanged) {
+            _ = try await service.free(folderName: "Fixture", files: [file], confirmed: true, beforeMutation: {
+                try Data(changed.utf8).write(to: file)
+            })
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: trash.path))
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), changed)
+    }
+
     func testCancelledUploadDoesNotCreateRemoteFileAndReleasesSharedLease() async throws {
         let f = try Fixture()
         let file = try f.local("Base.nsp", "base")
