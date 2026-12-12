@@ -3,6 +3,7 @@ name: CI experiment / desktop npm cache
 'on':
   push:
     branches: [ci/parallel-integration-checks]
+    paths: ['apps/pc/package-lock.json']
 
 permissions:
   contents: read

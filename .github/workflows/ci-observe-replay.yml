@@ -1,0 +1,25 @@
+name: CI experiment / advisory plan
+
+'on':
+  push:
+    branches: [ci/parallel-integration-checks]
+    paths:
+      - '.github/workflows/ci-observe-replay.yml'
+      - 'scripts/ci_observe*.py'
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    name: Replay recorded PRs and the site regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Produce the advisory report and verify its examples
+        shell: bash
+        run: python3 -B scripts/ci_observe_replay.py | tee "$GITHUB_STEP_SUMMARY"

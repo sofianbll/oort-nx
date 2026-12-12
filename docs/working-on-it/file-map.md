@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 12 dicembre 2026. Il repository versiona **1947 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 12 dicembre 2026. Il repository versiona **1950 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -82,6 +82,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [.github/workflows/ci-plan.yml](../../.github/workflows/ci-plan.yml) | Calcola le aree da controllare ed esegue le regole comuni. |
 | [.github/workflows/ci-complete.yml](../../.github/workflows/ci-complete.yml) | Richiede tutte le prove applicabili e pubblica il verdetto sullo SHA del candidato. |
 | [.github/workflows/ci-cache-probe.yml](../../.github/workflows/ci-cache-probe.yml) | Confronta la stessa prova Node con e senza ripristino del cache npm, solo sul ramo di prova. |
+| [.github/workflows/ci-observe-replay.yml](../../.github/workflows/ci-observe-replay.yml) | Verifica il piano consultivo e ripete una regressione del sito solo sul ramo di prova. |
 | [.github/workflows/ci-packages.yml](../../.github/workflows/ci-packages.yml) | Verifica i sei pacchetti con le impronte della build e certifica il manifesto nel run completo di release. |
 | [.github/workflows/ci-mac.yml](../../.github/workflows/ci-mac.yml) | Test Swift, sonde Debug e autonome, compilazione e controllo Release. |
 | [.github/workflows/ci-linux.yml](../../.github/workflows/ci-linux.yml) | Test nativi del Core, pacchetti DEB/AppImage e prove installate. |
@@ -1180,6 +1181,8 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/trash_guard.py](../../scripts/trash_guard.py) | Lancia test e sonde con un Cestino proprio (`OORT_TRASH`) e fallisce se il vero `~/.Trash` riceve un elemento o non è leggibile; non tocca mai ciò che c'è già. |
 | [scripts/check_probes.py](../../scripts/check_probes.py) | R13: una sonda che legge il testo reso deve provarne la visibilità con `assertVisible`. |
 | [scripts/ci_changed_areas.py](../../scripts/ci_changed_areas.py) | Decide quali aree della CI girano secondo i percorsi modificati; una cartella assente lascia l’area spenta. |
+| [scripts/ci_observe.py](../../scripts/ci_observe.py) | Mostra il piano corrente e quello consultivo, confrontandoli con i job osservati quando disponibili. |
+| [scripts/ci_observe_replay.py](../../scripts/ci_observe_replay.py) | Rigioca quattro PR e verifica che la prova del sito rilevi il difetto precedente. |
 | [scripts/ci_complete.py](../../scripts/ci_complete.py) | Verifica il riferimento al candidato e l'esito esplicito delle suite previste. |
 | [scripts/ci_inventory.rb](../../scripts/ci_inventory.rb) | Confronta comandi, runner, matrici e prove dei job vecchi e nuovi. |
 | [scripts/check_mac_installed.swift](../../scripts/check_mac_installed.swift) | Verifica il completamento dell’avvio dell’app copiata dal DMG su un runner Mac GitHub. |
