@@ -36,6 +36,11 @@ import OortLibrary
         OortProbeObserver.frame = { frames[$0] = $1 }
         // SwiftUI builds the tree VoiceOver reads only when an assistive client asks: the probe is that client.
         (NSApp as NSObject).perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true, with: "AXEnhancedUserInterface")
+        if CommandLine.arguments.contains("--settings-accessibility") {
+            L10n.setContext(french)
+            try checkSettingsAccessibility(output)
+            return
+        }
         if CommandLine.arguments.contains("--focus-proof") {
             L10n.setContext(french)
             try captureMove(output)
@@ -53,6 +58,7 @@ import OortLibrary
             }
         }
         L10n.setContext(french)
+        try checkSettingsAccessibility(output)
         try await checkBar()
         try await checkSmallSecret(output)
         for driver in Driver.allCases {
@@ -631,6 +637,35 @@ import OortLibrary
             typealias Press = @convention(c) (AnyObject, Selector) -> Bool
             return unsafeBitCast(object.method(for: selector), to: Press.self)(object, selector)
         }
+    }
+
+    @MainActor static func checkSettingsAccessibility(_ output: URL) throws {
+        let canvas = SeleneCanvas(size: .init(width: 1920, height: 1080))
+        let updater = AppUpdater()
+        var announcements: [String] = []
+        updater.oortProbeState(.checking)
+        let dialog = Host(AppUpdateDialog(updater: updater, requirementNotes: [], blockedReason: nil,
+                                         postAnnouncement: { announcements.append($0) }),
+                          size: small, canvas: canvas, locale: french)
+        dialog.settle(0.1)
+        updater.oortProbeState(.needsNewerMacOS(version: "9.0.0", minimum: "99", running: "26.1"))
+        try save("update-requires-newer-macos", output, dialog)
+        precondition(announcements.count == 1 && announcements[0].contains("macOS 99"),
+                     "Update accessibility: announce the newer macOS requirement once")
+        let host = Host(VStack {
+            SeleneToggleRow("Start in fullscreen", isOn: .constant(false))
+            SeleneToggleRow("Check for app updates", isOn: .constant(true))
+        }, size: small, canvas: canvas, locale: french)
+        try save("settings-switches", output, host)
+        let switches = Spoken(host.view).all.filter { $0.role == "AXCheckBox" || $0.role == "AXSwitch" }
+        for (key, enabled) in [("Start in fullscreen", false), ("Check for app updates", true)] {
+            let label = L10n.text(key, context: french)
+            let matching = switches.filter { $0.label == label }
+            precondition(matching.count == 1, "Settings accessibility: one named switch for «\(label)»")
+            let value = matching[0].object.value(forKey: "accessibilityValue") as? NSNumber
+            precondition(value?.boolValue == enabled, "Settings accessibility: «\(label)» exposes its state")
+        }
+        print("Settings accessibility: named switches with on/off values: PASS")
     }
 
     /// Every control has a name, and the questions, folders and states are spoken.

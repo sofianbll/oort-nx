@@ -115,7 +115,8 @@ struct SettingsProfileCardsSection: View {
                     SeleneRow(card.title) {
                         HStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
                             SeleneCycleValue(title: orderTitle(card), value: position(card)) { move(card, by: $0) }
-                            Toggle(L10n.text(card.title), isOn: Binding(get: { cards.isEnabled(card) }, set: { _ in toggle(card) }))
+                            Toggle(L10n.text(card.title, context: localization),
+                                   isOn: Binding(get: { cards.isEnabled(card) }, set: { _ in toggle(card) }))
                                 .labelsHidden()
                                 .toggleStyle(SeleneToggleStyle())
                         }

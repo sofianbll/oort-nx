@@ -12,6 +12,7 @@ struct SettingsEngineSection: View {
     @Environment(\.seleneFocusedRowID) private var focusedRowTitle
     @Environment(\.seleneFocusedButton) private var focusedButton
     @Environment(\.passiveSettingsArrival) private var passiveArrival
+    @Environment(\.nxAppLocale) private var localization
     /// The row whose button a press refused while the chosen folder is not saved ("Save first.").
     @State private var refusedUntilSaved: String?
     private var configurationLocked: Bool { viewModel.isBuilding || viewModel.isUpdatingApp }
@@ -140,11 +141,10 @@ struct SettingsEngineSection: View {
             SeleneRow("Untested toolchain override",
                       subtitle: overrideSubtitle,
                       info: "Permits building games when the toolchain differs from the certified engine and Metal combination shown above. Passes --allow-other-metal to nxnative. Builds are recorded as unverified.") {
-                Toggle("", isOn: overrideBinding)
+                Toggle(L10n.text("Untested toolchain override", context: localization), isOn: overrideBinding)
                     .labelsHidden()
                     .toggleStyle(SeleneToggleStyle())
                     .disabled(!canChangeOverride)
-                    .accessibilityValue(proposedOverride ? L10n.text("On") : L10n.text("Off"))
             }
 
             SeleneButtonRow("Upstream",

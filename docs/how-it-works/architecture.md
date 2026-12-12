@@ -261,6 +261,9 @@ sistema; la lettura a tre metri si verifica in pixel sul testo disegnato.
 Il rail di Spotlight e Collection ripunta la molla critica alla nuova selezione;
 con Riduci movimento la posizione e gli interruttori cambiano direttamente.
 
+`SeleneToggleStyle` conserva il disegno Selene e rappresenta ogni interruttore
+delle impostazioni con un `Toggle` nativo per VoiceOver, con lo stesso nome e la stessa scelta.
+
 `SeleneOverlay` fornisce il velo e il clic esterno per menu, ricerca, profili,
 conferme e Cloud. Le Opzioni di gioco (anche Steam), l'editor del nome e Giocatori usano invece
 lo sfondo opaco della palette: nomi e comandi della pagina coperta non si leggono.
@@ -1147,6 +1150,7 @@ Nel repository, `.build/` contiene gli output SwiftPM, `work/Runtime` il runtime
 **Dialogo degli aggiornamenti.**
 - Il controllo manuale (menu macOS e About) presenta `AppUpdateDialog` durante la richiesta e al suo esito: versione corrente, nuova release con note scorrevoli, errore con Retry, oppure avanzamento.
 - Il dialogo ha priorità sull'input sottostante: frecce e controller scorrono le note e scelgono le azioni, Escape chiude. Chiuderlo durante il download lascia il trasferimento in corso.
+- Se un dialogo già aperto rileva che serve un macOS più recente, annuncia il motivo a VoiceOver senza spostarne il cursore.
 - Una richiesta manuale durante un controllo automatico impedisce una seconda offerta automatica per la stessa risposta. Le note mostrano la propria versione anche quando la candidata è più recente dell'ultima release pubblica.
 
 **Regole di installazione.**

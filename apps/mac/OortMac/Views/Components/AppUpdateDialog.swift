@@ -6,6 +6,7 @@ struct AppUpdateDialog: View {
     @ObservedObject var updater: AppUpdater
     let requirementNotes: [String]
     let blockedReason: String?
+    var postAnnouncement: (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
 
     // Not private: the screen probes read what each state says.
     var primaryTitle: String {
@@ -95,6 +96,9 @@ struct AppUpdateDialog: View {
                         .padding(.top, SeleneTokens.Space.control)
                     SeleneDialogNotes(detail: notes, scrollRequest: updater.notesScroll) { updater.notesScrollEnd = $0 }
                 }
+            }
+            .onChange(of: updater.state) { _, state in
+                if case .needsNewerMacOS = state { postAnnouncement(message) }
             }
     }
 }
