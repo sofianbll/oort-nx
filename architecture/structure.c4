@@ -38,6 +38,20 @@ model {
       appPc = folder "pc/" { metadata { path "apps/pc" } }
     }
 
+    mobile = folder "mobile/" {
+      summary "The iPhone and iPad app: its own Swift package over the portable core, the Xcode app, captures and simulator tests"
+      metadata {
+        path "mobile"
+        markdown "yes"
+      }
+      mobileApp = folder "App/" { metadata { path "mobile/App" } }
+      mobileCapture = folder "Capture/" { metadata { path "mobile/Capture" } }
+      mobileSources = folder "Sources/" { metadata { path "mobile/Sources" } }
+      mobileTests = folder "Tests/" { metadata { path "mobile/Tests" } }
+      mobileUITests = folder "UITests/" { metadata { path "mobile/UITests" } }
+      mobileScripts = folder "scripts/" { metadata { path "mobile/scripts" } }
+    }
+
     screens = folder "screens/" {
       summary "Shared renderers by toolkit"
       metadata { path "screens" }

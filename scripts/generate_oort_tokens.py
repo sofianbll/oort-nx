@@ -8,7 +8,7 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = Path("design/oort.tokens.json")
-SWIFT = Path("core/OortLibrary/Selene/SeleneTokens.swift")
+SWIFT = Path("core/OortCore/SeleneTokens.swift")
 PALETTES = Path("design/Selene/palettes.json")
 CSS = Path("design/oort-tokens.css")
 PALETTE_ROLES = ("focus", "on-focus", "ink", "scrim", "glass", "glyph", "success", "light")

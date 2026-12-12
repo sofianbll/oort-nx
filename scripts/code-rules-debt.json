@@ -343,7 +343,7 @@
    "core/OortLibrary/Library/RcloneStorageBackend.swift": 10,
    "core/OortLibrary/Players/PlayerPlanStore.swift": 1,
    "core/OortLibrary/Selene/OnlineBackgrounds.swift": 3,
-   "core/OortLibrary/Selene/OortSynth.swift": 3,
+   "core/OortCore/OortSynth.swift": 3,
    "core/OortLibrary/Selene/SeleneImporter.swift": 3,
    "core/OortLibrary/Selene/SoundPack.swift": 6,
    "core/OortLibrary/Selene/WallpaperCatalog.swift": 2,
