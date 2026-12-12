@@ -269,14 +269,18 @@ final class PreferencesAdoptionTests: XCTestCase {
         XCTAssertEqual(domains.saves, 0)
     }
 
-    func testTheNoticeIsTakenOnce() throws {
+    func testTheNoticeStaysPendingUntilAcknowledged() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) } // ignored: a temporary folder
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: folder.appendingPathComponent("preferences").path))
-        XCTAssertFalse(PreferencesAdoption.takeNotice(defaults))
+        let suite = folder.appendingPathComponent("preferences").path
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        XCTAssertFalse(PreferencesAdoption.hasPendingNotice(defaults))
         defaults.set(true, forKey: PreferencesAdoption.noticeKey)
-        XCTAssertTrue(PreferencesAdoption.takeNotice(defaults))
-        XCTAssertFalse(PreferencesAdoption.takeNotice(defaults))
+        XCTAssertTrue(PreferencesAdoption.hasPendingNotice(defaults))
+        let restarted = try XCTUnwrap(UserDefaults(suiteName: suite))
+        XCTAssertTrue(PreferencesAdoption.hasPendingNotice(restarted))
+        PreferencesAdoption.acknowledgeNotice(restarted)
+        XCTAssertFalse(PreferencesAdoption.hasPendingNotice(defaults))
     }
 
     func testADevelopmentCopyImportsTheReleaseSettingsWhereverTheyAre() {

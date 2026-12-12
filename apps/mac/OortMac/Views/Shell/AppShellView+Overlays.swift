@@ -34,7 +34,7 @@ extension AppShellView {
 
     func settingsNoticeOverlay(_ notice: SettingsNotice) -> some View {
         SeleneOverlay(style: .dialog, onOutside: {
-            if viewModel.settingsNotice?.id == notice.id { finishSettingsNotice() }
+            if notice.dismissOnBackdrop, viewModel.settingsNotice?.id == notice.id { finishSettingsNotice() }
         }) {
             SeleneChoiceDialog(title: notice.title, message: notice.message,
                                answers: notice.answers, focus: $viewModel.settingsNoticeAnswer,

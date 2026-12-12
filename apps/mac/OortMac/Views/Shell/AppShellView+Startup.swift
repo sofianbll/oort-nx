@@ -18,10 +18,11 @@ extension AppViewModel {
 
 extension SettingsNotice {
     /// E17: the notice after the move to `app.oortnx.mac`. Its main answer opens Settings → Permissions; Later leaves.
-    static func identifierMoved(openPermissions: @escaping () -> Void) -> SettingsNotice {
+    static func identifierMoved(acknowledge: (() -> Void)? = nil, openPermissions: @escaping () -> Void) -> SettingsNotice {
         SettingsNotice(title: L10n.text("macOS may ask you again"),
-            message: L10n.text("This version of Oort NX uses a new identifier on this Mac. Your library and settings are kept. macOS may ask again to allow notifications and controllers, and to let Oort NX read its Google Drive connection in your keychain."),
-            retry: openPermissions, actionTitle: "See permissions", cancelTitle: "Later", primaryFirst: true)
+            message: L10n.text("This version of Oort NX uses a new identifier on this Mac. Your library and settings are kept. macOS may ask again to allow notifications and controllers. Depending on your keychain settings, macOS may also ask to read the Google Drive connection password."),
+            retry: openPermissions, onDismiss: acknowledge, dismissOnBackdrop: false,
+            actionTitle: "See permissions", cancelTitle: "Later", primaryFirst: true)
     }
 }
 
@@ -46,12 +47,13 @@ extension AppShellView {
         }
     }
 
-    /// Once, after the first launch under `app.oortnx.mac`: macOS may ask for its permissions again.
+    /// After adopting the previous preferences, until the player answers.
     func presentIdentifierNotice() {
-        guard viewModel.settingsNotice == nil, PreferencesAdoption.takeNotice(AppData.preferences) else { return }
-        let notice = SettingsNotice.identifierMoved { router.openSettings(.permissions) }
-        viewModel.showSettingsNotice(title: notice.title, message: notice.message, actionTitle: notice.actionTitle,
-                                     cancelTitle: notice.cancelTitle, primaryFirst: notice.primaryFirst, retry: notice.retry)
+        let defaults = AppData.preferences
+        guard viewModel.settingsNotice == nil, PreferencesAdoption.hasPendingNotice(defaults) else { return }
+        viewModel.showSettingsNotice(.identifierMoved(acknowledge: { PreferencesAdoption.acknowledgeNotice(defaults) }) {
+            router.openSettings(.permissions)
+        })
     }
 
     func startRuntime() {

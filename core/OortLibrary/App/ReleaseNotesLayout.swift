@@ -20,8 +20,11 @@ public enum ReleaseNotesLayout {
         let all = notes.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
         let spoken = (language == .french ? section("En français", of: all) : nil) ?? section("In English", of: all) ?? all
         let summary = section("En bref", of: spoken) ?? section("In short", of: spoken) ?? []
-        let short = summary.contains { line($0).kind == .item } ? summary : spoken
-        return short.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        // The summary already spaces its headings and items; Markdown blank lines just take up the small frame.
+        let visible = summary.contains { line($0).kind == .item }
+            ? summary.filter { line($0).kind != .blank }
+            : spoken
+        return visible.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// The lines under a heading, up to the next one of its level or above; nil without that heading.

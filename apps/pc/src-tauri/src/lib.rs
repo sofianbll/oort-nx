@@ -466,6 +466,8 @@ fn system() -> &'static str {
 const PREVIOUS_IDENTIFIER: &str = "io.github.sofianbll.oort-nx.desktop";
 /// Not carried over: the lock of a running Oort, and WebView2's cache, which it makes again.
 const NOT_CARRIED: [&str; 2] = ["oort.lock", "EBWebView"];
+#[cfg(target_os = "linux")]
+const WEBKIT_CACHE: &str = "WebKitCache";
 
 #[derive(Debug, PartialEq)]
 enum Adopted {
@@ -513,14 +515,25 @@ fn adopt_previous(data: &Path) -> std::io::Result<Adopted> {
         if listing(&previous, Path::new(""))? != copied {
             return Err(std::io::Error::other("the previous folder changed during the copy"));
         }
-        if data.exists() {
-            // Only a lock or a web cache, made again by the app: an earlier start that used the previous folder.
-            for entry in NOT_CARRIED.iter().map(|n| data.join(n)) {
-                if entry.is_dir() { std::fs::remove_dir_all(&entry)? } else if entry.exists() { std::fs::remove_file(&entry)? }
+        #[cfg(target_os = "linux")]
+        let parked_cache = park_webkit_cache(data)?;
+        let promoted = (|| {
+            if data.exists() {
+                // Only a lock or a web cache, made again by the app: an earlier start that used the previous folder.
+                for entry in NOT_CARRIED.iter().map(|n| data.join(n)) {
+                    if entry.is_dir() { std::fs::remove_dir_all(&entry)? } else if entry.exists() { std::fs::remove_file(&entry)? }
+                }
+                std::fs::remove_dir(data)?;
             }
-            std::fs::remove_dir(data)?;
+            std::fs::rename(&stage, data)
+        })();
+        #[cfg(target_os = "linux")]
+        if let Some(parked) = parked_cache {
+            if let Err(error) = restore_webkit_cache(data, &parked) {
+                eprintln!("oort: WebKit cache kept at {} ({error})", parked.display());
+            }
         }
-        std::fs::rename(&stage, data)
+        promoted
     });
     if result.is_err() {
         let _ = std::fs::remove_dir_all(&stage);
@@ -533,16 +546,62 @@ fn in_use(data: &Path) -> std::io::Result<bool> {
     match std::fs::read_dir(data) {
         Ok(entries) => {
             for entry in entries {
-                if !NOT_CARRIED.iter().any(|n| entry.as_ref().map(|e| e.file_name() == *n).unwrap_or(false)) {
-                    entry?;
-                    return Ok(true);
+                let entry = entry?;
+                let name = entry.file_name();
+                if NOT_CARRIED.iter().any(|n| name == *n) {
+                    continue;
                 }
+                #[cfg(target_os = "linux")]
+                if name == WEBKIT_CACHE && entry.file_type()?.is_dir() {
+                    continue;
+                }
+                return Ok(true);
             }
             Ok(false)
         }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
         Err(error) => Err(error),
     }
+}
+
+#[cfg(target_os = "linux")]
+fn park_webkit_cache(data: &Path) -> std::io::Result<Option<PathBuf>> {
+    use std::{fs, io::{Error, ErrorKind}};
+    let cache = data.join(WEBKIT_CACHE);
+    match fs::symlink_metadata(&cache) {
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+        Ok(meta) if meta.is_dir() && fs::symlink_metadata(data)?.is_dir() => (),
+        Ok(_) => return Err(Error::other("not a WebKit cache directory")),
+        Err(error) => return Err(error),
+    }
+    let name = data.file_name().unwrap_or_default().to_string_lossy();
+    for suffix in 0..100 {
+        let parked = data.with_file_name(format!(".{name}-webkit-cache-{suffix}"));
+        // Reserve an empty sibling for rename; a previously parked cache is never a target.
+        match fs::create_dir(&parked) {
+            Ok(()) => {
+                fs::rename(&cache, &parked)?;
+                return Ok(Some(parked));
+            }
+            Err(error) if error.kind() == ErrorKind::AlreadyExists => continue,
+            Err(error) => return Err(error),
+        }
+    }
+    Err(Error::new(ErrorKind::AlreadyExists, "no free WebKit cache parking directory"))
+}
+
+#[cfg(target_os = "linux")]
+fn restore_webkit_cache(data: &Path, parked: &Path) -> std::io::Result<()> {
+    use std::{fs, io::{Error, ErrorKind}};
+    match fs::symlink_metadata(data) {
+        Err(error) if error.kind() == ErrorKind::NotFound => fs::create_dir(data)?,
+        Ok(meta) if meta.is_dir() => (),
+        Ok(_) => return Err(Error::other("not a data directory")),
+        Err(error) => return Err(error),
+    }
+    let cache = data.join(WEBKIT_CACHE);
+    fs::create_dir(&cache)?;
+    fs::rename(parked, cache)
 }
 
 /// Each file below `root`, with its size, in order; a link or a special file stops the copy.
@@ -861,6 +920,81 @@ mod tests {
         drop(open);
         assert_eq!(adopt_previous(&data).unwrap(), Adopted::Copied);
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_start_retries_the_previous_library_copy_after_a_temporary_failure_and_webkit_start() {
+        let root = scratch("retry");
+        let previous = root.join(PREVIOUS_IDENTIFIER);
+        let data = root.join("app.oortnx.desktop");
+        let stage = root.join(".app.oortnx.desktop-copy");
+        let files = [("library.json", r#"{"games":[1]}"#), ("settings.json", r#"{"theme":"nord"}"#)];
+        for (file, contents) in files {
+            write(&previous.join(file), contents);
+        }
+        // A regular file where the copy needs a directory prevents staging on every platform.
+        write(&stage, "blocked");
+        assert_eq!(start_folder(&data), previous, "the failed start uses the existing library");
+        assert!(!data.exists(), "a failed copy does not leave a new library");
+
+        // The Linux webview uses the new identifier even while the old library is open.
+        let cache = data.join("WebKitCache/Version 17/records/entry");
+        let earlier_cache = root.join(".app.oortnx.desktop-webkit-cache-0/records/entry");
+        write(&cache, "web");
+        write(&earlier_cache, "earlier web");
+        std::fs::rename(&stage, root.join("released-blocker")).unwrap();
+        assert_eq!(start_folder(&data), data, "the next start uses the new folder");
+        for (file, contents) in files {
+            assert_eq!(std::fs::read_to_string(data.join(file)).ok().as_deref(), Some(contents), "the retry copied {file}");
+            assert_eq!(std::fs::read_to_string(previous.join(file)).unwrap(), contents);
+        }
+        assert!(!stage.exists(), "the completed copy has been moved into place");
+        assert_eq!(std::fs::read_to_string(&cache).unwrap(), "web");
+        assert_eq!(std::fs::read_to_string(&earlier_cache).unwrap(), "earlier web");
+        assert!(!root.join(".app.oortnx.desktop-webkit-cache-1").exists());
+        write(&data.join("library.json"), r#"{"games":[2]}"#);
+        assert_eq!(adopt_previous(&data).unwrap(), Adopted::Nothing, "do not replace a new library alongside a cache");
+        assert_eq!(std::fs::read_to_string(data.join("library.json")).unwrap(), r#"{"games":[2]}"#);
+        assert_eq!(std::fs::read_to_string(previous.join("library.json")).unwrap(), files[0].1);
+        assert_eq!(std::fs::read_to_string(cache).unwrap(), "web");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_file_or_a_link_named_webkit_cache_is_left_alone() {
+        let root = scratch("webkit-entry");
+        let data = root.join("app.oortnx.desktop");
+        let cache = data.join(WEBKIT_CACHE);
+        write(&root.join(PREVIOUS_IDENTIFIER).join("library.json"), "old");
+        write(&cache, "personal");
+        assert_eq!(adopt_previous(&data).unwrap(), Adopted::Nothing);
+        assert!(!data.join("library.json").exists());
+
+        let personal = root.join("personal");
+        std::fs::rename(&cache, &personal).unwrap();
+        std::os::unix::fs::symlink(&root, &cache).unwrap();
+        assert_eq!(adopt_previous(&data).unwrap(), Adopted::Nothing);
+        assert!(!data.join("library.json").exists());
+        assert_eq!(std::fs::read_link(cache).unwrap(), root);
+        assert_eq!(std::fs::read_to_string(personal).unwrap(), "personal");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_webkit_cache_that_cannot_be_restored_is_kept_beside_the_copy() {
+        let root = scratch("webkit-restore");
+        let previous = root.join(PREVIOUS_IDENTIFIER);
+        let data = root.join("app.oortnx.desktop");
+        let cache = Path::new("WebKitCache/records/entry");
+        write(&previous.join("library.json"), "old");
+        write(&previous.join(cache), "old web");
+        write(&data.join(cache), "new web");
+        assert_eq!(adopt_previous(&data).unwrap(), Adopted::Copied);
+        assert_eq!(std::fs::read_to_string(data.join("library.json")).unwrap(), "old");
+        assert_eq!(std::fs::read_to_string(data.join(cache)).unwrap(), "old web");
+        assert_eq!(std::fs::read_to_string(previous.join(cache)).unwrap(), "old web");
+        assert_eq!(std::fs::read_to_string(root.join(".app.oortnx.desktop-webkit-cache-0/records/entry")).unwrap(), "new web");
     }
 
     #[test]
