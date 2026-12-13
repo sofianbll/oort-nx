@@ -61,7 +61,7 @@ extension GameOptionsView {
             viewModel.removeSources(for: current)
             onClose()
         case .removeGame(let catalogOnly):
-            viewModel.deletePortedGame(current, catalogOnly: catalogOnly)
+            viewModel.removeGame(current, catalogOnly: catalogOnly)
             onClose()
         }
     }

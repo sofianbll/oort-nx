@@ -66,6 +66,12 @@ struct SettingsLibraryGamesSection: View {
                 settings.settings.surprisePool = settings.settings.surprisePool.stepped(step)
             }
 
+            SettingsSubheading(L10n.text("Remove a game"))
+
+            SeleneCycleRow("Time to undo a removal",
+                           subtitle: "The game leaves your library when the time is up.",
+                           value: settings.settings.removeUndoDelay.title, verbatimValue: true, cycle: stepRemoveUndoDelay)
+
             SettingsSubheading(L10n.text("Hidden game apps"))
 
             if hiddenGames.isEmpty {
@@ -98,6 +104,10 @@ struct SettingsLibraryGamesSection: View {
         settings.settings.librarySort = settings.settings.librarySort.stepped(step)
     }
 
+    private func stepRemoveUndoDelay(_ step: Int) {
+        settings.settings.removeUndoDelay = settings.settings.removeUndoDelay.stepped(step)
+    }
+
     private func stepBadgePosition(_ step: Int) {
         settings.settings.tileBadgePosition = settings.settings.tileBadgePosition.stepped(step)
     }
@@ -119,7 +129,8 @@ struct SettingsLibraryGamesSection: View {
             },
             .value("surprisePool", "Surprise me pool") { step in
                 settings.settings.surprisePool = settings.settings.surprisePool.stepped(step)
-            }
+            },
+            .value("removeUndoDelay", "Time to undo a removal", cycle: stepRemoveUndoDelay)
         ]
     }
 }

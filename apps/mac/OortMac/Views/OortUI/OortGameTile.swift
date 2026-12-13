@@ -11,6 +11,8 @@ struct OortGameTile<Artwork: View>: View {
     let select: () -> Void
     let activate: () -> Void
     var options: (() -> Void)? = nil
+    /// Its game waits for its Undo time before it leaves the library: VoiceOver reads it, the tile does nothing more.
+    var removalPending = false
     @ViewBuilder let artwork: () -> Artwork
 
     var body: some View {
@@ -39,6 +41,7 @@ struct OortGameTile<Artwork: View>: View {
         .simultaneousGesture(TapGesture().onEnded { select() })
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
+        .accessibilityValue(removalPending ? L10n.text("Removal pending") : "")
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { activate() }
         .oortSecondaryClick(options)

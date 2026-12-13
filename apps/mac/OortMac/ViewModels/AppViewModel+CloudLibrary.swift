@@ -2221,6 +2221,8 @@ extension AppViewModel {
     }
 
     @MainActor func performCloudLibrary(_ action: CloudLibraryAction, for selected: PortedGame) {
+        // A transfer would refuse the removal that waits for its Undo time.
+        guard undoOffers.pendingSubject != selected.id else { return SoundEffectService.shared.play(.error) }
         if action == .restore(.app), let replacement = cloudLibrary.states[selected.id]?.referenceCopies[.app]?.appReplacement {
             showSettingsNotice(title: L10n.text("Replace"),
                 message: L10n.format("Replace %@ on this Mac with the app from the reference library? The previous app will be kept.",
@@ -2234,6 +2236,8 @@ extension AppViewModel {
     }
 
     @MainActor func retryCloudOperation(_ entry: CloudTransferQueue.Entry, token: UUID) -> Bool {
+        // A game waiting to leave the library is not transferred again from Activity either.
+        guard undoOffers.pendingSubject != entry.id else { return false }
         if !entry.permitsTool(cloudLibrary.transferToolIdentity) || entry.storage == nil || entry.action.isUpload
             || entry.driveScope != cloudLibrary.driveScope {
             showSettingsNotice(title: L10n.text("Cloud library"), message: cloudReconfirmationMessage(for: entry))
