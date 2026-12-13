@@ -5453,7 +5453,7 @@
       "en": {"stringUnit":{"state":"translated","value":"This sound pack is unavailable. Choose another sound pack, or import it again."}}, "fr": {"stringUnit":{"state":"translated","value":"Ce pack est indisponible. Choisis un autre pack de sons, ou importe-le à nouveau."}}, "it": {"stringUnit":{"state":"translated","value":"Pacchetto non disponibile. Scegli un altro pack audio o importalo di nuovo."}}, "de": {"stringUnit":{"state":"translated","value":"Dieses Soundpaket ist nicht verfügbar. Wähle ein anderes Soundpaket oder importiere es erneut."}}, "es": {"stringUnit":{"state":"translated","value":"El paquete no está disponible. Elige otro paquete de sonidos o impórtalo de nuevo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O pacote não está disponível. Escolha outro pacote de sons ou importe-o de novo."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"此声音包不可用。请选择其他声音包，或重新导入。"}}
     }},
     "A sound pack with this ID is already installed. Remove the old copy before importing another.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"A sound pack with this ID is already installed. Remove the old copy before importing another."}}, "fr": {"stringUnit":{"state":"translated","value":"Un pack porte déjà cet identifiant. Retire sa copie avant d’en importer une autre."}}, "it": {"stringUnit":{"state":"translated","value":"Esiste già un pacchetto con questo ID. Rimuovi la vecchia copia prima di importarne un’altra."}}, "de": {"stringUnit":{"state":"translated","value":"Diese ID ist bereits installiert. Entferne die Kopie vor dem erneuten Import."}}, "es": {"stringUnit":{"state":"translated","value":"Ya existe un paquete con este ID. Quita la copia anterior antes de importar otra."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Já existe um pacote com este ID. Remova a cópia anterior antes de importar outra."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"相同 ID 的声音包已存在。请移除旧副本再导入。"}}
+      "en": {"stringUnit":{"state":"translated","value":"A sound pack with this ID is already installed. Remove the old copy before importing another."}}, "fr": {"stringUnit":{"state":"translated","value":"Un pack porte déjà cet identifiant. Retire sa copie avant d’en importer une autre."}}, "it": {"stringUnit":{"state":"translated","value":"Esiste già un pacchetto con questo ID. Rimuovi la vecchia copia prima di importarne un’altra."}}, "de": {"stringUnit":{"state":"translated","value":"Ein Soundpaket mit dieser ID ist bereits installiert. Entferne die alte Kopie, bevor du die neue importierst."}}, "es": {"stringUnit":{"state":"translated","value":"Ya existe un paquete con este ID. Quita la copia anterior antes de importar otra."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Já existe um pacote com este ID. Remova a cópia anterior antes de importar outra."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"相同 ID 的声音包已存在。请移除旧副本再导入。"}}
     }},
     "Remove an imported sound pack before adding another. The limit is 12.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Remove an imported sound pack before adding another. The limit is 12."}}, "fr": {"stringUnit":{"state":"translated","value":"Retire un pack importé avant d’en ajouter un autre. Limite : 12 packs."}}, "it": {"stringUnit":{"state":"translated","value":"Rimuovi un pacchetto prima di aggiungerne un altro. Limite: 12."}}, "de": {"stringUnit":{"state":"translated","value":"Entferne vor einem neuen Import ein Paket. Limit: 12."}}, "es": {"stringUnit":{"state":"translated","value":"Quita un paquete antes de añadir otro. Límite: 12."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Remova um pacote antes de adicionar outro. Limite: 12."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"请先移除一个已导入的声音包。最多保留 12 个。"}}
@@ -15466,13 +15466,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@. Du kannst beide Hintergrundbilder jederzeit unter Einstellungen → Anzeige ändern."
+            "value": "%@. Du kannst beide Hintergrundbilder jederzeit unter Einstellungen → Erscheinungsbild ändern."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@. Puedes cambiar ambos fondos cuando quieras en Ajustes → Apariencia."
+            "value": "%@. Puedes cambiar ambos fondos cuando quieras en Ajustes → Aspecto."
           }
         },
         "pt-BR": {
@@ -19295,7 +19295,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiungi il tuo"
+            "value": "Aggiungi un’immagine"
           }
         },
         "fr": {
@@ -19307,13 +19307,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eigenes hinzufügen"
+            "value": "Eigenes Bild hinzufügen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadir el tuyo"
+            "value": "Añadir una imagen"
           }
         },
         "pt-BR": {
@@ -19325,7 +19325,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "添加自己的"
+            "value": "添加自选图片"
           }
         }
       }
@@ -19342,7 +19342,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiungi il tuo…"
+            "value": "Aggiungi un’immagine…"
           }
         },
         "fr": {
@@ -19354,13 +19354,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eigenes hinzufügen …"
+            "value": "Eigenes Bild hinzufügen …"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadir el tuyo…"
+            "value": "Añadir una imagen…"
           }
         },
         "pt-BR": {
@@ -19372,7 +19372,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "添加自己的…"
+            "value": "添加自选图片…"
           }
         }
       }
@@ -20641,7 +20641,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anime"
+            "value": "动漫"
           }
         }
       }
@@ -28200,7 +28200,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli un video per lo sfondo animato (MP4, MOV o M4V). Arcane ne conserva una copia e lo riproduce senza audio."
+            "value": "Scegli un video per lo sfondo animato (MP4, MOV o M4V). Oort NX ne conserva una copia e lo riproduce senza audio."
           }
         },
         "fr": {
@@ -28212,25 +28212,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle ein Video für deinen Live-Hintergrund (MP4, MOV oder M4V). Arcane behält eine eigene Kopie und spielt es ohne Ton ab."
+            "value": "Wähle ein Video für deinen animierten Hintergrund (MP4, MOV oder M4V). Oort NX speichert eine Kopie und spielt das Video ohne Ton ab."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige un vídeo para tu fondo animado (MP4, MOV o M4V). Arcane conserva su propia copia y lo reproduce sin sonido."
+            "value": "Elige un vídeo para tu fondo animado (MP4, MOV o M4V). Oort NX guarda una copia y reproduce el vídeo sin sonido."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escolha um vídeo para seu fundo animado (MP4, MOV ou M4V). O Arcane mantém uma cópia própria e o reproduz sem som."
+            "value": "Escolha um vídeo para seu fundo animado (MP4, MOV ou M4V). O Oort NX guarda uma cópia e reproduz o vídeo sem som."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "为动态背景选择一个视频（MP4、MOV 或 M4V）。Arcane 会保留自己的副本并静音播放。"
+            "value": "请选择用作动态背景的视频（MP4、MOV 或 M4V）。Oort NX 会保存一份副本并静音播放。"
           }
         }
       }
@@ -54073,7 +54073,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La copia di %@ di Arcane viene spostata nel Cestino: puoi ripristinarla da lì. Il file originale resta dov’è."
+            "value": "La copia di %@ usata da Oort NX finisce nel Cestino. Puoi recuperarla da lì. Il file originale resta dov’è."
           }
         },
         "fr": {
@@ -54085,25 +54085,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Arcane-Kopie von %@ wird in den Papierkorb gelegt. Du kannst sie von dort zurückholen. Deine Originaldatei bleibt an ihrem Platz."
+            "value": "Oort NX legt seine Kopie von %@ in den Papierkorb. Du kannst sie von dort zurückholen. Deine Originaldatei bleibt an ihrem Platz."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La copia de %@ de Arcane se mueve a la Papelera para que puedas recuperarla. Tu archivo original permanece en su ubicación."
+            "value": "Oort NX mueve su copia de %@ a la Papelera para que puedas recuperarla. Tu archivo original permanece en su ubicación."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A cópia de %@ do Arcane vai para o Lixo, de onde você poderá restaurá-la. Seu arquivo original permanece onde está."
+            "value": "A cópia de %@ usada pelo Oort NX vai para o Lixo, de onde você pode recuperá-la. Seu arquivo original permanece onde está."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arcane 中 %@ 的副本将移到废纸篓，你可以从那里恢复。你的原始文件保持不变。"
+            "value": "Oort NX 会将 %@ 的副本移到废纸篓，你可以从那里恢复。原始文件会留在原处。"
           }
         }
       }
@@ -76788,7 +76788,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Digita ciò che cerchi, poi premi invio"
+            "value": "Digita ciò che cerchi, poi premi Invio"
           }
         },
         "fr": {
@@ -76800,25 +76800,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suchbegriff eingeben, dann Return drücken"
+            "value": "Gib einen Suchbegriff ein und drücke die Eingabetaste"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escribe lo que buscas y pulsa retorno"
+            "value": "Escribe lo que buscas y pulsa Intro"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Digite o que procura e pressione Return"
+            "value": "Digite o que procura e pressione Enter"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "输入你要查找的内容，然后按 Return"
+            "value": "输入搜索词，然后按回车键"
           }
         }
       }
@@ -90403,13 +90403,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Imagem própria"
+            "value": "Fundos próprios"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "自己的"
+            "value": "自定义背景"
           }
         }
       }
