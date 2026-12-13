@@ -4196,12 +4196,12 @@
     "and %lld more": {"localizations":{"en":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"and %lld more"}},"other":{"stringUnit":{"state":"translated","value":"and %lld more"}}}}},"it":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"e %lld altro gioco"}},"other":{"stringUnit":{"state":"translated","value":"e altri %lld giochi"}}}}},"fr":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"et %lld autre"}},"other":{"stringUnit":{"state":"translated","value":"et %lld autres"}}}}},"de":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"und %lld weitere"}},"other":{"stringUnit":{"state":"translated","value":"und %lld weitere"}}}}},"es":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"y %lld más"}},"other":{"stringUnit":{"state":"translated","value":"y %lld más"}}}}},"pt-BR":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"e mais %lld"}},"other":{"stringUnit":{"state":"translated","value":"e mais %lld"}}}}},"zh-Hans":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"以及另外 %lld 项"}},"other":{"stringUnit":{"state":"translated","value":"以及另外 %lld 项"}}}}}}},
     "Reset this setting": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Reset this setting"}},"it":{"stringUnit":{"state":"translated","value":"Ripristina questa impostazione"}},"fr":{"stringUnit":{"state":"translated","value":"Remettre ce réglage"}},"de":{"stringUnit":{"state":"translated","value":"Diese Einstellung zurücksetzen"}},"es":{"stringUnit":{"state":"translated","value":"Restablecer este ajuste"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Restaurar este ajuste"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"重置此设置"}}}},
     "No other game takes these settings.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"No other game takes these settings."}},"it":{"stringUnit":{"state":"translated","value":"Nessun altro gioco accetta queste impostazioni."}},"fr":{"stringUnit":{"state":"translated","value":"Aucun autre jeu ne prend ces réglages."}},"de":{"stringUnit":{"state":"translated","value":"Kein anderes Spiel nimmt diese Einstellungen an."}},"es":{"stringUnit":{"state":"translated","value":"Ningún otro juego admite estos ajustes."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Nenhum outro jogo aceita estes ajustes."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"没有其他游戏支持这些设置。"}}}},
-    "Build another game, then copy them to it.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Build another game, then copy them to it."}},"it":{"stringUnit":{"state":"translated","value":"Compila un altro gioco, poi copiale lì."}},"fr":{"stringUnit":{"state":"translated","value":"Compile un autre jeu, puis copie-les."}},"de":{"stringUnit":{"state":"translated","value":"Kompiliere ein weiteres Spiel und kopiere sie dann."}},"es":{"stringUnit":{"state":"translated","value":"Compila otro juego y cópialos."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Compile outro jogo e copie-os."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"编译另一个游戏后再拷贝。"}}}},
+    "Build another game, then copy them to it.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Build another game, then copy them to it."}},"it":{"stringUnit":{"state":"translated","value":"Compila un altro gioco, poi copiale lì."}},"fr":{"stringUnit":{"state":"translated","value":"Compile un autre jeu, puis copie-les."}},"de":{"stringUnit":{"state":"translated","value":"Kompiliere ein weiteres Spiel und kopiere die Einstellungen dorthin."}},"es":{"stringUnit":{"state":"translated","value":"Compila otro juego y cópialos."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Compile outro jogo e copie-os."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"编译另一个游戏后，再将设置复制到该游戏。"}}}},
     "Preview": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Preview"}},"it":{"stringUnit":{"state":"translated","value":"Anteprima"}},"fr":{"stringUnit":{"state":"translated","value":"Aperçu"}},"de":{"stringUnit":{"state":"translated","value":"Vorschau"}},"es":{"stringUnit":{"state":"translated","value":"Vista previa"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Prévia"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"预览"}}}},
     "Already the same": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Already the same"}},"it":{"stringUnit":{"state":"translated","value":"Già uguali"}},"fr":{"stringUnit":{"state":"translated","value":"Déjà les mêmes"}},"de":{"stringUnit":{"state":"translated","value":"Bereits gleich"}},"es":{"stringUnit":{"state":"translated","value":"Ya son iguales"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Já são iguais"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"已相同"}}}},
-    "Copy settings to %@?": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy settings to %@?"}},"it":{"stringUnit":{"state":"translated","value":"Copiare le impostazioni su %@?"}},"fr":{"stringUnit":{"state":"translated","value":"Copier les réglages vers %@ ?"}},"de":{"stringUnit":{"state":"translated","value":"Einstellungen nach %@ kopieren?"}},"es":{"stringUnit":{"state":"translated","value":"¿Copiar los ajustes a %@?"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copiar os ajustes para %@?"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"要将设置拷贝到 %@ 吗？"}}}},
-    "Settings copied to %@": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Settings copied to %@"}},"it":{"stringUnit":{"state":"translated","value":"Impostazioni copiate su %@"}},"fr":{"stringUnit":{"state":"translated","value":"Réglages copiés vers %@"}},"de":{"stringUnit":{"state":"translated","value":"Einstellungen nach %@ kopiert"}},"es":{"stringUnit":{"state":"translated","value":"Ajustes copiados a %@"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Ajustes copiados para %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"设置已拷贝到 %@"}}}},
-    "Copy settings to another game…": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy settings to another game…"}},"it":{"stringUnit":{"state":"translated","value":"Copia le impostazioni su un altro gioco…"}},"fr":{"stringUnit":{"state":"translated","value":"Copier les réglages vers un autre jeu…"}},"de":{"stringUnit":{"state":"translated","value":"Einstellungen auf ein anderes Spiel kopieren …"}},"es":{"stringUnit":{"state":"translated","value":"Copiar los ajustes a otro juego…"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copiar os ajustes para outro jogo…"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"将设置拷贝到其他游戏…"}}}},
+    "Copy settings to %@?": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy settings to %@?"}},"it":{"stringUnit":{"state":"translated","value":"Copiare le impostazioni su %@?"}},"fr":{"stringUnit":{"state":"translated","value":"Copier les réglages vers %@ ?"}},"de":{"stringUnit":{"state":"translated","value":"Einstellungen auf %@ übertragen?"}},"es":{"stringUnit":{"state":"translated","value":"¿Copiar los ajustes a %@?"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copiar os ajustes para %@?"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"要将设置复制到 %@ 吗？"}}}},
+    "Settings copied to %@": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Settings copied to %@"}},"it":{"stringUnit":{"state":"translated","value":"Impostazioni copiate su %@"}},"fr":{"stringUnit":{"state":"translated","value":"Réglages copiés vers %@"}},"de":{"stringUnit":{"state":"translated","value":"Einstellungen auf %@ übertragen"}},"es":{"stringUnit":{"state":"translated","value":"Ajustes copiados a %@"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Ajustes copiados para %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"设置已复制到 %@"}}}},
+    "Copy settings to another game…": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy settings to another game…"}},"it":{"stringUnit":{"state":"translated","value":"Copia le impostazioni su un altro gioco…"}},"fr":{"stringUnit":{"state":"translated","value":"Copier les réglages vers un autre jeu…"}},"de":{"stringUnit":{"state":"translated","value":"Einstellungen auf ein anderes Spiel übertragen …"}},"es":{"stringUnit":{"state":"translated","value":"Copiar los ajustes a otro juego…"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copiar os ajustes para outro jogo…"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"将设置复制到另一个游戏…"}}}},
     "You see what changes first. Undo puts the other game back.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"You see what changes first. Undo puts the other game back."}},"it":{"stringUnit":{"state":"translated","value":"Vedi le modifiche prima di applicarle. «Annulla» ripristina le impostazioni precedenti dell’altro gioco."}},"fr":{"stringUnit":{"state":"translated","value":"Tu vois d’abord ce qui change. Annuler remet l’autre jeu comme avant."}},"de":{"stringUnit":{"state":"translated","value":"Du siehst die Änderungen vorab. „Rückgängig“ stellt die bisherigen Einstellungen des anderen Spiels wieder her."}},"es":{"stringUnit":{"state":"translated","value":"Puedes ver los cambios antes de aplicarlos. «Deshacer» restaura los ajustes anteriores del otro juego."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Você vê as mudanças antes de aplicá-las. «Desfazer» restaura os ajustes anteriores do outro jogo."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"应用前可以预览更改。撤销后，另一个游戏会恢复之前的设置。"}}}},
     "Tips": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Tips"}},"it":{"stringUnit":{"state":"translated","value":"Suggerimenti"}},"fr":{"stringUnit":{"state":"translated","value":"Astuces"}},"de":{"stringUnit":{"state":"translated","value":"Tipps"}},"es":{"stringUnit":{"state":"translated","value":"Consejos"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Dicas"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"提示"}}}},
     "Tells a shortcut once, when it would help.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Tells a shortcut once, when it would help."}},"it":{"stringUnit":{"state":"translated","value":"Mostra una scorciatoia una volta, quando serve."}},"fr":{"stringUnit":{"state":"translated","value":"Montre un raccourci une fois, quand il peut servir."}},"de":{"stringUnit":{"state":"translated","value":"Zeigt bei Bedarf einmal einen Kurzbefehl an."}},"es":{"stringUnit":{"state":"translated","value":"Muestra un atajo una vez, cuando ayuda."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Mostra um atalho uma vez, quando ajuda."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在有用时提示一次快捷方式。"}}}},
@@ -4211,7 +4211,7 @@
     "Search opens from anywhere in your library.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Search opens from anywhere in your library."}},"it":{"stringUnit":{"state":"translated","value":"La ricerca si apre ovunque nella libreria."}},"fr":{"stringUnit":{"state":"translated","value":"La recherche s’ouvre partout dans ta bibliothèque."}},"de":{"stringUnit":{"state":"translated","value":"Die Suche öffnet sich überall in deiner Bibliothek."}},"es":{"stringUnit":{"state":"translated","value":"La búsqueda se abre desde cualquier lugar de tu biblioteca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"A busca abre em qualquer lugar da sua biblioteca."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"可在游戏库中的任意位置打开搜索。"}}}},
     "Copy these settings to another game": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy these settings to another game"}},"it":{"stringUnit":{"state":"translated","value":"Copia queste impostazioni su un altro gioco"}},"fr":{"stringUnit":{"state":"translated","value":"Copie ces réglages vers un autre jeu"}},"de":{"stringUnit":{"state":"translated","value":"Kopiere diese Einstellungen auf ein anderes Spiel"}},"es":{"stringUnit":{"state":"translated","value":"Copia estos ajustes a otro juego"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copie estes ajustes para outro jogo"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"将这些设置拷贝到其他游戏"}}}},
     "In Options, All settings, General.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"In Options, All settings, General."}},"it":{"stringUnit":{"state":"translated","value":"In Opzioni, Tutte le impostazioni, Generali."}},"fr":{"stringUnit":{"state":"translated","value":"Dans Options, Tous les réglages, Général."}},"de":{"stringUnit":{"state":"translated","value":"In Optionen, Alle Einstellungen, Allgemein."}},"es":{"stringUnit":{"state":"translated","value":"En Opciones, Todos los ajustes, General."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Em Opções, Todos os ajustes, Geral."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在“选项”>“所有设置”>“通用”中。"}}}},
-    "Copy the settings of": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy the settings of"}},"it":{"stringUnit":{"state":"translated","value":"Copia le impostazioni di"}},"fr":{"stringUnit":{"state":"translated","value":"Copier les réglages de"}},"de":{"stringUnit":{"state":"translated","value":"Einstellungen kopieren von"}},"es":{"stringUnit":{"state":"translated","value":"Copiar los ajustes de"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copiar os ajustes de"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"拷贝以下游戏的设置"}}}},
+    "Copy the settings of": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy the settings of"}},"it":{"stringUnit":{"state":"translated","value":"Copia le impostazioni di"}},"fr":{"stringUnit":{"state":"translated","value":"Copier les réglages de"}},"de":{"stringUnit":{"state":"translated","value":"Einstellungen dieses Spiels kopieren"}},"es":{"stringUnit":{"state":"translated","value":"Copiar los ajustes de"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copiar os ajustes de"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"复制以下游戏的设置"}}}},
     "To another game": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"To another game"}},"it":{"stringUnit":{"state":"translated","value":"Su un altro gioco"}},"fr":{"stringUnit":{"state":"translated","value":"Vers un autre jeu"}},"de":{"stringUnit":{"state":"translated","value":"Auf ein anderes Spiel"}},"es":{"stringUnit":{"state":"translated","value":"A otro juego"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Para outro jogo"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"到其他游戏"}}}},
     "%@ is back to its default": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"%@ is back to its default"}},"it":{"stringUnit":{"state":"translated","value":"%@ è tornata al valore iniziale"}},"fr":{"stringUnit":{"state":"translated","value":"« %@ » est remis comme au départ"}},"de":{"stringUnit":{"state":"translated","value":"%@ ist auf den Standard zurückgesetzt"}},"es":{"stringUnit":{"state":"translated","value":"%@ vuelve a su valor inicial"}},"pt-BR":{"stringUnit":{"state":"translated","value":"%@ voltou ao padrão"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 已恢复默认值"}}}},
     "Choose the notice": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose the notice"}},"it":{"stringUnit":{"state":"translated","value":"Scegli l’avviso"}},"fr":{"stringUnit":{"state":"translated","value":"Choisir l’avis"}},"de":{"stringUnit":{"state":"translated","value":"Hinweis wählen"}},"es":{"stringUnit":{"state":"translated","value":"Elegir el aviso"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Escolher o aviso"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"选择通知"}}}},
@@ -5040,7 +5040,7 @@
       "en": {"stringUnit":{"state":"translated","value":"Attach its sources to build it."}}, "fr": {"stringUnit":{"state":"translated","value":"Associe ses sources pour le compiler."}}, "it": {"stringUnit":{"state":"translated","value":"Collega le sue sorgenti per compilarlo."}}, "de": {"stringUnit":{"state":"translated","value":"Verknüpfe die Quelldateien, um das Spiel zu kompilieren."}}, "es": {"stringUnit":{"state":"translated","value":"Vincula sus archivos de origen para compilarlo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Vincule os arquivos de origem para compilá-lo."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"关联游戏源文件后即可编译。"}}
     }},
     "No app on this Mac yet. Build the game or download its app from the game's page.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"No app on this Mac yet. Build the game or download its app from the game's page."}}, "fr": {"stringUnit":{"state":"translated","value":"Pas encore d’app sur ce Mac. Compile le jeu ou télécharge son app depuis sa fiche."}}, "it": {"stringUnit":{"state":"translated","value":"Ancora nessuna app su questo Mac. Compila il gioco o scarica la sua app dalla sua scheda."}}, "de": {"stringUnit":{"state":"translated","value":"Noch keine App auf diesem Mac. Erstelle das Spiel oder lade seine App auf seiner Seite herunter."}}, "es": {"stringUnit":{"state":"translated","value":"Aún no hay app en este Mac. Compila el juego o descarga su app desde su ficha."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Ainda não há app neste Mac. Compile o jogo ou baixe o app na página dele."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"此 Mac 上还没有 App。请在游戏页面构建游戏或下载其 App。"}}
+      "en": {"stringUnit":{"state":"translated","value":"No app on this Mac yet. Build the game or download its app from the game's page."}}, "fr": {"stringUnit":{"state":"translated","value":"Pas encore d’app sur ce Mac. Compile le jeu ou télécharge son app depuis sa fiche."}}, "it": {"stringUnit":{"state":"translated","value":"Ancora nessuna app su questo Mac. Compila il gioco o scarica la sua app dalla sua scheda."}}, "de": {"stringUnit":{"state":"translated","value":"Auf diesem Mac ist noch keine App installiert. Kompiliere das Spiel oder lade die App von der Spielseite herunter."}}, "es": {"stringUnit":{"state":"translated","value":"Aún no hay app en este Mac. Compila el juego o descarga su app desde su ficha."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Ainda não há app neste Mac. Compile o jogo ou baixe o app na página dele."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"这台 Mac 上还没有游戏 App。请编译游戏，或从游戏详情页下载 App。"}}
     }},
     "Build it again from the game files on this Mac.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Build it again from the game files on this Mac."}}, "fr": {"stringUnit":{"state":"translated","value":"Compile-la à nouveau avec les fichiers du jeu sur ce Mac."}}, "it": {"stringUnit":{"state":"translated","value":"Ricompilala con i file di gioco su questo Mac."}}, "de": {"stringUnit":{"state":"translated","value":"Kompiliere die App mit den Spieldateien auf diesem Mac neu."}}, "es": {"stringUnit":{"state":"translated","value":"Vuelve a compilarla con los archivos del juego en este Mac."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Compile-o de novo com os arquivos do jogo neste Mac."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"请使用此 Mac 上的游戏文件重新编译。"}}
@@ -13416,7 +13416,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 已安装的 App 和存档均已保留。重新附加源文件之前，无法重新构建。"
+            "value": "%@ 已安装的 App 和存档均已保留。重新关联游戏文件后才能再次编译。"
           }
         }
       }
@@ -21909,7 +21909,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "图片、元数据、商店页面、来源和构建日志。"
+            "value": "图片、元数据、商店页面、原始游戏文件和编译日志。"
           }
         }
       }
@@ -22097,7 +22097,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "附加源文件…"
+            "value": "关联游戏文件…"
           }
         }
       }
@@ -61802,7 +61802,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此构建提供的其他设置。"
+            "value": "此游戏版本支持的其他设置。"
           }
         }
       }
@@ -61913,7 +61913,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’output segue la finestra o lo schermo. Questa build non ha una scala di rendering 3D: il gioco mantiene la sua risoluzione interna."
+            "value": "L’immagine si adatta alla finestra o allo schermo. Questa versione del gioco non permette di regolare la scala di rendering 3D, quindi usa la sua risoluzione interna."
           }
         },
         "fr": {
@@ -61937,13 +61937,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A saída acompanha a janela ou a tela. Esta build não tem escala de renderização 3D: o jogo mantém sua própria resolução interna."
+            "value": "A imagem se ajusta à janela ou à tela. Esta versão do jogo não permite alterar a escala de renderização 3D, por isso mantém a resolução interna do jogo."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "输出跟随窗口或显示器。此版本没有 3D 渲染比例，游戏保持其自身的内部分辨率。"
+            "value": "画面会调整到窗口或屏幕的大小。此版本不支持调整 3D 渲染比例，游戏会保留原有的内部分辨率。"
           }
         }
       }
@@ -62753,7 +62753,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "图片"
+            "value": "画面"
           }
         }
       }
@@ -68456,7 +68456,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "显示最新的构建日志。"
+            "value": "显示最新的编译日志。"
           }
         }
       }
@@ -73893,7 +73893,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "来源已附加。重新构建不会影响存档。"
+            "value": "已关联原始游戏文件。重新编译不会影响存档。"
           }
         }
       }
@@ -83508,7 +83508,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此构建不接受 %@=%@。"
+            "value": "此游戏版本不支持 %@=%@。"
           }
         }
       }
@@ -83555,7 +83555,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此构建没有 %@ 设置。"
+            "value": "此游戏版本没有 %@ 设置。"
           }
         }
       }
@@ -95666,7 +95666,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il controllo Metal blocca la compilazione. Vedi Impostazioni → Switch."
+            "value": "Il controllo Metal blocca la compilazione. Vedi Impostazioni → Switch → Motore."
           }
         },
         "fr": {
@@ -95678,25 +95678,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Metal-Prüfung sperrt das Kompilieren. Siehe Einstellungen → Switch."
+            "value": "Die Metal-Prüfung blockiert die Kompilierung. Siehe Einstellungen → Switch → Engine."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El control de Metal bloquea la compilación. Consulta Ajustes → Switch."
+            "value": "El control de Metal bloquea la compilación. Consulta Ajustes → Switch → Motor."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A verificação do Metal bloqueia a compilação. Veja Ajustes → Switch."
+            "value": "A verificação do Metal bloqueia a compilação. Veja Ajustes → Switch → Motor."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal 检查阻止了构建。请查看“设置”→“Switch”。"
+            "value": "Metal 检查未通过，无法编译。请查看“设置 → Switch → 引擎”。"
           }
         }
       }
@@ -99088,7 +99088,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Die Spieldateien fehlen oder sind nicht verknüpft. Wähle zuerst „Quellen zuordnen …“."}},
         "es": {"stringUnit": {"state": "translated", "value": "Faltan los archivos del juego o no están vinculados. Primero elige Vincular archivos de origen…."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Os arquivos do jogo estão ausentes ou não vinculados. Primeiro escolha Vincular arquivos de origem…."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "游戏文件缺失或未关联。请先选择“附加源文件…”。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "游戏文件缺失或未关联。请先选择“关联游戏文件…”。"}}
       }
     },
     "Build the Mac app for this game.": {
@@ -99099,7 +99099,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Erstelle die Mac-App dieses Spiels."}},
         "es": {"stringUnit": {"state": "translated", "value": "Compila la app para Mac de este juego."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Compile o app para Mac deste jogo."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "构建此游戏的 Mac App。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "编译此游戏的 Mac App。"}}
       }
     },
     "Shows the game files in Finder.": {
@@ -99809,12 +99809,12 @@
     "This game’s app is missing. These settings apply once the game is built again.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "This game’s app is missing. These settings apply once the game is built again."}},
-        "it": {"stringUnit": {"state": "translated", "value": "L’app di questo gioco non si trova. Queste impostazioni varranno quando il gioco sarà creato di nuovo."}},
+        "it": {"stringUnit": {"state": "translated", "value": "L’app di questo gioco non è disponibile. Le impostazioni verranno applicate dopo averlo ricompilato."}},
         "fr": {"stringUnit": {"state": "translated", "value": "L’app de ce jeu est introuvable. Ces réglages s’appliqueront quand le jeu sera compilé à nouveau."}},
         "de": {"stringUnit": {"state": "translated", "value": "Die App dieses Spiels fehlt. Diese Einstellungen gelten, sobald das Spiel wieder als App erstellt ist."}},
         "es": {"stringUnit": {"state": "translated", "value": "No se encuentra la app de este juego. Estos ajustes se aplicarán cuando el juego se vuelva a compilar."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "O app deste jogo não foi encontrado. Estes ajustes valerão quando o jogo for compilado de novo."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "找不到此游戏的 App。重新构建游戏后，这些设置才会生效。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "找不到此游戏的 App。重新编译游戏后，这些设置才会生效。"}}
       }
     },
     "No build log yet. One is written at the next build.": {
@@ -99825,7 +99825,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Noch kein Build-Protokoll. Es wird beim nächsten Erstellen geschrieben."}},
         "es": {"stringUnit": {"state": "translated", "value": "Aún no hay registro de compilación. Se escribirá en la próxima compilación."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Ainda não há log de compilação. Ele será gravado na próxima compilação."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "暂无构建日志。下次构建时会写入。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "暂无编译日志。下次编译时会生成。"}}
       }
     },
     "Oort NX looks for the missing game files in your cloud first.": {
