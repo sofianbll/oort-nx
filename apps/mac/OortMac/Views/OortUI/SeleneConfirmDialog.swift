@@ -315,6 +315,7 @@ struct SeleneChoiceDialog: View {
 
     let title: String
     let message: String
+    var blocks: [SettingsNotice.Block] = []
     let choices: [String]
     @Binding var focus: Int
     var cancelIndex: Int? = nil
@@ -337,7 +338,7 @@ struct SeleneChoiceDialog: View {
             card.modifier(dialogCard(width: SeleneTokens.Space.questionMeasure))
         }
         // Its title and message, then its keys (SelenePillButton) in drawing order.
-        .screenTrace(trace, [.init(kind: .question, text: L10n.text(title), about: message)])
+        .screenTrace(trace, [.init(kind: .question, text: L10n.text(title), about: message.isEmpty ? nil : message)])
     }
 
     private func dialogCard(width: CGFloat?) -> SeleneDialogCard {
@@ -351,19 +352,26 @@ struct SeleneChoiceDialog: View {
     private var backWords: String { choices.count == 1 ? choices[0] : cancelIndex.map { choices[$0] } ?? backTitle }
 
     private var card: some View {
-        let textWidth = canvas.u(SeleneTokens.Space.dialogTextMeasure)
+        let textWidth = canvas.u(blocks.isEmpty ? SeleneTokens.Space.dialogTextMeasure
+                                 : SeleneTokens.Space.questionMeasure - 2 * SeleneTokens.Space.dialogInset)
         return VStack(spacing: 0) {
             Text(L10n.text(title))
                 .seleneFont(.screen, .semibold)
                 .foregroundColor(SeleneTheme.ink)
-                .frame(width: textWidth)
+                .multilineTextAlignment(blocks.isEmpty ? .center : .leading)
+                .frame(width: textWidth, alignment: blocks.isEmpty ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(message)
-                .seleneFont(.text)
-                .foregroundColor(SeleneTheme.ink75)
-                .frame(width: textWidth)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, canvas.u(SeleneTokens.Space.line))
+            if blocks.isEmpty {
+                Text(message)
+                    .seleneFont(.text)
+                    .foregroundColor(SeleneTheme.ink75)
+                    .frame(width: textWidth)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, canvas.u(SeleneTokens.Space.line))
+            } else {
+                structuredBody.frame(width: textWidth, alignment: .leading)
+                    .padding(.top, canvas.u(SeleneTokens.Space.line))
+            }
             SeleneDialogNotes(detail: notes, scrollRequest: notesScrollRequest, plainText: true)
                 .frame(width: textWidth)
             OortActionBar(actions: keys, focused: focus, stacked: list || ActionBarOrder.isStacked(count: choices.count)) { id in
@@ -371,6 +379,29 @@ struct SeleneChoiceDialog: View {
             }
             .padding(.top, canvas.u(SeleneTokens.Space.dialogActionGap))
         }
+    }
+
+    private var structuredBody: some View {
+        VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.line)) {
+            ForEach(blocks.indices, id: \.self) { index in
+                switch blocks[index] {
+                case .paragraph(let value): Text(verbatim: value)
+                case .list(let items):
+                    VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.compact)) {
+                        ForEach(items.indices, id: \.self) { item in
+                            HStack(alignment: .firstTextBaseline, spacing: canvas.u(SeleneTokens.Space.compact)) {
+                                Text(verbatim: "•").accessibilityHidden(true)
+                                Text(verbatim: items[item])
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .seleneFont(.row)
+        .foregroundColor(SeleneTheme.ink75)
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var keys: [OortActionBar.Action] {
@@ -385,12 +416,12 @@ struct SeleneChoiceDialog: View {
 
 extension SeleneChoiceDialog {
     /// Adapt layout slots to stable answers at the view boundary. Callers never dispatch on a slot.
-    init<ID>(title: String, message: String, answers: [DialogAnswer<ID>], focus: Binding<ID>,
+    init<ID>(title: String, message: String, blocks: [SettingsNotice.Block] = [], answers: [DialogAnswer<ID>], focus: Binding<ID>,
              backTitle: String = "Cancel", list: Bool = false, details: [String: String] = [:],
              notes: String? = nil, notesScrollRequest: Int = 0, onCancel: (() -> Void)? = nil,
              onAnswer: @escaping (ID) -> Void) {
         let order = list ? ActionBarOrder.stacked(answers, role: \.role) : ActionBarOrder.dialog(answers, role: \.role)
-        self.init(title: title, message: message, choices: order.map(\.title),
+        self.init(title: title, message: message, blocks: blocks, choices: order.map(\.title),
                   focus: Binding(get: { order.firstIndex { $0.id == focus.wrappedValue } ?? -1 },
                                  set: { if order.indices.contains($0) { focus.wrappedValue = order[$0].id } }),
                   cancelIndex: order.firstIndex { $0.role == .back },

@@ -36,7 +36,7 @@ extension AppShellView {
         SeleneOverlay(style: .dialog, onOutside: {
             if notice.dismissOnBackdrop, viewModel.settingsNotice?.id == notice.id { finishSettingsNotice() }
         }) {
-            SeleneChoiceDialog(title: notice.title, message: notice.message,
+            SeleneChoiceDialog(title: notice.title, message: notice.message, blocks: notice.blocks,
                                answers: notice.answers, focus: $viewModel.settingsNoticeAnswer,
                                details: notice.choiceDetails, notes: notice.notes,
                                notesScrollRequest: viewModel.settingsNoticeNotesScroll,
@@ -133,11 +133,11 @@ extension AppShellView {
         guard viewModel.settingsNotice == nil, !viewModel.cloudLibrary.isQuitting else { return }
         if let failure = viewModel.cloudLibrary.queueFailure {
             viewModel.cloudLibrary.queueFailure = nil
-            viewModel.showCloudFailure(failure, title: L10n.text("Cloud library"), retry: {})
+            viewModel.showCloudFailure(failure, title: L10n.text("Cloud library"), structured: true, retry: {})
         } else if let failure = viewModel.cloudLibrary.startupFailure {
             viewModel.cloudLibrary.startupFailure = nil
             viewModel.showCloudFailure(failure, title: L10n.text("Cloud library"),
-                                       sourceFolder: viewModel.cloudLibrary.checkFailureOnSources) {
+                                        sourceFolder: viewModel.cloudLibrary.checkFailureOnSources, structured: true) {
                 viewModel.retryCloudCheck()
             }
         }

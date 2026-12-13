@@ -1,5 +1,43 @@
 {
  "version": 1,
+ "content_contracts": [
+  {
+   "rule": "dialog-structure",
+   "path": "apps/mac/OortMac/Views/Shell/AppShellView+Startup.swift",
+   "member": "identifierMoved",
+   "uses": ["blocks:", ".paragraph(", ".list("]
+  },
+  {
+   "rule": "dialog-structure",
+   "path": "apps/mac/OortMac/Views/Shell/AppShellView+Overlays.swift",
+   "member": "settingsNoticeOverlay",
+   "uses": ["blocks:notice.blocks"]
+  },
+  {
+   "rule": "row-status",
+   "path": "apps/mac/OortMac/Views/Settings/SettingsPermissionsSection.swift",
+   "member": "line",
+   "uses": ["OortTag(", "status:"]
+  },
+  {
+   "rule": "dialog-structure",
+   "path": "apps/mac/OortMac/ViewModels/AppViewModel+CloudLibrary.swift",
+   "member": "showCloudFailure",
+   "uses": ["blocks:", "failure.noticeBody()"]
+  },
+  {
+   "rule": "dialog-structure",
+   "path": "apps/mac/OortMac/Views/GameOptions/GameOptionsView+Confirmation.swift",
+   "member": "confirmOverlay",
+   "uses": ["blocks:", "copy.paragraphs"]
+  },
+  {
+   "rule": "row-status",
+   "path": "apps/mac/OortMac/Views/Shell/ActivityCenterView.swift",
+   "member": "content",
+   "uses": ["OortTag(", "text:status"]
+  }
+ ],
  "surfaces": [
   {
    "id": "control-center",
@@ -61,6 +99,10 @@
     "players",
     "allSettings"
    ]
+  },
+  {
+   "id": "game-quick-panel-cloud-only",
+   "count": "array:GameOptionsPresentation.cloudOnlyQuickRows"
   },
   {
    "id": "game-settings",

@@ -58,7 +58,19 @@ extension AppViewModel {
         activityStore.save(activityResults.entries)
     }
 
+    func cloudActivityRecovery(_ result: ActivityHistory.Result) -> CloudLibraryFailure.Action? {
+        guard result.canRetry, case .cloud(let entry) = result.job,
+              let state = cloudLibrary.states[entry.id], state.failedTransferID == result.id,
+              let action = state.transferFailure?.action, action != .retry, action != .dismiss else { return nil }
+        return action
+    }
+
     @MainActor func retryActivity(_ id: UUID) {
+        if let result = activityResults.entries.first(where: { $0.id == id }),
+           let recovery = cloudActivityRecovery(result), case .cloud(let entry) = result.job {
+            recoverCloud(recovery, sourceFolder: entry.action == .downloadSources || entry.action == .uploadSources) {}
+            return
+        }
         // Keep the last result on disk until this attempt actually produces another one.
         let results = activityResults
         let queued = results.retry(id) { result in

@@ -177,7 +177,7 @@ extension GameOptionsView {
             enterEditDetails()
         case .removeGame:
             SoundEffectService.shared.play(.click)
-            askConfirm(.removeGame)
+            askConfirm(.removeGame(catalogOnly: presentation.cloudOnlyRemoval))
         case .changeArtwork:
             SoundEffectService.shared.play(.click)
             // The official name helps the cover search, as on the Collection.

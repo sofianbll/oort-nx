@@ -3,6 +3,16 @@ import XCTest
 @testable import NxnativeAdapter
 
 final class GameOptionsPresentationTests: XCTestCase {
+    func testCatalogOnlyRemovalNamesTheLibraryAndNotTheTrash() {
+        let copy = GameRemovalCopy(gameName: "Solar Garden", plan: .init(app: false, buildCache: false), cloudOnly: true)
+        XCTAssertEqual(copy.confirmTitle, "Remove from library")
+        XCTAssertEqual(copy.paragraphs.count, 3)
+        XCTAssertEqual(copy.paragraphs[1], "Your cloud copy and saves stay where they are.")
+        let local = GameRemovalCopy(gameName: "Solar Garden", plan: .init(app: true, buildCache: false), cloudOnly: true)
+        XCTAssertEqual(local.confirmTitle, "Delete")
+        XCTAssertTrue(local.paragraphs.isEmpty)
+    }
+
     func testRenderScaleVisibilityFollowsSupport() {
         let p = GameOptionsPresentation(supportsRenderScale: true,
                                         isPlayable: true,

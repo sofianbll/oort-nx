@@ -114,7 +114,9 @@ struct ActivityCenterView: View {
         switch row {
         case .result(let id):
             return [
-                result(id)?.canRetry == true ? HintItem(.a, "Retry", action: { onOpen(row) }) : nil,
+                result(id).flatMap { item in
+                    item.canRetry ? HintItem(.a, viewModel.cloudActivityRecovery(item)?.titleKey ?? "Retry", action: { onOpen(row) }) : nil
+                },
                 cloudLibrary.pendingMove?.id != id ? HintItem(.x, "Clear", action: { onCancel(row) }) : nil
             ].compactMap { $0 }
         case .undo:
@@ -122,8 +124,8 @@ struct ActivityCenterView: View {
         case .clearAll:
             return [HintItem(.a, "Clear all", action: { onOpen(row) })]
         case .refresh:
-            return [HintItem(.a, refreshCommand, action: { onOpen(row) }),
-                    HintItem(.x, refresh.current?.isRunning == true ? "Cancel" : "Clear", action: { onCancel(row) })]
+            return [HintItem(.a, refreshCommand, action: { onOpen(row) })] + (refresh.current?.isRunning == true ? []
+                : [HintItem(.x, "Clear", action: { onCancel(row) })])
         default: break
         }
         return [
@@ -140,9 +142,10 @@ struct ActivityCenterView: View {
         }
     }
 
-    /// The way out of what failed, else another refresh. A refresh that runs can be started again.
+    /// Stop the active refresh; afterward offer the action that resolves the previous result.
     private var refreshCommand: String {
-        guard refresh.current?.isRunning == false, let failure = refresh.cloudFailure else { return "Refresh" }
+        if refresh.current?.isRunning == true { return "Stop refresh" }
+        guard let failure = refresh.cloudFailure, failure.action != .retry else { return "Refresh" }
         return failure.action.titleKey
     }
 
@@ -178,8 +181,8 @@ struct ActivityCenterView: View {
                             ActivityRow(title: text("Library refresh"), detail: LibraryRefreshModel.detail(current, context: localization),
                                         fraction: nil, indeterminate: current.isRunning, pulses: current.isRunning,
                                         status: LibraryRefreshModel.title(current, context: localization),
-                                        color: refreshColor(current), focused: focused == row, open: nil,
-                                        cancel: current.isRunning ? { onCancel(row) } : nil,
+                                        color: refreshColor(current), statusIcon: current.isRunning ? .sync : .info,
+                                        focused: focused == row, open: nil, cancel: nil,
                                         retry: { onOpen(row) }, retryTitle: refreshCommand,
                                         clear: current.isRunning ? nil : { onCancel(row) }, detailLines: 8)
                         }
@@ -193,9 +196,12 @@ struct ActivityCenterView: View {
                         if let item = result(id) {
                             let status = status(item.outcome, job: item.job)
                             ActivityRow(title: title(item.job, name: item.name), detail: status.detail,
-                                        fraction: nil, status: text(status.key), color: status.color, focused: focused == row,
+                                        fraction: nil, status: text(status.key), color: status.color,
+                                        statusIcon: status.icon, focused: focused == row,
                                         open: nil, cancel: nil, retry: item.canRetry ? { onOpen(row) } : nil,
-                                        clear: cloudLibrary.pendingMove?.id != id ? { onCancel(row) } : nil)
+                                        retryTitle: viewModel.cloudActivityRecovery(item)?.titleKey ?? "Retry",
+                                        clear: cloudLibrary.pendingMove?.id != id ? { onCancel(row) } : nil,
+                                        detailLines: status.icon == nil ? 2 : 5)
                         }
                     default:
                         let job = liveJob(row)
@@ -209,7 +215,8 @@ struct ActivityCenterView: View {
                                     indeterminate: indicator?.state.transfer()?.gauge(hasCover: false, hasDownloadPill: false) == .bar || moving,
                                     pulses: moving,
                                     status: indicator?.label(context: localization) ?? text(job.active ? "In progress" : "Queued"),
-                                    color: color, progressColor: cloud ? color : SeleneTheme.focus,
+                                    color: color, statusIcon: indicator == nil ? nil : (job.active ? .sync : .schedule),
+                                    progressColor: cloud ? color : SeleneTheme.focus,
                                     focused: focused == row, open: row.opensPorting ? { onOpen(row) } : nil,
                                     cancel: canCancel(row) ? { onCancel(row) } : nil,
                                     retry: command == nil ? nil : { onOpen(row) }, retryTitle: command ?? "Retry", clear: nil)
@@ -223,9 +230,9 @@ struct ActivityCenterView: View {
 
     private func refreshColor(_ refresh: LibraryRefresh) -> Color {
         switch refresh.outcome {
-        case .running: return CloudLibraryStatus.pending.color
-        case .upToDate, .changed: return CloudLibraryStatus.synchronized.color
-        case .incomplete: return CloudLibraryStatus.failed.color
+        case .running: return SeleneTheme.statusCloud
+        case .upToDate, .changed: return SeleneTheme.statusOK
+        case .incomplete: return SeleneTheme.untested
         case .cancelled: return CloudLibraryStatus.unknown.color
         }
     }
@@ -335,16 +342,28 @@ struct ActivityCenterView: View {
         [text(key), name].compactMap { $0 }.joined(separator: " · ")
     }
 
-    private func status(_ outcome: ActivityHistory.Outcome, job: ActivityHistory.Job) -> (key: String, color: Color, detail: String?) {
+    private func status(_ outcome: ActivityHistory.Outcome, job: ActivityHistory.Job)
+        -> (key: String, color: Color, detail: String?, icon: MaterialIcon?) {
         switch outcome {
         case .succeeded:
-            if case .cloud(let request) = job, case .upload = request.action {
-                return ("Published", CloudLibraryStatus.synchronized.color, nil)
+            if case .cloud(let request) = job {
+                switch request.action {
+                case .upload, .uploadSources: return ("Uploaded", SeleneTheme.statusOK, nil, .done)
+                default: return ("Ready", SeleneTheme.statusOK, nil, .done)
+                }
             }
-            if case .cloud = job { return ("Ready", CloudLibraryStatus.synchronized.color, nil) }
-            return ("Succeeded", CloudLibraryStatus.synchronized.color, nil)
-        case .failed(let reason): return ("Failed", CloudLibraryStatus.failed.color, reason)
-        case .cancelled: return ("Cancelled", CloudLibraryStatus.unknown.color, nil)
+            return ("Succeeded", CloudLibraryStatus.synchronized.color, nil, nil)
+        case .failed(let reason):
+            if case .cloud(let request) = job {
+                let key = switch request.action {
+                case .upload, .uploadSources: "Upload failed"
+                case .restore, .restoreBuildCache, .downloadSources: "Download failed"
+                case .free: "Failed"
+                }
+                return (key, SeleneTheme.danger, reason, .close)
+            }
+            return ("Failed", CloudLibraryStatus.failed.color, reason, nil)
+        case .cancelled: return ("Cancelled", CloudLibraryStatus.unknown.color, nil, nil)
         }
     }
 
@@ -361,6 +380,7 @@ private struct ActivityRow: View {
     var pulses = false
     let status: String
     let color: Color
+    var statusIcon: MaterialIcon? = nil
     var progressColor = SeleneTheme.focus
     let focused: Bool
     let open: (() -> Void)?
@@ -383,8 +403,9 @@ private struct ActivityRow: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                SeleneStatusDot(text: status, color: color, pulses: pulses)
-                    .fixedSize(horizontal: false, vertical: true)
+                if statusIcon == nil {
+                    SeleneStatusDot(text: status, color: color, pulses: pulses).fixedSize(horizontal: false, vertical: true)
+                }
                 if let retry {
                     SelenePillButton(title: retryTitle, minWidth: 0, height: 44, horizontalPadding: 16,
                                      focused: focused, action: retry)
@@ -412,7 +433,23 @@ private struct ActivityRow: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.hairline)) {
-            Text(title).seleneFont(.text, .semibold).lineLimit(1)
+            let heading = Text(title).seleneFont(.text, .semibold)
+            if let statusIcon {
+                let tag = OortTag(text: status, icon: statusIcon, tone: color)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
+                        heading
+                        tag
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.hairline)) {
+                        heading.fixedSize(horizontal: false, vertical: true)
+                        tag
+                    }
+                }
+            } else {
+                heading.lineLimit(1)
+            }
             if let detail, detail != status {
                 Text(detail).seleneFont(.text).foregroundColor(SeleneTheme.ink60).lineLimit(detailLines)
                     .monospacedDigit()
