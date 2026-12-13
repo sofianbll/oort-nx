@@ -108,10 +108,11 @@ final class PermissionsModelTests: XCTestCase {
         fake.access["/fixture/Games"] = .missing
         let model = model(fake)
         await model.perform(.gameFolders)
-        XCTAssertEqual(model.state(.gameFolders), .allowed, "the folder that exists reads")
+        XCTAssertEqual(model.state(.gameFolders), .partial, "reading one of two configured folders is not a full check")
+        XCTAssertEqual(model.foldersNotFound(.gameFolders).map(\.url.path), ["/fixture/Games"])
         fake.access["/fixture/Apps"] = .missing
         await model.perform(.gameFolders)
-        XCTAssertEqual(model.state(.gameFolders), .notNeeded, "nothing left to read")
+        XCTAssertEqual(model.state(.gameFolders), .missing, "a missing configured folder is not an unconfigured folder")
     }
 
     func testWithoutAFolderTheRowHasNothingToAsk() {
@@ -395,7 +396,7 @@ final class PermissionsModelTests: XCTestCase {
         let task = try XCTUnwrap(model.pressAskAll())
         await task.value
 
-        XCTAssertEqual(model.state(.gameFolders), .notAsked)
+        XCTAssertEqual(model.state(.gameFolders), .timedOut)
         XCTAssertEqual(fake.log, ["read /fixture/Games"], "the time limit stops the chain before any other prompt")
         let retry = model.press(.externalDrives)
         XCTAssertNil(retry, "opendir can still wait for macOS; a new press cannot start a second request")
@@ -404,18 +405,18 @@ final class PermissionsModelTests: XCTestCase {
         result.resume()
         try await waitUntilRequestReturns(model)
 
-        XCTAssertEqual(model.state(.gameFolders), .notAsked, "the late answer does not change the row")
+        XCTAssertEqual(model.state(.gameFolders), .timedOut, "the late answer does not change the row")
         await model.askForEverythingMissing()
         XCTAssertEqual(fake.log, ["read /fixture/Games", "read /fixture/Games", "read /fixture/Apps", "password"])
         XCTAssertEqual(model.state(.externalDrives), .allowed)
     }
 
-    func testAFolderThatDoesNotAnswerGoesBackToNotCheckedAndTheAskEnds() async throws {
+    func testAFolderThatDoesNotAnswerShowsATimeoutAndTheAskEnds() async throws {
         let fake = Fake()
         fake.delay = .seconds(30)
         let model = model(fake, timeouts: quick)
         await model.perform(.gameFolders)
-        XCTAssertEqual(model.state(.gameFolders), .notAsked)
+        XCTAssertEqual(model.state(.gameFolders), .timedOut)
         try await waitUntilRequestReturns(model)
         XCTAssertEqual(fake.log, ["read /fixture/Games"], "the next folder is not tried after a silence")
         fake.delay = nil
@@ -428,26 +429,26 @@ final class PermissionsModelTests: XCTestCase {
         fake.delay = .milliseconds(200)
         let model = model(fake, timeouts: quick)
         await model.perform(.gameFolders)
-        XCTAssertEqual(model.state(.gameFolders), .notAsked)
+        XCTAssertEqual(model.state(.gameFolders), .timedOut)
         try? await Task.sleep(for: .milliseconds(400)) // ignored: only the time passing matters
-        XCTAssertEqual(model.state(.gameFolders), .notAsked)
+        XCTAssertEqual(model.state(.gameFolders), .timedOut)
     }
 
-    func testAKeychainThatWaitsForThePlayerGoesBackToNotChecked() async throws {
+    func testAKeychainThatWaitsForThePlayerShowsATimeout() async throws {
         let fake = Fake()
         fake.delay = .seconds(30)
         let model = model(fake, timeouts: quick)
         await model.perform(.googleDrive)
-        XCTAssertEqual(model.state(.googleDrive), .notAsked)
+        XCTAssertEqual(model.state(.googleDrive), .timedOut)
         try await waitUntilRequestReturns(model)
     }
 
-    func testAnUnansweredNotificationPromptLeavesTheStateAsMacOSSaysIt() async throws {
+    func testAnUnansweredNotificationPromptIsNotARefusal() async throws {
         let fake = Fake()
         fake.delay = .seconds(30)
         let model = model(fake, timeouts: quick)
         await model.perform(.notifications)
-        XCTAssertEqual(model.state(.notifications), .notAsked)
+        XCTAssertEqual(model.state(.notifications), .timedOut)
         try await waitUntilRequestReturns(model)
     }
 
@@ -510,6 +511,18 @@ final class PermissionsModelTests: XCTestCase {
     func testTheIdentifierNoticeOffersThePageAndOpensIt() {
         var opened = 0
         let notice = SettingsNotice.identifierMoved { opened += 1 }
+        XCTAssertEqual(notice.title, L10n.text("Permissions after the update"))
+        XCTAssertEqual(notice.blocks, [
+            .paragraph(L10n.text("Your library and settings are kept.")),
+            .list([L10n.text("Notifications: macOS may ask for permission again."), L10n.text("Home button: check if Oort NX can use it.")]),
+            .paragraph(L10n.text("You’ll see what needs checking. No requests open at this step."))
+        ])
+        let withDrive = SettingsNotice.identifierMoved(driveConfigured: true) {}
+        XCTAssertEqual(withDrive.blocks[1], .list([
+            L10n.text("Notifications: macOS may ask for permission again."),
+            L10n.text("Home button: check if Oort NX can use it."),
+            L10n.text("Google Drive: macOS may ask for keychain access again.")
+        ]))
         XCTAssertEqual(notice.actionTitle, "See permissions")
         XCTAssertEqual(notice.cancelTitle, "Later")
         XCTAssertFalse(notice.dismissOnBackdrop, "a click outside is not an answer to E17")

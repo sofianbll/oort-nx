@@ -82,9 +82,15 @@ final class PermissionsModel: ObservableObject {
     }
 
     /// `notNeeded` asks nothing: no external drive in use, no folder to read, no password to read.
-    enum State: Equatable { case notAsked, allowed, denied, notNeeded }
+    enum State: Equatable {
+        case notAsked, allowed, denied, notNeeded, timedOut, partial, missing
+
+        var canAsk: Bool { self == .notAsked || self == .timedOut }
+    }
 
     @Published private(set) var states: [Row: State] = [:]
+    @Published private(set) var checking: Row?
+    @Published private(set) var missingFolders: [PermissionsFolder] = []
     @Published private var startedAsking = false
     var isAsking: Bool { startedAsking || requestSlot.isOccupied }
     /// The folders the game-folder and external-drive rows speak about, as paths to show.
@@ -114,6 +120,10 @@ final class PermissionsModel: ObservableObject {
     }
 
     func state(_ row: Row) -> State { states[row] ?? .notAsked }
+    func foldersNotFound(_ row: Row) -> [PermissionsFolder] {
+        let folders = row == .gameFolders ? internalFolders : externalFolders
+        return missingFolders.filter { folders.contains($0) }
+    }
 
     /// The Google Drive row only exists when a connection is configured and its password is there to read.
     var showsDrive: Bool { sources.hasDriveConnection() && state(.googleDrive) != .notNeeded }
@@ -122,7 +132,7 @@ final class PermissionsModel: ObservableObject {
     var refused: [Row] { Row.allCases.filter { state($0) == .denied } }
 
     /// Rows an ask can still do something for.
-    var missing: [Row] { Row.allCases.filter { state($0) == .notAsked && ($0 != .googleDrive || showsDrive) } }
+    var missing: [Row] { Row.allCases.filter { state($0).canAsk && ($0 != .googleDrive || showsDrive) } }
 
     var canAskAll: Bool { !isAsking && !missing.isEmpty }
 
@@ -136,7 +146,7 @@ final class PermissionsModel: ObservableObject {
         }
         let status = await sources.notificationStatus()
         states[.notifications] = switch status {
-        case .notAsked: .notAsked
+        case .notAsked: state(.notifications) == .timedOut ? .timedOut : .notAsked
         case .allowed: .allowed
         case .denied: .denied
         }
@@ -227,13 +237,14 @@ final class PermissionsModel: ObservableObject {
     private func chain() async {
         for row in Row.allCases {
             if Task.isCancelled { return }
-            guard state(row) == .notAsked, row != .googleDrive || showsDrive else { continue }
+            guard state(row).canAsk, row != .googleDrive || showsDrive else { continue }
             guard await ask(row) else { return }
         }
     }
 
     private func resetFolderStates() {
         refusedFolders = []
+        missingFolders = []
         states[.gameFolders] = internalFolders.isEmpty ? .notNeeded : .notAsked
         states[.externalDrives] = externalFolders.isEmpty ? .notNeeded : .notAsked
     }
@@ -246,10 +257,13 @@ final class PermissionsModel: ObservableObject {
 
     /// A refusal is an answer. Silence, cancellation or a changed folder stops the chain.
     private func ask(_ row: Row) async -> Bool {
+        checking = row
+        defer { checking = nil }
         switch row {
         case .notifications:
             let answer: Void? = await within(timeouts.player) { await self.sources.requestNotifications() }
-            guard !Task.isCancelled, answer != nil else { return false }
+            guard !Task.isCancelled else { return false }
+            guard answer != nil else { states[row] = .timedOut; return false }
             await refresh()
         case .gameFolders: return await read(.gameFolders, internalFolders)
         case .externalDrives: return await read(.externalDrives, externalFolders)
@@ -261,7 +275,7 @@ final class PermissionsModel: ObservableObject {
             case .read?: states[.googleDrive] = .allowed
             case .refused?: states[.googleDrive] = .denied
             case .absent?: states[.googleDrive] = .notNeeded
-            case nil: states[.googleDrive] = .notAsked; return false
+            case nil: states[row] = .timedOut; return false
             }
         }
         return true
@@ -270,6 +284,7 @@ final class PermissionsModel: ObservableObject {
     private func read(_ row: Row, _ folders: [PermissionsFolder]) async -> Bool {
         let started = generation
         var refused: [PermissionsFolder] = []
+        var missing: [PermissionsFolder] = []
         var read = 0
         for folder in folders {
             let access = await within(timeouts.folder) { await self.sources.access(folder.url) }
@@ -277,17 +292,18 @@ final class PermissionsModel: ObservableObject {
             switch access {
             case .allowed?: read += 1
             case .denied?: refused.append(folder)
-            case .missing?: break
+            case .missing?: missing.append(folder)
             case nil:
-                // No answer in time: the row is not checked, and a late answer is never applied.
-                states[row] = .notAsked
+                states[row] = .timedOut
                 return false
             }
         }
-        // A folder that is gone is not a refusal: it is left out, and a row with nothing to read asks nothing.
-        states[row] = !refused.isEmpty ? .denied : read > 0 ? .allowed : .notNeeded
         let others = refusedFolders.filter { folder in !folders.contains(folder) }
         refusedFolders = others + refused
+        missingFolders = missingFolders.filter { !folders.contains($0) } + missing
+        if !refused.isEmpty { states[row] = .denied }
+        else if !missing.isEmpty { states[row] = read > 0 ? .partial : .missing }
+        else { states[row] = read > 0 ? .allowed : .notNeeded }
         return true
     }
 

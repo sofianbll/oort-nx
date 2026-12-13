@@ -1,5 +1,25 @@
 {
  "version": 1,
+ "content_contracts": [
+  {
+   "rule": "dialog-structure",
+   "path": "apps/mac/OortMac/Views/Shell/AppShellView+Startup.swift",
+   "member": "identifierMoved",
+   "uses": ["blocks:", ".paragraph(", ".list("]
+  },
+  {
+   "rule": "dialog-structure",
+   "path": "apps/mac/OortMac/Views/Shell/AppShellView+Overlays.swift",
+   "member": "settingsNoticeOverlay",
+   "uses": ["blocks:notice.blocks"]
+  },
+  {
+   "rule": "row-status",
+   "path": "apps/mac/OortMac/Views/Settings/SettingsPermissionsSection.swift",
+   "member": "line",
+   "uses": ["OortTag(", "status:"]
+  }
+ ],
  "surfaces": [
   {
    "id": "control-center",

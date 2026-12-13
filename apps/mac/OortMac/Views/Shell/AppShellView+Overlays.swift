@@ -36,7 +36,7 @@ extension AppShellView {
         SeleneOverlay(style: .dialog, onOutside: {
             if notice.dismissOnBackdrop, viewModel.settingsNotice?.id == notice.id { finishSettingsNotice() }
         }) {
-            SeleneChoiceDialog(title: notice.title, message: notice.message,
+            SeleneChoiceDialog(title: notice.title, message: notice.message, blocks: notice.blocks,
                                answers: notice.answers, focus: $viewModel.settingsNoticeAnswer,
                                details: notice.choiceDetails, notes: notice.notes,
                                notesScrollRequest: viewModel.settingsNoticeNotesScroll,
