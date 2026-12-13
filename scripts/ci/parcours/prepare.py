@@ -68,6 +68,35 @@ def prepare(tree: Path, fixture: Path) -> None:
             ),
         ],
     }
+    # Capture the same persistent layout used for input; never order the window onscreen.
+    changes["Views/Shell/IntegrationFixtureView.swift"] = [
+        (
+            "static func captureWindow(_ host: NSView, size: CGSize, to file: URL) throws {",
+            "static func captureWindow(_ host: NSView, size: CGSize, to file: URL, mounted: NSWindow? = nil) throws {",
+        ),
+        (
+            "let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)\n"
+            "        window.contentView = host\n"
+            "        defer { window.contentView = nil }\n"
+            "        window.layoutIfNeeded()",
+            "let window = mounted ?? NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)\n"
+            "        if mounted == nil { window.contentView = host }\n"
+            "        defer { if mounted == nil { window.contentView = nil } }\n"
+            "        window.layoutIfNeeded()",
+        ),
+    ]
+    # Like run_beta4_input_routing, intercept registration, not the handlers.
+    for relative in (
+        "Views/Shell/AppShellView+Input.swift",
+        "Views/Settings/SettingsView.swift",
+        "Views/Spotlight/SpotlightView+Input.swift",
+        "Views/Detail/GameDetailView+Input.swift",
+        "Views/GameOptions/GameOptionsView+Input.swift",
+    ):
+        changes.setdefault(relative, []).extend([
+            ("NSEvent.addLocalMonitorForEvents(", "ParcoursKeys.add("),
+            ("NSEvent.removeMonitor(", "ParcoursKeys.remove("),
+        ])
     for relative, replacements in changes.items():
         path = app / relative
         source = path.read_text()
@@ -75,4 +104,6 @@ def prepare(tree: Path, fixture: Path) -> None:
             if source.count(before) != 1:
                 raise RuntimeError(f"Fixture anchor changed in {relative}: {before}")
             source = source.replace(before, after)
+        if "ParcoursKeys.add(" in source:
+            source = source.replace("event.window", "ParcoursKeys.window(for: event)")
         path.write_text(source)

@@ -1,7 +1,7 @@
 """Play the eight Parcours scenes and keep a verdict even when one fails."""
 
-import html
 from datetime import datetime
+import html
 import json
 import os
 from pathlib import Path
@@ -50,9 +50,10 @@ def until(read, matches, description, seconds=7):
 
 
 class Scene:
-    def __init__(self, process, home, driver, binary, folder, mode):
+    def __init__(self, process, home, driver, binary, folder, mode, headless):
         self.process, self.home, self.driver = process, home, driver
         self.binary, self.folder, self.mode = binary, folder, mode
+        self.headless = headless
         self.serial = 0
 
     def drive(self, name, *args):
@@ -60,6 +61,10 @@ class Scene:
                        env=dict(os.environ, OORT_PARCOURS_BINARY=str(self.binary)), capture_output=True)
 
     def ready(self):
+        if self.headless:
+            if self.process.poll() is not None:
+                raise AppUnavailable(f"Le harnais hors écran s’est arrêté (code {self.process.returncode})")
+            return (self.home / "offscreen-ready").is_file()
         try:
             self.drive("ready")
             return True
@@ -89,9 +94,9 @@ class Scene:
 
     def keys(self, *keys):
         print(f"{self.folder.name}: {self.mode} {' '.join(keys)}", flush=True)
-        if self.mode == "manette-injectee":
+        if self.headless or self.mode == "manette-injectee":
             for key in keys:
-                self.fixture(key)
+                self.fixture(f"key-{key}" if self.headless and self.mode == "clavier" else key)
                 time.sleep(0.08)
         else:
             self.drive("key", *keys)
@@ -104,15 +109,19 @@ class Scene:
         self.wait(**{key: value})
 
     def snapshot(self, name):
-        # Capture the actual window before gathering additional AX evidence.
         image = self.folder / f"{name}.png"
-        self.drive("ready")
-        state = self.fixture()
-        window_id = state["windowNumber"]
-        check(int(window_id) > 0, "La fenêtre Parcours n’a pas de numéro de capture")
-        command("/usr/sbin/screencapture", "-x", "-o", "-l", window_id, image)
+        if self.headless:
+            state = self.fixture("capture")
+            shutil.copyfile(self.home / "offscreen.png", image)
+            ax = (self.home / "offscreen.ax.json").read_text(encoding="utf-8")
+        else:
+            self.drive("ready")
+            state = self.fixture()
+            window_id = state["windowNumber"]
+            check(int(window_id) > 0, "La fenêtre Parcours n’a pas de numéro de capture")
+            command("/usr/sbin/screencapture", "-x", "-o", "-l", window_id, image)
+            ax = self.drive("tree")
         check(image.stat().st_size > 1024, "Capture de fenêtre vide")
-        ax = self.drive("tree")
         (self.folder / f"{name}.ax.json").write_text(ax, encoding="utf-8")
         (self.folder / f"{name}.state.json").write_text(
             json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -358,7 +367,7 @@ STEPS = [
 
 
 class AppUnavailable(RuntimeError):
-    """The app did not reach its first foreground window."""
+    """The app did not reach the requested display mode."""
 
 
 def fixture_environment(home):
@@ -377,22 +386,24 @@ def fixture_folders(home):
     (home / "Library/Preferences").mkdir(parents=True)
 
 
-def play(test, folder, mode, app, driver, account_home, foundation_temp):
+def play(test, folder, mode, app, driver, account_home, foundation_temp, headless=False):
     with tempfile.TemporaryDirectory(prefix="audit-probe-parcours-", dir=foundation_temp) as directory:
         home = Path(directory).resolve()
         fixture_folders(home)
         env = fixture_environment(home)
         binary = app / "Contents/MacOS/Oort NX"
         with (folder / "app.log").open("w") as log:
+            flags = ["--parcours-headless"] if headless else []
             process = subprocess.Popen(
                 ["/usr/bin/sandbox-exec", "-D", f"ACCOUNT_HOME={account_home}", "-D", f"PACKAGE={app}",
-                 "-D", f"FIXTURE={home}", "-p", SANDBOX, binary],
+                 "-D", f"FIXTURE={home}", "-p", SANDBOX, binary, *flags],
                 env=env, stdout=log, stderr=subprocess.STDOUT,
             )
-            scene = Scene(process, home, driver, binary, folder, mode)
+            scene = Scene(process, home, driver, binary, folder, mode, headless)
             try:
                 try:
-                    until(scene.ready, lambda result: result is True, "Ouverture de la fenêtre Parcours", seconds=18)
+                    display = "Montage hors écran" if headless else "Ouverture de la fenêtre Parcours"
+                    until(scene.ready, lambda result: result is True, display, seconds=18)
                 except AssertionError as error:
                     raise AppUnavailable(str(error)) from error
                 test(scene)
@@ -412,7 +423,7 @@ def play(test, folder, mode, app, driver, account_home, foundation_temp):
                         process.wait(timeout=4)
 
 
-def build(scratch, proof):
+def build(scratch, proof, headless_only):
     sha = command("git", "-C", ROOT, "rev-parse", "HEAD", capture_output=True).strip()
     check(sha == os.environ["GITHUB_SHA"], "Le checkout n’est pas celui du run")
     tree_hash = command("git", "-C", ROOT, "rev-parse", "HEAD^{tree}", capture_output=True).strip()
@@ -420,7 +431,8 @@ def build(scratch, proof):
     (proof / "identite.txt").write_text(f"SHA={sha}\nArbre={tree_hash}\n{os_version}{platform.machine()}\n")
     driver = scratch / "parcours-driver"
     command("xcrun", "swiftc", HERE / "Driver.swift", "-o", driver, timeout=120)
-    command(driver, "preflight")
+    if not headless_only:
+        command(driver, "preflight")
     tree = scratch / "source"
     # Packaging's publication check needs the tracked-file inventory of a real checkout.
     command("git", "-C", ROOT, "worktree", "add", "--detach", tree, sha, timeout=120)
@@ -512,17 +524,19 @@ def error_detail(error):
 
 
 def report(proof, verdicts):
-    lines = ["# Parcours — Mac GitHub", "", "| Étape et entrée | Verdict | Détail |", "|---|---|---|"]
+    lines = ["# Parcours — Mac GitHub", "", "| Étape et entrée | Preuve | Verdict | Détail |", "|---|---|---|---|"]
     cards = []
-    for name, result, detail in verdicts:
-        lines.append(f"| {name} | {result} | {detail.replace('|', '/').replace(chr(10), ' ')} |")
+    for folder, display, result, detail in verdicts:
+        name = folder.name
+        lines.append(f"| {name} | {display} | {result} | {detail.replace('|', '/').replace(chr(10), ' ')} |")
         images = []
-        for image in sorted((proof / name).glob("*.png")):
+        for image in sorted(folder.glob("*.png")):
             path = image.relative_to(proof).as_posix()
             images.append(f'<a href="{path}"><img loading="lazy" src="{path}" alt="{image.stem}"></a>')
-        cards.append(f"<section><h2>{name} · {result}</h2><p>{html.escape(detail)}</p>{''.join(images)}</section>")
-    limits = ("Modes du banc : frappes macOS vers la vraie fenêtre, boutons manette injectés après la couche matérielle. "
-              "AX donne rôles, textes et actions exposés ; aucune annonce VoiceOver entendue. "
+        cards.append(f"<section><h2>{name} · {display} · {result}</h2><p>{html.escape(detail)}</p>{''.join(images)}</section>")
+    limits = ("Vraie fenêtre : frappes macOS. Substitut : mêmes vues et gestionnaires clavier, "
+              "événements injectés dans le harnais ; pas de frappe traversant macOS ni de focus de fenêtre. "
+              "Dans les deux cas, manette injectée après la couche matérielle, aucune annonce VoiceOver entendue. "
               "Profil, fichiers, réponses Notifications, Drive et mise à jour fictifs.")
     lines.extend(["", limits, "", "Artefact : ouvrir `index.html` pour les captures. Journaux AX et états à côté des PNG."])
     markdown = "\n".join(lines) + "\n"
@@ -539,6 +553,28 @@ def report(proof, verdicts):
     )
 
 
+def play_plan(plan, proof, app, driver, account_home, foundation_temp, *, headless):
+    display = "Substitut hors écran" if headless else "Vraie fenêtre"
+    base = proof / ("hors-ecran" if headless else "fenetre")
+    verdicts = [(base / name, display, "NON JOUÉ", "Le banc n’a pas démarré.") for name, _, _ in plan]
+    unavailable = False
+    for index, (_, test, mode) in enumerate(plan):
+        folder = verdicts[index][0]
+        folder.mkdir(parents=True)
+        try:
+            play(test, folder, mode, app, driver, account_home, foundation_temp, headless=headless)
+            verdicts[index] = (folder, display, "AX SEUL" if test is accessibility else "OK", "")
+        except Exception as error:
+            detail = error_detail(error)
+            print(f"{display} · {folder.name}: {detail}", flush=True)
+            verdicts[index] = (folder, display, "ÉCHEC", detail)
+            if isinstance(error, AppUnavailable):
+                unavailable = True
+                if index == 0:
+                    break
+    return verdicts, unavailable
+
+
 def main():
     check(platform.system() == "Darwin" and os.environ.get("GITHUB_ACTIONS") == "true"
           and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted", "Ce test exige un Mac GitHub jetable")
@@ -546,34 +582,34 @@ def main():
     scratch = Path(tempfile.mkdtemp(prefix="oort-parcours-build-", dir=proof.parent)).resolve()
     plan = [(f"{step}-{mode}", test, mode) for step, test in STEPS
             for mode in (["clavier"] if test in [depart, accessibility] else ["clavier", "manette-injectee"])]
-    verdicts = [(name, "NON JOUÉ", "Le banc n’a pas démarré.") for name, _, _ in plan]
+    diagnostic_mode = os.environ.get("PARCOURS_DIAGNOSTIC")
+    headless = os.environ.get("PARCOURS_OFFSCREEN") == "1"
+    verdicts = []
     try:
-        check(command("stat", "-f", "%Su", "/dev/console", capture_output=True).strip()
-              == command("id", "-un", capture_output=True).strip(), "Pas de session graphique du compte runner")
-        app, driver = build(scratch, proof)
+        if not headless:
+            check(command("stat", "-f", "%Su", "/dev/console", capture_output=True).strip()
+                  == command("id", "-un", capture_output=True).strip(), "Pas de session graphique du compte runner")
+        app, driver = build(scratch, proof, headless)
         foundation_temp = Path(command(driver, "temporary-root", capture_output=True).strip()).resolve(strict=True)
         check(foundation_temp.is_dir(), "Foundation n’a pas donné de dossier temporaire")
         account_home = Path.home().resolve()
-        mode = os.environ.get("PARCOURS_DIAGNOSTIC")
-        if mode in {"direct", "launchservices"}:
-            diagnostic(mode, proof, app, driver, account_home, foundation_temp)
+        if diagnostic_mode in {"direct", "launchservices"}:
+            diagnostic(diagnostic_mode, proof, app, driver, account_home, foundation_temp)
             return 0
-        for index, (name, test, mode) in enumerate(plan):
-            folder = proof / name
-            folder.mkdir()
-            try:
-                play(test, folder, mode, app, driver, account_home, foundation_temp)
-                verdicts[index] = (name, "AX SEUL" if test is accessibility else "OK", "")
-            except Exception as error:
-                detail = error_detail(error)
-                print(f"{name}: {detail}", flush=True)
-                verdicts[index] = (name, "ÉCHEC", detail)
-                if index == 0 and isinstance(error, AppUnavailable):
-                    break
+        verdicts, unavailable = play_plan(plan, proof, app, driver, account_home, foundation_temp, headless=headless)
+        accepted = verdicts
+        if unavailable and not headless:
+            accepted, _ = play_plan(plan, proof, app, driver, account_home, foundation_temp, headless=True)
+            verdicts.extend(accepted)
+    except Exception as error:
+        print(error_detail(error), flush=True)
+        if not diagnostic_mode and not verdicts:
+            verdicts = [(proof / name, "Aucune", "NON JOUÉ", error_detail(error)) for name, _, _ in plan]
+        raise
     finally:
-        if not os.environ.get("PARCOURS_DIAGNOSTIC"):
+        if not diagnostic_mode:
             report(proof, verdicts)
-    return int(any(status not in {"OK", "AX SEUL"} for _, status, _ in verdicts))
+    return int(any(status not in {"OK", "AX SEUL"} for _, _, status, _ in accepted))
 
 
 if __name__ == "__main__":

@@ -59,7 +59,12 @@ import SwiftUI
         mark("synthetic Debug home=\(home.path) trash=\(trash.path)")
         MacPlatformServices.register()
         SeleneFonts.register()
-        session = try ParcoursSession(home: home)
+        let fixture = try ParcoursSession(home: home)
+        session = fixture
+        if CommandLine.arguments.contains("--parcours-headless") {
+            runOffscreen(fixture)
+            return
+        }
         mark("fixture seeded; calling SwiftUI App.main")
         ParcoursApp.main()
     }
@@ -75,6 +80,108 @@ import SwiftUI
     static func reject(_ reason: String) -> Never {
         FileHandle.standardError.write(Data("Parcours refused to start: \(reason).\n".utf8))
         exit(1)
+    }
+
+    private static func runOffscreen(_ fixture: ParcoursSession) {
+        let app = NSApplication.shared
+        app.setActivationPolicy(.prohibited)
+        let size = CGSize(width: 1280, height: 800)
+        let frame = CGRect(origin: .zero, size: size)
+        let window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        ParcoursKeys.hostWindow = window
+        let view = AppShellView(state: fixture.shell, trialUpdater: fixture.updater)
+        let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
+        host.frame = frame
+        window.contentView = host
+        let capture = fixture.home.appendingPathComponent("offscreen.png")
+        fixture.offscreenCapture = {
+            try IntegrationFixtureView.captureWindow(host, size: size, to: capture, mounted: window)
+            let tree = Self.accessibilityTree(host)
+            try JSONEncoder().encode(tree).write(to: fixture.home.appendingPathComponent("offscreen.ax.json"), options: .atomic)
+        }
+        Task { @MainActor in
+            do {
+                try IntegrationFixtureView.captureWindow(host, size: size, to: capture, mounted: window)
+                guard !window.isVisible, GameControllerService.shared.onAction != nil else {
+                    reject("off-screen view was not mounted with production input")
+                }
+                try Data("mounted\n".utf8).write(to: fixture.home.appendingPathComponent("offscreen-ready"), options: .atomic)
+                await fixture.serve()
+            } catch {
+                reject("off-screen host: \(error)")
+            }
+        }
+        app.run()
+    }
+
+    private struct OffscreenAX: Encodable {
+        let depth: Int
+        let role: String
+        let text: [String]
+        let actions: [String]
+        let enabled: Bool
+    }
+
+    private static func accessibilityTree(_ root: NSObject) -> [OffscreenAX] {
+        var result: [OffscreenAX] = []
+        func visit(_ object: NSObject, depth: Int) {
+            guard depth < 30, result.count < 600 else { return }
+            func value(_ key: String) -> Any? {
+                object.responds(to: NSSelectorFromString(key)) ? object.value(forKey: key) : nil
+            }
+            let text = ["accessibilityLabel", "accessibilityTitle", "accessibilityValue", "accessibilityHelp"]
+                .compactMap { value($0) as? String }.filter { !$0.isEmpty }
+            let role = value("accessibilityRole") as? String ?? "?"
+            let actions = role == "AXButton" && object.responds(to: NSSelectorFromString("accessibilityPerformPress")) ? ["AXPress"] : []
+            result.append(.init(depth: depth, role: role, text: text, actions: actions,
+                                enabled: value("accessibilityEnabled") as? Bool ?? true))
+            for child in value("accessibilityChildren") as? [NSObject] ?? [] { visit(child, depth: depth + 1) }
+        }
+        visit(root, depth: 0)
+        return result
+    }
+}
+
+@MainActor enum ParcoursKeys {
+    private struct Monitor {
+        let token = UUID()
+        let handle: (NSEvent) -> NSEvent?
+    }
+
+    static weak var hostWindow: NSWindow?
+    private static var monitors: [Monitor] = []
+
+    static func add(matching mask: NSEvent.EventTypeMask, _ handle: @escaping (NSEvent) -> NSEvent?) -> Any? {
+        guard hostWindow != nil else { return NSEvent.addLocalMonitorForEvents(matching: mask, handler: handle) }
+        let monitor = Monitor(handle: mask.contains(.keyDown) ? handle : { $0 })
+        monitors.append(monitor)
+        return monitor.token
+    }
+
+    static func remove(_ token: Any) {
+        if let id = token as? UUID { monitors.removeAll { $0.token == id } }
+        else { NSEvent.removeMonitor(token) }
+    }
+
+    static func window(for event: NSEvent) -> NSWindow? {
+        hostWindow ?? event.window
+    }
+
+    static func press(_ name: String, in window: NSWindow) throws {
+        let codes: [String: UInt16] = ["left": 123, "right": 124, "up": 126, "down": 125,
+                                       "confirm": 36, "cancel": 53, "secondary": 51]
+        guard let code = codes[name],
+              let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                          windowNumber: window.windowNumber, context: nil, characters: "",
+                                          charactersIgnoringModifiers: "", isARepeat: false, keyCode: code) else {
+            throw CocoaError(.featureUnsupported)
+        }
+        var pending = GameControllerService.shared.monitorHand(event)
+        for monitor in monitors {
+            guard let next = pending else { return }
+            pending = monitor.handle(next)
+        }
     }
 }
 
@@ -101,6 +208,7 @@ private struct ParcoursApp: App {
     let home: URL
     let games: [PortedGame]
     let permissions: PermissionsModel
+    var offscreenCapture: (() throws -> Void)?
     private let replies = Replies()
     private let activityID = UUID()
     private var requestID = ""
@@ -215,14 +323,23 @@ private struct ParcoursApp: App {
     }
 
     private func arrange(_ command: String) throws {
+        if command.hasPrefix("key-") {
+            guard let window = ParcoursKeys.hostWindow else { throw CocoaError(.featureUnsupported) }
+            try ParcoursKeys.press(String(command.dropFirst(4)), in: window)
+            return
+        }
         switch command {
         case "read": return
+        case "capture":
+            guard let offscreenCapture else { throw CocoaError(.featureUnsupported) }
+            try offscreenCapture()
         case "left", "right", "up", "down", "confirm", "cancel", "secondary":
             let buttons: [String: GamepadAction] = [
                 "left": .navigateLeft, "right": .navigateRight, "up": .navigateUp, "down": .navigateDown,
                 "confirm": .confirm, "cancel": .cancel, "secondary": .secondaryAction,
             ]
-            guard NSApp.isActive, NSApp.keyWindow != nil, let route = GameControllerService.shared.onAction,
+            guard ParcoursKeys.hostWindow != nil || (NSApp.isActive && NSApp.keyWindow != nil),
+                  let route = GameControllerService.shared.onAction,
                   let action = buttons[command] else { throw CocoaError(.featureUnsupported) }
             route(action)
         case "e17":
