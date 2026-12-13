@@ -3,6 +3,11 @@ import XCTest
 @testable import NxnativeAdapter
 
 final class GameOptionsPresentationTests: XCTestCase {
+    func testCatalogOnlyRemovalNamesTheLibraryAndNotTheTrash() {
+        let copy = GameRemovalCopy(gameName: "Solar Garden", plan: .init(app: false, buildCache: false))
+        XCTAssertEqual(copy.confirmTitle, "Remove from library")
+    }
+
     func testRenderScaleVisibilityFollowsSupport() {
         let p = GameOptionsPresentation(supportsRenderScale: true,
                                         isPlayable: true,
