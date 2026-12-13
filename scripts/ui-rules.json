@@ -381,7 +381,6 @@
     "canvas.u(200)": 1,
     "canvas.u(36)": 1,
     "canvas.u(360)": 1,
-    "canvas.u(64)": 1,
     "canvas.u(7)": 2
    },
    "apps/mac/OortMac/Views/ControlsView.swift": {

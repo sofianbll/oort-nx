@@ -1043,7 +1043,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [CommandPaletteProbe.swift](../../apps/mac/OortMac/Views/Search/CommandPaletteProbe.swift) | Tasti, pulsanti, aggiornamenti del focus e catture Debug con voci sintetiche. |
 | [CommandPaletteView.swift](../../apps/mac/OortMac/Views/Search/CommandPaletteView.swift) | Cerca ovunque: campo, gruppi, righe con scorciatoia, annunci VoiceOver su nome e azione della riga attiva, ritorno del focus. |
 | [CommandPaletteProbe.swift](../../apps/mac/OortMac/Views/Search/CommandPaletteProbe.swift) | Controllo Debug di tasti e pulsanti e catture di ogni stato, senza finestra e con voci sintetiche. |
-| [apps/mac/OortMac/Views/Console/ConsoleView.swift](../../apps/mac/OortMac/Views/Console/ConsoleView.swift) | Mostra log e stato corrente e offre copia di log e diagnostica. |
+| [apps/mac/OortMac/Views/Console/ConsoleView.swift](../../apps/mac/OortMac/Views/Console/ConsoleView.swift) | Mostra log e stato corrente. Filtri e azioni vanno su due righe se i nomi non entrano in una. |
 | [apps/mac/OortMac/Views/ControlsView.swift](../../apps/mac/OortMac/Views/ControlsView.swift) | Guida Selene separata fra Library e In game; stato controller, rilevamento e scorrimento delle righe con tastiera/controller. |
 
 ## UI · componenti condivisi
@@ -1129,7 +1129,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/OortMac/Views/Theme/OnlineBrowsePanel.swift](../../apps/mac/OortMac/Views/Theme/OnlineBrowsePanel.swift) | Mantiene stato di ricerca e download e presenta griglia e miniature degli sfondi online. |
 | [apps/mac/OortMac/Views/Theme/ThemePickerView.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView.swift) | Presenta i colori con anteprima viva nel primo passo; sfondi, provider e destinazione nel passo successivo. Il file tiene stato, `body`, transizioni, intestazione, griglia, `TileFocus` e `WallpaperThumb`; il resto sta nelle estensioni qui sotto. |
 | [apps/mac/OortMac/Views/Theme/ThemePickerView+ThemeStep.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+ThemeStep.swift) | Passo dei temi: campioni delle palette con scrim di lettura per quelle chiare, colori e sfondo di anteprima. |
-| [apps/mac/OortMac/Views/Theme/ThemePickerView+BackgroundStep.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+BackgroundStep.swift) | Passo degli sfondi: schede, tile degli sfondi e delle fonti, anteprime, crediti ed etichette. |
+| [apps/mac/OortMac/Views/Theme/ThemePickerView+BackgroundStep.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+BackgroundStep.swift) | Passo degli sfondi: griglia, anteprima che si riduce per lasciare visibili entrambi i lati, crediti ed etichette. |
 | [apps/mac/OortMac/Views/Theme/ThemePickerView+Input.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+Input.swift) | Input: apertura, schede, controller, focus, tocchi, conferma e indietro. |
 | [apps/mac/OortMac/Views/Theme/ThemePickerView+Online.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+Online.swift) | Sfondi online: apertura di una fonte, suo input, categorie, ricerca e uso dell’immagine scelta. |
 | [apps/mac/OortMac/Views/Theme/ThemePickerView+Placement.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+Placement.swift) | Collocazione: chiede come lo sfondo scelto riempie lo schermo e applica la risposta. |
@@ -1488,7 +1488,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [core/Tests/OortLibraryTests/TileMotionTests.swift](../../core/Tests/OortLibraryTests/TileMotionTests.swift) | Curve di bagliore, ring e riflesso; continuità a 60 Hz tra raffiche, pausa, verifica, riavvio e movimento ridotto. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/AppLocaleTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/AppLocaleTests.swift) | Preferenze, formati, traduzioni e nome Oort NX senza cambiare trofeo, argomenti o User-Agent. |
 | [scripts/tests/PublicationChecks/test_check_guides.py](../../scripts/tests/PublicationChecks/test_check_guides.py) | Le guide pubblicate passano; ogni regola rifiuta il suo errore. |
-| [scripts/tests/PublicationChecks/test_localizations.py](../../scripts/tests/PublicationChecks/test_localizations.py) | Rifiuto di cataloghi incompleti e bundle senza risorse. |
+| [scripts/tests/PublicationChecks/test_localizations.py](../../scripts/tests/PublicationChecks/test_localizations.py) | Rifiuto di cataloghi incompleti e bundle senza risorse; accordo italiano del contatore di giochi nell’import cloud. |
 | [scripts/tests/PublicationChecks/test_vocabulary.py](../../scripts/tests/PublicationChecks/test_vocabulary.py) | Prova le regole del vocabolario, il registro che può solo ridursi e le fonti lette per sistema. |
 | [DevelopmentProfileTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/DevelopmentProfileTests.swift) | Identità separate, copie e filtro dell’essai 2, sorgente intatta, symlink, sovrascrittura, sessioni e totali. |
 | [DevelopmentProfileEffectTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/DevelopmentProfileEffectTests.swift) | Isolamento Dev, staging e richieste esplicite. Verifica anche che la riconciliazione delle mod conservi record e overlay dopo un errore di lettura. |
