@@ -177,11 +177,18 @@ public struct GameRemovalCopy: Equatable, Sendable {
     public let title: String
     public let confirmTitle: String
     public let message: String
+    public let paragraphs: [String]
 
-    public init(gameName: String, plan: GameRemovalPlan) {
+    public init(gameName: String, plan: GameRemovalPlan, cloudOnly: Bool = false) {
         let trashes = plan.app || plan.buildCache
         title = L10n.format(trashes ? "Delete %@?" : "Remove %@?", [gameName])
-        confirmTitle = trashes ? "Delete" : "Remove"
+        let keepsCloud = cloudOnly && !trashes
+        confirmTitle = trashes ? "Delete" : keepsCloud ? "Remove from library" : "Remove"
+        paragraphs = keepsCloud ? [
+            L10n.text("The game’s entry and settings leave your library."),
+            L10n.text("Your cloud copy and saves stay where they are."),
+            L10n.text("Oort NX won’t automatically add this game from the cloud again.")
+        ] : []
         switch (plan.app, plan.buildCache) {
         case (true, true):
             message = L10n.format("%@ and its build cache go to the Trash. Your game files and saves stay.", [gameName])
@@ -245,6 +252,7 @@ public struct GameOptionsPresentation: Equatable {
     /// that search is running: pressing Rebuild again then cancels it.
     public enum CloudRebuild: Equatable, Sendable { case none, offered, checking }
     public let cloudRebuild: CloudRebuild
+    public let cloudOnlyRemoval: Bool
 
     public init(supportsRenderScale: Bool, isPlayable: Bool, sourcesDetached: Bool,
                 toolchainBlocked: Bool = false, toolchainHint: String? = nil, hasStorePage: Bool = false,
@@ -253,10 +261,11 @@ public struct GameOptionsPresentation: Equatable {
                 removalPlan: GameRemovalPlan = .init(app: false, buildCache: false), revealsGameFiles: Bool = false,
                 cheatsValue: String = "None", modsValue: String = "None", buildSettings: GameOptionsBuildSettings? = nil,
                 onlineRiskMods: Bool = false, supportsGameDisplay: Bool = false, appMissing: Bool = false,
-                hasBuildLog: Bool = true, cloudRebuild: CloudRebuild = .none) {
+                hasBuildLog: Bool = true, cloudRebuild: CloudRebuild = .none, cloudOnlyRemoval: Bool = false) {
         self.appMissing = appMissing
         self.hasBuildLog = hasBuildLog
         self.cloudRebuild = cloudRebuild
+        self.cloudOnlyRemoval = cloudOnlyRemoval && !removalPlan.app && !removalPlan.buildCache
         self.cheatsValue = cheatsValue
         self.modsValue = modsValue
         self.onlineRiskMods = onlineRiskMods
@@ -303,6 +312,7 @@ public struct GameOptionsPresentation: Equatable {
 
     /// The row's name here: without an app there is nothing to build again.
     public func title(_ row: GameOptionsRow) -> String {
+        if row == .removeGame && cloudOnlyRemoval { return L10n.text("Remove from library") }
         if row == .rebuild && cloudRebuild == .checking { return L10n.text("Checking the build cache…") }
         return row == .rebuild && !canPlay ? L10n.text("Build") : row.title
     }
@@ -313,7 +323,9 @@ public struct GameOptionsPresentation: Equatable {
             : L10n.text("Sources attached. Rebuild without touching saves.")
     }
 
-    public var removal: GameRemovalCopy { GameRemovalCopy(gameName: gameName, plan: removalPlan) }
+    public var removal: GameRemovalCopy {
+        GameRemovalCopy(gameName: gameName, plan: removalPlan, cloudOnly: cloudOnlyRemoval)
+    }
 
     /// A row that looks disabled. It still takes focus, and its action explains why it cannot run.
     public func isDimmed(_ row: GameOptionsRow) -> Bool {
@@ -367,7 +379,7 @@ public struct GameOptionsPresentation: Equatable {
             : L10n.text("Reveal the app in Finder.")
         case .openSaves: return L10n.text("Back up, import and restore progress.")
         case .editDetails: return L10n.text("Artwork, metadata, store page, sources and the build log.")
-        case .removeGame: return removal.message
+        case .removeGame: return cloudOnlyRemoval ? L10n.text("Your cloud copy and saves stay where they are.") : removal.message
         case .changeArtwork: return L10n.text("Cover, background, icon and logo, from GameTDB, Title DB or a file.")
         case .changeMetadata: return L10n.text("Description, genres, developer, publisher and release date.")
         case .storePage: return L10n.text("Open the game's Nintendo store page.")
@@ -448,10 +460,12 @@ public struct GameOptionsPresentation: Equatable {
         }
     }
 
-    /// The focusable rows of one level, top to bottom.
-    /// The short panel: what a player changes before a game, six rows at most. Everything else, and these too, is on
-    /// the game's full settings page.
+    /// The cloud-only quick panel uses its own short menu; all other options stay in full settings.
+    private static let cloudOnlyQuickRows: [GameOptionsRow] = [.favorite, .removeGame]
+
+    /// The short panel: what a player changes before a game. Everything else is on the full settings page.
     public func quickRows() -> [GameOptionsRow] {
+        if cloudOnlyRemoval { return Self.cloudOnlyQuickRows }
         let offered = focusableRows(level: .main, origin: .details)
         var rows: [GameOptionsRow] = []
         for choice: [GameOptionsRow] in [[.multiplayer], [.fullscreen], [.frameRate, .fps60], [.renderScale, .metalFX], [.mods], [.favorite]] {

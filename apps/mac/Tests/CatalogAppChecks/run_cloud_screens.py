@@ -1350,7 +1350,7 @@ enum ScreenVPN {
 
 def change(file, old, new):
     text, count = re.subn(old, new if callable(new) else lambda _: new, file.read_text(), count=1, flags=re.S)
-    assert count == 1, (file, old)
+    assert count == 1, f"{file.name}: probe setup could not locate its injection point ({old!r})"
     file.write_text(text)
 
 
@@ -1819,8 +1819,9 @@ extension CloudLibraryPanel {
             change(app / "ViewModels/AppViewModel.swift", r'    let saveGate =',
                    '    var screenPlay: ((PortedGame) -> Void)?\n    let saveGate =')
             launch = app / "ViewModels/AppViewModel+Launch.swift"
-            change(launch, r'(        guard savesPermitPlay\((game|requested)\) else \{ return( \.refused\(\.savesUnavailable\))? \})',
-                   lambda match: f'        if let screenPlay {{ screenPlay({match[2]}); return{match[3] or ""} }}\n{match[1]}')
+            # Intercept the check in the copy; let the guard keep its own early return.
+            change(launch, r'(\bguard\s+)(savesPermitPlay\s*\(\s*(game|requested)\s*\))',
+                   lambda match: f'{match[1]}(screenPlay.map {{ play in play({match[3]}); return false }} ?? {match[2]})')
         if "onEditLibrary:" in section.read_text():
             host = host.replace("onEdit: {}, onEditSources:", "onEdit: {}, onEditLibrary: {}, onEditSources:")
             host = host.replace("/* ENTRY */", ", entry: .sources")

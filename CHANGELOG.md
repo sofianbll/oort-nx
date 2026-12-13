@@ -4,10 +4,15 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Added
+
+- On Mac, the **Launch** filter in Console records Switch preparation, the save lock check, Nextendo and the wait for the game's window. The timing lines contain no name, account, token or path.
+
 ### Changed
 
 - On Mac, the new nxnative engine retranslates all shaders the first time you rebuild a game. In-game screenshots use ⌘⇧S or the Window menu; the controller's Capture button keeps its macOS action.
 - On Mac, Play stops before changing anything when another program holds the game's save. The notice tells you to close that program and try again. A game built with this engine also refuses a second mount of the same save.
+- On Mac, the update dialog shows the installed and offered versions together, tells you when activity in the cloud is blocking the update, and lets you read the full notes with your controller. It uses the notes in your language when available, or English otherwise. The dialog also tells you when there are no notes or when you’re offline.
 
 ### Fixed
 
@@ -15,6 +20,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, after a crash, Oort NX no longer restarts cloud requests already marked cancelled or successful, including **Free up space**.
 - On Mac, a cloud transfer waiting for storage cleanup starts on its own when cleanup ends.
 - On Mac, if macOS refuses a Steam launch after you stop waiting, the next launch directly from Steam no longer credits the previous player's profile.
+- On Mac, removing a Switch game that has no app or build workspace to move changes only the library. It no longer creates a file recovery record. If the Trash cannot be opened at the start, removal stops before changing the library. If one file is blocked during recovery, Oort NX still restores the other files it can safely put back.
 
 ## 0.6.3 — 2026-12-13
 

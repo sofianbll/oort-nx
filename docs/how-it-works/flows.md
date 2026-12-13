@@ -125,6 +125,8 @@ flowchart TD
 
 Play applica la scelta per gioco o il default globale. In Local usa l'adattatore VPN scelto o, se l'utente conferma l'avviso, la rete locale; il lancio non modifica le scelte salvate. I parametri espliciti di `env.txt` mantengono la precedenza.
 
+Il registro della Console distingue la preparazione, il controllo dei lock del motore, la guardia dei salvataggi di Oort, Nextendo con ripiego offline, la consegna a macOS e l'attesa della finestra. Un lock di invio cloud è segnalato senza attribuire a Oort il tempo di attesa del motore; un lock di gioco concorrente chiude il tentativo prima della consegna. Riprendere un gioco già aperto non registra una nuova finestra. Il tempo della prima immagine e la cadenza non sono osservati da Oort.
+
 Dopo lo scambio dell’app, la firma dell’icona o la conferma VPN, Play continua solo se il profilo iniziale è ancora attivo e sbloccato. Controlla l’installazione attuale e restituisce l’esito all’osservatore iniziale.
 Se l’installazione cloud fallisce, viene annullata o torna in coda, Play è rifiutato senza aprire l’app precedente.
 
@@ -160,7 +162,7 @@ Nella pagina Spotlight di un titolo Steam, Giù porta anche a **More like this**
 
 **Ordinare i file prima del porting.** Libreria → Sort incoming files (anche da Spotlight) mostra i file nella cartella Inbox configurata e quelli trascinati. Per non controllare la cartella né mostrare gli ingressi all'Inbox, disattivare Sort incoming files in Settings → Switch. Arcane legge i metadati senza estrarre il gioco e mostra il nuovo nome e il percorso per ogni file. Si conferma una riga o l'intero gruppo pronto, inclusi i duplicati indicati. Se **Game files** non è la radice attesa, il triage è in sola lettura finché non si conferma la correzione. Arcane copia in una cartella temporanea sul volume di destinazione, verifica dimensione e SHA-256, pubblica senza sostituire e usa il catalogo delle sorgenti per verificare il ritrovamento. Solo allora sposta l'originale nel Cestino; un file ambiguo, non verificato o collegato durante il triage rimane al suo posto. Questo passaggio non aggiunge un'app alla libreria e non avvia il porting.
 
-**Rimuovere un gioco o le sue sorgenti.** Chiudi il gioco e non avviarlo da Finder durante la rimozione. Se più percorsi indicano lo stesso file, Oort NX rifiuta la richiesta senza scrivere l'intento. Altrimenti salva l'intento e pubblica il catalogo prima di spostare i file nel Cestino del volume. Un rifiuto o un riavvio prima della fine ripristina i file verificati e la scheda senza sostituire altri file. Se un volume manca o un percorso è occupato, conserva il registro indicato, ripristina i percorsi e scegli Retry. Non usare la 0.3.0 finché il registro è presente: quella versione non può riprenderlo.
+**Rimuovere un gioco o le sue sorgenti.** Chiudi il gioco e non avviarlo da Finder durante la rimozione. Se non ci sono file da spostare, Oort NX salva solo il catalogo. Se ci sono file, verifica che i Cestini dei volumi si possano aprire e sincronizzare e rifiuta più percorsi per lo stesso file prima di scrivere il registro. Poi salva il registro e pubblica il catalogo prima di spostare i file. Un rifiuto o un riavvio prima della fine ripristina i file verificati senza sostituire altri file. Un percorso occupato non impedisce il ripristino degli altri; la scheda torna solo quando tutti gli originali sono al loro posto. Se un volume manca o un percorso è occupato, conserva il registro indicato, ripristina l'accesso e scegli Retry. Non usare la 0.3.0 finché il registro è presente: quella versione non può riprenderlo.
 
 Se mancano chiavi valide, la riga del pacchetto invita a importarle prima di poterlo identificare.
 
@@ -237,7 +239,11 @@ Free up space apre una conferma con le dimensioni e una selezione per app, cache
 
 Se al Build o Rebuild mancano file locali ma il cloud li ha, Arcane mostra la dimensione da scaricare. Download accoda il ripristino per lo stesso fornitore, cartella e selezione; se la nuova verifica non corrisponde, non scarica da un’altra fonte. Solo il ripristino riuscito nella stessa sessione riprende il percorso di build, con i normali controlli per cache e toolchain.
 
+Dopo una compilazione interrotta, la pagina del gioco conserva Play per la copia installata. Senza copia giocabile propone di rilanciare o di aprire Setup, e apre il log solo se appartiene al tentativo interrotto. Il ritiro del gioco resta in Options.
+
 **Library refresh.** `AppViewModel.refreshLibrary` → `LibraryRefreshModel.start`: scansione locale, `CatalogSourcesModel.refresh` e `refreshCloudGames` in parallelo → `adoptCloudListingAfterScan` aggiunge il cloud a ciò che la scansione ha pubblicato → `checkCloudCatalog(after:)`. Dopo Cancel, una scansione locale ancora in corso può finire di leggere, ma non pubblica il risultato e non rilancia l'importazione cloud. Se l'attesa di `CatalogSourcesModel.settled()` è annullata, smette subito di osservare senza fermare una scansione avviata separatamente o che ha sostituito la precedente.
+
+In Attività, Stop refresh annulla la richiesta in corso. Un esito parziale conserva le schede e, se nota, la data della lettura completa. View results apre le righe della lettura corrente quando identifica giochi o cartelle: mostra cosa è aggiunto, già presente o da verificare. Una lettura senza righe mantiene l’esito globale. Options → Remove from library su una scheda solo cloud chiede conferma per il solo record: il modello ricontrolla sotto il lease che non ci siano file da spostare. Se l’esito di scrittura è incerto, l’azione ricarica il catalogo.
 
 L'apertura del pannello Cloud legge le revisioni e confronta i contenuti locali; riusa le impronte di app e cache anche dopo un riavvio, se sono ancora valide. Come Resume, l'importazione, Free up space, Download e la migrazione `.aar`, il pannello usa la revisione più recente di ciascuna parte tra la cartella nominata e quella del solo ID. Un percorso ambiguo resta non verificato, non assente. Se il demone rclone è indisponibile, i comandi singoli mantengono la stessa distinzione.
 
@@ -263,7 +269,7 @@ Il download di rclone rifiuta una dimensione dichiarata diversa da quella previs
 
 **Settings → Switch → Engine e Settings → Multiplayer.** Newest engine, Update e Back to tested chiedono conferma prima di modificare il checkout; il pin del bundle è di sola lettura. L'override manuale della toolchain, il VPN, il default multigiocatore, la modalità locale, l'adattatore e l'ID client pubblico entrano nella bozza comune. Cambiare VPN imposta l'adattatore su Automatic nella bozza. L'editor dell’ID restituisce il valore a Settings senza usarlo per l'accesso prima del salvataggio.
 
-**Settings → Permissions.** Ask for everything missing passa alla richiesta successiva solo dopo una risposta, anche se è un rifiuto. Se la lettura di una cartella non risponde entro 10 s, la riga resta da verificare e la serie si ferma. Se macOS non ha ancora chiuso la richiesta, Oort NX non ne apre un'altra, neanche riaprendo la pagina. Poi un'altra pressione può riprovare. La riga Google Drive verifica il portachiavi con Check.
+**Settings → Permissions.** Ogni stato ha un nome e un’icona. Ask for everything missing passa alla richiesta successiva solo dopo una risposta, anche se è un rifiuto. Se la lettura di una cartella non risponde entro 10 s, la riga lo indica e la serie si ferma. Se macOS non ha ancora chiuso la richiesta, Oort NX non ne apre un'altra, neanche riaprendo la pagina. Poi un'altra pressione può riprovare. La riga Google Drive verifica il portachiavi con Check, senza verificare Drive.
 
 **Game Options → All settings.** La pagina completa resta separata dalle azioni rapide. I controlli disponibili sono raggruppati per argomento; le chiavi sconosciute e le righe non modificabili di `env.txt` sono in Other. Mods, Cheats e Saves si aprono nel dettaglio, con le stesse conferme. B/Esc torna alla barra, poi al pannello rapido sulla riga All settings. Le modifiche per il gioco si applicano come prima, senza toccare la bozza di Settings.
 
@@ -416,10 +422,14 @@ La scheda Switch usa la fonte Nintendo Store originale di Arcane quando si selez
 ```mermaid
 flowchart TD
     A["AppUpdater: release più recente su GitHub"] --> M{"Il Mac soddisfa il minimo dichiarato?"}
+    A -->|"senza connessione"| O["Offline · Retry o Close"]
     M -->|"no"| N["Requisito in Settings → About<br/>Check now mostra i dettagli con OK"]
     M -->|"sì o minimo non dichiarato"| B{"AppUpdate.mayInstall<br/>versione più nuova e copia installabile"}
     B -->|"no (copia Dev o sola lettura)"| X["Solo note di rilascio"]
-    B -->|"sì, premendo Update"| C["AppUpdateDownload: dimensione dichiarata, host GitHub"]
+    B -->|"sì"| U["Installata → proposta · novità, motore e note"]
+    U -->|"attività Cloud in corso"| L["Motivo accanto alle azioni · Update non disponibile"]
+    L -->|"il Cloud finisce"| U
+    U -->|"premendo Update"| C["AppUpdateDownload: dimensione dichiarata, host GitHub"]
     C --> D["validate_update.py: struttura e percorsi"]
     D --> F["Controllo di versione, identità e firma"]
     F --> E{"Gate e lease di installazione disponibili?"}

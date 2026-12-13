@@ -136,8 +136,13 @@ struct FixtureAppLauncher: AppLaunching {
             let envBytes = FileManager.default.contents(atPath: envFile.path)
             vm.launchService = LaunchService(launcher: FixtureAppLauncher(result: .joined(.current)))
             vm.showSettingsNotice(title: "Open question", message: "Fixture")
+            let beforeRefusal = vm.logs.count
             let refused = vm.play(CatalogGame(nxnative: built))
             require(refused == .refused(.savesUnavailable), "Engine save lock: Play returned \(refused)")
+            let lockStages = vm.logs.dropFirst(beforeRefusal).map(\.message)
+                .filter { $0.hasPrefix("Launch timing ") }.compactMap { $0.split(separator: " ").last.map(String.init) }
+            require(lockStages == ["play", "preparation-began", "engine-save-check-began", "engine-save-concurrent-refused", "launch-refused"],
+                    "Engine save lock: journal must time the refusal before preparation advances: \(lockStages)")
             require(vm.settingsNotice?.title == "Open question", "Engine save lock replaced an open notice")
             require(vm.launchingGameId == nil && vm.launchOverlay == nil && !vm.saveGate.hasActiveOperations,
                     "Engine save lock started preparing the launch")
@@ -301,10 +306,35 @@ struct FixtureAppLauncher: AppLaunching {
 
         // A game opened elsewhere did not start with the local save either.
         vm.launchService = LaunchService(launcher: FixtureAppLauncher(result: .joined(.current)))
+        let saveRoot = try vm.defaultSaveLocation(for: built).root
+        let owner = open(saveRoot.appendingPathComponent("save.lock").path, O_RDWR | O_CLOEXEC)
+        let send = open(saveRoot.appendingPathComponent("save.send.lock").path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
+        defer { if owner >= 0 { close(owner) }; if send >= 0 { close(send) } }
+        guard owner >= 0, send >= 0, flock(owner, LOCK_EX | LOCK_NB) == 0, flock(send, LOCK_EX | LOCK_NB) == 0
+        else { throw POSIXError(.EIO) }
+        let beforeLaunch = Date()
         let joined = try await launchResult("Open elsewhere")
+        require(flock(owner, LOCK_UN) == 0 && flock(send, LOCK_UN) == 0, "Previous cloud send: release fixture locks")
         require(joined == .accepted(.gameOpened) && vm.launchOverlay == nil, "Open elsewhere: \(joined.map { "\($0)" } ?? "no answer")")
         require(vm.settingsNotice == nil && vm.afterLaunchNotice == nil,
                 "Open elsewhere: a game this press did not start says \(vm.settingsNotice?.message ?? "nothing yet, but later")")
+        let timing = vm.logs.filter { $0.message.hasPrefix("Launch timing ") }
+        let fields = timing.map { $0.message.split(separator: " ") }
+        let stages = fields.compactMap { $0.count == 6 ? String($0[5]) : nil }
+        let expectedStages = ["play", "preparation-began", "engine-save-check-began", "engine-save-cloud-send-observed",
+                              "save-gate-acquired", "nextendo-skipped", "preparation-ended", "opening", "already-open"]
+        require(stages.suffix(expectedStages.count) == expectedStages,
+                "Launch timing in Settings logs: previous cloud send should be marked without blocking Play; got \(stages.suffix(expectedStages.count))")
+        let latestFields = fields.suffix(expectedStages.count)
+        let durations = latestFields.compactMap { $0.count == 6 ? Int($0[3].dropFirst()) : nil }
+        require(Set(latestFields.compactMap { $0.count == 6 ? UUID(uuidString: String($0[2])) : nil }).count == 1
+                && durations.count == expectedStages.count && durations.first == 0 && durations == durations.sorted()
+                && timing.suffix(expectedStages.count).allSatisfy { $0.timestamp >= beforeLaunch },
+                "Launch timing keeps one attempt, timestamps and nondecreasing elapsed milliseconds")
+        require(timing.allSatisfy { entry in
+            !entry.message.contains(built.name) && !entry.message.contains(title)
+            && !entry.message.contains(root.path)
+        }, "Launch timing excludes the title, its ID and the synthetic home path")
         if failures > 0 { exit(1) }
         print("Launch and save causes: every refusal says its cause and offers the action that works: PASS")
     }

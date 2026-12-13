@@ -64,6 +64,42 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
 
     public var errorDescription: String? { message() }
 
+    public var noticeTitleKey: String {
+        switch self {
+        case .offline: "Offline"
+        case .authentication: "Sign-in required"
+        case .folderMissing: "Cloud folder not found"
+        case .quotaFull: "Google storage full"
+        case .macFull, .volumeFull: "Destination drive full"
+        case .queueNotSaved: "Resume not guaranteed"
+        case .unavailable: "Unexpected response from Drive"
+        case .requiresDrive: "Unsupported connection"
+        case .incomplete: "Partly refreshed"
+        case .scopeChanged: "Account or folder changed"
+        case .rateLimited: "Temporary Drive limit"
+        case .referenceOverlap: "Folders overlap"
+        }
+    }
+
+    public func noticeBody(context: AppLocale = L10n.context) -> [String] {
+        switch self {
+        case .unavailable: [L10n.text("Try again. If it happens again, open the log.", context: context)]
+        case .queueNotSaved: [
+            L10n.text("Oort NX could not save the transfer queue.", context: context),
+            L10n.text("Transfers continue while Oort NX stays open.", context: context)
+        ]
+        default: [transferDetail(context: context)]
+        }
+    }
+
+    public func transferDetail(context: AppLocale = L10n.context) -> String {
+        switch self {
+        case .macFull: L10n.text("The destination drive is full.", context: context)
+        case .volumeFull(let name): L10n.format("The destination drive “%@” is full.", [name], context: context)
+        default: message(context: context)
+        }
+    }
+
     /// An unknown failure also offers the log, where its details are.
     public var offersLog: Bool { self == .unavailable }
 

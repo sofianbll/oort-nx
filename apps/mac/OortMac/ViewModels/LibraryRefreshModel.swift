@@ -11,6 +11,7 @@ final class LibraryRefreshModel: ObservableObject {
     static let hold: Duration = .seconds(8)
 
     @Published private(set) var current: LibraryRefresh?
+    private(set) var cloudResult: CloudImportResult?
     @Published private(set) var announces = false
     private(set) var cloudFailure: CloudLibraryFailure?
     weak var sources: CatalogSourcesModel?
@@ -41,6 +42,7 @@ final class LibraryRefreshModel: ObservableObject {
         leaving?.cancel()
         let refresh = LibraryRefresh(parts: parts), known = Set(app.catalogGames.map(\.id))
         cloudFailure = nil
+        cloudResult = nil
         current = refresh
         announces = true
         work = Task { [weak self] in
@@ -60,6 +62,7 @@ final class LibraryRefreshModel: ObservableObject {
         guard current?.isRunning == true else { return }
         work?.cancel()
         current?.cancel()
+        cloudResult = nil
         app.cloudLibrary.stopReading()
         if sources?.status == .scanning { sources?.cancel() }
         leave()
@@ -68,6 +71,7 @@ final class LibraryRefreshModel: ObservableObject {
     func clear() {
         guard current?.isRunning == false else { return }
         current = nil
+        cloudResult = nil
         announces = false
     }
 
@@ -107,7 +111,7 @@ final class LibraryRefreshModel: ObservableObject {
             guard let work else { return .cancelled }
             return await readApps(work)
         case .steam: return await readSteam()
-        case .cloud: return await readCloud()
+        case .cloud: return await readCloud(refreshID: id)
         }
     }
 
@@ -134,7 +138,7 @@ final class LibraryRefreshModel: ObservableObject {
         }
     }
 
-    private func readCloud() async -> LibraryRefresh.State {
+    private func readCloud(refreshID: UUID) async -> LibraryRefresh.State {
         let cloud = app.cloudLibrary
         let online = await isOnline()
         guard !Task.isCancelled else { return .cancelled }
@@ -142,8 +146,9 @@ final class LibraryRefreshModel: ObservableObject {
         if cloud.archive == nil { await cloud.checkDriveScope()?.value }
         guard !Task.isCancelled else { return .cancelled }
         guard cloud.archive != nil else { return stale(cloud.connectionCheck?.failure ?? .unavailable) }
-        await app.refreshCloudGames()
-        guard !Task.isCancelled else { return .cancelled }
+        let result = await app.refreshCloudGames()
+        guard !Task.isCancelled, current?.id == refreshID else { return .cancelled }
+        cloudResult = result
         if let failure = cloud.checkFailure ?? cloud.connectionCheck?.failure ?? cloud.referenceCheck?.failure { return stale(failure) }
         return .read
     }
@@ -161,10 +166,10 @@ final class LibraryRefreshModel: ObservableObject {
 
     static func title(_ refresh: LibraryRefresh, context: AppLocale = L10n.context) -> String {
         switch refresh.outcome {
-        case .running: return L10n.text("In progress", context: context)
+        case .running: return L10n.text("Refreshing", context: context)
         case .upToDate, .changed: return L10n.text("Library up to date", context: context)
-        case .incomplete: return L10n.text("Partly refreshed", context: context)
-        case .cancelled: return L10n.text("Cancelled", context: context)
+        case .incomplete: return L10n.text("Partial refresh", context: context)
+        case .cancelled: return L10n.text("Refresh stopped", context: context)
         }
     }
 
@@ -174,7 +179,7 @@ final class LibraryRefreshModel: ObservableObject {
         case .running: return refresh.reading.map { L10n.text($0.titleKey, context: context) }.joined(separator: " · ")
         case .changed(let count): return L10n.count("%lld new games", count, context: context)
         case .incomplete where refresh.stale.count == 1 && refresh.stale[0].part == .cloud:
-            return refresh.stale[0].reason // It names Google Drive already.
+            return L10n.text("Your games are still listed.", context: context) + " " + refresh.stale[0].reason
         case .incomplete:
             return refresh.stale.map { "\(L10n.text($0.part.titleKey, context: context)) · \($0.reason)" }.joined(separator: "\n")
         case .upToDate, .cancelled: return nil

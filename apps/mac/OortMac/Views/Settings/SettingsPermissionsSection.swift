@@ -6,6 +6,7 @@ import OortLibrary
 /// The words say the state; the button is the next step. Nothing is asked until a button is pressed.
 struct SettingsPermissionsSection: View {
     typealias Row = PermissionsModel.Row
+    private typealias Status = (String, MaterialIcon, Color)
 
     @StateObject private var model: PermissionsModel
     @ObservedObject private var controller = GameControllerService.shared
@@ -28,17 +29,17 @@ struct SettingsPermissionsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SeleneTokens.Space.large) {
-            OortReadout(text: L10n.text("What macOS lets Oort NX do on this Mac. Change refused folder and notification permissions in System Settings. If you have a Google Drive connection, check the keychain on its own row."))
+            OortReadout(text: L10n.text("See what this Mac allows. Oort NX only asks when you choose to."))
+            OortSettingsGroup { askRow }
+            SettingsSubheading("Permissions")
             OortSettingsGroup {
-                askRow
-                SettingsSubheading("Permissions")
                 notifications
                 gameFolders
                 externalDrives
                 if model.showsDrive { googleDrive }
-                SettingsSubheading("System settings")
-                homeButton
             }
+            SettingsSubheading("System settings")
+            OortSettingsGroup { homeButton }
         }
         .task { await model.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -54,91 +55,131 @@ struct SettingsPermissionsSection: View {
     static let askID = "askPermissions"
 
     /// With nothing left to ask there is no button: the row only says what it does.
-    @ViewBuilder private var askRow: some View {
-        let title = L10n.text("Ask for everything missing")
-        let subtitle = L10n.text("Shows the requests one at a time. Each row says what to do next.")
-        if model.isAsking || model.canAskAll {
-            SeleneButtonRow(title, id: Self.askID, subtitle: subtitle, verbatimTitle: true, verbatimSubtitle: true,
-                            buttonTitle: model.isAsking ? "Asking…" : "Ask", action: askAll)
-        } else {
-            SeleneRow(title, id: Self.askID, subtitle: subtitle, verbatimTitle: true, verbatimSubtitle: true) { EmptyView() }
-        }
+    private var askRow: some View {
+        let status: Status = if model.checking != nil { ("In progress", .sync, SeleneTheme.statusCloud) }
+        else if model.states.values.contains(.timedOut) { ("Check timed out", .info, SeleneTheme.untested) }
+        else if model.canAskAll { ("Not started", .schedule, SeleneTheme.ink60) }
+        else { ("Nothing to request", .info, SeleneTheme.ink60) }
+        let subtitle = if model.checking != nil { "Answer the current request to continue." }
+        else if model.states.values.contains(.timedOut) { "The requests stopped. Retry from the affected row." }
+        else if model.canAskAll { "Shows the requests one at a time. Each row says what to do next." }
+        else { "No requests pending." }
+        return line(Self.askID, title: "Ask for everything missing", subtitle: L10n.text(subtitle),
+                    state: status, button: model.canAskAll ? "Ask" : nil, action: askAll)
     }
 
     // MARK: Rows
 
     private var notifications: some View {
-        line(.notifications, title: "Notifications", subtitle: notificationsText, button: buttonTitle(.notifications, ask: "Allow"))
+        row(.notifications, title: "Notifications", subtitle: notificationsText, icon: .notifications, ask: "Allow")
     }
 
     private var notificationsText: String {
+        if model.checking == .notifications { return L10n.text("Answer the request in macOS.") }
         switch model.state(.notifications) {
-        case .notAsked, .notNeeded: L10n.text("Not asked yet · Says when a build ends.")
-        case .allowed: L10n.text("Allowed · Says when a build ends.")
-        case .denied: L10n.text("Refused · Says when a build ends. Change it in System Settings.")
+        case .denied: return L10n.text("You can allow them in System Settings.")
+        case .timedOut: return L10n.text("macOS did not answer in time. You can ask again.")
+        default: return L10n.text("When a build finishes.")
         }
     }
 
     private var gameFolders: some View {
-        line(.gameFolders, title: "Game folders", subtitle: gameFoldersText, button: buttonTitle(.gameFolders, ask: "Check"))
+        row(.gameFolders, title: "Game folders", subtitle: folderText(.gameFolders), icon: .folder, ask: "Check")
     }
 
-    private var gameFoldersText: String {
-        switch model.state(.gameFolders) {
-        case .notAsked: L10n.format("Not checked yet · %@.", [describe(model.internalFolders)])
-        case .allowed: L10n.format("Allowed · %@.", [describe(model.internalFolders)])
-        case .denied: L10n.format("Refused · %@. Change it in System Settings.", [describe(model.refusedFolders.filter { model.internalFolders.contains($0) })])
-        case .notNeeded: L10n.text("Not needed · No game folder to read.")
+    private func folderText(_ row: Row) -> String {
+        if model.checking == row { return L10n.text("Oort NX is opening the configured folders.") }
+        let folders = row == .gameFolders ? model.internalFolders : model.externalFolders
+        switch model.state(row) {
+        case .notAsked, .allowed: return describe(folders) + "."
+        case .denied:
+            return L10n.format("macOS denied access to %@.", [describe(model.refusedFolders.filter { folders.contains($0) })])
+        case .notNeeded:
+            return L10n.text(row == .gameFolders ? "There are no game folders to read." : "No games use a configured external drive.")
+        case .timedOut: return L10n.text("The folder did not respond. Check that it is available.")
+        case .partial, .missing: return L10n.format("Not found: %@.", [describe(model.foldersNotFound(row))])
         }
     }
 
     private var externalDrives: some View {
-        line(.externalDrives, title: "External drives", subtitle: externalDrivesText, button: buttonTitle(.externalDrives, ask: "Allow"))
-    }
-
-    private var externalDrivesText: String {
-        switch model.state(.externalDrives) {
-        case .notAsked: L10n.text("Not asked yet · Needed only for games on an external drive.")
-        case .allowed: L10n.text("Allowed · Games on an external drive can be read.")
-        case .denied: L10n.text("Refused · Games on an external drive cannot be read. Change it in System Settings.")
-        case .notNeeded: L10n.text("Only for games on an external drive.")
-        }
+        row(.externalDrives, title: "External drives", subtitle: folderText(.externalDrives), icon: .storage, ask: "Check")
     }
 
     private var googleDrive: some View {
-        line(.googleDrive, title: "Google Drive connection", subtitle: googleDriveText, button: "Check")
+        row(.googleDrive, title: "Google Drive connection", subtitle: googleDriveText, icon: .key, ask: "Check")
     }
 
     private var googleDriveText: String {
+        if model.checking == .googleDrive { return L10n.text("Answer the keychain request if it appears.") }
         switch model.state(.googleDrive) {
-        case .notAsked, .notNeeded: L10n.text("Not checked yet · Oort NX reads its connection password in your keychain.")
-        case .allowed: L10n.text("Allowed · Oort NX reads its connection password in your keychain.")
-        case .denied: L10n.text("Refused · Oort NX could not read its connection password. Select Check. If macOS asks, choose Always Allow.")
+        case .allowed: return L10n.text("Oort NX can read the keychain password.")
+        case .denied: return L10n.text("If macOS asks again, allow it to read the password.")
+        case .timedOut: return L10n.text("The keychain did not answer in time. Try again.")
+        default: return L10n.text("Check that Oort NX can read the keychain password.")
         }
     }
 
-    @ViewBuilder private var homeButton: some View {
-        let title = L10n.text("Controller Home button")
-        let subtitle = controller.homeAccess == .system
-            ? L10n.text("Opens Apple’s overlay · Add Oort NX to Home Button Overrides to use it here.")
-            : L10n.text(controller.homeAccess.title)
-        if controller.canOpenHomeSettings {
-            SeleneButtonRow(title, id: Self.homeID, subtitle: subtitle, verbatimTitle: true, verbatimSubtitle: true,
-                            buttonTitle: "Open System Settings", action: controller.openHomeSettings)
-        } else {
-            SeleneRow(title, id: Self.homeID, subtitle: subtitle, verbatimTitle: true, verbatimSubtitle: true) { EmptyView() }
+    private var homeButton: some View {
+        let status: Status = switch controller.homeAccess {
+        case .system: ("Handled by macOS", .info, SeleneTheme.untested)
+        case .launcher: ("Available in Oort NX", .done, SeleneTheme.statusOK)
+        case .disconnected, .noHome: (controller.homeAccess.title, .info, SeleneTheme.ink60)
+        case .unavailable: (controller.homeAccess.title, .info, SeleneTheme.untested)
         }
+        let subtitle = switch controller.homeAccess {
+        case .system: "Add Oort NX to Home Button Overrides."
+        case .launcher: "The Home button can open Oort NX controls."
+        case .disconnected: "Connect a controller to check its Home button."
+        case .noHome: "This controller has no Home button available."
+        case .unavailable: "Oort NX cannot open the setting for this controller."
+        }
+        return line(Self.homeID, title: "Controller Home button", subtitle: L10n.text(subtitle), icon: .gamepad,
+                    state: status, button: controller.canOpenHomeSettings ? "Open System Settings" : nil,
+                    action: controller.openHomeSettings)
     }
 
     static let homeID = "controllerHomeButton"
 
-    /// A row with a button when there is a next step, and a plain row when there is none.
-    @ViewBuilder private func line(_ row: Row, title: String, subtitle: String, button: String?) -> some View {
-        if let button {
-            SeleneButtonRow(L10n.text(title), id: Self.rowID(row), subtitle: subtitle, verbatimTitle: true, verbatimSubtitle: true,
-                            buttonTitle: button) { press(row) }
+    private func row(_ row: Row, title: String, subtitle: String, icon: MaterialIcon, ask: String) -> some View {
+        line(Self.rowID(row), title: title, subtitle: subtitle, icon: icon, state: status(row),
+             button: buttonTitle(row, ask: ask)) { press(row) }
+    }
+
+    @ViewBuilder private func line(_ id: String, title: String, subtitle: String, icon: MaterialIcon? = nil,
+                                   state: Status, button: String?, action: @escaping () -> Void) -> some View {
+        let status = OortTag(text: L10n.text(state.0), icon: state.1, tone: state.2)
+        if let button, !model.isAsking {
+            SeleneButtonRow(title, id: id, subtitle: subtitle, verbatimSubtitle: true,
+                            icon: icon, status: status, buttonTitle: button, action: action)
         } else {
-            SeleneRow(L10n.text(title), id: Self.rowID(row), subtitle: subtitle, verbatimTitle: true, verbatimSubtitle: true) { EmptyView() }
+            SeleneRow(title, id: id, subtitle: subtitle, verbatimSubtitle: true, icon: icon, status: status) { EmptyView() }
+        }
+    }
+
+    private func status(_ row: Row) -> Status {
+        if model.checking == row {
+            return (row == .notifications ? "Request open" : "Checking", .sync, SeleneTheme.statusCloud)
+        }
+        switch model.state(row) {
+        case .notAsked: return (row == .notifications ? "Not requested" : "Not checked yet", .schedule, SeleneTheme.ink60)
+        case .allowed:
+            let key = switch row {
+            case .notifications: "Notifications allowed"
+            case .googleDrive: "Read verified"
+            case .gameFolders, .externalDrives: "Checked"
+            }
+            return (key, .done, SeleneTheme.statusOK)
+        case .denied:
+            let key = switch row {
+            case .notifications: "Notifications denied"
+            case .googleDrive: "Read denied"
+            case .gameFolders, .externalDrives: "Access denied"
+            }
+            return (key, .close, SeleneTheme.danger)
+        case .notNeeded: return ("Not needed", .info, SeleneTheme.ink60)
+        case .timedOut: return ("Check timed out", .info, SeleneTheme.untested)
+        case .partial: return ("Partly checked", .info, SeleneTheme.untested)
+        case .missing: return ("Folder not found", .info, SeleneTheme.untested)
         }
     }
 
@@ -149,7 +190,7 @@ struct SettingsPermissionsSection: View {
         case .notNeeded: nil
         case .allowed: row == .notifications ? nil : "Check"
         case .denied: row.pane == nil ? "Check" : "Open System Settings"
-        case .notAsked: ask
+        case .notAsked, .timedOut, .partial, .missing: ask
         }
     }
 
@@ -179,6 +220,7 @@ struct SettingsPermissionsSection: View {
     private func askAll() { model.pressAskAll() }
 
     private func publishActions() {
+        guard !model.isAsking else { onActions([]); return }
         var actions: [SettingsRowAction] = [.init(id: Self.askID, title: "Ask for everything missing", rowID: Self.askID,
                                                      isEnabled: model.canAskAll, activate: askAll)]
         let rows: [(Row, String, Bool)] = [(.notifications, "Notifications", true), (.gameFolders, "Game folders", true),

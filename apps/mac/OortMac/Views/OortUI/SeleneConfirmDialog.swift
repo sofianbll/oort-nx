@@ -93,17 +93,19 @@ struct SeleneDialogNotes: View {
     let detail: String?
     var scrollRequest = 0
     var plainText = false
+    var showsScrollIndicator = false
+    var onPointerScroll: (Int) -> Void = { _ in }
     /// Release notes only: how many line heights `scrollRequest` can go down, 0 when everything shows.
     var onScrollEnd: (Int) -> Void = { _ in }
     @Environment(\.seleneReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
     @State private var position = ScrollPosition(edge: .top)
-    @State private var hidden: CGFloat = 0
-    @State private var fades = false
+    @State private var extent = Extent(offset: 0, hidden: 0, total: 0)
 
     private struct Extent: Equatable {
+        let offset: CGFloat
         let hidden: CGFloat
-        let below: Bool
+        let total: CGFloat
     }
 
     /// As tall as its content, up to `height`, where `frame(maxHeight:)` would stretch short notes to it.
@@ -168,19 +170,56 @@ struct SeleneDialogNotes: View {
 
     private func scrollingNotes(_ lines: [ReleaseNotesLayout.Line]) -> some View {
         ScrollView { noteLines(lines).padding(canvas.u(SeleneTokens.Space.medium)) }
+            .scrollIndicators(showsScrollIndicator ? .hidden : .automatic)
             .scrollPosition($position)
             .onScrollGeometryChange(for: Extent.self) { scroll in
-                Extent(hidden: max(0, scroll.contentSize.height - scroll.containerSize.height),
-                       below: scroll.visibleRect.maxY < scroll.contentSize.height - 1)
-            } action: { _, extent in
-                hidden = extent.hidden
-                fades = extent.below
-                onScrollEnd(Int((extent.hidden / lineHeight).rounded(.up)))
+                let hidden = max(0, scroll.contentSize.height - scroll.containerSize.height)
+                return Extent(offset: min(hidden, max(0, scroll.visibleRect.minY)), hidden: hidden,
+                              total: scroll.contentSize.height)
+            } action: { _, current in
+                if extent.hidden != current.hidden {
+                    onScrollEnd(Int((current.hidden / lineHeight).rounded(.up)))
+                }
+                extent = current
+                if showsScrollIndicator && position.isPositionedByUser {
+                    let line = Int((current.offset / lineHeight).rounded(.up))
+                    if line != scrollRequest { onPointerScroll(line) }
+                }
             }
-            .verticalEdgeFade(edges: fades && contrast == .standard ? .bottom : [])
+            .verticalEdgeFade(edges: extent.offset < extent.hidden - 1 && contrast == .standard ? .bottom : [])
+            .overlay(alignment: .trailing) {
+                if showsScrollIndicator && extent.hidden > 0 { scrollIndicator }
+            }
             .onChange(of: scrollRequest) { _, request in
-                withAnimation(reduceMotion ? nil : SeleneTheme.quick) { position.scrollTo(y: min(CGFloat(request) * lineHeight, hidden)) }
+                if showsScrollIndicator && request == Int((extent.offset / lineHeight).rounded(.up)) { return }
+                withAnimation(reduceMotion ? nil : SeleneTheme.quick) {
+                    position.scrollTo(y: min(CGFloat(request) * lineHeight, extent.hidden))
+                }
             }
+    }
+
+    private var scrollIndicator: some View {
+        GeometryReader { track in
+            let height = track.size.height
+            let thumb = min(height, max(canvas.u(SeleneTokens.Space.control), height * (1 - extent.hidden / extent.total)))
+            let travel = max(1, height - thumb)
+            ZStack(alignment: .top) {
+                Capsule().fill(SeleneTheme.ink25)
+                Capsule().fill(SeleneTheme.glyph)
+                    .frame(height: thumb)
+                    .offset(y: travel * extent.offset / extent.hidden)
+            }
+            .frame(width: canvas.u(SeleneTokens.Space.tight))
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                let fraction = min(1, max(0, (drag.location.y - thumb / 2) / travel))
+                onPointerScroll(Int((fraction * extent.hidden / lineHeight).rounded(.up)))
+            })
+        }
+        .frame(width: canvas.u(SeleneTokens.Space.panel))
+        .padding(.vertical, canvas.u(SeleneTokens.Space.small))
+        .accessibilityHidden(true)
     }
 
     private func noteLines(_ lines: [ReleaseNotesLayout.Line]) -> some View {
@@ -231,6 +270,11 @@ struct SeleneDialogNotes: View {
     /// Bold and code inside a line, as GitHub shows them.
     private func inline(_ text: String) -> Text {
         if plainText { return Text(verbatim: text) }
+        return Self.inlineMarkdown(text)
+    }
+
+    static func inlineMarkdown(_ text: String) -> Text {
+        // ignored: when a release line has bad Markdown, keep its readable text
         return Text((try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
              ?? AttributedString(text))
     }
@@ -315,6 +359,7 @@ struct SeleneChoiceDialog: View {
 
     let title: String
     let message: String
+    var blocks: [SettingsNotice.Block] = []
     let choices: [String]
     @Binding var focus: Int
     var cancelIndex: Int? = nil
@@ -337,7 +382,7 @@ struct SeleneChoiceDialog: View {
             card.modifier(dialogCard(width: SeleneTokens.Space.questionMeasure))
         }
         // Its title and message, then its keys (SelenePillButton) in drawing order.
-        .screenTrace(trace, [.init(kind: .question, text: L10n.text(title), about: message)])
+        .screenTrace(trace, [.init(kind: .question, text: L10n.text(title), about: message.isEmpty ? nil : message)])
     }
 
     private func dialogCard(width: CGFloat?) -> SeleneDialogCard {
@@ -351,19 +396,26 @@ struct SeleneChoiceDialog: View {
     private var backWords: String { choices.count == 1 ? choices[0] : cancelIndex.map { choices[$0] } ?? backTitle }
 
     private var card: some View {
-        let textWidth = canvas.u(SeleneTokens.Space.dialogTextMeasure)
+        let textWidth = canvas.u(blocks.isEmpty ? SeleneTokens.Space.dialogTextMeasure
+                                 : SeleneTokens.Space.questionMeasure - 2 * SeleneTokens.Space.dialogInset)
         return VStack(spacing: 0) {
             Text(L10n.text(title))
                 .seleneFont(.screen, .semibold)
                 .foregroundColor(SeleneTheme.ink)
-                .frame(width: textWidth)
+                .multilineTextAlignment(blocks.isEmpty ? .center : .leading)
+                .frame(width: textWidth, alignment: blocks.isEmpty ? .center : .leading)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(message)
-                .seleneFont(.text)
-                .foregroundColor(SeleneTheme.ink75)
-                .frame(width: textWidth)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, canvas.u(SeleneTokens.Space.line))
+            if blocks.isEmpty {
+                Text(message)
+                    .seleneFont(.text)
+                    .foregroundColor(SeleneTheme.ink75)
+                    .frame(width: textWidth)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, canvas.u(SeleneTokens.Space.line))
+            } else {
+                structuredBody.frame(width: textWidth, alignment: .leading)
+                    .padding(.top, canvas.u(SeleneTokens.Space.line))
+            }
             SeleneDialogNotes(detail: notes, scrollRequest: notesScrollRequest, plainText: true)
                 .frame(width: textWidth)
             OortActionBar(actions: keys, focused: focus, stacked: list || ActionBarOrder.isStacked(count: choices.count)) { id in
@@ -371,6 +423,29 @@ struct SeleneChoiceDialog: View {
             }
             .padding(.top, canvas.u(SeleneTokens.Space.dialogActionGap))
         }
+    }
+
+    private var structuredBody: some View {
+        VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.line)) {
+            ForEach(blocks.indices, id: \.self) { index in
+                switch blocks[index] {
+                case .paragraph(let value): Text(verbatim: value)
+                case .list(let items):
+                    VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.compact)) {
+                        ForEach(items.indices, id: \.self) { item in
+                            HStack(alignment: .firstTextBaseline, spacing: canvas.u(SeleneTokens.Space.compact)) {
+                                Text(verbatim: "•").accessibilityHidden(true)
+                                Text(verbatim: items[item])
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .seleneFont(.row)
+        .foregroundColor(SeleneTheme.ink75)
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var keys: [OortActionBar.Action] {
@@ -385,12 +460,12 @@ struct SeleneChoiceDialog: View {
 
 extension SeleneChoiceDialog {
     /// Adapt layout slots to stable answers at the view boundary. Callers never dispatch on a slot.
-    init<ID>(title: String, message: String, answers: [DialogAnswer<ID>], focus: Binding<ID>,
+    init<ID>(title: String, message: String, blocks: [SettingsNotice.Block] = [], answers: [DialogAnswer<ID>], focus: Binding<ID>,
              backTitle: String = "Cancel", list: Bool = false, details: [String: String] = [:],
              notes: String? = nil, notesScrollRequest: Int = 0, onCancel: (() -> Void)? = nil,
              onAnswer: @escaping (ID) -> Void) {
         let order = list ? ActionBarOrder.stacked(answers, role: \.role) : ActionBarOrder.dialog(answers, role: \.role)
-        self.init(title: title, message: message, choices: order.map(\.title),
+        self.init(title: title, message: message, blocks: blocks, choices: order.map(\.title),
                   focus: Binding(get: { order.firstIndex { $0.id == focus.wrappedValue } ?? -1 },
                                  set: { if order.indices.contains($0) { focus.wrappedValue = order[$0].id } }),
                   cancelIndex: order.firstIndex { $0.role == .back },

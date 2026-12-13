@@ -67,6 +67,10 @@ extension AppViewModel {
     }
 
     func admit(_ target: PlayTarget, profile: PlayProfile, gesture: PlayGesture) -> PlayResult {
-        app.preparePortedPlay(target, profile: profile, gesture: gesture)
+        let timing = LaunchTiming { [weak app] entry in app?.logs.append(entry) }
+        timing.record(.preparationBegan)
+        let result = app.preparePortedPlay(target, profile: profile, gesture: gesture, timing: timing)
+        if case .refused(let reason) = result, reason != .confirmationRequired { timing.record(.launchRefused) }
+        return result
     }
 }

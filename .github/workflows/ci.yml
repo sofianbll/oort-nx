@@ -122,3 +122,37 @@ jobs:
     needs: [release-mac, windows, linux]
     if: inputs.packages_only
     uses: ./.github/workflows/ci-packages.yml
+
+  observation:
+    name: CI observation
+    needs: [prepare, mac, linux, windows, mobile, release-mac, desktop-packages]
+    if: always() && github.event_name == 'pull_request'
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Read jobs in the current attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
+            > "$RUNNER_TEMP/oort-ci-jobs.json" || echo 'Job inventory unavailable.'
+      - name: Write the advisory report
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          {
+            printf 'Checkout: `%s` · tree: `%s` · first parent: `%s`\n\n' \
+              "$(git rev-parse HEAD)" "$(git rev-parse 'HEAD^{tree}')" "$(git rev-parse HEAD^1)"
+            if [ -s "$RUNNER_TEMP/oort-ci-jobs.json" ]; then
+              python3 -B scripts/ci_observe.py "$BASE" "$HEAD_SHA" --jobs "$RUNNER_TEMP/oort-ci-jobs.json"
+            else
+              python3 -B scripts/ci_observe.py "$BASE" "$HEAD_SHA"
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"

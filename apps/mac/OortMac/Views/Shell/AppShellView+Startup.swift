@@ -18,9 +18,18 @@ extension AppViewModel {
 
 extension SettingsNotice {
     /// E17: the notice after the move to `app.oortnx.mac`. Its main answer opens Settings → Permissions; Later leaves.
-    static func identifierMoved(acknowledge: (() -> Void)? = nil, openPermissions: @escaping () -> Void) -> SettingsNotice {
-        SettingsNotice(title: L10n.text("macOS may ask you again"),
-            message: L10n.text("This version of Oort NX uses a new identifier on this Mac. Your library and settings are kept. macOS may ask again to allow notifications and controllers. Depending on your keychain settings, macOS may also ask to read the Google Drive connection password."),
+    static func identifierMoved(driveConfigured: Bool = false, acknowledge: (() -> Void)? = nil,
+                                openPermissions: @escaping () -> Void) -> SettingsNotice {
+        var permissions = [
+            L10n.text("Notifications: macOS may ask for permission again."),
+            L10n.text("Home button: check if Oort NX can use it.")
+        ]
+        if driveConfigured { permissions.append(L10n.text("Google Drive: macOS may ask for keychain access again.")) }
+        return SettingsNotice(title: L10n.text("Permissions after the update"), message: "", blocks: [
+                .paragraph(L10n.text("Your library and settings are kept.")),
+                .list(permissions),
+                .paragraph(L10n.text("You’ll see what needs checking. No requests open at this step."))
+            ],
             retry: openPermissions, onDismiss: acknowledge, dismissOnBackdrop: false,
             actionTitle: "See permissions", cancelTitle: "Later", primaryFirst: true)
     }
@@ -51,7 +60,8 @@ extension AppShellView {
     func presentIdentifierNotice() {
         let defaults = AppData.preferences
         guard viewModel.settingsNotice == nil, PreferencesAdoption.hasPendingNotice(defaults) else { return }
-        viewModel.showSettingsNotice(.identifierMoved(acknowledge: { PreferencesAdoption.acknowledgeNotice(defaults) }) {
+        viewModel.showSettingsNotice(.identifierMoved(driveConfigured: viewModel.cloudLibrary.preference.remote != nil,
+                                                       acknowledge: { PreferencesAdoption.acknowledgeNotice(defaults) }) {
             router.openSettings(.permissions)
         })
     }
@@ -139,14 +149,14 @@ extension AppShellView {
         }
         updater.blockedReason = { [weak viewModel, weak runningGames] in
             guard let viewModel else { return nil }
-            if viewModel.isBuilding || viewModel.isCheckingCloudBuild { return L10n.text("After the porting") }
-            if viewModel.cloudLibrary.isWorking { return L10n.text("After the cloud transfer") }
-            if viewModel.isCleaningStorage { return L10n.text("After storage cleanup") }
-            if viewModel.launchingGameId != nil { return L10n.text("After the game starts") }
-            if viewModel.saveGate.hasActiveOperations { return L10n.text("After the save operation") }
+            if viewModel.isBuilding || viewModel.isCheckingCloudBuild { return .other(L10n.text("After the porting")) }
+            if viewModel.cloudLibrary.isWorking { return .cloud }
+            if viewModel.isCleaningStorage { return .other(L10n.text("After storage cleanup")) }
+            if viewModel.launchingGameId != nil { return .other(L10n.text("After the game starts")) }
+            if viewModel.saveGate.hasActiveOperations { return .other(L10n.text("After the save operation")) }
             if let ids = runningGames?.runningGameIDs, let id = ids.first {
                 let name = viewModel.libraryGames.first { $0.id == id }?.name ?? "the game"
-                return L10n.format("After you quit %@", [String(describing: name)])
+                return .other(L10n.format("After you quit %@", [String(describing: name)]))
             }
             return nil
         }

@@ -36,12 +36,18 @@ extension AppShellView {
         SeleneOverlay(style: .dialog, onOutside: {
             if notice.dismissOnBackdrop, viewModel.settingsNotice?.id == notice.id { finishSettingsNotice() }
         }) {
-            SeleneChoiceDialog(title: notice.title, message: notice.message,
-                               answers: notice.answers, focus: $viewModel.settingsNoticeAnswer,
-                               details: notice.choiceDetails, notes: notice.notes,
-                               notesScrollRequest: viewModel.settingsNoticeNotesScroll,
-                               onCancel: { if viewModel.settingsNotice?.id == notice.id { finishSettingsNotice() } },
-                               onAnswer: { if viewModel.settingsNotice?.id == notice.id { finishSettingsNotice(answer: $0) } })
+            if let result = notice.importResult {
+                CloudImportResultView(result: result, note: notice.notes, focused: $viewModel.cloudImportResultRow,
+                                      onBack: { if viewModel.settingsNotice?.id == notice.id { finishSettingsNotice() } },
+                                      onRefresh: { if viewModel.settingsNotice?.id == notice.id { finishSettingsNotice(answer: .retry) } })
+            } else {
+                SeleneChoiceDialog(title: notice.title, message: notice.message, blocks: notice.blocks,
+                                   answers: notice.answers, focus: $viewModel.settingsNoticeAnswer,
+                                   details: notice.choiceDetails, notes: notice.notes,
+                                   notesScrollRequest: viewModel.settingsNoticeNotesScroll,
+                                   onCancel: { if viewModel.settingsNotice?.id == notice.id { finishSettingsNotice() } },
+                                   onAnswer: { if viewModel.settingsNotice?.id == notice.id { finishSettingsNotice(answer: $0) } })
+            }
         }
     }
 
@@ -133,17 +139,31 @@ extension AppShellView {
         guard viewModel.settingsNotice == nil, !viewModel.cloudLibrary.isQuitting else { return }
         if let failure = viewModel.cloudLibrary.queueFailure {
             viewModel.cloudLibrary.queueFailure = nil
-            viewModel.showCloudFailure(failure, title: L10n.text("Cloud library"), retry: {})
+            viewModel.showCloudFailure(failure, title: L10n.text("Cloud library"), structured: true, retry: {})
         } else if let failure = viewModel.cloudLibrary.startupFailure {
             viewModel.cloudLibrary.startupFailure = nil
             viewModel.showCloudFailure(failure, title: L10n.text("Cloud library"),
-                                       sourceFolder: viewModel.cloudLibrary.checkFailureOnSources) {
+                                        sourceFolder: viewModel.cloudLibrary.checkFailureOnSources, structured: true) {
                 viewModel.retryCloudCheck()
             }
         }
     }
 
     func settingsNoticeInput(_ action: GamepadAction) {
+        if let result = viewModel.settingsNotice?.importResult {
+            let index = viewModel.cloudImportResultRow
+            switch action {
+            case .navigateUp: viewModel.cloudImportResultRow = max(0, index - 1)
+            case .navigateDown: viewModel.cloudImportResultRow = min(result.rows.count - 1, index + 1)
+            case .jumpToStart: viewModel.cloudImportResultRow = 0
+            case .jumpToEnd: viewModel.cloudImportResultRow = result.rows.count - 1
+            case .confirm where result.rows.indices.contains(index) && result.rows[index].canRefresh:
+                finishSettingsNotice(answer: .retry)
+            case .cancel: finishSettingsNotice()
+            default: break
+            }
+            return
+        }
         switch action {
         case .navigateLeft, .navigateUp, .navigateRight, .navigateDown:
             guard let notice = viewModel.settingsNotice else { return }
@@ -243,34 +263,42 @@ extension AppShellView {
     // MARK: - A newer release at launch
 
     func updateOfferOverlay() -> some View {
-        SeleneOverlay(style: .dialog, onOutside: { updater.later() }) {
-            AppUpdateDialog(updater: updater, requirementNotes: updater.dialogRelease.map {
-                AppUpdate.requirementNotes($0.requirements,
-                    installedXcode: setup.environmentStatus?.xcodeVersion,
-                    currentEngine: viewModel.setup.versions.reference)
-            } ?? [], blockedReason: updater.blockedReason())
+        UpdateOfferOverlay(updater: updater, cloudLibrary: viewModel.cloudLibrary,
+                           installedXcode: setup.environmentStatus?.xcodeVersion,
+                           currentEngine: viewModel.setup.versions.reference)
+    }
+
+    private struct UpdateOfferOverlay: View {
+        @ObservedObject var updater: AppUpdater
+        // A cloud move can finish without publishing a change from AppViewModel.
+        @ObservedObject var cloudLibrary: CloudLibraryModel
+        let installedXcode: String?
+        let currentEngine: String
+
+        var body: some View {
+            SeleneOverlay(style: .dialog, onOutside: { updater.later() }) {
+                AppUpdateDialog(updater: updater, blockedReason: updater.blockedReason(),
+                                installedXcode: installedXcode, currentEngine: currentEngine)
+            }
         }
     }
 
     func updateOfferInput(_ action: GamepadAction) {
         switch action {
         case .navigateLeft, .navigateRight:
-            let next: SeleneConfirmButton = action == .navigateLeft && updater.dialogHasSecondaryButton ? .left : .right
-            if updater.offerFocus != next {
-                updater.offerFocus = next
+            if updater.moveOfferFocus(left: action == .navigateLeft) {
                 SoundEffectService.shared.play(.focus)
             }
         case .confirm:
             SoundEffectService.shared.play(.click)
-            if updater.offerFocus == .confirm { updater.confirmDialog() } else { updater.later() }
+            if updater.offerFocus == .confirm && updater.dialogConfirmEnabled { updater.confirmDialog() } else { updater.later() }
         case .cancel:
             updater.later()
         case .navigateUp, .navigateDown, .jumpToStart, .jumpToEnd:
-            let last = updater.notesScrollEnd
             switch action {
             case .jumpToStart: updater.notesScroll = 0
-            case .jumpToEnd: updater.notesScroll = last
-            default: updater.notesScroll = min(last, max(0, updater.notesScroll + (action == .navigateUp ? -3 : 3)))
+            case .jumpToEnd: updater.notesScroll = updater.notesScrollEnd
+            default: updater.scrollOfferNotes(by: action == .navigateUp ? -3 : 3)
             }
         default:
             break

@@ -33,6 +33,9 @@ extension CatalogStore {
                   let index = original.games.firstIndex(where: { $0.id == gameID }) else {
                 throw CatalogStoreError.staleRevision
             }
+            if files.isEmpty {
+                return try saveLocked(draft, expectedRevision: original.revision)
+            }
             let fm = FileManager.default
             let moveRevision = UUID()
             let items: [RemovalIntent.Item]
@@ -54,6 +57,12 @@ extension CatalogStore {
                 }
             } catch { throw CatalogRemovalFailure.trashUnavailable }
             guard Set(items.map(\.identity)).count == items.count else { throw CatalogRemovalFailure.duplicateFiles }
+            // A Trash can be visible and allow mkdir, yet refuse the open needed to synchronize it.
+            do {
+                for trash in Set(items.map(\.trashRoot)) {
+                    try CatalogPublication.synchronize(trash)
+                }
+            } catch { throw CatalogRemovalFailure.trashUnavailable }
             let intent = RemovalIntent(original: original.revision, moved: moveRevision, restored: UUID(),
                                        record: original.games[index], index: index,
                                        exclusions: original.cloudImportExclusions, items: items)
@@ -125,9 +134,15 @@ extension CatalogStore {
             else { throw CatalogStoreError.staleRevision }
             let counts = Dictionary(grouping: intent.items, by: \.identity).mapValues(\.count)
             func undo(_ item: RemovalIntent.Item, deferringAliases: Bool) throws -> Bool {
+                if try RemovalIdentity.read(item.source.deletingLastPathComponent()) == nil {
+                    throw CatalogRemovalRecovery(journal: removalJournal, blocker: .originalFolderUnavailable)
+                }
                 try item.checkParents()
                 let source = try RemovalIdentity.read(item.source)
                 let target = try RemovalIdentity.read(item.target)
+                if let source, source != item.identity, target == item.identity {
+                    throw CatalogRemovalRecovery(journal: removalJournal, blocker: .originalLocationOccupied)
+                }
                 if source == item.identity && target == nil {
                     // A previous recovery may have stopped just after the rename.
                     try CatalogPublication.synchronize(item.source.deletingLastPathComponent())
@@ -145,7 +160,16 @@ extension CatalogStore {
                 if OortSystem.removeEmptyDirectory(item.bucket) { try CatalogPublication.synchronize(item.trashRoot) }
                 return true
             }
-            let deferred = try intent.items.reversed().filter { try !undo($0, deferringAliases: true) }
+            var firstFailure: (any Error)?
+            let deferred = intent.items.reversed().filter { item in
+                do { return try !undo(item, deferringAliases: true) }
+                catch {
+                    // A blocked original must not strand the other items in the Trash.
+                    if firstFailure == nil { firstFailure = error }
+                    return false
+                }
+            }
+            if let firstFailure { throw firstFailure }
             for item in deferred { _ = try undo(item, deferringAliases: false) }
             if catalog.revision == intent.moved {
                 catalog.games.removeAll { $0.id == intent.record.id }
@@ -156,6 +180,8 @@ extension CatalogStore {
             // Includes a rollback catalog publication whose directory flush previously failed.
             try CatalogPublication.synchronize(directory)
             try finishRemoval()
+        } catch let pending as CatalogRemovalRecovery {
+            throw pending
         } catch { throw CatalogRemovalRecovery(journal: removalJournal) }
     }
 
@@ -227,7 +253,9 @@ package enum CatalogRemovalFailure: LocalizedError {
 }
 
 package struct CatalogRemovalRecovery: LocalizedError {
-    let journal: URL
+    package enum Blocker { case unknown, originalFolderUnavailable, originalLocationOccupied }
+    package let journal: URL
+    package var blocker: Blocker = .unknown
 
     package var errorDescription: String? {
         L10n.format("Removal could not be fully undone. Recovery record: %@", [journal.path])

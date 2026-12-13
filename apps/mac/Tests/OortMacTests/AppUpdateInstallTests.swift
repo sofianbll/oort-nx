@@ -181,12 +181,14 @@ final class AppUpdateInstallTests: XCTestCase {
         }
     }
 
-    func testPartialCopyFailureKeepsCurrentAndCleansOwnedStage() throws {
+    func testDiskFullDuringCopyKeepsCurrentAndCleansOwnedStage() throws {
         let installed = dir.appendingPathComponent("Applications")
         let current = try makeApp(in: installed, marker: "current")
         let staged = try makeApp(in: dir.appendingPathComponent("download"))
         XCTAssertThrowsError(try AppUpdate.install(staged, over: current, trashOld: false,
-                                                  fileManager: UpdateCopyFailure(), io: BuildInstallIO()))
+                                                  fileManager: UpdateCopyFailure(), io: BuildInstallIO())) {
+            XCTAssertEqual(($0 as? CocoaError)?.code, .fileWriteOutOfSpace)
+        }
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: installed.path), ["NXLibrary.app"])
         XCTAssertTrue(try String(contentsOf: current.appendingPathComponent("Contents/MacOS/NXLibrary"), encoding: .utf8).contains("current"))
     }
@@ -341,7 +343,7 @@ private final class UpdateCopyFailure: FileManager, @unchecked Sendable {
     override func copyItem(at source: URL, to destination: URL) throws {
         try createDirectory(at: destination, withIntermediateDirectories: false)
         try Data("partial".utf8).write(to: destination.appendingPathComponent("partial"))
-        throw CocoaError(.fileWriteUnknown)
+        throw CocoaError(.fileWriteOutOfSpace)
     }
 }
 
