@@ -555,8 +555,6 @@ def main():
         check(command("stat", "-f", "%Su", "/dev/console", capture_output=True).strip()
               == command("id", "-un", capture_output=True).strip(), "Pas de session graphique du compte runner")
         app, driver = build(scratch, proof)
-        if os.environ.get("PARCOURS_OVERLAY_RED"):
-            return overlay_regressions(scratch, proof)
         command(driver, "preflight")
         built = time.monotonic()
         foundation_temp = Path(command(driver, "temporary-root", capture_output=True).strip()).resolve(strict=True)
