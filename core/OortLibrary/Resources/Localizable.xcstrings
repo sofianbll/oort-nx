@@ -4596,19 +4596,19 @@
       "en": {"stringUnit":{"state":"translated","value":"You don’t need these tools to play a game that’s already built."}},
       "fr": {"stringUnit":{"state":"translated","value":"Ces outils ne sont pas nécessaires pour jouer à un jeu déjà compilé."}},
       "it": {"stringUnit":{"state":"translated","value":"Questi strumenti non servono per giocare a un titolo già compilato."}},
-      "de": {"stringUnit":{"state":"translated","value":"Für ein bereits gebautes Spiel sind diese Werkzeuge nicht nötig."}},
+      "de": {"stringUnit":{"state":"translated","value":"Bereits kompilierte Spiele kannst du ohne diese Werkzeuge spielen."}},
       "es": {"stringUnit":{"state":"translated","value":"Estas herramientas no hacen falta para jugar a un juego ya compilado."}},
       "pt-BR": {"stringUnit":{"state":"translated","value":"Essas ferramentas não são necessárias para jogar um jogo já compilado."}},
-      "zh-Hans": {"stringUnit":{"state":"translated","value":"游玩已构建的游戏不需要这些工具。"}}
+      "zh-Hans": {"stringUnit":{"state":"translated","value":"玩已编译的游戏不需要这些工具。"}}
     }},
     "Tools for building Switch games": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Tools for building Switch games"}},
       "fr": {"stringUnit":{"state":"translated","value":"Outils pour compiler des jeux Switch"}},
       "it": {"stringUnit":{"state":"translated","value":"Strumenti per compilare giochi Switch"}},
-      "de": {"stringUnit":{"state":"translated","value":"Werkzeuge zum Bauen von Switch-Spielen"}},
+      "de": {"stringUnit":{"state":"translated","value":"Werkzeuge zum Kompilieren von Switch-Spielen"}},
       "es": {"stringUnit":{"state":"translated","value":"Herramientas para compilar juegos de Switch"}},
       "pt-BR": {"stringUnit":{"state":"translated","value":"Ferramentas para compilar jogos de Switch"}},
-      "zh-Hans": {"stringUnit":{"state":"translated","value":"Switch 游戏构建工具"}}
+      "zh-Hans": {"stringUnit":{"state":"translated","value":"Switch 游戏编译工具"}}
     }},
     "Start without a copy": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Start without a copy"}},
@@ -4758,10 +4758,10 @@
       "en": {"stringUnit":{"state":"translated","value":"Game files · build later"}},
       "fr": {"stringUnit":{"state":"translated","value":"Fichiers de jeu · compilation ultérieure"}},
       "it": {"stringUnit":{"state":"translated","value":"File di gioco · compila più tardi"}},
-      "de": {"stringUnit":{"state":"translated","value":"Spieldateien · später bauen"}},
+      "de": {"stringUnit":{"state":"translated","value":"Spieldateien · später kompilieren"}},
       "es": {"stringUnit":{"state":"translated","value":"Archivos de juego · compilar más tarde"}},
       "pt-BR": {"stringUnit":{"state":"translated","value":"Arquivos do jogo · compile depois"}},
-      "zh-Hans": {"stringUnit":{"state":"translated","value":"游戏文件 · 稍后构建"}}
+      "zh-Hans": {"stringUnit":{"state":"translated","value":"游戏文件 · 稍后编译"}}
     }},
     "Identify later in Add Game": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Identify later in Add Game"}},
@@ -4902,10 +4902,10 @@
       "en": {"stringUnit":{"state":"translated","value":"Add the checked games without moving their files or starting a build."}},
       "fr": {"stringUnit":{"state":"translated","value":"Ajoute les jeux cochés sans déplacer leurs fichiers ni lancer de compilation."}},
       "it": {"stringUnit":{"state":"translated","value":"Aggiungi i giochi spuntati senza spostare i file né avviare una compilazione."}},
-      "de": {"stringUnit":{"state":"translated","value":"Füge ausgewählte Spiele hinzu, ohne Dateien zu verschieben oder einen Build zu starten."}},
+      "de": {"stringUnit":{"state":"translated","value":"Füge die ausgewählten Spiele hinzu, ohne Dateien zu verschieben oder die Spiele zu kompilieren."}},
       "es": {"stringUnit":{"state":"translated","value":"Añade los juegos marcados sin mover archivos ni iniciar una compilación."}},
       "pt-BR": {"stringUnit":{"state":"translated","value":"Adicione os jogos marcados sem mover arquivos nem iniciar uma compilação."}},
-      "zh-Hans": {"stringUnit":{"state":"translated","value":"添加勾选的游戏，不移动文件，也不开始构建。"}}
+      "zh-Hans": {"stringUnit":{"state":"translated","value":"添加勾选的游戏，不移动文件，也不启动编译。"}}
     }},
     "Your profile keeps your play history and preferences on this Mac.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Your profile keeps your play history and preferences on this Mac."}},
@@ -6243,7 +6243,7 @@
       "en": {"stringUnit":{"state":"translated","value":"Version %@ is older than the %@ the engine needs. Updating Xcode is safer."}}, "fr": {"stringUnit":{"state":"translated","value":"La version %@ est plus ancienne que la %@ requise. Mettre à jour Xcode est plus sûr."}}, "it": {"stringUnit":{"state":"translated","value":"La versione %@ è più vecchia della %@ richiesta. Aggiornare Xcode è più sicuro."}}, "de": {"stringUnit":{"state":"translated","value":"Version %@ ist älter als die benötigte %@. Xcode zu aktualisieren ist sicherer."}}, "es": {"stringUnit":{"state":"translated","value":"La versión %@ es más antigua que la %@ necesaria. Actualizar Xcode es más seguro."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"A versão %@ é mais antiga que a %@ necessária. Atualizar o Xcode é mais seguro."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"版本 %@ 比所需的 %@ 更旧。更新 Xcode 更稳妥。"}}
     }},
     "Allow untested builds": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Allow untested builds"}}, "fr": {"stringUnit":{"state":"translated","value":"Autoriser les compilations non testées"}}, "it": {"stringUnit":{"state":"translated","value":"Consenti build non testate"}}, "de": {"stringUnit":{"state":"translated","value":"Ungetestete Builds erlauben"}}, "es": {"stringUnit":{"state":"translated","value":"Permitir compilaciones no probadas"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Permitir compilações não testadas"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"允许未测试的构建"}}
+      "en": {"stringUnit":{"state":"translated","value":"Allow untested builds"}}, "fr": {"stringUnit":{"state":"translated","value":"Autoriser les compilations non testées"}}, "it": {"stringUnit":{"state":"translated","value":"Consenti compilazioni non testate"}}, "de": {"stringUnit":{"state":"translated","value":"Ungetestete Kompilierungen erlauben"}}, "es": {"stringUnit":{"state":"translated","value":"Permitir compilaciones no probadas"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Permitir compilações não testadas"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"允许使用未测试的工具编译"}}
     }},
     "%@ is not a copy Oort NX can update. Move it elsewhere to get a fresh copy.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"%@ is not a copy Oort NX can update. Move it elsewhere to get a fresh copy."}}, "fr": {"stringUnit":{"state":"translated","value":"%@ n’est pas une copie qu’Oort NX peut mettre à jour. Déplace-la ailleurs pour en avoir une neuve."}}, "it": {"stringUnit":{"state":"translated","value":"%@ non è una copia che Oort NX può aggiornare. Spostala altrove per averne una nuova."}}, "de": {"stringUnit":{"state":"translated","value":"%@ ist keine Kopie, die Oort NX aktualisieren kann. Verschiebe sie, um eine frische Kopie zu bekommen."}}, "es": {"stringUnit":{"state":"translated","value":"%@ no es una copia que Oort NX pueda actualizar. Muévela a otro lugar para tener una nueva."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"%@ não é uma cópia que o Oort NX possa atualizar. Mova-a para outro lugar para ter uma nova."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"%@ 不是 Oort NX 可以更新的副本。把它移到别处即可获取新副本。"}}
@@ -6285,19 +6285,19 @@
       "en": {"stringUnit":{"state":"translated","value":"The engine could not be downloaded. Try again; the details are in the log."}}, "fr": {"stringUnit":{"state":"translated","value":"Le moteur n’a pas pu être téléchargé. Réessaie ; les détails sont dans le journal."}}, "it": {"stringUnit":{"state":"translated","value":"Non è stato possibile scaricare il motore. Riprova; i dettagli sono nel registro."}}, "de": {"stringUnit":{"state":"translated","value":"Die Engine konnte nicht geladen werden. Versuche es erneut; die Details stehen im Protokoll."}}, "es": {"stringUnit":{"state":"translated","value":"No se ha podido descargar el motor. Inténtalo de nuevo; los detalles están en el registro."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Não foi possível baixar o motor. Tente novamente; os detalhes estão no registro."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"无法下载引擎。请重试；详细信息在日志中。"}}
     }},
     "Allow untested builds?": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Allow untested builds?"}}, "fr": {"stringUnit":{"state":"translated","value":"Autoriser les compilations non testées ?"}}, "it": {"stringUnit":{"state":"translated","value":"Consentire le build non testate?"}}, "de": {"stringUnit":{"state":"translated","value":"Ungetestete Builds erlauben?"}}, "es": {"stringUnit":{"state":"translated","value":"¿Permitir compilaciones no probadas?"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Permitir compilações não testadas?"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"允许未测试的构建？"}}
+      "en": {"stringUnit":{"state":"translated","value":"Allow untested builds?"}}, "fr": {"stringUnit":{"state":"translated","value":"Autoriser les compilations non testées ?"}}, "it": {"stringUnit":{"state":"translated","value":"Consentire le compilazioni non testate?"}}, "de": {"stringUnit":{"state":"translated","value":"Ungetestete Kompilierungen erlauben?"}}, "es": {"stringUnit":{"state":"translated","value":"¿Permitir compilaciones no probadas?"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Permitir compilações não testadas?"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"允许使用未测试的工具编译？"}}
     }},
     "New builds use this Metal compiler and are recorded as untested. Graphics may look wrong in some games. Games you built are not changed. You can turn this off in the engine settings.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"New builds use this Metal compiler and are recorded as untested. Graphics may look wrong in some games. Games you built are not changed. You can turn this off in the engine settings."}}, "fr": {"stringUnit":{"state":"translated","value":"Les nouvelles compilations utilisent ce compilateur Metal et sont enregistrées comme non testées. Dans certains jeux, l’image peut avoir des défauts. Les jeux déjà compilés ne changent pas. Tu peux désactiver ce choix dans les réglages du moteur."}}, "it": {"stringUnit":{"state":"translated","value":"Le nuove build usano questo compilatore Metal e sono registrate come non testate. In alcuni giochi la grafica può avere difetti. I giochi già compilati non cambiano. Puoi disattivarlo nelle impostazioni del motore."}}, "de": {"stringUnit":{"state":"translated","value":"Neue Builds nutzen diesen Metal-Compiler und werden als ungetestet erfasst. In manchen Spielen kann die Grafik fehlerhaft aussehen. Bereits erstellte Spiele ändern sich nicht. Du kannst das in den Engine-Einstellungen wieder ausschalten."}}, "es": {"stringUnit":{"state":"translated","value":"Las compilaciones nuevas usan este compilador Metal y se registran como no probadas. En algunos juegos los gráficos pueden verse mal. Los juegos ya compilados no cambian. Puedes desactivarlo en los ajustes del motor."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"As novas compilações usam este compilador Metal e são registradas como não testadas. Em alguns jogos, os gráficos podem ficar errados. Os jogos já compilados não mudam. Você pode desativar isso nas configurações do motor."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"新的构建会使用这个 Metal 编译器，并记录为未测试。部分游戏的画面可能出错。已构建的游戏不会改变。你可以在引擎设置中关闭此选项。"}}
+      "en": {"stringUnit":{"state":"translated","value":"New builds use this Metal compiler and are recorded as untested. Graphics may look wrong in some games. Games you built are not changed. You can turn this off in the engine settings."}}, "fr": {"stringUnit":{"state":"translated","value":"Les nouvelles compilations utilisent ce compilateur Metal et sont enregistrées comme non testées. Dans certains jeux, l’image peut avoir des défauts. Les jeux déjà compilés ne changent pas. Tu peux désactiver ce choix dans les réglages du moteur."}}, "it": {"stringUnit":{"state":"translated","value":"Le nuove compilazioni usano questo compilatore Metal e vengono indicate come non testate. Alcuni giochi potrebbero avere difetti grafici. I giochi già compilati non cambiano. Puoi disattivare l’opzione in Impostazioni → Switch → Motore."}}, "de": {"stringUnit":{"state":"translated","value":"Neue Kompilierungen verwenden diesen Metal-Compiler und werden als ungetestet gekennzeichnet. Bei manchen Spielen sind Grafikfehler möglich. Bereits kompilierte Spiele bleiben unverändert. Du kannst die Option unter Einstellungen → Switch → Engine wieder ausschalten."}}, "es": {"stringUnit":{"state":"translated","value":"Las compilaciones nuevas usan este compilador Metal y se registran como no probadas. Algunos juegos pueden mostrar errores gráficos. Los juegos ya compilados no cambian. Puedes desactivar esta opción en Ajustes → Switch → Motor."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"As novas compilações usam este compilador Metal e são marcadas como não testadas. Alguns jogos podem apresentar falhas gráficas. Os jogos já compilados não mudam. Você pode desativar esta opção em Ajustes → Switch → Motor."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"后续编译将使用此 Metal 编译器，并标记为未经测试。部分游戏可能出现画面异常。已编译的游戏不受影响。你可以在“设置 → Switch → 引擎”中关闭此选项。"}}
     }},
     "The setting could not be saved. Try again.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"The setting could not be saved. Try again."}}, "fr": {"stringUnit":{"state":"translated","value":"Le réglage n’a pas pu être enregistré. Réessaie."}}, "it": {"stringUnit":{"state":"translated","value":"Non è stato possibile salvare l’impostazione. Riprova."}}, "de": {"stringUnit":{"state":"translated","value":"Die Einstellung konnte nicht gespeichert werden. Versuche es erneut."}}, "es": {"stringUnit":{"state":"translated","value":"No se ha podido guardar el ajuste. Inténtalo de nuevo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Não foi possível salvar a configuração. Tente novamente."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"无法保存此设置。请重试。"}}
     }},
     "Apple offers no Metal %@ for this Xcode. Update Xcode, or allow untested builds.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Apple offers no Metal %@ for this Xcode. Update Xcode, or allow untested builds."}}, "fr": {"stringUnit":{"state":"translated","value":"Apple ne propose pas Metal %@ pour cet Xcode. Mets à jour Xcode, ou autorise les compilations non testées."}}, "it": {"stringUnit":{"state":"translated","value":"Apple non offre Metal %@ per questo Xcode. Aggiorna Xcode, oppure consenti le build non testate."}}, "de": {"stringUnit":{"state":"translated","value":"Apple bietet Metal %@ für dieses Xcode nicht an. Aktualisiere Xcode oder erlaube ungetestete Builds."}}, "es": {"stringUnit":{"state":"translated","value":"Apple no ofrece Metal %@ para este Xcode. Actualiza Xcode o permite las compilaciones no probadas."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"A Apple não oferece o Metal %@ para este Xcode. Atualize o Xcode ou permita compilações não testadas."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Apple 没有为这个 Xcode 提供 Metal %@。请更新 Xcode，或允许未测试的构建。"}}
+      "en": {"stringUnit":{"state":"translated","value":"Apple offers no Metal %@ for this Xcode. Update Xcode, or allow untested builds."}}, "fr": {"stringUnit":{"state":"translated","value":"Apple ne propose pas Metal %@ pour cet Xcode. Mets à jour Xcode, ou autorise les compilations non testées."}}, "it": {"stringUnit":{"state":"translated","value":"Apple non offre Metal %@ per questa versione di Xcode. Aggiorna Xcode o scegli «Consenti compilazioni non testate»."}}, "de": {"stringUnit":{"state":"translated","value":"Apple bietet Metal %@ für diese Xcode-Version nicht an. Aktualisiere Xcode oder wähle „Ungetestete Kompilierungen erlauben“."}}, "es": {"stringUnit":{"state":"translated","value":"Apple no ofrece Metal %@ para esta versión de Xcode. Actualiza Xcode o elige «Permitir compilaciones no probadas»."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"A Apple não oferece o Metal %@ para esta versão do Xcode. Atualize o Xcode ou escolha «Permitir compilações não testadas»."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Apple 未为这个版本的 Xcode 提供 Metal %@。请更新 Xcode，或选择“允许使用未测试的工具编译”。"}}
     }},
     "This Xcode installed Metal %@, not the tested %@. Allow untested builds to build with it.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"This Xcode installed Metal %@, not the tested %@. Allow untested builds to build with it."}}, "fr": {"stringUnit":{"state":"translated","value":"Cet Xcode a installé Metal %@, et non la version testée %@. Autorise les compilations non testées pour compiler avec."}}, "it": {"stringUnit":{"state":"translated","value":"Questo Xcode ha installato Metal %@, non la versione testata %@. Consenti le build non testate per compilare con questa."}}, "de": {"stringUnit":{"state":"translated","value":"Dieses Xcode hat Metal %@ installiert, nicht die getestete %@. Erlaube ungetestete Builds, um damit zu bauen."}}, "es": {"stringUnit":{"state":"translated","value":"Este Xcode ha instalado Metal %@, no la versión probada %@. Permite las compilaciones no probadas para compilar con ella."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Este Xcode instalou o Metal %@, não a versão testada %@. Permita compilações não testadas para compilar com ele."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"这个 Xcode 安装的是 Metal %@，而不是经过测试的 %@。允许未测试的构建即可用它构建。"}}
+      "en": {"stringUnit":{"state":"translated","value":"This Xcode installed Metal %@, not the tested %@. Allow untested builds to build with it."}}, "fr": {"stringUnit":{"state":"translated","value":"Cet Xcode a installé Metal %@, et non la version testée %@. Autorise les compilations non testées pour compiler avec."}}, "it": {"stringUnit":{"state":"translated","value":"Xcode ha installato Metal %@ invece della versione testata %@. Per usare la versione installata, scegli «Consenti compilazioni non testate»."}}, "de": {"stringUnit":{"state":"translated","value":"Xcode hat Metal %@ installiert. Getestet wurde Metal %@. Um die installierte Version zu verwenden, wähle „Ungetestete Kompilierungen erlauben“."}}, "es": {"stringUnit":{"state":"translated","value":"Xcode ha instalado Metal %@ en vez de la versión probada %@. Para usar la versión instalada, elige «Permitir compilaciones no probadas»."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O Xcode instalou o Metal %@ em vez da versão testada %@. Para usar a versão instalada, escolha «Permitir compilações não testadas»."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Xcode 安装了 Metal %@，已测试的版本是 %@。要使用已安装的版本，请选择“允许使用未测试的工具编译”。"}}
     }},
     "Imported: header key and %@ application key generations.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Imported: header key and %@ application key generations."}}, "fr": {"stringUnit":{"state":"translated","value":"Importées : clé d’en-tête et %@ générations de clés d’application."}}, "it": {"stringUnit":{"state":"translated","value":"Importate: chiave header e %@ generazioni di chiavi applicazione."}}, "de": {"stringUnit":{"state":"translated","value":"Importiert: Header-Schlüssel und %@ Anwendungsschlüsselgenerationen."}}, "es": {"stringUnit":{"state":"translated","value":"Importadas: clave de cabecera y %@ generaciones de claves de aplicación."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Importadas: chave de cabeçalho e %@ gerações de chaves de aplicativo."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"已导入：标头密钥和 %@ 代应用程序密钥。"}}
@@ -24499,7 +24499,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Build-Einrichtung kann warten. Vorhandene Spiele-Apps lassen sich weiterhin spielen."
+            "value": "Du kannst die Werkzeuge zum Kompilieren später einrichten. Installierte Spiele kannst du weiterhin starten."
           }
         },
         "es": {
@@ -24517,7 +24517,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建配置可以稍后再做。现有的游戏 App 仍可游玩。"
+            "value": "可以稍后配置编译工具。现有的游戏 App 仍可游玩。"
           }
         }
       }
@@ -43401,7 +43401,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "准备就绪"
+            "value": "准备"
           }
         }
       }
@@ -96975,7 +96975,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sto guardando il tuo Mac…"
+            "value": "Ricerca di giochi sul Mac…"
           }
         },
         "fr": {
@@ -96987,25 +96987,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Mac wird durchsucht…"
+            "value": "Suche nach Spielen auf deinem Mac…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Revisando tu Mac…"
+            "value": "Buscando juegos en tu Mac…"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verificando seu Mac…"
+            "value": "Buscando jogos no seu Mac…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在查看你的 Mac…"
+            "value": "正在查找这台 Mac 上的游戏…"
           }
         }
       }
@@ -97163,7 +97163,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arcane ha guardato senza cambiare nulla. Scegli cosa mettere nella libreria."
+            "value": "Arcane ha cercato i giochi senza modificare alcun file. Scegli quali aggiungere alla libreria."
           }
         },
         "fr": {
@@ -97175,25 +97175,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arcane hat nachgesehen, ohne etwas zu ändern. Wähle, was in deine Bibliothek kommt."
+            "value": "Arcane hat nach Spielen gesucht, ohne Dateien zu ändern. Wähle, welche Spiele du zur Bibliothek hinzufügen möchtest."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arcane ha mirado sin cambiar nada. Elige qué va a tu biblioteca."
+            "value": "Arcane ha buscado juegos sin modificar archivos. Elige cuáles añadir a tu biblioteca."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Arcane olhou sem alterar nada. Escolha o que vai para a sua biblioteca."
+            "value": "O Arcane buscou jogos sem alterar arquivos. Escolha quais adicionar à sua biblioteca."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arcane 只做了查看，没有做任何更改。请选择要加入游戏库的内容。"
+            "value": "Arcane 查找了游戏，没有更改任何文件。请选择要添加到游戏库的游戏。"
           }
         }
       }
