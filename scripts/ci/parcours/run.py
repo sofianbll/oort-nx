@@ -489,12 +489,19 @@ def build(scratch, proof):
     with (proof / "build.log").open("w") as log:
         command("xcodebuild", "-version", stdout=log, stderr=subprocess.STDOUT)
         command("bash", "scripts/build_app.sh", app, cwd=tree, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=1200)
+    test_status = 0
+    if os.environ.get("PARCOURS_OVERLAY_TESTS"):
+        with (proof / "overlay-regressions.log").open("w") as log:
+            test_status = subprocess.run(
+                ["python3", "apps/mac/Tests/CatalogAppChecks/run_overlay_navigation.py"],
+                cwd=tree, stdout=log, stderr=subprocess.STDOUT, timeout=180,
+            ).returncode
     command("plutil", "-replace", "CFBundleIdentifier", "-string", "org.example.oort.parcours-fixture",
             app / "Contents/Info.plist")
     command("plutil", "-insert", "NXLibraryBuildCommit", "-string", sha, app / "Contents/Info.plist")
     command("codesign", "--force", "--deep", "--sign", "-", app)
     command("codesign", "--verify", "--deep", "--strict", app)
-    return app, driver
+    return app, driver, test_status
 
 
 def error_detail(error):
@@ -565,7 +572,9 @@ def main():
     headless = os.environ.get("PARCOURS_OFFSCREEN") == "1"
     verdicts = []
     try:
-        app, driver = build(scratch, proof)
+        app, driver, test_status = build(scratch, proof)
+        if os.environ.get("PARCOURS_OVERLAY_TESTS") == "only":
+            return test_status
         foundation_temp = Path(command(driver, "temporary-root", capture_output=True).strip()).resolve(strict=True)
         check(foundation_temp.is_dir(), "Foundation n’a pas donné de dossier temporaire")
         account_home = Path.home().resolve()
@@ -590,7 +599,7 @@ def main():
         raise
     finally:
         report(proof, verdicts)
-    return int(any(status not in {"OK", "AX SEUL"} for _, _, status, _ in accepted))
+    return int(test_status != 0 or any(status not in {"OK", "AX SEUL"} for _, _, status, _ in accepted))
 
 
 if __name__ == "__main__":
