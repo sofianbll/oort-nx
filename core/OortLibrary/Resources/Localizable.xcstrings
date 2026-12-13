@@ -6405,7 +6405,7 @@
       "en": {"stringUnit":{"state":"translated","value":"Open your profile and see what you played."}}, "it": {"stringUnit":{"state":"translated","value":"Apri il profilo e guarda a cosa hai giocato."}}, "fr": {"stringUnit":{"state":"translated","value":"Ouvre ton profil pour retrouver tes jeux et tes sessions."}}, "de": {"stringUnit":{"state":"translated","value":"Öffne dein Profil und sieh nach, was du gespielt hast."}}, "es": {"stringUnit":{"state":"translated","value":"Abre tu perfil y consulta a qué has jugado."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Abra seu perfil e veja o que jogou."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"打开个人资料，查看你的游戏记录。"}}
     }},
     "Playtime this week": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Playtime this week"}}, "it": {"stringUnit":{"state":"translated","value":"Tempo di gioco della settimana"}}, "fr": {"stringUnit":{"state":"translated","value":"Temps de jeu de la semaine"}}, "de": {"stringUnit":{"state":"translated","value":"Spielzeit diese Woche"}}, "es": {"stringUnit":{"state":"translated","value":"Tiempo de juego esta semana"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Tempo de jogo nesta semana"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"本周游戏时长"}}
+      "en": {"stringUnit":{"state":"translated","value":"Playtime this week"}}, "it": {"stringUnit":{"state":"translated","value":"Tempo di gioco della settimana"}}, "fr": {"stringUnit":{"state":"translated","value":"Temps de jeu de la semaine"}}, "de": {"stringUnit":{"state":"translated","value":"Spielzeit diese Woche"}}, "es": {"stringUnit":{"state":"translated","value":"Tiempo de juego esta semana"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Tempo de jogo nesta semana"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"本周游玩时长"}}
     }},
     "Most played": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Most played"}}, "it": {"stringUnit":{"state":"translated","value":"Più giocati"}}, "fr": {"stringUnit":{"state":"translated","value":"Les plus joués"}}, "de": {"stringUnit":{"state":"translated","value":"Am meisten gespielt"}}, "es": {"stringUnit":{"state":"translated","value":"Más jugados"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Mais jogados"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"游玩最多"}}
@@ -7425,7 +7425,7 @@
       "de": {"stringUnit": {"state": "translated", "value": "Das Google-Drive-Konto oder der Ordner hat sich geändert. Prüfe die Cloud-Einstellungen."}},
       "es": {"stringUnit": {"state": "translated", "value": "La cuenta o la carpeta de Google Drive ha cambiado. Revisa los ajustes de la nube."}},
       "pt-BR": {"stringUnit": {"state": "translated", "value": "A conta ou a pasta do Google Drive mudou. Confira os ajustes da nuvem."}},
-      "zh-Hans": {"stringUnit": {"state": "translated", "value": "Google 云端硬盘的帐号或文件夹已更改。请检查云端设置。"}}
+      "zh-Hans": {"stringUnit": {"state": "translated", "value": "Google Drive 账号或文件夹已更改。请检查“设置 → 云端游戏库”。"}}
     }},
     "Last test: %@": {
       "localizations": {
@@ -7826,12 +7826,12 @@
     "Available after the cloud build check.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Available after the cloud build check."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Disponibile dopo il controllo della compilazione nel cloud."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Disponibile dopo le verifiche nel cloud per la compilazione."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Disponible après la vérification cloud pour la compilation."}},
-        "de": {"stringUnit": {"state": "translated", "value": "Nach der Cloud-Prüfung für den Build verfügbar."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Nach der Cloud-Prüfung für die Kompilierung verfügbar."}},
         "es": {"stringUnit": {"state": "translated", "value": "Disponible tras la comprobación en la nube para la compilación."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Disponível após a verificação na nuvem para a compilação."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "构建的云端检查结束后可用。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "编译前的云端检查完成后可用。"}}
       }
     },
     "Available after the current library operation.": {
@@ -8092,10 +8092,10 @@
         "en": {"stringUnit": {"state": "translated", "value": "Choose playable source files for title ID %@."}},
         "it": {"stringUnit": {"state": "translated", "value": "Scegli sorgenti compilabili per l’ID titolo %@."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Choisis des fichiers sources compilables pour le titre %@."}},
-        "de": {"stringUnit": {"state": "translated", "value": "Wähle Quelldateien, aus denen sich Titel %@ erstellen lässt."}},
-        "es": {"stringUnit": {"state": "translated", "value": "Elige archivos de origen que permitan compilar el título %@."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Escolha arquivos de origem que permitam compilar o título %@."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请选择可用于构建标题 ID %@ 的源文件。"}}
+        "de": {"stringUnit": {"state": "translated", "value": "Wähle Quelldateien, mit denen sich das Spiel mit der Titel-ID %@ kompilieren lässt."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Elige archivos de origen para compilar el juego con ID %@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Escolha arquivos de origem para compilar o jogo com ID %@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请选择编译此游戏所需的源文件（游戏 ID：%@）。"}}
       }
     },
     "Choose NSP, XCI, NSZ or XCZ files, or one Switch 2 NUP file.": {
@@ -8618,12 +8618,12 @@
     "The account and folders for this move could not be verified. No new files were moved. Keep the recovery record.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "The account and folders for this move could not be verified. No new files were moved. Keep the recovery record."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Impossibile verificare l’account e le cartelle dello spostamento. Conserva il registro di ripristino."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Impossibile verificare l’account e le cartelle dello spostamento. Non sono stati spostati altri file. Conserva il registro di ripristino."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Impossible de vérifier le compte et les dossiers de ce déplacement. Aucun nouveau fichier n’a été déplacé. Conserve le journal de récupération."}},
         "de": {"stringUnit": {"state": "translated", "value": "Konto und Ordner konnten nicht geprüft werden. Es wurden keine weiteren Dateien verschoben. Behalte das Wiederherstellungsprotokoll."}},
-        "es": {"stringUnit": {"state": "translated", "value": "No se pudieron verificar la cuenta y las carpetas. No se movieron archivos nuevos. Conserva el registro de recuperación."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não foi possível verificar a conta e as pastas. Nenhum arquivo novo foi movido. Guarde o registro de recuperação."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法验证此次移动的账号和文件夹。未移动新文件。请保留恢复记录。"}}
+        "es": {"stringUnit": {"state": "translated", "value": "No se pudieron verificar la cuenta y las carpetas. No se movieron más archivos. Conserva el registro de recuperación."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não foi possível verificar a conta e as pastas. Nenhum outro arquivo foi movido. Guarde o registro de recuperação."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法验证此次移动的账号和文件夹。未再移动其他文件。请保留恢复记录。"}}
       }
     },
     "This move belongs to another Drive account. Reconnect the original account before retrying.": {
@@ -8656,7 +8656,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Pausiere Uploads anderer Macs. Verschiebe die verbliebenen App- und Build-Cache-Archive samt Manifesten aus der alten Bibliothek in einen separaten Sicherungsordner. Behalte die Pfade bei und überschreibe nichts. Versuche es erneut. Der aktive Ordner blieb unverändert."}},
         "es": {"stringUnit": {"state": "translated", "value": "Pausa las subidas de otros Mac. Mueve los archivos de apps y cachés de compilación que queden, con sus manifiestos, de la biblioteca anterior a una carpeta de respaldo separada. Conserva sus rutas y no sobrescribas nada. Vuelve a intentarlo. La carpeta activa no ha cambiado."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Pause os envios de outros Macs. Mova os arquivos de apps e caches de compilação restantes, com seus manifestos, da biblioteca antiga para uma pasta de backup separada. Mantenha os caminhos e não sobrescreva nada. Depois, tente de novo. A pasta ativa não mudou."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请暂停其他 Mac 的上传。将旧游戏库文件夹中剩余的应用归档、构建缓存归档及其清单移至单独的备份文件夹。保留路径，不要覆盖任何文件，然后重试。当前使用的文件夹未更改。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请暂停其他 Mac 的上传。将旧游戏库文件夹中剩余的应用归档、编译缓存归档及其清单移至单独的备份文件夹。保留路径，不要覆盖任何文件，然后重试。当前使用的文件夹未更改。"}}
       }
     },
     "Move app and build cache archives?": {"localizations": {
@@ -11020,7 +11020,7 @@
       "de": {"stringUnit": {"state": "translated", "value": "Wähle eine direkt in rclone eingerichtete Google-Drive-Verbindung."}},
       "es": {"stringUnit": {"state": "translated", "value": "Elige una conexión de Google Drive configurada directamente en rclone."}},
       "pt-BR": {"stringUnit": {"state": "translated", "value": "Escolha uma conexão do Google Drive configurada diretamente no rclone."}},
-      "zh-Hans": {"stringUnit": {"state": "translated", "value": "请选择直接在 rclone 中配置的 Google 云端硬盘连接。"}}
+      "zh-Hans": {"stringUnit": {"state": "translated", "value": "请选择直接在 rclone 中配置的 Google Drive 连接。"}}
     }},
     "Choose a folder": {
       "localizations": {
@@ -11129,7 +11129,7 @@
         "fr": {"stringUnit": {"state": "translated", "value": "Le cache de compilation a changé pendant l’envoi (%@). Réessaie."}},
         "it": {"stringUnit": {"state": "translated", "value": "La cache di compilazione è cambiata durante l’invio (%@). Riprova."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "O cache de compilação mudou durante o envio (%@). Tente novamente."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "构建缓存在上传期间发生变化（%@）。请重试。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "编译缓存在上传期间发生变化（%@）。请重试。"}}
       }
     },
     "A local folder is missing, unavailable or shared with another game.": {
@@ -49802,7 +49802,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "显示的云端游戏来自 %@。"
+            "value": "当前显示的是 %@ 检查时的云端游戏列表。"
           }
         }
       }
@@ -73828,7 +73828,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quellen für %@ zugeordnet; die App kann jetzt erneut erstellt werden, sofern die Toolchain-Prüfung dies zulässt."
+            "value": "Quelldateien für %@ zugeordnet. Du kannst das Spiel neu kompilieren, wenn die Toolchain-Prüfung es zulässt."
           }
         },
         "es": {
@@ -73846,7 +73846,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已将来源附加到 %@；如果工具链检查允许，现在即可重新构建。"
+            "value": "已关联 %@ 的游戏文件。通过工具链检查后即可重新编译。"
           }
         }
       }
@@ -77822,7 +77822,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il risultato della build viene conservato per questa sessione. Libera spazio se necessario, poi ritenta il salvataggio prima di chiudere Arcane."
+            "value": "Il risultato della compilazione è disponibile per questa sessione. Libera spazio se necessario, poi prova a salvarlo di nuovo prima di chiudere l’app."
           }
         },
         "fr": {
@@ -77834,25 +77834,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Build-Ergebnis bleibt für diese Sitzung erhalten. Gib bei Bedarf Speicherplatz frei und versuche das Speichern erneut, bevor du Arcane schließt."
+            "value": "Das Ergebnis der Kompilierung bleibt für diese Sitzung erhalten. Gib bei Bedarf Speicherplatz frei und versuche erneut, das Ergebnis zu speichern, bevor du die App schließt."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El resultado de la compilación se conserva durante esta sesión. Libera espacio si es necesario y vuelve a guardarlo antes de cerrar Arcane."
+            "value": "El resultado de la compilación se conserva durante esta sesión. Libera espacio si hace falta y vuelve a intentar guardarlo antes de cerrar la app."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O resultado da compilação será mantido nesta sessão. Libere espaço se necessário e tente salvar novamente antes de fechar o Arcane."
+            "value": "O resultado da compilação fica disponível nesta sessão. Libere espaço se necessário e tente salvá-lo novamente antes de fechar o app."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建结果在本次会话中保留。如有需要请释放空间，然后在关闭 Arcane 前重试保存。"
+            "value": "编译结果会保留到本次会话结束。如有需要，请释放空间，然后在关闭 App 前重新保存结果。"
           }
         }
       }
@@ -84227,7 +84227,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questa fonte è disattivata. Attivala in Fonti."
+            "value": "Questa fonte è disattivata. Attivala in Impostazioni → Integrazioni → Giochi."
           }
         },
         "fr": {
@@ -84239,25 +84239,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Quelle ist deaktiviert. Aktiviere sie unter Spielequellen."
+            "value": "Diese Quelle ist deaktiviert. Aktiviere sie unter Einstellungen → Integrationen → Spiele."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta fuente está desactivada. Actívala en Fuentes de juegos."
+            "value": "Esta fuente está desactivada. Actívala en Ajustes → Integraciones → Juegos."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta fonte está desativada. Ative-a em Fontes de jogos."
+            "value": "Esta fonte está desativada. Ative-a em Ajustes → Integrações → Jogos."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此来源已停用。请在“游戏来源”中启用。"
+            "value": "此来源已停用。请在“设置 → 集成 → 游戏”中启用。"
           }
         }
       }
@@ -99657,10 +99657,10 @@
         "en": {"stringUnit": {"state": "translated", "value": "Wait for the build of these files"}},
         "it": {"stringUnit": {"state": "translated", "value": "Attendi la fine della compilazione di questi file"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Attends la fin de la compilation de ces fichiers"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Warte, bis das Erstellen mit diesen Dateien fertig ist"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Warte, bis die Kompilierung mit diesen Dateien abgeschlossen ist"}},
         "es": {"stringUnit": {"state": "translated", "value": "Espera a que termine la compilación de estos archivos"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Aguarde o fim da compilação destes arquivos"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请等待这些文件的构建完成"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请等待这些文件编译完成"}}
       }
     },
     "Preparing the game icon…": {
@@ -99690,10 +99690,10 @@
         "en": {"stringUnit": {"state": "translated", "value": "Wait for the build of %@ to finish to change the cloud library."}},
         "it": {"stringUnit": {"state": "translated", "value": "Attendi la fine della compilazione di %@ per modificare la libreria cloud."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Attends la fin de la compilation de %@ pour modifier la bibliothèque cloud."}},
-        "de": {"stringUnit": {"state": "translated", "value": "Warte, bis %@ erstellt ist, um die Cloud-Bibliothek zu ändern."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Warte, bis die Kompilierung von %@ abgeschlossen ist, bevor du die Cloud-Bibliothek änderst."}},
         "es": {"stringUnit": {"state": "translated", "value": "Espera a que termine la compilación de %@ para cambiar la biblioteca en la nube."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Aguarde o fim da compilação de %@ para alterar a biblioteca na nuvem."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请等待 %@ 构建完成，再更改云端游戏库。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请等待 %@ 编译完成，再更改云端游戏库。"}}
       }
     },
     "Wait for the app update to finish to change the cloud library.": {
