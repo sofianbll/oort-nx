@@ -187,6 +187,7 @@ struct OpenElsewhere: AppLaunching {
         vm.launchService = LaunchService(launcher: OpenElsewhere())
         vm.settingsNotice = nil
         vm.alertMessage = nil
+        let beforeLaunch = Date()
         var answer: PlayResult?
         let joined = vm.play(CatalogGame(nxnative: built)) { if case .result(let result) = $0 { answer = result } }
         require(joined == .accepted(.pending) && vm.launchOverlay != nil && vm.afterLaunchNotice != nil,
@@ -195,6 +196,22 @@ struct OpenElsewhere: AppLaunching {
         require(answer == .accepted(.gameOpened) && vm.launchOverlay == nil, "Open elsewhere: \(answer.map { "\($0)" } ?? "no answer")")
         require(vm.settingsNotice == nil && vm.afterLaunchNotice == nil,
                 "Open elsewhere: a game this press did not start says \(vm.settingsNotice?.message ?? "nothing yet, but later")")
+        let timing = vm.logs.filter { $0.message.hasPrefix("Launch timing ") }
+        let fields = timing.map { $0.message.split(separator: " ") }
+        let stages = fields.compactMap { $0.count == 6 ? String($0[5]) : nil }
+        require(stages.suffix(7) == ["play", "preparation-began", "save-gate-acquired", "nextendo-skipped",
+                                    "preparation-ended", "opening", "already-open"],
+                "Launch timing in Settings logs: expected the seven ordered milestones; got \(stages)")
+        let latestFields = fields.suffix(7)
+        let durations = latestFields.compactMap { $0.count == 6 ? Int($0[3].dropFirst()) : nil }
+        require(Set(latestFields.compactMap { $0.count == 6 ? UUID(uuidString: String($0[2])) : nil }).count == 1
+                && durations.count == 7 && durations.first == 0 && durations == durations.sorted()
+                && timing.suffix(7).allSatisfy { $0.timestamp >= beforeLaunch },
+                "Launch timing keeps one attempt, timestamps and nondecreasing elapsed milliseconds")
+        require(timing.allSatisfy { entry in
+            !entry.message.contains(built.name) && !entry.message.contains(built.titleId!)
+            && !entry.message.contains(root.path)
+        }, "Launch timing excludes the title, its ID and the synthetic home path")
 
         // Then a launch refused at the last moment: the app loses its executable right after the press.
         vm.settingsNotice = nil

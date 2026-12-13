@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Added
+
+- On Mac, the **Launch** filter in Console shows how long Oort NX spent preparing a Switch game, checking Nextendo and waiting for its window. The timing lines contain no name, account, token or path.
+
 ## 0.6.3 — 2026-12-13
 
 ### Added

@@ -8,7 +8,7 @@ import NxnativeAdapter
 /// Launching a Switch game: the launch screen, its checks and watching the launch.
 extension AppViewModel {
     @MainActor func preparePortedPlay(_ target: PlayTarget, profile: PlayProfile, gesture: PlayGesture,
-                                     acceptsLocalFallback: Bool = false) -> PlayResult {
+                                      timing: LaunchTiming, acceptsLocalFallback: Bool = false) -> PlayResult {
         // One launch at a time: the launch screen covers the library, and input reaching it changes nothing.
         guard !profile.blocksPlay else { return .refused(.profileLocked) }
         guard launchingGameId == nil, launchOverlay == nil else { return .refused(.launchInProgress) }
@@ -18,26 +18,31 @@ extension AppViewModel {
         @MainActor func resume(acceptsLocalFallback: Bool) -> (PlayRefusal?) -> Void {
             { [weak self] refusal in
                 if let refusal {
+                    timing.record(.launchRefused)
                     gesture.emit(.result(.refused(refusal)))
                     return
                 }
                 guard let self else { return }
                 guard self.playProfile == profile else {
+                    timing.record(.launchRefused)
                     gesture.emit(.result(.refused(.profileLocked)))
                     return
                 }
                 guard let current = self.libraryGames.first(where: { $0.id == requested.id }) else {
+                    timing.record(.launchRefused)
                     gesture.emit(.result(.refused(.missingTarget)))
                     return
                 }
                 let result = self.preparePortedPlay(self.playTarget(for: .init(nxnative: current)), profile: profile,
-                                                   gesture: gesture, acceptsLocalFallback: acceptsLocalFallback)
+                                                    gesture: gesture, timing: timing, acceptsLocalFallback: acceptsLocalFallback)
+                if case .refused(let reason) = result, reason != .confirmationRequired { timing.record(.launchRefused) }
                 if result != .accepted(.pending) { gesture.emit(.result(result)) }
             }
         }
         if !target.resumeOnly, let title = requested.titleId, cloudLibrary.appInstall?.title == title.uppercased() {
             guard cloudLibrary.playAfterAppInstall == nil else { return .refused(.launchInProgress) }
             cloudLibrary.playAfterAppInstall = resume(acceptsLocalFallback: acceptsLocalFallback)
+            timing.record(.waitingForInstallation)
             return .accepted(.pending)
         }
         // A running game is brought forward, never started a second time.
@@ -52,15 +57,20 @@ extension AppViewModel {
             gesture.acceptResume(run: known?.run)
             if let runningGameMonitor { runningGameMonitor.resume(requested, application: running) }
             else { RunningGameMonitor.activate(running) }
+            timing.record(.alreadyOpen)
             return .accepted(.gameOpened)
         }
         if target.resumeOnly { return .refused(.notStarted) }
-        guard savesPermitPlay(requested) else { return .refused(.savesUnavailable) }
+        guard savesPermitPlay(requested) else {
+            timing.record(.saveGateBlocked)
+            return .refused(.savesUnavailable)
+        }
         // Installing a waiting build can itself start an icon update: check after installation too.
         let game = installingPendingBuild(of: requested)
         // The app is being signed again with a new icon: starting it now could read a half-written bundle.
         guard !appIcon.appIconsInFlight.contains(game.id) else {
             appIcon.waitForAppIconBeforeLaunching(game, play: resume(acceptsLocalFallback: acceptsLocalFallback))
+            timing.record(.waitingForIcon)
             return .accepted(.pending)
         }
         if !FileManager.default.fileExists(atPath: game.url.path),
@@ -97,13 +107,16 @@ extension AppViewModel {
         let multiplayer = isGuest ? nil : gameSettings?.multiplayerLaunch(settings: appSettings, adapters: .current())
         if multiplayer?.warning != nil && !acceptsLocalFallback {
             let playLocally = resume(acceptsLocalFallback: true)
+            timing.record(.waitingForConfirmation)
             showMultiplayerVPNFallback { playLocally(nil) }
             return .refused(.confirmationRequired)
         }
         guard let saveLaunchToken = saveGate.begin(titleID: titleId, recoveryLocation: try? defaultSaveLocation(for: game)) else {
+            timing.record(.saveGateBlocked)
             alertMessage = SaveFailure.busy.localizedDescription
             return .refused(.savesUnavailable)
         }
+        timing.record(.saveGateAcquired)
         let saveEnvironment: [String: String]
         do {
             if let profileID = secondarySaveProfile {
@@ -133,6 +146,7 @@ extension AppViewModel {
             let localProfile = localProfiles?.active
             let clientID = settingsStore?.settings.nextendoClientID ?? NextendoLaunch.buildClientID
             let appURL = game.url
+            timing.record(.nextendoBegan)
             Task { @MainActor [weak self] in
                 // Nextendo is never needed to play: a failed or late check starts the game offline, with one line in Activity.
                 let checked = await NextendoLaunch.check(profile: localProfile, app: appURL, scoped: scoped, setting: setting,
@@ -142,6 +156,7 @@ extension AppViewModel {
                 let network: [String: String]
                 switch checked {
                 case .success(let online):
+                    timing.record(.nextendoOnline)
                     network = online.environment
                     if let username = online.account, checkedOverlay.snapshot.nextendoName != username {
                         checkedOverlay.snapshot.nextendoName = username
@@ -149,6 +164,7 @@ extension AppViewModel {
                         checkedOverlay.snapshot.friends = nil
                     }
                 case .failure(let problem):
+                    timing.record(.nextendoOffline)
                     network = NextendoLaunch.offlineEnvironment
                     checkedOverlay.snapshot.presence = nil
                     self.logs.append(LogEntry(level: .warning, message: L10n.format("Nextendo unavailable: playing offline. %@",
@@ -158,14 +174,18 @@ extension AppViewModel {
                                             titleId: titleId, token: saveLaunchToken, gameSettings: gameSettings,
                                             overlayData: checkedOverlay,
                                             environment: multiplayerEnvironment.merging(network) { _, checked in checked },
-                                            gesture: gesture)
-                if case .refused = result { gesture.emit(.result(result)) }
+                                            gesture: gesture, timing: timing)
+                if case .refused = result {
+                    timing.record(.launchRefused)
+                    gesture.emit(.result(result))
+                }
             }
             return .accepted(.pending)
         }
+        timing.record(.nextendoSkipped)
         return startGame(game, native: native, profile: profile, titleId: titleId, token: saveLaunchToken,
-                         gameSettings: gameSettings, overlayData: overlayData, environment: multiplayerEnvironment,
-                         gesture: gesture)
+                          gameSettings: gameSettings, overlayData: overlayData, environment: multiplayerEnvironment,
+                          gesture: gesture, timing: timing)
     }
 
     /// The cloud saves folder could not be set for this launch: the cause, that the game still starts with this Mac's
@@ -199,7 +219,7 @@ extension AppViewModel {
                                       titleId: String, token saveLaunchToken: UUID,
                                       gameSettings: NXNativeGameSettings?,
                                       overlayData: (snapshot: GameOverlaySnapshot, total: String?), environment: [String: String],
-                                      gesture: PlayGesture) -> PlayResult {
+                                      gesture: PlayGesture, timing: LaunchTiming) -> PlayResult {
         guard playProfile == profile else {
             resetPlay(game, titleId: titleId, token: saveLaunchToken)
             return .refused(.profileLocked)
@@ -271,8 +291,9 @@ extension AppViewModel {
                 overrides[GameDisplay.key] = nil
             }
             let players = await preparePlayers(for: game, titleID: titleId, environment: overrides)
+            timing.record(.preparationEnded)
             await openGame(game, native: native, profile: profile, titleId: titleId, token: saveLaunchToken, environment: overrides,
-                           players: players, overlay: overlay, snapshot: overlayData.snapshot, gesture: gesture)
+                           players: players, overlay: overlay, snapshot: overlayData.snapshot, gesture: gesture, timing: timing)
         }
         return .accepted(.pending)
     }
@@ -307,13 +328,14 @@ extension AppViewModel {
                                      titleId: String, token saveLaunchToken: UUID,
                                      environment: [String: String], players: PlayersLaunch,
                                      overlay: GameOverlayLaunch, snapshot: GameOverlaySnapshot,
-                                     gesture: PlayGesture) async {
+                                      gesture: PlayGesture, timing: LaunchTiming) async {
         let reserved = await gesture.reserve(native.scope)
         let refusal: PlayRefusal? = if let reserved { reserved }
             else if playProfile != profile { .profileLocked }
             else if NativePlayTarget(game.url)?.artifact != native.artifact { .stale }
             else { nil }
         if let refusal {
+            timing.record(.launchRefused)
             players.discardPortraits()
             resetPlay(game, titleId: titleId, token: saveLaunchToken)
             gesture.finish(.refused(refusal))
@@ -323,6 +345,7 @@ extension AppViewModel {
         let run = RunRef(UUID())
         let onExit: @Sendable () -> Void = { [weak self] in
             DispatchQueue.main.async { [weak self] in
+                timing.record(.appExited)
                 let finished = { [weak self] in
                     if self?.gameSaveLaunches[game.id]?.run == run { self?.gameSaveLaunches[game.id] = nil }
                     evaluate?()
@@ -341,6 +364,7 @@ extension AppViewModel {
         }
         // The player's own value in env.txt, if any, is already in `environment` and stays.
         let spoken = environment.merging([LaunchService.quitTextKey: LaunchService.quitText(gameName: game.name)]) { own, _ in own }
+        timing.record(.opening)
         launchService.launch(appURL: native.url, environment: spoken, beganAt: gesture.startedAt,
                              expectedArtifact: native.artifact,
                              homeButton: settingsStore.map { store in
@@ -349,6 +373,12 @@ extension AppViewModel {
                              overlay: overlay, snapshot: snapshot,
                              players: players, onExit: onExit) { [weak self] result in
             DispatchQueue.main.async {
+                switch result {
+                case .started: timing.record(.appOpened)
+                case .joined: timing.record(.alreadyOpen)
+                case .handedOff: timing.record(.handedOff)
+                case .failed: timing.record(.openFailed)
+                }
                 guard let self else {
                     gesture.finish(result.accepted ? .accepted(.gameOpened) : .refused(.openFailed))
                     return
@@ -363,7 +393,7 @@ extension AppViewModel {
                         self.runningGameMonitor?.trackAttributedPlay(running, game: game.id)
                     }
                     self.logs.append(LogEntry(level: .success, message: L10n.format("Launched game: %@", [String(describing: game.name)])))
-                    self.watchLaunch(of: game, native: native, gesture: gesture)
+                    self.watchLaunch(of: game, native: native, gesture: gesture, timing: timing)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                         if self.launchingGameId == game.id { self.launchingGameId = nil }
                     }
@@ -454,10 +484,11 @@ extension AppViewModel {
     }
 
     /// Marks the launch screen ready once the game shows a window, or after the probe times out.
-    @MainActor private func watchLaunch(of game: PortedGame, native: NativePlayTarget, gesture: PlayGesture) {
+    @MainActor private func watchLaunch(of game: PortedGame, native: NativePlayTarget, gesture: PlayGesture, timing: LaunchTiming) {
         launchProbeTask?.cancel()
         launchProbeTask = Task { [weak self] in
             let visible = await LaunchReadinessProbe().waitUntilVisible(target: native)
+            timing.record(Task.isCancelled ? .windowObservationCancelled : visible ? .windowObserved : .windowTimedOut)
             guard !Task.isCancelled, let self else { return }
             await MainActor.run {
                 guard self.launchOverlay?.game.id == game.id else { return }
