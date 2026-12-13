@@ -7,9 +7,15 @@ import OortLibrary
 import NxnativeAdapter
 
 struct SettingsNotice: Identifiable {
+    enum Block: Equatable {
+        case paragraph(String)
+        case list([String])
+    }
+
     let id = UUID()
     let title: String
     let message: String
+    var blocks: [Block] = []
     var retry: (() -> Void)?
     var onDismiss: (() -> Void)? = nil
     var dismissOnBackdrop = true

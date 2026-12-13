@@ -1,6 +1,264 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "See what this Mac allows. Oort NX only asks when you choose to.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"See what this Mac allows. Oort NX only asks when you choose to."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Consulte les accès de ce Mac. Rien n’est demandé ici sans ton accord."}},
+      "de":{"stringUnit":{"state":"translated","value":"Hier siehst du die Zugriffe auf diesem Mac. Oort NX fragt nur auf Wunsch nach."}},
+      "es":{"stringUnit":{"state":"translated","value":"Consulta los accesos de este Mac. Oort NX solo los pide cuando tú lo eliges."}},
+      "it":{"stringUnit":{"state":"translated","value":"Controlla gli accessi su questo Mac. Oort NX li chiede solo se lo scegli tu."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Confira os acessos neste Mac. O Oort NX só pergunta quando você decide."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"查看此 Mac 允许的访问。只有在你选择时，Oort NX 才会发出请求。"}}
+    }},
+    "Nothing to request": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Nothing to request"}},"fr":{"stringUnit":{"state":"translated","value":"Rien à demander"}},
+      "de":{"stringUnit":{"state":"translated","value":"Keine Anfrage nötig"}},"es":{"stringUnit":{"state":"translated","value":"Nada que solicitar"}},
+      "it":{"stringUnit":{"state":"translated","value":"Niente da chiedere"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Nada a solicitar"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"无需请求"}}
+    }},
+    "No requests pending.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"No requests pending."}},"fr":{"stringUnit":{"state":"translated","value":"Aucune demande en attente."}},
+      "de":{"stringUnit":{"state":"translated","value":"Keine ausstehenden Anfragen."}},"es":{"stringUnit":{"state":"translated","value":"No hay solicitudes pendientes."}},
+      "it":{"stringUnit":{"state":"translated","value":"Nessuna richiesta in sospeso."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Nenhuma solicitação pendente."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"没有待处理的请求。"}}
+    }},
+    "Not started": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Not started"}},"fr":{"stringUnit":{"state":"translated","value":"À faire"}},
+      "de":{"stringUnit":{"state":"translated","value":"Nicht begonnen"}},"es":{"stringUnit":{"state":"translated","value":"Sin iniciar"}},
+      "it":{"stringUnit":{"state":"translated","value":"Da iniziare"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Não iniciado"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"未开始"}}
+    }},
+    "Not needed": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Not needed"}},"fr":{"stringUnit":{"state":"translated","value":"Non requis"}},
+      "de":{"stringUnit":{"state":"translated","value":"Nicht nötig"}},"es":{"stringUnit":{"state":"translated","value":"No es necesario"}},
+      "it":{"stringUnit":{"state":"translated","value":"Non necessario"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Não necessário"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"无需检查"}}
+    }},
+    "Not requested": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Not requested"}},"fr":{"stringUnit":{"state":"translated","value":"À demander"}},
+      "de":{"stringUnit":{"state":"translated","value":"Nicht angefragt"}},"es":{"stringUnit":{"state":"translated","value":"Sin solicitar"}},
+      "it":{"stringUnit":{"state":"translated","value":"Da richiedere"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Não solicitado"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"尚未请求"}}
+    }},
+    "Request open": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Request open"}},"fr":{"stringUnit":{"state":"translated","value":"Demande en cours"}},
+      "de":{"stringUnit":{"state":"translated","value":"Anfrage offen"}},"es":{"stringUnit":{"state":"translated","value":"Solicitud abierta"}},
+      "it":{"stringUnit":{"state":"translated","value":"Richiesta aperta"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Solicitação aberta"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"请求进行中"}}
+    }},
+    "Checked": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Checked"}},"fr":{"stringUnit":{"state":"translated","value":"Vérifiés"}},
+      "de":{"stringUnit":{"state":"translated","value":"Geprüft"}},"es":{"stringUnit":{"state":"translated","value":"Verificadas"}},
+      "it":{"stringUnit":{"state":"translated","value":"Verificate"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Verificados"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"已检查"}}
+    }},
+    "Partly checked": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Partly checked"}},"fr":{"stringUnit":{"state":"translated","value":"Vérification partielle"}},
+      "de":{"stringUnit":{"state":"translated","value":"Teilweise geprüft"}},"es":{"stringUnit":{"state":"translated","value":"Verificación parcial"}},
+      "it":{"stringUnit":{"state":"translated","value":"Verifica parziale"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Verificação parcial"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"部分已检查"}}
+    }},
+    "Check timed out": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Check timed out"}},"fr":{"stringUnit":{"state":"translated","value":"Vérification interrompue"}},
+      "de":{"stringUnit":{"state":"translated","value":"Zeitlimit erreicht"}},"es":{"stringUnit":{"state":"translated","value":"Tiempo de espera agotado"}},
+      "it":{"stringUnit":{"state":"translated","value":"Tempo di verifica scaduto"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Tempo de verificação esgotado"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"检查超时"}}
+    }},
+    "Folder not found": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Folder not found"}},"fr":{"stringUnit":{"state":"translated","value":"Dossier introuvable"}},
+      "de":{"stringUnit":{"state":"translated","value":"Ordner nicht gefunden"}},"es":{"stringUnit":{"state":"translated","value":"Carpeta no encontrada"}},
+      "it":{"stringUnit":{"state":"translated","value":"Cartella non trovata"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Pasta não encontrada"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"找不到文件夹"}}
+    }},
+    "Access denied": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Access denied"}},"fr":{"stringUnit":{"state":"translated","value":"Accès refusé"}},
+      "de":{"stringUnit":{"state":"translated","value":"Zugriff verweigert"}},"es":{"stringUnit":{"state":"translated","value":"Acceso denegado"}},
+      "it":{"stringUnit":{"state":"translated","value":"Accesso negato"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Acesso negado"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"访问被拒绝"}}
+    }},
+    "Read verified": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Read verified"}},"fr":{"stringUnit":{"state":"translated","value":"Lecture vérifiée"}},
+      "de":{"stringUnit":{"state":"translated","value":"Lesezugriff geprüft"}},"es":{"stringUnit":{"state":"translated","value":"Lectura verificada"}},
+      "it":{"stringUnit":{"state":"translated","value":"Lettura verificata"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Leitura verificada"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"读取已验证"}}
+    }},
+    "Read denied": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Read denied"}},"fr":{"stringUnit":{"state":"translated","value":"Lecture refusée"}},
+      "de":{"stringUnit":{"state":"translated","value":"Lesen verweigert"}},"es":{"stringUnit":{"state":"translated","value":"Lectura denegada"}},
+      "it":{"stringUnit":{"state":"translated","value":"Lettura negata"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Leitura negada"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"读取被拒绝"}}
+    }},
+    "Notifications allowed": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Allowed"}},"fr":{"stringUnit":{"state":"translated","value":"Autorisées"}},
+      "de":{"stringUnit":{"state":"translated","value":"Erlaubt"}},"es":{"stringUnit":{"state":"translated","value":"Permitidas"}},
+      "it":{"stringUnit":{"state":"translated","value":"Consentite"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Permitidas"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"已允许"}}
+    }},
+    "Notifications denied": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Denied"}},"fr":{"stringUnit":{"state":"translated","value":"Refusées"}},
+      "de":{"stringUnit":{"state":"translated","value":"Verweigert"}},"es":{"stringUnit":{"state":"translated","value":"Denegadas"}},
+      "it":{"stringUnit":{"state":"translated","value":"Negate"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Negadas"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"已拒绝"}}
+    }},
+    "Handled by macOS": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Handled by macOS"}},"fr":{"stringUnit":{"state":"translated","value":"Géré par macOS"}},
+      "de":{"stringUnit":{"state":"translated","value":"Von macOS verwaltet"}},"es":{"stringUnit":{"state":"translated","value":"Gestionado por macOS"}},
+      "it":{"stringUnit":{"state":"translated","value":"Gestito da macOS"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Gerenciado pelo macOS"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"由 macOS 管理"}}
+    }},
+    "Available in Oort NX": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Available in Oort NX"}},"fr":{"stringUnit":{"state":"translated","value":"Disponible dans Oort NX"}},
+      "de":{"stringUnit":{"state":"translated","value":"In Oort NX verfügbar"}},"es":{"stringUnit":{"state":"translated","value":"Disponible en Oort NX"}},
+      "it":{"stringUnit":{"state":"translated","value":"Disponibile in Oort NX"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Disponível no Oort NX"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"Oort NX 可以使用"}}
+    }},
+    "Answer the current request to continue.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Answer the current request to continue."}},"fr":{"stringUnit":{"state":"translated","value":"Réponds à la demande en cours pour continuer."}},
+      "de":{"stringUnit":{"state":"translated","value":"Beantworte die aktuelle Anfrage, um fortzufahren."}},"es":{"stringUnit":{"state":"translated","value":"Responde a la solicitud actual para continuar."}},
+      "it":{"stringUnit":{"state":"translated","value":"Rispondi alla richiesta corrente per continuare."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Responda à solicitação atual para continuar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"请响应当前请求以继续。"}}
+    }},
+    "The requests stopped. Retry from the affected row.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"The requests stopped. Retry from the affected row."}},"fr":{"stringUnit":{"state":"translated","value":"La série s’est arrêtée. Reprends sur la ligne concernée."}},
+      "de":{"stringUnit":{"state":"translated","value":"Die Anfragen wurden angehalten. Versuche es in der betroffenen Zeile erneut."}},"es":{"stringUnit":{"state":"translated","value":"Las solicitudes se detuvieron. Vuelve a intentarlo en la fila afectada."}},
+      "it":{"stringUnit":{"state":"translated","value":"Le richieste si sono interrotte. Riprova dalla riga interessata."}},"pt-BR":{"stringUnit":{"state":"translated","value":"As solicitações pararam. Tente novamente na linha correspondente."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"请求已停止。请在对应行重试。"}}
+    }},
+    "Answer the request in macOS.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Answer the request in macOS."}},"fr":{"stringUnit":{"state":"translated","value":"Réponds à la demande dans macOS."}},
+      "de":{"stringUnit":{"state":"translated","value":"Beantworte die Anfrage in macOS."}},"es":{"stringUnit":{"state":"translated","value":"Responde a la solicitud en macOS."}},
+      "it":{"stringUnit":{"state":"translated","value":"Rispondi alla richiesta in macOS."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Responda à solicitação no macOS."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"请在 macOS 中响应请求。"}}
+    }},
+    "You can allow them in System Settings.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"You can allow them in System Settings."}},"fr":{"stringUnit":{"state":"translated","value":"Tu peux les autoriser dans Réglages Système."}},
+      "de":{"stringUnit":{"state":"translated","value":"Du kannst sie in den Systemeinstellungen erlauben."}},"es":{"stringUnit":{"state":"translated","value":"Puedes permitirlas en Ajustes del Sistema."}},
+      "it":{"stringUnit":{"state":"translated","value":"Puoi consentirle in Impostazioni di Sistema."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Você pode permitir nos Ajustes do Sistema."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"你可以在系统设置中允许通知。"}}
+    }},
+    "macOS did not answer in time. You can ask again.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"macOS did not answer in time. You can ask again."}},"fr":{"stringUnit":{"state":"translated","value":"macOS n’a pas répondu à temps. Tu peux refaire la demande."}},
+      "de":{"stringUnit":{"state":"translated","value":"macOS hat nicht rechtzeitig geantwortet. Du kannst erneut anfragen."}},"es":{"stringUnit":{"state":"translated","value":"macOS no respondió a tiempo. Puedes volver a solicitarlo."}},
+      "it":{"stringUnit":{"state":"translated","value":"macOS non ha risposto in tempo. Puoi ripetere la richiesta."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O macOS não respondeu a tempo. Você pode tentar novamente."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"macOS 未及时响应。你可以重新请求。"}}
+    }},
+    "When a build finishes.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"When a build finishes."}},"fr":{"stringUnit":{"state":"translated","value":"À la fin d’une compilation."}},
+      "de":{"stringUnit":{"state":"translated","value":"Nach einer Kompilierung."}},"es":{"stringUnit":{"state":"translated","value":"Al terminar una compilación."}},
+      "it":{"stringUnit":{"state":"translated","value":"Al termine di una compilazione."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Ao fim de uma compilação."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"编译结束时。"}}
+    }},
+    "Oort NX is opening the configured folders.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Oort NX is opening the configured folders."}},"fr":{"stringUnit":{"state":"translated","value":"Oort NX essaie d’ouvrir les dossiers configurés."}},
+      "de":{"stringUnit":{"state":"translated","value":"Oort NX öffnet die eingerichteten Ordner."}},"es":{"stringUnit":{"state":"translated","value":"Oort NX está abriendo las carpetas configuradas."}},
+      "it":{"stringUnit":{"state":"translated","value":"Oort NX sta aprendo le cartelle configurate."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O Oort NX está abrindo as pastas configuradas."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"Oort NX 正在打开已配置的文件夹。"}}
+    }},
+    "macOS denied access to %@.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"macOS denied access to %@."}},"fr":{"stringUnit":{"state":"translated","value":"macOS refuse l’accès à %@."}},
+      "de":{"stringUnit":{"state":"translated","value":"macOS hat den Zugriff auf %@ verweigert."}},"es":{"stringUnit":{"state":"translated","value":"macOS denegó el acceso a %@."}},
+      "it":{"stringUnit":{"state":"translated","value":"macOS ha negato l’accesso a %@."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O macOS negou o acesso a %@."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"macOS 拒绝访问 %@。"}}
+    }},
+    "There are no game folders to read.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"There are no game folders to read."}},"fr":{"stringUnit":{"state":"translated","value":"Aucun dossier de jeux à lire."}},
+      "de":{"stringUnit":{"state":"translated","value":"Es sind keine Spieleordner zum Lesen eingerichtet."}},"es":{"stringUnit":{"state":"translated","value":"No hay carpetas de juegos que leer."}},
+      "it":{"stringUnit":{"state":"translated","value":"Non ci sono cartelle dei giochi da leggere."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Não há pastas de jogos para ler."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"没有需要读取的游戏文件夹。"}}
+    }},
+    "No games use a configured external drive.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"No games use a configured external drive."}},"fr":{"stringUnit":{"state":"translated","value":"Aucun jeu ne dépend d’un disque externe configuré."}},
+      "de":{"stringUnit":{"state":"translated","value":"Kein Spiel verwendet ein eingerichtetes externes Laufwerk."}},"es":{"stringUnit":{"state":"translated","value":"Ningún juego usa un disco externo configurado."}},
+      "it":{"stringUnit":{"state":"translated","value":"Nessun gioco usa un disco esterno configurato."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Nenhum jogo usa uma unidade externa configurada."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"没有游戏使用已配置的外置磁盘。"}}
+    }},
+    "The folder did not respond. Check that it is available.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"The folder did not respond. Check that it is available."}},"fr":{"stringUnit":{"state":"translated","value":"Le dossier n’a pas répondu. Vérifie sa disponibilité."}},
+      "de":{"stringUnit":{"state":"translated","value":"Der Ordner antwortet nicht. Prüfe, ob er verfügbar ist."}},"es":{"stringUnit":{"state":"translated","value":"La carpeta no respondió. Comprueba que esté disponible."}},
+      "it":{"stringUnit":{"state":"translated","value":"La cartella non risponde. Verifica che sia disponibile."}},"pt-BR":{"stringUnit":{"state":"translated","value":"A pasta não respondeu. Confira se ela está disponível."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"文件夹没有响应。请检查它是否可用。"}}
+    }},
+    "Not found: %@.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Not found: %@."}},"fr":{"stringUnit":{"state":"translated","value":"Introuvable : %@."}},
+      "de":{"stringUnit":{"state":"translated","value":"Nicht gefunden: %@."}},"es":{"stringUnit":{"state":"translated","value":"No se encontró: %@."}},
+      "it":{"stringUnit":{"state":"translated","value":"Non trovato: %@."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Não encontrado: %@."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"未找到：%@。"}}
+    }},
+    "Answer the keychain request if it appears.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Answer the keychain request if it appears."}},"fr":{"stringUnit":{"state":"translated","value":"Réponds à la demande du trousseau si elle apparaît."}},
+      "de":{"stringUnit":{"state":"translated","value":"Beantworte die Anfrage, wenn der Schlüsselbund sie anzeigt."}},"es":{"stringUnit":{"state":"translated","value":"Responde a la solicitud del llavero si aparece."}},
+      "it":{"stringUnit":{"state":"translated","value":"Rispondi alla richiesta del portachiavi se appare."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Responda ao pedido das Chaves se ele aparecer."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"如果出现钥匙串请求，请响应。"}}
+    }},
+    "Oort NX can read the keychain password.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Oort NX can read the keychain password."}},"fr":{"stringUnit":{"state":"translated","value":"Oort NX peut lire le mot de passe dans le trousseau."}},
+      "de":{"stringUnit":{"state":"translated","value":"Oort NX kann das Passwort im Schlüsselbund lesen."}},"es":{"stringUnit":{"state":"translated","value":"Oort NX puede leer la contraseña del llavero."}},
+      "it":{"stringUnit":{"state":"translated","value":"Oort NX può leggere la password nel portachiavi."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O Oort NX pode ler a senha nas Chaves."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"Oort NX 可以读取钥匙串中的密码。"}}
+    }},
+    "If macOS asks again, allow it to read the password.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"If macOS asks again, allow it to read the password."}},"fr":{"stringUnit":{"state":"translated","value":"Si macOS redemande, autorise la lecture du mot de passe."}},
+      "de":{"stringUnit":{"state":"translated","value":"Wenn macOS erneut fragt, erlaube den Lesezugriff auf das Passwort."}},"es":{"stringUnit":{"state":"translated","value":"Si macOS vuelve a pedirlo, permite que lea la contraseña."}},
+      "it":{"stringUnit":{"state":"translated","value":"Se macOS lo chiede di nuovo, consenti la lettura della password."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Se o macOS perguntar de novo, permita a leitura da senha."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"如果 macOS 再次请求，请允许读取密码。"}}
+    }},
+    "The keychain did not answer in time. Try again.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"The keychain did not answer in time. Try again."}},"fr":{"stringUnit":{"state":"translated","value":"Le trousseau n’a pas répondu à temps. Réessaie."}},
+      "de":{"stringUnit":{"state":"translated","value":"Der Schlüsselbund hat nicht rechtzeitig geantwortet. Versuche es erneut."}},"es":{"stringUnit":{"state":"translated","value":"El llavero no respondió a tiempo. Vuelve a intentarlo."}},
+      "it":{"stringUnit":{"state":"translated","value":"Il portachiavi non ha risposto in tempo. Riprova."}},"pt-BR":{"stringUnit":{"state":"translated","value":"As Chaves não responderam a tempo. Tente novamente."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"钥匙串未及时响应。请重试。"}}
+    }},
+    "Check that Oort NX can read the keychain password.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Check that Oort NX can read the keychain password."}},"fr":{"stringUnit":{"state":"translated","value":"Vérifie si Oort NX peut lire le mot de passe dans le trousseau."}},
+      "de":{"stringUnit":{"state":"translated","value":"Prüfe, ob Oort NX das Passwort im Schlüsselbund lesen kann."}},"es":{"stringUnit":{"state":"translated","value":"Comprueba si Oort NX puede leer la contraseña del llavero."}},
+      "it":{"stringUnit":{"state":"translated","value":"Verifica se Oort NX può leggere la password nel portachiavi."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Confira se o Oort NX pode ler a senha nas Chaves."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"检查 Oort NX 是否可以读取钥匙串中的密码。"}}
+    }},
+    "Add Oort NX to Home Button Overrides.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Add Oort NX to Home Button Overrides."}},"fr":{"stringUnit":{"state":"translated","value":"Ajoute Oort NX aux substitutions du bouton principal."}},
+      "de":{"stringUnit":{"state":"translated","value":"Füge Oort NX zur Belegung der Home-Taste hinzu."}},"es":{"stringUnit":{"state":"translated","value":"Añade Oort NX a las acciones personalizadas del botón de inicio."}},
+      "it":{"stringUnit":{"state":"translated","value":"Aggiungi Oort NX alle azioni personalizzate del tasto Home."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Adicione o Oort NX às substituições do botão de início."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"将 Oort NX 添加到主屏幕按钮替换操作。"}}
+    }},
+    "The Home button can open Oort NX controls.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"The Home button can open Oort NX controls."}},"fr":{"stringUnit":{"state":"translated","value":"Le bouton Home peut ouvrir les commandes d’Oort NX."}},
+      "de":{"stringUnit":{"state":"translated","value":"Die Home-Taste kann die Steuerung von Oort NX öffnen."}},"es":{"stringUnit":{"state":"translated","value":"El botón Inicio puede abrir los controles de Oort NX."}},
+      "it":{"stringUnit":{"state":"translated","value":"Il tasto Home può aprire i comandi di Oort NX."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O botão Home pode abrir os controles do Oort NX."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"Home 键可以打开 Oort NX 控制界面。"}}
+    }},
+    "Connect a controller to check its Home button.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Connect a controller to check its Home button."}},"fr":{"stringUnit":{"state":"translated","value":"Connecte une manette pour vérifier le bouton Home."}},
+      "de":{"stringUnit":{"state":"translated","value":"Verbinde einen Controller, um seine Home-Taste zu prüfen."}},"es":{"stringUnit":{"state":"translated","value":"Conecta un mando para comprobar su botón Inicio."}},
+      "it":{"stringUnit":{"state":"translated","value":"Collega un controller per verificare il tasto Home."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Conecte um controle para testar o botão Home."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"连接手柄以检查它的 Home 键。"}}
+    }},
+    "This controller has no Home button available.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"This controller has no Home button available."}},"fr":{"stringUnit":{"state":"translated","value":"Cette manette ne fournit pas de bouton Home."}},
+      "de":{"stringUnit":{"state":"translated","value":"Dieser Controller hat keine verfügbare Home-Taste."}},"es":{"stringUnit":{"state":"translated","value":"Este mando no ofrece un botón Inicio."}},
+      "it":{"stringUnit":{"state":"translated","value":"Questo controller non dispone di un tasto Home."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Este controle não oferece um botão Home."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此手柄没有可用的 Home 键。"}}
+    }},
+    "Oort NX cannot open the setting for this controller.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Oort NX cannot open the setting for this controller."}},"fr":{"stringUnit":{"state":"translated","value":"Oort NX ne peut pas ouvrir le réglage pour cette manette."}},
+      "de":{"stringUnit":{"state":"translated","value":"Oort NX kann die Einstellung für diesen Controller nicht öffnen."}},"es":{"stringUnit":{"state":"translated","value":"Oort NX no puede abrir el ajuste para este mando."}},
+      "it":{"stringUnit":{"state":"translated","value":"Oort NX non può aprire l’impostazione per questo controller."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O Oort NX não pode abrir o ajuste deste controle."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"Oort NX 无法打开此手柄的设置。"}}
+    }},
+    "Permissions after the update": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Permissions after the update"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Autorisations après la mise à jour"}},
+      "de":{"stringUnit":{"state":"translated","value":"Berechtigungen nach dem Update"}},
+      "es":{"stringUnit":{"state":"translated","value":"Permisos tras la actualización"}},
+      "it":{"stringUnit":{"state":"translated","value":"Permessi dopo l’aggiornamento"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Permissões após a atualização"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"更新后的权限"}}
+    }},
+    "Your library and settings are kept.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Your library and settings are kept."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Ta bibliothèque et tes réglages sont conservés."}},
+      "de":{"stringUnit":{"state":"translated","value":"Deine Bibliothek und Einstellungen bleiben erhalten."}},
+      "es":{"stringUnit":{"state":"translated","value":"Se conservan tu biblioteca y tus ajustes."}},
+      "it":{"stringUnit":{"state":"translated","value":"La libreria e le impostazioni restano intatte."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Sua biblioteca e suas configurações são mantidas."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"你的游戏库和设置会保留。"}}
+    }},
+    "Notifications: macOS may ask for permission again.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Notifications: macOS may ask for permission again."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Notifications : macOS peut te redemander ton accord."}},
+      "de":{"stringUnit":{"state":"translated","value":"Mitteilungen: macOS fragt möglicherweise erneut nach deiner Erlaubnis."}},
+      "es":{"stringUnit":{"state":"translated","value":"Notificaciones: macOS puede volver a pedir permiso."}},
+      "it":{"stringUnit":{"state":"translated","value":"Notifiche: macOS potrebbe chiederti di nuovo il permesso."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Notificações: o macOS pode pedir permissão novamente."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"通知：macOS 可能会再次请求授权。"}}
+    }},
+    "Home button: check if Oort NX can use it.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Home button: check if Oort NX can use it."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Bouton Home : vérifie que macOS le laisse à Oort NX."}},
+      "de":{"stringUnit":{"state":"translated","value":"Home-Taste: Prüfe, ob Oort NX sie verwenden kann."}},
+      "es":{"stringUnit":{"state":"translated","value":"Botón Inicio: comprueba si Oort NX puede usarlo."}},
+      "it":{"stringUnit":{"state":"translated","value":"Tasto Home: verifica se Oort NX può usarlo."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Botão Home: confira se o Oort NX pode usá-lo."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"Home 键：检查 Oort NX 是否可以使用它。"}}
+    }},
+    "Google Drive: macOS may ask for keychain access again.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Google Drive: macOS may ask for keychain access again."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Google Drive : macOS peut redemander l’accès au trousseau."}},
+      "de":{"stringUnit":{"state":"translated","value":"Google Drive: macOS fragt möglicherweise erneut nach dem Schlüsselbundzugriff."}},
+      "es":{"stringUnit":{"state":"translated","value":"Google Drive: macOS puede volver a pedir acceso al llavero."}},
+      "it":{"stringUnit":{"state":"translated","value":"Google Drive: macOS potrebbe chiedere di nuovo l’accesso al portachiavi."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Google Drive: o macOS pode pedir acesso às Chaves novamente."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"Google Drive：macOS 可能会再次请求访问钥匙串。"}}
+    }},
+    "You’ll see what needs checking. No requests open at this step.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"You’ll see what needs checking. No requests open at this step."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Tu verras les accès à vérifier. Aucune demande ne s’ouvre à cette étape."}},
+      "de":{"stringUnit":{"state":"translated","value":"Du siehst, welche Zugriffe du prüfen kannst. Dabei öffnet sich keine Anfrage."}},
+      "es":{"stringUnit":{"state":"translated","value":"Verás qué accesos comprobar. En este paso no se abre ninguna solicitud."}},
+      "it":{"stringUnit":{"state":"translated","value":"Vedrai quali accessi verificare. In questo passaggio non si apre alcuna richiesta."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Veja quais acessos precisam de verificação. Nenhum pedido será aberto nesta etapa."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"你会看到需要检查的权限。此步骤不会发起请求。"}}
+    }},
     "TV resolution": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
       "en":{"stringUnit":{"state":"translated","value":"TV resolution"}},
       "fr":{"stringUnit":{"state":"translated","value":"Définition en mode TV"}},

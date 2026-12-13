@@ -56,6 +56,24 @@ class Lexer(unittest.TestCase):
         self.assertEqual(ui.cases('case a, b = "x"\nvar t: Int { switch self { case .a: return 1\ncase .b: return 2 } }\ncase c(Int)'), ["a", "b", "c"])
 
 
+class StructuredContent(Case):
+    def test_startup_notice_requires_blocks(self):
+        rules = {"content_contracts": [{"rule": "dialog-structure", "path": VIEW, "member": "identifierMoved",
+                                         "uses": ["blocks:"]}]}
+        self.write('func identifierMoved() { SettingsNotice(message: "Your library stays. macOS may ask again.") }')
+        self.assertEqual(len(self.found("dialog-structure", **rules)), 1)
+        self.write('func identifierMoved() { SettingsNotice(blocks: [.paragraph("Your library stays."), .list(items)]) }')
+        self.assertEqual(self.found("dialog-structure", **rules), [])
+
+    def test_plain_subtitle_cannot_replace_the_status(self):
+        rules = {"content_contracts": [{"rule": "row-status", "path": VIEW, "member": "line",
+                                         "uses": ["OortTag("]}]}
+        self.write('func line() { SeleneRow("Game folders", subtitle: "Allowed") }')
+        self.assertEqual(len(self.found("row-status", **rules)), 1)
+        self.write('func line() { SeleneRow("Game folders", subtitle: path, status: OortTag(text: state)) }')
+        self.assertEqual(self.found("row-status", **rules), [])
+
+
 class Menus(Case):
     def test_six_entries_are_refused_and_five_are_not(self):
         rules = {"surfaces": [{"id": "menu", "count": "enum:Kind"}]}

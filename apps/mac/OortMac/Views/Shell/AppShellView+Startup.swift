@@ -18,9 +18,18 @@ extension AppViewModel {
 
 extension SettingsNotice {
     /// E17: the notice after the move to `app.oortnx.mac`. Its main answer opens Settings → Permissions; Later leaves.
-    static func identifierMoved(acknowledge: (() -> Void)? = nil, openPermissions: @escaping () -> Void) -> SettingsNotice {
-        SettingsNotice(title: L10n.text("macOS may ask you again"),
-            message: L10n.text("This version of Oort NX uses a new identifier on this Mac. Your library and settings are kept. macOS may ask again to allow notifications and controllers. Depending on your keychain settings, macOS may also ask to read the Google Drive connection password."),
+    static func identifierMoved(driveConfigured: Bool = false, acknowledge: (() -> Void)? = nil,
+                                openPermissions: @escaping () -> Void) -> SettingsNotice {
+        var permissions = [
+            L10n.text("Notifications: macOS may ask for permission again."),
+            L10n.text("Home button: check if Oort NX can use it.")
+        ]
+        if driveConfigured { permissions.append(L10n.text("Google Drive: macOS may ask for keychain access again.")) }
+        return SettingsNotice(title: L10n.text("Permissions after the update"), message: "", blocks: [
+                .paragraph(L10n.text("Your library and settings are kept.")),
+                .list(permissions),
+                .paragraph(L10n.text("You’ll see what needs checking. No requests open at this step."))
+            ],
             retry: openPermissions, onDismiss: acknowledge, dismissOnBackdrop: false,
             actionTitle: "See permissions", cancelTitle: "Later", primaryFirst: true)
     }
@@ -51,7 +60,8 @@ extension AppShellView {
     func presentIdentifierNotice() {
         let defaults = AppData.preferences
         guard viewModel.settingsNotice == nil, PreferencesAdoption.hasPendingNotice(defaults) else { return }
-        viewModel.showSettingsNotice(.identifierMoved(acknowledge: { PreferencesAdoption.acknowledgeNotice(defaults) }) {
+        viewModel.showSettingsNotice(.identifierMoved(driveConfigured: viewModel.cloudLibrary.preference.remote != nil,
+                                                       acknowledge: { PreferencesAdoption.acknowledgeNotice(defaults) }) {
             router.openSettings(.permissions)
         })
     }
