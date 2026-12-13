@@ -3671,13 +3671,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar en todo"
+            "value": "Buscar en toda la app"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar em tudo"
+            "value": "Buscar em todo o app"
           }
         },
         "zh-Hans": {
@@ -7463,12 +7463,12 @@
     "Published %@": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Published %@"}},
-        "it": {"stringUnit": {"state": "translated", "value": "Pubblicato %@"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Inviato: %@"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Publié %@"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Veröffentlicht %@"}},
-        "es": {"stringUnit": {"state": "translated", "value": "Publicado %@"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Publicado %@"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "已发布：%@"}}
+        "de": {"stringUnit": {"state": "translated", "value": "Hochgeladen: %@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Enviado: %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Enviado: %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "上传时间：%@"}}
       }
     },
     "Enter a path": {
@@ -9056,12 +9056,12 @@
     "App published · sending build cache…": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "App published · sending build cache…"}},
-        "it": {"stringUnit": {"state": "translated", "value": "App pubblicata · invio della cache…"}},
+        "it": {"stringUnit": {"state": "translated", "value": "App caricata · invio della cache di compilazione…"}},
         "fr": {"stringUnit": {"state": "translated", "value": "App publiée · envoi du cache…"}},
-        "de": {"stringUnit": {"state": "translated", "value": "App veröffentlicht · Cache wird gesendet…"}},
-        "es": {"stringUnit": {"state": "translated", "value": "App publicada · enviando la caché…"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "App publicado · enviando o cache…"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "应用已发布 · 正在上传构建缓存…"}}
+        "de": {"stringUnit": {"state": "translated", "value": "App hochgeladen · Build-Cache wird hochgeladen …"}},
+        "es": {"stringUnit": {"state": "translated", "value": "App enviada · enviando la caché de compilación…"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "App enviado · enviando o cache de compilação…"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "应用已上传 · 正在上传编译缓存…"}}
       }
     },
     "A cloud transfer is in progress": {
@@ -9148,18 +9148,18 @@
         "fr": {"stringUnit": {"state": "translated", "value": "Sur ce Mac : %@ à mettre à la Corbeille."}},
         "de": {"stringUnit": {"state": "translated", "value": "Auf diesem Mac: %@ für den Papierkorb."}},
         "es": {"stringUnit": {"state": "translated", "value": "En este Mac: %@ para mover a la papelera."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Neste Mac: %@ para mover para o Lixo."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Mover para o Lixo neste Mac: %@."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "此 Mac 上将移到废纸篓的内容：%@。"}}
       }
     },
     "Trash on this Mac: total size unknown.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Trash on this Mac: total size unknown."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Cestino di questo Mac: dimensione totale sconosciuta."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Dimensione totale degli elementi da spostare nel Cestino: sconosciuta."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Taille totale inconnue · Corbeille de ce Mac."}},
-        "de": {"stringUnit": {"state": "translated", "value": "Papierkorb auf diesem Mac: Gesamtgröße unbekannt."}},
-        "es": {"stringUnit": {"state": "translated", "value": "Papelera de este Mac: tamaño total desconocido."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Lixo deste Mac: tamanho total desconhecido."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Für den Papierkorb ausgewählt: Gesamtgröße unbekannt."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se conoce el tamaño total de lo que irá a la Papelera."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Tamanho total dos itens que vão para o Lixo: desconhecido."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "此 Mac 上将移到废纸篓的内容：总大小未知。"}}
       }
     },
@@ -88676,7 +88676,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quale gioco è %@?"
+            "value": "A quale gioco corrisponde %@?"
           }
         },
         "fr": {
@@ -88688,25 +88688,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Welches Spiel ist %@?"
+            "value": "Welches Spiel entspricht %@?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Qué juego es %@?"
+            "value": "¿A qué juego corresponde %@?"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qual jogo é %@?"
+            "value": "Qual jogo corresponde a %@?"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "哪个游戏是 %@？"
+            "value": "%@ 对应哪个游戏？"
           }
         }
       }
@@ -98258,11 +98258,11 @@
     "Reference offer not verified": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Reference offer not verified"}},
-        "it": {"stringUnit": {"state": "translated", "value": "Offerta della libreria seguita non verificata"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Contenuto della libreria seguita non verificato"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Offre de la bibliothèque suivie non vérifiée"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Angebot der verfolgten Bibliothek nicht geprüft"}},
-        "es": {"stringUnit": {"state": "translated", "value": "Oferta de la biblioteca seguida sin verificar"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Oferta da biblioteca seguida não verificada"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Inhalt der verfolgten Bibliothek nicht geprüft"}},
+        "es": {"stringUnit": {"state": "translated", "value": "El contenido de la biblioteca que sigues está sin verificar"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Conteúdo da biblioteca seguida não verificado"}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "关注的游戏库提供的内容未经验证"}}
       }
     },
@@ -98316,12 +98316,12 @@
     "Update this Mac from the reference · %@ of %@": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Update this Mac from the reference · %@ of %@"}},
-        "it": {"stringUnit": {"state": "translated", "value": "Aggiorna questo Mac dal riferimento · %@ di %@"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Aggiorna la copia locale dalla libreria seguita · %@ di %@"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Mettre à jour ce Mac depuis la référence · %@ sur %@"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Diesen Mac aus der Referenz aktualisieren · %@ von %@"}},
-        "es": {"stringUnit": {"state": "translated", "value": "Actualizar este Mac desde la referencia · %@ de %@"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Atualizar este Mac a partir da referência · %@ de %@"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "从参考库更新此 Mac · %@ / %@"}}
+        "de": {"stringUnit": {"state": "translated", "value": "Lokale Kopie aus der Referenz aktualisieren · %@ von %@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Actualizar la copia local desde la biblioteca que sigues · %@ de %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Atualizar a cópia local usando a biblioteca seguida · %@ de %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "从关注的游戏库更新本地副本 · %@ / %@"}}
       }
     },
     "Your cloud copy is older": {
@@ -98343,7 +98343,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Referenzarchiv · Vollständiger Download (%@ von %@)"}},
         "es": {"stringUnit": {"state": "translated", "value": "Archivo de referencia · Descarga completa (%@ de %@)"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Arquivo de referência · Download completo (%@ de %@)"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "参考归档 · 完整下载（%@ / %@）"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "关注的游戏库 · 完整下载（%@ / %@）"}}
       }
     },
     "Both": {
