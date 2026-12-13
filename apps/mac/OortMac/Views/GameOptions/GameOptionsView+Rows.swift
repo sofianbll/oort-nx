@@ -168,8 +168,6 @@ extension GameOptionsView {
         .accessibilityValue(accessibilityValue(row) ?? "")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { activate(row) }
-        // The scroll content publishes its own AX rows, even when the outer panel is covered.
-        .accessibilityHidden(confirm != nil)
     }
 
     private var playersRow: some View {
@@ -192,7 +190,6 @@ extension GameOptionsView {
             setFocus(GameOptionsItem.players)
         }
         .id(GameOptionsItem.players)
-        .accessibilityHidden(confirm != nil)
     }
 
     private var multiplayerRoute: String? {

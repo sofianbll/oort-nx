@@ -533,6 +533,14 @@ def play_plan(plan, proof, app, driver, account_home, foundation_temp):
     return verdicts
 
 
+def overlay_regressions(scratch, proof):
+    with (proof / "overlay-regressions.log").open("w") as log:
+        return subprocess.run(
+            ["python3", "apps/mac/Tests/CatalogAppChecks/run_overlay_navigation.py"],
+            cwd=scratch / "source", stdout=log, stderr=subprocess.STDOUT, timeout=180,
+        ).returncode
+
+
 def main():
     check(platform.system() == "Darwin" and os.environ.get("GITHUB_ACTIONS") == "true"
           and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted", "Ce test exige un Mac GitHub jetable")
@@ -547,6 +555,8 @@ def main():
         check(command("stat", "-f", "%Su", "/dev/console", capture_output=True).strip()
               == command("id", "-un", capture_output=True).strip(), "Pas de session graphique du compte runner")
         app, driver = build(scratch, proof)
+        if os.environ.get("PARCOURS_OVERLAY_RED"):
+            return overlay_regressions(scratch, proof)
         command(driver, "preflight")
         built = time.monotonic()
         foundation_temp = Path(command(driver, "temporary-root", capture_output=True).strip()).resolve(strict=True)
@@ -565,12 +575,8 @@ def main():
         if built is not None:
             timing += f"Préparation du paquet: {built - started:.1f} s\nSéance: {finished - built:.1f} s\n"
         (proof / "duree.txt").write_text(timing, encoding="utf-8")
-    with (proof / "overlay-regressions.log").open("w") as log:
-        regression = subprocess.run(
-            ["python3", "apps/mac/Tests/CatalogAppChecks/run_overlay_navigation.py"],
-            cwd=scratch / "source", stdout=log, stderr=subprocess.STDOUT, timeout=180,
-        )
-    return int(regression.returncode != 0 or any(status not in {"OK", "AX SEUL"} for _, _, status, _ in verdicts))
+    regression = overlay_regressions(scratch, proof)
+    return int(regression != 0 or any(status not in {"OK", "AX SEUL"} for _, _, status, _ in verdicts))
 
 
 if __name__ == "__main__":
