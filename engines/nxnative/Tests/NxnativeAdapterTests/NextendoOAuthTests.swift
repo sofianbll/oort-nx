@@ -30,6 +30,14 @@ final class NextendoOAuthTests: XCTestCase {
         XCTAssertThrowsError(try attempt.code(from: callback("/callback?state=\(attempt.state)&error=access_denied")))
     }
 
+    // An error from another browser attempt must not cancel the player's current sign-in.
+    func testErrorFromAnUnrelatedAuthorizationIsIgnored() throws {
+        let attempt = try NextendoAuthorization(clientID: "public-client", port: 47823)
+        var callback = try XCTUnwrap(URLComponents(url: attempt.redirect, resolvingAgainstBaseURL: false))
+        callback.queryItems = [.init(name: "state", value: "unrelated"), .init(name: "error", value: "access_denied")]
+        XCTAssertNil(try attempt.code(from: XCTUnwrap(callback.url)))
+    }
+
     func testClientIDAgreesWithEngineFormat() {
         for value in ["nxc_A-1.2", String(repeating: "a", count: 128)] {
             XCTAssertTrue(NextendoAuthorization.validClientID(value))
@@ -67,6 +75,27 @@ final class NextendoOAuthTests: XCTestCase {
         XCTAssertEqual(checked, "Test player")
         XCTAssertEqual(grants.withLock { $0.last }, ["grant_type": "refresh_token", "client_id": "sample-client", "refresh_token": "rotation-1"])
         XCTAssertEqual(try Data(contentsOf: store.directory.appendingPathComponent("refresh_token")), Data("rotation-2".utf8))
+    }
+
+    // A reply from a different host must not install a credential for the player's account.
+    func testTokenReplyFromTheWrongHostIsNotSaved() async throws {
+        let store = makeStore()
+        let attempt = try NextendoAuthorization(clientID: "sample-client", port: 47823)
+        let otherHost = try XCTUnwrap(URL(string: "https://identity.example.test/api/oauth/token"))
+        let client = NextendoOAuth(store: store) { request in
+            XCTAssertEqual(request.url?.host, "nextendo.network")
+            if request.url?.path == "/api/oauth/userinfo" {
+                return self.reply(request, 200, #"{"username":"Fixture player"}"#)
+            }
+            let response = try XCTUnwrap(HTTPURLResponse(url: otherHost, statusCode: 200, httpVersion: nil, headerFields: nil))
+            return (Data(#"{"access_token":"fixture-access","refresh_token":"fixture-refresh"}"#.utf8), response)
+        }
+
+        do {
+            _ = try await client.signIn(attempt, code: "fixture-code")
+            XCTFail("A different host cannot issue a Nextendo token.")
+        } catch let error as NextendoError { XCTAssertEqual(error, .service) }
+        XCTAssertFalse(try store.hasToken())
     }
 
     func testExpiredGrantIsDistinctFromAnUnavailableProvider() async throws {

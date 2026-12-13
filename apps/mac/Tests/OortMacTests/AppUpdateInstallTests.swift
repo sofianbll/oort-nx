@@ -245,6 +245,96 @@ final class AppUpdateInstallTests: XCTestCase {
         XCTAssertTrue(try String(contentsOf: moved.appendingPathComponent("Contents/MacOS/NXLibrary"), encoding: .utf8).contains("current"))
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: current.path), [])
     }
+
+    // A transfer with the wrong declared length, or too many received bytes, could keep running.
+    func testDownloadDelegateCancelsInvalidProgress() throws {
+        let url = try XCTUnwrap(URL(string: "https://example.invalid/update.zip"))
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.invalidateAndCancel() }
+        let cases: [(received: Int64, declared: Int64, allowed: Bool)] =
+            [(2, 4, true), (2, -1, true), (2, 5, false), (5, -1, false)]
+        for (received, declared, allowed) in cases {
+            let observed = XCTestExpectation(description: "Progress or cancellation for \(received)/\(declared)")
+            let task = session.downloadTask(with: url) { _, _, error in
+                if !allowed {
+                    XCTAssertEqual((error as? URLError)?.code, .cancelled)
+                    observed.fulfill()
+                }
+            }
+            let delegate = AppUpdateDownload(expectedBytes: 4, progress: { value in
+                XCTAssertTrue(allowed)
+                XCTAssertEqual(value, 0.5)
+                if allowed { observed.fulfill() }
+            }, complete: { _, _, _ in XCTFail("No file is delivered by a progress callback") })
+            // These suspended tasks are never resumed, so only the delegate can cancel them here.
+            delegate.urlSession(session, downloadTask: task, didWriteData: received,
+                                totalBytesWritten: received, totalBytesExpectedToWrite: declared)
+            XCTAssertEqual(XCTWaiter.wait(for: [observed], timeout: 5), .completed)
+            if allowed { XCTAssertEqual(task.state, .suspended) }
+        }
+    }
+
+    // An incomplete or oversized file could be delivered to the updater as a finished download.
+    func testDownloadDelegateRejectsWrongFinalFileLength() throws {
+        let url = try XCTUnwrap(URL(string: "https://github.com/update.zip"))
+        let files = try [3, 4, 5].map { size in
+            let file = dir.appendingPathComponent("payload-\(size)")
+            try Data(repeating: 1, count: size).write(to: file)
+            return (file, size == 4, expectation(description: "Completion for \(file.lastPathComponent)"))
+        }
+        let checked = expectation(description: "Final file lengths checked against a trusted response")
+        let fixture = UpdateDownloadResponse { session, task in
+            XCTAssertEqual(task.response?.url, url)
+            for (file, exact, result) in files {
+                let delegate = AppUpdateDownload(expectedBytes: 4, progress: { _ in }, complete: { path, response, error in
+                    XCTAssertEqual(path, exact ? file : nil)
+                    XCTAssertEqual(response?.url, url)
+                    if exact { XCTAssertNil(error) }
+                    else { XCTAssertEqual((error as? URLError)?.code, .cannotDecodeContentData) }
+                    result.fulfill()
+                })
+                // Feed the completed response directly so no progress callback can reject the wrong length first.
+                delegate.urlSession(session, downloadTask: task, didFinishDownloadingTo: file)
+                delegate.urlSession(session, task: task, didCompleteWithError: nil)
+            }
+            checked.fulfill()
+        }
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [UpdateDownloadStub.self]
+        let session = URLSession(configuration: config, delegate: fixture, delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        session.downloadTask(with: url).resume()
+        wait(for: files.map { $0.2 } + [checked], timeout: 5)
+    }
+}
+
+private final class UpdateDownloadStub: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil,
+                                       headerFields: ["Content-Length": "4"])!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(repeating: 1, count: 4))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+}
+
+private final class UpdateDownloadResponse: NSObject, URLSessionDownloadDelegate {
+    private let received: @Sendable (URLSession, URLSessionDownloadTask) -> Void
+
+    init(received: @escaping @Sendable (URLSession, URLSessionDownloadTask) -> Void) {
+        self.received = received
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        received(session, downloadTask)
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        if let error { XCTFail("Could not obtain a synthetic download response: \(error)") }
+    }
 }
 
 private final class UpdateCopyFailure: FileManager, @unchecked Sendable {

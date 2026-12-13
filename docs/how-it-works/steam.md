@@ -175,9 +175,11 @@ Favorite, Hidden, Show in Finder.
 - Con la fonte abilitata, la sessione inizia quando compare il processo dell’app installata (stesso bundle ed eseguibile) e finisce quando
   esce. Steam aperto non conta; un gioco avviato da Steam viene seguito allo stesso modo. Attesa massima 300 s; un pid
   riusato non è il gioco. Disattivare la fonte non apre nuove sessioni. Una sessione in corso segue il processo che ha visto partire (pid e bundle) anche se il
-  catalogo nel frattempo cambia; le risposte tardive si scartano per generazione. Il coordinatore non osserva nulla
-  prima di Play: `RunningGameMonitor` chiude le sessioni rimaste aperte all’ultimo heartbeat e un gioco ancora in
-  esecuzione ne apre una nuova. I percorsi di ogni pid si risolvono una volta finché vive.
+  catalogo nel frattempo cambia. Un rifiuto di una generazione precedente non cambia lo stato corrente; annulla
+  l'attribuzione al profilo che ha premuto Play solo se non c'è un nuovo avvio in attesa o una sessione in corso.
+  Il coordinatore non osserva nulla prima di Play: `RunningGameMonitor` chiude le sessioni rimaste aperte
+  all’ultimo heartbeat e un gioco ancora in esecuzione ne apre una nuova. I percorsi di ogni pid si risolvono una
+  volta finché vive.
 - La schermata di lancio dei giochi Switch copre l’attesa in una finestra propria. Se ne va quando la finestra del
   gioco è visibile, quando Play finisce o fallisce, quando il log dice che Steam aspetta una risposta del giocatore
   (`SteamLaunchQuestions`: una riga `LaunchApp waiting for user response…` non seguita entro 1 s), o passata la

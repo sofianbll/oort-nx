@@ -980,7 +980,8 @@ AUDIT_QUEUE = r'''
             restarted.cloudLibrary.queueStore.save([entry])
             await restarted.cloudLibrary.queueStore.flush()
             restarted.restoreCloudQueue()
-            try await until { restarted.cloudLibrary.hasRestoredQueue }
+            for await restoring in restarted.cloudLibrary.$isRestoringQueue.values where !restoring { break }
+            precondition(restarted.cloudLibrary.hasRestoredQueue)
             await restarted.cloudLibrary.active?.task.value
             await restarted.cloudLibrary.queueStore.flush()
             return restarted
@@ -1103,6 +1104,41 @@ AUDIT_QUEUE = r'''
             FileHandle.standardError.write(Data(failures.joined(separator: "\n").utf8) + Data([10]))
             throw CocoaError(.fileWriteUnknown, userInfo: [NSDebugDescriptionErrorKey: failures.joined(separator: "\n")])
         }
+
+        // A cancelled Free request must not move files to the Trash when an older queue snapshot survives.
+        try fm.createDirectory(at: remotePackage.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.copyItem(at: package, to: remotePackage)
+        let trash = try OortSystem.trashFolder(for: package)
+        precondition(trash.resolvingSymlinksInPath().path.hasPrefix(fm.temporaryDirectory.resolvingSymlinksInPath().path + "/"))
+        let trashBefore = Set(try fm.contentsOfDirectory(atPath: trash.path))
+        let outcomes: [ActivityHistory.Outcome] = [.cancelled, .failed("Previous attempt failed")]
+        for outcome in outcomes {
+            let token = UUID()
+            let action: CloudLibraryAction = .free([.sources])
+            let entry = CloudTransferQueue.Entry(id: game.id, action: action, token: token,
+                storage: vm.cloudLibrary.storageScope(for: action), driveScope: vm.cloudLibrary.driveScope,
+                toolIdentity: vm.cloudLibrary.transferToolIdentity)
+            precondition(entry.storage != nil && entry.toolIdentity != nil)
+            await vm.restoreActivity()
+            vm.recordActivity(token, job: .cloud(entry), name: game.name, outcome: outcome)
+            await vm.activityStore.flush()
+            vm = try await reopen(entry)
+            let saved = await vm.cloudLibrary.queueStore.load()
+            precondition(saved.isEmpty && vm.cloudLibrary.queue.isEmpty && vm.cloudLibrary.active == nil)
+            let result = vm.activityResults.entries.first { $0.id == token }
+            if outcome == .cancelled {
+                let trashAfter = Set(try fm.contentsOfDirectory(atPath: trash.path))
+                precondition(trashBefore == trashAfter && fm.fileExists(atPath: package.path),
+                             "Restart replayed a cancelled Free request")
+                let history = await vm.activityStore.load()
+                precondition(result?.outcome == .cancelled && history.first { $0.id == token }?.outcome == .cancelled,
+                             "Restart must keep the original cancellation")
+            } else {
+                precondition(result?.outcome == .succeeded && !fm.fileExists(atPath: package.path),
+                             "The same Free request must run when a retry is queued after failure")
+            }
+        }
+
         let emptyCatalog = CatalogRepository(store: .init(directory: folder.appendingPathComponent("empty-catalog")))
         let badOnly = folder.appendingPathComponent("bad-only")
         try fm.createDirectory(at: badOnly, withIntermediateDirectories: true)
@@ -1410,6 +1446,8 @@ def main():
         names.stage(package, "528f4fb" if before else baseline or None)
         app = package / "apps/mac/OortMac"
         if not before and not baseline:
+            change(app / "ViewModels/AppViewModel+CloudLibrary.swift", r"    var isRestoringQueue = false",
+                   "    @Published var isRestoringQueue = false")
             queue_file = package / "engines/nxnative/NxnativeAdapter/Library/ActivityQueueFile.swift"
             write = 'try JSONEncoder().encode(WriteSnapshot(entries: entries)).write(to: self.file, options: .atomic)'
             change(queue_file, re.escape(write),

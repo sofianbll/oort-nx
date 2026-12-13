@@ -623,6 +623,7 @@ public final class CloudGameSources: @unchecked Sendable {
             guard try stamp(at: source) == snapshot else { throw CloudArchiveError.localChanged }
             try Task.checkCancellation()
             try beforeMutation()
+            guard try stamp(at: source) == snapshot else { throw CloudArchiveError.localChanged }
             try trash(source)
         }
         try Task.checkCancellation()

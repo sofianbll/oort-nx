@@ -112,12 +112,57 @@ import NxnativeAdapter
                 }
             }
         }
+        try pendingInstallWaitsForSaveLease()
         if failures > 0 { exit(1) }
         print("Catalog removal: publication comes first, publication failure leaves files, Trash failure restores files and catalog.")
     }
 
     static func rawCatalog(in folder: URL) throws -> CatalogDocument {
         try CatalogStore.decode(Data(contentsOf: folder.appendingPathComponent("catalog.json")), kinds: .standard)
+    }
+
+    // Ignoring a refused save lease lets a waiting rebuild replace the app while its saves are in use.
+    @MainActor static func pendingInstallWaitsForSaveLease() throws {
+        let folder = AppData.supportRoot.appendingPathComponent("pending-save-lease")
+        let fm = FileManager.default
+        let final = folder.appendingPathComponent("Fixture.app")
+        let staged = folder.appendingPathComponent("staging/New.app")
+        for (app, version) in [(final, "1.0"), (staged, "2.0")] {
+            let plist = app.appendingPathComponent("Contents/Info.plist")
+            try fm.createDirectory(at: plist.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try PropertyListSerialization.data(fromPropertyList: ["CFBundleShortVersionString": version],
+                                               format: .xml, options: 0).write(to: plist)
+        }
+        let title = "0100123456789ABE"
+        var game = PortedGame(name: "Fixture", url: final, platform: .macApp, sizeBytes: 1,
+                              modificationDate: .distantPast, titleId: title, versionString: "1.0")
+        game.status = .built
+        let pending = PendingInstall(tempApp: staged, finalApp: final,
+                                     record: .init(startedAt: .distantPast, exitCode: 0), toolchain: .init(),
+                                     expectedDestination: BuildOutputInstaller.expectedDestination(at: final))
+        game.pendingInstall = pending
+        let repo = CatalogRepository(store: .init(directory: folder))
+        let catalog = try repo.updateNXNativeGames { $0 = [game] }
+        let settings = AppSettingsStore(fileURL: folder.appendingPathComponent("settings.json"))
+        let profiles = LocalProfileStore(directory: folder, settings: settings.settings, name: "Fixture")
+        precondition(profiles.beginGuest(.init(name: "Save lease", look: .init(settings.settings))))
+        let model = AppViewModel(settingsStore: settings, catalog: catalog, repository: repo, localProfiles: profiles)
+        try model.developmentOperations.authorize(.build, gameID: game.id)
+        RunningGameMonitor.oortProbeRunning.withLock { $0 = "org.example.other" }
+        defer { RunningGameMonitor.oortProbeRunning.withLock { $0 = nil } }
+        guard let lease = model.saveGate.begin(titleID: title) else { preconditionFailure("Could not hold the fixture's save lease") }
+
+        model.installPendingBuilds(only: game.id)
+        let waiting = try rawCatalog(in: folder).nxnativeGames.first
+        precondition(waiting?.pendingInstall == pending && BuildOutputInstaller.version(of: final) == "1.0"
+                     && BuildOutputInstaller.version(of: staged) == "2.0", "A held save lease must prevent installation")
+
+        model.saveGate.end(titleID: title, token: lease)
+        model.installPendingBuilds(only: game.id)
+        let installed = try rawCatalog(in: folder).nxnativeGames.first
+        precondition(installed?.versionString == "2.0" && installed?.pendingInstall == nil
+                     && BuildOutputInstaller.version(of: final) == "2.0"
+                     && !fm.fileExists(atPath: staged.path), "Installation must resume once the save lease is released")
     }
 
     @MainActor static func cutProbe() async throws {

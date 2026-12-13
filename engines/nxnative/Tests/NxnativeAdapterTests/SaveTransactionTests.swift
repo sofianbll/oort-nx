@@ -3,6 +3,16 @@ import XCTest
 @testable import NxnativeAdapter
 
 final class SaveTransactionTests: XCTestCase {
+    private struct RecoveryJournal: Encodable {
+        let version: Int
+        let id = UUID()
+        let titleID: String
+        let before: UUID
+        let after: [SaveInventoryEntry] = []
+        let mutatedSlots: [SaveSlot] = [.account]
+        let committed = false
+    }
+
     func testProfileCopySeedsAnEmptyNamespaceWithoutMovingTheOriginal() throws {
         let h = try SaveTestHome(); defer { h.remove() }
         let original = try h.location()
@@ -25,6 +35,45 @@ final class SaveTransactionTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: originalFile, encoding: .utf8), "first profile")
         XCTAssertEqual(try String(contentsOf: copy, encoding: .utf8), "second profile")
     }
+
+    // Choosing another game's progress must not silently create a backup for that unrelated game.
+    func testProfileCopyRefusesAnotherTitleBeforeCreatingBackup() throws {
+        let h = try SaveTestHome(); defer { h.remove() }
+        let source = try h.location()
+        let destination = try SaveLocation.profileLocation(titleID: "0100000000000002", profileID: UUID(), in: h.base)
+        let file = source.directory(.account).appendingPathComponent("data")
+        try h.write("source progress", file)
+        let store = SaveSnapshotStore(root: h.backups)
+        let tx = SaveTransaction(store: store, isRunning: { false })
+
+        XCTAssertThrowsError(try tx.copyProfileSaves(from: source, to: destination, identity: h.identity)) {
+            XCTAssertEqual($0 as? SaveFailure, .changed)
+        }
+        XCTAssertEqual(try store.list(titleID: h.tid), [])
+        XCTAssertFalse(SaveFiles.exists(destination.root))
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "source progress")
+    }
+
+    // A profile copy must not seed another player with progress from an unfinished cloud pull.
+    func testProfileCopyRefusesSourceCloudPullJournal() throws {
+        let h = try SaveTestHome(); defer { h.remove() }
+        let source = try h.location()
+        let destination = try SaveLocation.profileLocation(titleID: h.tid, profileID: UUID(), in: h.base)
+        let file = source.directory(.account).appendingPathComponent("data")
+        try h.write("progress before rollback", file)
+        try h.write("unfinished pull", source.cloudPullJournal)
+        let store = SaveSnapshotStore(root: h.backups)
+        let tx = SaveTransaction(store: store, isRunning: { false })
+
+        XCTAssertThrowsError(try tx.copyProfileSaves(from: source, to: destination, identity: h.identity)) {
+            XCTAssertEqual($0 as? SaveFailure, .changed)
+        }
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "progress before rollback")
+        XCTAssertEqual(try String(contentsOf: source.cloudPullJournal, encoding: .utf8), "unfinished pull")
+        XCTAssertFalse(SaveFiles.exists(destination.root))
+        XCTAssertEqual(try store.list(titleID: h.tid), [])
+    }
+
     func testImportReplacesOnlyChosenSlotAndKeepsSafetyBackup() throws {
         let h = try SaveTestHome(); defer { h.remove() }
         let location = try h.location(); let store = SaveSnapshotStore(root: h.backups)
@@ -110,6 +159,113 @@ final class SaveTransactionTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: location.directory(.account).appendingPathComponent("data"), encoding: .utf8), "changed while confirming")
         try store.discardRestore(preview, location: location)
     }
+
+    // The player must get the backup they confirmed, not a file changed in the preview's staging folder.
+    func testRestoreRejectsChangedStagingAfterPreview() throws {
+        let h = try SaveTestHome(); defer { h.remove() }
+        let location = try h.location(); let store = SaveSnapshotStore(root: h.backups)
+        let file = location.directory(.account).appendingPathComponent("data")
+        try h.write("target", file)
+        let target = try store.create(location: location, identity: h.identity, reason: .manual)
+        try h.write("current", file)
+        let preview = try store.stageRestore(target, location: location)
+        try h.write("unconfirmed", preview.staging.appendingPathComponent("save/data"))
+
+        let tx = SaveTransaction(store: store, isRunning: { false })
+        XCTAssertThrowsError(try tx.restore(preview, location: location, identity: h.identity)) {
+            XCTAssertEqual($0 as? SaveFailure, .invalidSnapshot)
+        }
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "current")
+        XCTAssertFalse(SaveTransaction.needsRecovery(location: location))
+    }
+
+    // A staged file changed after the import preview must not replace the player's current progress.
+    func testImportRejectsChangedStagingAfterPreview() throws {
+        let h = try SaveTestHome(); defer { h.remove() }
+        let location = try h.location(); let store = SaveSnapshotStore(root: h.backups)
+        let file = location.directory(.account).appendingPathComponent("data")
+        let source = h.base.appendingPathComponent("export")
+        try h.write("current", file)
+        try h.write("exported", source.appendingPathComponent("data"))
+        let preview = try store.stageImport(source: source, slot: .account, location: location)
+        try h.write("unconfirmed", preview.staging.appendingPathComponent("data"))
+
+        let tx = SaveTransaction(store: store, isRunning: { false })
+        XCTAssertThrowsError(try tx.importSave(preview, location: location, identity: h.identity)) {
+            XCTAssertEqual($0 as? SaveFailure, .changed)
+        }
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "current")
+        XCTAssertFalse(SaveTransaction.needsRecovery(location: location))
+    }
+
+    // Recovery must not clear a journal that names another game, even if its backup ID is valid here.
+    func testRecoveryKeepsJournalForAnotherTitle() throws {
+        let h = try SaveTestHome(); defer { h.remove() }
+        let location = try h.location(); let store = SaveSnapshotStore(root: h.backups)
+        let file = location.directory(.account).appendingPathComponent("data")
+        try h.write("current", file)
+        let backup = try store.create(location: location, identity: h.identity, reason: .manual)
+        let journal = location.root.appendingPathComponent(".nxlibrary-save-transaction.json")
+        let bytes = try JSONEncoder().encode(RecoveryJournal(version: 1, titleID: "0100000000000002", before: backup.id))
+        try bytes.write(to: journal)
+
+        XCTAssertThrowsError(try SaveTransaction(store: store, isRunning: { false }).recover(location: location)) {
+            XCTAssertEqual($0 as? SaveFailure, .recoveryRequired)
+        }
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "current")
+        XCTAssertEqual(try Data(contentsOf: journal), bytes)
+    }
+
+    // An older launcher must leave a newer journal for a version that knows how to recover it.
+    func testRecoveryKeepsUnsupportedJournalVersion() throws {
+        let h = try SaveTestHome(); defer { h.remove() }
+        let location = try h.location(); let store = SaveSnapshotStore(root: h.backups)
+        let file = location.directory(.account).appendingPathComponent("data")
+        try h.write("current", file)
+        let backup = try store.create(location: location, identity: h.identity, reason: .manual)
+        let journal = location.root.appendingPathComponent(".nxlibrary-save-transaction.json")
+        let bytes = try JSONEncoder().encode(RecoveryJournal(version: 3, titleID: h.tid, before: backup.id))
+        try bytes.write(to: journal)
+
+        XCTAssertThrowsError(try SaveTransaction(store: store, isRunning: { false }).recover(location: location)) {
+            XCTAssertEqual($0 as? SaveFailure, .recoveryRequired)
+        }
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "current")
+        XCTAssertEqual(try Data(contentsOf: journal), bytes)
+    }
+
+    // If the player opens the game while rollback is copying, recovery must not swap the active save.
+    func testRecoveryStopsWhenGameOpensDuringRollbackCopy() throws {
+        let h = try SaveTestHome(); defer { h.remove() }
+        let location = try h.location(); let store = SaveSnapshotStore(root: h.backups)
+        let file = location.directory(.account).appendingPathComponent("data")
+        let source = h.base.appendingPathComponent("export")
+        try h.write("original", file)
+        try h.write("imported", source.appendingPathComponent("data"))
+        let preview = try store.stageImport(source: source, slot: .account, location: location)
+        var interruption = SaveFileIO()
+        interruption.afterMutation = { if $0 == "account" { throw SaveFailure.io("Interrupted") } }
+        XCTAssertThrowsError(try SaveTransaction(store: store, isRunning: { false }, io: interruption)
+            .importSave(preview, location: location, identity: h.identity))
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "imported")
+        XCTAssertTrue(SaveTransaction.needsRecovery(location: location))
+
+        var running = false
+        var recoveryIO = SaveFileIO()
+        let copy = recoveryIO.copy
+        recoveryIO.copy = { source, destination in
+            try copy(source, destination)
+            running = true
+        }
+        let tx = SaveTransaction(store: store, isRunning: { running }, io: recoveryIO)
+        XCTAssertThrowsError(try tx.recover(location: location)) {
+            XCTAssertEqual($0 as? SaveFailure, .running)
+        }
+        XCTAssertTrue(running)
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "imported")
+        XCTAssertTrue(SaveTransaction.needsRecovery(location: location))
+    }
+
     func testPartialRollbackCopyDoesNotBlockNextRecovery() throws {
         let h = try SaveTestHome(); defer { h.remove() }
         let location = try h.location(); let store = SaveSnapshotStore(root: h.backups)

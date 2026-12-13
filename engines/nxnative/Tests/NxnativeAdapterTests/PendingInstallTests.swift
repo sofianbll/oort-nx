@@ -125,6 +125,28 @@ final class PendingInstallTests: XCTestCase {
         XCTAssertEqual(BuildOutputInstaller.version(of: p.finalApp), "1.2.0")
     }
 
+    // Dropping the saved destination identity lets a resumed rebuild replace a different app at the same path.
+    func testReloadedRebuildKeepsItsOriginalDestinationIdentity() throws {
+        let fm = FileManager.default
+        var g = game()
+        var p = pending()
+        try makeApp(p.finalApp, version: "1.0.0")
+        try makeApp(p.tempApp, version: "1.2.0")
+        p.expectedDestination = BuildOutputInstaller.expectedDestination(at: p.finalApp)
+        g.pendingInstall = p
+        g = try JSONDecoder().decode(PortedGame.self, from: JSONEncoder().encode(g))
+        XCTAssertEqual(g.pendingInstall, p)
+        let parked = root.appendingPathComponent("Original.app")
+        try fm.moveItem(at: p.finalApp, to: parked)
+        try makeApp(p.finalApp, version: "9.0.0")
+
+        XCTAssertThrowsError(try PendingInstaller.install(&g))
+        XCTAssertEqual(BuildOutputInstaller.version(of: p.finalApp), "9.0.0")
+        XCTAssertEqual(BuildOutputInstaller.version(of: p.tempApp), "1.2.0")
+        XCTAssertEqual(BuildOutputInstaller.version(of: parked), "1.0.0")
+        XCTAssertEqual(g.pendingInstall, p)
+    }
+
     func testInstallDropsAHeldAppThatIsGone() throws {
         var g = game()
         g.pendingInstall = pending()

@@ -1,5 +1,6 @@
 import XCTest
 import CryptoKit
+import Darwin
 @testable import OortLibrary
 @testable import NxnativeAdapter
 
@@ -155,6 +156,26 @@ final class ModInstallerTests: XCTestCase {
         var extracted = false
         runner.onExtract = { extracted = true }
         try assertInstallFails(.unsafe, archive: evil)
+        XCTAssertFalse(extracted)
+        XCTAssertEqual(newEntries(), [])
+    }
+
+    // Allowing a FIFO in the archive listing would unpack a file that can block the game when read.
+    func testSpecialEntryIsRefusedBeforeUnpacking() throws {
+        let src = dir.appendingPathComponent("src-fifo")
+        let romfs = src.appendingPathComponent("romfs")
+        try FileManager.default.createDirectory(at: romfs, withIntermediateDirectories: true)
+        try Data("fixture".utf8).write(to: romfs.appendingPathComponent("a.bin"))
+        XCTAssertEqual(mkfifo(romfs.appendingPathComponent("pipe").path, 0o600), 0)
+        let tar = dir.appendingPathComponent("special.tar")
+        let result = try SystemCommandRunner().run(URL(fileURLWithPath: "/usr/bin/bsdtar"),
+                                                   ["-cf", tar.path, "romfs"], environment: nil, currentDirectory: src)
+        XCTAssertEqual(result.status, 0, result.stderr)
+        var extracted = false
+        runner.onExtract = { extracted = true }
+        runner.failExtract = true
+
+        try assertInstallFails(.unsafe, archive: tar)
         XCTAssertFalse(extracted)
         XCTAssertEqual(newEntries(), [])
     }

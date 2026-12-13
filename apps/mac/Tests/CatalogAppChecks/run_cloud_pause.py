@@ -179,6 +179,9 @@ SCENARIO = r'''
         try fm.removeItem(at: b.url)
         let changed = destination.appendingPathComponent("changed.app")
         _ = try repository.updateNXNative(id: a.id) { $0.url = changed; $0.status = .appMissing }
+        // Recreate the paused request from before A completed.
+        vm.clearActivity(head)
+        await vm.activityStore.flush()
         var old = saved
         old.approvedDestination = nil
         let queued = CloudTransferQueue.Entry(id: b.id, action: .restore(.app), token: UUID(),

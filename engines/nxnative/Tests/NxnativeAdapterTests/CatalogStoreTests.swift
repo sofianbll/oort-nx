@@ -187,6 +187,35 @@ final class CatalogStoreTests: XCTestCase {
         assertNoCatalog(root)
     }
 
+    // Without the backup-data guard, a damaged last copy is replaced by an empty library.
+    func testMissingMainWithDamagedBackupNeverCreatesCatalog() throws {
+        let root = try fixture().root
+        let backup = url(root, "catalog.json.bak")
+        let damaged = Data("not JSON".utf8)
+        try damaged.write(to: backup)
+        XCTAssertThrowsError(try CatalogStore(directory: root).loadOrMigrate()) {
+            XCTAssertEqual($0 as? CatalogStoreError, .invalidCatalog(backupAvailable: false))
+        }
+        assertNoCatalog(root)
+        XCTAssertEqual(try Data(contentsOf: backup), damaged)
+    }
+
+    // Without the failed-read guard, a linked last copy produces a write error instead of catalog recovery.
+    func testMissingMainWithLinkedBackupRequiresCatalogRecovery() throws {
+        let root = try fixture().root
+        let backup = url(root, "catalog.json.bak"), target = url(root, "external.json")
+        let bytes = Data("untouched".utf8)
+        try bytes.write(to: target)
+        let files = FileManager.default
+        try files.createSymbolicLink(at: backup, withDestinationURL: target)
+        XCTAssertThrowsError(try CatalogStore(directory: root).loadOrMigrate()) {
+            XCTAssertEqual($0 as? CatalogStoreError, .invalidCatalog(backupAvailable: false))
+        }
+        assertNoCatalog(root)
+        XCTAssertEqual(try files.destinationOfSymbolicLink(atPath: backup.path), target.path)
+        XCTAssertEqual(try Data(contentsOf: target), bytes)
+    }
+
     func testInvalidDraftCannotReplaceTheValidCatalog() throws {
         let root = try fixture().root
         _ = try CatalogTestSupport.writeLegacy([CatalogTestSupport.completeLegacyGame()], to: root)

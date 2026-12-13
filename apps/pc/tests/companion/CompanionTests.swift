@@ -203,6 +203,7 @@ final class CompanionTests: XCTestCase {
     private var clock = Date(timeIntervalSince1970: 1_800_000_000)
 
     override func setUp() { root = scratch("companion") }
+    override func tearDown() { try? FileManager.default.removeItem(atPath: root) } // ignored: best-effort fixture cleanup
 
     func testSecondWriterCannotReplaceSettingsItReadBeforeAnotherSave() throws {
         let first = try Store(folder: root), stale = try Store(folder: root)
@@ -247,6 +248,33 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: blocked.path), [])
     }
 
+    // The player must see a startup failure, not an apparently empty library they might try to replace.
+    func testAnUnreadableLibraryDoesNotOpenAsEmpty() throws {
+        let blocked = URL(fileURLWithPath: root + "/data/library.json", isDirectory: true)
+        try FileManager.default.createDirectory(at: blocked, withIntermediateDirectories: true)
+        let marker = blocked.appendingPathComponent("keep")
+        let original = Data("synthetic catalog".utf8)
+        try original.write(to: marker)
+
+        XCTAssertThrowsError(try companion())
+        XCTAssertEqual(try Data(contentsOf: marker), original)
+    }
+
+    #if !os(Windows)
+    // Saving the library must not overwrite a different file that the catalog entry links to.
+    func testStoreDoesNotWriteThroughACatalogLink() throws {
+        let store = try Store(folder: root + "/data")
+        let target = URL(fileURLWithPath: root + "/untouched.json")
+        let original = Data("42".utf8)
+        try original.write(to: target)
+        let link = URL(fileURLWithPath: root + "/data/library.json")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: target)
+
+        XCTAssertThrowsError(try store.write("library", Shelf()))
+        XCTAssertEqual(try Data(contentsOf: target), original)
+    }
+    #endif
+
     private func companion() throws -> Companion {
         try Companion(.init(data: root + "/data", system: "linux", home: root + "/home", documents: root + "/docs",
                             local: root + "/local", config: root + "/config", languages: ["fr-FR"]), now: { [unowned self] in clock })
@@ -287,6 +315,22 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(code(c, "catalog"), "method")
         XCTAssertEqual(try ask(c, "game.link", ["url": "https://github.com/example/invented-game"]), true)
         XCTAssertEqual(try ask(c, "game.link", ["url": "https://github.com/other/unlisted"]), false)
+    }
+
+    // A listed licence must not open a local file or an unencrypted page on the player's computer.
+    func testDeclaredLicenseMustBeHTTPS() throws {
+        try install("Licences", #"""
+        {"format":1,"prepare":{"options":[
+          {"id":"local","license":{"name":"Local","url":"file:///fixture/license.txt"}},
+          {"id":"http","license":{"name":"HTTP","url":"http://example.test/license"}},
+          {"id":"https","license":{"name":"HTTPS","url":"https://example.test/license"}}
+        ]}}
+        """#)
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        XCTAssertEqual(try ask(c, "game.link", ["url": "file:///fixture/license.txt"]), false)
+        XCTAssertEqual(try ask(c, "game.link", ["url": "http://example.test/license"]), false)
+        XCTAssertEqual(try ask(c, "game.link", ["url": "https://example.test/license"]), true)
     }
 
     private func merged(_ a: CatalogJSON, _ b: CatalogJSON) -> CatalogJSON {
@@ -358,6 +402,18 @@ final class CompanionTests: XCTestCase {
         let c = try companion()
         _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
         XCTAssertEqual(code(c, "launch.plan", try only(c)), "config-place")
+    }
+
+    // A manifest must not give the game environment variables reserved for Oort itself.
+    func testTheLaunchPlanDoesNotPassReservedOortVariables() throws {
+        try install("Environment", #"""
+        {"format":1,"start":{"program":["run"],"env":{"OORT_DATA":"{install}/elsewhere","GAME_MODE":"solo"}}}
+        """#)
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        let env = try XCTUnwrap(try ask(c, "launch.plan", only(c))["env"])
+        XCTAssertNil(env["OORT_DATA"])
+        XCTAssertEqual(env["GAME_MODE"], "solo")
     }
 
     #if !os(Windows)
@@ -474,6 +530,19 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(game["state"], "unsupported")
     }
 
+    // The game folder itself must not make a required input look present by looking in its parent.
+    func testTheGameRootIsNotAnInputDestination() throws {
+        try install("Root destination", #"""
+        {"format":1,"inputs":[{"id":"game","destination":"."}],
+         "start":{"program":["run"],"args":["{input:game}"]}}
+        """#)
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        let id = try only(c)
+        XCTAssertNil(try ask(c, "game", id)["inputs"].items.first?["place"])
+        XCTAssertEqual(code(c, "launch.plan", id), "unsupported-placing")
+    }
+
     func testAMovedProgramIsChosenAgainAndStaysTheSameGame() throws {
         let program = root + "/old/lamp", moved = root + "/new/lamp"
         for path in [program, moved] {
@@ -521,6 +590,23 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(games[0]["state"], "broken")
         XCTAssertEqual(try ask(c, "launch.plan", ["id": games[2]["id"] ?? .null])["args"].strings, ["--b"])
         XCTAssertEqual(code(c, "launch.plan", ["id": games[0]["id"] ?? .null]), "manifest-json")
+    }
+
+    // An oversized manifest must be reported as unreadable rather than being loaded and used to start a game.
+    func testAnOversizedManifestCannotSupplyALaunchPlan() throws {
+        let manifest = #"{"format":1,"start":{"program":["run"]}}"#
+        let atLimit = manifest + String(repeating: " ", count: 1_048_576 - manifest.utf8.count)
+        let folder = try install("Large manifest", atLimit)
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        let id = try only(c)
+        XCTAssertNotNil(try ask(c, "launch.plan", id)["program"])
+
+        try Data((atLimit + " ").utf8).write(to: URL(fileURLWithPath: folder + "/recomplauncher.json"))
+        let broken = try only(c)
+        XCTAssertEqual(broken, id)
+        XCTAssertEqual(try ask(c, "game", broken)["state"], "broken")
+        XCTAssertEqual(code(c, "launch.plan", broken), "manifest-unreadable")
     }
 
     func testAProgramWithArguments() throws {
@@ -579,6 +665,36 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(code(c, "profiles.select", ["profile": list["list"].items[1]["id"] ?? .null, "pin": "0000"]), "pin")
         XCTAssertNil(code(c, "profiles.select", ["profile": list["list"].items[1]["id"] ?? .null, "pin": "1234"]))
         XCTAssertFalse(try String(contentsOfFile: root + "/data/profiles.json", encoding: .utf8).contains("1234"))
+    }
+
+    // A late heartbeat after a restart must not add time to a game that ended when Oort was cut off.
+    func testARecoveredSessionCannotTakeAnotherHeartbeat() throws {
+        try install("Interrupted", #"{"format":1,"start":{"program":["run"]}}"#)
+        var c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        let id = try only(c)
+        let session = try ask(c, "session.start", id)
+        clock += 30
+        _ = try ask(c, "session.beat", ["session": session])
+        clock += 600
+
+        c = try companion()
+        XCTAssertEqual(code(c, "session.beat", ["session": session]), "session")
+        XCTAssertEqual(try ask(c, "game", id)["seconds"], 30)
+    }
+
+    // A negative idle report must not credit time the player has not played yet.
+    func testNegativeIdleDoesNotAddPlayTime() throws {
+        try install("Short session", #"{"format":1,"start":{"program":["run"]}}"#)
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        let id = try only(c)
+        let session = try ask(c, "session.start", id)
+        clock += 12
+
+        let end = try ask(c, "session.end", ["session": session, "code": 0, "idle": -30])
+        XCTAssertEqual(end["seconds"], 12)
+        XCTAssertEqual(try ask(try companion(), "game", id)["seconds"], 12)
     }
 
     func testSettingsAreTriedThenSaved() throws {

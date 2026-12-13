@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 @testable import OortLibrary
 @testable import NxnativeAdapter
@@ -111,6 +112,80 @@ final class BuildOutputInstallerTests: XCTestCase {
         try FileManager.default.removeItem(at: final)
         try BuildOutputInstaller.install(tempApp: temp, finalApp: final)
         XCTAssertEqual(try marker(final), "new")
+    }
+
+    // Checking only vacant destinations lets a rebuild overwrite a different app placed there during compilation.
+    func testRebuildRejectsDestinationReplacedAfterExpectation() throws {
+        let fm = FileManager.default
+        let temp = try makeApp("Temp.app", marker: "new")
+        let final = try makeApp("Final.app", marker: "original")
+        let expected = BuildOutputInstaller.expectedDestination(at: final)
+        let parked = root.appendingPathComponent("Original.app")
+        try fm.moveItem(at: final, to: parked)
+        _ = try makeApp("Final.app", marker: "other")
+
+        XCTAssertThrowsError(try BuildOutputInstaller.install(tempApp: temp, finalApp: final, expectedDestination: expected))
+        XCTAssertEqual(try marker(final), "other")
+        XCTAssertEqual(try marker(temp), "new")
+        XCTAssertEqual(try marker(parked), "original")
+    }
+
+    // Removing the incoming-path ownership check deletes an unrelated folder beside the installed game.
+    func testUnknownIncomingAppIsNeverRemoved() throws {
+        let temp = try makeApp("Temp.app", marker: "new")
+        let final = try makeApp("Final.app", marker: "old")
+        let key = SHA256.hash(data: Data(final.standardizedFileURL.path.utf8)).map { String(format: "%02x", $0) }.joined()
+        let other = try makeApp(".nxlibrary-incoming-\(key).app", marker: "other")
+        var io = BuildInstallIO()
+        io.sameVolume = { _, _ in false }
+
+        XCTAssertThrowsError(try BuildOutputInstaller.install(tempApp: temp, finalApp: final, io: io))
+        XCTAssertEqual(try marker(other), "other")
+        XCTAssertEqual(try marker(final), "old")
+        XCTAssertEqual(try marker(temp), "new")
+    }
+
+    // Ignoring a corrupt receipt lets a retry swap the previous app back into place.
+    func testCorruptReceiptStopsRetryWithoutSwappingBack() throws {
+        let temp = try makeApp("Temp.app", marker: "new")
+        let final = try makeApp("Final.app", marker: "old")
+        var io = BuildInstallIO()
+        io.sameVolume = { _, _ in true }
+        io.afterPublish = { throw CocoaError(.userCancelled) }
+        XCTAssertThrowsError(try BuildOutputInstaller.install(tempApp: temp, finalApp: final, io: io))
+        XCTAssertEqual(try marker(final), "new")
+        XCTAssertEqual(try marker(temp), "old")
+        let files = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+        let receipt = try XCTUnwrap(files.first { $0.lastPathComponent.hasPrefix(".nxlibrary-install-") })
+        let damaged = Data("{".utf8)
+        try damaged.write(to: receipt)
+
+        XCTAssertThrowsError(try BuildOutputInstaller.install(tempApp: temp, finalApp: final, io: io)) { error in
+            guard case .replaceFailed? = error as? BuildInstallError else { return XCTFail("Unexpected error: \(error)") }
+        }
+        XCTAssertEqual(try marker(final), "new")
+        XCTAssertEqual(try marker(temp), "old")
+        XCTAssertEqual(try Data(contentsOf: receipt), damaged)
+    }
+
+    // Cleaning a copied build by path alone deletes whatever replaced it while the new app was being published.
+    func testCrossVolumeCleanupKeepsAReplacementAtTheStagedPath() throws {
+        let fm = FileManager.default
+        let temp = try makeApp("Temp.app", marker: "new")
+        let final = root.appendingPathComponent("Final.app")
+        let parked = root.appendingPathComponent("Published source.app")
+        var io = BuildInstallIO()
+        io.sameVolume = { _, _ in false }
+        io.afterPublish = {
+            try fm.moveItem(at: temp, to: parked)
+            _ = try self.makeApp("Temp.app", marker: "other")
+        }
+
+        try BuildOutputInstaller.install(tempApp: temp, finalApp: final, io: io)
+        XCTAssertEqual(try marker(final), "new")
+        XCTAssertEqual(try marker(temp), "other")
+        XCTAssertEqual(try marker(parked), "new")
+        XCTAssertTrue(try incomingApps().isEmpty)
     }
 
     func testCrossVolumePreparationSurvivesPublicationFailure() throws {

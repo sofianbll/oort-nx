@@ -3,6 +3,35 @@ import XCTest
 @testable import OortLibrary
 
 final class CatalogFileRemovalTests: XCTestCase {
+    // Without the Trash containment guard, removing a file already in the Trash moves it again and drops its library record.
+    func testRemovalRefusesAFileAlreadyInTrash() throws {
+        let files = FileManager.default
+        let root = files.temporaryDirectory.appendingPathComponent("catalog-removal-\(UUID())").resolvingSymlinksInPath()
+        let trash = root.appendingPathComponent("fixture-trash")
+        try files.createDirectory(at: trash, withIntermediateDirectories: true)
+        defer { try? files.removeItem(at: root) } // ignored: only the disposable fixture is removed
+        let source = trash.appendingPathComponent("already-trashed.fixture")
+        let bytes = Data([42])
+        try bytes.write(to: source)
+
+        let catalog = root.appendingPathComponent("catalog")
+        let store = CatalogStore(directory: catalog, publication: .atomic, kinds: .base, legacy: nil,
+                                 removalTrashDirectory: { _ in trash })
+        let game = CatalogGame(steam: SteamCatalogGame(appID: 42, name: "Fixture"))
+        var draft = try store.loadOrMigrate()
+        draft.games = [game]
+        let saved = try store.save(draft, expectedRevision: draft.revision)
+        draft = saved
+        draft.games = []
+
+        XCTAssertThrowsError(try store.removeFiles(from: saved, saving: draft, gameID: game.id, files: [source]) {}) {
+            guard case .trashUnavailable? = $0 as? CatalogRemovalFailure else { return XCTFail("Unexpected error: \($0)") }
+        }
+        XCTAssertEqual(try store.loadOrMigrate(), saved)
+        XCTAssertEqual(try Data(contentsOf: source), bytes)
+        XCTAssertEqual(try files.contentsOfDirectory(atPath: trash.path), [source.lastPathComponent])
+    }
+
     func testInterruptedRemovalKeepsReplacementAndReplaysFromTheJournal() throws {
         let files = FileManager.default
         let root = files.temporaryDirectory.appendingPathComponent("catalog-removal-\(UUID())").resolvingSymlinksInPath()

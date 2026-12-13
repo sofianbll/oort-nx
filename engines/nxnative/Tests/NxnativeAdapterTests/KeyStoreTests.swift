@@ -107,6 +107,39 @@ final class KeyStoreTests: XCTestCase {
         XCTAssertEqual(mode?.intValue, 0o644)
     }
 
+    // Without the link-count guard, repairing the managed key changes permissions on another file name.
+    func testRepairRejectsHardLinkedKeyWithoutChangingEitherName() throws {
+        let files = FileManager.default
+        let other = dir.appendingPathComponent("other.keys")
+        let managed = dir.appendingPathComponent("managed")
+        try files.createDirectory(at: managed, withIntermediateDirectories: false)
+        let store = KeyStore(directory: managed)
+        let bytes = Data(fakeKeys().utf8)
+        try bytes.write(to: other)
+        try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: other.path)
+        try files.linkItem(at: other, to: store.keyURL)
+
+        XCTAssertThrowsError(try store.secureManagedCopy()) {
+            XCTAssertEqual(($0 as? CocoaError)?.code, .fileWriteNoPermission)
+        }
+        for file in [store.keyURL, other] {
+            let mode = try files.attributesOfItem(atPath: file.path)[.posixPermissions] as? NSNumber
+            XCTAssertEqual(mode?.intValue, 0o644)
+            XCTAssertEqual(try Data(contentsOf: file), bytes)
+        }
+    }
+
+    // If staging starts with public permissions, the key loses its file-level privacy until the final chmod.
+    func testStagedKeyIsPrivateBeforePermissionRepair() throws {
+        let files = KeyStagingObserver()
+        let source = dir.appendingPathComponent("source.keys")
+        try fakeKeys().write(to: source, atomically: true, encoding: .utf8)
+        let store = KeyStore(directory: dir.appendingPathComponent("managed"), fileManager: files)
+
+        XCTAssertEqual(try store.importKey(from: source), 1)
+        XCTAssertEqual(files.modeBeforeChmod, 0o600)
+    }
+
     func testFailedReplacementKeepsTheManagedKeyAndTheSource() throws {
         let source = dir.appendingPathComponent("source.keys")
         try fakeKeys().write(to: source, atomically: true, encoding: .utf8)
@@ -152,5 +185,14 @@ final class KeyStoreTests: XCTestCase {
         XCTAssertThrowsError(try KeyStore(directory: dir.appendingPathComponent("k4")).importKey(from: source)) { error in
             XCTAssertEqual(error as? KeyIssue, .invalidLine(3))
         }
+    }
+}
+
+private final class KeyStagingObserver: FileManager, @unchecked Sendable { // allowed: the test and import use it synchronously
+    private(set) var modeBeforeChmod: Int?
+
+    override func setAttributes(_ attributes: [FileAttributeKey: Any], ofItemAtPath path: String) throws {
+        modeBeforeChmod = (try attributesOfItem(atPath: path)[.posixPermissions] as? NSNumber)?.intValue
+        try super.setAttributes(attributes, ofItemAtPath: path)
     }
 }

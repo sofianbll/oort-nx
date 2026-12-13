@@ -166,6 +166,45 @@ final class PlayersLaunchTests: XCTestCase {
         XCTAssertEqual(packedTitle.additions, [merge: "1"])
     }
 
+    // A mismatched catalog title must not hide the installed game's own controller choice.
+    func testReadsEnvForInstalledTitleRatherThanCatalogTitle() throws {
+        let f = try fixture()
+        try f.writeRules([:])
+        try f.write("\0\(merge)\0", to: f.host)
+        try f.write("\(merge)=0\n", to: f.titleEnv)
+        let catalogTitle = "0100000000000002"
+        let catalogEnv = f.titleEnv.deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("\(catalogTitle)/env.txt")
+        try f.write("# No controller override\n", to: catalogEnv)
+
+        let players = PlayersLaunch.evaluate(plan: .init(mode: .merge), app: f.app, titleID: catalogTitle,
+                                             home: f.home, environment: [:], savedChoices: MemorySavedChoices())
+        XCTAssertEqual(players.status.controllerMode, .environmentFile)
+        XCTAssertNil(players.additions[merge])
+    }
+
+    // A launch using another home must not inherit the first player's controller choice.
+    func testReadsEnvFromTheChildsHome() async throws {
+        let f = try fixture()
+        try f.writeRules([:])
+        try f.write("\0\(merge)\0", to: f.host)
+        try f.write("\(merge)=0\n", to: f.titleEnv)
+        let secondHome = f.home.appendingPathComponent("Second player")
+        let secondEnv = secondHome.appendingPathComponent("Library/Application Support/nxnative/\(f.id)/env.txt")
+        try f.write("# No controller override\n", to: secondEnv)
+        let library = PlayerPlanLibrary(url: f.plan)
+        try await library.save(.init(mode: .merge))
+
+        let first = await PlayersLaunch.prepare(library: library, app: f.app, titleID: f.id,
+                                                explicit: ["HOME": f.home.path], profiles: [])
+        XCTAssertEqual(first.status.controllerMode, .environmentFile)
+        XCTAssertNil(first.additions[merge])
+        let second = await PlayersLaunch.prepare(library: library, app: f.app, titleID: f.id,
+                                                 explicit: ["HOME": secondHome.path], profiles: [])
+        XCTAssertNil(second.status.controllerMode)
+        XCTAssertEqual(second.additions[merge], "1")
+    }
+
     func testUnreadableFileNeverAllowsAnInjection() throws {
         let f = try fixture()
         try f.write("\0\(merge)\0", to: f.host)

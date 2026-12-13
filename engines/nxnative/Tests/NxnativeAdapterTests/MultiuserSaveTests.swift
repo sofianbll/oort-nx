@@ -189,6 +189,42 @@ final class MultiuserSaveTests: XCTestCase {
         XCTAssertTrue(SaveTransaction.needsRecovery(location: location))
     }
 
+    // A write to the displaced save after cleanup starts must not be deleted with the old files.
+    func testCleanupKeepsFileChangedBetweenDeletions() throws {
+        let h = try SaveTestHome(); defer { h.remove() }
+        let location = try h.location(), store = SaveSnapshotStore(root: h.backups)
+        let file = location.directory(.account).appendingPathComponent("a")
+        try h.write("target", file)
+        let target = try store.create(location: location, identity: h.identity, reason: .manual)
+        try h.write("original", file)
+        try h.write("remove first", location.directory(.account).appendingPathComponent("z"))
+
+        var displaced: URL?
+        var io = SaveFileIO()
+        io.afterMutation = { checkpoint in
+            guard checkpoint == "cleanup-item", displaced == nil else { return }
+            let folder = try XCTUnwrap(FileManager.default.contentsOfDirectory(at: location.root, includingPropertiesForKeys: nil)
+                .first { $0.lastPathComponent.hasPrefix(".nxlibrary-save-transaction-") })
+            XCTAssertFalse(SaveFiles.exists(folder.appendingPathComponent("account/z")))
+            let file = folder.appendingPathComponent("account/a")
+            XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "original")
+            try h.write("external change", file)
+            displaced = file
+        }
+        XCTAssertThrowsError(try SaveTransaction(store: store, isRunning: { false }, io: io)
+            .restore(target, location: location, identity: h.identity)) {
+            XCTAssertEqual($0 as? SaveFailure, .recoveryRequired)
+        }
+        XCTAssertEqual(try String(contentsOf: XCTUnwrap(displaced), encoding: .utf8), "external change")
+        XCTAssertTrue(SaveTransaction.needsRecovery(location: location))
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "target")
+        let safety = try XCTUnwrap(store.list(titleID: h.tid).first { $0.reason == .beforeRestore })
+        XCTAssertEqual(try store.verify(snapshotID: safety.id, titleID: h.tid), safety)
+        let safetyFolder = try store.directory(snapshotID: safety.id, titleID: h.tid)
+        XCTAssertEqual(try String(contentsOf: safetyFolder.appendingPathComponent("save/a"), encoding: .utf8), "original")
+        XCTAssertEqual(try String(contentsOf: safetyFolder.appendingPathComponent("save/z"), encoding: .utf8), "remove first")
+    }
+
     func testInterruptedPartialCleanupRecoversAfterCommitOrRollback() throws {
         for committed in [true, false] {
             let h = try SaveTestHome(); defer { h.remove() }

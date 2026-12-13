@@ -63,6 +63,25 @@ final class StorageManagerTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: game.url.path))
     }
 
+    // Clearing one game's cache must not discard another game's completed build that is waiting to install.
+    func testCacheDeletionProtectsAnotherGamesPendingApp() throws {
+        let (root, game, manager) = try fixture()
+        let cache = URL(fileURLWithPath: try XCTUnwrap(game.buildCachePath))
+        let pending = cache.appendingPathComponent("Pending.app")
+        try FileManager.default.createDirectory(at: pending, withIntermediateDirectories: false)
+        let binary = pending.appendingPathComponent("payload")
+        try Data([42]).write(to: binary)
+        let final = root.appendingPathComponent("Other.app")
+        var other = PortedGame(name: "Other", url: final, platform: .macApp, sizeBytes: 0,
+                               modificationDate: Date(timeIntervalSince1970: 0), titleId: "0100000000020000")
+        other.pendingInstall = PendingInstall(tempApp: pending, finalApp: final, record: .init(), toolchain: .init())
+        XCTAssertThrowsError(try manager.deleteCache(for: game, protecting: [other])) { error in
+            guard case StorageCleanupError.unsafeCache = error else { return XCTFail("Expected unsafe cache, got \(error)") }
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("trash-\(cache.lastPathComponent)").path))
+        XCTAssertEqual(try Data(contentsOf: binary), Data([42]))
+    }
+
     func testUsageCountsSharedFilesOnceAndIncludesHiddenCacheFiles() throws {
         let (_, game, manager) = try fixture()
         let cache = URL(fileURLWithPath: try XCTUnwrap(game.buildCachePath))

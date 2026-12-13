@@ -68,6 +68,18 @@ final class NextendoTokenStoreTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: store.directory.appendingPathComponent("refresh_token")), Data("first".utf8))
     }
 
+    // An account check must not trust a credential stored inside a directory accessible to other users.
+    func testReadRefusesTokenInANonPrivateDirectory() async throws {
+        let store = fixture()
+        _ = try await store.withLock { try $0.write("fixture") }
+        XCTAssertTrue(try store.hasToken())
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: store.directory.path)
+
+        XCTAssertThrowsError(try store.hasToken()) { error in
+            XCTAssertEqual(error as? NextendoError, .storage)
+        }
+    }
+
     func testRejectsInvalidCredentialsAndDoesNotFollowFileLink() async throws {
         let store = fixture()
         _ = try await store.withLock { try $0.write("first") }

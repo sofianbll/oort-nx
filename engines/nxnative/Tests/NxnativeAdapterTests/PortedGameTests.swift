@@ -73,6 +73,20 @@ final class PortedGameTests: XCTestCase {
         XCTAssertFalse(game.canDeleteAppBundle())
     }
 
+    // Without the bundle metadata guard, an ordinary folder ending in .app is offered for deletion.
+    func testDeleteSafetyKeepsAppNamedFoldersWithoutBundleMetadata() throws {
+        let files = FileManager.default
+        let root = files.temporaryDirectory.appendingPathComponent("NXDelete-\(UUID())")
+        defer { try? files.removeItem(at: root) } // ignored: only the disposable fixture is removed
+        let folder = root.appendingPathComponent("Fixture.app")
+        try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data([42]).write(to: folder.appendingPathComponent("personal.fixture"))
+        var game = PortedGame(name: "Fixture", url: folder, platform: .macApp, sizeBytes: 1,
+                              modificationDate: .distantPast)
+        game.status = .built
+        XCTAssertFalse(game.canDeleteAppBundle())
+    }
+
     func testDecodesGameWithoutFlags() throws {
         let game = PortedGame(name: "G", url: URL(fileURLWithPath: "/tmp/G.app"),
                               platform: .macApp, sizeBytes: 1, modificationDate: Date())
