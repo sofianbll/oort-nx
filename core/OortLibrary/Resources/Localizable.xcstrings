@@ -5701,6 +5701,17 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "%@ 未启动"}}
       }
     },
+    "Another program is using its save. Close it, then try again. Nothing was changed.": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Ein anderes Programm verwendet den Spielstand. Schließe es und versuche es erneut. Es wurde nichts geändert."}},
+        "en": {"stringUnit": {"state": "translated", "value": "Another program is using its save. Close it, then try again. Nothing was changed."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Otro programa está usando la partida guardada. Ciérralo y vuelve a intentarlo. No se ha cambiado nada."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Un autre programme utilise sa sauvegarde. Ferme-le, puis réessaie. Rien n’a été modifié."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Un altro programma sta usando il salvataggio. Chiudilo e riprova. Non è stato modificato nulla."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Outro programa está usando o arquivo salvo. Feche-o e tente de novo. Nada foi alterado."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "另一个程序正在使用该游戏的存档。请关闭它，然后重试。没有更改任何内容。"}}
+      }
+    },
     "Oort NX cannot tell whether the last start of this game finished. Check that the game is closed, then try again.": {
       "localizations": {
         "de": {"stringUnit": {"state": "translated", "value": "Oort NX kann nicht feststellen, ob der letzte Start dieses Spiels abgeschlossen wurde. Prüfe, ob das Spiel geschlossen ist, und versuche es dann erneut."}},

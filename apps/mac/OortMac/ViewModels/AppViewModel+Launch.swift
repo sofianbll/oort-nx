@@ -55,6 +55,21 @@ extension AppViewModel {
             return .accepted(.gameOpened)
         }
         if target.resumeOnly { return .refused(.notStarted) }
+        if engineSaveIsBusy(for: requested) {
+            afterLaunchNotice = { [weak self] in
+                self?.showSettingsNotice(title: L10n.format("%@ did not start", [requested.name]),
+                                         message: L10n.text("Another program is using its save. Close it, then try again. Nothing was changed."),
+                                         actionTitle: "Try again", primaryFirst: true,
+                                         retry: { [weak self] in
+                                             guard let self, self.playProfile == profile,
+                                                   let game = self.libraryGames.first(where: { $0.id == requested.id })
+                                             else { return }
+                                             self.launchGame(game)
+                                         })
+            }
+            presentAfterLaunchNotice()
+            return .refused(.savesUnavailable)
+        }
         guard savesPermitPlay(requested) else { return .refused(.savesUnavailable) }
         // Installing a waiting build can itself start an icon update: check after installation too.
         let game = installingPendingBuild(of: requested)
@@ -166,6 +181,14 @@ extension AppViewModel {
         return startGame(game, native: native, profile: profile, titleId: titleId, token: saveLaunchToken,
                          gameSettings: gameSettings, overlayData: overlayData, environment: multiplayerEnvironment,
                          gesture: gesture)
+    }
+
+    @MainActor private func engineSaveIsBusy(for game: PortedGame) -> Bool {
+        guard let titleID = game.titleId, localProfiles?.failed != true else { return false }
+        do {
+            let profile = try secondarySaveProfile.map { try profileSaveLocation(for: game, profileID: $0) }
+            return SaveStoreLock.blocksPlay(titleID: titleID, app: game.url, profile: profile)
+        } catch { return false }
     }
 
     /// The cloud saves folder could not be set for this launch: the cause, that the game still starts with this Mac's
