@@ -94,6 +94,7 @@ flowchart TD
     A["Play (libreria, scheda, Opzioni o menu)"] --> S["AppViewModel.play → engine.play"]
     S --> B["NXNativePlayAdapter"]
     B --> C{"Possibile ora?"}
+    C -->|"lock locale del motore già in uso"| L0["Avviso: chiudi il programma e riprova"]
     C -->|"operazione sui salvataggi o recupero"| X["Attesa / spiegazione"]
     C -->|"icona in firma"| Y["Dialogo Preparing (IconLaunchWait)"]
     C -->|"sì"| V["Risolvi Play together e adattatore"]
