@@ -236,6 +236,8 @@ Free up space apre una conferma con le dimensioni e una selezione per app, cache
 
 Se al Build o Rebuild mancano file locali ma il cloud li ha, Arcane mostra la dimensione da scaricare. Download accoda il ripristino per lo stesso fornitore, cartella e selezione; se la nuova verifica non corrisponde, non scarica da un’altra fonte. Solo il ripristino riuscito nella stessa sessione riprende il percorso di build, con i normali controlli per cache e toolchain.
 
+Dopo una compilazione interrotta, la pagina del gioco conserva Play per la copia installata. Senza copia giocabile propone di rilanciare o di aprire Setup, e apre il log solo se appartiene al tentativo interrotto. Il ritiro del gioco resta in Options.
+
 **Library refresh.** `AppViewModel.refreshLibrary` → `LibraryRefreshModel.start`: scansione locale, `CatalogSourcesModel.refresh` e `refreshCloudGames` in parallelo → `adoptCloudListingAfterScan` aggiunge il cloud a ciò che la scansione ha pubblicato → `checkCloudCatalog(after:)`. Dopo Cancel, una scansione locale ancora in corso può finire di leggere, ma non pubblica il risultato e non rilancia l'importazione cloud. Se l'attesa di `CatalogSourcesModel.settled()` è annullata, smette subito di osservare senza fermare una scansione avviata separatamente o che ha sostituito la precedente.
 
 In Attività, Stop refresh annulla la richiesta in corso. Un esito parziale conserva le schede e, se nota, la data della lettura completa. Options → Remove from library su una scheda solo cloud chiede conferma per il solo record: il modello ricontrolla sotto il lease che non ci siano file da spostare. Se l’esito di scrittura è incerto, l’azione ricarica il catalogo.

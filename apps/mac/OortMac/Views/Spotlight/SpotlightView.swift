@@ -215,7 +215,9 @@ struct SpotlightView: View {
     var selectedPillCount: Int {
         if selectedCatalogGame?.macShortcut != nil { return viewModel.macShortcuts.canEdit ? 2 : 1 }
         guard let selectedGame else { return SpotlightState.pillCount }
-        return spotlightPills(selectedGame).count + (showsCloudPill(selectedGame) ? 1 : 0)
+        let pills = spotlightPills(selectedGame)
+        let hasLog = pills.wasInterrupted && viewModel.hasBuildLog(for: selectedGame)
+        return pills.actionCount(hasLog: hasLog) + (showsCloudPill(selectedGame) ? 1 : 0)
     }
 
     func showsCloudPill(_ game: PortedGame) -> Bool {

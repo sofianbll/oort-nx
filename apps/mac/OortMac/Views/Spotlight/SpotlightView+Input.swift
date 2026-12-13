@@ -387,11 +387,12 @@ extension SpotlightView {
     func pressPill(_ index: Int, game: PortedGame) {
         SoundEffectService.shared.play(.click)
         let pills = spotlightPills(game)
+        let hasLog = pills.wasInterrupted && viewModel.hasBuildLog(for: game)
         if pills.cancelsQueuedBuild(at: index) {
             viewModel.porting.cancelQueuedBuild(game.id)
             return
         }
-        if showsCloudPill(game), index == pills.detailsCloudIndex {
+        if showsCloudPill(game), index == pills.cloudIndex(hasLog: hasLog) {
             DetailsLink.openCloud(for: game, viewModel: viewModel)
             return
         }
@@ -401,8 +402,10 @@ extension SpotlightView {
             if index == 0 { router.openAddGame() }
             return
         case .failed:
-            let failed = FailedPill.pills(for: game.portingFailureReason)
-            viewModel.porting.pressFailedPill(failed[min(index, failed.count - 1)], game: game, router: router)
+            let failed = pills.failedActions(reason: game.portingFailureReason, hasLog: hasLog,
+                                             needsSetup: viewModel.buildsBlockedByToolchain)
+            guard failed.indices.contains(index) else { return }
+            viewModel.porting.pressFailedPill(failed[index], game: game, router: router)
             return
         case .unavailable:
             if index == 0, !runningGames.isRunning(game), downloadItem(game) == nil {
