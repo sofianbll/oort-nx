@@ -3,6 +3,15 @@ import XCTest
 @testable import NxnativeAdapter
 
 final class PortingPresentationTests: XCTestCase {
+    func testInterruptedBuildDoesNotOfferDeleteAlongsideRetry() {
+        let pills = PortingPills.failed(.cancelled)
+        XCTAssertEqual(pills.count, 2, "with a log, the only actions are restart and open log")
+        XCTAssertEqual(pills.detailsCloudIndex, 2, "focus skips the removed destructive action")
+        XCTAssertEqual(pills.cloudIndex(hasLog: false), 1)
+        XCTAssertEqual(pills.failedActions(reason: nil, hasLog: false, needsSetup: false), [.restart])
+        XCTAssertEqual(pills.failedActions(reason: nil, hasLog: true, needsSetup: true), [.fix(.openSetup), .openLog])
+    }
+
     func testCloudPillIsAfterOptionsAndPointerAndControllerUseTheSameIndex() {
         let all = DetailsFocus.Bands(screenshots: 3, actions: 5, more: 2)
         let pills = PortingPills.normal

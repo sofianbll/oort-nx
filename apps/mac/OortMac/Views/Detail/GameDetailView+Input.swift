@@ -97,7 +97,7 @@ extension GameDetailView {
             viewModel.porting.cancelQueuedBuild(game.id)
             return
         }
-        if showsCloudPill, index == pills.detailsCloudIndex {
+        if showsCloudPill, index == pills.cloudIndex(hasLog: hasInterruptionLog) {
             SoundEffectService.shared.play(.click)
             DetailsLink.openCloud(for: game, viewModel: viewModel)
             return
@@ -129,8 +129,10 @@ extension GameDetailView {
             return
         case .failed:
             SoundEffectService.shared.play(.click)
-            let failed = FailedPill.pills(for: game.portingFailureReason)
-            viewModel.porting.pressFailedPill(failed[min(index, failed.count - 1)], game: game, router: router)
+            let failed = pills.failedActions(reason: game.portingFailureReason, hasLog: hasInterruptionLog,
+                                             needsSetup: viewModel.buildsBlockedByToolchain)
+            guard failed.indices.contains(index) else { return }
+            viewModel.porting.pressFailedPill(failed[index], game: game, router: router)
             return
         case .normal, .queued, .normalAfterFailure, .unavailable:
             break

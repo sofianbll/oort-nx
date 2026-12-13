@@ -24,6 +24,8 @@ struct SpotlightGameInfoView: View {
     let onHoverPill: (Int) -> Void
     /// The pills follow the porting (`PortingPills`).
     var pillSet: PortingPills = .normal
+    var hasBuildLog = false
+    var needsSetupForRestart = false
     @ObservedObject var cloud: CloudLibraryModel
     var showsCloudPill = false
     var cloudCoverVisible = false
@@ -53,8 +55,12 @@ struct SpotlightGameInfoView: View {
                         .padding(.leading, canvas.u(SeleneTokens.Space.seam))
                         .padding(.top, canvas.u(SeleneTokens.Space.large))
                 }
-                if case .failed(let failure) = pillSet {
-                    Text(failure == .cancelled ? L10n.text("Porting cancelled") : L10n.text("Porting failed"))
+                if pillSet.wasInterrupted {
+                    PortingPillCopy.interruption(playingCopy: game.isPlayableLocally, needsSetup: needsSetupForRestart,
+                                                hasLog: hasBuildLog, offersDownload: downloadItem != nil)
+                        .padding(.top, canvas.u(SeleneTokens.Space.panel))
+                } else if case .failed = pillSet {
+                    Text(L10n.text("Porting failed"))
                         .seleneFont(.text, .semibold)
                         .foregroundColor(PortingPillCopy.softRed)
                         .padding(.leading, canvas.u(SeleneTokens.Space.hairline))
@@ -71,7 +77,7 @@ struct SpotlightGameInfoView: View {
                 HStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
                     pills
                     if showsCloudPill && (pillSet == .porting || pillSet.isFailed) {
-                        let index = pillSet.detailsCloudIndex
+                        let index = pillSet.cloudIndex(hasLog: hasBuildLog)
                         pill(index, CloudLibraryPill(indicator: .init(state: cloud.states[game.id] ?? .init()),
                                                      focused: focusedPill == index) { onPill(index) })
                     }
@@ -114,9 +120,11 @@ struct SpotlightGameInfoView: View {
                     .foregroundColor(SeleneTheme.ink82)
                     .transition(.opacity)
             }
+        case .normalAfterFailure(.cancelled) where !hasBuildLog:
+            EmptyView()
         case .normalAfterFailure(let failure):
             Button(action: onOpenLog) {
-                Text(PortingPillCopy.lastFailure(failure, reason: game.portingFailureReason))
+                Text(failure == .cancelled ? L10n.text("Open log") : PortingPillCopy.lastFailure(failure, reason: game.portingFailureReason))
                     .seleneFont(.text)
                     .foregroundColor(SeleneTheme.ink82)
             }
@@ -152,7 +160,8 @@ struct SpotlightGameInfoView: View {
                 .accessibilityLabel(L10n.text("Porting, show progress"))
         case .failed:
             HStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
-                ForEach(Array(FailedPill.pills(for: game.portingFailureReason).enumerated()), id: \.offset) { index, failedPill in
+                ForEach(Array(pillSet.failedActions(reason: game.portingFailureReason, hasLog: hasBuildLog,
+                                                    needsSetup: needsSetupForRestart).enumerated()), id: \.offset) { index, failedPill in
                     pill(index, SelenePillButton(title: failedPill.title, height: 52, focused: focusedPill == index,
                                                  tint: failedPill == .delete ? PortingPillCopy.softRed : nil) { onPill(index) })
                         // What deletes stands apart.
@@ -288,6 +297,22 @@ private struct NowPlayingDot: View {
 enum PortingPillCopy {
     /// Soft, never alarm red.
     static let softRed = Color(hex: SeleneTokens.Art.softRed)
+
+    static func interruption(playingCopy: Bool, needsSetup: Bool, hasLog: Bool, offersDownload: Bool) -> some View {
+        VStack(alignment: .leading, spacing: SeleneTokens.Space.compact) {
+            OortTag(text: L10n.text("Last build stopped"), icon: .info, tone: SeleneTheme.untested)
+            Text(playingCopy ? L10n.text("You can still play the installed version.")
+                             : L10n.text("This attempt did not produce a new app."))
+                .seleneFont(.row).foregroundColor(SeleneTheme.ink82)
+            if needsSetup && !playingCopy && !offersDownload {
+                OortTag(text: L10n.text("Engine needs checking"), icon: .info, tone: SeleneTheme.untested)
+                Text(L10n.text("Check the engine before rebuilding.")).seleneFont(.text).foregroundColor(SeleneTheme.ink82)
+            }
+            if !hasLog {
+                Text(L10n.text("No log for this attempt")).seleneFont(.text).foregroundColor(SeleneTheme.ink75)
+            }
+        }
+    }
 
     static func lastFailure(_ failure: PortingFailure, reason: PortingFailureReason? = nil) -> String {
         if failure == .cancelled { return L10n.text("Last porting cancelled · Open log") }

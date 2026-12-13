@@ -163,6 +163,7 @@ public enum PortingTileLook: Equatable {
 /// the cause when a button can, else opens the log, the third deletes. The count stays three, so every input keeps its place.
 public enum FailedPill: Equatable {
     case retry
+    case restart
     case portAnyway(flag: String)
     case fix(PortingFailureAction)
     case openLog
@@ -178,6 +179,7 @@ public enum FailedPill: Equatable {
     public var title: String {
         switch self {
         case .retry: return L10n.text("Try again")
+        case .restart: return L10n.text("Restart build")
         case .portAnyway: return L10n.text("Port anyway")
         case .fix(let action): return action.title ?? L10n.text("Open log")
         case .openLog: return L10n.text("Open log")
@@ -209,14 +211,34 @@ public enum PortingPills: Equatable {
                             work: game.id == portingGameID ? .porting : queued ? .queued : nil)
     }
 
-    public var count: Int { self == .porting ? 1 : 3 }
+    public var count: Int { actionCount(hasLog: true) }
+
+    public func actionCount(hasLog: Bool) -> Int {
+        switch self {
+        case .porting: return 1
+        case .failed(.cancelled): return hasLog ? 2 : 1
+        default: return 3
+        }
+    }
+
+    public var wasInterrupted: Bool {
+        self == .failed(.cancelled) || self == .normalAfterFailure(.cancelled)
+    }
+
+    public func failedActions(reason: PortingFailureReason?, hasLog: Bool, needsSetup: Bool) -> [FailedPill] {
+        guard self == .failed(.cancelled) else { return FailedPill.pills(for: reason) }
+        let first: FailedPill = needsSetup ? .fix(.openSetup) : .restart
+        return hasLog ? [first, .openLog] : [first]
+    }
 
     public func cancelsQueuedBuild(at index: Int) -> Bool { self == .queued && index == 0 }
 
     /// Play and Options keep their positions. On special porting rows, Cloud follows their last action.
-    public var detailsCloudIndex: Int {
+    public var detailsCloudIndex: Int { cloudIndex(hasLog: true) }
+
+    public func cloudIndex(hasLog: Bool) -> Int {
         switch self {
-        case .porting, .failed: return count
+        case .porting, .failed: return actionCount(hasLog: hasLog)
         case .normal, .queued, .normalAfterFailure, .unavailable: return 2
         }
     }

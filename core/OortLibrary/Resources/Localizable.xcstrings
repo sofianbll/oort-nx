@@ -99379,6 +99379,41 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "未保存"}}
       }
     },
+    "Last build stopped": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Last build stopped"}},"fr":{"stringUnit":{"state":"translated","value":"Dernière compilation interrompue"}},
+      "de":{"stringUnit":{"state":"translated","value":"Letzte Kompilierung unterbrochen"}},"es":{"stringUnit":{"state":"translated","value":"Última compilación interrumpida"}},
+      "it":{"stringUnit":{"state":"translated","value":"Ultima compilazione interrotta"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Última compilação interrompida"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"上次编译已中断"}}
+    }},
+    "Restart build": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Restart build"}},"fr":{"stringUnit":{"state":"translated","value":"Relancer la compilation"}},
+      "de":{"stringUnit":{"state":"translated","value":"Kompilierung neu starten"}},"es":{"stringUnit":{"state":"translated","value":"Reiniciar la compilación"}},
+      "it":{"stringUnit":{"state":"translated","value":"Riavvia la compilazione"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Reiniciar compilação"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"重新编译"}}
+    }},
+    "You can still play the installed version.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"You can still play the installed version."}},"fr":{"stringUnit":{"state":"translated","value":"La version installée reste jouable."}},
+      "de":{"stringUnit":{"state":"translated","value":"Die installierte Version ist weiterhin spielbar."}},"es":{"stringUnit":{"state":"translated","value":"Aún puedes jugar con la versión instalada."}},
+      "it":{"stringUnit":{"state":"translated","value":"Puoi ancora giocare alla versione installata."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Ainda dá para jogar a versão instalada."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"仍可游玩已安装的版本。"}}
+    }},
+    "This attempt did not produce a new app.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"This attempt did not produce a new app."}},"fr":{"stringUnit":{"state":"translated","value":"Cette tentative n’a pas produit de nouvelle app."}},
+      "de":{"stringUnit":{"state":"translated","value":"Bei diesem Versuch wurde keine neue App erstellt."}},"es":{"stringUnit":{"state":"translated","value":"Este intento no creó una app nueva."}},
+      "it":{"stringUnit":{"state":"translated","value":"Questo tentativo non ha creato una nuova app."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Esta tentativa não gerou um novo app."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此次尝试未生成新的应用。"}}
+    }},
+    "Engine needs checking": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Engine needs checking"}},"fr":{"stringUnit":{"state":"translated","value":"Moteur à vérifier"}},
+      "de":{"stringUnit":{"state":"translated","value":"Engine prüfen"}},"es":{"stringUnit":{"state":"translated","value":"Motor por verificar"}},
+      "it":{"stringUnit":{"state":"translated","value":"Motore da verificare"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Motor a verificar"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"需要检查引擎"}}
+    }},
+    "Check the engine before rebuilding.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Check the engine before rebuilding."}},"fr":{"stringUnit":{"state":"translated","value":"Vérifie le moteur avant de relancer."}},
+      "de":{"stringUnit":{"state":"translated","value":"Prüfe die Engine vor der erneuten Kompilierung."}},"es":{"stringUnit":{"state":"translated","value":"Comprueba el motor antes de volver a compilar."}},
+      "it":{"stringUnit":{"state":"translated","value":"Verifica il motore prima di ricompilare."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Confira o motor antes de recompilar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"请在重新编译前检查引擎。"}}
+    }},
+    "No log for this attempt": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"No log for this attempt"}},"fr":{"stringUnit":{"state":"translated","value":"Aucun journal pour cet essai"}},
+      "de":{"stringUnit":{"state":"translated","value":"Kein Protokoll für diesen Versuch"}},"es":{"stringUnit":{"state":"translated","value":"No hay registro de este intento"}},
+      "it":{"stringUnit":{"state":"translated","value":"Nessun registro per questo tentativo"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Nenhum registro desta tentativa"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此次尝试没有日志"}}
+    }},
     "Save first.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Save first."}},

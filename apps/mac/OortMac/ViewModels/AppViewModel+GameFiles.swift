@@ -257,6 +257,10 @@ extension AppViewModel {
 
     func logURL(for game: PortedGame) -> URL? {
         // The last attempt, not the last success: after a failure `lastBuild` still points to an older log.
+        if game.portingFailure == .cancelled {
+            guard let path = game.lastAttemptLogPath, !path.isEmpty else { return nil }
+            return URL(fileURLWithPath: path)
+        }
         if let path = game.lastAttemptLogPath ?? game.lastBuild?.logPath, !path.isEmpty {
             return URL(fileURLWithPath: path)
         }
