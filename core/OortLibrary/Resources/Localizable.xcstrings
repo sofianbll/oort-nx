@@ -6828,12 +6828,12 @@
     "Game files points to a different folder": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Game files points to a different folder"}},
-        "it": {"stringUnit": {"state": "translated", "value": "File di gioco punta a un'altra cartella"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Per «File dei giochi» è impostata un’altra cartella"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Le dossier des fichiers de jeu ne correspond pas au dossier attendu"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Spieldateien verweist auf einen anderen Ordner"}},
-        "es": {"stringUnit": {"state": "translated", "value": "Archivos de juego apunta a otra carpeta"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Arquivos de jogos aponta para outra pasta"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "游戏文件指向了其他文件夹"}}
+        "de": {"stringUnit": {"state": "translated", "value": "Unter „Spieldateien“ ist ein anderer Ordner eingestellt"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Hay otra carpeta seleccionada en «Archivos de juegos»"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Outra pasta está selecionada em «Arquivos do jogo»"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "“游戏文件”设置选择了另一个文件夹"}}
       }
     },
     "Correct Game files": {
@@ -6850,7 +6850,7 @@
     "Choose Inbox folder": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Choose Inbox folder"}},
-        "it": {"stringUnit": {"state": "translated", "value": "Scegli la cartella in arrivo"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Scegli la cartella dei file in arrivo"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Choisir le dossier de réception"}},
         "de": {"stringUnit": {"state": "translated", "value": "Eingangsordner wählen"}},
         "es": {"stringUnit": {"state": "translated", "value": "Elegir carpeta de entrada"}},
@@ -6863,7 +6863,7 @@
         "en": {"stringUnit": {"state": "translated", "value": "Sort all ready files"}},
         "it": {"stringUnit": {"state": "translated", "value": "Ordina tutti i file pronti"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Ranger tous les fichiers prêts"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Alle bereiten Dateien sortieren"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Alle geprüften Dateien einsortieren"}},
         "es": {"stringUnit": {"state": "translated", "value": "Ordenar todos los archivos listos"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Organizar todos os arquivos prontos"}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "整理所有就绪文件"}}
@@ -12107,7 +12107,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "\n\n--- Build-Protokoll: %@ ---\n"
+            "value": "\n\n--- Kompilierungsprotokoll: %@ ---\n"
           }
         },
         "es": {
@@ -12125,7 +12125,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "\n\n--- 构建日志：%@ ---\n"
+            "value": "\n\n--- 编译日志：%@ ---\n"
           }
         }
       }
@@ -24158,7 +24158,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Output di compilazione e avvio"
+            "value": "Messaggi di compilazione e avvio"
           }
         },
         "fr": {
@@ -24170,7 +24170,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Build- und Startausgabe"
+            "value": "Meldungen zur Kompilierung und zum Spielstart"
           }
         },
         "es": {
@@ -24188,7 +24188,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建和启动输出"
+            "value": "编译和启动日志"
           }
         }
       }
@@ -24687,7 +24687,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit nxnative main (%@, %@) erstellen, bevor Arcane es getestet hat."
+            "value": "Mit nxnative main (%@, %@) kompilieren, bevor Arcane diese Version getestet hat."
           }
         },
         "es": {
@@ -24705,7 +24705,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 Arcane 测试之前，使用 nxnative main（%@，%@）构建。"
+            "value": "使用 Arcane 尚未测试的 nxnative main（%@，%@）编译。"
           }
         }
       }
@@ -47389,7 +47389,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ungültige Schlüsselzeile Nummer %@."
+            "value": "Zeile %@ der Schlüsseldatei ist ungültig."
           }
         },
         "es": {
@@ -47407,7 +47407,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无效的密钥行号 %@。"
+            "value": "密钥文件的第 %@ 行无效。"
           }
         }
       }
@@ -75707,7 +75707,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Smetti di seguire"
+            "value": "Ferma lo scorrimento automatico"
           }
         },
         "fr": {
@@ -75719,25 +75719,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nicht mehr folgen"
+            "value": "Automatisches Scrollen aus"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dejar de seguir"
+            "value": "Detener el desplazamiento automático"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parar de acompanhar"
+            "value": "Parar rolagem automática"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "停止跟随"
+            "value": "停止自动滚动"
           }
         }
       }
@@ -95619,7 +95619,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Al commit %@, %@ rispetto al commit testato %@, scelto in Impostazioni → Switch."
+            "value": "Commit %@, %@ rispetto al commit testato %@. Scelta in Impostazioni → Switch → Motore."
           }
         },
         "fr": {
@@ -95631,25 +95631,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stand %@, %@ (getestet: %@), gewählt unter Einstellungen → Switch."
+            "value": "Commit %@, %@ (getesteter Stand: %@). Auswahl unter Einstellungen → Switch → Engine."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En %@, %@ de la versión probada %@, elegido en Ajustes → Switch."
+            "value": "Commit %@, %@ respecto al commit probado %@. Se elige en Ajustes → Switch → Motor."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Em %@, %@ em relação à versão testada %@, escolhido em Ajustes → Switch."
+            "value": "Commit %@, %@ em relação ao commit testado %@. Seleção em Ajustes → Switch → Motor."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当前为 %1$@，比经过测试的 %3$@ %2$@，在“设置”→“Switch”中选择。"
+            "value": "当前提交为 %1$@，比经过测试的提交 %3$@ %2$@。可在“设置 → Switch → 引擎”中选择。"
           }
         }
       }
@@ -99303,12 +99303,12 @@
     "Python lacks one of these modules: lz4, capstone, fontTools, zbic, nsz, zstd.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Python lacks one of these modules: lz4, capstone, fontTools, zbic, nsz, zstd."}},
-        "it": {"stringUnit": {"state": "translated", "value": "A Python manca uno di questi moduli: lz4, capstone, fontTools, zbic, nsz, zstd."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Python non ha potuto caricare tutti i moduli richiesti: lz4, capstone, fontTools, zbic, nsz, zstd."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Il manque à Python un de ces modules : lz4, capstone, fontTools, zbic, nsz, zstd."}},
-        "de": {"stringUnit": {"state": "translated", "value": "Python fehlt eines dieser Module: lz4, capstone, fontTools, zbic, nsz, zstd."}},
-        "es": {"stringUnit": {"state": "translated", "value": "A Python le falta uno de estos módulos: lz4, capstone, fontTools, zbic, nsz, zstd."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Falta ao Python um destes módulos: lz4, capstone, fontTools, zbic, nsz, zstd."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Python 缺少以下模块之一：lz4、capstone、fontTools、zbic、nsz、zstd。"}}
+        "de": {"stringUnit": {"state": "translated", "value": "Python konnte nicht alle benötigten Module laden: lz4, capstone, fontTools, zbic, nsz, zstd."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Python no pudo cargar todos los módulos necesarios: lz4, capstone, fontTools, zbic, nsz, zstd."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O Python não conseguiu carregar todos os módulos necessários: lz4, capstone, fontTools, zbic, nsz, zstd."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Python 未能加载所有必需的模块：lz4、capstone、fontTools、zbic、nsz、zstd。"}}
       }
     },
     "Capstone %@ is installed. nxnative needs version 5. Run pip install 'capstone>=5,<6'.": {
