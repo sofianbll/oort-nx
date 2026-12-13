@@ -27,6 +27,7 @@ SANDBOX = """
 (deny file-write* (subpath (param "ACCOUNT_HOME")) (subpath "/Applications") (subpath "/Volumes"))
 (allow file-write* (subpath (param "FIXTURE")))
 """
+BEFORE = "0367a186d398c2664f589a0414a44b5378421561"
 
 
 def command(*args, timeout=20, **options):
@@ -465,6 +466,12 @@ def build(scratch, proof):
     tree = scratch / "source"
     # Packaging's publication check needs the tracked-file inventory of a real checkout.
     command("git", "-C", ROOT, "worktree", "add", "--detach", tree, sha, timeout=120)
+    if os.environ.get("PARCOURS_OVERLAY_VARIANT") == "before":
+        command("git", "-C", tree, "restore", "--source", BEFORE, "--worktree", "--",
+                "apps/mac/OortMac/ViewModels/AppViewModel+CloudLibrary.swift",
+                "apps/mac/OortMac/Views/GameOptions/GameOptionsView+Rows.swift")
+        with (proof / "identite.txt").open("a") as identity:
+            identity.write(f"Overlay behaviors tested before the fixes: {BEFORE}\n")
     prepare(tree, HERE / "Fixture.swift")
     app = scratch / "Parcours.app"
     env = dict(os.environ, NX_BUILD_CONFIG="debug", NX_RELEASE="0", NX_DEV_COMMIT="", NX_DEV_TRIAL2="0",
@@ -555,6 +562,8 @@ def main():
         check(command("stat", "-f", "%Su", "/dev/console", capture_output=True).strip()
               == command("id", "-un", capture_output=True).strip(), "Pas de session graphique du compte runner")
         app, driver = build(scratch, proof)
+        if os.environ.get("PARCOURS_OVERLAY_VARIANT") == "before":
+            return overlay_regressions(scratch, proof)
         command(driver, "preflight")
         built = time.monotonic()
         foundation_temp = Path(command(driver, "temporary-root", capture_output=True).strip()).resolve(strict=True)

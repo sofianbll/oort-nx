@@ -12,14 +12,22 @@ permissions:
 jobs:
   parcours:
     runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        variant: [before, after]
     timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      PARCOURS_OVERLAY_VARIANT: ${{ matrix.variant }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 32
       - name: Repository checks
+        if: ${{ matrix.variant == 'after' }}
         run: python3 scripts/check --base 0367a186d398c2664f589a0414a44b5378421561
       - name: Play the eight stages on a disposable Mac
         if: ${{ !cancelled() }}
@@ -31,7 +39,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: oort-parcours-${{ github.run_attempt }}
+          name: oort-parcours-${{ matrix.variant }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/oort-parcours-proof/
           if-no-files-found: error
           retention-days: 30
