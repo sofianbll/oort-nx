@@ -41,6 +41,13 @@ class LocalizationChecks(unittest.TestCase):
             with self.subTest(count=count):
                 self.assertEqual(italian[category]['stringUnit']['value'], expected)
 
+    def test_chinese_achievement_tier_announces_unlocked_count(self):
+        catalog = SCRIPT.parents[1] / 'core/OortLibrary/Resources/Localizable.xcstrings'
+        strings = json.loads(catalog.read_text(encoding='utf-8'))['strings']
+        label = strings['%1$@, %2$d of %3$d']['localizations']['zh-Hans']['stringUnit']['value']
+        rendered = label.replace('%1$@', '金级').replace('%2$d', '3').replace('%3$d', '12')
+        self.assertEqual(rendered, '金级，已解锁 3 个，共 12 个')
+
     def test_symbol_names_never_go_through_translation(self):
         module = self.module()
         with tempfile.TemporaryDirectory() as root:
