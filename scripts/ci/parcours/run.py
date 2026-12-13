@@ -395,10 +395,8 @@ def build(scratch, proof):
     command("xcrun", "swiftc", HERE / "Driver.swift", "-o", driver, timeout=120)
     command(driver, "preflight")
     tree = scratch / "source"
-    tree.mkdir()
-    archive = scratch / "source.tar"
-    command("git", "-C", ROOT, "archive", "--output", archive, sha)
-    command("tar", "-xf", archive, "-C", tree)
+    # Packaging's publication check needs the tracked-file inventory of a real checkout.
+    command("git", "-C", ROOT, "worktree", "add", "--detach", tree, sha, timeout=120)
     prepare(tree, HERE / "Fixture.swift")
     app = scratch / "Parcours.app"
     env = dict(os.environ, NX_BUILD_CONFIG="debug", NX_RELEASE="0", NX_DEV_COMMIT="", NX_DEV_TRIAL2="0",
@@ -423,7 +421,7 @@ def report(proof, verdicts):
             path = image.relative_to(proof).as_posix()
             images.append(f'<a href="{path}"><img loading="lazy" src="{path}" alt="{image.stem}"></a>')
         cards.append(f"<section><h2>{name} · {result}</h2><p>{html.escape(detail)}</p>{''.join(images)}</section>")
-    limits = ("Frappe envoyée à la vraie fenêtre ; boutons manette injectés après la couche matérielle. "
+    limits = ("Modes du banc : frappes macOS vers la vraie fenêtre, boutons manette injectés après la couche matérielle. "
               "AX donne rôles, textes et actions exposés ; aucune annonce VoiceOver entendue. "
               "Profil, fichiers, réponses Notifications, Drive et mise à jour fictifs.")
     lines.extend(["", limits, "", "Artefact : ouvrir `index.html` pour les captures. Journaux AX et états à côté des PNG."])

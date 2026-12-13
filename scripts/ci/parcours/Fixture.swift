@@ -1,3 +1,4 @@
+#if DEBUG
 import AppKit
 import Foundation
 import NxnativeAdapter
@@ -121,7 +122,8 @@ private struct ParcoursApp: App {
             notificationStatus: { [replies] in replies.permissionAllowed ? .allowed : .notAsked },
             requestNotifications: { [replies] in
                 replies.permissionRequests += 1
-                try? await Task.sleep(for: .seconds(3))
+                do { try await Task.sleep(for: .seconds(3)) }
+                catch { return } // A closed request must not publish the simulated answer.
                 replies.permissionAllowed = true
             },
             gameFolders: { [.init(url: apps, isAppsFolder: true), .init(url: missingFolder, isAppsFolder: false)] },
@@ -146,7 +148,7 @@ private struct ParcoursApp: App {
         let input = home.appendingPathComponent("request")
         let output = home.appendingPathComponent("state.json")
         while !Task.isCancelled {
-            if let request = try? String(contentsOf: input, encoding: .utf8) {
+            if let request = try? String(contentsOf: input, encoding: .utf8) { // ignored: no request before the driver writes one
                 let fields = request.split(separator: " ", maxSplits: 1)
                 if fields.count == 2, fields[0] != requestID {
                     do {
@@ -160,7 +162,8 @@ private struct ParcoursApp: App {
                     }
                 }
             }
-            try? await Task.sleep(for: .milliseconds(50))
+            do { try await Task.sleep(for: .milliseconds(50)) }
+            catch { return }
         }
     }
 
@@ -232,12 +235,7 @@ private struct ParcoursApp: App {
         let notes = "## En français\n### En bref\n- Notes fictives.\n### Correctifs\n"
             + (1...24).map { "- Repère \($0) : une ligne des notes de mise à jour fictives." }.joined(separator: "\n")
             + "\n- FIN DES NOTES DE LA SÉANCE."
-        let asset: [String: Any] = [
-            "name": "Oort-NX-0.6.4.zip", "size": 16,
-            "browser_download_url": "https://github.com/oort-nx-fixture/never-publish/releases/download/v0.6.4/Oort-NX-0.6.4.zip",
-            "digest": "sha256:" + String(repeating: "0", count: 64),
-        ]
-        let data = try JSONSerialization.data(withJSONObject: ["tag_name": "v0.6.4", "body": notes, "assets": [asset]])
+        let data = try JSONEncoder().encode(FixtureRelease(body: notes))
         guard let release = AppUpdate.parseRelease(data, repository: "oort-nx-fixture/never-publish", successor: nil) else {
             throw CocoaError(.fileReadCorruptFile)
         }
@@ -245,6 +243,19 @@ private struct ParcoursApp: App {
         updater.notesScroll = 0
         updater.offerFocus = .cancel
         updater.oortProbeState(.available(release), runningVersion: "0.6.3")
+    }
+
+    private struct FixtureRelease: Encodable {
+        var tag_name = "v0.6.4"
+        let body: String
+        var assets = [Asset()]
+
+        struct Asset: Encodable {
+            var name = "Oort-NX-0.6.4.zip"
+            var size = 16
+            var browser_download_url = "https://github.com/oort-nx-fixture/never-publish/releases/download/v0.6.4/Oort-NX-0.6.4.zip"
+            var digest = "sha256:" + String(repeating: "0", count: 64)
+        }
     }
 
     private func snapshot() -> [String: String] {
@@ -288,3 +299,4 @@ private struct ParcoursApp: App {
         ]
     }
 }
+#endif

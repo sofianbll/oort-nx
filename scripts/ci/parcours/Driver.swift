@@ -81,7 +81,7 @@ case "tree":
     print(String(decoding: try encoder.encode(tree(windows)), as: UTF8.self))
 case "window-id":
     let visible = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-        as? [[String: Any]] ?? []
+        as? [NSDictionary] ?? []
     guard let window = visible.first(where: {
         $0[kCGWindowOwnerPID as String] as? Int32 == pid && $0[kCGWindowLayer as String] as? Int == 0
     }), let number = window[kCGWindowNumber as String] as? UInt32 else {
