@@ -407,4 +407,3 @@ final class AppUpdateTests: XCTestCase {
         XCTAssertEqual(AppUpdate.repository(defaults: defaults), AppUpdate.defaultRepository)
     }
 }
-
