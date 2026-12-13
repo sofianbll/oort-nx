@@ -76,6 +76,25 @@ final class LocalProfileStoreTests: XCTestCase {
         }
     }
 
+    // If the digest is replaced with the PIN bytes, anyone reading the profile file can recover the code directly.
+    func testProfileDoesNotPersistRawPINBytes() throws {
+        struct SavedProfiles: Decodable {
+            struct Profile: Decodable { let pinDigest: Data }
+            let profiles: [Profile]
+        }
+        try withDirectory { url in
+            let store = LocalProfileStore(directory: url, settings: .init(), name: "Local")
+            var profile = try XCTUnwrap(store.active)
+            let pin = "0427"
+            XCTAssertTrue(profile.setPIN(pin))
+            XCTAssertTrue(store.update(profile))
+
+            let bytes = try Data(contentsOf: url.appendingPathComponent("profiles.json"))
+            let saved = try JSONDecoder().decode(SavedProfiles.self, from: bytes)
+            XCTAssertNotEqual(try XCTUnwrap(saved.profiles.first).pinDigest, Data(pin.utf8))
+        }
+    }
+
     private func withDirectory(_ body: (URL) throws -> Void) throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
@@ -225,6 +244,30 @@ final class LocalProfileStoreTests: XCTestCase {
             reopened.profileID = profile
             XCTAssertEqual(reopened.totalDuration(for: game), 20)
             XCTAssertEqual(try Data(contentsOf: file), data)
+        }
+    }
+
+    // A refused start must not assign the next player's session to the previous profile.
+    func testAbandonedStartDoesNotAssignTheNextSessionToTheOldProfile() throws {
+        try withDirectory { url in
+            let file = url.appendingPathComponent("play-sessions.json")
+            let first = UUID(), second = UUID(), game = UUID()
+            var now = Date(timeIntervalSinceReferenceDate: 900)
+            let store = PlaySessionStore(fileURL: file, now: { now })
+            store.profileID = first
+            store.expectStart(gameID: game)
+            store.abandonStart(gameID: game)
+            store.profileID = second
+            XCTAssertTrue(store.start(gameID: game, sourceID: "fixture"))
+            now += 45
+            store.end(gameID: game)
+
+            let reopened = PlaySessionStore(fileURL: file, now: { now })
+            XCTAssertNil(reopened.loadError)
+            reopened.profileID = first
+            XCTAssertEqual(reopened.totalDuration(for: game), 0)
+            reopened.profileID = second
+            XCTAssertEqual(reopened.totalDuration(for: game), 45)
         }
     }
 }

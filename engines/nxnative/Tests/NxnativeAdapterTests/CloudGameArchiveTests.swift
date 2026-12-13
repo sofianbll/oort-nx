@@ -1397,6 +1397,24 @@ final class CloudGameArchiveTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: f.trash.path), [])
     }
 
+    // Freeing a cache must not trash a newer local edit made while permission is being checked.
+    func testFreeRechecksCacheAfterBeforeMutation() async throws {
+        let f = try fixture(useSyntheticBackend: true)
+        defer { try? FileManager.default.removeItem(at: f.root) } // ignored: best-effort fixture cleanup
+        let service = f.service
+        _ = try await service.upload(f.game)
+        let file = f.cache.appendingPathComponent("run.key")
+        let changed = Data("new local build".utf8)
+        do {
+            try await service.free(.cache, for: f.game, confirmed: true, beforeMutation: {
+                try changed.write(to: file)
+            })
+            XCTFail("The changed cache is no longer backed up")
+        } catch { XCTAssertEqual(error as? CloudArchiveError, .localChanged) }
+        XCTAssertEqual(try Data(contentsOf: file), changed)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: f.trash.path), [])
+    }
+
     func testArchiveDoesNotIncludeTheDeviceSaveOrUsersRegistryInALegacyRunFolder() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -1539,6 +1557,40 @@ final class CloudGameArchiveTests: XCTestCase {
         try CloudGameArchive.recoverInterruptedFree(at: f.cache)
         XCTAssertEqual(try cacheContents(f.cache), "cache-data")
         XCTAssertFalse(fm.fileExists(atPath: stage.path))
+    }
+
+    // Restarting an interrupted Free must not move files from the original build into a replacement cache.
+    func testInterruptedFreeDoesNotRecoverIntoReplacementCache() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let cache = root.appendingPathComponent("Cache", isDirectory: true)
+        let stage = root.appendingPathComponent(".arcane-cloud-\(UUID())", isDirectory: true)
+        let bucket = stage.appendingPathComponent("Cache", isDirectory: true)
+        defer { try? fm.removeItem(at: root) } // ignored: best-effort fixture cleanup
+        try fm.createDirectory(at: cache, withIntermediateDirectories: true)
+        try fm.createDirectory(at: bucket, withIntermediateDirectories: true)
+        let staged = bucket.appendingPathComponent("payload")
+        let contents = Data([42])
+        try contents.write(to: staged)
+        let targetNode = try CloudArchiveInventory.node(at: cache)
+        let fileNode = try CloudArchiveInventory.node(at: staged)
+        let journal = stage.appendingPathComponent("free-recovery.json")
+        let record = """
+        {"name":"Cache","target":{"device":\(targetNode.st_dev),"inode":\(targetNode.st_ino)},
+        "roots":{"payload":{"device":\(fileNode.st_dev),"inode":\(fileNode.st_ino)}}}
+        """
+        try Data(record.utf8).write(to: journal)
+        try fm.moveItem(at: cache, to: root.appendingPathComponent("Previous", isDirectory: true))
+        try fm.createDirectory(at: cache, withIntermediateDirectories: false)
+        let replacement = cache.appendingPathComponent("new-build")
+        try Data([1]).write(to: replacement)
+        XCTAssertThrowsError(try CloudGameArchive.recoverInterruptedFree(at: cache)) {
+            XCTAssertEqual($0 as? CloudArchiveError, .localChanged)
+        }
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: cache.path), ["new-build"])
+        XCTAssertEqual(try Data(contentsOf: replacement), Data([1]))
+        XCTAssertEqual(try Data(contentsOf: staged), contents)
+        XCTAssertTrue(fm.fileExists(atPath: journal.path))
     }
 
     private struct Fixture {

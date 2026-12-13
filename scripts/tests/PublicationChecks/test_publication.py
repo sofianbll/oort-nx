@@ -130,6 +130,26 @@ class PublicationChecks(unittest.TestCase):
         (runtime / "sources" / "zbic-1.0.1.post1.tar.gz").write_bytes(b"fixture")
         self.assertEqual(self.scan("--runtime", str(runtime)).returncode, 0)
 
+    # A required licence could ship as a link rather than the reviewed on-disk file.
+    def test_rejects_a_reviewed_licence_link_even_when_its_bytes_match(self):
+        app = self.root / "fixture.app"
+        resources = app / "Contents/Resources"
+        resources.mkdir(parents=True)
+        licence = b"fixture licence"
+        (self.root / "NOTICE").write_bytes(b"fixture notice")
+        (resources / "NOTICE").write_bytes(b"fixture notice")
+        (self.root / "scripts").mkdir()
+        (self.root / "scripts/bundle-licences.json").write_text(
+            json.dumps({"LICENSE": hashlib.sha256(licence).hexdigest()}))
+        path = resources / "LICENSE"
+        path.write_bytes(licence)
+        self.assertEqual(self.scan("--app", str(app), "--without-runtime").returncode, 0)
+        path.rename(resources / "fixture-copy")
+        path.symlink_to("fixture-copy")
+        result = self.scan("--app", str(app), "--without-runtime")
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("Invalid bundle licence path: LICENSE", result.stdout)
+
     def test_release_app_requires_every_reviewed_text_and_source(self):
         app = self.root / "fixture.app"
         resources = app / "Contents/Resources"

@@ -33,12 +33,14 @@ func require(_ condition: Bool, _ message: String) {
     while !done() && turns < 400 { try? await Task.sleep(nanoseconds: 25_000_000); turns += 1 }
 }
 
-/// Answers that the game is already open, started outside Oort NX. It opens nothing.
-struct OpenElsewhere: AppLaunching {
+/// Returns a synthetic open result without opening anything.
+struct FixtureAppLauncher: AppLaunching {
+    let result: AppOpenResult
+
     func open(_ url: URL, environment: [String: String], suppressInheritedPlayerMode: Bool,
               begin: Date, expectedArtifact: String?, onExit: (@Sendable () -> Void)?,
               completion: @escaping @Sendable (AppOpenResult) -> Void) {
-        completion(.joined(.current))
+        completion(result)
     }
 }
 
@@ -52,11 +54,12 @@ struct OpenElsewhere: AppLaunching {
 
         // A built game: its app is on disk, so Play reaches the launch lock.
         let app = root.appendingPathComponent("Applications/Lunar Observatory.app")
-        try FileManager.default.createDirectory(at: app.appendingPathComponent("Contents/MacOS"), withIntermediateDirectories: true)
+        let executable = app.appendingPathComponent("Contents/MacOS/Lunar")
+        try FileManager.default.createDirectory(at: executable.deletingLastPathComponent(), withIntermediateDirectories: true)
         try (["CFBundleIdentifier": "org.nxnative.0100000000001000", "CFBundleName": "Lunar Observatory",
               "CFBundleExecutable": "Lunar", "CFBundleShortVersionString": "1.0"] as NSDictionary)
             .write(to: app.appendingPathComponent("Contents/Info.plist"))
-        try Data("#!/bin/sh\n".utf8).write(to: app.appendingPathComponent("Contents/MacOS/Lunar"))
+        try Data("#!/bin/sh\n".utf8).write(to: executable)
         var built = PortedGame(name: "Lunar Observatory", url: app, platform: .macApp, sizeBytes: 1_000,
                                modificationDate: .now, titleId: "0100000000001000")
         built.status = .built
@@ -180,33 +183,54 @@ struct OpenElsewhere: AppLaunching {
                     && other.count > 45, "E05 other failure: \(other)")
         }
 
-        // This press started nothing: no notice says that the game starts with this Mac's save. First a game already
-        // open, started outside Oort NX.
         settings.settings.cloudSaves = .iCloudDrive
         vm.cloudSavesPreferences.write = { _, _ in }
-        vm.launchService = LaunchService(launcher: OpenElsewhere())
-        vm.settingsNotice = nil
-        vm.alertMessage = nil
-        var answer: PlayResult?
-        let joined = vm.play(CatalogGame(nxnative: built)) { if case .result(let result) = $0 { answer = result } }
-        require(joined == .accepted(.pending) && vm.launchOverlay != nil && vm.afterLaunchNotice != nil,
-                "Open elsewhere: prepared without cloud saves first, got \(joined)")
-        await wait { answer != nil }
-        require(answer == .accepted(.gameOpened) && vm.launchOverlay == nil, "Open elsewhere: \(answer.map { "\($0)" } ?? "no answer")")
-        require(vm.settingsNotice == nil && vm.afterLaunchNotice == nil,
-                "Open elsewhere: a game this press did not start says \(vm.settingsNotice?.message ?? "nothing yet, but later")")
+        let title = built.titleId!
+        @MainActor func launchResult(_ scenario: String, afterPress: () throws -> Void = {}) async throws -> PlayResult? {
+            vm.settingsNotice = nil
+            vm.alertMessage = nil
+            let (results, result) = AsyncStream<PlayResult>.makeStream()
+            let pressed = vm.play(CatalogGame(nxnative: built)) {
+                if case .result(let outcome) = $0 {
+                    result.yield(outcome)
+                    result.finish()
+                }
+            }
+            require(pressed == .accepted(.pending) && vm.launchOverlay != nil && vm.afterLaunchNotice != nil,
+                    "\(scenario): prepared without cloud saves first, got \(pressed)")
+            guard pressed == .accepted(.pending) else { return pressed }
+            require(vm.saveGate.isBusy(titleID: title), "\(scenario): preparation holds the save lease")
+            try afterPress()
+            let timeout = DispatchWorkItem { result.finish() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 10, execute: timeout)
+            defer { timeout.cancel() }
+            var iterator = results.makeAsyncIterator()
+            return await iterator.next()
+        }
 
-        // Then a launch refused at the last moment: the app loses its executable right after the press.
-        vm.settingsNotice = nil
-        answer = nil
-        let pressed = vm.play(CatalogGame(nxnative: built)) { if case .result(let result) = $0 { answer = result } }
-        try FileManager.default.removeItem(at: app.appendingPathComponent("Contents/MacOS/Lunar"))
-        require(pressed == .accepted(.pending) && vm.launchOverlay != nil && vm.afterLaunchNotice != nil,
-                "Refused launch: prepared without cloud saves first, got \(pressed)")
-        await wait { answer != nil }
+        // A late refusal must release the save lease so the player can retry without restarting.
+        vm.launchService = LaunchService(launcher: FixtureAppLauncher(result: .failed(nil)))
+        let answer = try await launchResult("Refused launch") { try FileManager.default.removeItem(at: executable) }
         require(answer == .refused(.stale) && vm.launchOverlay == nil, "Refused launch: \(answer.map { "\($0)" } ?? "no answer")")
+        require(!vm.saveGate.isBusy(titleID: title), "Refused launch: the save lease was released")
         require(vm.settingsNotice == nil && vm.afterLaunchNotice == nil,
                 "Refused launch: a game that did not start says \(vm.settingsNotice?.message ?? "nothing yet, but later")")
+
+        // A refusal from the opener on that retry must also release the save lease.
+        try Data("#!/bin/sh\n".utf8).write(to: executable)
+        let openError = "Fixture opener refused"
+        vm.launchService = LaunchService(launcher: FixtureAppLauncher(result: .failed(openError)))
+        let retried = try await launchResult("Opener refused")
+        require(retried == .refused(.openFailed) && vm.alertMessage == openError && vm.launchOverlay == nil,
+                "Opener refused: retry reached the fake opener, got \(retried.map { "\($0)" } ?? "no answer")")
+        require(!vm.saveGate.isBusy(titleID: title), "Opener refused: the save lease was released")
+
+        // A game opened elsewhere did not start with the local save either.
+        vm.launchService = LaunchService(launcher: FixtureAppLauncher(result: .joined(.current)))
+        let joined = try await launchResult("Open elsewhere")
+        require(joined == .accepted(.gameOpened) && vm.launchOverlay == nil, "Open elsewhere: \(joined.map { "\($0)" } ?? "no answer")")
+        require(vm.settingsNotice == nil && vm.afterLaunchNotice == nil,
+                "Open elsewhere: a game this press did not start says \(vm.settingsNotice?.message ?? "nothing yet, but later")")
         if failures > 0 { exit(1) }
         print("Launch and save causes: every refusal says its cause and offers the action that works: PASS")
     }

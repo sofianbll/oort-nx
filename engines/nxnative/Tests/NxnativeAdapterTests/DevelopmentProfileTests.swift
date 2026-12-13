@@ -124,6 +124,43 @@ final class DevelopmentProfileTests: XCTestCase {
         XCTAssertEqual(saved["NXLibrary_SetupCompleted"] as? Bool, true)
         XCTAssertEqual(try String(contentsOf: profile.stableSupportRoot.appendingPathComponent("settings.json"), encoding: .utf8), "{}")
     }
+
+    // Without the resume verification, a copy that lost a file can be marked ready.
+    func testInterruptedImportWithMissingSettingsDoesNotBecomeReady() throws {
+        let (_, profile) = try fixture()
+        try put("{}", "settings.json", profile: profile)
+        let importer = DevelopmentProfileImporter()
+        XCTAssertThrowsError(try importer.prepare(profile: profile, sourcePreferences: { [:] }, savePreferences: { _ in
+            throw CocoaError(.fileWriteNoPermission)
+        })) { XCTAssertEqual(($0 as? CocoaError)?.code, .fileWriteNoPermission) }
+
+        let copied = profile.supportRoot.appendingPathComponent("settings.json")
+        try FileManager.default.removeItem(at: copied)
+        XCTAssertThrowsError(try importer.prepare(profile: profile, sourcePreferences: { [:] }, savePreferences: { _ in
+            XCTFail("An incomplete copy must not activate its preferences")
+        })) {
+            guard case DevelopmentProfileError.invalidData = $0 else { return XCTFail("Unexpected error: \($0)") }
+        }
+        XCTAssertEqual(try Data(contentsOf: profile.stableSupportRoot.appendingPathComponent("settings.json")), Data("{}".utf8))
+    }
+
+    // Without the version check, an older launcher trusts a completion marker it cannot interpret.
+    func testNewerImportMarkerIsNotAcceptedAsCompleted() throws {
+        let (_, profile) = try fixture()
+        let importer = DevelopmentProfileImporter()
+        XCTAssertTrue(try importer.prepare(profile: profile, contents: .empty, sourcePreferences: { [:] }, savePreferences: { _ in }))
+        let marker = profile.supportRoot.appendingPathComponent(".development-import.json")
+        let newer = Data(#"{"version":2,"ready":true,"hashes":{}}"#.utf8)
+        try newer.write(to: marker)
+
+        XCTAssertThrowsError(try importer.prepare(profile: profile, sourcePreferences: { [:] }, savePreferences: { _ in
+            XCTFail("Must not apply preferences from a newer import")
+        })) {
+            guard case DevelopmentProfileError.destinationExists = $0 else { return XCTFail("Unexpected error: \($0)") }
+        }
+        XCTAssertEqual(try Data(contentsOf: marker), newer)
+    }
+
     func testRefusesAnExistingUnownedDestination() throws {
         let (_, profile) = try fixture()
         try FileManager.default.createDirectory(at: profile.supportRoot, withIntermediateDirectories: true)

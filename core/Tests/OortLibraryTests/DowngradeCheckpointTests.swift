@@ -133,6 +133,43 @@ final class DowngradeCheckpointTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: checkpoint), Data("incomplete snapshot".utf8))
     }
 
+    // A readable checkpoint with corrupted settings or preferences could be accepted for rollback.
+    func testRejectsDecodableCheckpointWithChangedFileOrPreferences() throws {
+        try write("old settings", to: "settings.json")
+        let preferences = { ["NXLibrary_CloudStorage": "fixture:Library"] }
+        XCTAssertEqual(try DowngradeCheckpoint.prepare(in: root, preferences: preferences), .warning([]))
+        let original = try Data(contentsOf: checkpoint)
+        let saved = try plist(original)
+        try write("current settings", to: "settings.json")
+        for field in ["files", "preferences"] {
+            var manifest = saved
+            if field == "files" {
+                var files = try XCTUnwrap(manifest[field] as? [String: [String: Data]])
+                var settings = try XCTUnwrap(files["settings.json"])
+                settings["data"] = Data("altered settings".utf8)
+                files["settings.json"] = settings
+                manifest[field] = files
+            } else {
+                var item = try XCTUnwrap(manifest[field] as? [String: Data])
+                item["data"] = try PropertyListSerialization.data(fromPropertyList: ["NXLibrary_CloudStorage": "fixture:Other"],
+                                                                  format: .binary, options: 0)
+                manifest[field] = item
+            }
+            let altered = try PropertyListSerialization.data(fromPropertyList: manifest, format: .binary, options: 0)
+            try altered.write(to: checkpoint)
+            XCTAssertThrowsError(try DowngradeCheckpoint.prepare(in: root, acceptingWarning: true, preferences: preferences),
+                                 "Accepted changed \(field)") { error in
+                guard let failure = error as? InstallationFileReadError, case .sourceChanged = failure else {
+                    return XCTFail("Expected a checksum failure for \(field), got \(error)")
+                }
+            }
+            XCTAssertEqual(try Data(contentsOf: checkpoint), altered)
+            XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent("settings.json")), Data("current settings".utf8))
+        }
+        try original.write(to: checkpoint)
+        XCTAssertEqual(try DowngradeCheckpoint.prepare(in: root, acceptingWarning: true, preferences: preferences), .ready)
+    }
+
     func testOversizedArtworkKeepsTheEssentialFilesAndReportsOmission() throws {
         for name in ["play-sessions.json", "catalog.json", "settings.json", "profiles.json", "cloud-transfer-queue.json"] {
             try write(name, to: name)

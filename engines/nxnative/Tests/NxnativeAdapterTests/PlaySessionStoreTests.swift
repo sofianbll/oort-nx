@@ -7,18 +7,13 @@ final class PlaySessionStoreTests: XCTestCase {
     private var now: Date!
     private var url: URL!
 
-    override func setUp() {
-        super.setUp()
+    override func setUpWithError() throws {
+        try super.setUpWithError()
         now = Date(timeIntervalSince1970: 1_000)
-        url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("NXSessions-\(UUID().uuidString).json")
-    }
-
-    override func tearDown() {
-        try? FileManager.default.removeItem(at: store().stateURL)
-        try? FileManager.default.removeItem(at: store().totalsURL)
-        try? FileManager.default.removeItem(at: url)
-        super.tearDown()
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("NXSessions-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        addTeardownBlock { try FileManager.default.removeItem(at: directory) }
+        url = directory.appendingPathComponent("play-sessions.json")
     }
 
     private func game(_ name: String = "Game",
@@ -46,6 +41,28 @@ final class PlaySessionStoreTests: XCTestCase {
         XCTAssertTrue(store.start(gameID: UUID(), sourceID: "synthetic"))
         XCTAssertEqual(try Data(contentsOf: url), corrupt)
         XCTAssertNotNil(store.loadError)
+    }
+
+    // A damaged unified history must not be replaced or shown as an older, incomplete history.
+    func testCorruptUnifiedStateIsNotReplacedByLegacyFallback() throws {
+        let paths = store()
+        let legacyGame = UUID()
+        let legacy = PlaySession(gameID: legacyGame, titleID: "legacy", bundleID: nil,
+                                 startedAt: now - 60, endedAt: now, lastHeartbeatAt: now)
+        try JSONEncoder().encode([legacy]).write(to: url)
+        let totals = [CarriedEntry(gameID: legacyGame, playtime: .init(duration: 100, lastPlayed: now))]
+        try JSONEncoder().encode(totals).write(to: paths.totalsURL)
+        let corrupt = Data("{\"sessions\":".utf8)
+        try corrupt.write(to: paths.stateURL)
+
+        let reopened = store()
+        XCTAssertNotNil(reopened.loadError)
+        XCTAssertTrue(reopened.sessions.isEmpty)
+        XCTAssertTrue(reopened.carried.isEmpty)
+        XCTAssertTrue(reopened.start(gameID: UUID(), sourceID: "fixture"))
+        XCTAssertNotNil(reopened.loadError)
+        XCTAssertEqual(reopened.totalDuration(for: legacyGame), 0)
+        XCTAssertEqual(try Data(contentsOf: paths.stateURL), corrupt)
     }
 
     func testFoldingSessionKeepsItsTimeWhenLegacyTotalsCannotBeWritten() throws {
@@ -208,6 +225,24 @@ final class PlaySessionStoreTests: XCTestCase {
         XCTAssertEqual(ended.map(\.gameID), [game.id])
         XCTAssertEqual(ended.first?.duration ?? 0, 95, accuracy: 0.001)
         XCTAssertTrue(store.end(bundleID: "org.nxnative.0100000000010000").isEmpty)
+    }
+
+    // The attributed game's play time must keep counting after another process with the same bundle exits.
+    func testEndBundlePreservesAttributedGame() {
+        let store = store()
+        let attributed = UUID(), other = UUID()
+        let bundle = "local.fixture.shared"
+        XCTAssertTrue(store.start(gameID: attributed, sourceID: "first", bundleID: bundle))
+        XCTAssertTrue(store.start(gameID: other, sourceID: "second", bundleID: bundle))
+
+        now = now.addingTimeInterval(30)
+        XCTAssertEqual(store.end(bundleID: bundle, preserving: [attributed]).map(\.gameID), [other])
+        XCTAssertTrue(store.isRunning(gameID: attributed))
+
+        now = now.addingTimeInterval(20)
+        XCTAssertEqual(store.end(gameID: attributed).map(\.gameID), [attributed])
+        XCTAssertEqual(store.totalDuration(for: other), 30)
+        XCTAssertEqual(store.totalDuration(for: attributed), 50)
     }
 
     func testEndByGameIDReturnsTheSessionsItEnded() {

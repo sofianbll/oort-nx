@@ -11,18 +11,27 @@ import FoundationNetworking
 private final class ChunkedStub: URLProtocol {
     nonisolated(unsafe) static var chunks: [Data] = []
     nonisolated(unsafe) static var declaredLength: Int?
+    // allowed: this suite sets the signals before starting its isolated session.
+    nonisolated(unsafe) static var heldOpen: (sent: XCTestExpectation, stopped: XCTestExpectation)?
+    private var stopped: XCTestExpectation?
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
+        let heldOpen = Self.heldOpen
+        stopped = heldOpen?.stopped
         let url = request.url!
         var headers: [String: String] = [:]
         if let length = Self.declaredLength { headers["Content-Length"] = String(length) }
         let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: headers)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         for chunk in Self.chunks { client?.urlProtocol(self, didLoad: chunk) }
-        client?.urlProtocolDidFinishLoading(self)
+        if let heldOpen { heldOpen.sent.fulfill() }
+        else { client?.urlProtocolDidFinishLoading(self) }
     }
-    override func stopLoading() {}
+    override func stopLoading() {
+        stopped?.fulfill()
+        stopped = nil
+    }
 }
 
 final class BoundedDownloadTests: XCTestCase {
@@ -146,6 +155,31 @@ final class BoundedDownloadTests: XCTestCase {
         task.cancel()
         do { _ = try await task.value; XCTFail("A cancelled read must not return data") }
         catch { XCTAssertTrue(error is CancellationError) }
+    }
+
+    // Cancelling a metadata read could leave data downloading in the background.
+    func testCancellationAfterFirstChunkStopsTheActiveTask() async {
+        let sent = expectation(description: "The transport delivered the first chunk")
+        let stopped = expectation(description: "The active transport stopped")
+        let finished = expectation(description: "The reader completed with cancellation")
+        ChunkedStub.chunks = [Data(repeating: 1, count: 4)]
+        ChunkedStub.heldOpen = (sent, stopped)
+        defer { ChunkedStub.heldOpen = nil }
+        let session = session()
+        defer { session.invalidateAndCancel() }
+        let request = URLRequest(url: url)
+        let task = Task {
+            defer { finished.fulfill() }
+            do {
+                _ = try await BoundedDownload.data(for: request, session: session, limit: 10)
+                XCTFail("An active read must not return data after cancellation")
+            } catch {
+                XCTAssertTrue(error is CancellationError)
+            }
+        }
+        await fulfillment(of: [sent], timeout: 5)
+        task.cancel()
+        await fulfillment(of: [stopped, finished], timeout: 5)
     }
 }
 
