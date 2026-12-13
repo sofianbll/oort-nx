@@ -1,6 +1,168 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Update the app": {"comment":"Action in the Mac app update offer.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Update"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Mettre à jour"}},
+      "de":{"stringUnit":{"state":"translated","value":"Aktualisieren"}},
+      "es":{"stringUnit":{"state":"translated","value":"Actualizar"}},
+      "it":{"stringUnit":{"state":"translated","value":"Aggiorna"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Atualizar"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"更新"}}
+    }},
+    "%@ installed → %@ available": {"comment":"Mac update offer. Arguments: installed version, available version.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"%@ installed → %@ available"}},
+      "fr":{"stringUnit":{"state":"translated","value":"%@ installée → %@ disponible"}},
+      "de":{"stringUnit":{"state":"translated","value":"%@ installiert → %@ verfügbar"}},
+      "es":{"stringUnit":{"state":"translated","value":"%@ instalada → %@ disponible"}},
+      "it":{"stringUnit":{"state":"translated","value":"%@ installata → %@ disponibile"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"%@ instalada → %@ disponível"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"已安装 %@ → 可更新至 %@"}}
+    }},
+    "%@ is installed.": {"comment":"Installed app version, before asking the player to reopen it.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"%@ is installed."}},
+      "fr":{"stringUnit":{"state":"translated","value":"%@ est installée."}},
+      "de":{"stringUnit":{"state":"translated","value":"%@ ist installiert."}},
+      "es":{"stringUnit":{"state":"translated","value":"La versión %@ está instalada."}},
+      "it":{"stringUnit":{"state":"translated","value":"La versione %@ è installata."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"A versão %@ está instalada."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"已安装 %@。"}}
+    }},
+    "Quit and reopen Oort NX to finish.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Quit and reopen Oort NX to finish."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Quitte Oort NX, puis rouvre-le pour terminer."}},
+      "de":{"stringUnit":{"state":"translated","value":"Beende Oort NX und öffne es erneut, um den Vorgang abzuschließen."}},
+      "es":{"stringUnit":{"state":"translated","value":"Cierra Oort NX y ábrelo de nuevo para terminar."}},
+      "it":{"stringUnit":{"state":"translated","value":"Chiudi e riapri Oort NX per completare."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Feche e reabra o Oort NX para concluir."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"退出并重新打开 Oort NX 以完成更新。"}}
+    }},
+    "After restarting, open Setup to download it.": {"comment":"The new engine, after an app update.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"After restarting, open Setup to download it."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Au redémarrage, ouvre Configuration pour le télécharger."}},
+      "de":{"stringUnit":{"state":"translated","value":"Öffne nach dem Neustart die Einrichtung, um die Engine herunterzuladen."}},
+      "es":{"stringUnit":{"state":"translated","value":"Al reiniciar, abre Configuración para descargarlo."}},
+      "it":{"stringUnit":{"state":"translated","value":"Dopo il riavvio, apri Configurazione per scaricarlo."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Após reiniciar, abra a Configuração para baixar o motor."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"重启后，打开设置以下载新引擎。"}}
+    }},
+    "Games you already built keep their engine.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Games you already built keep their engine."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Les jeux déjà compilés gardent leur moteur."}},
+      "de":{"stringUnit":{"state":"translated","value":"Bereits kompilierte Spiele behalten ihre Engine."}},
+      "es":{"stringUnit":{"state":"translated","value":"Los juegos ya compilados mantienen su motor."}},
+      "it":{"stringUnit":{"state":"translated","value":"I giochi già compilati mantengono il loro motore."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Os jogos já compilados mantêm o motor atual."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"已经编译的游戏会继续使用原有引擎。"}}
+    }},
+    "Cloud activity in progress": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Cloud activity in progress"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Activité cloud en cours"}},
+      "de":{"stringUnit":{"state":"translated","value":"Cloud-Vorgang läuft"}},
+      "es":{"stringUnit":{"state":"translated","value":"Actividad en la nube en curso"}},
+      "it":{"stringUnit":{"state":"translated","value":"Operazione sul cloud in corso"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Atividade na nuvem em andamento"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"正在进行云端操作"}}
+    }},
+    "Wait for it to finish before updating.": {"comment":"Wait for the cloud operation to finish.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Wait for it to finish before updating."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Attends sa fin avant de mettre à jour."}},
+      "de":{"stringUnit":{"state":"translated","value":"Warte, bis der Vorgang abgeschlossen ist, bevor du aktualisierst."}},
+      "es":{"stringUnit":{"state":"translated","value":"Espera a que termine antes de actualizar."}},
+      "it":{"stringUnit":{"state":"translated","value":"Attendi che finisca prima di aggiornare."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Espere a conclusão antes de atualizar."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"请等待操作完成后再更新。"}}
+    }},
+    "Release notes": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Release notes"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Notes de version"}},
+      "de":{"stringUnit":{"state":"translated","value":"Versionshinweise"}},
+      "es":{"stringUnit":{"state":"translated","value":"Notas de la versión"}},
+      "it":{"stringUnit":{"state":"translated","value":"Note di rilascio"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Notas da versão"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"发行说明"}}
+    }},
+    "Release notes in English": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Release notes in English"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Notes en anglais"}},
+      "de":{"stringUnit":{"state":"translated","value":"Versionshinweise auf Englisch"}},
+      "es":{"stringUnit":{"state":"translated","value":"Notas de la versión en inglés"}},
+      "it":{"stringUnit":{"state":"translated","value":"Note di rilascio in inglese"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Notas da versão em inglês"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"英文发行说明"}}
+    }},
+    "No notes for this version.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"No notes for this version."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Aucune note pour cette version."}},
+      "de":{"stringUnit":{"state":"translated","value":"Keine Hinweise zu dieser Version."}},
+      "es":{"stringUnit":{"state":"translated","value":"No hay notas para esta versión."}},
+      "it":{"stringUnit":{"state":"translated","value":"Nessuna nota per questa versione."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Não há notas para esta versão."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"此版本没有发行说明。"}}
+    }},
+    "You’re offline": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"You’re offline"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Tu es hors ligne"}},
+      "de":{"stringUnit":{"state":"translated","value":"Du bist offline"}},
+      "es":{"stringUnit":{"state":"translated","value":"No tienes conexión"}},
+      "it":{"stringUnit":{"state":"translated","value":"Non sei in linea"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Você está offline"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"当前处于离线状态"}}
+    }},
+    "Check your connection, then try again.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Check your connection, then try again."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Vérifie ta connexion, puis réessaie."}},
+      "de":{"stringUnit":{"state":"translated","value":"Prüfe deine Verbindung und versuche es erneut."}},
+      "es":{"stringUnit":{"state":"translated","value":"Comprueba tu conexión e inténtalo de nuevo."}},
+      "it":{"stringUnit":{"state":"translated","value":"Controlla la connessione e riprova."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Verifique sua conexão e tente novamente."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"请检查网络连接，然后重试。"}}
+    }},
+    "You can keep using Oort NX %@.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"You can keep using Oort NX %@."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Oort NX %@ reste utilisable."}},
+      "de":{"stringUnit":{"state":"translated","value":"Du kannst Oort NX %@ weiterverwenden."}},
+      "es":{"stringUnit":{"state":"translated","value":"Puedes seguir usando Oort NX %@."}},
+      "it":{"stringUnit":{"state":"translated","value":"Puoi continuare a usare Oort NX %@."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Você pode continuar usando o Oort NX %@."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"你可以继续使用 Oort NX %@。"}}
+    }},
+    "Your current version is unchanged.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Your current version is unchanged."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Ta version actuelle est intacte."}},
+      "de":{"stringUnit":{"state":"translated","value":"Deine aktuelle Version bleibt unverändert."}},
+      "es":{"stringUnit":{"state":"translated","value":"Tu versión actual no ha cambiado."}},
+      "it":{"stringUnit":{"state":"translated","value":"La versione attuale non è cambiata."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Sua versão atual não foi alterada."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"当前版本未更改。"}}
+    }},
+    "Free up space, then try again.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Free up space, then try again."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Libère de l’espace, puis réessaie."}},
+      "de":{"stringUnit":{"state":"translated","value":"Gib Speicherplatz frei und versuche es erneut."}},
+      "es":{"stringUnit":{"state":"translated","value":"Libera espacio e inténtalo de nuevo."}},
+      "it":{"stringUnit":{"state":"translated","value":"Libera spazio e riprova."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Libere espaço e tente novamente."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"请释放磁盘空间，然后重试。"}}
+    }},
+    "Downloaded and verified.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Downloaded and verified."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Téléchargée et vérifiée."}},
+      "de":{"stringUnit":{"state":"translated","value":"Heruntergeladen und geprüft."}},
+      "es":{"stringUnit":{"state":"translated","value":"Descargada y verificada."}},
+      "it":{"stringUnit":{"state":"translated","value":"Scaricato e verificato."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Baixada e verificada."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"已下载并完成验证。"}}
+    }},
+    "The download continues if you close this dialog.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"The download continues if you close this dialog."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Le téléchargement continue si tu fermes."}},
+      "de":{"stringUnit":{"state":"translated","value":"Der Download läuft weiter, wenn du diesen Dialog schließt."}},
+      "es":{"stringUnit":{"state":"translated","value":"La descarga continúa si cierras esta ventana."}},
+      "it":{"stringUnit":{"state":"translated","value":"Il download continua se chiudi questa finestra."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"O download continua se você fechar esta janela."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"关闭此对话框后，下载仍会继续。"}}
+    }},
     "TV resolution": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
       "en":{"stringUnit":{"state":"translated","value":"TV resolution"}},
       "fr":{"stringUnit":{"state":"translated","value":"Définition en mode TV"}},

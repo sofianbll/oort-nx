@@ -26,10 +26,12 @@ enum AppDelegate { @MainActor static var relaunchScheduled = false }
     static var now = Date(timeIntervalSince1970: 1_000_000)
     static var minimum = "9999"
     static var version = "9.0.0"
+    static var offline = false
 
     static func response(for request: URLRequest) async throws -> (Data, URLResponse) {
         let url = request.url!
         precondition(url.absoluteString == "https://api.github.com/repos/sofianbll/oort-nx/releases/latest")
+        if offline { throw URLError(.notConnectedToInternet) }
         let body = Data("""
         {"tag_name":"v\(version)","body":"Test notes.\\n<!-- nxlibrary-requires macos=\(minimum) -->",
          "assets":[{"name":"Oort-NX-\(version).zip","size":16,
@@ -61,7 +63,7 @@ enum AppDelegate { @MainActor static var relaunchScheduled = false }
         """.utf8))!
         let updater = AppUpdater()
         precondition(updater.installation == .ok)
-        updater.blockedReason = { "Fixture game is running" }
+        updater.blockedReason = { .other("Fixture game is running") }
         updater.acquireInstallLease = { fatalError("The game is running; do not acquire a lease") }
         updater.install(staged: staged, folder: folder, release: release)
         guard FileManager.default.fileExists(atPath: zip.path) else {
@@ -156,6 +158,7 @@ enum AppDelegate { @MainActor static var relaunchScheduled = false }
         ReleaseFixture.now = ReleaseFixture.now.addingTimeInterval(3600)
         compatible.later()
         require(compatible.offer == nil, "Later closes the offer")
+
         ReleaseFixture.now = ReleaseFixture.now.addingTimeInterval(day - 3600)
         let postponed = AppUpdater()
         postponed.checkAtLaunch(enabled: true)
@@ -174,8 +177,22 @@ enum AppDelegate { @MainActor static var relaunchScheduled = false }
         eligibleAgain.checkAtLaunch(enabled: true)
         await ReleaseFixture.awaitResult(eligibleAgain)
         require(eligibleAgain.offer?.version == "9.0.1", "the compatible offer returns after the Later and check delays")
+
+        ReleaseFixture.offline = true
+        let offline = AppUpdater()
+        offline.checkNow()
+        await ReleaseFixture.awaitResult(offline)
+        require(offline.state == .offline && offline.isCheckPresented && offline.offer == nil
+                && !FileManager.default.fileExists(atPath: folder.path),
+                "offline is distinct from a GitHub error, presents Retry, and downloads nothing")
+        if offline.state == .offline {
+            ReleaseFixture.offline = false
+            offline.confirmDialog()
+            await ReleaseFixture.awaitResult(offline)
+            require(offline.release?.version == "9.0.1", "Retry returns to the available release when the connection recovers")
+        }
         if failures > 0 { exit(1) }
-        print("Incompatible at launch and the next day; manual result; compatible offer and Later: PASS")
+        print("Incompatible at launch and the next day; compatible offer and Later; offline and Retry: PASS")
     }
 }
 '''

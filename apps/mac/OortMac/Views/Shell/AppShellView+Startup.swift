@@ -139,14 +139,14 @@ extension AppShellView {
         }
         updater.blockedReason = { [weak viewModel, weak runningGames] in
             guard let viewModel else { return nil }
-            if viewModel.isBuilding || viewModel.isCheckingCloudBuild { return L10n.text("After the porting") }
-            if viewModel.cloudLibrary.isWorking { return L10n.text("After the cloud transfer") }
-            if viewModel.isCleaningStorage { return L10n.text("After storage cleanup") }
-            if viewModel.launchingGameId != nil { return L10n.text("After the game starts") }
-            if viewModel.saveGate.hasActiveOperations { return L10n.text("After the save operation") }
+            if viewModel.isBuilding || viewModel.isCheckingCloudBuild { return .other(L10n.text("After the porting")) }
+            if viewModel.cloudLibrary.isWorking { return .cloud }
+            if viewModel.isCleaningStorage { return .other(L10n.text("After storage cleanup")) }
+            if viewModel.launchingGameId != nil { return .other(L10n.text("After the game starts")) }
+            if viewModel.saveGate.hasActiveOperations { return .other(L10n.text("After the save operation")) }
             if let ids = runningGames?.runningGameIDs, let id = ids.first {
                 let name = viewModel.libraryGames.first { $0.id == id }?.name ?? "the game"
-                return L10n.format("After you quit %@", [String(describing: name)])
+                return .other(L10n.format("After you quit %@", [String(describing: name)]))
             }
             return nil
         }

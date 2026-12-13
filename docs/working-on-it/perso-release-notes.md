@@ -1,8 +1,8 @@
-<!-- The notes of a release, in French then in English. The Mac app's update dialogs show only "En bref" or "In short",
-in French or in English: five items at most per language over both headings, one sentence of 45 characters at most each,
-the most visible first. Keep only the headings that have items. The site shows the other sections and refuses any other
-"###" title; both languages list the same number of changes there. Paste the line of requirements.md at the end, and remove this
-comment. -->
+<!-- Keep ## En français and ## In English as exact, separate language headings.
+The Mac dialog puts the first item of En bref / In short above the full notes of the selected language. Older copies show
+the whole summary, so keep up to five short items per language, with the most useful first. Keep only headings with
+items. The site shows the long sections and requires the same number of changes in each language. Add more language
+sections only once the site accepts them. Paste the line of requirements.md at the end, and remove this comment. -->
 ## En français
 
 Basé sur Arcane <version amont>.

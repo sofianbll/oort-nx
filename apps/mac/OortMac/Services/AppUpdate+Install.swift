@@ -79,7 +79,10 @@ extension AppUpdate {
         guard let previous = updateIdentity(current) else { throw InstallError.failed("The installed app is missing or unsafe.") }
         var template = Array(current.deletingLastPathComponent().appendingPathComponent(".arcane-update.XXXXXX").path.utf8CString)
         let work = try template.withUnsafeMutableBufferPointer { buffer -> URL in
-            guard let path = mkdtemp(buffer.baseAddress!) else { throw InstallError.failed(String(cString: strerror(errno))) }
+            guard let path = mkdtemp(buffer.baseAddress!) else {
+                if errno == ENOSPC { throw POSIXError(.ENOSPC) }
+                throw InstallError.failed(String(cString: strerror(errno)))
+            }
             return URL(fileURLWithPath: String(cString: path), isDirectory: true)
         }
         // Never recursively remove this directory: after a swap it may hold the old app.
@@ -90,7 +93,7 @@ extension AppUpdate {
         } catch {
             // Only a partial copy inside this attempt's private directory is owned.
             try? fm.removeItem(at: incoming)
-            throw InstallError.failed(error.localizedDescription)
+            throw error
         }
         guard let prepared = updateIdentity(incoming), updateIdentity(current) == previous else {
             try? fm.removeItem(at: incoming)
