@@ -145,6 +145,7 @@ struct ActivityCenterView: View {
     /// Stop the active refresh; afterward offer the action that resolves the previous result.
     private var refreshCommand: String {
         if refresh.current?.isRunning == true { return "Stop refresh" }
+        if refresh.cloudResult != nil { return "View results" }
         guard let failure = refresh.cloudFailure, failure.action != .retry else { return "Refresh" }
         return failure.action.titleKey
     }

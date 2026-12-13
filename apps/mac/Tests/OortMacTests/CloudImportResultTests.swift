@@ -1,0 +1,72 @@
+import XCTest
+import OortLibrary
+import NxnativeAdapter
+@testable import OortMac
+
+@MainActor
+final class CloudImportResultTests: XCTestCase {
+    func testAnUnreadableRecordGetsItsOwnResultInsteadOfAGlobalNotice() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let repository = CatalogRepository(store: .init(directory: root))
+        let model = AppViewModel(settingsStore: .init(fileURL: root.appendingPathComponent("settings.json")),
+                                 catalog: try repository.load(), repository: repository, registerNotifications: false)
+        model.cloudLibrary.oortProbeInstallArchives(.init(backend: UnreadableRecord()))
+        model.importCloudGames(manually: true)
+        await model.cloudLibrary.importTask?.value
+        XCTAssertEqual(model.settingsNotice?.title, L10n.text("Refresh results"))
+        let rows = try XCTUnwrap(model.settingsNotice?.importResult?.rows)
+        XCTAssertEqual(rows.map(\.state), [.unreadableRecord])
+        XCTAssertEqual(rows.map(\.name), ["0100000000008000"])
+        XCTAssertFalse(rows[0].inLibrary)
+        XCTAssertTrue(model.libraryGames.isEmpty)
+    }
+
+    func testRowsDistinguishTheFourCasesAndNeverClaimAnUnpublishedGame() {
+        let fr = AppLocale(language: .french, region: "FR")
+        let en = AppLocale(language: .english, region: "US")
+        let old = game("Solar Garden", title: "0100000000001000")
+        let new = game("Lunar Rally", title: "0100000000002000")
+        let other = game("Paper Harbor", title: "0100000000003000")
+        let single = result(checked: [new.title], catalog: [new])
+        XCTAssertEqual(single.summary(context: fr), "1 jeu ajouté.")
+        let many = result(checked: [old.title, new.title, other.title, new.title, "0100000000009000"],
+                          previous: [old.id, other.id], catalog: [old, new, other])
+        XCTAssertEqual(many.rows.map(\.state), [.existing, .added, .existing])
+        XCTAssertEqual(many.summary(context: en), "1 game added. 2 games were already in your library.")
+        let partial = result(checked: [old.title], records: [new.title], sources: ["0100000000004000"],
+                             ambiguous: ["Paper Harbor\n"], previous: [old.id, new.id], catalog: [old, new])
+        XCTAssertEqual(partial.rows.map(\.state), [.existing, .unreadableRecord, .ambiguousFiles, .unreadableFiles])
+        XCTAssertEqual(partial.rows[1].detailKey, "The game is still in your library.")
+        XCTAssertEqual(partial.rows[2].name, "Paper Harbor")
+        XCTAssertEqual(partial.summary(context: fr), "1 copie vérifiée. 3 copies à vérifier.")
+        let failed = CloudImportResult(rows: Array(partial.rows.dropFirst()))
+        XCTAssertEqual(failed.summary(context: en), "No copies checked. No games added.")
+        XCTAssertTrue(result(checked: ["0100000000009000"]).rows.isEmpty)
+    }
+
+    private func game(_ name: String, title: String) -> CloudImportResult.CatalogEntry {
+        (title, UUID(), name)
+    }
+
+    private func result(checked: [String] = [], records: [String] = [], sources: [String] = [], ambiguous: [String] = [],
+                        previous: Set<UUID> = [], catalog: [CloudImportResult.CatalogEntry] = []) -> CloudImportResult {
+        .init(checked: checked, invalidRecords: records, invalidSources: sources, ambiguousFolders: ambiguous,
+              unreadableFolders: [], previous: previous, catalog: catalog)
+    }
+
+    private struct UnreadableRecord: StorageBackend {
+        func rootDirectories() async throws -> [String] { ["0100000000008000"] }
+        func list() async throws -> [StorageObject] {
+            [.init(key: .init("0100000000008000/manifests/invalid.json"), size: 2, hashes: [:])]
+        }
+        func get(_ key: StorageObjectKey, to destination: URL,
+                 progress: (@Sendable (StorageProgress) -> Void)?) async throws {
+            try Data("{}".utf8).write(to: destination)
+        }
+        func put(_ source: URL, as object: StorageObject,
+                 progress: (@Sendable (StorageProgress) -> Void)?) async throws { throw StorageBackendError.invalidKey }
+        func delete(_ key: StorageObjectKey) async throws { throw StorageBackendError.invalidKey }
+        func verify(_ object: StorageObject) async throws { throw StorageBackendError.invalidKey }
+    }
+}

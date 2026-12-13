@@ -19,6 +19,7 @@ Come si aggiorna:
 
 | Parte | Stato | Prove ancora da fare |
 |---|---|---|
+| Risultato per gioco dopo il refresh cloud | in attesa | Su una libreria di prova, aprire il risultato da Attività e dall’import manuale; leggere gli stati con VoiceOver e controllare che A/Invio rinnovi la lettura solo dalla riga che lo propone. |
 | Attività cloud, avvisi e ritiro solo cloud | in attesa | Su un profilo di prova, controllare stato e azione di una richiesta in attesa e di una fallita; interrompere un refresh; provare focus e annullamento di Remove from library con tastiera e controller. |
 | Crediti e licenze in About | in attesa | Con controller, tastiera e mouse: aprire ogni gruppo, scegliere ogni scheda di una riga, aprire una pagina e le note complete; leggere una scheda con VoiceOver; provare una lingua oltre FR/EN. |
 | Ingressi: mouse, tastiera, controller e trackpad | in attesa | Su un profilo di prova passare da controller a tastiera e mouse: i suggerimenti seguono senza sfarfallio, anche con due controller. Provare clic destro, rotella e due dita su Spotlight e Collection, spostare un riquadro col mouse, B ed Esc sulla schermata di avvio dopo quattro secondi, Quit e Reset group su Cancel. Scrivere col controller in ricerca, GameBanana, chiavi, codice amico e nome; scegliere file, immagini e app col controller. In gioco tenere Home: la domanda è nella lingua del giocatore. |

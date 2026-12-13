@@ -16,6 +16,7 @@ struct SettingsNotice: Identifiable {
     let title: String
     let message: String
     var blocks: [Block] = []
+    var importResult: CloudImportResult? = nil
     var retry: (() -> Void)?
     var onDismiss: (() -> Void)? = nil
     var dismissOnBackdrop = true
@@ -101,6 +102,7 @@ final class AppViewModel: ObservableObject {
     var pendingNotice: (() -> Void)?
     @Published var settingsNoticeAnswer = SettingsNotice.AnswerID.back
     @Published var settingsNoticeNotesScroll = 0
+    @Published var cloudImportResultRow = 0
     var settingsNoticeFocus: Int {
         settingsNotice?.answers.firstIndex { $0.id == settingsNoticeAnswer } ?? 0
     }
@@ -133,8 +135,16 @@ final class AppViewModel: ObservableObject {
 
     func showSettingsNotice(_ notice: SettingsNotice) {
         settingsNoticeNotesScroll = 0
+        cloudImportResultRow = notice.importResult?.rows.firstIndex(where: \.canRefresh) ?? 0
         settingsNoticeAnswer = notice.defaultAnswer
         settingsNotice = notice
+    }
+
+    func showCloudImportResult(_ result: CloudImportResult, message: String = "", notes: [String] = [],
+                               retry: @escaping () -> Void) {
+        showSettingsNotice(SettingsNotice(title: L10n.text("Refresh results"), message: message, importResult: result,
+                                          retry: retry, actionTitle: "Refresh",
+                                          notes: notes.isEmpty ? nil : notes.joined(separator: "\n")))
     }
 
     /// Settings keep their current value until a choice other than Cancel is activated.

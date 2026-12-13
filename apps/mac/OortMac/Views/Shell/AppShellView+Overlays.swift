@@ -36,12 +36,18 @@ extension AppShellView {
         SeleneOverlay(style: .dialog, onOutside: {
             if notice.dismissOnBackdrop, viewModel.settingsNotice?.id == notice.id { finishSettingsNotice() }
         }) {
-            SeleneChoiceDialog(title: notice.title, message: notice.message, blocks: notice.blocks,
-                               answers: notice.answers, focus: $viewModel.settingsNoticeAnswer,
-                               details: notice.choiceDetails, notes: notice.notes,
-                               notesScrollRequest: viewModel.settingsNoticeNotesScroll,
-                               onCancel: { if viewModel.settingsNotice?.id == notice.id { finishSettingsNotice() } },
-                               onAnswer: { if viewModel.settingsNotice?.id == notice.id { finishSettingsNotice(answer: $0) } })
+            if let result = notice.importResult {
+                CloudImportResultView(result: result, note: notice.notes, focused: $viewModel.cloudImportResultRow,
+                                      onBack: { if viewModel.settingsNotice?.id == notice.id { finishSettingsNotice() } },
+                                      onRefresh: { if viewModel.settingsNotice?.id == notice.id { finishSettingsNotice(answer: .retry) } })
+            } else {
+                SeleneChoiceDialog(title: notice.title, message: notice.message, blocks: notice.blocks,
+                                   answers: notice.answers, focus: $viewModel.settingsNoticeAnswer,
+                                   details: notice.choiceDetails, notes: notice.notes,
+                                   notesScrollRequest: viewModel.settingsNoticeNotesScroll,
+                                   onCancel: { if viewModel.settingsNotice?.id == notice.id { finishSettingsNotice() } },
+                                   onAnswer: { if viewModel.settingsNotice?.id == notice.id { finishSettingsNotice(answer: $0) } })
+            }
         }
     }
 
@@ -144,6 +150,20 @@ extension AppShellView {
     }
 
     func settingsNoticeInput(_ action: GamepadAction) {
+        if let result = viewModel.settingsNotice?.importResult {
+            let index = viewModel.cloudImportResultRow
+            switch action {
+            case .navigateUp: viewModel.cloudImportResultRow = max(0, index - 1)
+            case .navigateDown: viewModel.cloudImportResultRow = min(result.rows.count - 1, index + 1)
+            case .jumpToStart: viewModel.cloudImportResultRow = 0
+            case .jumpToEnd: viewModel.cloudImportResultRow = result.rows.count - 1
+            case .confirm where result.rows.indices.contains(index) && result.rows[index].canRefresh:
+                finishSettingsNotice(answer: .retry)
+            case .cancel: finishSettingsNotice()
+            default: break
+            }
+            return
+        }
         switch action {
         case .navigateLeft, .navigateUp, .navigateRight, .navigateDown:
             guard let notice = viewModel.settingsNotice else { return }

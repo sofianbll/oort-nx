@@ -443,6 +443,7 @@ final class CloudLibraryModel: ObservableObject {
     }
     @Published var importTask: Task<Void, Never>?
     var importToken: UUID?
+    var importResult: CloudImportResult?
     /// A refresh the player asked for reports its own result; only a check of Oort's own raises a dialog.
     var announcesFailures = true
     @Published var checkFailure: CloudLibraryFailure?
@@ -943,6 +944,7 @@ final class CloudLibraryModel: ObservableObject {
     @MainActor func stopReading() {
         importTask?.cancel()
         importTask = nil
+        importResult = nil
         catalogCheck?.task.cancel()
         catalogCheck = nil
         catalogChecked = false
@@ -962,9 +964,10 @@ extension AppViewModel {
     private struct CloudImportListing {
         var manifests: [CloudGameManifest] = []
         var invalidTitles: [String] = []
+        var filesNotVerified: [String] = []
         var discovery: CloudGameSources.Discovery?
         var unlistedSources = false
-        var archivesComplete: Bool { invalidTitles.isEmpty }
+        var archivesComplete: Bool { invalidTitles.isEmpty && filesNotVerified.isEmpty }
         var sourcesComplete: Bool {
             !unlistedSources && (discovery.map { $0.ambiguous.isEmpty && $0.unreadable.isEmpty } ?? true)
         }
@@ -979,11 +982,21 @@ extension AppViewModel {
                 return L10n.format(key, [safeNames.joined(separator: ", ") + (names.count > 8 ? ", …" : "")])
             }
             return [
-                warning("These games were not added from these cloud copies because their information could not be read: %@.", invalidTitles),
+                warning("These games were not added from these cloud copies because their information could not be read: %@.", invalidTitles + filesNotVerified),
                 warning("Ambiguous cloud game files: %@.", discovery?.ambiguous ?? []),
                 warning("Unreadable cloud game files: %@.", discovery?.unreadable ?? []),
                 unlistedSources ? L10n.text("Could not list cloud game files.") : nil,
             ].compactMap { $0 }
+        }
+
+        func result(previous: Set<UUID>, catalog: [PortedGame]) -> CloudImportResult {
+            let entries: [CloudImportResult.CatalogEntry] = catalog.compactMap { game in
+                game.titleId.map { ($0.uppercased(), game.id, game.name) }
+            }
+            return CloudImportResult(checked: manifests.map(\.titleID) + (discovery?.games ?? []).map(\.titleID),
+                              invalidRecords: invalidTitles, invalidSources: filesNotVerified,
+                              ambiguousFolders: discovery?.ambiguous ?? [], unreadableFolders: discovery?.unreadable ?? [],
+                              previous: previous, catalog: entries)
         }
 
         static func localImportAdvice(for filenames: [String]) -> String? {
@@ -1034,7 +1047,7 @@ extension AppViewModel {
                 } catch is CancellationError { throw CancellationError() }
                 catch { listing.unlistedSources = true }
             }
-            listing.invalidTitles.append(manifest.titleID)
+            listing.filesNotVerified.append(manifest.titleID)
         }
         return listing
     }
@@ -1045,7 +1058,7 @@ extension AppViewModel {
 
     @MainActor private func adoptCloudListing(_ listing: CloudImportListing, archive: CloudGameArchive,
                                              legacyNames: [String: String] = [:],
-                                             referenceFolder: String? = nil) async throws -> Int {
+                                             referenceFolder: String? = nil) async throws -> (added: Int, result: CloudImportResult) {
         let baseline = catalogSnapshot.revision, folder = gameAppsFolder, repository = catalogRepository
         let inUse = Set(([cloudLibrary.active?.request.scope.title, porting.cloudBuildScope?.title]
             + cloudLibrary.queue.map { Optional($0.scope.title) }).compactMap { $0 })
@@ -1076,13 +1089,14 @@ extension AppViewModel {
             cloudLibrary.catalogChecked = false
             applyCatalog(catalog)
         }
-        return catalog.nxnativeGames.lazy.filter { !previousIDs.contains($0.id) }.count
+        return (catalog.nxnativeGames.lazy.filter { !previousIDs.contains($0.id) }.count,
+                listing.result(previous: previousIDs, catalog: catalog.nxnativeGames))
     }
 
     /// A local scan may publish the catalog meanwhile. The listing is added to what it found, never put over it.
     @MainActor private func adoptCloudListingAfterScan(_ listing: CloudImportListing, archive: CloudGameArchive,
                                                        legacyNames: [String: String] = [:],
-                                                       referenceFolder: String? = nil) async throws -> Int {
+                                                       referenceFolder: String? = nil) async throws -> (added: Int, result: CloudImportResult) {
         var attempts = 3
         while true {
             for await scanning in $isScanningLibrary.values where !scanning { break }
@@ -1201,9 +1215,9 @@ extension AppViewModel {
 
     @MainActor private func importCloudReference(archive: CloudGameArchive, reading: CloudReading? = nil,
                                                  ahead: Task<CloudImportListing, Error>? = nil)
-        async -> (added: Int, warnings: [String], unselectedContainers: [String]) {
+        async -> (added: Int, warnings: [String], unselectedContainers: [String], result: CloudImportResult) {
         guard let reference = cloudLibrary.referenceArchive,
-              let folder = cloudLibrary.preference.referenceFolder else { return (0, [], []) }
+              let folder = cloudLibrary.preference.referenceFolder else { return (0, [], [], .init()) }
         do {
             let listing: CloudImportListing
             if let ahead, let reading {
@@ -1214,7 +1228,7 @@ extension AppViewModel {
             }
             let discovered = listing.discovery?.games ?? []
             try Task.checkCancellation()
-            guard cloudLibrary.archive === archive else { return (0, [], []) }
+            guard cloudLibrary.archive === archive else { return (0, [], [], .init()) }
             let names = Set(listing.manifests.compactMap { manifest in
                 manifest.libraryName.map {
                     String($0.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) }.prefix(120))
@@ -1225,16 +1239,17 @@ extension AppViewModel {
             let unselected = listing.discovery?.unselectedContainers ?? []
             if listing.manifests.isEmpty && discovered.isEmpty {
                 cloudLibrary.referenceCheck = .init(date: .now, name: name, count: 0, incomplete: !listing.complete)
-                return (0, listing.warnings, unselected)
+                return (0, listing.warnings, unselected,
+                        listing.result(previous: Set(libraryGames.map(\.id)), catalog: libraryGames))
             }
-            let added = try await adoptCloudListingAfterScan(listing, archive: archive, referenceFolder: folder)
+            let adopted = try await adoptCloudListingAfterScan(listing, archive: archive, referenceFolder: folder)
             cloudLibrary.referenceCheck = .init(date: .now, name: name,
                 count: Set(listing.manifests.map(\.titleID) + discovered.map(\.titleID)).count, incomplete: !listing.complete)
-            return (added, listing.warnings, unselected)
+            return (adopted.added, listing.warnings, unselected, adopted.result)
         } catch {
-            guard !Task.isCancelled, cloudLibrary.archive === archive else { return (0, [], []) }
+            guard !Task.isCancelled, cloudLibrary.archive === archive else { return (0, [], [], .init()) }
             cloudLibrary.referenceCheck = .init(date: .now, failure: cloudFailure(for: error) ?? .unavailable)
-            return (0, [cloudMessage(for: error)], [])
+            return (0, [cloudMessage(for: error)], [], .init())
         }
     }
 
@@ -1247,13 +1262,14 @@ extension AppViewModel {
     }
 
     /// The cloud part of a library refresh. It replaces a read that runs, says nothing by itself and ends with the last answer.
-    @MainActor func refreshCloudGames() async {
+    @MainActor func refreshCloudGames() async -> CloudImportResult? {
         cloudLibrary.stopReading()
         importCloudGames(announcing: false)
-        guard let token = cloudLibrary.importToken else { return }
-        await cloudLibrary.importTask?.value
-        guard cloudLibrary.importToken == token else { return }
+        guard let token = cloudLibrary.importToken, let task = cloudLibrary.importTask else { return nil }
+        await task.value
+        guard cloudLibrary.importToken == token else { return nil }
         await cloudLibrary.catalogCheck?.task.value
+        return cloudLibrary.importToken == token && !Task.isCancelled ? cloudLibrary.importResult : nil
     }
 
     @MainActor func importCloudGames(manually: Bool = false, announcing: Bool = true) {
@@ -1273,6 +1289,7 @@ extension AppViewModel {
         cloudLibrary.announcesFailures = announcing
         let token = UUID()
         cloudLibrary.importToken = token
+        cloudLibrary.importResult = nil
         cloudLibrary.importTask = Task { [weak self] in
             guard let self else { return }
             var reading: CloudReading?
@@ -1288,8 +1305,10 @@ extension AppViewModel {
             var listedCloud = false
             var invalidOnly: String?
             var added = 0
+            var result = CloudImportResult()
             var warnings: [String] = []
             var unselectedContainers: [String] = []
+            var sourcesUnlisted = false
             do {
                 reading = try await self.cloudLibrary.openReading()
                 var listing: CloudImportListing
@@ -1306,16 +1325,19 @@ extension AppViewModel {
                     listing = try await self.cloudImportListing(archive, sources: self.cloudLibrary.sourceArchive)
                 }
                 if self.cloudLibrary.sourcesNeedConfirmation { listing.unlistedSources = true }
+                sourcesUnlisted = listing.unlistedSources
                 let manifests = listing.manifests
                 let discovered = listing.discovery?.games ?? []
                 try Task.checkCancellation()
                 guard self.cloudLibrary.archive === archive else { return }
                 warnings = listing.warnings
                 unselectedContainers = listing.discovery?.unselectedContainers ?? []
-                if !listing.invalidTitles.isEmpty {
+                let invalid = listing.invalidTitles + listing.filesNotVerified
+                if !invalid.isEmpty {
                     self.logs.append(LogEntry(level: .warning, message: L10n.format("Could not read cloud game records for: %@.",
-                        [listing.invalidTitles.joined(separator: ", ")])))
+                        [invalid.joined(separator: ", ")])))
                     if manifests.isEmpty, discovered.isEmpty {
+                        result = listing.result(previous: Set(self.libraryGames.map(\.id)), catalog: self.libraryGames)
                         invalidOnly = warnings.joined(separator: "\n")
                         throw CloudArchiveError.invalidManifest
                     }
@@ -1338,7 +1360,9 @@ extension AppViewModel {
                 let names = try await withTaskCancellationHandler { try await worker.value } onCancel: { worker.cancel() }
                 try Task.checkCancellation()
                 guard self.cloudLibrary.archive === archive else { return }
-                added = try await self.adoptCloudListingAfterScan(listing, archive: archive, legacyNames: names)
+                let adopted = try await self.adoptCloudListingAfterScan(listing, archive: archive, legacyNames: names)
+                added = adopted.added
+                result = adopted.result
                 if listing.complete {
                     let date = Date.now
                     self.cloudLibrary.remember { $0.verifiedAt = date }
@@ -1357,27 +1381,38 @@ extension AppViewModel {
                 if !listedCloud { self.cloudLibrary.connectionCheck = .init(date: .now, failure: failure) }
                 self.cloudLibrary.checkFailedDuringImport = true
                 self.cloudLibrary.checkFailure = failure
-                if manually {
+                if manually && result.rows.isEmpty {
                     if self.cloudFailure(for: error) != nil {
                         self.showCloudFailure(failure, title: title) { [weak self] in self?.importCloudGames(manually: true) }
                     } else {
                         self.showSettingsNotice(title: title, message: message) { [weak self] in self?.importCloudGames(manually: true) }
                     }
-                } else if announcing {
+                } else if !manually && announcing && result.rows.isEmpty {
                     self.cloudLibrary.startupFailure = failure
                 }
             }
             guard !Task.isCancelled else { return }
             let reference = await self.importCloudReference(archive: archive, reading: reading, ahead: referenceRead)
-            guard manually, !Task.isCancelled, self.cloudLibrary.archive === archive,
-                  !self.cloudLibrary.checkFailedDuringImport || self.cloudLibrary.checkFailure == .incomplete
-                    || reference.added > 0 else { return }
+            guard !Task.isCancelled, self.cloudLibrary.archive === archive,
+                  self.cloudLibrary.importToken == token else { return }
+            result = CloudImportResult(rows: result.rows + reference.result.rows)
+            if !result.rows.isEmpty, manually || !announcing { self.cloudLibrary.importResult = result }
+            guard manually, !result.rows.isEmpty || !self.cloudLibrary.checkFailedDuringImport
+                    || self.cloudLibrary.checkFailure == .incomplete || reference.added > 0 else { return }
             let count = added + reference.added
             let summary = count == 0 ? L10n.text("No games added.") : L10n.count("%lld games added.", count)
             let advice = CloudImportListing.localImportAdvice(for: unselectedContainers + reference.unselectedContainers)
             let referenceWarnings = reference.warnings.isEmpty ? [] : [L10n.text("Reference library")] + reference.warnings
-            self.showSettingsNotice(title: title, message: ([summary] + [advice].compactMap { $0 } + warnings + referenceWarnings)
-                .joined(separator: "\n"))
+            let message = ([summary] + [advice].compactMap { $0 } + warnings + referenceWarnings).joined(separator: "\n")
+            if result.rows.isEmpty {
+                self.showSettingsNotice(title: title, message: message)
+            } else {
+                let notes = [advice, sourcesUnlisted ? L10n.text("Could not list cloud game files.") : nil].compactMap { $0 }
+                    + (self.cloudLibrary.referenceCheck?.failure == nil ? [] : referenceWarnings)
+                self.showCloudImportResult(result, message: message, notes: notes) { [weak self] in
+                    self?.importCloudGames(manually: true)
+                }
+            }
         }
     }
 
