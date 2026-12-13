@@ -5034,16 +5034,16 @@
       "en": {"stringUnit":{"state":"translated","value":"App and game files not found"}}, "fr": {"stringUnit":{"state":"translated","value":"App et fichiers du jeu introuvables"}}, "it": {"stringUnit":{"state":"translated","value":"App e file di gioco non trovati"}}, "de": {"stringUnit":{"state":"translated","value":"App und Spieldateien nicht gefunden"}}, "es": {"stringUnit":{"state":"translated","value":"No se encuentran la app ni los archivos del juego"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"App e arquivos do jogo não encontrados"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"找不到 App 和游戏文件"}}
     }},
     "Put the app back in its folder, or attach its sources to build it again.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Put the app back in its folder, or attach its sources to build it again."}}, "fr": {"stringUnit":{"state":"translated","value":"Remets l’app dans son dossier, ou associe ses sources pour la compiler à nouveau."}}, "it": {"stringUnit":{"state":"translated","value":"Rimetti l’app nella sua cartella, oppure collega le sue sorgenti per ricompilarla."}}, "de": {"stringUnit":{"state":"translated","value":"Lege die App zurück in ihren Ordner oder ordne ihr die Quellen zu, um sie erneut zu erstellen."}}, "es": {"stringUnit":{"state":"translated","value":"Devuelve la app a su carpeta o vincula sus archivos de origen para volver a compilarla."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Coloque o app de volta na pasta dele ou vincule os arquivos de origem para compilá-lo de novo."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"请将 App 放回原文件夹，或附加其源文件以重新构建。"}}
+      "en": {"stringUnit":{"state":"translated","value":"Put the app back in its folder, or attach its sources to build it again."}}, "fr": {"stringUnit":{"state":"translated","value":"Remets l’app dans son dossier, ou associe ses sources pour la compiler à nouveau."}}, "it": {"stringUnit":{"state":"translated","value":"Rimetti l’app nella sua cartella, oppure collega le sue sorgenti per ricompilarla."}}, "de": {"stringUnit":{"state":"translated","value":"Lege die App zurück in ihren Ordner oder verknüpfe die Quelldateien, um sie neu zu kompilieren."}}, "es": {"stringUnit":{"state":"translated","value":"Devuelve la app a su carpeta o vincula sus archivos de origen para volver a compilarla."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Coloque o app de volta na pasta dele ou vincule os arquivos de origem para compilá-lo de novo."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"请将应用放回原文件夹，或关联游戏源文件后重新编译。"}}
     }},
     "Attach its sources to build it.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Attach its sources to build it."}}, "fr": {"stringUnit":{"state":"translated","value":"Associe ses sources pour le compiler."}}, "it": {"stringUnit":{"state":"translated","value":"Collega le sue sorgenti per compilarlo."}}, "de": {"stringUnit":{"state":"translated","value":"Ordne ihm seine Quellen zu, um es zu erstellen."}}, "es": {"stringUnit":{"state":"translated","value":"Vincula sus archivos de origen para compilarlo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Vincule os arquivos de origem para compilá-lo."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"附加其源文件以进行构建。"}}
+      "en": {"stringUnit":{"state":"translated","value":"Attach its sources to build it."}}, "fr": {"stringUnit":{"state":"translated","value":"Associe ses sources pour le compiler."}}, "it": {"stringUnit":{"state":"translated","value":"Collega le sue sorgenti per compilarlo."}}, "de": {"stringUnit":{"state":"translated","value":"Verknüpfe die Quelldateien, um das Spiel zu kompilieren."}}, "es": {"stringUnit":{"state":"translated","value":"Vincula sus archivos de origen para compilarlo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Vincule os arquivos de origem para compilá-lo."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"关联游戏源文件后即可编译。"}}
     }},
     "No app on this Mac yet. Build the game or download its app from the game's page.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"No app on this Mac yet. Build the game or download its app from the game's page."}}, "fr": {"stringUnit":{"state":"translated","value":"Pas encore d’app sur ce Mac. Compile le jeu ou télécharge son app depuis sa fiche."}}, "it": {"stringUnit":{"state":"translated","value":"Ancora nessuna app su questo Mac. Compila il gioco o scarica la sua app dalla sua scheda."}}, "de": {"stringUnit":{"state":"translated","value":"Noch keine App auf diesem Mac. Erstelle das Spiel oder lade seine App auf seiner Seite herunter."}}, "es": {"stringUnit":{"state":"translated","value":"Aún no hay app en este Mac. Compila el juego o descarga su app desde su ficha."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Ainda não há app neste Mac. Compile o jogo ou baixe o app na página dele."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"此 Mac 上还没有 App。请在游戏页面构建游戏或下载其 App。"}}
     }},
     "Build it again from the game files on this Mac.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Build it again from the game files on this Mac."}}, "fr": {"stringUnit":{"state":"translated","value":"Compile-la à nouveau avec les fichiers du jeu sur ce Mac."}}, "it": {"stringUnit":{"state":"translated","value":"Ricompilala con i file di gioco su questo Mac."}}, "de": {"stringUnit":{"state":"translated","value":"Erstelle sie erneut mit den Spieldateien auf diesem Mac."}}, "es": {"stringUnit":{"state":"translated","value":"Vuelve a compilarla con los archivos del juego en este Mac."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Compile-o de novo com os arquivos do jogo neste Mac."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"请使用此 Mac 上的游戏文件重新构建。"}}
+      "en": {"stringUnit":{"state":"translated","value":"Build it again from the game files on this Mac."}}, "fr": {"stringUnit":{"state":"translated","value":"Compile-la à nouveau avec les fichiers du jeu sur ce Mac."}}, "it": {"stringUnit":{"state":"translated","value":"Ricompilala con i file di gioco su questo Mac."}}, "de": {"stringUnit":{"state":"translated","value":"Kompiliere die App mit den Spieldateien auf diesem Mac neu."}}, "es": {"stringUnit":{"state":"translated","value":"Vuelve a compilarla con los archivos del juego en este Mac."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Compile-o de novo com os arquivos do jogo neste Mac."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"请使用此 Mac 上的游戏文件重新编译。"}}
     }},
     "Cloud not verified": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Cloud not verified"}}, "fr": {"stringUnit":{"state":"translated","value":"Cloud non vérifié"}}, "it": {"stringUnit":{"state":"translated","value":"Cloud non verificato"}}, "de": {"stringUnit":{"state":"translated","value":"Cloud nicht geprüft"}}, "es": {"stringUnit":{"state":"translated","value":"Nube sin verificar"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Nuvem não verificada"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"尚未验证云端"}}
@@ -9831,7 +9831,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "App wird erstellt"}},
         "es": {"stringUnit": {"state": "translated", "value": "Compilando la app"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Compilando o app"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "正在构建应用"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "正在编译应用"}}
       }
     },
     "Preparing Xcode": {
@@ -11475,7 +11475,7 @@
         "fr": {"stringUnit": {"state": "translated", "value": "Impossible de compiler des mods de code dans un chemin contenant une virgule, deux-points ou un saut de ligne. Déplace le dossier ou renomme-le sans ces caractères."}},
         "it": {"stringUnit": {"state": "translated", "value": "Non puoi compilare le mod di codice in un percorso con virgole, due punti o ritorni a capo. Sposta la cartella o rinominala senza questi caratteri."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Não é possível compilar mods de código em um caminho com vírgula, dois-pontos ou quebra de linha. Mova a pasta ou renomeie sem esses caracteres."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "路径中包含逗号、冒号或换行符时，无法构建代码模组。请移动文件夹，或重命名去掉这些字符。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "路径中包含逗号、冒号或换行符时，无法编译代码模组。请移动文件夹，或重命名以去掉这些字符。"}}
       }
     },
     "File and code mods both use the folder name %@. Rename one folder.": {
@@ -11727,7 +11727,7 @@
         "fr": {"stringUnit": {"state": "translated", "value": "Le moteur sélectionné ne compile pas les mods de code. Change de moteur ou désactive-les."}},
         "it": {"stringUnit": {"state": "translated", "value": "Il motore selezionato non compila le mod di codice. Cambia motore o disattiva le mod."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "O motor selecionado não compila mods de código. Troque de motor ou desative os mods."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "所选引擎无法构建代码模组。请更换引擎或停用这些模组。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "所选引擎无法编译代码模组。请更换引擎或停用这些模组。"}}
       }
     },
     "This archive needs a romfs folder or an exefs folder with patches.": {
@@ -13839,7 +13839,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 没有%@，这是在其“游戏选项”中设置的语言。"
+            "value": "%@ 不支持“游戏选项”中选择的语言：%@。"
           }
         }
       }
@@ -14250,19 +14250,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ está abierto, así que la nueva app espera junto a él y lo reemplaza en cuanto cierres el juego."
+            "value": "%@ está abierto. La nueva app sustituirá a la anterior en cuanto cierres el juego."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ está aberto, então o novo app aguarda ao lado dele e o substitui assim que você encerrar o jogo."
+            "value": "%@ está aberto. O novo app vai substituir o anterior assim que você encerrar o jogo."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 正在运行，新 App 会在旁边等待，你退出游戏后立即替换。"
+            "value": "%@ 正在运行。退出游戏后，新应用会立即替换旧应用。"
           }
         }
       }
@@ -24863,7 +24863,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crea subito l’app per Mac; nel frattempo puoi continuare a usare la libreria."
+            "value": "Avvia subito la compilazione dell’app per Mac. Nel frattempo puoi continuare a usare la libreria."
           }
         },
         "fr": {
@@ -24875,7 +24875,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erstellt die Mac-App jetzt; du kannst die Bibliothek währenddessen weiter nutzen."
+            "value": "Startet jetzt die Kompilierung der Mac-App. Du kannst die Bibliothek dabei weiter nutzen."
           }
         },
         "es": {
@@ -24893,7 +24893,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "立即构建 Mac App；构建期间你可以继续使用游戏库。"
+            "value": "立即开始编译 Mac 应用。编译期间仍可使用游戏库。"
           }
         }
       }
@@ -72297,7 +72297,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "将整个画面更锐利地缩放到你的屏幕"
+            "value": "将整个画面缩放到屏幕大小，同时保持清晰。"
           }
         }
       }
@@ -77305,7 +77305,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il bundle dell’app non è disponibile: %@. Compila di nuovo il gioco o scegli la sua cartella in Impostazioni → Switch."
+            "value": "Il bundle dell’app non è disponibile: %@. Ricompila il gioco o scegli la cartella in Impostazioni → Compilazione → Cartelle dei giochi."
           }
         },
         "fr": {
@@ -77317,25 +77317,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das App-Bundle fehlt: %@. Kompiliere das Spiel neu oder wähle seinen Ordner in Einstellungen → Switch."
+            "value": "Das App-Bundle fehlt: %@. Kompiliere das Spiel neu oder wähle den Ordner unter Einstellungen → Kompilierung → Spieleordner."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Falta el paquete de la app: %@. Compila el juego de nuevo o elige su carpeta en Ajustes → Switch."
+            "value": "Falta el paquete de la app: %@. Vuelve a compilar el juego o elige la carpeta en Ajustes → Compilación → Carpetas de juegos."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O pacote do app não foi encontrado: %@. Compile o jogo de novo ou escolha a pasta em Ajustes → Switch."
+            "value": "O pacote do app não foi encontrado: %@. Recompile o jogo ou escolha a pasta em Ajustes → Compilando → Pastas de jogos."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "App 包缺失：%@。请重新编译游戏，或在“设置 → Switch”中选择其文件夹。"
+            "value": "找不到应用程序包：%@。请重新编译游戏，或前往“设置 → 编译 → 游戏文件夹”选择文件夹。"
           }
         }
       }
@@ -77429,7 +77429,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "App 文件夹为只读：%@。构建前请允许写入此处。"
+            "value": "应用文件夹为只读：%@。请先允许写入此文件夹，再编译。"
           }
         }
       }
@@ -77805,7 +77805,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建以 Intel 代码运行"
+            "value": "编译进程以 Intel 模式运行"
           }
         }
       }
@@ -80763,7 +80763,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "日志中有原因；重新构建会再次尝试。"
+            "value": "原因见日志。重新编译时会再次尝试。"
           }
         }
       }
@@ -95760,7 +95760,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installa il compilatore certificato da Configurazione oppure consenti le toolchain non testate in Impostazioni → Switch."
+            "value": "Installa il compilatore certificato da Configurazione oppure consenti le toolchain non testate in Impostazioni → Compilazione → Configurazione e motore."
           }
         },
         "fr": {
@@ -95772,25 +95772,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installiere den zertifizierten Compiler über die Einrichtung oder erlaube ungetestete Toolchains unter Einstellungen → Switch."
+            "value": "Installiere den zertifizierten Compiler über die Einrichtung oder erlaube ungetestete Toolchains unter Einstellungen → Kompilierung → Einrichtung und Engine."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instala el compilador certificado desde Configuración inicial o permite cadenas de herramientas no probadas en Ajustes → Switch."
+            "value": "Instala el compilador certificado desde Configuración inicial o permite cadenas de herramientas no probadas en Ajustes → Compilación → Configuración y motor."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instale o compilador certificado em Configuração ou permita conjuntos de ferramentas não testados em Ajustes → Switch."
+            "value": "Instale o compilador certificado na Configuração ou permita conjuntos de ferramentas não testados em Ajustes → Compilando → Configuração e engine."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请从“配置”中安装认证的编译器，或在“设置”→“Switch”中允许未测试的工具链。"
+            "value": "请在“配置”中安装经过认证的编译器，或前往“设置 → 编译 → 配置与引擎”允许使用未经测试的工具链。"
           }
         }
       }
@@ -96042,7 +96042,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La cartella App dei giochi non è disponibile. Ricollegala o scegline un’altra in Impostazioni → Switch."
+            "value": "La cartella App dei giochi non è disponibile. Ricollega il disco o scegli un’altra cartella in Impostazioni → Compilazione → Cartelle dei giochi."
           }
         },
         "fr": {
@@ -96054,25 +96054,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Spiele-App-Ordner ist nicht verfügbar. Verbinde ihn erneut oder wähle unter Einstellungen → Switch einen anderen."
+            "value": "Der Spiele-App-Ordner ist nicht verfügbar. Schließe das Laufwerk wieder an oder wähle unter Einstellungen → Kompilierung → Spieleordner einen anderen Ordner."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La carpeta Apps de juegos no está disponible. Vuelve a conectarla o elige otra en Ajustes → Switch."
+            "value": "La carpeta Apps de juegos no está disponible. Vuelve a conectar la unidad o elige otra carpeta en Ajustes → Compilación → Carpetas de juegos."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A pasta de Apps de jogos está indisponível. Reconecte ou escolha outra em Ajustes → Switch."
+            "value": "A pasta de Apps de jogos está indisponível. Reconecte a unidade ou escolha outra pasta em Ajustes → Compilando → Pastas de jogos."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "“游戏 App”文件夹不可用。请重新连接，或在“设置”→“Switch”中选择其他文件夹。"
+            "value": "找不到“游戏 App”文件夹。请重新连接磁盘，或前往“设置 → 编译 → 游戏文件夹”选择其他文件夹。"
           }
         }
       }
