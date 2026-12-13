@@ -4227,7 +4227,7 @@
     "Your Switch key file lets Oort read protected game files. It stays on this Mac.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Your Switch key file lets Oort read protected game files. It stays on this Mac."}},"fr":{"stringUnit":{"state":"translated","value":"Ton fichier de clés Switch permet à Oort de lire les fichiers de jeu protégés. Il reste sur ce Mac."}},"de":{"stringUnit":{"state":"translated","value":"Mit deiner Switch-Schlüsseldatei kann Oort geschützte Spieldateien lesen. Sie bleibt auf diesem Mac."}},"es":{"stringUnit":{"state":"translated","value":"Tu archivo de claves de Switch permite que Oort lea archivos de juego protegidos. Se queda en este Mac."}},"it":{"stringUnit":{"state":"translated","value":"Il tuo file delle chiavi Switch permette a Oort di leggere i file di gioco protetti. Rimane su questo Mac."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Seu arquivo de chaves do Switch permite que o Oort leia arquivos de jogos protegidos. Ele fica neste Mac."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"你的 Switch 密钥文件可让 Oort 读取受保护的游戏文件。它只保存在这台 Mac 上。"}}}},
     "A .nup holds a Switch 2 game, with its updates and extras if included. An update can stand in for the base game.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"A .nup holds a Switch 2 game, with its updates and extras if included. An update can stand in for the base game."}},"fr":{"stringUnit":{"state":"translated","value":"Un .nup contient un jeu Switch 2, avec ses mises à jour et contenus additionnels s’ils y sont inclus. Une mise à jour peut remplacer le jeu de base."}},"de":{"stringUnit":{"state":"translated","value":"Eine .nup-Datei enthält ein Switch-2-Spiel und, falls enthalten, seine Updates und Zusatzinhalte. Ein Update kann das Grundspiel ersetzen."}},"es":{"stringUnit":{"state":"translated","value":"Un .nup contiene un juego de Switch 2 y, si se incluyen, sus actualizaciones y extras. Una actualización puede sustituir al juego base."}},"it":{"stringUnit":{"state":"translated","value":"Un .nup contiene un gioco Switch 2 e, se inclusi, aggiornamenti e contenuti extra. Un aggiornamento può sostituire il gioco base."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Um .nup contém um jogo de Switch 2 e, se incluídos, atualizações e extras. Uma atualização pode substituir o jogo base."}},"zh-Hans":{"stringUnit":{"state":"translated","value":".nup 文件包含 Switch 2 游戏，也可包含更新和追加内容。没有本体时，可用更新代替。"}}}},
     "Your own Switch files: cartridge, eShop or update.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Your own Switch files: cartridge, eShop or update."}},"fr":{"stringUnit":{"state":"translated","value":"Tes propres fichiers Switch : cartouche, eShop ou mise à jour."}},"de":{"stringUnit":{"state":"translated","value":"Deine eigenen Switch-Dateien: Spielmodul, eShop oder Update."}},"es":{"stringUnit":{"state":"translated","value":"Tus propios archivos de Switch: cartucho, eShop o actualización."}},"it":{"stringUnit":{"state":"translated","value":"I tuoi file Switch: cartuccia, eShop o aggiornamento."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Seus arquivos do Switch: cartucho, eShop ou atualização."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"你自己的 Switch 文件：卡带、eShop 游戏或更新。"}}}},
-    "Mac apps made when you choose Build.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Mac apps made when you choose Build."}},"fr":{"stringUnit":{"state":"translated","value":"Les apps Mac créées quand tu choisis Compiler."}},"de":{"stringUnit":{"state":"translated","value":"Mac-Apps, die beim Kompilieren entstehen."}},"es":{"stringUnit":{"state":"translated","value":"Apps para Mac que se crean al elegir Compilar."}},"it":{"stringUnit":{"state":"translated","value":"App per Mac create quando scegli Compila."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Apps para Mac criados ao escolher Compilar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"选择“构建”后生成的 Mac 应用。"}}}},
+    "Mac apps made when you choose Build.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Mac apps made when you choose Build."}},"fr":{"stringUnit":{"state":"translated","value":"Les apps Mac créées quand tu choisis Compiler."}},"de":{"stringUnit":{"state":"translated","value":"Mac-Apps, die beim Kompilieren entstehen."}},"es":{"stringUnit":{"state":"translated","value":"Apps para Mac que se crean al elegir Compilar."}},"it":{"stringUnit":{"state":"translated","value":"App per Mac create quando scegli Compila."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Apps para Mac criados ao escolher Compilar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"选择“编译”后生成的 Mac App。"}}}},
     "This folder is no longer available. If it is on an external disk, reconnect it or go back.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This folder is no longer available. If it is on an external disk, reconnect it or go back."}},"fr":{"stringUnit":{"state":"translated","value":"Ce dossier n’est plus disponible. S’il est sur un disque externe, rebranche-le ou reviens en arrière."}},"de":{"stringUnit":{"state":"translated","value":"Dieser Ordner ist nicht mehr verfügbar. Schließe das externe Laufwerk erneut an oder gehe zurück."}},"es":{"stringUnit":{"state":"translated","value":"Esta carpeta ya no está disponible. Si está en un disco externo, vuelve a conectarlo o regresa."}},"it":{"stringUnit":{"state":"translated","value":"La cartella non è più disponibile. Se è su un disco esterno, ricollegalo o torna indietro."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Esta pasta não está mais disponível. Se estiver em um disco externo, reconecte-o ou volte."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此文件夹已不可用。如果它位于外置磁盘上，请重新连接磁盘或返回。"}}}},
     "This folder is a link. Choose its original location instead.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This folder is a link. Choose its original location instead."}},"fr":{"stringUnit":{"state":"translated","value":"Ce dossier est un lien. Choisis son emplacement d’origine."}},"de":{"stringUnit":{"state":"translated","value":"Dieser Ordner ist ein Link. Wähle stattdessen den ursprünglichen Ordner."}},"es":{"stringUnit":{"state":"translated","value":"Esta carpeta es un enlace. Elige su ubicación original."}},"it":{"stringUnit":{"state":"translated","value":"Questa cartella è un collegamento. Scegli la posizione originale."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Esta pasta é um link. Escolha o local original."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此文件夹是链接。请选择原始位置。"}}}},
     "Access was refused. In System Settings → Privacy & Security → Files and Folders, allow Oort NX to access this folder.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Access was refused. In System Settings → Privacy & Security → Files and Folders, allow Oort NX to access this folder."}},"fr":{"stringUnit":{"state":"translated","value":"Accès refusé. Dans Réglages Système → Confidentialité et sécurité → Fichiers et dossiers, autorise Oort NX à accéder à ce dossier."}},"de":{"stringUnit":{"state":"translated","value":"Zugriff verweigert. Erlaube Oort NX den Zugriff unter Systemeinstellungen → Datenschutz & Sicherheit → Dateien und Ordner."}},"es":{"stringUnit":{"state":"translated","value":"Acceso denegado. Autoriza a Oort NX en Ajustes del Sistema → Privacidad y seguridad → Archivos y carpetas."}},"it":{"stringUnit":{"state":"translated","value":"Accesso negato. Consenti a Oort NX di accedere in Impostazioni di Sistema → Privacy e sicurezza → File e cartelle."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Acesso negado. Autorize o Oort NX em Ajustes do Sistema → Privacidade e Segurança → Arquivos e Pastas."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"访问被拒绝。请在“系统设置 → 隐私与安全性 → 文件与文件夹”中允许 Oort NX 访问此文件夹。"}}}},
@@ -6228,10 +6228,10 @@
       "en": {"stringUnit":{"state":"translated","value":"Not installed"}}, "it": {"stringUnit":{"state":"translated","value":"Non installato"}}, "fr": {"stringUnit":{"state":"translated","value":"Non installé"}}, "de": {"stringUnit":{"state":"translated","value":"Nicht installiert"}}, "es": {"stringUnit":{"state":"translated","value":"Sin instalar"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Não instalado"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"未安装"}}
     }},
     "OPEN XCODE ONCE": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Open Xcode once"}}, "it": {"stringUnit":{"state":"translated","value":"Apri Xcode una volta"}}, "fr": {"stringUnit":{"state":"translated","value":"Ouvrir Xcode"}}, "de": {"stringUnit":{"state":"translated","value":"Xcode einmal öffnen"}}, "es": {"stringUnit":{"state":"translated","value":"Abrir Xcode una vez"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Abrir Xcode uma vez"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"打开 XCODE 一次"}}
+      "en": {"stringUnit":{"state":"translated","value":"Open Xcode once"}}, "it": {"stringUnit":{"state":"translated","value":"Apri Xcode una volta"}}, "fr": {"stringUnit":{"state":"translated","value":"Ouvrir Xcode"}}, "de": {"stringUnit":{"state":"translated","value":"Xcode einmal öffnen"}}, "es": {"stringUnit":{"state":"translated","value":"Abrir Xcode una vez"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Abrir Xcode uma vez"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"打开一次 Xcode"}}
     }},
     "UPDATE XCODE": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Update Xcode"}}, "it": {"stringUnit":{"state":"translated","value":"Aggiorna Xcode"}}, "fr": {"stringUnit":{"state":"translated","value":"Mettre Xcode à jour"}}, "de": {"stringUnit":{"state":"translated","value":"Xcode aktualisieren"}}, "es": {"stringUnit":{"state":"translated","value":"Actualizar Xcode"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Atualizar Xcode"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"更新 XCODE"}}
+      "en": {"stringUnit":{"state":"translated","value":"Update Xcode"}}, "it": {"stringUnit":{"state":"translated","value":"Aggiorna Xcode"}}, "fr": {"stringUnit":{"state":"translated","value":"Mettre Xcode à jour"}}, "de": {"stringUnit":{"state":"translated","value":"Xcode aktualisieren"}}, "es": {"stringUnit":{"state":"translated","value":"Actualizar Xcode"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Atualizar Xcode"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"更新 Xcode"}}
     }},
     "NOT CERTIFIED": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Not certified"}}, "it": {"stringUnit":{"state":"translated","value":"Non certificato"}}, "fr": {"stringUnit":{"state":"translated","value":"Non certifié"}}, "de": {"stringUnit":{"state":"translated","value":"Nicht zertifiziert"}}, "es": {"stringUnit":{"state":"translated","value":"Sin certificar"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Não certificado"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"未认证"}}
@@ -6315,7 +6315,7 @@
       "en": {"stringUnit":{"state":"translated","value":"The newest nxnative needs Metal %@, which this version of Arcane is not tested with. Look for an Arcane update; the tested engine keeps working."}}, "fr": {"stringUnit":{"state":"translated","value":"Le dernier nxnative nécessite Metal %@, avec lequel cette version d’Arcane n’est pas testée. Cherche une mise à jour d’Arcane ; le moteur testé continue de fonctionner."}}, "it": {"stringUnit":{"state":"translated","value":"La versione più recente di nxnative richiede Metal %@, con cui questa versione di Arcane non è testata. Cerca un aggiornamento di Arcane; il motore testato continua a funzionare."}}, "de": {"stringUnit":{"state":"translated","value":"Das neueste nxnative braucht Metal %@, mit dem diese Arcane-Version nicht getestet ist. Suche nach einem Arcane-Update; die getestete Engine funktioniert weiter."}}, "es": {"stringUnit":{"state":"translated","value":"El nxnative más reciente necesita Metal %@, con el que esta versión de Arcane no está probada. Busca una actualización de Arcane; el motor probado sigue funcionando."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O nxnative mais recente precisa do Metal %@, com o qual esta versão do Arcane não foi testada. Procure uma atualização do Arcane; o motor testado continua funcionando."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"最新的 nxnative 需要 Metal %@，而此版本的 Arcane 未用它测试过。请检查 Arcane 更新；已测试的引擎仍可继续使用。"}}
     }},
     "NOT A CHECKOUT": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Not a checkout"}}, "it": {"stringUnit":{"state":"translated","value":"Non è un checkout"}}, "fr": {"stringUnit":{"state":"translated","value":"Dépôt Git introuvable"}}, "de": {"stringUnit":{"state":"translated","value":"Kein Checkout"}}, "es": {"stringUnit":{"state":"translated","value":"Sin repositorio Git"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Não é um checkout"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"非 GIT 工作副本"}}
+      "en": {"stringUnit":{"state":"translated","value":"Not a checkout"}}, "it": {"stringUnit":{"state":"translated","value":"Non è un repository Git"}}, "fr": {"stringUnit":{"state":"translated","value":"Dépôt Git introuvable"}}, "de": {"stringUnit":{"state":"translated","value":"Kein Git-Repository"}}, "es": {"stringUnit":{"state":"translated","value":"Sin repositorio Git"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Não é um repositório Git"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"不是 Git 工作副本"}}
     }},
     "LOCAL CHANGES": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Local changes"}}, "it": {"stringUnit":{"state":"translated","value":"Modifiche locali"}}, "fr": {"stringUnit":{"state":"translated","value":"Modifications locales"}}, "de": {"stringUnit":{"state":"translated","value":"Lokale Änderungen"}}, "es": {"stringUnit":{"state":"translated","value":"Cambios locales"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Alterações locais"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"有本地改动"}}
@@ -12389,7 +12389,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": " Builds werden als ungetestet erfasst."
+            "value": " Kompilierungen werden als ungetestet gekennzeichnet."
           }
         },
         "es": {
@@ -12407,7 +12407,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建将被记录为未经测试。"
+            "value": "编译结果会标记为未经测试。"
           }
         }
       }
@@ -12671,7 +12671,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": " Es sollten keine Probleme auftreten; Builds werden als ungetestet erfasst."
+            "value": " Die Kompilierung sollte funktionieren. Das Ergebnis wird als ungetestet gekennzeichnet."
           }
         },
         "es": {
@@ -12689,7 +12689,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "应该不会有问题；构建将被记录为未经测试。"
+            "value": "预计可以正常编译，但结果会标记为未经测试。"
           }
         }
       }
@@ -28259,7 +28259,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle einen beschreibbaren Ordner für neue Builds. Vorhandene Apps bleiben spielbar."
+            "value": "Wähle einen Ordner mit Schreibzugriff für neue Kompilierungen. Vorhandene Spiele-Apps bleiben spielbar."
           }
         },
         "es": {
@@ -28277,7 +28277,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "为新的构建选择一个可写的文件夹。现有的 App 仍可游玩。"
+            "value": "请选择有写入权限的文件夹，用于编译新游戏。现有的游戏 App 仍可游玩。"
           }
         }
       }
@@ -54872,7 +54872,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal più recente · controllo ignorato"
+            "value": "Metal più recente · toolchain non testate consentite"
           }
         },
         "fr": {
@@ -54902,7 +54902,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "较新的 Metal · 已开启覆盖"
+            "value": "较新的 Metal · 已允许未测试的工具链"
           }
         }
       }
@@ -59389,7 +59389,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal precedente · controllo ignorato"
+            "value": "Metal meno recente · toolchain non testate consentite"
           }
         },
         "fr": {
@@ -59419,7 +59419,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "较旧的 Metal · 已开启覆盖"
+            "value": "较旧的 Metal · 已允许未测试的工具链"
           }
         }
       }
@@ -61614,7 +61614,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "可选：用于构建的 %@。"
+            "value": "可选：用于编译的 %@。"
           }
         }
       }
@@ -95713,7 +95713,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compilazione bloccata. Vedi Impostazioni → Switch."
+            "value": "Compilazione bloccata. Vedi Impostazioni → Switch → Motore."
           }
         },
         "fr": {
@@ -95725,25 +95725,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Build gesperrt. Siehe Einstellungen → Switch."
+            "value": "Kompilierung gesperrt. Siehe Einstellungen → Switch → Engine."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compilación bloqueada. Consulta Ajustes → Switch."
+            "value": "Compilación bloqueada. Consulta Ajustes → Switch → Motor."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compilação bloqueada. Veja Ajustes → Switch."
+            "value": "Compilação bloqueada. Veja Ajustes → Switch → Motor."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建被阻止。请查看“设置”→“Switch”。"
+            "value": "无法编译。请查看“设置 → Switch → 引擎”。"
           }
         }
       }
@@ -95807,7 +95807,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal è più recente della versione testata. Attiva l’eccezione in Impostazioni → Switch."
+            "value": "Metal è più recente della versione testata. In Impostazioni → Switch → Motore, attiva «Consenti toolchain non testate»."
           }
         },
         "fr": {
@@ -95819,25 +95819,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal ist neuer als die getestete Version. Aktiviere die Ausnahme unter Einstellungen → Switch."
+            "value": "Metal ist neuer als die getestete Version. Aktiviere „Ungetestete Toolchain zulassen“ unter Einstellungen → Switch → Engine."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal es más reciente que la versión probada. Activa la excepción en Ajustes → Switch."
+            "value": "Metal es más reciente que la versión probada. En Ajustes → Switch → Motor, activa «Permitir cadena de herramientas no probada»."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Metal é mais recente que a versão testada. Ative a exceção em Ajustes → Switch."
+            "value": "O Metal é mais recente que a versão testada. Em Ajustes → Switch → Motor, ative «Permitir conjunto de ferramentas não testado»."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal 比已测试的版本新。请在“设置”→“Switch”中开启覆盖。"
+            "value": "Metal 比已测试的版本新。请前往“设置 → Switch → 引擎”，打开“允许未测试的工具链”。"
           }
         }
       }
@@ -95854,7 +95854,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal è meno recente della versione testata. Aggiornalo o usa l’eccezione in Impostazioni → Switch."
+            "value": "Metal è meno recente della versione testata. Aggiornalo o attiva «Consenti toolchain non testate» in Impostazioni → Switch → Motore."
           }
         },
         "fr": {
@@ -95866,25 +95866,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal ist älter als die getestete Version. Aktualisiere es oder nutze die Ausnahme unter Einstellungen → Switch."
+            "value": "Metal ist älter als die getestete Version. Aktualisiere Metal oder aktiviere „Ungetestete Toolchain zulassen“ unter Einstellungen → Switch → Engine."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal es anterior a la versión probada. Actualízalo o usa la excepción en Ajustes → Switch."
+            "value": "Metal es anterior a la versión probada. Actualízalo o activa «Permitir cadena de herramientas no probada» en Ajustes → Switch → Motor."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Metal é mais antigo que a versão testada. Atualize-o ou use a exceção em Ajustes → Switch."
+            "value": "O Metal é mais antigo que a versão testada. Atualize-o ou ative «Permitir conjunto de ferramentas não testado» em Ajustes → Switch → Motor."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metal 比已测试的版本旧。请更新，或在“设置”→“Switch”中使用覆盖。"
+            "value": "Metal 比已测试的版本旧。请更新 Metal，或前往“设置 → Switch → 引擎”，打开“允许未测试的工具链”。"
           }
         }
       }
@@ -95901,7 +95901,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli una cartella con i tuoi %@. Le app esistenti funzionano senza questi file. Puoi cambiarla in seguito in Impostazioni → Switch."
+            "value": "Scegli una cartella con i tuoi %@. Le app esistenti funzionano senza questi file. Puoi cambiare cartella in Impostazioni → Switch → Cartelle dei giochi."
           }
         },
         "fr": {
@@ -95913,25 +95913,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle einen Ordner mit deinen %@. Vorhandene Apps lassen sich ohne diese Dateien spielen. Du kannst den Ordner später unter Einstellungen → Switch ändern."
+            "value": "Wähle einen Ordner mit deinen %@. Vorhandene Spiele-Apps funktionieren ohne diese Dateien. Du kannst den Ordner unter Einstellungen → Switch → Spieleordner ändern."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige una carpeta con tus %@. Las apps existentes se pueden ejecutar sin estos archivos. Puedes cambiarlo más tarde en Ajustes → Switch."
+            "value": "Elige una carpeta con tus %@. Las apps existentes funcionan sin estos archivos. Puedes cambiar de carpeta en Ajustes → Switch → Carpetas de juegos."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escolha uma pasta com seus %@. Apps existentes funcionam sem esses arquivos. Altere depois em Ajustes → Switch."
+            "value": "Escolha uma pasta com seus %@. Os apps existentes funcionam sem esses arquivos. Você pode mudar de pasta em Ajustes → Switch → Pastas de jogos."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选择存放你的%@的文件夹。现有的 App 无需这些文件即可游玩。以后可在“设置”→“Switch”中更改。"
+            "value": "请选择存放这些文件的文件夹：%@。现有的游戏 App 无需这些文件即可游玩。以后可在“设置 → Switch → 游戏文件夹”中更改。"
           }
         }
       }
@@ -95948,7 +95948,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli dove conservare le app dei giochi. Inserisci qui eventuali giochi nxnative (.app) esistenti. Puoi cambiarla in seguito in Impostazioni → Switch."
+            "value": "Scegli dove conservare le app dei giochi. Puoi mettere qui anche i giochi nxnative (.app) già compilati. Puoi cambiare cartella in Impostazioni → Switch → Cartelle dei giochi."
           }
         },
         "fr": {
@@ -95960,25 +95960,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle, wo deine Spiele-Apps gespeichert werden. Lege hier auch vorhandene nxnative-Spiele (.app) ab. Du kannst den Ordner später unter Einstellungen → Switch ändern."
+            "value": "Wähle einen Ordner für deine Spiele-Apps. Lege dort auch vorhandene nxnative-Spiele (.app) ab. Du kannst den Ordner unter Einstellungen → Switch → Spieleordner ändern."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige dónde guardar tus apps de juegos. Coloca aquí tus juegos existentes de nxnative (.app). Puedes cambiarlo más tarde en Ajustes → Switch."
+            "value": "Elige dónde guardar tus apps de juegos. Coloca aquí los juegos de nxnative (.app) que ya tengas. Puedes cambiar de carpeta en Ajustes → Switch → Carpetas de juegos."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escolha onde manter os apps dos seus jogos. Coloque aqui os jogos existentes do nxnative (.app). Altere depois em Ajustes → Switch."
+            "value": "Escolha uma pasta para os apps de jogos. Coloque aqui também os jogos do nxnative (.app) que você já tem. Você pode mudar de pasta em Ajustes → Switch → Pastas de jogos."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "选择存放游戏 App 的位置。请把现有的 nxnative 游戏（.app）放在这里。以后可在“设置”→“Switch”中更改。"
+            "value": "选择存放游戏 App 的文件夹。现有的 nxnative 游戏（.app）也放在这里。以后可在“设置 → Switch → 游戏文件夹”中更改。"
           }
         }
       }
@@ -95995,7 +95995,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le app dei giochi esistenti funzionano senza sorgenti. Puoi scegliere più tardi in Impostazioni → Switch."
+            "value": "I giochi già compilati funzionano senza i file sorgente. Puoi scegliere la cartella in Impostazioni → Switch → Cartelle dei giochi."
           }
         },
         "fr": {
@@ -96007,25 +96007,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vorhandene Spiele-Apps lassen sich ohne Quellen spielen. Wähle sie später unter Einstellungen → Switch aus."
+            "value": "Vorhandene Spiele-Apps funktionieren ohne Quelldateien. Den Ordner kannst du später unter Einstellungen → Switch → Spieleordner auswählen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las apps de juegos existentes se pueden ejecutar sin sus archivos de origen. Puedes elegirlos más tarde en Ajustes → Switch."
+            "value": "Las apps de juegos existentes funcionan sin los archivos de origen. Puedes elegir la carpeta más tarde en Ajustes → Switch → Carpetas de juegos."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps de jogos existentes funcionam sem os arquivos de origem. Escolha depois em Ajustes → Switch."
+            "value": "Os apps de jogos existentes funcionam sem os arquivos de origem. Você pode escolher a pasta depois em Ajustes → Switch → Pastas de jogos."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "现有的游戏 App 无需来源即可游玩。以后可在“设置”→“Switch”中选择。"
+            "value": "现有的游戏 App 无需原始游戏文件即可游玩。以后可在“设置 → Switch → 游戏文件夹”中选择文件夹。"
           }
         }
       }
