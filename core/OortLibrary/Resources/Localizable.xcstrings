@@ -2068,31 +2068,31 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Name, Avatar und Bild dieses Profils werden sofort ersetzt."
+            "value": "Name und Avatar werden sofort zurückgesetzt. Das eigene Bild wird aus diesem Profil entfernt."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El nombre, el avatar y la foto de este perfil se sustituyen ahora."
+            "value": "El nombre y el avatar vuelven a sus valores predeterminados de inmediato. Se quita la foto personalizada del perfil."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nome, avatar e foto di questo profilo vengono sostituiti subito."
+            "value": "Il nome e l’avatar tornano subito ai valori predefiniti. La foto personalizzata viene rimossa dal profilo."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O nome, o avatar e a foto deste perfil são substituídos agora."
+            "value": "O nome e o avatar voltam aos padrões na hora. A foto personalizada é removida do perfil."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此个人资料的名称、头像和照片将立即被替换。"
+            "value": "名称和头像会立即恢复为默认值，自定义照片会从此个人资料中移除。"
           }
         }
       }
@@ -5324,7 +5324,7 @@
       "en": {"stringUnit":{"state":"translated","value":"This game's app is too old for this setting."}}, "fr": {"stringUnit":{"state":"translated","value":"L’application de ce jeu est trop ancienne pour ce réglage."}}, "it": {"stringUnit":{"state":"translated","value":"L’app di questo gioco è troppo vecchia per questa impostazione."}}, "de": {"stringUnit":{"state":"translated","value":"Diese Spiel-App ist für diese Einstellung zu alt."}}, "es": {"stringUnit":{"state":"translated","value":"La aplicación de este juego es demasiado antigua para este ajuste."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O app deste jogo é antigo demais para este ajuste."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"此游戏应用的版本太旧，不支持此设置。"}}
     }},
     "This game's app is too old: rebuild it to keep the order.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"This game's app is too old: rebuild it to keep the order."}}, "fr": {"stringUnit":{"state":"translated","value":"L’application de ce jeu est trop ancienne : recompile-la pour conserver l’ordre."}}, "it": {"stringUnit":{"state":"translated","value":"L’app di questo gioco è troppo vecchia: ricompilala per mantenere l’ordine."}}, "de": {"stringUnit":{"state":"translated","value":"Diese Spiel-App ist zu alt: Erstelle sie neu, um die Reihenfolge beizubehalten."}}, "es": {"stringUnit":{"state":"translated","value":"La aplicación de este juego es demasiado antigua: recompílala para mantener el orden."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O app deste jogo é antigo demais: recompile-o para manter a ordem."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"此游戏应用的版本太旧：请重新构建以保留顺序。"}}
+      "en": {"stringUnit":{"state":"translated","value":"This game's app is too old: rebuild it to keep the order."}}, "fr": {"stringUnit":{"state":"translated","value":"L’application de ce jeu est trop ancienne : recompile-la pour conserver l’ordre."}}, "it": {"stringUnit":{"state":"translated","value":"L’app di questo gioco è troppo vecchia: ricompilala per mantenere l’ordine."}}, "de": {"stringUnit":{"state":"translated","value":"Die Spiel-App ist zu alt. Kompiliere sie neu, damit sie die Controller-Reihenfolge übernimmt."}}, "es": {"stringUnit":{"state":"translated","value":"La aplicación de este juego es demasiado antigua: recompílala para mantener el orden."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O app deste jogo é antigo demais: recompile-o para manter a ordem."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"此游戏 App 版本过旧。请重新编译，才能保留手柄顺序。"}}
     }},
     "This profile name cannot be used in the game.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"This profile name cannot be used in the game. Choose another name in your profile."}}, "fr": {"stringUnit":{"state":"translated","value":"Ce nom de profil ne peut pas être utilisé dans le jeu. Choisis un autre nom dans ton profil."}}, "it": {"stringUnit":{"state":"translated","value":"Questo nome del profilo non si può usare nel gioco. Scegli un altro nome nel tuo profilo."}}, "de": {"stringUnit":{"state":"translated","value":"Dieser Profilname kann im Spiel nicht verwendet werden. Wähle einen anderen Namen in deinem Profil."}}, "es": {"stringUnit":{"state":"translated","value":"Este nombre de perfil no se puede usar en el juego. Elige otro nombre en tu perfil."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Este nome de perfil não pode ser usado no jogo. Escolha outro nome no seu perfil."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"无法在游戏中使用此个人资料名称。请在个人资料中选择其他名称。"}}
@@ -6674,23 +6674,23 @@
     "Change Game files?": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Change Game files?"}},
-        "it": {"stringUnit": {"state": "translated", "value": "Cambiare la cartella File di gioco?"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Cambiare la cartella «File dei giochi»?"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Changer le dossier Fichiers de jeu ?"}},
         "de": {"stringUnit": {"state": "translated", "value": "Ordner für Spieldateien ändern?"}},
-        "es": {"stringUnit": {"state": "translated", "value": "¿Cambiar la carpeta de archivos de juego?"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Alterar a pasta de arquivos de jogos?"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "更改游戏文件夹？"}}
+        "es": {"stringUnit": {"state": "translated", "value": "¿Cambiar la carpeta «Archivos de juegos»?"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Alterar a pasta «Arquivos do jogo»?"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "更改“游戏文件”设置中的文件夹？"}}
       }
     },
     "Use %@ as the Game files folder. No files will move.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Use %@ as the Game files folder. No files will move."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Usa %@ come cartella dei file di gioco. Nessun file viene spostato."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Usa %@ come cartella di «File dei giochi». Nessun file verrà spostato."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Utiliser %@ comme dossier des fichiers de jeu. Aucun fichier ne sera déplacé."}},
         "de": {"stringUnit": {"state": "translated", "value": "%@ als Ordner für Spieldateien verwenden. Es werden keine Dateien verschoben."}},
-        "es": {"stringUnit": {"state": "translated", "value": "Usar %@ como carpeta de archivos de juego. No se moverá ningún archivo."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Usar %@ como pasta de arquivos de jogos. Nenhum arquivo será movido."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "将 %@ 用作游戏文件夹。不会移动任何文件。"}}
+        "es": {"stringUnit": {"state": "translated", "value": "Usar %@ como carpeta de «Archivos de juegos». No se moverá ningún archivo."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Usar %@ como pasta de «Arquivos do jogo». Nenhum arquivo será movido."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "将“游戏文件”设置为 %@。不会移动任何文件。"}}
       }
     },
     "Keys missing: import them to identify this file": {
@@ -31948,7 +31948,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der neue Build von %@ konnte nicht installiert werden: %@"
+            "value": "Die neu kompilierte Version von %@ konnte nicht installiert werden: %@"
           }
         },
         "es": {
@@ -31966,7 +31966,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法安装 %@ 的新构建：%@"
+            "value": "无法安装 %@ 新编译的版本：%@"
           }
         }
       }
@@ -33135,7 +33135,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standardsteuerung im Spiel. Ältere Builds können abweichen."
+            "value": "Standardsteuerung im Spiel. Ältere Versionen der Spiel-App können andere Tasten verwenden."
           }
         },
         "es": {
@@ -33153,7 +33153,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "默认游戏按键。较旧的构建可能不同。"
+            "value": "游戏的默认按键。较早编译的版本可能有所不同。"
           }
         }
       }
@@ -34102,7 +34102,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hängt vom Spiel, Build und Controller ab"
+            "value": "Hängt vom Spiel, der kompilierten Version und dem Controller ab"
           }
         },
         "es": {
@@ -34120,7 +34120,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "取决于游戏、构建和手柄"
+            "value": "取决于游戏、编译版本和手柄"
           }
         }
       }
@@ -46872,7 +46872,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der neue Build von %@ wurde installiert."
+            "value": "Die neu kompilierte Version von %@ wurde installiert."
           }
         },
         "es": {
@@ -46890,7 +46890,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已安装 %@ 的新构建。"
+            "value": "已安装 %@ 新编译的版本。"
           }
         }
       }
@@ -56259,7 +56259,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没有删除任何构建缓存。"
+            "value": "没有删除任何编译缓存。"
           }
         }
       }
@@ -63868,13 +63868,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preparando el icono de la app. El juego se iniciará cuando esté listo. Si el juego es grande, puede tardar un minuto."
+            "value": "Preparando el icono de la app. El juego se iniciará cuando el icono esté listo. En juegos grandes puede tardar un minuto."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preparando o ícone do app. O jogo será iniciado assim que estiver pronto. Isso pode levar um minuto para jogos grandes."
+            "value": "Preparando o ícone do app. O jogo será iniciado assim que o ícone estiver pronto. Isso pode levar um minuto em jogos grandes."
           }
         },
         "zh-Hans": {
@@ -68203,25 +68203,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Return · Tab"
+            "value": "Eingabe · Tab"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Retorno · Tabulador"
+            "value": "Intro · Tabulador"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Return · Tab"
+            "value": "Enter · Tab"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Return · Tab"
+            "value": "回车 · Tab"
           }
         }
       }
