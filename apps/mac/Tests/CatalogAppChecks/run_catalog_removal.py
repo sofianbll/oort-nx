@@ -78,8 +78,20 @@ import NxnativeAdapter
                         let record = try JSONSerialization.jsonObject(with: data) as? [String: Any]
                         check(record?["record"] != nil && (record?["items"] as? [Any])?.count == (removal == "game" ? 2 : 3),
                               "Recovery record must include the game and the intended Trash paths")
-                        check(model.alertMessage?.contains(trace.lastPathComponent) == true,
-                              "The error must show where to recover: \(model.alertMessage ?? "none")")
+                        if removal == "game" {
+                            let notice = model.settingsNotice
+                            check(notice?.title == L10n.text("Couldn’t restore files")
+                                  && notice?.actionTitle == "Retry recovery" && notice?.retry != nil,
+                                  "The interrupted game removal must offer to retry recovery")
+                            notice?.runAnswer(.alternative(0))
+                            check(model.settingsNotice?.actionTitle == "Show recovery log" && model.settingsNotice?.retry != nil,
+                                  "Recovery details must offer to reveal the journal without opening Finder in the probe")
+                            check(model.logs.contains { $0.message.contains(trace.lastPathComponent) },
+                                  "The log must identify the retained recovery journal")
+                        } else {
+                            check(model.alertMessage?.contains(trace.lastPathComponent) == true,
+                                  "The error must show where to recover: \(model.alertMessage ?? "none")")
+                        }
                         RemovalFixture.failPublication = false
                         check(try repo.load().games == base.games, "Startup must finish rollback after the obstruction is lifted")
                     }
