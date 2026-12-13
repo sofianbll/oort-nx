@@ -7765,7 +7765,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Build-Cache dieses Spiels in den Papierkorb legen?"}},
         "es": {"stringUnit": {"state": "translated", "value": "¿Mover a la Papelera la caché de compilación de este juego?"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Mover para o Lixo o cache de compilação deste jogo?"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "将此游戏的构建缓存移到废纸篓？"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "将此游戏的编译缓存移到废纸篓？"}}
       }
     },
     "App: %@ · Build cache: %@ · Logs: %@": {
@@ -7798,7 +7798,7 @@
         "de": {"stringUnit": {"state": "translated", "value": " Auch %@ verwendet diesen Build-Cache; der nächste Build dieser Spiele kann ebenfalls länger dauern."}},
         "es": {"stringUnit": {"state": "translated", "value": " %@ también utiliza esta caché de compilación; sus próximas recompilaciones pueden tardar más."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": " %@ também usa este cache de compilação; as próximas recompilações podem demorar mais."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": " %@ 也使用此编译缓存；它们下次重新构建可能会更久。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": " %@ 也使用此编译缓存。这些游戏下次重新编译可能需要更长时间。"}}
       }
     },
     "Add ported app": {
@@ -11193,7 +11193,7 @@
         "en": {"stringUnit": {"state": "translated", "value": "Could not refresh the lists. Use Check status."}},
         "es": {"stringUnit": {"state": "translated", "value": "No se pudieron actualizar las listas. Elige «Comprobar estado»."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Impossible d’actualiser les listes. Sélectionne « Vérifier l’état »."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Impossibile aggiornare gli elenchi. Scegli «Controlla stato»."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Impossibile aggiornare gli elenchi. Scegli «Controlla lo stato»."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Não foi possível atualizar as listas. Selecione «Verificar status»."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法刷新列表。请使用“检查状态”。"}}
       }
@@ -11299,7 +11299,7 @@
     },
     "No recent players.": {
       "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Keine kürzlichen Mitspieler. Spiele online, dann erscheinen sie hier."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Du hast in letzter Zeit mit niemandem gespielt. Wenn du online spielst, erscheinen deine Mitspieler hier."}},
         "en": {"stringUnit": {"state": "translated", "value": "No recent players. Play online and they show up here."}},
         "es": {"stringUnit": {"state": "translated", "value": "No has jugado con nadie recientemente. Juega en línea y aparecerán aquí."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Aucun joueur croisé récemment. Joue en ligne et ils s’affichent ici."}},
@@ -11348,8 +11348,8 @@
         "es": {"stringUnit": {"state": "translated", "value": "Jugadores recientes"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Joueurs croisés récemment"}},
         "it": {"stringUnit": {"state": "translated", "value": "Giocatori incontrati di recente"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Jogadores encontrados recentemente"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "最近一起游玩"}}
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Com quem você jogou recentemente"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "最近一起玩过的玩家"}}
       }
     },
     "Received requests": {
@@ -21393,7 +21393,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "每个游戏的 App、构建缓存和日志，包括隐藏的游戏。"
+            "value": "所有游戏（包括隐藏游戏）的 App、编译缓存和日志。"
           }
         }
       }
@@ -22379,7 +22379,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当前构建完成或取消后可用。"
+            "value": "当前编译完成或取消后可用。"
           }
         }
       }
@@ -24141,7 +24141,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建和启动日志。App、源文件和存档不受影响。"
+            "value": "编译和启动日志。App、源文件和存档不受影响。"
           }
         }
       }
@@ -33388,7 +33388,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "将 %2$@ 的 %1$@ 构建缓存移到废纸篓？下次重新构建可能需要更长时间。游戏 App、原始游戏文件、存档和日志会保留。"
+            "value": "将 %2$@ 的 %1$@ 编译缓存移到废纸篓？下次重新编译可能需要更长时间。游戏 App、原始游戏文件、存档和日志会保留。"
           }
         }
       }
@@ -33623,7 +33623,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "将构建缓存移到废纸篓？"
+            "value": "将编译缓存移到废纸篓？"
           }
         }
       }
@@ -36999,7 +36999,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gib unter Onlinedienste eine gültige öffentliche Nextendo-Client-ID ein."
+            "value": "Gib unter Einstellungen → Mehrspieler → Erweitert eine gültige öffentliche Nextendo-Client-ID ein."
           }
         },
         "en": {
@@ -37011,7 +37011,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Introduce un ID de cliente público de Nextendo válido en Servicios en línea."
+            "value": "Introduce un ID público de cliente de Nextendo válido en Ajustes → Multijugador → Avanzado."
           }
         },
         "fr": {
@@ -37023,19 +37023,19 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inserisci un ID client pubblico Nextendo valido in Servizi online."
+            "value": "Inserisci un ID client pubblico Nextendo valido in Impostazioni → Multigiocatore → Avanzate."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Insira um identificador público de cliente do Nextendo válido em Serviços online."
+            "value": "Informe um ID público de cliente válido do Nextendo em Ajustes → Multijogador → Avançado."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请在“在线服务”中输入有效的 Nextendo 公共客户端 ID。"
+            "value": "请在“设置 → 多人游戏 → 高级”中输入有效的 Nextendo 客户端 ID（公开）。"
           }
         }
       }
@@ -37786,7 +37786,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "游戏库中每个游戏的已解包构建缓存。App、源文件和存档不受影响。"
+            "value": "游戏库中每个游戏的已解包编译缓存。App、源文件和存档不受影响。"
           }
         }
       }
@@ -47313,7 +47313,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "着色器转换和暂存过程中在 App 专属工作区生成的中间文件。之后清空废纸篓即可释放磁盘空间。你已构建的游戏和存档不会受影响。"
+            "value": "App 工作区中用于转换着色器和准备编译的临时文件。清空废纸篓后即可释放磁盘空间。已编译的游戏和存档不受影响。"
           }
         }
       }
@@ -48721,7 +48721,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "最大的构建缓存排在前面。大小指文件内容；实际释放的空间可能不同。共享文件夹在总计中只计算一次。"
+            "value": "编译缓存按大小从高到低排列。显示的是文件大小，实际能释放的空间可能不同。共用的文件夹只计入总大小一次。"
           }
         }
       }
@@ -62518,7 +62518,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "将所有游戏共 %@ 的构建缓存移到废纸篓？以后重新构建可能需要更长时间。你的游戏、原始游戏文件、存档和日志都会保留。不可用的文件夹不会受影响。"
+            "value": "将所有游戏共 %@ 的编译缓存移到废纸篓？以后重新编译可能需要更长时间。游戏、原始游戏文件、存档和日志都会保留。不可用的文件夹不会受影响。"
           }
         }
       }
@@ -64124,11 +64124,11 @@
       "localizations": {
         "de": { "stringUnit": { "state": "translated", "value": "Öffentliche Client-ID" } },
         "en": { "stringUnit": { "state": "translated", "value": "Public client ID" } },
-        "es": { "stringUnit": { "state": "translated", "value": "ID de cliente público" } },
+        "es": { "stringUnit": { "state": "translated", "value": "ID público de cliente" } },
         "fr": { "stringUnit": { "state": "translated", "value": "Identifiant client public" } },
         "it": { "stringUnit": { "state": "translated", "value": "ID client pubblico" } },
-        "pt-BR": { "stringUnit": { "state": "translated", "value": "ID público do cliente" } },
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "公共客户端 ID"}}
+        "pt-BR": { "stringUnit": { "state": "translated", "value": "ID público de cliente" } },
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "客户端 ID（公开）"}}
       }
     },
     "Public OAuth client ID for sign-in and online play. Clear the field to use the build default.": {
@@ -68937,7 +68937,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Melde dich vor dem Online-Spiel unter Onlinedienste bei Nextendo an."
+            "value": "Melde dich vor dem Online-Spielen unter Einstellungen → Konto → Nextendo an."
           }
         },
         "en": {
@@ -68949,7 +68949,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inicia sesión en Nextendo en Servicios en línea antes de jugar en línea."
+            "value": "Antes de jugar en línea, inicia sesión en Ajustes → Cuenta → Nextendo."
           }
         },
         "fr": {
@@ -68961,19 +68961,19 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Accedi a Nextendo in Servizi online prima di giocare online."
+            "value": "Prima di giocare online, accedi in Impostazioni → Account → Nextendo."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entre no Nextendo em Serviços online antes de jogar online."
+            "value": "Antes de jogar online, entre na sua conta em Ajustes → Conta → Nextendo."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "联机游玩前，请先在“在线服务”中登录 Nextendo。"
+            "value": "联机游玩前，请先在“设置 → 账号 → Nextendo”中登录。"
           }
         }
       }
@@ -94033,7 +94033,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "IGDB verbunden · Wikidata als Rückfallquelle"
+            "value": "IGDB verbunden · Bei Bedarf werden Daten aus Wikidata verwendet"
           }
         },
         "es": {
