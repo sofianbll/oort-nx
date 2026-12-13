@@ -1,12 +1,12 @@
 """Play the eight Parcours scenes and keep a verdict even when one fails."""
 
-from datetime import datetime
 import html
 import json
 import os
 from pathlib import Path
 import platform
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
@@ -54,10 +54,11 @@ class Scene:
         self.process, self.home, self.driver = process, home, driver
         self.binary, self.folder, self.mode = binary, folder, mode
         self.headless = headless
+        self.pid = None
         self.serial = 0
 
     def drive(self, name, *args):
-        return command(self.driver, name, str(self.process.pid), *args,
+        return command(self.driver, name, str(self.pid), *args,
                        env=dict(os.environ, OORT_PARCOURS_BINARY=str(self.binary)), capture_output=True)
 
     def ready(self):
@@ -65,12 +66,16 @@ class Scene:
             if self.process.poll() is not None:
                 raise AppUnavailable(f"Le harnais hors écran s’est arrêté (code {self.process.returncode})")
             return (self.home / "offscreen-ready").is_file()
+        if self.process.poll() not in (0, None):
+            raise AppUnavailable(f"LaunchServices a refusé la copie (code {self.process.returncode})")
+        pid_file = self.home / "fixture.pid"
+        if not pid_file.is_file():
+            return "La copie n’a pas confirmé le profil isolé"
+        self.pid = int(pid_file.read_text())
         try:
             self.drive("ready")
             return True
         except subprocess.CalledProcessError as error:
-            if self.process.poll() is not None:
-                raise AppUnavailable(f"L’app de séance s’est arrêtée (code {self.process.returncode})") from error
             return error.stderr.strip() or "Fenêtre pas encore disponible"
 
     def fixture(self, scenario="read"):
@@ -115,7 +120,9 @@ class Scene:
             shutil.copyfile(self.home / "offscreen.png", image)
             ax = (self.home / "offscreen.ax.json").read_text(encoding="utf-8")
         else:
-            self.drive("ready")
+            ready = self.ready()
+            if ready is not True:
+                raise AppUnavailable(ready)
             state = self.fixture()
             window_id = state["windowNumber"]
             check(int(window_id) > 0, "La fenêtre Parcours n’a pas de numéro de capture")
@@ -146,6 +153,8 @@ def action(nodes, label):
 
 def depart(scene):
     scene.wait(profile="Parcours fictif", route="library", notice="")
+    until(scene.fixture, lambda state: sorted(state["visibleGames"].split("|")) == sorted(GAMES),
+          "Les cinq fiches doivent apparaître dans la bibliothèque")
     scene.snapshot("01-bibliotheque")
     check(scene.catalog_names() == sorted(GAMES), "Le catalogue de départ ne contient pas les cinq fiches fictives")
 
@@ -386,19 +395,46 @@ def fixture_folders(home):
     (home / "Library/Preferences").mkdir(parents=True)
 
 
+def fixture_pids(binary):
+    rows = command("/bin/ps", "-axo", "pid=,comm=", capture_output=True).splitlines()
+    fields = [row.strip().split(maxsplit=1) for row in rows]
+    return {int(row[0]) for row in fields if len(row) == 2 and row[1] == str(binary)}
+
+
+def stop_fixture(binary):
+    for kind in (signal.SIGTERM, signal.SIGKILL):
+        pids = fixture_pids(binary)
+        if not pids:
+            return
+        for pid in pids:
+            try:
+                os.kill(pid, kind)
+            except ProcessLookupError:
+                continue
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            if not fixture_pids(binary):
+                return
+            time.sleep(0.10)
+    raise AppUnavailable("La copie de séance ne s’est pas fermée")
+
+
 def play(test, folder, mode, app, driver, account_home, foundation_temp, headless=False):
     with tempfile.TemporaryDirectory(prefix="audit-probe-parcours-", dir=foundation_temp) as directory:
         home = Path(directory).resolve()
         fixture_folders(home)
         env = fixture_environment(home)
         binary = app / "Contents/MacOS/Oort NX"
-        with (folder / "app.log").open("w") as log:
-            flags = ["--parcours-headless"] if headless else []
-            process = subprocess.Popen(
-                ["/usr/bin/sandbox-exec", "-D", f"ACCOUNT_HOME={account_home}", "-D", f"PACKAGE={app}",
-                 "-D", f"FIXTURE={home}", "-p", SANDBOX, binary, *flags],
-                env=env, stdout=log, stderr=subprocess.STDOUT,
-            )
+        with (folder / "app.log").open("w") as log, (folder / "app.stderr.log").open("w") as errors:
+            if headless:
+                launch = ["/usr/bin/sandbox-exec", "-D", f"ACCOUNT_HOME={account_home}", "-D", f"PACKAGE={app}",
+                          "-D", f"FIXTURE={home}", "-p", SANDBOX, binary, "--parcours-headless"]
+                process = subprocess.Popen(launch, env=env, stdout=log, stderr=errors)
+            else:
+                env.update(OORT_PARCOURS_SANDBOX=SANDBOX, OORT_PARCOURS_ACCOUNT_HOME=str(account_home))
+                options = [part for key, value in env.items() for part in ("--env", f"{key}={value}")]
+                process = subprocess.Popen(["/usr/bin/open", "--stdout", log.name, "--stderr", errors.name,
+                                            *options, app, "--args", "--parcours-launchservices"])
             scene = Scene(process, home, driver, binary, folder, mode, headless)
             try:
                 try:
@@ -414,16 +450,19 @@ def play(test, folder, mode, app, driver, account_home, foundation_temp, headles
                     print(f"{folder.name}: capture d’échec indisponible : {error_detail(error)}", flush=True)
                 raise
             finally:
-                if process.poll() is None:
-                    process.terminate()
-                    try:
-                        process.wait(timeout=4)
-                    except subprocess.TimeoutExpired:
-                        process.kill()
-                        process.wait(timeout=4)
+                try:
+                    stop_fixture(binary)
+                finally:
+                    if process.poll() is None:
+                        process.terminate()
+                        try:
+                            process.wait(timeout=4)
+                        except subprocess.TimeoutExpired:
+                            process.kill()
+                            process.wait(timeout=4)
 
 
-def build(scratch, proof, headless_only):
+def build(scratch, proof):
     sha = command("git", "-C", ROOT, "rev-parse", "HEAD", capture_output=True).strip()
     check(sha == os.environ["GITHUB_SHA"], "Le checkout n’est pas celui du run")
     tree_hash = command("git", "-C", ROOT, "rev-parse", "HEAD^{tree}", capture_output=True).strip()
@@ -431,8 +470,6 @@ def build(scratch, proof, headless_only):
     (proof / "identite.txt").write_text(f"SHA={sha}\nArbre={tree_hash}\n{os_version}{platform.machine()}\n")
     driver = scratch / "parcours-driver"
     command("xcrun", "swiftc", HERE / "Driver.swift", "-o", driver, timeout=120)
-    if not headless_only:
-        command(driver, "preflight")
     tree = scratch / "source"
     # Packaging's publication check needs the tracked-file inventory of a real checkout.
     command("git", "-C", ROOT, "worktree", "add", "--detach", tree, sha, timeout=120)
@@ -449,72 +486,6 @@ def build(scratch, proof, headless_only):
     command("codesign", "--force", "--deep", "--sign", "-", app)
     command("codesign", "--verify", "--deep", "--strict", app)
     return app, driver
-
-
-def diagnostic(mode, proof, app, driver, account_home, foundation_temp):
-    binary = app / "Contents/MacOS/Oort NX"
-    started = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    epoch = time.time()
-    with tempfile.TemporaryDirectory(prefix="audit-probe-parcours-", dir=foundation_temp) as directory:
-        home = Path(directory).resolve()
-        fixture_folders(home)
-        env = fixture_environment(home)
-        driver_env = dict(os.environ, OORT_PARCOURS_BINARY=str(binary))
-        with (proof / "observations.log").open("w") as log, (proof / "app.stdout.log").open("w") as out, (
-            proof / "app.stderr.log"
-        ).open("w") as err:
-            def observe(*args, environment=None):
-                print(f"\n== {list(map(str, args))} ==", file=log, flush=True)
-                try:
-                    result = subprocess.run(args, timeout=20, stdout=log, stderr=subprocess.STDOUT, env=environment)
-                    print(f"exit={result.returncode}", file=log, flush=True)
-                except subprocess.TimeoutExpired:
-                    print("timeout", file=log, flush=True)
-
-            observe("/usr/bin/codesign", "-dv", "--verbose=4", app)
-            observe("/usr/bin/xattr", "-l", app)
-            observe("/usr/sbin/spctl", "--status")
-            if mode == "direct":
-                launch = ["/usr/bin/sandbox-exec", "-D", f"ACCOUNT_HOME={account_home}", "-D", f"PACKAGE={app}",
-                          "-D", f"FIXTURE={home}", "-p", SANDBOX, binary]
-                process = subprocess.Popen(launch, env=env, stdout=out, stderr=err)
-            else:
-                options = []
-                env.update(OORT_PARCOURS_SANDBOX=SANDBOX, OORT_PARCOURS_ACCOUNT_HOME=str(account_home))
-                for key, value in env.items():
-                    options.extend(["--env", f"{key}={value}"])
-                launch = ["/usr/bin/open", "--stdout", out.name, "--stderr", err.name, *options, app,
-                          "--args", "--parcours-launchservices"]
-                process = subprocess.Popen(launch, stdout=log, stderr=subprocess.STDOUT)
-            try:
-                for sample, delay in enumerate((2, 6, 10), start=1):
-                    time.sleep(delay)
-                    print(f"\n== {mode}, observation {sample}, process launch status {process.poll()} ==",
-                          file=log, flush=True)
-                    observe("/bin/ps", "-axo", "pid,ppid,stat,comm")
-                    observe("/usr/bin/lsappinfo", "list")
-                    observe(driver, "diagnostic", environment=driver_env)
-                    observe("/usr/sbin/screencapture", "-x", "-t", "png", proof / f"ecran-{sample}.png")
-            finally:
-                pids = subprocess.run(["/bin/ps", "-axo", "pid=,comm="], text=True,
-                                      capture_output=True, check=True, timeout=10).stdout.splitlines()
-                for line in pids:
-                    fields = line.strip().split(maxsplit=1)
-                    if len(fields) == 2 and fields[1] == str(binary):
-                        try:
-                            os.kill(int(fields[0]), 15)
-                        except ProcessLookupError:
-                            pass
-                if process.poll() is None:
-                    process.terminate()
-                process.wait(timeout=10)
-            observe("/usr/bin/log", "show", "--start", started, "--style", "compact", "--info", "--predicate",
-                    'process == "Oort NX" OR ((process == "syspolicyd" OR process == "tccd" OR process == "lsd") '
-                    'AND eventMessage CONTAINS[c] "parcours")')
-        reports = list((account_home / "Library/Logs/DiagnosticReports").glob("Oort NX*"))
-        for path in reports:
-            if path.is_file() and path.stat().st_mtime >= epoch:
-                shutil.copyfile(path, proof / path.name)
 
 
 def error_detail(error):
@@ -582,33 +553,34 @@ def main():
     scratch = Path(tempfile.mkdtemp(prefix="oort-parcours-build-", dir=proof.parent)).resolve()
     plan = [(f"{step}-{mode}", test, mode) for step, test in STEPS
             for mode in (["clavier"] if test in [depart, accessibility] else ["clavier", "manette-injectee"])]
-    diagnostic_mode = os.environ.get("PARCOURS_DIAGNOSTIC")
     headless = os.environ.get("PARCOURS_OFFSCREEN") == "1"
     verdicts = []
     try:
-        if not headless:
-            check(command("stat", "-f", "%Su", "/dev/console", capture_output=True).strip()
-                  == command("id", "-un", capture_output=True).strip(), "Pas de session graphique du compte runner")
-        app, driver = build(scratch, proof, headless)
+        app, driver = build(scratch, proof)
         foundation_temp = Path(command(driver, "temporary-root", capture_output=True).strip()).resolve(strict=True)
         check(foundation_temp.is_dir(), "Foundation n’a pas donné de dossier temporaire")
         account_home = Path.home().resolve()
-        if diagnostic_mode in {"direct", "launchservices"}:
-            diagnostic(diagnostic_mode, proof, app, driver, account_home, foundation_temp)
-            return 0
-        verdicts, unavailable = play_plan(plan, proof, app, driver, account_home, foundation_temp, headless=headless)
-        accepted = verdicts
+        if not headless:
+            try:
+                check(command("stat", "-f", "%Su", "/dev/console", capture_output=True).strip()
+                      == command("id", "-un", capture_output=True).strip(), "Pas de session graphique du compte runner")
+                command(driver, "preflight")
+            except (AssertionError, subprocess.CalledProcessError) as error:
+                verdicts = [(proof / "fenetre" / name, "Vraie fenêtre", "NON JOUÉ", error_detail(error))
+                            for name, _, _ in plan]
+                headless = True
+        accepted, unavailable = play_plan(plan, proof, app, driver, account_home, foundation_temp, headless=headless)
+        verdicts.extend(accepted)
         if unavailable and not headless:
             accepted, _ = play_plan(plan, proof, app, driver, account_home, foundation_temp, headless=True)
             verdicts.extend(accepted)
     except Exception as error:
         print(error_detail(error), flush=True)
-        if not diagnostic_mode and not verdicts:
+        if not verdicts:
             verdicts = [(proof / name, "Aucune", "NON JOUÉ", error_detail(error)) for name, _, _ in plan]
         raise
     finally:
-        if not diagnostic_mode:
-            report(proof, verdicts)
+        report(proof, verdicts)
     return int(any(status not in {"OK", "AX SEUL"} for _, _, status, _ in accepted))
 
 

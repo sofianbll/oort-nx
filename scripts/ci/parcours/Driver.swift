@@ -53,25 +53,6 @@ if args == ["temporary-root"] {
     print(FileManager.default.temporaryDirectory.resolvingSymlinksInPath().standardizedFileURL.path)
     exit(0)
 }
-if args == ["diagnostic"], let binary = env["OORT_PARCOURS_BINARY"] {
-    let active = NSWorkspace.shared.frontmostApplication
-    print("foreground=\(active?.processIdentifier ?? 0) id=\(active?.bundleIdentifier ?? "none")")
-    let targets = NSRunningApplication.runningApplications(withBundleIdentifier: "org.example.oort.parcours-fixture")
-        .filter { $0.executableURL?.path == binary }
-    for target in targets {
-        let app = AXUIElementCreateApplication(target.processIdentifier)
-        AXUIElementSetMessagingTimeout(app, 0.6)
-        var result: CFTypeRef?
-        let status = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &result)
-        let windows = result as? [AXUIElement] ?? []
-        let titles = windows.map { value($0, kAXTitleAttribute) as? String ?? "?" }
-        print("target=\(target.processIdentifier) active=\(target.isActive) hidden=\(target.isHidden) policy=\(target.activationPolicy.rawValue) AXWindows=\(status.rawValue) titles=\(titles)")
-    }
-    print("WindowServer, all owners and layers:")
-    let windows = CGWindowListCopyWindowInfo(.optionAll, kCGNullWindowID) as? [NSDictionary] ?? []
-    for window in windows { print(window) }
-    exit(0)
-}
 let ax = AXIsProcessTrusted()
 let capture = CGPreflightScreenCaptureAccess()
 let keys = CGPreflightPostEventAccess()
@@ -80,24 +61,33 @@ if args == ["preflight"] {
     guard ax, capture, keys else { fail("A required macOS authorization is unavailable; no permission requested.") }
     exit(0)
 }
-guard ax, capture, keys, args.count >= 2, let pid = Int32(args[1]),
-      let running = NSRunningApplication(processIdentifier: pid),
-      running.bundleIdentifier == "org.example.oort.parcours-fixture",
-      running.executableURL?.path == env["OORT_PARCOURS_BINARY"] else {
+guard ax, capture, keys, args.count >= 2, let pid = Int32(args[1]), pid > 1,
+      let binary = env["OORT_PARCOURS_BINARY"] else {
     fail("Driver target is not the isolated Parcours app.")
 }
+let title = "Oort NX · Séance Parcours"
+func hasForegroundWindow() -> Bool {
+    guard let running = NSWorkspace.shared.frontmostApplication, running.isActive,
+          running.bundleIdentifier == "org.example.oort.parcours-fixture",
+          running.executableURL?.path == binary,
+          running.processIdentifier == pid || running.processIdentifier == -1 else { return false }
+    // macOS may lose the LaunchServices PID after exec; WindowServer still reports its owner.
+    let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [NSDictionary] ?? []
+    return windows.contains {
+        ($0[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == pid
+            && ($0[kCGWindowName as String] as? String) == title
+    }
+}
+guard hasForegroundWindow() else { fail("Parcours does not own the foreground window.") }
 let app = AXUIElementCreateApplication(pid)
 AXUIElementSetMessagingTimeout(app, 0.6)
-let windows = value(app, kAXWindowsAttribute) as? [AXUIElement] ?? []
-guard running.isActive, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid, !windows.isEmpty else {
-    fail("Parcours has no foreground window.")
-}
+var rawWindows: CFTypeRef?
+let status = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &rawWindows)
+let windows = (rawWindows as? [AXUIElement] ?? []).filter { (value($0, kAXTitleAttribute) as? String) == title }
+guard !windows.isEmpty else { fail("Parcours window is foreground but AXWindows returned \(status.rawValue).") }
 
 switch args[0] {
-case "ready":
-    guard windows.contains(where: {
-        (value($0, kAXTitleAttribute) as? String)?.contains("Séance Parcours") == true
-    }) else { fail("The fixture window has not opened.") }
+case "ready": break
 case "tree":
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -108,7 +98,7 @@ case "key":
         "confirm": kVK_Return, "cancel": kVK_Escape, "secondary": kVK_Delete,
     ]
     for key in args.dropFirst(2) {
-        guard running.isActive, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else {
+        guard hasForegroundWindow() else {
             fail("Parcours lost the foreground before the next key.")
         }
         guard let code = keyCodes[key],

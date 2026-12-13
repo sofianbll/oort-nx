@@ -61,6 +61,8 @@ import SwiftUI
         SeleneFonts.register()
         let fixture = try ParcoursSession(home: home)
         session = fixture
+        let pid = ProcessInfo.processInfo.processIdentifier
+        try Data("\(pid)\n".utf8).write(to: home.appendingPathComponent("fixture.pid"), options: .atomic)
         if CommandLine.arguments.contains("--parcours-headless") {
             runOffscreen(fixture)
             return
@@ -269,7 +271,7 @@ private struct ParcoursApp: App {
         }
         games = seededGames
         let repository = CatalogRepository(store: .init(directory: data))
-        let catalogue = try repository.updateNXNativeGames { $0 = seededGames }
+        let catalogue = try repository.mergeNXNative(scanned: seededGames, enableSource: true)
         shell = AppShellState(settings: settings, catalog: catalogue, repository: repository,
                               registerNotifications: false)
         let missingFolder = home.appendingPathComponent("Sources fictives absentes")
@@ -438,6 +440,7 @@ private struct ParcoursApp: App {
             "request": requestID,
             "windowNumber": String(NSApp.keyWindow?.windowNumber ?? 0),
             "profile": shell.profiles.active?.name ?? "",
+            "visibleGames": vm.visibleCatalogGames.map(\.name).sorted().joined(separator: "|"),
             "route": String(describing: router.route),
             "notice": vm.settingsNotice?.title ?? "",
             "alert": vm.alertMessage ?? "",
