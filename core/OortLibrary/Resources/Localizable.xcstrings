@@ -12612,7 +12612,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": " Non dovrebbero esserci problemi: attiva Ignora controllo della toolchain non testata per compilare."
+            "value": " Non dovrebbero esserci problemi: attiva «Consenti toolchain non testate» per compilare."
           }
         },
         "fr": {
@@ -12642,7 +12642,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "应该不会有问题：打开“未测试工具链覆盖”即可构建。"
+            "value": "应该不会有问题：打开“允许未测试的工具链”即可编译。"
           }
         }
       }
@@ -12753,7 +12753,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": " Ignora controllo della toolchain non testata consente di compilare comunque, a tuo rischio."
+            "value": " Con «Consenti toolchain non testate» puoi comunque compilare, a tuo rischio."
           }
         },
         "fr": {
@@ -12783,7 +12783,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "“未测试工具链覆盖”仍会构建，风险自负。"
+            "value": "打开“允许未测试的工具链”后仍可编译，风险由你承担。"
           }
         }
       }
@@ -22138,7 +22138,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verifica o commit local da engine, a ausência de alterações na árvore de trabalho, o compilador Metal instalado e as opções de linha de comando obrigatórias em relação ao arquivo de versões certificadas do conjunto de ferramentas."
+            "value": "Verifica o commit local do motor, a ausência de alterações na árvore de trabalho, o compilador Metal instalado e as opções de linha de comando obrigatórias em relação ao arquivo de versões certificadas do conjunto de ferramentas."
           }
         },
         "zh-Hans": {
@@ -22620,7 +22620,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voltar à versão testada restaura a engine testada; seus jogos compilados continuam funcionando."
+            "value": "Voltar à versão testada restaura o motor testado. Seus jogos compilados continuam funcionando."
           }
         },
         "zh-Hans": {
@@ -24041,7 +24041,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compile um novo app com esta engine; o app anterior será mantido se a compilação falhar."
+            "value": "Compile um novo app com este motor. O app anterior será mantido se a compilação falhar."
           }
         },
         "zh-Hans": {
@@ -24746,7 +24746,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compile com o main do nxnative antes de o Arcane testá-lo ou volte à engine testada."
+            "value": "Compile com o main do nxnative antes de o Arcane testá-lo ou volte ao motor testado."
           }
         },
         "zh-Hans": {
@@ -24769,7 +24769,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le compilazioni sono registrate come non testate e il controllo della toolchain non testata resta ignorato. "
+            "value": "Le compilazioni saranno indicate come non testate e «Consenti toolchain non testate» resterà attivo. "
           }
         },
         "fr": {
@@ -24799,7 +24799,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建将被记录为未经测试，“未测试工具链覆盖”将保持开启。"
+            "value": "编译将标记为未经测试，“允许未测试的工具链”将保持开启。"
           }
         }
       }
@@ -24840,7 +24840,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compila jogos com o main do nxnative em vez da engine com a qual este Arcane foi testado. "
+            "value": "Compila jogos com o main do nxnative em vez do motor testado com esta versão do Arcane. "
           }
         },
         "zh-Hans": {
@@ -26767,7 +26767,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verificar engine ao iniciar"
+            "value": "Verificar motor ao iniciar"
           }
         },
         "zh-Hans": {
@@ -26908,7 +26908,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verifique commits mais recentes da engine sem instalá-los."
+            "value": "Verifique commits mais recentes do motor sem instalá-los."
           }
         },
         "zh-Hans": {
@@ -27707,7 +27707,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verifica a engine e o conjunto de ferramentas sempre que o Arcane inicia."
+            "value": "Verifica o motor e o conjunto de ferramentas sempre que o Arcane inicia."
           }
         },
         "zh-Hans": {
@@ -27754,7 +27754,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verifica o checkout do nxnative em relação ao commit certificado da engine e confirma se o compilador Metal instalado corresponde ao arquivo de versões fixadas antes de tentar compilar."
+            "value": "Antes de compilar, compara a cópia local do nxnative com o commit certificado do motor e confirma se o compilador Metal instalado corresponde ao arquivo de versões fixadas."
           }
         },
         "zh-Hans": {
@@ -36653,7 +36653,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A engine voltou à versão testada %@."
+            "value": "O motor voltou à versão testada %@."
           }
         },
         "zh-Hans": {
@@ -36700,7 +36700,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commit da engine"
+            "value": "Commit do motor"
           }
         },
         "zh-Hans": {
@@ -36747,7 +36747,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Commit da engine, compilador Metal, ambiente de build, verificação do conjunto de ferramentas e opções obrigatórias."
+            "value": "Commit do motor, compilador Metal, ambiente de compilação, verificação do conjunto de ferramentas e opções obrigatórias."
           }
         },
         "zh-Hans": {
@@ -36794,7 +36794,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Repositório da engine"
+            "value": "Repositório do motor"
           }
         },
         "zh-Hans": {
@@ -36841,7 +36841,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Engine trocada para nxnative main %@ (%@); as compilações são registradas como não testadas."
+            "value": "Motor trocado para nxnative main %@ (%@); as compilações são registradas como não testadas."
           }
         },
         "zh-Hans": {
@@ -36888,7 +36888,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Engine atualizada de %@ para nxnative main %@ (%@); as compilações são registradas como não testadas."
+            "value": "Motor atualizado de %@ para nxnative main %@ (%@); as compilações são registradas como não testadas."
           }
         },
         "zh-Hans": {
@@ -53909,7 +53909,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Arcane é um software pessoal disponibilizado sob a licença MIT. nxnative, Ryujinx, SPIR-V Cross, LibHac e as demais dependências mantêm suas próprias licenças por meio da engine."
+            "value": "O Arcane é um software pessoal disponibilizado sob a licença MIT. nxnative, Ryujinx, SPIR-V Cross, LibHac e as demais dependências do motor mantêm suas próprias licenças."
           }
         },
         "zh-Hans": {
@@ -54990,7 +54990,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Engine mais recente"
+            "value": "Motor mais recente"
           }
         },
         "zh-Hans": {
@@ -55037,7 +55037,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Engine mais recente: %@"
+            "value": "Motor mais recente: %@"
           }
         },
         "zh-Hans": {
@@ -57702,7 +57702,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nenhum arquivo contém um jogo que a engine consiga ler."
+            "value": "Nenhum arquivo contém um jogo que o motor consiga ler."
           }
         },
         "zh-Hans": {
@@ -58595,7 +58595,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ainda não testado com esta engine"
+            "value": "Ainda não testado com este motor"
           }
         },
         "zh-Hans": {
@@ -59648,7 +59648,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ativado enquanto você usa a engine mais recente."
+            "value": "Ativado enquanto você usa o motor mais recente."
           }
         },
         "zh-Hans": {
@@ -60339,7 +60339,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abra Configuração e verifique o cartão Engine nxnative."
+            "value": "Abra Configuração e verifique o cartão Motor nxnative."
           }
         },
         "zh-Hans": {
@@ -61960,7 +61960,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Controllo ignorato"
+            "value": "Toolchain non testate consentite"
           }
         },
         "fr": {
@@ -61990,7 +61990,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已启用覆盖"
+            "value": "已允许未测试的工具链"
           }
         }
       }
@@ -62559,7 +62559,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permite compilar jogos quando o conjunto de ferramentas difere da combinação certificada de engine e Metal exibida acima. Passa --allow-other-metal ao nxnative. As compilações são registradas como não verificadas."
+            "value": "Permite compilar jogos quando o conjunto de ferramentas difere da combinação certificada de motor e Metal exibida acima. Passa --allow-other-metal ao nxnative. As compilações são registradas como não verificadas."
           }
         },
         "zh-Hans": {
@@ -63357,7 +63357,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compile mesmo assim para excluir os shaders com falha ou aguarde uma atualização da engine."
+            "value": "Compile mesmo assim para excluir os shaders com falha ou aguarde uma atualização do motor."
           }
         },
         "zh-Hans": {
@@ -68262,7 +68262,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voltando à engine testada…"
+            "value": "Voltando ao motor testado…"
           }
         },
         "zh-Hans": {
@@ -70917,7 +70917,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Veja como a engine deste Arcane se compara ao main de seedds/nxnative."
+            "value": "Compare o motor desta versão do Arcane com o main de seedds/nxnative."
           }
         },
         "zh-Hans": {
@@ -72150,7 +72150,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shaders que eram traduzidos antes falham com o tradutor atual da engine."
+            "value": "Shaders que funcionavam antes falham com o tradutor atual do motor."
           }
         },
         "zh-Hans": {
@@ -73511,7 +73511,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alguns shaders falharam nesta engine"
+            "value": "Alguns shaders falharam neste motor"
           }
         },
         "zh-Hans": {
@@ -76436,7 +76436,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trocando a engine…"
+            "value": "Trocando o motor…"
           }
         },
         "zh-Hans": {
@@ -76530,7 +76530,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O perfil da engine não corresponde a estes arquivos"
+            "value": "O perfil do motor não corresponde a estes arquivos"
           }
         },
         "zh-Hans": {
@@ -78595,7 +78595,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A engine e o compilador não correspondem à combinação certificada. As compilações podem falhar ou exibir gráficos incorretos e serão marcadas como não testadas."
+            "value": "O motor e o compilador não correspondem à combinação certificada. As compilações podem falhar ou exibir gráficos incorretos e serão marcadas como não testadas."
           }
         },
         "zh-Hans": {
@@ -78642,7 +78642,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O commit da engine não é um hash válido."
+            "value": "O commit do motor não é um hash válido."
           }
         },
         "zh-Hans": {
@@ -78689,7 +78689,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível trocar a engine: %@"
+            "value": "Não foi possível trocar o motor: %@"
           }
         },
         "zh-Hans": {
@@ -78736,7 +78736,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A pasta da engine tem arquivos alterados. O Arcane nunca os modifica: guarde-os em outro local e tente novamente."
+            "value": "A pasta do motor tem arquivos alterados. O Arcane nunca os modifica: guarde-os em outro local e tente novamente."
           }
         },
         "zh-Hans": {
@@ -78783,7 +78783,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A engine não tem um perfil para este jogo, então cria um provisório. "
+            "value": "O motor não tem um perfil para este jogo, então cria um provisório. "
           }
         },
         "zh-Hans": {
@@ -78830,7 +78830,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A engine aqui está em %@, e não em %@, com o qual este Arcane foi testado. Trocar a move para %@. Seus jogos compilados continuam funcionando."
+            "value": "O motor está em %@, mas esta versão do Arcane foi testada com %@. A troca passa a usar %@. Seus jogos compilados continuam funcionando."
           }
         },
         "zh-Hans": {
@@ -78877,7 +78877,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A engine precisa do pacote zbic para ler o código deste jogo."
+            "value": "O motor precisa do pacote zbic para ler o código deste jogo."
           }
         },
         "zh-Hans": {
@@ -78924,7 +78924,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A engine parou sem uma mensagem que o Arcane reconheça."
+            "value": "O motor parou sem emitir uma mensagem que o Arcane reconheça."
           }
         },
         "zh-Hans": {
@@ -78971,7 +78971,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O tradutor de shaders da engine está ausente ou danificado."
+            "value": "O tradutor de shaders do motor está ausente ou danificado."
           }
         },
         "zh-Hans": {
@@ -82350,7 +82350,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La toolchain non è certificata; ignora il controllo in Impostazioni."
+            "value": "La toolchain non è certificata. In Impostazioni → Switch → Motore, attiva «Consenti toolchain non testate»."
           }
         },
         "fr": {
@@ -82380,7 +82380,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "工具链未经认证；请在“设置”中启用覆盖。"
+            "value": "工具链未经认证。请前往“设置 → Switch → 引擎”，打开“允许未测试的工具链”。"
           }
         }
       }
@@ -83032,7 +83032,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estes arquivos de origem precisam de uma engine mais recente."
+            "value": "Estes arquivos de origem precisam de um motor mais recente."
           }
         },
         "zh-Hans": {
@@ -83079,7 +83079,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estes arquivos de origem exigem uma engine compatível com pastas extraídas ou múltiplos títulos."
+            "value": "Estes arquivos de origem exigem um motor compatível com pastas extraídas ou vários títulos."
           }
         },
         "zh-Hans": {
@@ -83126,7 +83126,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este Arcane usa o nxnative %@; a engine aqui está em %@. Atualizar baixa a versão e muda para ela. Seus jogos compilados continuam funcionando."
+            "value": "Esta versão do Arcane usa o nxnative %@. O motor atual está em %@. Ao atualizar, o Arcane baixa e usa a versão necessária. Seus jogos compilados continuam funcionando."
           }
         },
         "zh-Hans": {
@@ -83690,7 +83690,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta engine não é compatível com arquivos NUP."
+            "value": "Este motor não é compatível com arquivos NUP."
           }
         },
         "zh-Hans": {
@@ -83737,7 +83737,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta engine não é compatível com pastas extraídas."
+            "value": "Este motor não é compatível com pastas extraídas."
           }
         },
         "zh-Hans": {
@@ -84539,7 +84539,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "工具链检查：已覆盖；此构建将被记录为未经测试。"
+            "value": "工具链检查：已允许未测试的工具链。本次编译将标记为未经测试。"
           }
         }
       }
@@ -85250,7 +85250,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "USB ou Bluetooth · As posições dos botões seguem a disposição da engine"
+            "value": "USB ou Bluetooth · As posições dos botões seguem o layout do motor"
           }
         },
         "zh-Hans": {
@@ -85555,7 +85555,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ignora controllo della toolchain non testata"
+            "value": "Consenti toolchain non testate"
           }
         },
         "fr": {
@@ -85585,7 +85585,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "未测试工具链覆盖"
+            "value": "允许未测试的工具链"
           }
         }
       }
@@ -86726,7 +86726,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verifica o commit fixado da engine e o conjunto de ferramentas ao iniciar o app."
+            "value": "Verifica o commit fixado do motor e o conjunto de ferramentas ao iniciar o app."
           }
         },
         "zh-Hans": {
@@ -86914,7 +86914,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Versão %@ · Compilação %@ · Engine %@"
+            "value": "Versão %@ · Compilação %@ · Motor %@"
           }
         },
         "zh-Hans": {
@@ -87008,7 +87008,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Versão %@, com a qual esta engine foi testada."
+            "value": "Versão %@, com a qual este motor foi testado."
           }
         },
         "zh-Hans": {
@@ -87055,7 +87055,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Versão %@; a engine foi testada com %@. O Arcane instala %@ pelo Xcode."
+            "value": "Versão %@; o motor foi testado com %@. O Arcane instala %@ pelo Xcode."
           }
         },
         "zh-Hans": {
@@ -87078,7 +87078,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Versione %@; il controllo della toolchain non testata è ignorato, quindi le compilazioni potrebbero differire."
+            "value": "Versione %@. «Consenti toolchain non testate» è attivo, quindi il risultato della compilazione potrebbe variare."
           }
         },
         "fr": {
@@ -87108,7 +87108,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "版本 %@；“未测试工具链覆盖”已开启，构建结果可能不同。"
+            "value": "版本 %@；“允许未测试的工具链”已开启，编译结果可能不同。"
           }
         }
       }
@@ -89264,7 +89264,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Xcode %@ está instalado; a engine precisa da versão %@ ou posterior. Atualize pela App Store."
+            "value": "O Xcode %@ está instalado, mas o motor precisa da versão %@ ou posterior. Atualize pela App Store."
           }
         },
         "zh-Hans": {
@@ -92128,7 +92128,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Engine nxnative"
+            "value": "Motor nxnative"
           }
         },
         "zh-Hans": {
@@ -96400,7 +96400,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Configuração e engine"
+            "value": "Configuração e motor"
           }
         },
         "zh-Hans": {
@@ -96616,7 +96616,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Versão fixada da engine, verificação das ferramentas e configuração."
+            "value": "Versão fixada do motor, verificação das ferramentas e configuração."
           }
         },
         "zh-Hans": {
@@ -99053,25 +99053,25 @@
     "The shortcut in this library, not the program.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The shortcut in this library, not the program."}},"fr":{"stringUnit":{"state":"translated","value":"Le raccourci dans cette bibliothèque, pas le programme."}},"de":{"stringUnit":{"state":"translated","value":"Die Verknüpfung in dieser Bibliothek, nicht das Programm."}},"es":{"stringUnit":{"state":"translated","value":"El acceso directo en esta biblioteca, no el programa."}},"it":{"stringUnit":{"state":"translated","value":"Il collegamento in questa libreria, non il programma."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O atalho nesta biblioteca, não o programa."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此游戏库中的快捷方式，不修改程序。"}}}},
     "Any program with its arguments, an emulator with a game for example. Sends nothing.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Any program with its arguments, an emulator with a game for example. Sends nothing."}},"fr":{"stringUnit":{"state":"translated","value":"N’importe quel programme avec ses arguments, un émulateur avec un jeu par exemple. N’envoie rien."}},"de":{"stringUnit":{"state":"translated","value":"Ein beliebiges Programm mit seinen Argumenten, etwa ein Emulator mit einem Spiel. Sendet nichts."}},"es":{"stringUnit":{"state":"translated","value":"Cualquier programa con sus argumentos, por ejemplo un emulador con un juego. No envía nada."}},"it":{"stringUnit":{"state":"translated","value":"Qualsiasi programma con i suoi argomenti, ad esempio un emulatore con un gioco. Non invia nulla."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Qualquer programa com seus argumentos, por exemplo um emulador com um jogo. Não envia nada."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"任意程序及其参数，例如带游戏的模拟器。不发送数据。"}}}},
     "Oort NX looks for each game’s cover, description, year and genres on the Steam store, Wikipedia and Wikidata. It sends the game’s name, or its Steam number, and your language. Like any site, they see your internet address. No account, no key, and nothing else leaves this computer.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Oort NX looks for each game’s cover, description, year and genres on the Steam store, Wikipedia and Wikidata. It sends the game’s name, or its Steam number, and your language. Like any site, they see your internet address. No account, no key, and nothing else leaves this computer."}},"fr":{"stringUnit":{"state":"translated","value":"Oort NX cherche la jaquette, la description, l’année et les genres de chaque jeu sur le magasin Steam, Wikipédia et Wikidata. Il envoie le nom du jeu, ou son numéro Steam, et ta langue. Comme tout site, ils voient ton adresse internet. Aucun compte, aucune clé, et rien d’autre ne quitte cet ordinateur."}},"de":{"stringUnit":{"state":"translated","value":"Oort NX sucht Cover, Beschreibung, Jahr und Genres jedes Spiels im Steam-Shop, auf Wikipedia und Wikidata. Es sendet den Spielnamen oder die Steam-ID und deine Sprache. Wie jede Website sehen sie deine IP-Adresse. Kein Konto, kein Schlüssel und keine weiteren Daten verlassen diesen Computer."}},"es":{"stringUnit":{"state":"translated","value":"Oort NX busca la carátula, la descripción, el año y los géneros de cada juego en la tienda de Steam, Wikipedia y Wikidata. Envía el nombre del juego o su número de Steam y tu idioma. Como cualquier sitio, ven tu dirección IP. No sale nada más de este equipo: ni cuenta ni clave."}},"it":{"stringUnit":{"state":"translated","value":"Oort NX cerca copertina, descrizione, anno e generi di ogni gioco nel negozio di Steam, su Wikipedia e su Wikidata. Invia il nome del gioco o il suo numero Steam e la tua lingua. Come ogni sito, vedono il tuo indirizzo IP. Nient’altro lascia questo computer: né account né chiavi."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Oort NX busca capa, descrição, ano e gêneros de cada jogo na loja Steam, na Wikipédia e no Wikidata. Envia o nome ou número do jogo no Steam e seu idioma. Como qualquer site, eles veem seu endereço IP. Nenhuma conta, chave ou outro dado sai deste computador."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"Oort NX 在 Steam 商店、维基百科和维基数据上查找游戏的封面、简介、年份和类型。它会发送游戏名称或 Steam 编号以及你的语言。与其他网站一样，它们能看到你的 IP 地址。这台电脑不会发送账号、密钥或其他数据。"}}}},
-    "The engine does not support %@ yet.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The engine does not support %@ yet."}},"fr":{"stringUnit":{"state":"translated","value":"Le moteur ne prend pas encore en charge %@."}},"de":{"stringUnit":{"state":"translated","value":"Die Engine unterstützt %@ noch nicht."}},"es":{"stringUnit":{"state":"translated","value":"El motor aún no es compatible con %@."}},"it":{"stringUnit":{"state":"translated","value":"Il motore non supporta ancora %@."}},"pt-BR":{"stringUnit":{"state":"translated","value":"A engine ainda não é compatível com %@."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"引擎暂不支持 %@。"}}}},
-    "The engine expects another version of %@ than these files.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The engine expects another version of %@ than these files."}},"fr":{"stringUnit":{"state":"translated","value":"Le moteur attend une autre version de %@ que ces fichiers."}},"de":{"stringUnit":{"state":"translated","value":"Die Engine erwartet eine andere Version von %@ als diese Dateien."}},"es":{"stringUnit":{"state":"translated","value":"El motor espera otra versión de %@ distinta de estos archivos."}},"it":{"stringUnit":{"state":"translated","value":"Il motore si aspetta una versione di %@ diversa da questi file."}},"pt-BR":{"stringUnit":{"state":"translated","value":"A engine espera outra versão de %@ que não a destes arquivos."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"引擎需要的 %@ 版本与这些文件不同。"}}}},
+    "The engine does not support %@ yet.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The engine does not support %@ yet."}},"fr":{"stringUnit":{"state":"translated","value":"Le moteur ne prend pas encore en charge %@."}},"de":{"stringUnit":{"state":"translated","value":"Die Engine unterstützt %@ noch nicht."}},"es":{"stringUnit":{"state":"translated","value":"El motor aún no es compatible con %@."}},"it":{"stringUnit":{"state":"translated","value":"Il motore non supporta ancora %@."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O motor ainda não é compatível com %@."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"引擎暂不支持 %@。"}}}},
+    "The engine expects another version of %@ than these files.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The engine expects another version of %@ than these files."}},"fr":{"stringUnit":{"state":"translated","value":"Le moteur attend une autre version de %@ que ces fichiers."}},"de":{"stringUnit":{"state":"translated","value":"Die Engine erwartet eine andere Version von %@ als diese Dateien."}},"es":{"stringUnit":{"state":"translated","value":"El motor espera otra versión de %@ distinta de estos archivos."}},"it":{"stringUnit":{"state":"translated","value":"Il motore si aspetta una versione di %@ diversa da questi file."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O motor espera outra versão de %@, diferente da versão destes arquivos."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"引擎需要的 %@ 版本与这些文件不同。"}}}},
     "prod.keys is missing, unreadable or incomplete.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"prod.keys is missing, unreadable or incomplete."}},"fr":{"stringUnit":{"state":"translated","value":"prod.keys est absent, illisible ou incomplet."}},"de":{"stringUnit":{"state":"translated","value":"prod.keys fehlt, ist nicht lesbar oder unvollständig."}},"es":{"stringUnit":{"state":"translated","value":"Falta prod.keys, no se puede leer o está incompleto."}},"it":{"stringUnit":{"state":"translated","value":"prod.keys manca, non è leggibile o è incompleto."}},"pt-BR":{"stringUnit":{"state":"translated","value":"prod.keys está ausente, ilegível ou incompleto."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"prod.keys 缺失、无法读取或不完整。"}}}},
     "These keys do not open %@.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"These keys do not open %@."}},"fr":{"stringUnit":{"state":"translated","value":"Ces clés n’ouvrent pas %@."}},"de":{"stringUnit":{"state":"translated","value":"Diese Schlüssel öffnen %@ nicht."}},"es":{"stringUnit":{"state":"translated","value":"Estas claves no abren %@."}},"it":{"stringUnit":{"state":"translated","value":"Queste chiavi non aprono %@."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Estas chaves não abrem %@."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"这些密钥无法打开 %@。"}}}},
-    "Look for an engine update in the engine settings.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Look for an engine update in the engine settings."}},"fr":{"stringUnit":{"state":"translated","value":"Cherche une mise à jour du moteur dans les réglages du moteur."}},"de":{"stringUnit":{"state":"translated","value":"Suche in den Engine-Einstellungen nach einem Engine-Update."}},"es":{"stringUnit":{"state":"translated","value":"Busca una actualización del motor en los ajustes del motor."}},"it":{"stringUnit":{"state":"translated","value":"Cerca un aggiornamento del motore nelle impostazioni del motore."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Procure uma atualização da engine nos ajustes da engine."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在引擎设置中查看是否有引擎更新。"}}}},
-    "Add the version the engine supports and build again, or look for an engine update in the engine settings.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Add the version the engine supports and build again, or look for an engine update in the engine settings."}},"fr":{"stringUnit":{"state":"translated","value":"Ajoute la version que le moteur prend en charge et compile à nouveau, ou cherche une mise à jour du moteur dans les réglages du moteur."}},"de":{"stringUnit":{"state":"translated","value":"Füge die Version hinzu, die die Engine unterstützt, und baue erneut, oder suche in den Engine-Einstellungen nach einem Engine-Update."}},"es":{"stringUnit":{"state":"translated","value":"Añade la versión que admite el motor y compila de nuevo, o busca una actualización del motor en los ajustes del motor."}},"it":{"stringUnit":{"state":"translated","value":"Aggiungi la versione supportata dal motore e compila di nuovo, oppure cerca un aggiornamento del motore nelle impostazioni del motore."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Adicione a versão que a engine suporta e compile de novo, ou procure uma atualização da engine nos ajustes da engine."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"添加引擎支持的版本后重新编译，或在引擎设置中查看是否有引擎更新。"}}}},
+    "Look for an engine update in the engine settings.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Look for an engine update in the engine settings."}},"fr":{"stringUnit":{"state":"translated","value":"Cherche une mise à jour du moteur dans les réglages du moteur."}},"de":{"stringUnit":{"state":"translated","value":"Suche in den Engine-Einstellungen nach einem Engine-Update."}},"es":{"stringUnit":{"state":"translated","value":"Busca una actualización del motor en los ajustes del motor."}},"it":{"stringUnit":{"state":"translated","value":"Cerca un aggiornamento del motore nelle impostazioni del motore."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Procure uma atualização nos ajustes do motor."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在引擎设置中查看是否有引擎更新。"}}}},
+    "Add the version the engine supports and build again, or look for an engine update in the engine settings.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Add the version the engine supports and build again, or look for an engine update in the engine settings."}},"fr":{"stringUnit":{"state":"translated","value":"Ajoute la version que le moteur prend en charge et compile à nouveau, ou cherche une mise à jour du moteur dans les réglages du moteur."}},"de":{"stringUnit":{"state":"translated","value":"Füge die Version hinzu, die die Engine unterstützt, und baue erneut, oder suche in den Engine-Einstellungen nach einem Engine-Update."}},"es":{"stringUnit":{"state":"translated","value":"Añade la versión que admite el motor y compila de nuevo, o busca una actualización del motor en los ajustes del motor."}},"it":{"stringUnit":{"state":"translated","value":"Aggiungi la versione supportata dal motore e compila di nuovo, oppure cerca un aggiornamento del motore nelle impostazioni del motore."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Adicione uma versão compatível com o motor e recompile, ou procure uma atualização nos ajustes do motor."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"添加引擎支持的版本后重新编译，或在引擎设置中查看是否有引擎更新。"}}}},
     "Open Game folders": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Open Game folders"}},"fr":{"stringUnit":{"state":"translated","value":"Ouvrir Dossiers de jeux"}},"de":{"stringUnit":{"state":"translated","value":"Spieleordner öffnen"}},"es":{"stringUnit":{"state":"translated","value":"Abrir Carpetas de juegos"}},"it":{"stringUnit":{"state":"translated","value":"Apri cartelle dei giochi"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Abrir pastas de jogos"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"打开游戏文件夹"}}}},
-    "The engine was not found": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The engine was not found"}},"fr":{"stringUnit":{"state":"translated","value":"Le moteur est introuvable"}},"de":{"stringUnit":{"state":"translated","value":"Die Engine wurde nicht gefunden"}},"es":{"stringUnit":{"state":"translated","value":"No se encontró el motor"}},"it":{"stringUnit":{"state":"translated","value":"Motore non trovato"}},"pt-BR":{"stringUnit":{"state":"translated","value":"A engine não foi encontrada"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"找不到引擎"}}}},
+    "The engine was not found": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The engine was not found"}},"fr":{"stringUnit":{"state":"translated","value":"Le moteur est introuvable"}},"de":{"stringUnit":{"state":"translated","value":"Die Engine wurde nicht gefunden"}},"es":{"stringUnit":{"state":"translated","value":"No se encontró el motor"}},"it":{"stringUnit":{"state":"translated","value":"Motore non trovato"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Motor não encontrado"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"找不到引擎"}}}},
     "The nxnative checkout was not found.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The nxnative checkout was not found."}},"fr":{"stringUnit":{"state":"translated","value":"Le dossier nxnative est introuvable."}},"de":{"stringUnit":{"state":"translated","value":"Der nxnative-Ordner wurde nicht gefunden."}},"es":{"stringUnit":{"state":"translated","value":"No se encontró la carpeta de nxnative."}},"it":{"stringUnit":{"state":"translated","value":"La cartella di nxnative non è stata trovata."}},"pt-BR":{"stringUnit":{"state":"translated","value":"A pasta do nxnative não foi encontrada."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"找不到 nxnative 文件夹。"}}}},
-    "Choose the engine folder in the engine settings.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose the engine folder in the engine settings."}},"fr":{"stringUnit":{"state":"translated","value":"Choisis le dossier du moteur dans les réglages du moteur."}},"de":{"stringUnit":{"state":"translated","value":"Wähle den Engine-Ordner in den Engine-Einstellungen."}},"es":{"stringUnit":{"state":"translated","value":"Elige la carpeta del motor en los ajustes del motor."}},"it":{"stringUnit":{"state":"translated","value":"Scegli la cartella del motore nelle impostazioni del motore."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Escolha a pasta da engine nos ajustes da engine."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在引擎设置中选择引擎文件夹。"}}}},
+    "Choose the engine folder in the engine settings.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose the engine folder in the engine settings."}},"fr":{"stringUnit":{"state":"translated","value":"Choisis le dossier du moteur dans les réglages du moteur."}},"de":{"stringUnit":{"state":"translated","value":"Wähle den Engine-Ordner in den Engine-Einstellungen."}},"es":{"stringUnit":{"state":"translated","value":"Elige la carpeta del motor en los ajustes del motor."}},"it":{"stringUnit":{"state":"translated","value":"Scegli la cartella del motore nelle impostazioni del motore."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Escolha a pasta do motor em Ajustes → Switch → Motor."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在引擎设置中选择引擎文件夹。"}}}},
     "The toolchain is not certified": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The toolchain is not certified"}},"fr":{"stringUnit":{"state":"translated","value":"Les outils ne sont pas certifiés"}},"de":{"stringUnit":{"state":"translated","value":"Die Toolchain ist nicht zertifiziert"}},"es":{"stringUnit":{"state":"translated","value":"Las herramientas no están certificadas"}},"it":{"stringUnit":{"state":"translated","value":"La toolchain non è certificata"}},"pt-BR":{"stringUnit":{"state":"translated","value":"As ferramentas não são certificadas"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"工具链未经认证"}}}},
-    "Use the tested engine, or allow untested toolchains, in the engine settings.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Use the tested engine, or allow untested toolchains, in the engine settings."}},"fr":{"stringUnit":{"state":"translated","value":"Utilise le moteur testé, ou autorise les outils non testés, dans les réglages du moteur."}},"de":{"stringUnit":{"state":"translated","value":"Nutze in den Engine-Einstellungen die getestete Engine oder erlaube ungetestete Toolchains."}},"es":{"stringUnit":{"state":"translated","value":"Usa el motor probado, o permite herramientas sin probar, en los ajustes del motor."}},"it":{"stringUnit":{"state":"translated","value":"Usa il motore testato, oppure consenti toolchain non testate, nelle impostazioni del motore."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Use a engine testada, ou permita ferramentas não testadas, nos ajustes da engine."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在引擎设置中使用已测试的引擎，或允许未测试的工具链。"}}}},
+    "Use the tested engine, or allow untested toolchains, in the engine settings.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Use the tested engine, or allow untested toolchains, in the engine settings."}},"fr":{"stringUnit":{"state":"translated","value":"Utilise le moteur testé, ou autorise les outils non testés, dans les réglages du moteur."}},"de":{"stringUnit":{"state":"translated","value":"Nutze in den Engine-Einstellungen die getestete Engine oder erlaube ungetestete Toolchains."}},"es":{"stringUnit":{"state":"translated","value":"Usa el motor probado, o permite herramientas sin probar, en los ajustes del motor."}},"it":{"stringUnit":{"state":"translated","value":"Usa il motore testato, oppure consenti toolchain non testate, nelle impostazioni del motore."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Em Ajustes → Switch → Motor, use o motor testado ou permita conjuntos de ferramentas não testados."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在引擎设置中使用已测试的引擎，或允许未测试的工具链。"}}}},
     "This Mac is not ready to build": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This Mac is not ready to build"}},"fr":{"stringUnit":{"state":"translated","value":"Ce Mac n’est pas prêt à compiler"}},"de":{"stringUnit":{"state":"translated","value":"Dieser Mac ist noch nicht bereit zum Bauen"}},"es":{"stringUnit":{"state":"translated","value":"Este Mac aún no está listo para compilar"}},"it":{"stringUnit":{"state":"translated","value":"Questo Mac non è pronto per compilare"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Este Mac ainda não está pronto para compilar"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"这台 Mac 尚未准备好编译"}}}},
     "Open Setup to see what is missing.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Open Setup to see what is missing."}},"fr":{"stringUnit":{"state":"translated","value":"Ouvre la configuration pour voir ce qui manque."}},"de":{"stringUnit":{"state":"translated","value":"Öffne die Einrichtung, um zu sehen, was fehlt."}},"es":{"stringUnit":{"state":"translated","value":"Abre la configuración inicial para ver qué falta."}},"it":{"stringUnit":{"state":"translated","value":"Apri la configurazione per vedere cosa manca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Abra a configuração para ver o que falta."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"打开配置查看缺少什么。"}}}},
     "The Game apps folder cannot be used": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The Game apps folder cannot be used"}},"fr":{"stringUnit":{"state":"translated","value":"Le dossier des apps de jeu est inutilisable"}},"de":{"stringUnit":{"state":"translated","value":"Der Ordner für Spiel-Apps ist nicht nutzbar"}},"es":{"stringUnit":{"state":"translated","value":"No se puede usar la carpeta de apps de juego"}},"it":{"stringUnit":{"state":"translated","value":"La cartella delle app dei giochi non è utilizzabile"}},"pt-BR":{"stringUnit":{"state":"translated","value":"A pasta de apps de jogos não pode ser usada"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"无法使用游戏应用文件夹"}}}},
     "Choose another folder in Game folders.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose another folder in Game folders."}},"fr":{"stringUnit":{"state":"translated","value":"Choisis un autre dossier dans Dossiers de jeux."}},"de":{"stringUnit":{"state":"translated","value":"Wähle in den Spieleordnern einen anderen Ordner."}},"es":{"stringUnit":{"state":"translated","value":"Elige otra carpeta en Carpetas de juegos."}},"it":{"stringUnit":{"state":"translated","value":"Scegli un'altra cartella in Cartelle dei giochi."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Escolha outra pasta em Pastas de jogos."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在“游戏文件夹”中选择其他文件夹。"}}}},
-    "This engine cannot build these files": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This engine cannot build these files"}},"fr":{"stringUnit":{"state":"translated","value":"Ce moteur ne sait pas compiler ces fichiers"}},"de":{"stringUnit":{"state":"translated","value":"Diese Engine kann diese Dateien nicht bauen"}},"es":{"stringUnit":{"state":"translated","value":"Este motor no puede compilar estos archivos"}},"it":{"stringUnit":{"state":"translated","value":"Questo motore non può compilare questi file"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Esta engine não consegue compilar estes arquivos"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此引擎无法编译这些文件"}}}},
+    "This engine cannot build these files": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This engine cannot build these files"}},"fr":{"stringUnit":{"state":"translated","value":"Ce moteur ne sait pas compiler ces fichiers"}},"de":{"stringUnit":{"state":"translated","value":"Diese Engine kann diese Dateien nicht bauen"}},"es":{"stringUnit":{"state":"translated","value":"Este motor no puede compilar estos archivos"}},"it":{"stringUnit":{"state":"translated","value":"Questo motore non può compilare questi file"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Este motor não consegue compilar estes arquivos"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此引擎无法编译这些文件"}}}},
     "This game cannot be built": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game cannot be built"}},"fr":{"stringUnit":{"state":"translated","value":"Ce jeu ne peut pas être compilé"}},"de":{"stringUnit":{"state":"translated","value":"Dieses Spiel kann nicht gebaut werden"}},"es":{"stringUnit":{"state":"translated","value":"Este juego no se puede compilar"}},"it":{"stringUnit":{"state":"translated","value":"Questo gioco non può essere compilato"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Este jogo não pode ser compilado"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"无法编译此游戏"}}}},
-    "The engine is changing. Wait for it to finish.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The engine is changing. Wait for it to finish."}},"fr":{"stringUnit":{"state":"translated","value":"Le moteur change. Attends la fin du changement."}},"de":{"stringUnit":{"state":"translated","value":"Die Engine wird gewechselt. Warte, bis es fertig ist."}},"es":{"stringUnit":{"state":"translated","value":"El motor está cambiando. Espera a que termine."}},"it":{"stringUnit":{"state":"translated","value":"Il motore sta cambiando. Aspetta che finisca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"A engine está sendo trocada. Espere terminar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"引擎正在切换。请等待完成。"}}}},
+    "The engine is changing. Wait for it to finish.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The engine is changing. Wait for it to finish."}},"fr":{"stringUnit":{"state":"translated","value":"Le moteur change. Attends la fin du changement."}},"de":{"stringUnit":{"state":"translated","value":"Die Engine wird gewechselt. Warte, bis der Wechsel abgeschlossen ist."}},"es":{"stringUnit":{"state":"translated","value":"El motor está cambiando. Espera a que termine."}},"it":{"stringUnit":{"state":"translated","value":"Il motore sta cambiando. Aspetta che finisca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O motor está sendo trocado. Aguarde o fim da troca."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"引擎正在切换。请等待完成。"}}}},
     "Storage is being cleaned. Wait for it to finish.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Storage is being cleaned. Wait for it to finish."}},"fr":{"stringUnit":{"state":"translated","value":"Le stockage est en cours de nettoyage. Attends la fin."}},"de":{"stringUnit":{"state":"translated","value":"Der Speicher wird bereinigt. Warte, bis es fertig ist."}},"es":{"stringUnit":{"state":"translated","value":"Se está limpiando el almacenamiento. Espera a que termine."}},"it":{"stringUnit":{"state":"translated","value":"Lo spazio è in pulizia. Aspetta che finisca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O armazenamento está sendo limpo. Espere terminar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"正在清理存储空间。请等待完成。"}}}},
     "The app is updating. Wait for it to finish.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The app is updating. Wait for it to finish."}},"fr":{"stringUnit":{"state":"translated","value":"L’app se met à jour. Attends la fin de la mise à jour."}},"de":{"stringUnit":{"state":"translated","value":"Die App wird aktualisiert. Warte, bis es fertig ist."}},"es":{"stringUnit":{"state":"translated","value":"La app se está actualizando. Espera a que termine."}},"it":{"stringUnit":{"state":"translated","value":"L'app si sta aggiornando. Aspetta che finisca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O app está sendo atualizado. Espere terminar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"应用正在更新。请等待完成。"}}}},
     "The app icon is being updated. Wait for it to finish.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The app icon is being updated. Wait for it to finish."}},"fr":{"stringUnit":{"state":"translated","value":"L’icône de l’app est en cours de mise à jour. Attends la fin."}},"de":{"stringUnit":{"state":"translated","value":"Das App-Symbol wird aktualisiert. Warte, bis es fertig ist."}},"es":{"stringUnit":{"state":"translated","value":"Se está actualizando el icono de la app. Espera a que termine."}},"it":{"stringUnit":{"state":"translated","value":"L'icona dell'app si sta aggiornando. Aspetta che finisca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O ícone do app está sendo atualizado. Espere terminar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"正在更新应用图标。请等待完成。"}}}},
