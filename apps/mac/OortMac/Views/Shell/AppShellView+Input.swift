@@ -71,6 +71,7 @@ extension AppShellView {
 
     private func retryRefresh(router: AppRouter, viewModel: AppViewModel) {
         let refresh = viewModel.libraryRefresh
+        if refresh.current?.isRunning == true { refresh.cancel(); return }
         guard refresh.current?.isRunning == false, let failure = refresh.cloudFailure, failure.action != .retry else {
             return viewModel.refreshLibrary()
         }

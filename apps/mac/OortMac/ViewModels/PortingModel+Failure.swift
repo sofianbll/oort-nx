@@ -19,7 +19,7 @@ extension PortingModel {
     /// A failed game's pill: retry, retry past what the cause allows, fix the cause, open the log, or delete.
     func pressFailedPill(_ pill: FailedPill, game: PortedGame, router: AppRouter) {
         switch pill {
-        case .retry: startBuild(for: game)
+        case .retry, .restart: startBuild(for: game)
         case .portAnyway(let flag):
             startBuild(for: game, extraArguments: PortingFailureClassifier.arguments([], adding: flag))
         case .fix(let action): performFailureAction(action, router: router)

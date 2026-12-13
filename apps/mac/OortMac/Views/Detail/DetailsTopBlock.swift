@@ -35,6 +35,8 @@ struct DetailsTopBlock: View {
     let onHoverPill: (Int) -> Void
     /// The pills follow the porting (`PortingPills`); any pill press goes to `onPill`.
     let pillSet: PortingPills
+    var hasBuildLog = false
+    var needsSetupForRestart = false
     var etaText: String? = nil
     @ObservedObject var cloud: CloudLibraryModel
     let showsCloudPill: Bool
@@ -62,8 +64,12 @@ struct DetailsTopBlock: View {
                     .padding(.leading, canvas.u(SeleneTokens.Space.seam))
                     .padding(.top, canvas.u(SeleneTokens.Space.medium))
             }
-            if case .failed(let failure) = pillSet {
-                Text(text(failure == .cancelled ? "Porting cancelled" : "Porting failed"))
+            if pillSet.wasInterrupted {
+                PortingPillCopy.interruption(playingCopy: game.isPlayableLocally, needsSetup: needsSetupForRestart,
+                                            hasLog: hasBuildLog, offersDownload: downloadItem != nil)
+                    .padding(.top, canvas.u(SeleneTokens.Space.titleGap))
+            } else if case .failed = pillSet {
+                Text(text("Porting failed"))
                     .seleneFont(.text, .semibold)
                     .foregroundColor(PortingPillCopy.softRed)
                     .padding(.leading, canvas.u(SeleneTokens.Space.hairline))
@@ -153,9 +159,11 @@ struct DetailsTopBlock: View {
             if let etaText {
                 Text(etaText).seleneFont(.text).foregroundColor(SeleneTheme.ink75)
             }
+        case .normalAfterFailure(.cancelled) where !hasBuildLog:
+            EmptyView()
         case .normalAfterFailure(let failure):
             Button(action: onOpenLog) {
-                Text(PortingPillCopy.lastFailure(failure, reason: game.portingFailureReason))
+                Text(failure == .cancelled ? text("Open log") : PortingPillCopy.lastFailure(failure, reason: game.portingFailureReason))
                     .seleneFont(.text).foregroundColor(SeleneTheme.ink60)
             }
             .buttonStyle(OortPressStyle())
@@ -190,7 +198,8 @@ struct DetailsTopBlock: View {
                 .accessibilityLabel(L10n.text("Porting, show progress"))
         case .failed:
             HStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
-                ForEach(Array(FailedPill.pills(for: game.portingFailureReason).enumerated()), id: \.offset) { index, failedPill in
+                ForEach(Array(pillSet.failedActions(reason: game.portingFailureReason, hasLog: hasBuildLog,
+                                                    needsSetup: needsSetupForRestart).enumerated()), id: \.offset) { index, failedPill in
                     SelenePillButton(title: failedPill.title, minWidth: 200, height: 52, horizontalPadding: 36,
                                      focused: focusedPill == index,
                                      tint: failedPill == .delete ? PortingPillCopy.softRed : nil) { onPill(index) }
@@ -244,7 +253,7 @@ struct DetailsTopBlock: View {
     }
 
     private var cloudPill: some View {
-        let index = pillSet.detailsCloudIndex
+        let index = pillSet.cloudIndex(hasLog: hasBuildLog)
         let indicator = CloudLibraryIndicator(state: cloud.states[game.id] ?? CloudLibraryState())
         return CloudLibraryPill(indicator: indicator, focused: focusedPill == index, showsTransferDot: false) { onPill(index) }
             .seleneHover { onHoverPill(index) }

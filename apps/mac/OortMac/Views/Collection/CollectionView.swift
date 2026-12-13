@@ -444,10 +444,15 @@ struct CollectionInfoView: View {
                     .padding(.top, canvas.u(SeleneTokens.Space.tight))
             } else if !cloudOnly, !game.isPlayableLocally, let failure = game.portingFailure, game.status != .building {
                 // The failure shows here too, as on Spotlight: Try again and the log are on the game's page.
-                Text(failure == .cancelled ? L10n.text("Porting cancelled") : L10n.text("Porting failed"))
-                    .seleneFont(.text, .semibold)
-                    .foregroundColor(PortingPillCopy.softRed)
-                    .padding(.top, canvas.u(SeleneTokens.Space.panel))
+                if failure == .cancelled {
+                    OortTag(text: L10n.text("Last build stopped"), icon: .info, tone: SeleneTheme.untested)
+                        .padding(.top, canvas.u(SeleneTokens.Space.panel))
+                } else {
+                    Text(L10n.text("Porting failed"))
+                        .seleneFont(.text, .semibold)
+                        .foregroundColor(PortingPillCopy.softRed)
+                        .padding(.top, canvas.u(SeleneTokens.Space.panel))
+                }
                 if failure == .failed, let reason = game.portingFailureReason {
                     Text(reason.title)
                         .seleneFont(.text)

@@ -259,7 +259,8 @@ struct GameDetailView: View {
         runningGames.isRunning(game) ? nil : cloud.downloadItem(for: game)
     }
     var pillSet: PortingPills { viewModel.portingPills(game).detailsPresentation(cloudOnly: downloadItem != nil) }
-    private var pillCount: Int { pillSet.count + (showsCloudPill ? 1 : 0) }
+    var hasInterruptionLog: Bool { pillSet.wasInterrupted && viewModel.hasBuildLog(for: game) }
+    private var pillCount: Int { pillSet.actionCount(hasLog: hasInterruptionLog) + (showsCloudPill ? 1 : 0) }
 
     private var downloadAllowed: Bool {
         downloadItem.map { viewModel.canChangeCloudLibrary($0.downloadAction, for: game) } == true
@@ -344,6 +345,8 @@ struct GameDetailView: View {
                             onFavorite: { pressPill(pillCount - 1) },
                             onHoverPill: { hoverPill($0) },
                             pillSet: pillSet,
+                            hasBuildLog: hasInterruptionLog,
+                            needsSetupForRestart: viewModel.buildsBlockedByToolchain,
                             etaText: viewModel.portingETAText,
                             cloud: cloud,
                             showsCloudPill: showsCloudPill,

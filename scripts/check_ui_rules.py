@@ -7,6 +7,8 @@ Rules (docs/working-on-it/change-criteria.md gives the source and the reason of 
   menu-depth         a surface more than 2 levels below its root
   menu-unregistered  a menu, tab set or iterated enum that nobody declared in ui-rules.json
   dialog-size        more than 5 fixed answers in a dialog
+  dialog-structure   a registered long dialogue drops its structured body
+  row-status         a registered state row drops its status component
   untranslated       visible text that is not in the string catalog
   same-as-english    a translation identical to a long English sentence
   measure            a literal size, offset or duration in a screen (completes check_selene_tokens.py)
@@ -422,6 +424,23 @@ def check_dialogs(tree, found):
                 found.add("dialog-size", relative, "SeleneChoiceDialog", f"a dialog has {count} fixed answers, at most {MAX_ENTRIES}", source.line(match.start()), count - MAX_ENTRIES)
 
 
+def check_content_contracts(tree, rules, found):
+    for contract in rules.get("content_contracts", []):
+        relative, member = contract["path"], contract["member"]
+        source = tree.source(relative) if (tree.root / relative).is_file() else Source("")
+        bounds = source.body(rf"\b(?:func|var)\s+{re.escape(member)}\b")
+        body = re.sub(r"\s+", "", source.code[slice(*bounds)]) if bounds else ""
+        missing = [token for token in contract["uses"] if token not in body]
+        if not missing:
+            continue
+        line = source.line(bounds[0]) if bounds else None
+        reason = f"{member} must use {', '.join(missing)}"
+        if contract["rule"] == "dialog-structure":
+            found.add("dialog-structure", relative, member, reason, line)
+        else:
+            found.add("row-status", relative, member, reason, line)
+
+
 def unescape(value):
     value = re.sub(r"\\u\{([0-9a-fA-F]+)\}", lambda m: chr(int(m[1], 16)), value)
     return value.replace('\\"', '"').replace("\\n", "\n").replace("\\\\", "\\")
@@ -784,6 +803,7 @@ def scan(root, rules):
     tree, found, notes = Tree(root), Findings(), []
     check_menus(tree, rules, found, notes)
     check_dialogs(tree, found)
+    check_content_contracts(tree, rules, found)
     check_texts(tree, rules, found)
     check_styles(tree, found)
     check_access(tree, rules, found)

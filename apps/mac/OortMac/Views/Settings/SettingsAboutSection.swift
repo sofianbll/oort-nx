@@ -214,12 +214,14 @@ struct SettingsAboutSection: View {
         case .available(let release):
             let xcode = AppUpdate.neededXcode(release.requirements, installedXcode: setup.environmentStatus?.xcodeVersion)
                 .map { L10n.format(" · new portings need Xcode %@", [String(describing: $0)]) } ?? ""
-            return (updater.blockedReason().map { L10n.format("%@ is available · %@", [String(describing: release.version), String(describing: $0)]) } ?? L10n.format("%@ is available", [String(describing: release.version)])) + xcode
+            return (updater.blockedReason().map { L10n.format("%@ is available · %@", [release.version, $0.shortLabel]) } ?? L10n.format("%@ is available", [release.version])) + xcode
         case .readyToInstall: return L10n.text("Update ready to install")
         case .downloading(let fraction): return L10n.format("Downloading %@%%", [String(describing: Int((fraction * 100).rounded()))])
         case .verifying: return L10n.text("Checking download…")
         case .installing: return L10n.text("Installing…")
         case .failed(let message): return message
+        case .offline: return L10n.text("Offline")
+        case .outOfSpace: return L10n.text("Not enough disk space")
         case .installed(let version): return L10n.format("Oort NX %@ is installed. Quit and open Oort NX again to finish.", [version]).replacingOccurrences(of: "\n", with: " ")
         case .needsNewerMacOS(let version, let minimum, _):
             return L10n.format("Arcane %@ needs macOS %@ or later; nothing was changed.", [version, minimum])
@@ -241,7 +243,7 @@ struct SettingsAboutSection: View {
             return [UpdateAction(title: L10n.text("View update")) { updater.showDetails() }, checkNow]
         case .readyToInstall:
             return [UpdateAction(title: L10n.text("View update")) { updater.showDetails() }]
-        case .failed, .needsNewerMacOS:
+        case .failed, .offline, .outOfSpace, .needsNewerMacOS:
             return [checkNow]
         }
     }

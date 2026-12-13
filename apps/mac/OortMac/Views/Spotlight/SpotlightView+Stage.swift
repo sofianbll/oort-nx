@@ -203,6 +203,8 @@ extension SpotlightView {
                         mutate { $0.pillIndex = index }
                     },
                     pillSet: spotlightPills(game),
+                    hasBuildLog: game.portingFailure == .cancelled && viewModel.hasBuildLog(for: game),
+                    needsSetupForRestart: viewModel.buildsBlockedByToolchain,
                     cloud: viewModel.cloudLibrary,
                     showsCloudPill: showsCloudPill(game),
                     cloudCoverVisible: rowOpacity > Self.unseenOpacity,

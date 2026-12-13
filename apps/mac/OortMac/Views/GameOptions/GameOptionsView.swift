@@ -142,7 +142,7 @@ struct GameOptionsView: View {
 
     enum ConfirmTarget: Equatable {
         case removeSources
-        case removeGame
+        case removeGame(catalogOnly: Bool)
     }
 
     init(viewModel: AppViewModel, game: PortedGame, origin: GameOptionsOrigin,
@@ -190,7 +190,10 @@ struct GameOptionsView: View {
             supportsGameDisplay: supportsGameDisplay,
             appMissing: game.status == .appMissing,
             hasBuildLog: files.hasBuildLog,
-            cloudRebuild: checkingRebuild ? .checking : viewModel.canCheckCloudSources(for: game) ? .offered : .none
+            cloudRebuild: checkingRebuild ? .checking : viewModel.canCheckCloudSources(for: game) ? .offered : .none,
+            cloudOnlyRemoval: (viewModel.cloudLibrary.downloadItem(for: game) == .app
+                || viewModel.cloudLibrary.appInCloudWhileDisconnected(game))
+                && !GameResourceState.sourcesAvailable(for: game)
         )
     }
 

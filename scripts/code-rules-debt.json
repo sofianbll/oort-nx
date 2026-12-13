@@ -207,7 +207,7 @@
   "try-optional": {
    "apps/mac/OortMac/Models/GameDetailsInfo.swift": 3,
    "apps/mac/OortMac/Services/AppUpdate+Install.swift": 8,
-   "apps/mac/OortMac/Services/AppUpdater.swift": 4,
+    "apps/mac/OortMac/Services/AppUpdater.swift": 3,
    "apps/mac/OortMac/Services/ControllerLive.swift": 1,
    "apps/mac/OortMac/Services/GCControllerSource.swift": 2,
    "apps/mac/OortMac/Services/LaunchReadinessProbe.swift": 1,
@@ -251,7 +251,6 @@
    "apps/mac/OortMac/Views/Launch/LaunchScreenView.swift": 2,
    "apps/mac/OortMac/Views/OortUI/OortFilePicker.swift": 1,
    "apps/mac/OortMac/Views/OortUI/OortKey.swift": 1,
-   "apps/mac/OortMac/Views/OortUI/SeleneConfirmDialog.swift": 1,
    "apps/mac/OortMac/Views/Settings/CloudSetupAssistant+Browser.swift": 3,
    "apps/mac/OortMac/Views/Settings/CloudSetupAssistant+Folders.swift": 1,
    "apps/mac/OortMac/Views/Settings/SettingsAPISection.swift": 2,

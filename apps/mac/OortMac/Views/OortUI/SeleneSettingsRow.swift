@@ -83,13 +83,16 @@ struct SeleneRow<Trailing: View>: View {
     private let truncateSubtitleInMiddle: Bool
     private let platform: PlatformKind?
     private let formatBadges: [String]
+    private let icon: MaterialIcon?
+    private let status: OortTag?
     @ViewBuilder var trailing: () -> Trailing
 
     @Environment(\.seleneFocusedRowID) private var focusedRowID
 
     init(_ title: String, id: String? = nil, subtitle: String? = nil, info: String? = nil,
          verbatimTitle: Bool = false, verbatimSubtitle: Bool = false,
-         truncateSubtitleInMiddle: Bool = false, platform: PlatformKind? = nil, formatBadges: [String] = [],
+          truncateSubtitleInMiddle: Bool = false, platform: PlatformKind? = nil, formatBadges: [String] = [],
+          icon: MaterialIcon? = nil, status: OortTag? = nil,
                 @ViewBuilder trailing: @escaping () -> Trailing) {
         self.rowID = id ?? title
         self.title = title
@@ -100,6 +103,8 @@ struct SeleneRow<Trailing: View>: View {
         self.truncateSubtitleInMiddle = truncateSubtitleInMiddle
         self.platform = platform
         self.formatBadges = formatBadges
+        self.icon = icon
+        self.status = status
         self.trailing = trailing
     }
 
@@ -110,9 +115,10 @@ struct SeleneRow<Trailing: View>: View {
         let previous = change.map { L10n.format("Was: %@", [$0.before], context: localization) }
         let original = verbatimSubtitle ? subtitle : subtitle.map { L10n.text($0, context: localization) }
         let about = [original, previous].compactMap { $0 }.joined(separator: " · ")
-        SeleneOptionRow(icon: nil, title: verbatimTitle ? title : L10n.text(title, context: localization),
+        let accessory = status.map { AnyView($0) } ?? change.map { _ in AnyView(SeleneStatusMark(color: SeleneTheme.glyph, pulses: false)) }
+        SeleneOptionRow(icon: icon, title: verbatimTitle ? title : L10n.text(title, context: localization),
                         about: about.isEmpty ? nil : about, focused: isFocused,
-                        titleAccessory: change.map { _ in AnyView(SeleneStatusMark(color: SeleneTheme.glyph, pulses: false)) },
+                         titleAccessory: accessory,
                         truncateAboutInMiddle: truncateSubtitleInMiddle && change == nil, platform: platform,
                         aboutIsHelp: !verbatimSubtitle, formatBadges: formatBadges) {
             HStack(spacing: SeleneTokens.Space.gap) {
@@ -201,13 +207,15 @@ struct SeleneButtonRow: View {
     let verbatimSubtitle: Bool
     private let truncateSubtitleInMiddle: Bool
     private let platform: PlatformKind?
+    private let icon: MaterialIcon?
+    private let status: OortTag?
     /// The button looks dim; a press still runs `action`, which says why it cannot act.
     let dimmed: Bool
     let action: () -> Void
 
     init(_ title: String, id: String? = nil, subtitle: String? = nil, info: String? = nil,
          verbatimTitle: Bool = false, verbatimSubtitle: Bool = false,
-         truncateSubtitleInMiddle: Bool = false, platform: PlatformKind? = nil,
+          truncateSubtitleInMiddle: Bool = false, platform: PlatformKind? = nil, icon: MaterialIcon? = nil, status: OortTag? = nil,
                 buttonTitle: String, dimmed: Bool = false, action: @escaping () -> Void) {
         self.dimmed = dimmed
         self.rowID = id ?? title
@@ -218,13 +226,15 @@ struct SeleneButtonRow: View {
         self.verbatimSubtitle = verbatimSubtitle
         self.truncateSubtitleInMiddle = truncateSubtitleInMiddle
         self.platform = platform
+        self.icon = icon
+        self.status = status
         self.buttonTitle = buttonTitle
         self.action = action
     }
 
     var body: some View {
         SeleneRow(title, id: rowID, subtitle: subtitle, info: info, verbatimTitle: verbatimTitle, verbatimSubtitle: verbatimSubtitle,
-                  truncateSubtitleInMiddle: truncateSubtitleInMiddle, platform: platform) {
+                   truncateSubtitleInMiddle: truncateSubtitleInMiddle, platform: platform, icon: icon, status: status) {
             Button(L10n.text(buttonTitle, context: localization), action: action)
                 .buttonStyle(.plain)
                 .seleneFont(.text, .semibold)
