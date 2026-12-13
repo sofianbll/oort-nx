@@ -6435,7 +6435,7 @@
       "de": {"stringUnit":{"state":"translated","value":"Verbinde deine Cloud-Bibliothek unter Einstellungen → Cloud-Bibliothek."}},
       "es": {"stringUnit":{"state":"translated","value":"Conecta tu biblioteca en Ajustes → Biblioteca en la nube."}},
       "pt-BR": {"stringUnit":{"state":"translated","value":"Conecte sua biblioteca em Ajustes → Biblioteca na nuvem."}},
-      "zh-Hans": {"stringUnit":{"state":"translated","value":"请在「设置 → 云端游戏库」中连接您的游戏库。"}}
+      "zh-Hans": {"stringUnit":{"state":"translated","value":"请在“设置 → 云端游戏库”中连接。"}}
     }},
     "Looking for cloud games…": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Looking for cloud games…"}},
@@ -8442,12 +8442,12 @@
     "Sort: Recent": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Recent"}},
-        "it": {"stringUnit": {"state": "translated", "value": "Recenti"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Ultima partita"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Récents"}},
         "de": {"stringUnit": {"state": "translated", "value": "Zuletzt gespielt"}},
-        "es": {"stringUnit": {"state": "translated", "value": "Recientes"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Recentes"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "排序：最近游玩"}}
+        "es": {"stringUnit": {"state": "translated", "value": "Última partida"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Última partida"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "上次游玩"}}
       }
     },
     "Sort: Name": {
@@ -8458,7 +8458,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Name"}},
         "es": {"stringUnit": {"state": "translated", "value": "Nombre"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Nome"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "排序：名称"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "名称"}}
       }
     },
     "Sort: Recently added": {
@@ -8469,7 +8469,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Zuletzt hinzugefügt"}},
         "es": {"stringUnit": {"state": "translated", "value": "Últimos añadidos"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Adições recentes"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "排序：最近添加"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "最近添加"}}
       }
     },
     "Sort: Playtime": {
@@ -8480,7 +8480,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Spielzeit"}},
         "es": {"stringUnit": {"state": "translated", "value": "Tiempo de juego"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Tempo de jogo"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "排序：游玩时长"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "游玩时长"}}
       }
     },
     "Build queued": {
@@ -23571,7 +23571,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Traga de volta nos Ajustes"
+            "value": "Mostre o cartão de novo em Ajustes"
           }
         },
         "zh-Hans": {
@@ -37411,7 +37411,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你游戏库中的所有游戏，排成一行。"
+            "value": "游戏库中的所有游戏排成一行。"
           }
         }
       }
@@ -64050,7 +64050,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zurück"
+            "value": "Vorheriges"
           }
         },
         "es": {
@@ -87249,7 +87249,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "视图"
+            "value": "查看"
           }
         }
       }
@@ -89640,7 +89640,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Você já começou todos"
+            "value": "Você já jogou todos os jogos"
           }
         },
         "zh-Hans": {
