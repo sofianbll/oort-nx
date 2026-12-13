@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 13 dicembre 2026. Il repository versiona **1954 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 13 dicembre 2026. Il repository versiona **1959 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -160,6 +160,11 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `scripts/generate_pc.py` | Project shared and companion catalogues; stage the Web renderer, style, fonts and marks. |
 | `scripts/ci/install_swift.ps1` | Install the pinned, verified Swift toolchain in Windows CI. |
 | `.github/workflows/parite-pc.yml` | Run the PC alpha.3 source parity check and unchanged Mac screen check on the import branch. |
+| `.github/workflows/seance-parcours.yml` | Run the eight Mac Parcours scenarios and upload the verdict, captures and logs. |
+| `scripts/ci/parcours/run.py` | Run the real window on an isolated GitHub Mac and write a verdict and evidence for each scenario and input. |
+| `scripts/ci/parcours/Driver.swift` | Post macOS keys, read the accessibility tree and identify the foreground fixture window. |
+| `scripts/ci/parcours/prepare.py` | Add the fixture entry point and read-only focus observations to the scratch Debug build. |
+| `scripts/ci/parcours/Fixture.swift` | Seed the disposable profile, provide fixture replies and relay synthetic controller actions to the shell. |
 | `scripts/ci/pc-parity/run.sh` | Run the same headless harness with synthetic Steam data against both cores and pages. |
 | `scripts/ci/pc-parity/steam-parite.js` | Record DOM, protocol facts and screenshots in the historical PC parity scenarios. |
 | `scripts/ci/pc-parity/compare.py` | Compare all records and exactly 21 screenshots byte for byte. |
