@@ -18,8 +18,19 @@ final class AppUpdater: ObservableObject {
     @Published var notesScroll = 0
     @Published var notesScrollEnd = 0
     @Published var offerFocus: SeleneConfirmButton = .confirm
-    /// Why an update must wait ("After the porting"); nil when it may run. Set by the shell.
-    var blockedReason: () -> String? = { nil }
+    enum BlockedReason {
+        case cloud, other(String)
+
+        var shortLabel: String {
+            switch self {
+            case .cloud: L10n.text("After the cloud transfer")
+            case .other(let label): label
+            }
+        }
+    }
+
+    /// Why an update must wait; nil when it may run. Set by the shell.
+    var blockedReason: () -> BlockedReason? = { nil }
     /// Held across replacement and relaunch so new save operations cannot enter between the checks.
     var acquireInstallLease: () -> (() -> Void)? = { nil }
 
@@ -50,22 +61,45 @@ final class AppUpdater: ObservableObject {
         }
     }
 
-    var currentVersion: String { runningVersion }
-    var installation: AppUpdate.Installability { AppUpdate.installability(Bundle.main.bundleURL) }
+    var currentVersion: String {
+        #if DEBUG
+        if let probeVersion { return probeVersion }
+        #endif
+        return runningVersion
+    }
+    var installation: AppUpdate.Installability {
+        #if DEBUG
+        if probeVersion != nil { return .ok }
+        #endif
+        return AppUpdate.installability(Bundle.main.bundleURL)
+    }
     var canInstallRelease: Bool {
-        release.map { AppUpdate.mayInstall($0, runningVersion: runningVersion, installation: installation) } == true
+        release.map { AppUpdate.mayInstall($0, runningVersion: currentVersion, installation: installation) } == true
     }
     /// The release whose notes the dialog shows.
     var dialogRelease: AppUpdate.Release? { offer ?? checkedRelease ?? release }
-    var dialogNotes: String {
-        dialogRelease.map { ReleaseNotesLayout.excerpt($0.notes, language: L10n.context.language) } ?? ""
-    }
     var dialogHasSecondaryButton: Bool {
         switch state {
         case .available, .readyToInstall: return canInstallRelease
-        case .failed, .installed: return true
+        case .failed, .offline, .outOfSpace, .installed: return true
         default: return false
         }
+    }
+    var dialogConfirmEnabled: Bool {
+        switch state {
+        case .available, .readyToInstall: return !canInstallRelease || blockedReason() == nil
+        default: return true
+        }
+    }
+    /// Return whether the key actually moved, so the shell only plays the focus cue on a change.
+    func moveOfferFocus(left: Bool) -> Bool {
+        let next: SeleneConfirmButton = dialogHasSecondaryButton && (left || !dialogConfirmEnabled) ? .cancel : .confirm
+        guard next != offerFocus else { return false }
+        offerFocus = next
+        return true
+    }
+    func scrollOfferNotes(by lines: Int) {
+        notesScroll = min(notesScrollEnd, max(0, notesScroll + lines))
     }
     func showDetails() {
         notesScroll = 0
@@ -76,7 +110,7 @@ final class AppUpdater: ObservableObject {
         switch state {
         case .available, .readyToInstall:
             if canInstallRelease { update() } else { later() }
-        case .failed: checkNow()
+        case .failed, .offline, .outOfSpace: checkNow()
         case .installed: NSApp.terminate(nil)
         default: later()
         }
@@ -111,7 +145,8 @@ final class AppUpdater: ObservableObject {
             isCheckPresented = true
         }
         switch state {
-        case .developer, .readOnly, .idle, .upToDate, .available, .failed, .needsNewerMacOS: check(offering: false)
+        case .developer, .readOnly, .idle, .upToDate, .available, .failed, .offline, .outOfSpace, .needsNewerMacOS:
+            check(offering: false)
         default: break
         }
     }
@@ -157,6 +192,8 @@ final class AppUpdater: ObservableObject {
                     notesScroll = 0
                     offer = release
                 }
+            } catch let error as URLError where error.code == .notConnectedToInternet {
+                state = .offline
             } catch {
                 state = .failed(L10n.text("GitHub did not answer. Check your connection, then try again."))
             }
@@ -202,7 +239,9 @@ final class AppUpdater: ObservableObject {
             let fm = FileManager.default
             if fm.fileExists(atPath: folder.path) { try fm.removeItem(at: folder) }
             try fm.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        } catch { return fail(L10n.text("The update archive could not be verified; nothing was changed.")) }
+        } catch {
+            return fail(L10n.text("The update archive could not be verified; nothing was changed."), cause: error)
+        }
         let policy = AppUpdateDownload(expectedBytes: release.archiveBytes, progress: { [weak self] fraction in
             Task { @MainActor in
                 guard let self, case .downloading = self.state else { return }
@@ -210,14 +249,18 @@ final class AppUpdater: ObservableObject {
             }
         }) { [weak self] location, response, error in
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-            var moved = false
+            let move: Result<Void, Error>
             if let location, error == nil, status == 200 {
-                moved = (try? FileManager.default.moveItem(at: location, to: zip)) != nil
+                move = Result { try FileManager.default.moveItem(at: location, to: zip) }
+            } else {
+                move = .failure(error ?? URLError(.badServerResponse))
             }
             Task { @MainActor in
                 guard let self else { return }
                 self.downloadSession = nil
-                guard moved else { return self.fail(L10n.text("The download did not finish. Nothing was changed.")) }
+                if case .failure(let cause) = move {
+                    return self.fail(L10n.text("The download did not finish. Nothing was changed."), cause: cause)
+                }
                 self.verifyAndInstall(zip: zip, release: release, folder: folder)
             }
         }
@@ -305,21 +348,27 @@ final class AppUpdater: ObservableObject {
                         self.offerFocus = .confirm
                         self.isCheckPresented = true
                     }
-                case .failure:
-                    self.fail(L10n.text("Oort NX could not be replaced. Your current version is unchanged."))
+                case .failure(let error):
+                    self.fail(L10n.text("Oort NX could not be replaced. Your current version is unchanged."), cause: error)
                 }
             }
         }
     }
 
     #if DEBUG
+    private var probeVersion: String?
+
     /// The screen probes draw the dialog in a state no offline run reaches.
-    func oortProbeState(_ state: State) { self.state = state }
+    func oortProbeState(_ state: State, runningVersion: String? = nil) {
+        probeVersion = runningVersion
+        self.state = state
+    }
     #endif
 
-    private func fail(_ message: String) {
+    private func fail(_ message: String, cause: Error? = nil) {
         try? FileManager.default.removeItem(at: Self.workFolder())
-        state = .failed(message)
+        let full = (cause as? CocoaError)?.code == .fileWriteOutOfSpace || (cause as? POSIXError)?.code == .ENOSPC
+        state = full ? .outOfSpace : .failed(message)
     }
 
     private static func workFolder() -> URL {

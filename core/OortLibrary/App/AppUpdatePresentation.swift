@@ -5,7 +5,7 @@ public enum AppUpdateState: Equatable {
     case available(AppUpdate.Release)
     case readyToInstall(AppUpdate.Release)
     case downloading(Double), verifying, installing
-    case failed(String)
+    case failed(String), offline, outOfSpace
     /// The new version is in place but did not open by itself: the player quits and opens it. Never checked again
     /// meanwhile, since this copy would offer the version it already installed.
     case installed(version: String)

@@ -138,16 +138,18 @@ public enum AppUpdate {
     /// it), and a new engine that Setup brings after the restart.
     public static func requirementNotes(_ requirements: Requirements, installedXcode: String?,
                                         currentEngine: String) -> [String] {
-        var notes: [String] = []
-        if let minimum = neededXcode(requirements, installedXcode: installedXcode), let installed = installedXcode {
-            notes.append(L10n.format("New portings need Xcode %@; this Mac has %@. Update Xcode from the App Store first. Your games keep playing.",
-                                     [minimum, installed]))
-        }
+        var notes = [xcodeNote(requirements, installedXcode: installedXcode)].compactMap { $0 }
         if let engine = requirements.engineCommit, !engine.isEmpty, engine != currentEngine {
             notes.append(L10n.format("It comes with nxnative %@: after the restart, Setup downloads it in one step.",
                                      [String(engine.prefix(7))]))
         }
         return notes
+    }
+
+    public static func xcodeNote(_ requirements: Requirements, installedXcode: String?) -> String? {
+        guard let minimum = neededXcode(requirements, installedXcode: installedXcode), let installedXcode else { return nil }
+        return L10n.format("New portings need Xcode %@; this Mac has %@. Update Xcode from the App Store first. Your games keep playing.",
+                           [minimum, installedXcode])
     }
 
     /// GitHub's `releases/latest` answer, with the asset named `Oort-NX-<version>.zip` in `repository`

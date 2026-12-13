@@ -1149,7 +1149,8 @@ Nel repository, `.build/` contiene gli output SwiftPM, `work/Runtime` il runtime
 ## Aggiornamenti e distribuzione
 
 **Dialogo degli aggiornamenti.**
-- Il controllo manuale (menu macOS e About) presenta `AppUpdateDialog` durante la richiesta e al suo esito: versione corrente, nuova release compatibile con note scorrevoli, macOS richiesto con il solo OK se quello corrente è troppo vecchio, oppure errore con Retry. Il dialogo mostra anche l'avanzamento dell'aggiornamento.
+- Il controllo manuale (menu macOS e About) presenta `AppUpdateDialog` durante la richiesta e al suo esito. Nell'offerta si leggono nell'ordine versione installata e proposta, una novità, eventuali requisiti Xcode e del motore, note e azione. Se un'operazione Cloud sta bloccando l'installazione, il motivo è sopra i pulsanti e Update rimane attenuato; al termine non parte da solo.
+- Il dialogo distingue assenza di rete, errore di GitHub, spazio insufficiente riconosciuto e macOS troppo vecchio. Un errore non riutilizza le note di un'offerta precedente.
 - Il dialogo ha priorità sull'input sottostante: frecce e controller scorrono le note e scelgono le azioni, Escape chiude. Chiuderlo durante il download lascia il trasferimento in corso.
 - Una richiesta manuale durante un controllo automatico impedisce una seconda offerta automatica per la stessa risposta. Le note mostrano la propria versione anche quando la candidata è più recente dell'ultima release pubblica.
 
@@ -1158,7 +1159,7 @@ Nel repository, `.build/` contiene gli output SwiftPM, `work/Runtime` il runtime
 - Una copia di release che macOS esegue come copia temporanea (App Translocation, `AppUpdate.isTranslocated`) non si aggiorna mai: a ogni avvio `AppShellView` chiede di spostarla in Applicazioni con un `SettingsNotice` (`AppUpdate.asksToBeMoved`). Il pulsante apre `/Applications`, perché il percorso temporaneo non aiuta a ritrovare l'originale.
 - Il gate si verifica prima del download e prima dell'installazione. Se un gioco o un altro lavoro blocca l'installazione dopo la verifica, il dialogo indica che l'aggiornamento è pronto. Il tasto Install riprende dallo stesso ZIP, ripete la verifica in locale e ricontrolla il gate; non riscarica il pacchetto.
 
-- Ogni dialogo che conosce la release ne mostra le note, anche dopo l'installazione, tranne quando serve un macOS più recente. `ReleaseNotesLayout.excerpt` tiene il riassunto breve (`### En bref` o `### In short`) senza le righe vuote del Markdown, in francese o in inglese per tutte le altre lingue. Senza riassunto mostra tutte le note di quella lingua; senza sezioni di lingua, il testo intero. Il riquadro è alto quanto le note, fino a 260u; oltre, si scorrono con Su e Giù e l'aiuto lo dice (« Scroll »). *Perché:* le note intere di GitHub sono lunghe e in due lingue.
+- `ReleaseNotesLayout` legge il Markdown della release nell'offerta e dopo l'installazione. I titoli di lingua delimitano i blocchi: quello della lingua dell'app, poi l'inglese. Senza titoli riconosciuti, mantiene il testo già pubblicato. Un blocco vuoto o duplicato non maschera un ripiego valido. La prima voce del sommario precede i dettagli scorrevoli, senza ripetere il sommario quando ci sono dettagli. Il riquadro è alto quanto le note, fino a 260u. L'aiuto Su/Giù e l'indicatore della posizione appaiono solo se le note scorrono.
 
 **Download e verifica.**
 - `AppUpdater` interroga `sofianbll/oort-nx` senza autenticazione, seguendo il normale reindirizzamento GitHub. Le regole di versione, requisiti, digest, identità del bundle e installazione sono in `AppUpdate`.

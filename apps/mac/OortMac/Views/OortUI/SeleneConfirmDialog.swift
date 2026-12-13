@@ -93,17 +93,19 @@ struct SeleneDialogNotes: View {
     let detail: String?
     var scrollRequest = 0
     var plainText = false
+    var showsScrollIndicator = false
+    var onPointerScroll: (Int) -> Void = { _ in }
     /// Release notes only: how many line heights `scrollRequest` can go down, 0 when everything shows.
     var onScrollEnd: (Int) -> Void = { _ in }
     @Environment(\.seleneReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
     @State private var position = ScrollPosition(edge: .top)
-    @State private var hidden: CGFloat = 0
-    @State private var fades = false
+    @State private var extent = Extent(offset: 0, hidden: 0, total: 0)
 
     private struct Extent: Equatable {
+        let offset: CGFloat
         let hidden: CGFloat
-        let below: Bool
+        let total: CGFloat
     }
 
     /// As tall as its content, up to `height`, where `frame(maxHeight:)` would stretch short notes to it.
@@ -168,19 +170,56 @@ struct SeleneDialogNotes: View {
 
     private func scrollingNotes(_ lines: [ReleaseNotesLayout.Line]) -> some View {
         ScrollView { noteLines(lines).padding(canvas.u(SeleneTokens.Space.medium)) }
+            .scrollIndicators(showsScrollIndicator ? .hidden : .automatic)
             .scrollPosition($position)
             .onScrollGeometryChange(for: Extent.self) { scroll in
-                Extent(hidden: max(0, scroll.contentSize.height - scroll.containerSize.height),
-                       below: scroll.visibleRect.maxY < scroll.contentSize.height - 1)
-            } action: { _, extent in
-                hidden = extent.hidden
-                fades = extent.below
-                onScrollEnd(Int((extent.hidden / lineHeight).rounded(.up)))
+                let hidden = max(0, scroll.contentSize.height - scroll.containerSize.height)
+                return Extent(offset: min(hidden, max(0, scroll.visibleRect.minY)), hidden: hidden,
+                              total: scroll.contentSize.height)
+            } action: { _, current in
+                if extent.hidden != current.hidden {
+                    onScrollEnd(Int((current.hidden / lineHeight).rounded(.up)))
+                }
+                extent = current
+                if showsScrollIndicator && position.isPositionedByUser {
+                    let line = Int((current.offset / lineHeight).rounded(.up))
+                    if line != scrollRequest { onPointerScroll(line) }
+                }
             }
-            .verticalEdgeFade(edges: fades && contrast == .standard ? .bottom : [])
+            .verticalEdgeFade(edges: extent.offset < extent.hidden - 1 && contrast == .standard ? .bottom : [])
+            .overlay(alignment: .trailing) {
+                if showsScrollIndicator && extent.hidden > 0 { scrollIndicator }
+            }
             .onChange(of: scrollRequest) { _, request in
-                withAnimation(reduceMotion ? nil : SeleneTheme.quick) { position.scrollTo(y: min(CGFloat(request) * lineHeight, hidden)) }
+                if showsScrollIndicator && request == Int((extent.offset / lineHeight).rounded(.up)) { return }
+                withAnimation(reduceMotion ? nil : SeleneTheme.quick) {
+                    position.scrollTo(y: min(CGFloat(request) * lineHeight, extent.hidden))
+                }
             }
+    }
+
+    private var scrollIndicator: some View {
+        GeometryReader { track in
+            let height = track.size.height
+            let thumb = min(height, max(canvas.u(SeleneTokens.Space.control), height * (1 - extent.hidden / extent.total)))
+            let travel = max(1, height - thumb)
+            ZStack(alignment: .top) {
+                Capsule().fill(SeleneTheme.ink25)
+                Capsule().fill(SeleneTheme.glyph)
+                    .frame(height: thumb)
+                    .offset(y: travel * extent.offset / extent.hidden)
+            }
+            .frame(width: canvas.u(SeleneTokens.Space.tight))
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                let fraction = min(1, max(0, (drag.location.y - thumb / 2) / travel))
+                onPointerScroll(Int((fraction * extent.hidden / lineHeight).rounded(.up)))
+            })
+        }
+        .frame(width: canvas.u(SeleneTokens.Space.panel))
+        .padding(.vertical, canvas.u(SeleneTokens.Space.small))
+        .accessibilityHidden(true)
     }
 
     private func noteLines(_ lines: [ReleaseNotesLayout.Line]) -> some View {
@@ -231,6 +270,11 @@ struct SeleneDialogNotes: View {
     /// Bold and code inside a line, as GitHub shows them.
     private func inline(_ text: String) -> Text {
         if plainText { return Text(verbatim: text) }
+        return Self.inlineMarkdown(text)
+    }
+
+    static func inlineMarkdown(_ text: String) -> Text {
+        // ignored: when a release line has bad Markdown, keep its readable text
         return Text((try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
              ?? AttributedString(text))
     }

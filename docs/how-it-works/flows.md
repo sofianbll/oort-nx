@@ -419,10 +419,14 @@ La scheda Switch usa la fonte Nintendo Store originale di Arcane quando si selez
 ```mermaid
 flowchart TD
     A["AppUpdater: release più recente su GitHub"] --> M{"Il Mac soddisfa il minimo dichiarato?"}
+    A -->|"senza connessione"| O["Offline · Retry o Close"]
     M -->|"no"| N["Requisito in Settings → About<br/>Check now mostra i dettagli con OK"]
     M -->|"sì o minimo non dichiarato"| B{"AppUpdate.mayInstall<br/>versione più nuova e copia installabile"}
     B -->|"no (copia Dev o sola lettura)"| X["Solo note di rilascio"]
-    B -->|"sì, premendo Update"| C["AppUpdateDownload: dimensione dichiarata, host GitHub"]
+    B -->|"sì"| U["Installata → proposta · novità, motore e note"]
+    U -->|"attività Cloud in corso"| L["Motivo accanto alle azioni · Update non disponibile"]
+    L -->|"il Cloud finisce"| U
+    U -->|"premendo Update"| C["AppUpdateDownload: dimensione dichiarata, host GitHub"]
     C --> D["validate_update.py: struttura e percorsi"]
     D --> F["Controllo di versione, identità e firma"]
     F --> E{"Gate e lease di installazione disponibili?"}
