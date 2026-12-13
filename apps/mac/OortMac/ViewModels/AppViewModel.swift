@@ -665,6 +665,7 @@ final class AppViewModel: ObservableObject {
                     self.showSettingsNotice(title: L10n.text("Some files were not deleted"), message: failures.joined(separator: "\n"))
                 }
                 self.refreshStorageUsage()
+                if !self.cloudLibrary.queue.isEmpty { MainActor.assumeIsolated { self.startNextCloudOperation() } }
                 self.porting.scheduleNextBuild()
             }
         }
