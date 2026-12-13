@@ -5007,16 +5007,16 @@
       "en": {"stringUnit":{"state":"translated","value":"App on this Mac"}}, "fr": {"stringUnit":{"state":"translated","value":"App sur ce Mac"}}, "it": {"stringUnit":{"state":"translated","value":"App su questo Mac"}}, "de": {"stringUnit":{"state":"translated","value":"App auf diesem Mac"}}, "es": {"stringUnit":{"state":"translated","value":"App en este Mac"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"App neste Mac"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"此 Mac 上的应用"}}
     }},
     "App in your cloud": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"App in your cloud"}}, "fr": {"stringUnit":{"state":"translated","value":"App dans ton cloud"}}, "it": {"stringUnit":{"state":"translated","value":"App nel tuo cloud"}}, "de": {"stringUnit":{"state":"translated","value":"App in deiner Cloud"}}, "es": {"stringUnit":{"state":"translated","value":"App en tu nube"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"App na sua nuvem"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"你的云端中的应用"}}
+      "en": {"stringUnit":{"state":"translated","value":"App in your cloud"}}, "fr": {"stringUnit":{"state":"translated","value":"App dans ton cloud"}}, "it": {"stringUnit":{"state":"translated","value":"App nel tuo cloud"}}, "de": {"stringUnit":{"state":"translated","value":"App in deiner Cloud"}}, "es": {"stringUnit":{"state":"translated","value":"App en tu nube"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"App na sua nuvem"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"应用在你的云端"}}
     }},
     "App in the reference library": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"App in the followed library"}}, "fr": {"stringUnit":{"state":"translated","value":"App dans la bibliothèque suivie"}}, "it": {"stringUnit":{"state":"translated","value":"App nella libreria seguita"}}, "de": {"stringUnit":{"state":"translated","value":"App in der verfolgten Bibliothek"}}, "es": {"stringUnit":{"state":"translated","value":"App en la biblioteca seguida"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"App na biblioteca seguida"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"关注的游戏库中的应用"}}
     }},
     "App in both cloud libraries": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"App in both cloud libraries"}}, "fr": {"stringUnit":{"state":"translated","value":"App dans les deux bibliothèques cloud"}}, "it": {"stringUnit":{"state":"translated","value":"App in entrambe le librerie cloud"}}, "de": {"stringUnit":{"state":"translated","value":"App in beiden Cloud-Bibliotheken"}}, "es": {"stringUnit":{"state":"translated","value":"App en ambas bibliotecas en la nube"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"App nas duas bibliotecas na nuvem"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"两个云游戏库中都有此应用"}}
+      "en": {"stringUnit":{"state":"translated","value":"App in both cloud libraries"}}, "fr": {"stringUnit":{"state":"translated","value":"App dans les deux bibliothèques cloud"}}, "it": {"stringUnit":{"state":"translated","value":"App in entrambe le librerie cloud"}}, "de": {"stringUnit":{"state":"translated","value":"App in beiden Cloud-Bibliotheken"}}, "es": {"stringUnit":{"state":"translated","value":"App en ambas bibliotecas en la nube"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"App nas duas bibliotecas na nuvem"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"两个云端游戏库中都有此应用"}}
     }},
     "Game files in your cloud": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Game files in your cloud"}}, "fr": {"stringUnit":{"state":"translated","value":"Fichiers du jeu dans ton cloud"}}, "it": {"stringUnit":{"state":"translated","value":"File di gioco nel tuo cloud"}}, "de": {"stringUnit":{"state":"translated","value":"Spieldateien in deiner Cloud"}}, "es": {"stringUnit":{"state":"translated","value":"Archivos del juego en tu nube"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Arquivos do jogo na sua nuvem"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"你的云端中的游戏文件"}}
+      "en": {"stringUnit":{"state":"translated","value":"Game files in your cloud"}}, "fr": {"stringUnit":{"state":"translated","value":"Fichiers du jeu dans ton cloud"}}, "it": {"stringUnit":{"state":"translated","value":"File di gioco nel tuo cloud"}}, "de": {"stringUnit":{"state":"translated","value":"Spieldateien in deiner Cloud"}}, "es": {"stringUnit":{"state":"translated","value":"Archivos del juego en tu nube"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Arquivos do jogo na sua nuvem"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"游戏文件在你的云端"}}
     }},
     "Game files in the reference library": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Game files in the followed library"}}, "fr": {"stringUnit":{"state":"translated","value":"Fichiers du jeu dans la bibliothèque suivie"}}, "it": {"stringUnit":{"state":"translated","value":"File di gioco nella libreria seguita"}}, "de": {"stringUnit":{"state":"translated","value":"Spieldateien in der verfolgten Bibliothek"}}, "es": {"stringUnit":{"state":"translated","value":"Archivos del juego en la biblioteca seguida"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Arquivos do jogo na biblioteca seguida"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"关注的游戏库中的游戏文件"}}
@@ -5073,7 +5073,7 @@
       "zh-Hans": {"stringUnit":{"state":"translated","value":"rclone 是在你自己的 Google 云端硬盘中读写文件的开源工具，不会向 Oort NX 发送任何内容。"}}
     }},
     "Use the rclone already on this Mac to reconnect to the same cloud library without moving your files?": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Use the rclone already on this Mac to reconnect to the same cloud library without moving your files?"}}, "fr": {"stringUnit":{"state":"translated","value":"Utiliser le rclone déjà présent sur ce Mac pour retrouver la même bibliothèque cloud sans déplacer tes fichiers ?"}}, "it": {"stringUnit":{"state":"translated","value":"Usare rclone già presente su questo Mac per riconnettersi alla stessa libreria cloud senza spostare i file?"}}, "de": {"stringUnit":{"state":"translated","value":"Das vorhandene rclone nutzen, um dieselbe Cloud-Bibliothek zu verbinden, ohne Dateien zu verschieben?"}}, "es": {"stringUnit":{"state":"translated","value":"¿Usar el rclone de este Mac para reconectar la misma biblioteca en la nube sin mover tus archivos?"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Usar o rclone deste Mac para reconectar a mesma biblioteca na nuvem sem mover seus arquivos?"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"使用此 Mac 上已有的 rclone 重新连接到原来的云游戏库，不移动文件吗？"}}
+      "en": {"stringUnit":{"state":"translated","value":"Use the rclone already on this Mac to reconnect to the same cloud library without moving your files?"}}, "fr": {"stringUnit":{"state":"translated","value":"Utiliser le rclone déjà présent sur ce Mac pour retrouver la même bibliothèque cloud sans déplacer tes fichiers ?"}}, "it": {"stringUnit":{"state":"translated","value":"Usare rclone già presente su questo Mac per riconnettersi alla stessa libreria cloud senza spostare i file?"}}, "de": {"stringUnit":{"state":"translated","value":"Das vorhandene rclone nutzen, um dieselbe Cloud-Bibliothek zu verbinden, ohne Dateien zu verschieben?"}}, "es": {"stringUnit":{"state":"translated","value":"¿Usar el rclone de este Mac para reconectar la misma biblioteca en la nube sin mover tus archivos?"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Usar o rclone deste Mac para reconectar a mesma biblioteca na nuvem sem mover seus arquivos?"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"要用这台 Mac 上的 rclone 重新连接原来的云端游戏库，不移动文件吗？"}}
     }},
     "Use existing rclone": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Use existing rclone"}}, "fr": {"stringUnit":{"state":"translated","value":"Utiliser le rclone déjà présent"}}, "it": {"stringUnit":{"state":"translated","value":"Usa rclone esistente"}}, "de": {"stringUnit":{"state":"translated","value":"Vorhandenes rclone nutzen"}}, "es": {"stringUnit":{"state":"translated","value":"Usar el rclone disponible"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Usar o rclone existente"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"使用已有的 rclone"}}
@@ -5387,10 +5387,10 @@
       "en":{"stringUnit":{"state":"translated","value":"sound packs"}},"fr":{"stringUnit":{"state":"translated","value":"packs sonores"}},"it":{"stringUnit":{"state":"translated","value":"pacchetti sonori"}},"de":{"stringUnit":{"state":"translated","value":"Soundpakete"}},"es":{"stringUnit":{"state":"translated","value":"paquetes de sonidos"}},"pt-BR":{"stringUnit":{"state":"translated","value":"pacotes de sons"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"音效包"}}
     }},
     "Oort NX will use the configured cloud library again without moving your files.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Oort NX will use the configured cloud library again without moving your files."}}, "fr": {"stringUnit":{"state":"translated","value":"Oort NX utilisera de nouveau la bibliothèque cloud configurée sans déplacer tes fichiers."}}, "it": {"stringUnit":{"state":"translated","value":"Oort NX userà di nuovo la libreria cloud configurata senza spostare i tuoi file."}}, "de": {"stringUnit":{"state":"translated","value":"Oort NX verwendet wieder die eingerichtete Cloud-Bibliothek, ohne deine Dateien zu verschieben."}}, "es": {"stringUnit":{"state":"translated","value":"Oort NX volverá a usar la biblioteca en la nube configurada sin mover tus archivos."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Oort NX voltará a usar a biblioteca na nuvem configurada sem mover seus arquivos."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Oort NX 将重新使用已配置的云游戏库，不会移动你的文件。"}}
+      "en": {"stringUnit":{"state":"translated","value":"Oort NX will use the configured cloud library again without moving your files."}}, "fr": {"stringUnit":{"state":"translated","value":"Oort NX utilisera de nouveau la bibliothèque cloud configurée sans déplacer tes fichiers."}}, "it": {"stringUnit":{"state":"translated","value":"Oort NX userà di nuovo la libreria cloud configurata senza spostare i tuoi file."}}, "de": {"stringUnit":{"state":"translated","value":"Oort NX verwendet wieder die eingerichtete Cloud-Bibliothek, ohne deine Dateien zu verschieben."}}, "es": {"stringUnit":{"state":"translated","value":"Oort NX volverá a usar la biblioteca en la nube configurada sin mover tus archivos."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Oort NX voltará a usar a biblioteca na nuvem configurada sem mover seus arquivos."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Oort NX 将重新使用已配置的云端游戏库，不会移动你的文件。"}}
     }},
     "Oort NX will stop using the cloud library without moving your files.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Oort NX will stop using the cloud library without moving your files."}}, "fr": {"stringUnit":{"state":"translated","value":"Oort NX cessera d’utiliser la bibliothèque cloud sans déplacer tes fichiers."}}, "it": {"stringUnit":{"state":"translated","value":"Oort NX smetterà di usare la libreria cloud senza spostare i tuoi file."}}, "de": {"stringUnit":{"state":"translated","value":"Oort NX verwendet die Cloud-Bibliothek nicht mehr, ohne deine Dateien zu verschieben."}}, "es": {"stringUnit":{"state":"translated","value":"Oort NX dejará de usar la biblioteca en la nube sin mover tus archivos."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Oort NX deixará de usar a biblioteca na nuvem sem mover seus arquivos."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Oort NX 将停止使用云游戏库，不会移动你的文件。"}}
+      "en": {"stringUnit":{"state":"translated","value":"Oort NX will stop using the cloud library without moving your files."}}, "fr": {"stringUnit":{"state":"translated","value":"Oort NX cessera d’utiliser la bibliothèque cloud sans déplacer tes fichiers."}}, "it": {"stringUnit":{"state":"translated","value":"Oort NX smetterà di usare la libreria cloud senza spostare i tuoi file."}}, "de": {"stringUnit":{"state":"translated","value":"Oort NX verwendet die Cloud-Bibliothek nicht mehr, ohne deine Dateien zu verschieben."}}, "es": {"stringUnit":{"state":"translated","value":"Oort NX dejará de usar la biblioteca en la nube sin mover tus archivos."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Oort NX deixará de usar a biblioteca na nuvem sem mover seus arquivos."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Oort NX 将停止使用云端游戏库，不会移动你的文件。"}}
     }},
     "Games available only from this reference will leave your library, but no files will be deleted.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Games available only from this reference will leave your library, but no files will be deleted."}}, "fr": {"stringUnit":{"state":"translated","value":"Les jeux disponibles uniquement dans cette référence disparaîtront de ta bibliothèque, mais aucun fichier ne sera supprimé."}}, "it": {"stringUnit":{"state":"translated","value":"I giochi disponibili solo in questo riferimento usciranno dalla tua libreria, ma nessun file verrà eliminato."}}, "de": {"stringUnit":{"state":"translated","value":"Spiele, die nur in dieser Referenz verfügbar sind, verschwinden aus deiner Bibliothek, aber keine Dateien werden gelöscht."}}, "es": {"stringUnit":{"state":"translated","value":"Los juegos disponibles solo en esta referencia desaparecerán de tu biblioteca, pero no se borrará ningún archivo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Os jogos disponíveis apenas nesta referência sairão da sua biblioteca, mas nenhum arquivo será excluído."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"只在此参考库中可用的游戏将从你的游戏库移除，但不会删除任何文件。"}}
@@ -6522,7 +6522,7 @@
       "en": {"stringUnit":{"state":"translated","value":"The guest cannot resume this session. Its saves are kept separately on this Mac."}}, "it": {"stringUnit":{"state":"translated","value":"L’ospite non può riprendere la sessione. I salvataggi restano separati su questo Mac."}}, "fr": {"stringUnit":{"state":"translated","value":"L’invité ne pourra pas reprendre cette session. Ses sauvegardes restent séparées sur ce Mac."}}, "de": {"stringUnit":{"state":"translated","value":"Der Gast kann diese Sitzung nicht fortsetzen. Seine Spielstände bleiben getrennt auf diesem Mac."}}, "es": {"stringUnit":{"state":"translated","value":"El invitado no podrá reanudar esta sesión. Sus partidas se guardan por separado en este Mac."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O convidado não poderá retomar esta sessão. Os dados salvos ficam separados neste Mac."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"访客无法继续此会话，存档将单独保留在这台 Mac 上。"}}
     }},
     "Waiting for the game to close…": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Waiting for the game to close…"}}, "it": {"stringUnit":{"state":"translated","value":"Attendo la chiusura del gioco…"}}, "fr": {"stringUnit":{"state":"translated","value":"En attente de la fermeture du jeu…"}}, "de": {"stringUnit":{"state":"translated","value":"Warte auf das Schließen des Spiels …"}}, "es": {"stringUnit":{"state":"translated","value":"Esperando a que se cierre el juego…"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Aguardando o jogo fechar…"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"正在等待游戏关闭…"}}
+      "en": {"stringUnit":{"state":"translated","value":"Waiting for the game to close…"}}, "it": {"stringUnit":{"state":"translated","value":"In attesa che il gioco si chiuda…"}}, "fr": {"stringUnit":{"state":"translated","value":"En attente de la fermeture du jeu…"}}, "de": {"stringUnit":{"state":"translated","value":"Warten auf das Schließen des Spiels …"}}, "es": {"stringUnit":{"state":"translated","value":"Esperando a que se cierre el juego…"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Aguardando o jogo fechar…"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"正在等待游戏关闭…"}}
     }},
     "Unlock profile": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Unlock profile"}}, "it": {"stringUnit":{"state":"translated","value":"Sblocca profilo"}}, "fr": {"stringUnit":{"state":"translated","value":"Déverrouiller le profil"}}, "de": {"stringUnit":{"state":"translated","value":"Profil entsperren"}}, "es": {"stringUnit":{"state":"translated","value":"Desbloquear perfil"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Desbloquear perfil"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"解锁个人资料"}}
@@ -48386,7 +48386,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Última sessão"
+            "value": "Última partida"
           }
         },
         "zh-Hans": {
@@ -62131,7 +62131,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "游戏时间"
+            "value": "游玩时长"
           }
         }
       }
@@ -63034,7 +63034,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "仅记录从 Arcane 启动的游戏时间。与 Nintendo 无关。"
+            "value": "仅在通过 Arcane 启动游戏时记录游玩时长。与 Nintendo 无关。"
           }
         }
       }
@@ -75002,7 +75002,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steam potrebbe aver bisogno di te. Controlla Steam, poi il gioco si avvia."
+            "value": "Controlla se Steam ti chiede di fare qualcosa. Poi partirà il gioco."
           }
         },
         "fr": {
@@ -75014,25 +75014,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steam braucht dich vielleicht. Sieh in Steam nach, danach startet das Spiel."
+            "value": "Schau in Steam nach, ob du dort etwas tun musst. Danach startet das Spiel."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puede que Steam te necesite. Revisa Steam y luego se iniciará el juego."
+            "value": "Comprueba si Steam te pide que hagas algo. Después se iniciará el juego."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Steam pode precisar de você. Confira o Steam; depois o jogo inicia."
+            "value": "Veja se o Steam pede alguma ação. Depois o jogo vai iniciar."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steam 可能需要你操作。请查看 Steam，之后游戏就会启动。"
+            "value": "请检查 Steam 是否需要你操作。完成后游戏会启动。"
           }
         }
       }
@@ -88424,7 +88424,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "关闭游戏时，会有一张卡片显示本次和总计的游戏时间。"
+            "value": "关闭游戏时，卡片会显示本次和累计游玩时长。"
           }
         }
       }
@@ -88471,7 +88471,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "关闭游戏时，会有一张卡片显示本次和总计的游戏时间。不足 10 秒的游戏时段不显示。"
+            "value": "关闭游戏时，卡片会显示本次和累计游玩时长。游玩不足 10 秒时不显示卡片。"
           }
         }
       }
@@ -90597,7 +90597,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "游戏关闭时显示游戏时间"
+            "value": "关闭游戏时显示游玩时长"
           }
         }
       }
@@ -98988,7 +98988,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本周还没有游戏时间。"
+            "value": "本周还未游玩。"
           }
         }
       }
@@ -99756,7 +99756,7 @@
         "en": {"stringUnit": {"state": "translated", "value": "Reconnect to download the app"}},
         "it": {"stringUnit": {"state": "translated", "value": "Riconnettiti per scaricare l’app"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Reconnecte-toi pour télécharger l’app"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Melde dich erneut an, um die App herunterzuladen"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Stelle die Verbindung wieder her, um die App herunterzuladen"}},
         "es": {"stringUnit": {"state": "translated", "value": "Vuelve a conectarte para descargar la app"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Reconecte-se para baixar o app"}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "重新连接后即可下载 App"}}
