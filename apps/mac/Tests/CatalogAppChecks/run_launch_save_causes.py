@@ -134,7 +134,7 @@ struct FixtureAppLauncher: AppLaunching {
             let appBytes = try Data(contentsOf: app.appendingPathComponent("Contents/Info.plist"))
             let envFile = builtSave.root.appendingPathComponent("env.txt")
             let envBytes = FileManager.default.contents(atPath: envFile.path)
-            vm.launchService = LaunchService(launcher: OpenElsewhere())
+            vm.launchService = LaunchService(launcher: FixtureAppLauncher(result: .joined(.current)))
             vm.showSettingsNotice(title: "Open question", message: "Fixture")
             let beforeRefusal = vm.logs.count
             let refused = vm.play(CatalogGame(nxnative: built))
