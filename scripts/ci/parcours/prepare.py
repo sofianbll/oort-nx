@@ -7,6 +7,12 @@ from pathlib import Path
 def prepare(tree: Path, fixture: Path) -> None:
     app = tree / "apps/mac/OortMac"
     shutil.copyfile(fixture, app / "ParcoursFixture.swift")
+    profile = tree / "core/OortLibrary/App/AppDataProfile.swift"
+    source = profile.read_text()
+    before = "    static let oortProbeHome ="
+    if source.count(before) != 1:
+        raise RuntimeError("The Debug fixture-home hook changed")
+    profile.write_text(source.replace(before, "    package static let oortProbeHome ="))
     changes = {
         "NXLibraryApp.swift": [
             ("@main\nstruct NXLibraryApp", "struct NXLibraryApp"),

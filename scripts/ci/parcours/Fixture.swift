@@ -15,22 +15,31 @@ import SwiftUI
     static func main() throws {
         let env = ProcessInfo.processInfo.environment
         guard env["GITHUB_ACTIONS"] == "true", env["RUNNER_ENVIRONMENT"] == "github-hosted",
-              let path = env["HOME"], env["OORT_PROBE_PREFERENCES"] == "1",
-              env["OORT_HEADLESS_INPUT"] == "1",
+              let path = env["HOME"], env["OORT_HEADLESS_INPUT"] == "1",
               Bundle.main.bundleIdentifier == "org.example.oort.parcours-fixture" else {
-            throw CocoaError(.fileReadNoPermission)
+            reject("runner, bundle or silent fixture environment")
         }
-        let home = AppData.profile.home.resolvingSymlinksInPath()
+        let home = URL(fileURLWithPath: path, isDirectory: true).resolvingSymlinksInPath()
+        let temporary = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
         guard home.lastPathComponent.hasPrefix("audit-probe-parcours-"),
-              home.path == URL(fileURLWithPath: path).resolvingSymlinksInPath().path,
-              AppData.profile.isDevelopment,
+              home.deletingLastPathComponent().path == temporary.path,
               env["OORT_TRASH"] == home.appendingPathComponent("Corbeille").path else {
-            throw CocoaError(.fileReadNoPermission)
+            reject("fixture home or private Trash is outside the expected temporary path")
         }
+        AppData.oortProbeHome.withLock { $0 = home }
+        guard AppData.integrationFixtureHome == home, AppData.profile.home == home, AppData.profile.isDevelopment else {
+            reject("AppData did not select the synthetic Debug profile")
+        }
+        print("Parcours: synthetic Debug home and private Trash selected.")
         MacPlatformServices.register()
         SeleneFonts.register()
         session = try ParcoursSession(home: home)
         ParcoursApp.main()
+    }
+
+    static func reject(_ reason: String) -> Never {
+        FileHandle.standardError.write(Data("Parcours refused to start: \(reason).\n".utf8))
+        exit(1)
     }
 }
 

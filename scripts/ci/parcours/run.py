@@ -61,9 +61,10 @@ class Scene:
         try:
             self.drive("ready")
             return True
-        except subprocess.CalledProcessError:
-            check(self.process.poll() is None, "L’app de séance s’est arrêtée")
-            return False
+        except subprocess.CalledProcessError as error:
+            if self.process.poll() is not None:
+                raise AppUnavailable(f"L’app de séance s’est arrêtée (code {self.process.returncode})") from error
+            return error.stderr.strip() or "Fenêtre pas encore disponible"
 
     def fixture(self, scenario="read"):
         self.serial += 1
@@ -347,6 +348,10 @@ STEPS = [
 ]
 
 
+class AppUnavailable(RuntimeError):
+    """The app did not reach its first foreground window."""
+
+
 def play(test, folder, mode, app, driver, account_home):
     with tempfile.TemporaryDirectory(prefix="audit-probe-parcours-") as directory:
         home = Path(directory).resolve()
@@ -355,7 +360,7 @@ def play(test, folder, mode, app, driver, account_home):
         env = {
             "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": str(home), "CFFIXED_USER_HOME": str(home),
             "TMPDIR": tempfile.gettempdir(), "OORT_TRASH": str(home / "Corbeille"),
-            "OORT_PROBE_PREFERENCES": "1", "OORT_HEADLESS_INPUT": "1",
+            "OORT_HEADLESS_INPUT": "1",
             "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
         }
         binary = app / "Contents/MacOS/Oort NX"
@@ -367,13 +372,16 @@ def play(test, folder, mode, app, driver, account_home):
             )
             scene = Scene(process, home, driver, binary, folder, mode)
             try:
-                until(scene.ready, bool, "Ouverture de la fenêtre Parcours", seconds=18)
+                try:
+                    until(scene.ready, lambda result: result is True, "Ouverture de la fenêtre Parcours", seconds=18)
+                except AssertionError as error:
+                    raise AppUnavailable(str(error)) from error
                 test(scene)
             except Exception:
                 try:
                     scene.snapshot("99-echec")
                 except Exception as error:
-                    print(f"{folder.name}: capture d’échec indisponible : {error}", flush=True)
+                    print(f"{folder.name}: capture d’échec indisponible : {error_detail(error)}", flush=True)
                 raise
             finally:
                 if process.poll() is None:
@@ -409,6 +417,12 @@ def build(scratch, proof):
     command("codesign", "--force", "--deep", "--sign", "-", app)
     command("codesign", "--verify", "--deep", "--strict", app)
     return app, driver
+
+
+def error_detail(error):
+    if isinstance(error, subprocess.CalledProcessError) and error.stderr:
+        return error.stderr.strip()
+    return str(error)
 
 
 def report(proof, verdicts):
@@ -459,9 +473,11 @@ def main():
                 play(test, folder, mode, app, driver, account_home)
                 verdicts[index] = (name, "AX SEUL" if test is accessibility else "OK", "")
             except Exception as error:
-                detail = error.stderr.strip() if isinstance(error, subprocess.CalledProcessError) and error.stderr else str(error)
+                detail = error_detail(error)
                 print(f"{name}: {detail}", flush=True)
                 verdicts[index] = (name, "ÉCHEC", detail)
+                if index == 0 and isinstance(error, AppUnavailable):
+                    break
     finally:
         report(proof, verdicts)
     return int(any(status not in {"OK", "AX SEUL"} for _, status, _ in verdicts))
