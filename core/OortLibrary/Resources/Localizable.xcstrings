@@ -4473,7 +4473,7 @@
       "en": {"stringUnit":{"state":"translated","value":"The toolchain setting is unavailable now. Your changes are still here."}}, "fr": {"stringUnit":{"state":"translated","value":"Ce réglage du moteur est indisponible pour le moment. Tes changements sont toujours là."}}, "it": {"stringUnit":{"state":"translated","value":"L’impostazione degli strumenti di compilazione non è disponibile al momento. Le tue modifiche sono ancora qui."}}, "de": {"stringUnit":{"state":"translated","value":"Die Toolchain-Einstellung ist gerade nicht verfügbar. Deine Änderungen bleiben erhalten."}}, "es": {"stringUnit":{"state":"translated","value":"El ajuste de las herramientas de compilación no está disponible ahora. Tus cambios siguen aquí."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O ajuste das ferramentas de compilação não está disponível agora. Suas alterações continuam aqui."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"工具链设置目前不可用。你的更改仍在。"}}
     }},
     "This changes the build compatibility gate. Existing apps are not changed.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"This changes the build compatibility gate. Existing apps are not changed."}}, "fr": {"stringUnit":{"state":"translated","value":"Change les conditions des prochaines compilations, sans modifier les apps installées."}}, "it": {"stringUnit":{"state":"translated","value":"Cambia i requisiti delle prossime compilazioni, senza modificare le app installate."}}, "de": {"stringUnit":{"state":"translated","value":"Ändert die Voraussetzungen für künftige Builds. Installierte Apps bleiben unverändert."}}, "es": {"stringUnit":{"state":"translated","value":"Cambia los requisitos de las próximas compilaciones. No modifica las apps instaladas."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Muda os requisitos das próximas compilações. Os apps instalados não mudam."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"更改后续构建的兼容性要求，不会修改已安装的应用。"}}
+      "en": {"stringUnit":{"state":"translated","value":"This changes the build compatibility gate. Existing apps are not changed."}}, "fr": {"stringUnit":{"state":"translated","value":"Change les conditions des prochaines compilations, sans modifier les apps installées."}}, "it": {"stringUnit":{"state":"translated","value":"Cambia i requisiti delle prossime compilazioni, senza modificare le app installate."}}, "de": {"stringUnit":{"state":"translated","value":"Ändert die Voraussetzungen für künftige Kompilierungen. Installierte Apps bleiben unverändert."}}, "es": {"stringUnit":{"state":"translated","value":"Cambia los requisitos de las próximas compilaciones. No modifica las apps instaladas."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Muda os requisitos das próximas compilações. Os apps instalados não mudam."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"更改后续编译的兼容性要求，不会修改已安装的应用。"}}
     }},
     "This applies to all ported games at their next launch. No saves are deleted.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"This applies to all ported games at their next launch. No saves are deleted."}}, "fr": {"stringUnit":{"state":"translated","value":"Tous les jeux compilés, au prochain lancement. Aucune sauvegarde n’est supprimée."}}, "it": {"stringUnit":{"state":"translated","value":"Vale per tutti i giochi portati al prossimo avvio. Nessun salvataggio viene eliminato."}}, "de": {"stringUnit":{"state":"translated","value":"Gilt für alle portierten Spiele beim nächsten Start. Keine Spielstände werden gelöscht."}}, "es": {"stringUnit":{"state":"translated","value":"Se aplica a todos los juegos portados en su próximo inicio. No se borran partidas guardadas."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Vale para todos os jogos portados na próxima vez que abrirem. Nenhum progresso salvo é apagado."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"已编译的游戏将在下次启动时应用此设置。不会删除存档。"}}
@@ -5531,7 +5531,7 @@
       "en": {"stringUnit":{"state":"translated","value":"Place"}}, "fr": {"stringUnit":{"state":"translated","value":"Endroit"}}, "it": {"stringUnit":{"state":"translated","value":"Dove"}}, "de": {"stringUnit":{"state":"translated","value":"Ort"}}, "es": {"stringUnit":{"state":"translated","value":"Lugar"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Lugar"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"位置"}}
     }},
     "Where this sequence is heard. A place without its own follows Everywhere.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Where this sequence is heard. A place without its own follows Everywhere."}}, "fr": {"stringUnit":{"state":"translated","value":"Où cette suite s’entend. Un endroit sans la sienne suit Partout."}}, "it": {"stringUnit":{"state":"translated","value":"Dove si sente questa sequenza. Un luogo senza la propria segue Ovunque."}}, "de": {"stringUnit":{"state":"translated","value":"Wo diese Folge zu hören ist. Ein Ort ohne eigene folgt Überall."}}, "es": {"stringUnit":{"state":"translated","value":"Dónde se oye esta secuencia. Un lugar sin la suya sigue En todas partes."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Onde esta sequência é ouvida. Um lugar sem a sua segue Em todo lugar."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"此序列的播放位置。没有自己序列的位置跟随“所有位置”。"}}
+      "en": {"stringUnit":{"state":"translated","value":"Where this sequence is heard. A place without its own follows Everywhere."}}, "fr": {"stringUnit":{"state":"translated","value":"Où cette suite s’entend. Un endroit sans la sienne suit Partout."}}, "it": {"stringUnit":{"state":"translated","value":"Dove si sente questa sequenza. Se un luogo non ha una sequenza propria, usa quella di «Ovunque»."}}, "de": {"stringUnit":{"state":"translated","value":"Hier erklingt diese Notenfolge. Ohne eigene Notenfolge gilt die Einstellung „Überall“."}}, "es": {"stringUnit":{"state":"translated","value":"Dónde se oye esta secuencia. Si un lugar no tiene una secuencia propia, se usa la de «En todas partes»."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Onde esta sequência é ouvida. Se um lugar não tiver sequência própria, será usada a de «Em todo lugar»."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"此处会播放这组音符。没有单独设置时，会播放“所有位置”的音符序列。"}}
     }},
     "Everywhere": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Everywhere"}}, "fr": {"stringUnit":{"state":"translated","value":"Partout"}}, "it": {"stringUnit":{"state":"translated","value":"Ovunque"}}, "de": {"stringUnit":{"state":"translated","value":"Überall"}}, "es": {"stringUnit":{"state":"translated","value":"En todas partes"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Em todo lugar"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"所有位置"}}
@@ -5543,13 +5543,13 @@
       "en": {"stringUnit":{"state":"translated","value":"Lists"}}, "fr": {"stringUnit":{"state":"translated","value":"Listes"}}, "it": {"stringUnit":{"state":"translated","value":"Elenchi"}}, "de": {"stringUnit":{"state":"translated","value":"Listen"}}, "es": {"stringUnit":{"state":"translated","value":"Listas"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Listas"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"列表"}}
     }},
     "Follow Everywhere": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Follow Everywhere"}}, "fr": {"stringUnit":{"state":"translated","value":"Suivre Partout"}}, "it": {"stringUnit":{"state":"translated","value":"Segui Ovunque"}}, "de": {"stringUnit":{"state":"translated","value":"Überall folgen"}}, "es": {"stringUnit":{"state":"translated","value":"Seguir En todas partes"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Seguir Em todo lugar"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"跟随所有位置"}}
+      "en": {"stringUnit":{"state":"translated","value":"Follow Everywhere"}}, "fr": {"stringUnit":{"state":"translated","value":"Suivre Partout"}}, "it": {"stringUnit":{"state":"translated","value":"Usa la sequenza di «Ovunque»"}}, "de": {"stringUnit":{"state":"translated","value":"Notenfolge von „Überall“ verwenden"}}, "es": {"stringUnit":{"state":"translated","value":"Usar secuencia de «En todas partes»"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Usar sequência de «Em todo lugar»"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"使用“所有位置”的音符序列"}}
     }},
     "Removes this place’s own sequence.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Removes this place’s own sequence."}}, "fr": {"stringUnit":{"state":"translated","value":"Retire la suite propre à cet endroit."}}, "it": {"stringUnit":{"state":"translated","value":"Rimuove la sequenza di questo luogo."}}, "de": {"stringUnit":{"state":"translated","value":"Entfernt die eigene Folge dieses Orts."}}, "es": {"stringUnit":{"state":"translated","value":"Quita la secuencia propia de este lugar."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Remove a sequência própria deste lugar."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"移除此位置自己的序列。"}}
     }},
     "Raise it if a stick drifts and moves on its own.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Raise it if a stick drifts and moves on its own."}}, "fr": {"stringUnit":{"state":"translated","value":"Augmente-la si un stick dérive et bouge tout seul."}}, "it": {"stringUnit":{"state":"translated","value":"Aumentala se uno stick si muove da solo."}}, "de": {"stringUnit":{"state":"translated","value":"Erhöhe sie, wenn ein Stick von selbst wandert."}}, "es": {"stringUnit":{"state":"translated","value":"Auméntala si un stick se mueve solo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Aumente se um analógico se mover sozinho."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"如果摇杆漂移并自行移动，请调高。"}}
+      "en": {"stringUnit":{"state":"translated","value":"Raise it if a stick drifts and moves on its own."}}, "fr": {"stringUnit":{"state":"translated","value":"Augmente-la si un stick dérive et bouge tout seul."}}, "it": {"stringUnit":{"state":"translated","value":"Aumentala se il cursore si sposta senza che tu tocchi lo stick."}}, "de": {"stringUnit":{"state":"translated","value":"Erhöhe die Totzone, wenn die Auswahl wandert, obwohl du den Stick nicht bewegst."}}, "es": {"stringUnit":{"state":"translated","value":"Auméntala si la selección se mueve sin tocar el stick."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Aumente a zona morta se a seleção se mover sem você tocar no analógico."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"如果没碰摇杆时选中项也会移动，请增大死区。"}}
     }},
     "Downloaded": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Heruntergeladen"}}, "en": {"stringUnit": {"state": "translated", "value": "Downloaded"}}, "es": {"stringUnit": {"state": "translated", "value": "Descargados"}}, "fr": {"stringUnit": {"state": "translated", "value": "Téléchargés"}}, "it": {"stringUnit": {"state": "translated", "value": "Scaricati"}}, "pt-BR": {"stringUnit": {"state": "translated", "value": "Baixados"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "已下载"}}}},
     "Sound pack": {"localizations": {
@@ -5559,7 +5559,7 @@
       "en": {"stringUnit":{"state":"translated","value":"Other pack"}}, "fr": {"stringUnit":{"state":"translated","value":"Autre pack"}}, "it": {"stringUnit":{"state":"translated","value":"Altro pacchetto"}}, "de": {"stringUnit":{"state":"translated","value":"Anderes Paket"}}, "es": {"stringUnit":{"state":"translated","value":"Otro paquete"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Outro pacote"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"其他声音包"}}
     }},
     "The earlier packs and those you imported.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"The earlier packs and those you imported."}}, "fr": {"stringUnit":{"state":"translated","value":"Les anciens packs et ceux que tu as importés."}}, "it": {"stringUnit":{"state":"translated","value":"I pacchetti precedenti e quelli che hai importato."}}, "de": {"stringUnit":{"state":"translated","value":"Die früheren Pakete und deine importierten."}}, "es": {"stringUnit":{"state":"translated","value":"Los paquetes anteriores y los que has importado."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Os pacotes anteriores e os que você importou."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"早期声音包和你导入的声音包。"}}
+      "en": {"stringUnit":{"state":"translated","value":"The earlier packs and those you imported."}}, "fr": {"stringUnit":{"state":"translated","value":"Les anciens packs et ceux que tu as importés."}}, "it": {"stringUnit":{"state":"translated","value":"I pacchetti precedenti e quelli che hai importato."}}, "de": {"stringUnit":{"state":"translated","value":"Ältere und von dir importierte Soundpakete."}}, "es": {"stringUnit":{"state":"translated","value":"Los paquetes anteriores y los que has importado."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Os pacotes anteriores e os que você importou."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"早期声音包和你导入的声音包。"}}
     }},
     "Choose the interface sound pack.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Choose the interface sound pack."}}, "fr": {"stringUnit":{"state":"translated","value":"Choisis les sons de l’interface."}}, "it": {"stringUnit":{"state":"translated","value":"Scegli i suoni dell’interfaccia."}}, "de": {"stringUnit":{"state":"translated","value":"Sounds der Oberfläche wählen."}}, "es": {"stringUnit":{"state":"translated","value":"Elige los sonidos de la interfaz."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Escolha os sons da interface."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"选择界面声音。"}}
@@ -6198,7 +6198,7 @@
       "en": {"stringUnit":{"state":"translated","value":"Shown on your profile and to your friends."}}, "it": {"stringUnit":{"state":"translated","value":"Visibile nel tuo profilo e ai tuoi amici."}}, "fr": {"stringUnit":{"state":"translated","value":"Affiché sur ta page de profil et chez tes amis."}}, "de": {"stringUnit":{"state":"translated","value":"In deinem Profil und für deine Freunde sichtbar."}}, "es": {"stringUnit":{"state":"translated","value":"Se muestra en tu perfil y a tus amigos."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Visível no seu perfil e para seus amigos."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"显示在个人资料中，你的好友也可以看到。"}}
     }},
     "One of Arcane’s 28 illustrations.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"One of Arcane’s 28 illustrations."}}, "it": {"stringUnit":{"state":"translated","value":"Una delle 28 illustrazioni di Arcane."}}, "fr": {"stringUnit":{"state":"translated","value":"Une des 28 illustrations d’Arcane."}}, "de": {"stringUnit":{"state":"translated","value":"Eine der 28 Illustrationen von Arcane."}}, "es": {"stringUnit":{"state":"translated","value":"Una de las 28 ilustraciones de Arcane."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Uma das 28 ilustrações do Arcane."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Arcane 的 28 个插画之一。"}}
+      "en": {"stringUnit":{"state":"translated","value":"One of Arcane’s 28 illustrations."}}, "it": {"stringUnit":{"state":"translated","value":"Una delle 28 illustrazioni di Arcane."}}, "fr": {"stringUnit":{"state":"translated","value":"Une des 28 illustrations d’Arcane."}}, "de": {"stringUnit":{"state":"translated","value":"Eine der 28 Illustrationen von Arcane."}}, "es": {"stringUnit":{"state":"translated","value":"Una de las 28 ilustraciones de Arcane."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Uma das 28 ilustrações do Arcane."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Arcane 的 28 张插画之一。"}}
     }},
     "Personal image": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Personal image"}}, "it": {"stringUnit":{"state":"translated","value":"Immagine personale"}}, "fr": {"stringUnit":{"state":"translated","value":"Image personnelle"}}, "de": {"stringUnit":{"state":"translated","value":"Eigenes Bild"}}, "es": {"stringUnit":{"state":"translated","value":"Imagen personal"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Imagem pessoal"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"自定义图片"}}
@@ -17495,19 +17495,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "; no se ha encontrado %@ en esa carpeta."
+            "value": "; faltan %@ archivos en esa carpeta."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "; faltando nessa pasta: %@."
+            "value": "; faltam %@ arquivos nessa pasta."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "；在该文件夹中找不到 %@。"
+            "value": "；该文件夹中缺少 %@ 个文件。"
           }
         }
       }
@@ -38520,7 +38520,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "„Füllen“ beschneidet das Bild flächendeckend, „Einpassen“ zeigt es vollständig und „Strecken“ verzerrt es passend. Gilt für Hintergrundbilder."
+            "value": "„Füllen“ schneidet das Bild auf die Fläche zu. „Einpassen“ zeigt das ganze Bild. „Strecken“ füllt die Fläche ohne Beschnitt, kann das Bild aber verzerren. Gilt für Hintergrundbilder."
           }
         },
         "es": {
@@ -38538,7 +38538,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "“填充”裁剪以铺满，“适应”显示完整画面，“拉伸”变形以适应。适用于壁纸。"
+            "value": "“填充”裁剪图片以铺满区域，“适应”显示完整图片，“拉伸”改变比例以铺满区域。仅用于壁纸。"
           }
         }
       }
