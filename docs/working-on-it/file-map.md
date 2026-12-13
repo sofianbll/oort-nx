@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 13 dicembre 2026. Il repository versiona **1947 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 13 dicembre 2026. Il repository versiona **1949 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -838,6 +838,7 @@ Cartella `engines/nxnative/NxnativeAdapter/Saves/`.
 | File | Responsabilità |
 |---|---|
 | [engines/nxnative/NxnativeAdapter/Saves/SaveLocation.swift](../../engines/nxnative/NxnativeAdapter/Saves/SaveLocation.swift) | Percorsi storici e separati per profilo, ambiente di avvio, account/device, utenti aggiuntivi, registro e cloud effettivo. |
+| [engines/nxnative/NxnativeAdapter/Saves/SaveStoreLock.swift](../../engines/nxnative/NxnativeAdapter/Saves/SaveStoreLock.swift) | Osserva i lock locali del motore senza prenderli e lascia al motore l'attesa dell'invio cloud. |
 | [LinksAwakeningAchievements.swift](../../engines/nxnative/NxnativeAdapter/Saves/LinksAwakeningAchievements.swift) | Legge in sola lettura gli slot confermati, controlla versione e CRC ed estrae i progressi Zelda. |
 | [engines/nxnative/NxnativeAdapter/Saves/CloudSaves.swift](../../engines/nxnative/NxnativeAdapter/Saves/CloudSaves.swift) | Descrive scelta cloud, cartelle iCloud o personalizzate e passaggi fra le opzioni. |
 | [engines/nxnative/NxnativeAdapter/Saves/CloudSavesPreferences.swift](../../engines/nxnative/NxnativeAdapter/Saves/CloudSavesPreferences.swift) | Prepara la cartella e riapplica la scelta cloud ai domini dei giochi prima di ogni avvio, anche Off. |
@@ -1417,7 +1418,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [engines/nxnative/Tests/NxnativeAdapterTests/ProdKeysLocationsTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/ProdKeysLocationsTests.swift) | Selezione e validazione dei possibili percorsi delle chiavi. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/RunningGamesTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/RunningGamesTests.swift) | Associazione bundle ID, applicazioni aperte e voci della libreria. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/RyujinxSaveImportTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/RyujinxSaveImportTests.swift) | Contenitori e slot Ryujinx, identità del titolo e importazioni con strutture e destinazioni differenti. |
-| [engines/nxnative/Tests/NxnativeAdapterTests/SaveLocationTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SaveLocationTests.swift) | Identificativi, percorsi sicuri, precedenze dell’ambiente e cloud effettivo. |
+| [engines/nxnative/Tests/NxnativeAdapterTests/SaveLocationTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SaveLocationTests.swift) | Identificativi, percorsi sicuri, lock locale, precedenze dell’ambiente e cloud effettivo. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/SaveOperationGateTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SaveOperationGateTests.swift) | Lease per titolo, esclusione updater, isolamento dei blocchi di recupero a I/O concluso. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/SavePresentationTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SavePresentationTests.swift) | Azioni e messaggi del pannello; distingue backup storico/completo e limite cloud. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/SaveSnapshotStoreTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SaveSnapshotStoreTests.swift) | Inventari, xattr, integrità dei backup, staging e selezione dei backup datati. |
@@ -1581,7 +1582,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [run_artwork_return.py](../../apps/mac/Tests/CatalogAppChecks/run_artwork_return.py) | Viste, task e host Mods reali su fixture: primo body con arte warm, scelte personali, aggiornamenti Steam nello stesso percorso, badge dopo rimozione, cambi abbinamento e snapshot completato fuori ordine; nessuna finestra o rendering. |
 | [run_nested_bundles.py](../../apps/mac/Tests/CatalogAppChecks/run_nested_bundles.py) | App sintetiche con bundle dati annidati e firme reali: installazione, icona, rollback, copia forzata, ripresa e rifiuto di dati alterati; nessuna UI. |
 | [run_nup_programs.py](../../apps/mac/Tests/CatalogAppChecks/run_nup_programs.py) | Esegue il probe NUP opzionale su snapshot sintetico, convertitori UI reali, persistenza e argv del rebuild. |
-| [run_launch_save_causes.py](../../apps/mac/Tests/CatalogAppChecks/run_launch_save_causes.py) | Play con un lock di lancio incerto, avviso del tasto Home, recupero di salvataggio fallito, salvataggi cloud al lancio e copia senza spazio: causa, pulsanti e focus in inglese e francese. Ordine e riservatezza delle tappe su apertura simulata; modello reale, nessuna finestra. |
+| [run_launch_save_causes.py](../../apps/mac/Tests/CatalogAppChecks/run_launch_save_causes.py) | Play con un lock di lancio incerto o un salvataggio in uso, avviso del tasto Home, recupero fallito, salvataggi cloud e copia senza spazio: causa, pulsanti e focus in inglese e francese. Ordine e riservatezza delle tappe su apertura simulata; modello reale, nessuna finestra. |
 | [run_true_texts.py](../../apps/mac/Tests/CatalogAppChecks/run_true_texts.py) | Rimuove un gioco in ognuno dei casi e confronta la frase della conferma con ciò che lascia il disco; Cestino proprio, nessuna finestra. |
 | [run_add_game_back.py](../../apps/mac/Tests/CatalogAppChecks/run_add_game_back.py) | Esegue le regole di Back e verifica che poco spazio per compilare non blocchi l'aggiunta alla libreria. Nessuna finestra. |
 | [run_build_cache_thread.py](../../apps/mac/Tests/CatalogAppChecks/run_build_cache_thread.py) | Verifica che l’adozione della cache a fine porting non venga eseguita sul thread dell’interfaccia. |
@@ -1805,6 +1806,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [docs/working-on-it/file-map.md](file-map.md) | Catalogo corrente delle responsabilità di tutti i file versionati, suddiviso per area. |
 | [docs/working-on-it/validation.md](validation.md) | Elenco unico di ciò che il maintainer ha validato o deve ancora provare, compresi i pin dell’engine. |
 | [docs/history/engine-upgrades/README.md](../history/engine-upgrades/README.md) | Checklist obbligatoria e indice delle revisioni del pin upstream. |
+| [docs/history/engine-upgrades/2026-12-13-mac-release-pin.md](../history/engine-upgrades/2026-12-13-mac-release-pin.md) | Revisione del pin Mac: contratto dei lock, traduzione shader e scelte di adozione. |
 | [docs/history/engine-upgrades/2026-10-27-06b7b3e-4f24ce6.md](../history/engine-upgrades/2026-10-27-06b7b3e-4f24ce6.md) | Registro della revisione del delta, scelte di adozione e verifiche per questo upgrade del motore. |
 | [docs/history/engine-upgrades/2026-10-27-4f24ce6-1963fab.md](../history/engine-upgrades/2026-10-27-4f24ce6-1963fab.md) | Registro della revisione del delta, scelte di adozione e verifiche per questo upgrade del motore. |
 | [docs/history/engine-upgrades/2026-10-29-1963fab-ee369f0.md](../history/engine-upgrades/2026-10-29-1963fab-ee369f0.md) | Registro della revisione del delta, scelte di adozione e verifiche per questo upgrade del motore. |

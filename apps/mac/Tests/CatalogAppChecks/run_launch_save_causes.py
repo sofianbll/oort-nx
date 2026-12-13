@@ -5,12 +5,17 @@ The real view model on a synthetic library, in the shared probe home: no window,
 launch lock left by an unknown start, a save journal that cannot be recovered and a full disk are written by the probe.
 Needs a debug build of the app (`scripts/check swift`).
 """
+import os
+from pathlib import Path
+
 from audit_probe_host import run_host
 from run_protected_builds import FIXTURE
 from screen_host import package_name
 
 HOST = r'''
 import AppKit
+import Darwin
+import SwiftUI
 @testable import OortLibrary
 @testable import NxnativeAdapter
 @testable import OortMac
@@ -25,6 +30,25 @@ func require(_ condition: Bool, _ message: String) {
     guard let notice = vm.settingsNotice else { return nil }
     let answers = notice.answers.map { L10n.text($0.title) }
     return (notice.title, notice.message, answers, answers[notice.initialFocus])
+}
+
+@MainActor func capture(_ notice: SettingsNotice, locale: AppLocale, name: String) throws {
+    let output = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("captures")
+    try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+    for (width, scheme) in [(780.0, ColorScheme.dark), (1070.0, ColorScheme.light)] {
+        let size = CGSize(width: width, height: 660)
+        let view = SeleneChoiceDialog(title: notice.title, message: notice.message,
+                                      answers: notice.answers, focus: .constant(notice.defaultAnswer), onAnswer: { _ in })
+            .environment(\.nxAppLocale, locale)
+            .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: size.width, height: size.height)))
+            .frame(width: size.width, height: size.height)
+            .background(scheme == .dark ? Color.black : Color.white)
+            .environment(\.colorScheme, scheme)
+        guard let image = ImageRenderer(content: view).cgImage,
+              let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+        else { throw CocoaError(.fileWriteUnknown) }
+        try png.write(to: output.appendingPathComponent("\(name)-\(locale.language.rawValue)-\(Int(width)).png"))
+    }
 }
 
 /// The recovery ends on the main queue: wait by leaving the main actor free, never in a nested run loop.
@@ -54,7 +78,8 @@ struct OpenElsewhere: AppLaunching {
         let app = root.appendingPathComponent("Applications/Lunar Observatory.app")
         try FileManager.default.createDirectory(at: app.appendingPathComponent("Contents/MacOS"), withIntermediateDirectories: true)
         try (["CFBundleIdentifier": "org.nxnative.0100000000001000", "CFBundleName": "Lunar Observatory",
-              "CFBundleExecutable": "Lunar", "CFBundleShortVersionString": "1.0"] as NSDictionary)
+              "CFBundleExecutable": "Lunar", "CFBundleShortVersionString": "1.0",
+              "DMTitleID": "0100000000001000"] as NSDictionary)
             .write(to: app.appendingPathComponent("Contents/Info.plist"))
         try Data("#!/bin/sh\n".utf8).write(to: app.appendingPathComponent("Contents/MacOS/Lunar"))
         var built = PortedGame(name: "Lunar Observatory", url: app, platform: .macApp, sizeBytes: 1_000,
@@ -87,9 +112,58 @@ struct OpenElsewhere: AppLaunching {
                                             "Oort NX ne sait pas si le dernier lancement de ce jeu s’est terminé. Vérifie que le jeu est fermé, puis réessaie."),
                     "E01 message: \(uncertain?.message ?? "-")")
             require(uncertain?.answers == [P("Back", "Retour"), P("Try again", "Réessayer")] && uncertain?.focus == P("Try again", "Réessayer"),
-                    "E01 answers: \(uncertain?.answers ?? []) focus \(uncertain?.focus ?? "-")")
+                     "E01 answers: \(uncertain?.answers ?? []) focus \(uncertain?.focus ?? "-")")
+            if CommandLine.arguments.contains("--capture"), let notice = vm.settingsNotice {
+                try capture(notice, locale: locale, name: "existing-launch-notice")
+            }
             require(vm.launchingGameId == nil && vm.launchOverlay == nil, "E01: nothing starts")
             try FileManager.default.removeItem(at: locks.appendingPathComponent(scope + ".held"))
+
+            // Another program holds the engine's save lock, not Oort's PlayRequests receipt lock.
+            let builtSave = try vm.defaultSaveLocation(for: built)
+            let engineLock = builtSave.root.appendingPathComponent("save.lock")
+            try FileManager.default.createDirectory(at: builtSave.root, withIntermediateDirectories: true)
+            try Data("engine mark".utf8).write(to: engineLock)
+            let fd = open(engineLock.path, O_RDWR | O_CLOEXEC)
+            guard fd >= 0 else { throw POSIXError(.EIO) }
+            defer { close(fd) }
+            guard flock(fd, LOCK_EX | LOCK_NB) == 0 else { throw POSIXError(.EAGAIN) }
+            let appBytes = try Data(contentsOf: app.appendingPathComponent("Contents/Info.plist"))
+            let envFile = builtSave.root.appendingPathComponent("env.txt")
+            let envBytes = FileManager.default.contents(atPath: envFile.path)
+            vm.launchService = LaunchService(launcher: OpenElsewhere())
+            vm.showSettingsNotice(title: "Open question", message: "Fixture")
+            let refused = vm.play(CatalogGame(nxnative: built))
+            require(refused == .refused(.savesUnavailable), "Engine save lock: Play returned \(refused)")
+            require(vm.settingsNotice?.title == "Open question", "Engine save lock replaced an open notice")
+            require(vm.launchingGameId == nil && vm.launchOverlay == nil && !vm.saveGate.hasActiveOperations,
+                    "Engine save lock started preparing the launch")
+            vm.settingsNotice = nil
+            vm.presentAfterLaunchNotice()
+            let busy = shown(vm)
+            require(busy?.title == P("Lunar Observatory did not start", "Lunar Observatory n’a pas démarré"),
+                    "Engine save lock title: \(busy?.title ?? "-")")
+            require(busy?.message == P("Another program is using its save. Close it, then try again. Nothing was changed.",
+                                        "Un autre programme utilise sa sauvegarde. Ferme-le, puis réessaie. Rien n’a été modifié."),
+                    "Engine save lock message: \(busy?.message ?? "-")")
+            require(busy?.answers == [P("Back", "Retour"), P("Try again", "Réessayer")] && busy?.focus == P("Try again", "Réessayer"),
+                    "Engine save lock answers: \(busy?.answers ?? [])")
+            if CommandLine.arguments.contains("--capture"), let notice = vm.settingsNotice {
+                try capture(notice, locale: locale, name: "engine-save-in-use")
+            }
+            let lockBytes = try Data(contentsOf: engineLock)
+            require(lockBytes == Data("engine mark".utf8), "Engine save lock mark changed")
+            let currentAppBytes = try Data(contentsOf: app.appendingPathComponent("Contents/Info.plist"))
+            require(currentAppBytes == appBytes, "Engine save lock rewrote the app")
+            require(FileManager.default.contents(atPath: envFile.path) == envBytes, "Engine save lock wrote launch settings")
+            let retry = vm.settingsNotice
+            vm.settingsNotice = nil
+            require(flock(fd, LOCK_UN) == 0, "Engine save lock fixture could not release the lock")
+            if refused == .refused(.savesUnavailable) {
+                retry?.runAnswer(.retry)
+            }
+            await wait { vm.launchingGameId == nil && vm.launchOverlay == nil }
+            require(vm.afterLaunchNotice == nil && vm.settingsNotice == nil, "Released engine save lock still blocks Play")
 
             // E02 · M3: the Home button notice names the path; without System Settings, only OK.
             vm.settingsNotice = nil
@@ -230,4 +304,6 @@ struct OpenElsewhere: AppLaunching {
 }
 '''
 
-run_host(HOST + FIXTURE, save_model=True, environment={"OORT_HEADLESS_INPUT": "1"}, package_name=package_name())
+capture_folder = os.environ.get("OORT_SAVE_LOCK_CAPTURES")
+run_host(HOST + FIXTURE, save_model=True, environment={"OORT_HEADLESS_INPUT": "1"}, package_name=package_name(),
+         capture=Path(capture_folder) if capture_folder else None, arguments=("--capture",) if capture_folder else ())

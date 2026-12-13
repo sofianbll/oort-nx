@@ -4,6 +4,33 @@ import Darwin
 @testable import NxnativeAdapter
 
 final class SaveLocationTests: XCTestCase {
+    func testEngineSaveLockIsObservedWithoutCreatingOrTakingIt() throws {
+        let h = try SaveTestHome()
+        defer { h.remove() }
+        let location = try h.location()
+        let saveLock = location.root.appendingPathComponent("save.lock")
+        let sendLock = location.root.appendingPathComponent("save.send.lock")
+        XCTAssertFalse(SaveStoreLock.blocksPlay(at: location))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: location.root.path))
+        try h.write("engine mark", saveLock)
+        try h.write("", sendLock)
+        let save = open(saveLock.path, O_RDWR)
+        let send = open(sendLock.path, O_RDWR)
+        defer { close(save); close(send) }
+        guard save >= 0, send >= 0 else { throw POSIXError(.EIO) }
+        XCTAssertFalse(SaveStoreLock.blocksPlay(at: location))
+        XCTAssertEqual(flock(save, LOCK_EX | LOCK_NB), 0)
+        XCTAssertTrue(SaveStoreLock.blocksPlay(at: location))
+        XCTAssertEqual(flock(send, LOCK_EX | LOCK_NB), 0)
+        XCTAssertFalse(SaveStoreLock.blocksPlay(at: location), "the engine handles its cloud-send wait")
+        XCTAssertEqual(flock(send, LOCK_UN), 0)
+        XCTAssertEqual(flock(save, LOCK_UN), 0)
+        XCTAssertFalse(SaveStoreLock.blocksPlay(at: location))
+        XCTAssertEqual(try String(contentsOf: saveLock, encoding: .utf8), "engine mark")
+        XCTAssertEqual(mkfifo(location.root.appendingPathComponent("save_user2.lock").path, 0o600), 0)
+        XCTAssertFalse(SaveStoreLock.blocksPlay(at: location))
+    }
+
     func testOwnCloudPreferenceBlocksDespiteLibraryOff() throws {
         let h = try SaveTestHome(); defer { h.remove() }
         XCTAssertThrowsError(try SaveLocation.resolve(titleID: h.tid, appURL: h.app,
