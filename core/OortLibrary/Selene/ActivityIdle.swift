@@ -10,14 +10,11 @@ public struct ActivityIdle: Equatable {
     }
 
     public let lastGame: LastGame?
-    /// The saves line shows only with the cloud connected and nothing waiting.
-    public let savesUpToDate: Bool
 
     /// `games` are the visible ones; `lastPlayed` reads the active profile's history (`PlaySessionStore.lastPlayed`).
-    public init(games: [(id: UUID, name: String)], lastPlayed: (UUID) -> Date?, savesUpToDate: Bool) {
+    public init(games: [(id: UUID, name: String)], lastPlayed: (UUID) -> Date?) {
         lastGame = games.compactMap { game in lastPlayed(game.id).map { LastGame(id: game.id, name: game.name, playedAt: $0) } }
             .max { $0.playedAt < $1.playedAt }
-        self.savesUpToDate = savesUpToDate
     }
 
     public var title: String { L10n.text("Nothing running.") }
@@ -37,9 +34,5 @@ public struct ActivityIdle: Equatable {
     /// The same action as one text, for the A hint.
     public var action: String {
         actionArguments.isEmpty ? L10n.text(actionKey) : L10n.format(actionKey, actionArguments)
-    }
-
-    public var footer: String? {
-        lastGame != nil && savesUpToDate ? L10n.text("Saves up to date. No build waiting.") : nil
     }
 }

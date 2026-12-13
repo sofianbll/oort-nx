@@ -556,15 +556,6 @@
       "pt-BR":{"stringUnit":{"state":"translated","value":"Retomar %@"}},
       "zh-Hans":{"stringUnit":{"state":"translated","value":"继续玩 %@"}}
     }},
-    "Saves up to date. No build waiting.": {"comment":"Activity center with nothing running, cloud connected and nothing waiting.","localizations":{
-      "en":{"stringUnit":{"state":"translated","value":"Saves up to date. No build waiting."}},
-      "fr":{"stringUnit":{"state":"translated","value":"Sauvegardes à jour. Aucune compilation en attente."}},
-      "de":{"stringUnit":{"state":"translated","value":"Spielstände sind aktuell. Keine Kompilierung wartet."}},
-      "es":{"stringUnit":{"state":"translated","value":"Partidas guardadas al día. Ninguna compilación en espera."}},
-      "it":{"stringUnit":{"state":"translated","value":"Salvataggi aggiornati. Nessuna compilazione in attesa."}},
-      "pt-BR":{"stringUnit":{"state":"translated","value":"Dados salvos em dia. Nenhuma compilação na fila."}},
-      "zh-Hans":{"stringUnit":{"state":"translated","value":"存档已是最新。没有等待中的编译。"}}
-    }},
     "Builds, downloads and cloud copies show here.": {"comment":"Activity center with nothing running and no game played yet.","localizations":{
       "en":{"stringUnit":{"state":"translated","value":"Builds, downloads and cloud copies show here."}},
       "fr":{"stringUnit":{"state":"translated","value":"Les compilations, téléchargements et copies cloud s’affichent ici."}},

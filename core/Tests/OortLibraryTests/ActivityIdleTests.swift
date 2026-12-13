@@ -27,16 +27,13 @@ final class ActivityIdleTests: XCTestCase {
         let solar = UUID(), coral = UUID(), never = UUID()
         let played: [UUID: Date] = [solar: now.addingTimeInterval(-2 * 86_400 - 600), coral: now.addingTimeInterval(-9 * 86_400)]
         let idle = ActivityIdle(games: [(coral, "Coral Station"), (solar, "Solar Garden"), (never, "Tidal Atlas")],
-                                lastPlayed: { played[$0] }, savesUpToDate: true)
+                                lastPlayed: { played[$0] })
         XCTAssertEqual(idle.lastGame?.id, solar)
         XCTAssertEqual(idle.title, "Rien en cours.")
         XCTAssertEqual(idle.detail(now: now), "Ta dernière partie : Solar Garden, il y a 2 j.")
         XCTAssertEqual(idle.actionKey, "Resume %@")
         XCTAssertEqual(idle.actionArguments, ["Solar Garden"])
         XCTAssertEqual(idle.action, "Reprendre Solar Garden")
-        XCTAssertEqual(idle.footer, "Sauvegardes à jour. Aucune compilation en attente.")
-        let offline = ActivityIdle(games: [(solar, "Solar Garden")], lastPlayed: { played[$0] }, savesUpToDate: false)
-        XCTAssertNil(offline.footer, "without the cloud connected and idle, nothing is said of the saves")
     }
 
     /// « Just now » does not keep its capital in the middle of the sentence (PR #59 review, C2).
@@ -47,7 +44,7 @@ final class ActivityIdleTests: XCTestCase {
         for (language, expected) in [(AppLanguage.english, "Your last game: Solar Garden, just now."),
                                      (.french, "Ta dernière partie : Solar Garden, à l’instant.")] {
             L10n.setContext(AppLocale(language: language, region: language == .french ? "FR" : "US"))
-            let idle = ActivityIdle(games: [(id, "Solar Garden")], lastPlayed: { _ in now.addingTimeInterval(-5) }, savesUpToDate: false)
+            let idle = ActivityIdle(games: [(id, "Solar Garden")], lastPlayed: { _ in now.addingTimeInterval(-5) })
             XCTAssertEqual(idle.detail(now: now), expected)
         }
     }
@@ -56,10 +53,9 @@ final class ActivityIdleTests: XCTestCase {
         let old = L10n.context
         defer { L10n.setContext(old) }
         L10n.setContext(AppLocale(language: .english, region: "US"))
-        let idle = ActivityIdle(games: [(UUID(), "Solar Garden")], lastPlayed: { _ in nil }, savesUpToDate: true)
+        let idle = ActivityIdle(games: [(UUID(), "Solar Garden")], lastPlayed: { _ in nil })
         XCTAssertNil(idle.lastGame)
         XCTAssertEqual(idle.detail(now: now), "Builds, downloads and cloud copies show here.")
         XCTAssertEqual(idle.action, "Add a game")
-        XCTAssertNil(idle.footer)
     }
 }

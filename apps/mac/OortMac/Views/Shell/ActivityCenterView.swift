@@ -34,15 +34,11 @@ struct ActivityCenterView: View {
         return ActivityCenterFocus.shown(results.count == 1 && results.first == cloud.pendingMove?.id ? rows.filter { $0 != .clearAll } : rows)
     }
 
-    /// Nothing runs: the active profile's last visible game, and the saves line with the cloud connected and idle.
+    /// Nothing runs: the active profile's last visible game.
     static func idle(_ viewModel: AppViewModel) -> ActivityIdle {
-        let cloud = viewModel.cloudLibrary
         let history = viewModel.playSessionStore
-        let cloudIdle = cloud.preference.remote != nil && cloud.active == nil && cloud.queue.isEmpty
-            && !cloud.hasCloudReadFailure && cloud.queueFailure == nil && cloud.startupFailure == nil
-            && cloud.queuePause == nil && cloud.recovery == nil && !viewModel.hasActiveSaveOperations
         return ActivityIdle(games: viewModel.visibleCatalogGames.map { ($0.id, $0.name) },
-                            lastPlayed: { history?.lastPlayed(for: $0) }, savesUpToDate: cloudIdle)
+                            lastPlayed: { history?.lastPlayed(for: $0) })
     }
 
     static func selectedRow(_ focus: ActivityCenterFocus, in rows: [ActivityCenterFocus.Row]) -> ActivityCenterFocus.Row {
@@ -132,9 +128,6 @@ struct ActivityCenterView: View {
             }
             OortButton(title: idle.actionKey, arguments: idle.actionArguments, focused: true, preset: .compact) {
                 onOpen(.idle)
-            }
-            if let footer = idle.footer {
-                Text(footer).seleneFont(.text).foregroundColor(SeleneTheme.ink60)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

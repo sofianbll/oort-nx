@@ -3139,7 +3139,7 @@ extension AppViewModel {
         let next = cloudRateLimitRetry.failed(at: .now)
         let retryTitle = next == nil ? "Retry" : "Try now"
         showSettingsNotice(title: title, message: CloudLibraryFailure.rateLimitMessage(nextTry: next),
-                           actionTitle: retryTitle, cancelTitle: "Cancel", primaryFirst: true,
+                           actionTitle: retryTitle, cancelTitle: "Cancel",
                            retry: retry)
         guard let next, let notice = settingsNotice?.id else { return }
         settingsNotice?.onDismiss = { [weak self] in self?.dropRateLimitRetry() }
