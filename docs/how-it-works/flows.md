@@ -125,7 +125,7 @@ flowchart TD
 
 Play applica la scelta per gioco o il default globale. In Local usa l'adattatore VPN scelto o, se l'utente conferma l'avviso, la rete locale; il lancio non modifica le scelte salvate. I parametri espliciti di `env.txt` mantengono la precedenza.
 
-Il registro della Console distingue il tempo di preparazione, la guardia dei salvataggi di Oort, la verifica Nextendo con ripiego offline, la consegna a macOS e l'attesa della finestra. Riprendere un gioco già aperto non registra una nuova finestra. Il tempo della prima immagine e la cadenza non sono osservati da Oort.
+Il registro della Console distingue la preparazione, il controllo dei lock del motore, la guardia dei salvataggi di Oort, Nextendo con ripiego offline, la consegna a macOS e l'attesa della finestra. Un lock di invio cloud è segnalato senza attribuire a Oort il tempo di attesa del motore; un lock di gioco concorrente chiude il tentativo prima della consegna. Riprendere un gioco già aperto non registra una nuova finestra. Il tempo della prima immagine e la cadenza non sono osservati da Oort.
 
 Dopo lo scambio dell’app, la firma dell’icona o la conferma VPN, Play continua solo se il profilo iniziale è ancora attivo e sbloccato. Controlla l’installazione attuale e restituisce l’esito all’osservatore iniziale.
 Se l’installazione cloud fallisce, viene annullata o torna in coda, Play è rifiutato senza aprire l’app precedente.

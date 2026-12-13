@@ -10,7 +10,7 @@ final class SaveLocationTests: XCTestCase {
         let location = try h.location()
         let saveLock = location.root.appendingPathComponent("save.lock")
         let sendLock = location.root.appendingPathComponent("save.send.lock")
-        XCTAssertFalse(SaveStoreLock.blocksPlay(at: location))
+        XCTAssertEqual(SaveStoreLock.observe(at: location), .notBlocking)
         XCTAssertFalse(FileManager.default.fileExists(atPath: location.root.path))
         try h.write("engine mark", saveLock)
         try h.write("", sendLock)
@@ -18,17 +18,25 @@ final class SaveLocationTests: XCTestCase {
         let send = open(sendLock.path, O_RDWR)
         defer { close(save); close(send) }
         guard save >= 0, send >= 0 else { throw POSIXError(.EIO) }
-        XCTAssertFalse(SaveStoreLock.blocksPlay(at: location))
+        XCTAssertEqual(SaveStoreLock.observe(at: location), .notBlocking)
         XCTAssertEqual(flock(save, LOCK_EX | LOCK_NB), 0)
-        XCTAssertTrue(SaveStoreLock.blocksPlay(at: location))
+        XCTAssertEqual(SaveStoreLock.observe(at: location), .inUse)
         XCTAssertEqual(flock(send, LOCK_EX | LOCK_NB), 0)
-        XCTAssertFalse(SaveStoreLock.blocksPlay(at: location), "the engine handles its cloud-send wait")
+        XCTAssertEqual(SaveStoreLock.observe(at: location), .cloudSend, "the engine handles its cloud-send wait")
+        let otherLock = location.root.appendingPathComponent("save_user3.lock")
+        try h.write("", otherLock)
+        let other = open(otherLock.path, O_RDWR)
+        guard other >= 0 else { throw POSIXError(.EIO) }
+        defer { close(other) }
+        XCTAssertEqual(flock(other, LOCK_EX | LOCK_NB), 0)
+        XCTAssertEqual(SaveStoreLock.observe(at: location), .inUse, "another active store takes precedence over a cloud send")
+        XCTAssertEqual(flock(other, LOCK_UN), 0)
         XCTAssertEqual(flock(send, LOCK_UN), 0)
         XCTAssertEqual(flock(save, LOCK_UN), 0)
-        XCTAssertFalse(SaveStoreLock.blocksPlay(at: location))
+        XCTAssertEqual(SaveStoreLock.observe(at: location), .notBlocking)
         XCTAssertEqual(try String(contentsOf: saveLock, encoding: .utf8), "engine mark")
         XCTAssertEqual(mkfifo(location.root.appendingPathComponent("save_user2.lock").path, 0o600), 0)
-        XCTAssertFalse(SaveStoreLock.blocksPlay(at: location))
+        XCTAssertEqual(SaveStoreLock.observe(at: location), .notBlocking)
     }
 
     func testOwnCloudPreferenceBlocksDespiteLibraryOff() throws {

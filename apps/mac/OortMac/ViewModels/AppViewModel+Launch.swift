@@ -61,7 +61,14 @@ extension AppViewModel {
             return .accepted(.gameOpened)
         }
         if target.resumeOnly { return .refused(.notStarted) }
-        if engineSaveIsBusy(for: requested) {
+        timing.record(.engineSaveCheckBegan)
+        switch observeEngineSave(for: requested) {
+        case .notBlocking:
+            timing.record(.engineSaveCheckPassed)
+        case .cloudSend:
+            timing.record(.engineSaveCloudSendObserved)
+        case .inUse:
+            timing.record(.engineSaveConcurrentRefused)
             afterLaunchNotice = { [weak self] in
                 self?.showSettingsNotice(title: L10n.format("%@ did not start", [requested.name]),
                                          message: L10n.text("Another program is using its save. Close it, then try again. Nothing was changed."),
@@ -203,12 +210,12 @@ extension AppViewModel {
                           gesture: gesture, timing: timing)
     }
 
-    @MainActor private func engineSaveIsBusy(for game: PortedGame) -> Bool {
-        guard let titleID = game.titleId, localProfiles?.failed != true else { return false }
+    @MainActor private func observeEngineSave(for game: PortedGame) -> SaveStoreLock.Observation {
+        guard let titleID = game.titleId, localProfiles?.failed != true else { return .notBlocking }
         do {
             let profile = try secondarySaveProfile.map { try profileSaveLocation(for: game, profileID: $0) }
-            return SaveStoreLock.blocksPlay(titleID: titleID, app: game.url, profile: profile)
-        } catch { return false }
+            return SaveStoreLock.observe(titleID: titleID, app: game.url, profile: profile)
+        } catch { return .notBlocking }
     }
 
     /// The cloud saves folder could not be set for this launch: the cause, that the game still starts with this Mac's
