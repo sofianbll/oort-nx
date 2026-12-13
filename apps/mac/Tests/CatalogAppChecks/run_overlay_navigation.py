@@ -94,15 +94,22 @@ import SwiftUI
     }
 
     static func removal(_ model: AppViewModel, game: PortedGame) {
+        let size = CGSize(width: 1440, height: 810)
+        let locale = AppLocale(language: .french, region: "FR")
+        L10n.setContext(locale)
         model.openGameOptions(game, from: .details)
-        let root = GameOptionsView(viewModel: model, game: game, origin: .details,
-                                   onClose: {}, onShowBuild: {}, onMove: {})
+        let options = GameOptionsView(viewModel: model, game: game, origin: .details,
+                                      onClose: {}, onShowBuild: {}, onMove: {})
+        expect(options.presentation.cloudOnlyRemoval, "Fixture has the cloud-only removal action")
+        let root = options.frame(width: size.width, height: size.height)
+            .environment(\.colorScheme, .dark)
             .environment(\.seleneReduceMotion, true)
-            .environment(\.nxAppLocale, L10n.context)
-            .seleneCanvasRoot()
+            .environment(\.nxAppLocale, locale)
+            .environment(\.seleneCanvas, .init(size: size))
         let host = NSHostingView(rootView: root)
-        let window = NSWindow(contentRect: .init(x: 0, y: 0, width: 1100, height: 730),
-                              styleMask: [.borderless], backing: .buffered, defer: false)
+        host.frame.size = size
+        let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
         window.contentView = host
         defer { window.contentView = nil; model.gameForSettingsSheet = nil }
         func settle() {
@@ -112,37 +119,38 @@ import SwiftUI
                 host.layoutSubtreeIfNeeded()
             }
         }
-        let name = "Retirer de la bibliothèque"
+        func send(_ action: GamepadAction) {
+            NotificationCenter.default.post(name: .nxGameOptionsGamepadAction, object: action)
+            settle()
+        }
+        let name = L10n.text("Remove from library", context: locale)
+        let cancel = L10n.text("Cancel", context: locale)
         settle()
-        let row = buttons(in: host, named: name)
-        expect(row.count == 1, "Game Options exposes one removal action (found \(row.count))")
-        guard let remove = row.first, press(remove) else { expect(false, "Removal opens from its AX action"); return }
-        settle()
-        expect(buttons(in: host, named: "Annuler").count == 1, "Removal confirmation is open")
-        let confirmation = buttons(in: host, named: name)
-        expect(confirmation.count == 1, "Only the removal confirmation exposes the action (found \(confirmation.count))")
-        NotificationCenter.default.post(name: .nxGameOptionsGamepadAction, object: GamepadAction.cancel)
-        settle()
-        expect(buttons(in: host, named: "Annuler").isEmpty && buttons(in: host, named: name).count == 1,
+        let initial = buttonNames(in: host)
+        expect(initial.filter { $0 == name }.count == 1, "Game Options exposes one removal action: \(initial)")
+        send(.navigateDown) // Players → Favorite
+        send(.navigateDown) // Favorite → Remove from library
+        send(.confirm)
+        let confirmation = buttonNames(in: host)
+        expect(confirmation.contains(cancel), "Removal confirmation is open: \(confirmation)")
+        expect(confirmation.filter { $0 == name }.count == 1,
+               "Only the removal confirmation exposes the action: \(confirmation)")
+        send(.cancel)
+        let returned = buttonNames(in: host)
+        expect(!returned.contains(cancel) && returned.filter { $0 == name }.count == 1,
                "Cancel restores the removal row as the sole action")
         expect(!window.isVisible, "The probe never orders a window onscreen")
     }
 
-    static func buttons(in object: NSObject, named name: String) -> [NSObject] {
+    static func buttonNames(in object: NSObject) -> [String] {
         func value(_ key: String) -> Any? {
             object.responds(to: NSSelectorFromString(key)) ? object.value(forKey: key) : nil
         }
-        let isNamed = ["accessibilityLabel", "accessibilityTitle"].contains { value($0) as? String == name }
-        let here = isNamed && value("accessibilityRole") as? String == "AXButton" ? [object] : []
+        let label = (value("accessibilityLabel") as? String).flatMap { $0.isEmpty ? nil : $0 }
+            ?? value("accessibilityTitle") as? String ?? ""
+        let here = value("accessibilityRole") as? String == "AXButton" ? [label] : []
         let children = value("accessibilityChildren") as? [NSObject] ?? []
-        return here + children.flatMap { buttons(in: $0, named: name) }
-    }
-
-    static func press(_ object: NSObject) -> Bool {
-        let selector = NSSelectorFromString("accessibilityPerformPress")
-        guard object.responds(to: selector) else { return false }
-        typealias Press = @convention(c) (AnyObject, Selector) -> Bool
-        return unsafeBitCast(object.method(for: selector), to: Press.self)(object, selector)
+        return here + children.flatMap { buttonNames(in: $0) }
     }
 }
 ''', save_model=True, environment={"OORT_HEADLESS_INPUT": "1"}, package_name=package_name())
