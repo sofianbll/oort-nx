@@ -4202,7 +4202,7 @@
     "Copy settings to %@?": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy settings to %@?"}},"it":{"stringUnit":{"state":"translated","value":"Copiare le impostazioni su %@?"}},"fr":{"stringUnit":{"state":"translated","value":"Copier les réglages vers %@ ?"}},"de":{"stringUnit":{"state":"translated","value":"Einstellungen nach %@ kopieren?"}},"es":{"stringUnit":{"state":"translated","value":"¿Copiar los ajustes a %@?"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copiar os ajustes para %@?"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"要将设置拷贝到 %@ 吗？"}}}},
     "Settings copied to %@": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Settings copied to %@"}},"it":{"stringUnit":{"state":"translated","value":"Impostazioni copiate su %@"}},"fr":{"stringUnit":{"state":"translated","value":"Réglages copiés vers %@"}},"de":{"stringUnit":{"state":"translated","value":"Einstellungen nach %@ kopiert"}},"es":{"stringUnit":{"state":"translated","value":"Ajustes copiados a %@"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Ajustes copiados para %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"设置已拷贝到 %@"}}}},
     "Copy settings to another game…": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy settings to another game…"}},"it":{"stringUnit":{"state":"translated","value":"Copia le impostazioni su un altro gioco…"}},"fr":{"stringUnit":{"state":"translated","value":"Copier les réglages vers un autre jeu…"}},"de":{"stringUnit":{"state":"translated","value":"Einstellungen auf ein anderes Spiel kopieren …"}},"es":{"stringUnit":{"state":"translated","value":"Copiar los ajustes a otro juego…"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copiar os ajustes para outro jogo…"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"将设置拷贝到其他游戏…"}}}},
-    "You see what changes first. Undo puts the other game back.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"You see what changes first. Undo puts the other game back."}},"it":{"stringUnit":{"state":"translated","value":"Prima vedi cosa cambia. Annulla ripristina l’altro gioco."}},"fr":{"stringUnit":{"state":"translated","value":"Tu vois d’abord ce qui change. Annuler remet l’autre jeu comme avant."}},"de":{"stringUnit":{"state":"translated","value":"Du siehst zuerst, was sich ändert. Rückgängig stellt das andere Spiel wieder her."}},"es":{"stringUnit":{"state":"translated","value":"Primero ves qué cambia. Deshacer restaura el otro juego."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Você vê antes o que muda. Desfazer restaura o outro jogo."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"先查看会更改的内容。撤销可恢复另一个游戏。"}}}},
+    "You see what changes first. Undo puts the other game back.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"You see what changes first. Undo puts the other game back."}},"it":{"stringUnit":{"state":"translated","value":"Vedi le modifiche prima di applicarle. «Annulla» ripristina le impostazioni precedenti dell’altro gioco."}},"fr":{"stringUnit":{"state":"translated","value":"Tu vois d’abord ce qui change. Annuler remet l’autre jeu comme avant."}},"de":{"stringUnit":{"state":"translated","value":"Du siehst die Änderungen vorab. „Rückgängig“ stellt die bisherigen Einstellungen des anderen Spiels wieder her."}},"es":{"stringUnit":{"state":"translated","value":"Puedes ver los cambios antes de aplicarlos. «Deshacer» restaura los ajustes anteriores del otro juego."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Você vê as mudanças antes de aplicá-las. «Desfazer» restaura os ajustes anteriores do outro jogo."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"应用前可以预览更改。撤销后，另一个游戏会恢复之前的设置。"}}}},
     "Tips": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Tips"}},"it":{"stringUnit":{"state":"translated","value":"Suggerimenti"}},"fr":{"stringUnit":{"state":"translated","value":"Astuces"}},"de":{"stringUnit":{"state":"translated","value":"Tipps"}},"es":{"stringUnit":{"state":"translated","value":"Consejos"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Dicas"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"提示"}}}},
     "Tells a shortcut once, when it would help.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Tells a shortcut once, when it would help."}},"it":{"stringUnit":{"state":"translated","value":"Mostra una scorciatoia una volta, quando serve."}},"fr":{"stringUnit":{"state":"translated","value":"Montre un raccourci une fois, quand il peut servir."}},"de":{"stringUnit":{"state":"translated","value":"Zeigt bei Bedarf einmal einen Kurzbefehl an."}},"es":{"stringUnit":{"state":"translated","value":"Muestra un atajo una vez, cuando ayuda."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Mostra um atalho uma vez, quando ajuda."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在有用时提示一次快捷方式。"}}}},
     "Got it": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Got it"}},"it":{"stringUnit":{"state":"translated","value":"Ho capito"}},"fr":{"stringUnit":{"state":"translated","value":"Compris"}},"de":{"stringUnit":{"state":"translated","value":"Verstanden"}},"es":{"stringUnit":{"state":"translated","value":"Entendido"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Entendi"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"知道了"}}}},
@@ -24252,7 +24252,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cache di build (%@)"
+            "value": "Cache di compilazione (%@)"
           }
         },
         "fr": {
@@ -24282,7 +24282,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建缓存（%@）"
+            "value": "编译缓存（%@）"
           }
         }
       }
@@ -59892,7 +59892,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo qui cambia l’immagine all’interno di Arcane. Usa sul Mac la mostra anche nel Finder e nel Dock. Automatico usa l’icona del gioco, poi un’immagine online se disponibile. Cambiare immagine mantiene questa scelta di posizione."
+            "value": "«Solo qui» cambia l’icona in Arcane. «Usa sul Mac» la mostra anche nel Finder e nel Dock. «Automatico» usa l’icona del gioco o, se manca, un’immagine online disponibile. Se cambi immagine, la posizione non cambia."
           }
         },
         "fr": {
@@ -59904,7 +59904,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "„Nur hier“ ändert das Bild innerhalb von Arcane. „Auf dem Mac verwenden“ zeigt es auch im Finder und im Dock. „Automatisch“ verwendet das spieleigene Symbol und danach ein Online-Bild, falls verfügbar. Ein Bildwechsel behält diese Ortsauswahl bei."
+            "value": "„Nur hier“ ändert das Symbol in Arcane. „Auf dem Mac verwenden“ zeigt es auch im Finder und im Dock. „Automatisch“ verwendet das Symbol des Spiels. Fehlt es, wird nach Möglichkeit ein Online-Bild verwendet. Ein anderes Bild ändert diese Auswahl nicht."
           }
         },
         "es": {
@@ -59922,7 +59922,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "“仅在此处”只更改 Arcane 中的图片。“在 Mac 上使用”还会在访达和程序坞中显示。“自动”使用游戏自带的图标，如有在线图片则使用在线图片。更改图片会保留此位置选项。"
+            "value": "“仅在此处”只更改 Arcane 中的图标。“在 Mac 上使用”还会在访达和程序坞中显示此图标。“自动”优先使用游戏自带的图标，如果没有，再使用可用的在线图片。更换图片不会改变显示位置。"
           }
         }
       }
@@ -66197,7 +66197,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dati di build rimanenti"
+            "value": "Dati di compilazione rimanenti"
           }
         },
         "fr": {
@@ -66227,7 +66227,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "剩余构建数据"
+            "value": "剩余编译数据"
           }
         }
       }
@@ -66697,7 +66697,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已从游戏库中移除 %@；其来源文件夹保留在原处。"
+            "value": "已从游戏库中移除 %@。原始游戏文件夹保留在原处。"
           }
         }
       }
@@ -70288,7 +70288,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "屏幕形状的图片，然后是 Steam"
+            "value": "适合屏幕比例的图片，找不到时使用 Steam 的图片"
           }
         }
       }
@@ -71486,7 +71486,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Configurar en env.txt"
+            "value": "Definido en env.txt"
           }
         },
         "pt-BR": {
@@ -77728,7 +77728,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "È stata rimossa anche la cache di build."
+            "value": "È stata rimossa anche la cache di compilazione."
           }
         },
         "fr": {
@@ -77758,7 +77758,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建缓存也已移除。"
+            "value": "编译缓存也已移除。"
           }
         }
       }
@@ -87748,7 +87748,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Warte, bis der aktuelle Build, Speichervorgang oder das App-Update abgeschlossen ist."
+            "value": "Warte, bis die laufende Kompilierung, Datenträgeraktion oder App-Aktualisierung abgeschlossen ist."
           }
         },
         "es": {
@@ -87766,7 +87766,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请等待当前构建、存储操作或 App 更新完成。"
+            "value": "请等待当前编译、存储操作或 App 更新完成。"
           }
         }
       }
@@ -96136,7 +96136,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "IGDB è facoltativo · collegalo in Impostazioni → Integrazioni."
+            "value": "IGDB è facoltativo · collegalo in Impostazioni → Integrazioni → Servizi."
           }
         },
         "fr": {
@@ -96148,25 +96148,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "IGDB ist optional · unter Einstellungen → Integrationen verbinden."
+            "value": "IGDB ist optional · unter Einstellungen → Integrationen → Dienste verbinden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "IGDB es opcional · conéctalo en Ajustes → Integraciones."
+            "value": "IGDB es opcional · conéctalo en Ajustes → Integraciones → Servicios."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O IGDB é opcional · conecte em Configurações → Integrações."
+            "value": "O IGDB é opcional · conecte-o em Ajustes → Integrações → Serviços."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "IGDB 是可选的 · 可在“设置”→“集成”中连接。"
+            "value": "IGDB 是可选的 · 可在“设置 → 集成 → 服务”中连接。"
           }
         }
       }
@@ -99165,7 +99165,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Spieldateien und Build-Cache löschen"}},
         "es": {"stringUnit": {"state": "translated", "value": "Eliminar archivos del juego y caché de compilación"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Apagar arquivos do jogo e cache de compilação"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "删除游戏文件和构建缓存"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "将游戏文件和编译缓存移到废纸篓"}}
       }
     },
     "Moves this game's files and build cache to the Trash. The app and saves stay.": {
@@ -99176,7 +99176,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Legt die Spieldateien und den Build-Cache in den Papierkorb. App und Spielstände bleiben."}},
         "es": {"stringUnit": {"state": "translated", "value": "Mueve a la Papelera los archivos del juego y la caché de compilación. La app y las partidas se quedan."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Move para o Lixo os arquivos do jogo e o cache de compilação. O app e os dados salvos são mantidos."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "将此游戏的文件和构建缓存移到废纸篓。App 和存档保留。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "将游戏文件和编译缓存移到废纸篓。App 和存档会保留。"}}
       }
     },
     "Moves the game files and build cache to the Trash. Empty the Trash to free the space.": {
@@ -99187,7 +99187,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Legt die Spieldateien und den Build-Cache in den Papierkorb. Leere den Papierkorb, um den Platz freizugeben."}},
         "es": {"stringUnit": {"state": "translated", "value": "Mueve a la Papelera los archivos del juego y la caché de compilación. Vacía la Papelera para liberar el espacio."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Move para o Lixo os arquivos do jogo e o cache de compilação. Esvazie o Lixo para liberar o espaço."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "将游戏文件和构建缓存移到废纸篓。清倒废纸篓后才能释放空间。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "将游戏文件和编译缓存移到废纸篓。清空废纸篓后才能释放空间。"}}
       }
     },
     "Delete game files and build cache?": {
@@ -99198,7 +99198,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Spieldateien und Build-Cache löschen?"}},
         "es": {"stringUnit": {"state": "translated", "value": "¿Eliminar los archivos del juego y la caché de compilación?"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Apagar os arquivos do jogo e o cache de compilação?"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "删除游戏文件和构建缓存？"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "将游戏文件和编译缓存移到废纸篓？"}}
       }
     },
     "Goes to the Trash: %@. The app, saves and logs stay. To rebuild, attach the game files again.": {
@@ -99209,7 +99209,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Kommt in den Papierkorb: %@. App, Spielstände und Protokolle bleiben. Zum erneuten Erstellen verknüpfe die Spieldateien wieder."}},
         "es": {"stringUnit": {"state": "translated", "value": "Va a la Papelera: %@. La app, las partidas y los registros se quedan. Para recompilar, vuelve a vincular los archivos del juego."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Vai para o Lixo: %@. O app, os dados salvos e os registros são mantidos. Para recompilar, vincule os arquivos do jogo novamente."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "移到废纸篓：%@。App、存档和日志保留。要重新构建，请重新关联游戏文件。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "移到废纸篓：%@。App、存档和日志会保留。要重新编译，请重新关联游戏文件。"}}
       }
     },
     "Used by every game without its own screen choice.": {
