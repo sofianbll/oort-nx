@@ -563,7 +563,12 @@ def main():
               == command("id", "-un", capture_output=True).strip(), "Pas de session graphique du compte runner")
         app, driver = build(scratch, proof)
         if os.environ.get("PARCOURS_OVERLAY_VARIANT") == "before":
-            return overlay_regressions(scratch, proof)
+            status = overlay_regressions(scratch, proof)
+            log = (proof / "overlay-regressions.log").read_text(encoding="utf-8")
+            check(status == 1 and "FAIL: Transfer: Open Storage uncovers the destination" in log
+                  and "FAIL: Only the removal confirmation exposes the action (found 2)" in log,
+                  "La sonde avant correctif doit reproduire les deux défauts")
+            return 0
         command(driver, "preflight")
         built = time.monotonic()
         foundation_temp = Path(command(driver, "temporary-root", capture_output=True).strip()).resolve(strict=True)
