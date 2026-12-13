@@ -2585,7 +2585,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle den Ordner der Mod."
+            "value": "Wähle den Ordner des Mods."
           }
         },
         "es": {
@@ -11505,13 +11505,13 @@
     "Rebuild the game after making changes. Turning off all code mods or re-enabling the entire built set needs no rebuild. Inactive online (Nextendo).": {
       "comment": "ModsPanel.swift: ExeFS section subtitle",
       "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Baue das Spiel nach Änderungen neu. Alle Code-Mods auszuschalten oder den gesamten eingebauten Satz wieder zu aktivieren, erfordert keinen Neubau. Online inaktiv (Nextendo)."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Kompiliere das Spiel nach Änderungen neu. Du kannst alle Code-Mods ausschalten oder alle bereits einkompilierten Code-Mods zusammen wieder einschalten, ohne neu zu kompilieren. Online (Nextendo) sind sie inaktiv."}},
         "en": {"stringUnit": {"state": "translated", "value": "Rebuild the game after making changes. Turning off all code mods or re-enabling the entire built set needs no rebuild. Inactive online (Nextendo)."}},
         "es": {"stringUnit": {"state": "translated", "value": "Recompila el juego después de hacer cambios. Desactivar todos los mods de código o reactivar todo el conjunto compilado no requiere recompilar. Inactivos en línea (Nextendo)."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Recompile le jeu après toute modification. Il n’est pas nécessaire de le recompiler pour désactiver tous les mods de code ou réactiver tout le lot compilé. Ils sont inactifs en ligne (Nextendo)."}},
         "it": {"stringUnit": {"state": "translated", "value": "Ricompila il gioco dopo una modifica. Non serve ricompilare per disattivare tutte le mod di codice o riattivare l’intero gruppo compilato. Inattive online (Nextendo)."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Recompile o jogo após fazer alterações. Desativar todos os mods de código ou reativar todo o conjunto compilado não exige recompilação. Inativos online (Nextendo)."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "修改后请重新构建。关闭全部代码模组，或重新启用已构建的整组模组，不需要重新构建。联机时（Nextendo）不生效。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "更改后请重新编译游戏。关闭所有代码模组，或重新启用已编译的整组代码模组，无需重新编译。通过 Nextendo 联机时，代码模组不生效。"}}
       }
     },
     "Import code mod": {
@@ -11685,13 +11685,13 @@
     "Rebuild to apply code mod changes.": {
       "comment": "ModsPanel.swift",
       "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Baue das Spiel neu, um Änderungen an Code-Mods zu übernehmen."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Kompiliere das Spiel neu, um Änderungen an Code-Mods zu übernehmen."}},
         "en": {"stringUnit": {"state": "translated", "value": "Rebuild to apply code mod changes."}},
         "es": {"stringUnit": {"state": "translated", "value": "Vuelve a compilar para aplicar los cambios de los mods de código."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Recompile le jeu pour appliquer les changements des mods de code."}},
         "it": {"stringUnit": {"state": "translated", "value": "Ricompila il gioco per applicare le modifiche alle mod di codice."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Recompile o jogo para aplicar as alterações nos mods de código."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "重新构建以应用代码模组的更改。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "重新编译游戏以应用代码模组的更改。"}}
       }
     },
     "Apply at the next launch.": {
@@ -12483,7 +12483,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": " Erstelle die App erneut, um Cheats zu verwenden."
+            "value": " Kompiliere das Spiel neu, um Cheats zu verwenden."
           }
         },
         "es": {
@@ -12501,7 +12501,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "重新构建后才能使用金手指。"
+            "value": "重新编译游戏后才能使用金手指。"
           }
         }
       }
@@ -23876,7 +23876,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Build %@ — non usata da questa versione"
+            "value": "ID build %@ — non usato da questa versione"
           }
         },
         "fr": {
@@ -23888,25 +23888,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Build %@ — von dieser Version nicht verwendet"
+            "value": "Build-ID %@ — von dieser Version nicht verwendet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compilación %@ — no usada por esta versión"
+            "value": "ID de compilación %@ — no usado por esta versión"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Build %@ — não usada por esta versão"
+            "value": "ID de compilação %@ — não usado por esta versão"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建 %@ — 此版本不使用"
+            "value": "编译 ID %@ · 此版本未使用"
           }
         }
       }
@@ -24094,7 +24094,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建新的 App；如果构建失败，旧 App 会保留。"
+            "value": "编译新的 App。编译失败时会保留原 App。"
           }
         }
       }
@@ -40722,7 +40722,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "游戏文件缺失或未附加。附加后即可重新构建。"
+            "value": "游戏文件缺失或未关联。关联游戏文件后即可重新编译。"
           }
         }
       }
@@ -52700,13 +52700,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Am beliebtesten"
+            "value": "Meiste Likes"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Más populares"
+            "value": "Más «Me gusta»"
           }
         },
         "pt-BR": {
@@ -57226,7 +57226,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay mods para tus juegos compatibles con Arcane."
+            "value": "Aún no hay mods compatibles con Arcane para tus juegos."
           }
         },
         "pt-BR": {
@@ -77963,7 +77963,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "I file dei trucchi per la build %@ vengono spostati nel Cestino."
+            "value": "I file dei trucchi per l’ID build %@ vengono spostati nel Cestino."
           }
         },
         "fr": {
@@ -77975,25 +77975,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Cheat-Dateien für Build %@ werden in den Papierkorb gelegt."
+            "value": "Die Cheat-Dateien für die Build-ID %@ werden in den Papierkorb gelegt."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los archivos de trucos de la compilación %@ se mueven a la Papelera."
+            "value": "Los archivos de trucos con el ID de compilación %@ se mueven a la Papelera."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Os arquivos de trapaças da build %@ vão para o Lixo."
+            "value": "Os arquivos de trapaças com o ID de compilação %@ vão para o Lixo."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建 %@ 的金手指文件会移到废纸篓。"
+            "value": "编译 ID 为 %@ 的金手指文件会移到废纸篓。"
           }
         }
       }
@@ -82867,7 +82867,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questi trucchi sono per un altro gioco (title ID %@)."
+            "value": "Questi trucchi sono per un altro gioco (ID titolo %@)."
           }
         },
         "fr": {
@@ -82879,19 +82879,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Cheats sind für ein anderes Spiel (title ID %@)."
+            "value": "Diese Cheats sind für ein anderes Spiel (Titel-ID %@)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estos trucos son para otro juego (title ID %@)."
+            "value": "Estos trucos son para otro juego (ID de juego %@)."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estas trapaças são para outro jogo (title ID %@)."
+            "value": "Estas trapaças são para outro jogo (ID do jogo %@)."
           }
         },
         "zh-Hans": {
@@ -82914,7 +82914,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questi trucchi sono per un’altra versione di %@ (build %@). La tua è la build %@."
+            "value": "Questi trucchi sono per un’altra versione di %@ (ID build %@). L’ID build della tua versione è %@."
           }
         },
         "fr": {
@@ -82926,25 +82926,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Cheats sind für eine andere Version von %@ (Build %@). Deine Version ist Build %@."
+            "value": "Diese Cheats sind für eine andere Version von %@ (Build-ID %@). Deine Version hat die Build-ID %@."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estos trucos son para otra versión de %@ (compilación %@). La tuya es la compilación %@."
+            "value": "Estos trucos son para otra versión de %@ (ID de compilación %@). El ID de tu compilación es %@."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estas trapaças são para outra versão de %@ (build %@). A sua é a build %@."
+            "value": "Estas trapaças são para outra versão de %@ (ID de compilação %@). O ID da sua compilação é %@."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这些金手指适用于 %@ 的另一个版本（构建 %@）。你的是构建 %@。"
+            "value": "这些金手指适用于 %@ 的另一个版本（编译 ID：%@）。当前版本的编译 ID 为 %@。"
           }
         }
       }
@@ -83349,7 +83349,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Archiv kann nicht geöffnet werden. Lade es erneut herunter oder wähle eine andere Version der Mod."
+            "value": "Dieses Archiv lässt sich nicht öffnen. Lade es erneut herunter oder wähle eine andere Version des Mods."
           }
         },
         "es": {
@@ -92987,7 +92987,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "versione %@ (build %@)"
+            "value": "versione %@ (ID build %@)"
           }
         },
         "fr": {
@@ -92999,25 +92999,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Version %@ (Build %@)"
+            "value": "Version %@ (Build-ID %@)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "versión %@ (compilación %@)"
+            "value": "versión %@ (ID de compilación %@)"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "versão %@ (build %@)"
+            "value": "versão %@ (ID de compilação %@)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "版本 %@（构建 %@）"
+            "value": "版本 %@（编译 ID：%@）"
           }
         }
       }
