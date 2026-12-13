@@ -45,6 +45,7 @@ with tempfile.TemporaryDirectory(prefix='catalog-notice-check-') as scratch:
     command = ['xcrun', 'swiftc', '-I', str(BIN), str(main),
                str(ROOT / 'apps/mac/OortMac/Models/LogEntry.swift'),
                str(ROOT / 'apps/mac/OortMac/ViewModels/AppViewModel+Catalog.swift'),
+               str(ROOT / 'apps/mac/OortMac/ViewModels/CloudImportResult.swift'),
                *probe_start.core(BIN), '-o', str(executable)]
     subprocess.run(command, cwd=ROOT, check=True)
     env = dict(os.environ, PACKAGE_RESOURCE_BUNDLE_PATH=str(BIN))
