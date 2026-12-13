@@ -4228,7 +4228,7 @@
     "A .nup holds a Switch 2 game, with its updates and extras if included. An update can stand in for the base game.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"A .nup holds a Switch 2 game, with its updates and extras if included. An update can stand in for the base game."}},"fr":{"stringUnit":{"state":"translated","value":"Un .nup contient un jeu Switch 2, avec ses mises à jour et contenus additionnels s’ils y sont inclus. Une mise à jour peut remplacer le jeu de base."}},"de":{"stringUnit":{"state":"translated","value":"Eine .nup-Datei enthält ein Switch-2-Spiel und, falls enthalten, seine Updates und Zusatzinhalte. Ein Update kann das Grundspiel ersetzen."}},"es":{"stringUnit":{"state":"translated","value":"Un .nup contiene un juego de Switch 2 y, si se incluyen, sus actualizaciones y extras. Una actualización puede sustituir al juego base."}},"it":{"stringUnit":{"state":"translated","value":"Un .nup contiene un gioco Switch 2 e, se inclusi, aggiornamenti e contenuti extra. Un aggiornamento può sostituire il gioco base."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Um .nup contém um jogo de Switch 2 e, se incluídos, atualizações e extras. Uma atualização pode substituir o jogo base."}},"zh-Hans":{"stringUnit":{"state":"translated","value":".nup 文件包含 Switch 2 游戏，也可包含更新和追加内容。没有本体时，可用更新代替。"}}}},
     "Your own Switch files: cartridge, eShop or update.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Your own Switch files: cartridge, eShop or update."}},"fr":{"stringUnit":{"state":"translated","value":"Tes propres fichiers Switch : cartouche, eShop ou mise à jour."}},"de":{"stringUnit":{"state":"translated","value":"Deine eigenen Switch-Dateien: Spielmodul, eShop oder Update."}},"es":{"stringUnit":{"state":"translated","value":"Tus propios archivos de Switch: cartucho, eShop o actualización."}},"it":{"stringUnit":{"state":"translated","value":"I tuoi file Switch: cartuccia, eShop o aggiornamento."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Seus arquivos do Switch: cartucho, eShop ou atualização."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"你自己的 Switch 文件：卡带、eShop 游戏或更新。"}}}},
     "Mac apps made when you choose Build.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Mac apps made when you choose Build."}},"fr":{"stringUnit":{"state":"translated","value":"Les apps Mac créées quand tu choisis Compiler."}},"de":{"stringUnit":{"state":"translated","value":"Mac-Apps, die beim Kompilieren entstehen."}},"es":{"stringUnit":{"state":"translated","value":"Apps para Mac que se crean al elegir Compilar."}},"it":{"stringUnit":{"state":"translated","value":"App per Mac create quando scegli Compila."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Apps para Mac criados ao escolher Compilar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"选择“编译”后生成的 Mac App。"}}}},
-    "This folder is no longer available. If it is on an external disk, reconnect it or go back.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This folder is no longer available. If it is on an external disk, reconnect it or go back."}},"fr":{"stringUnit":{"state":"translated","value":"Ce dossier n’est plus disponible. S’il est sur un disque externe, rebranche-le ou reviens en arrière."}},"de":{"stringUnit":{"state":"translated","value":"Dieser Ordner ist nicht mehr verfügbar. Schließe das externe Laufwerk erneut an oder gehe zurück."}},"es":{"stringUnit":{"state":"translated","value":"Esta carpeta ya no está disponible. Si está en un disco externo, vuelve a conectarlo o regresa."}},"it":{"stringUnit":{"state":"translated","value":"La cartella non è più disponibile. Se è su un disco esterno, ricollegalo o torna indietro."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Esta pasta não está mais disponível. Se estiver em um disco externo, reconecte-o ou volte."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此文件夹已不可用。如果它位于外置磁盘上，请重新连接磁盘或返回。"}}}},
+    "This folder is no longer available. If it is on an external disk, reconnect it or go back.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This folder is no longer available. If it is on an external disk, reconnect it or go back."}},"fr":{"stringUnit":{"state":"translated","value":"Ce dossier n’est plus disponible. S’il est sur un disque externe, rebranche-le ou reviens en arrière."}},"de":{"stringUnit":{"state":"translated","value":"Dieser Ordner ist nicht mehr verfügbar. Liegt er auf einem externen Laufwerk, schließe das Laufwerk erneut an. Oder gehe zurück."}},"es":{"stringUnit":{"state":"translated","value":"Esta carpeta ya no está disponible. Si está en un disco externo, vuelve a conectarlo o regresa."}},"it":{"stringUnit":{"state":"translated","value":"La cartella non è più disponibile. Se è su un disco esterno, ricollegalo o torna indietro."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Esta pasta não está mais disponível. Se estiver em um disco externo, reconecte-o ou volte."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此文件夹已不可用。如果它位于外置磁盘上，请重新连接磁盘或返回。"}}}},
     "This folder is a link. Choose its original location instead.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This folder is a link. Choose its original location instead."}},"fr":{"stringUnit":{"state":"translated","value":"Ce dossier est un lien. Choisis son emplacement d’origine."}},"de":{"stringUnit":{"state":"translated","value":"Dieser Ordner ist ein Link. Wähle stattdessen den ursprünglichen Ordner."}},"es":{"stringUnit":{"state":"translated","value":"Esta carpeta es un enlace. Elige su ubicación original."}},"it":{"stringUnit":{"state":"translated","value":"Questa cartella è un collegamento. Scegli la posizione originale."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Esta pasta é um link. Escolha o local original."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此文件夹是链接。请选择原始位置。"}}}},
     "Access was refused. In System Settings → Privacy & Security → Files and Folders, allow Oort NX to access this folder.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Access was refused. In System Settings → Privacy & Security → Files and Folders, allow Oort NX to access this folder."}},"fr":{"stringUnit":{"state":"translated","value":"Accès refusé. Dans Réglages Système → Confidentialité et sécurité → Fichiers et dossiers, autorise Oort NX à accéder à ce dossier."}},"de":{"stringUnit":{"state":"translated","value":"Zugriff verweigert. Erlaube Oort NX den Zugriff unter Systemeinstellungen → Datenschutz & Sicherheit → Dateien und Ordner."}},"es":{"stringUnit":{"state":"translated","value":"Acceso denegado. Autoriza a Oort NX en Ajustes del Sistema → Privacidad y seguridad → Archivos y carpetas."}},"it":{"stringUnit":{"state":"translated","value":"Accesso negato. Consenti a Oort NX di accedere in Impostazioni di Sistema → Privacy e sicurezza → File e cartelle."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Acesso negado. Autorize o Oort NX em Ajustes do Sistema → Privacidade e Segurança → Arquivos e Pastas."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"访问被拒绝。请在“系统设置 → 隐私与安全性 → 文件与文件夹”中允许 Oort NX 访问此文件夹。"}}}},
     "Switch game or update": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Switch game or update"}},"fr":{"stringUnit":{"state":"translated","value":"Jeu ou mise à jour Switch"}},"de":{"stringUnit":{"state":"translated","value":"Switch-Spiel oder Update"}},"es":{"stringUnit":{"state":"translated","value":"Juego o actualización de Switch"}},"it":{"stringUnit":{"state":"translated","value":"Gioco o aggiornamento Switch"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Jogo ou atualização do Switch"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"Switch 游戏或更新"}}}},
@@ -8499,10 +8499,10 @@
         "en": {"stringUnit": {"state": "translated", "value": "Cancel queued build"}},
         "it": {"stringUnit": {"state": "translated", "value": "Annulla la compilazione in coda"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Annuler la compilation en attente"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Vorgemerkten Build abbrechen"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Geplante Kompilierung abbrechen"}},
         "es": {"stringUnit": {"state": "translated", "value": "Cancelar la compilación en cola"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Cancelar compilação na fila"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "取消排队的构建"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "取消等待中的编译"}}
       }
     },
     "Game or source files not found.": {
@@ -62300,7 +62300,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Incolla la chiave API da Preferences → API nel tuo profilo SteamGridDB. Resta su questo Mac."
+            "value": "Incolla la chiave API da Preferences → API nel tuo profilo SteamGridDB. Oort NX la salva su questo Mac e la invia a SteamGridDB per accedere al servizio."
           }
         },
         "fr": {
@@ -62312,25 +62312,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füge den API-Schlüssel aus Preferences → API in deinem SteamGridDB-Profil ein. Er bleibt auf diesem Mac."
+            "value": "Füge den API-Schlüssel aus Preferences → API in deinem SteamGridDB-Profil ein. Oort NX speichert ihn auf diesem Mac und sendet ihn für den Zugriff an SteamGridDB."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pega la clave de API de Preferences → API de tu perfil de SteamGridDB. Se guarda en este Mac."
+            "value": "Pega la clave de API de Preferences → API de tu perfil de SteamGridDB. Oort NX la guarda en este Mac y la envía a SteamGridDB para acceder al servicio."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cole a chave de API de Preferences → API no seu perfil do SteamGridDB. Ela fica apenas neste Mac."
+            "value": "Cole a chave de API de Preferences → API no seu perfil do SteamGridDB. O Oort NX guarda a chave neste Mac e a envia ao SteamGridDB para acessar o serviço."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "粘贴 SteamGridDB 个人资料中“Preferences → API”里的 API 密钥。它只保存在这台 Mac 上。"
+            "value": "请粘贴 SteamGridDB 个人资料中“Preferences → API”里的 API 密钥。Oort NX 将密钥保存在此 Mac 上，并在访问 SteamGridDB 时发送给该服务。"
           }
         }
       }
@@ -71404,7 +71404,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "游戏时段已结束"
+            "value": "本次游玩结束"
           }
         }
       }
@@ -71451,7 +71451,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "游戏时段已结束，%@：本次 %@，总计 %@"
+            "value": "本次游玩结束，%@：本次游玩 %@，累计游玩 %@"
           }
         }
       }
@@ -94115,7 +94115,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usa le credenziali della tua applicazione Twitch per i voti della critica. Restano su questo Mac e vengono inviate solo a Twitch e IGDB."
+            "value": "Usa le credenziali della tua applicazione Twitch per vedere i voti della critica. Oort NX le salva su questo Mac. Twitch riceve Client ID e Client Secret; IGDB riceve solo Client ID e token di accesso."
           }
         },
         "fr": {
@@ -94127,25 +94127,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nutze die Zugangsdaten deiner Twitch-Anwendung für Kritikerwertungen. Sie bleiben auf diesem Mac und werden nur an Twitch und IGDB gesendet."
+            "value": "Nutze die Zugangsdaten deiner Twitch-Anwendung, um Kritikerwertungen zu sehen. Oort NX speichert sie auf diesem Mac. Twitch erhält Client ID und Client Secret, IGDB nur Client ID und Zugriffstoken."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usa las credenciales de tu aplicación Twitch para las puntuaciones de la crítica. Se guardan en este Mac y solo se envían a Twitch e IGDB."
+            "value": "Usa las credenciales de tu aplicación de Twitch para ver las puntuaciones de la crítica. Oort NX las guarda en este Mac. Twitch recibe Client ID y Client Secret; IGDB solo recibe Client ID y el token de acceso."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use as credenciais do seu aplicativo Twitch para notas da crítica. Elas ficam neste Mac e são enviadas apenas à Twitch e ao IGDB."
+            "value": "Use as credenciais do seu aplicativo da Twitch para ver as notas da crítica. O Oort NX guarda as credenciais neste Mac. A Twitch recebe Client ID e Client Secret; o IGDB recebe apenas Client ID e o token de acesso."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用你的 Twitch 应用凭据获取媒体评分。凭据只保存在这台 Mac 上，且只会发送给 Twitch 和 IGDB。"
+            "value": "使用你的 Twitch 应用凭据获取媒体评分。Oort NX 将凭据保存在此 Mac 上。Twitch 会收到 Client ID 和 Client Secret；IGDB 只会收到 Client ID 和访问令牌。"
           }
         }
       }
@@ -94738,7 +94738,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Füge Client ID und Client Secret unten ein, dann Prüfen und speichern."
+            "value": "Füge Client ID und Client Secret unten ein und wähle „Prüfen und speichern“."
           }
         },
         "es": {
@@ -98597,7 +98597,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Umschalt"}},
         "es": {"stringUnit": {"state": "translated", "value": "Mayús"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Shift"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "大写"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "切换大小写"}}
       }
     },
     "Erase": {
