@@ -9,6 +9,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, **Free up space** looks once more at game files, and at copies backed up as `.aar` archives, right before the Trash, and keeps them if they have changed.
 - On Mac, after a crash, Oort NX no longer restarts cloud requests already marked cancelled or successful, including **Free up space**.
 - On Mac, a cloud transfer waiting for storage cleanup starts on its own when cleanup ends.
+- On Mac, if macOS refuses a Steam launch after you stop waiting, the next launch directly from Steam no longer credits the previous player's profile.
 
 ## 0.6.3 — 2026-12-13
 

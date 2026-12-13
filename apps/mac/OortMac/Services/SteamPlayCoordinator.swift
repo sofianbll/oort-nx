@@ -374,7 +374,13 @@ final class SteamPlayCoordinator: ObservableObject, PlayAdapter {
                                gesture: PlayGesture? = nil) {
         let result: PlayResult = accepted ? .accepted(.handedOff) : .refused(refusal)
         guard var state = states[id], state.generation == generation else {
-            if !accepted { gesture?.finish(result) }
+            if !accepted {
+                switch phase(ofID: id) {
+                case .starting, .running: break
+                case .idle, .failed: sessions?.abandonStart(gameID: id)
+                }
+                gesture?.finish(result)
+            }
             return
         }
         let wasWaiting: Bool
