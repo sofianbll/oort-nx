@@ -433,10 +433,10 @@
     "Higher renders more pixels: slower and warmer.": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
       "en":{"stringUnit":{"state":"translated","value":"Higher renders more pixels: slower and warmer."}},
       "fr":{"stringUnit":{"state":"translated","value":"Une définition plus haute calcule plus de pixels : plus lent et plus chaud."}},
-      "de":{"stringUnit":{"state":"translated","value":"Höhere Werte berechnen mehr Pixel: langsamer und wärmer."}},
-      "es":{"stringUnit":{"state":"translated","value":"Una resolución más alta calcula más píxeles: más lento y más calor."}},
-      "it":{"stringUnit":{"state":"translated","value":"Una risoluzione più alta calcola più pixel: più lenta e più calda."}},
-      "pt-BR":{"stringUnit":{"state":"translated","value":"Resolução maior renderiza mais pixels: mais lento e mais quente."}},
+      "de":{"stringUnit":{"state":"translated","value":"Eine höhere Auflösung zeichnet mehr Pixel. Das Spiel kann langsamer laufen und der Mac wärmer werden."}},
+      "es":{"stringUnit":{"state":"translated","value":"Una resolución más alta renderiza más píxeles. El juego puede ir más lento y el Mac puede calentarse más."}},
+      "it":{"stringUnit":{"state":"translated","value":"Con una risoluzione più alta il gioco elabora più pixel. Può rallentare e scaldare di più il Mac."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Uma resolução maior renderiza mais pixels. O jogo pode ficar mais lento e o Mac pode esquentar mais."}},
       "zh-Hans":{"stringUnit":{"state":"translated","value":"分辨率越高，渲染的像素越多：速度更慢、发热更多。"}}
     }},
     "720p": {"comment":"Engine setting option display label.","localizations":{
@@ -41004,7 +41004,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arcade"
+            "value": "街机"
           }
         }
       }
@@ -44558,13 +44558,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verspätete Frames halten"
+            "value": "Bild bei Verzögerung halten"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Retener fotogramas si se retrasan"
+            "value": "Mantener la imagen si hay retraso"
           }
         },
         "pt-BR": {
@@ -48339,7 +48339,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "LAN e conexão local sem fio usam dispositivos na mesma rede Wi‑Fi. O Nextendo é um serviço comunitário para jogar online e exige uma sessão separada."
+            "value": "No modo LAN e na conexão local sem fio, você joga com dispositivos na mesma rede Wi‑Fi. Para jogar online pelo serviço comunitário Nextendo, é preciso entrar separadamente."
           }
         },
         "zh-Hans": {
@@ -62800,7 +62800,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "图片形状"
+            "value": "画面比例"
           }
         }
       }
@@ -79147,19 +79147,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der erste Start wartet dafür einmalig einige Minuten."
+            "value": "Nur der erste Start dauert dadurch einige Minuten länger."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El primer inicio espera unos minutos para completarla, una sola vez."
+            "value": "Solo el primer inicio tarda unos minutos más por este paso."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Na primeira abertura, aguarda alguns minutos por isso, uma única vez."
+            "value": "Por isso, só a primeira inicialização demora alguns minutos a mais."
           }
         },
         "zh-Hans": {
