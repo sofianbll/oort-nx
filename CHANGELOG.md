@@ -22,6 +22,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, if macOS refuses a Steam launch after you stop waiting, the next launch directly from Steam no longer credits the previous player's profile.
 - On Mac, removing a Switch game that has no app or build workspace to move changes only the library. It no longer creates a file recovery record. If the Trash cannot be opened at the start, removal stops before changing the library. If one file is blocked during recovery, Oort NX still restores the other files it can safely put back.
 
+### Fixed
+
+- On Mac, several German, Spanish, Italian, Brazilian Portuguese and Simplified Chinese labels and messages now distinguish selecting a game, removing it from the library, saving the library and keeping game saves. The Italian cloud import list uses the correct word for one or more additional games.
+
 ## 0.6.3 — 2026-12-13
 
 ### Added

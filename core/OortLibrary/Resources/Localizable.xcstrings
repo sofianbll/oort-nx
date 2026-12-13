@@ -567,7 +567,7 @@
     "PC: Close this first, then drop it again.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Close this first, then drop it again."}},"fr":{"stringUnit":{"state":"translated","value":"Ferme d’abord ceci, puis dépose-le à nouveau."}}}},
     "PC: Connect the drive that holds %@, then look again.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Connect the drive that holds %@, then look again."}},"it":{"stringUnit":{"state":"translated","value":"Collega il disco che contiene %@, poi aggiorna."}},"fr":{"stringUnit":{"state":"translated","value":"Branche le disque qui contient %@, puis actualise."}},"de":{"stringUnit":{"state":"translated","value":"Schließe das Laufwerk mit %@ an und aktualisiere dann."}},"es":{"stringUnit":{"state":"translated","value":"Conecta el disco que contiene %@ y actualiza."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Conecte o disco que contém %@ e atualize."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"请连接包含 %@ 的磁盘，然后刷新。"}}}},
     "PC: Copy %@ into %@": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy %@ into %@"}},"it":{"stringUnit":{"state":"translated","value":"Copia %@ in %@"}},"fr":{"stringUnit":{"state":"translated","value":"Copie %@ dans %@"}},"de":{"stringUnit":{"state":"translated","value":"Kopiere %@ nach %@"}},"es":{"stringUnit":{"state":"translated","value":"Copia %@ en %@"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copie %@ para %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"将 %@ 复制到 %@"}}}},
-    "PC: Copy its files into %@": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy its files into %@"}},"it":{"stringUnit":{"state":"translated","value":"Copia i suoi file in %@"}},"fr":{"stringUnit":{"state":"translated","value":"Copie ses fichiers dans %@"}},"de":{"stringUnit":{"state":"translated","value":"Kopiere seine Dateien nach %@"}},"es":{"stringUnit":{"state":"translated","value":"Copia sus archivos en %@"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copie os arquivos dele para %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"将它的文件复制到 %@"}}}},
+    "PC: Copy its files into %@": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy its files into %@"}},"it":{"stringUnit":{"state":"translated","value":"Copia i suoi file in %@"}},"fr":{"stringUnit":{"state":"translated","value":"Copie ses fichiers dans %@"}},"de":{"stringUnit":{"state":"translated","value":"Kopiere seine Dateien nach %@"}},"es":{"stringUnit":{"state":"translated","value":"Copia sus archivos en %@"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copie os arquivos para %@"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"将文件复制到 %@"}}}},
     "PC: Copy this game’s files into its folder. Oort NX checks again when you come back.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy this game’s files into its folder. Oort NX checks again when you come back."}},"it":{"stringUnit":{"state":"translated","value":"Copia i file di questo gioco nella sua cartella. Oort NX ricontrolla quando torni."}},"fr":{"stringUnit":{"state":"translated","value":"Copie les fichiers de ce jeu dans son dossier. Oort NX vérifie à nouveau à ton retour."}},"de":{"stringUnit":{"state":"translated","value":"Kopiere die Dateien dieses Spiels in seinen Ordner. Oort NX prüft erneut, wenn du zurückkommst."}},"es":{"stringUnit":{"state":"translated","value":"Copia los archivos de este juego en su carpeta. Oort NX vuelve a comprobarlo cuando regreses."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copie os arquivos deste jogo para a pasta dele. O Oort NX verifica de novo quando você voltar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"把这个游戏的文件复制到它的文件夹。你回来时 Oort NX 会再检查一次。"}}}},
     "PC: Double-click, or touch it again": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Double-click, or touch it again"}},"fr":{"stringUnit":{"state":"translated","value":"Double-clic, ou touche-le encore"}}}},
     "PC: Everything stays on this computer: no account, no telemetry, no data sent.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Everything stays on this computer: no account, no telemetry, no data sent."}},"fr":{"stringUnit":{"state":"translated","value":"Tout reste sur cet ordinateur : aucun compte, aucune mesure, aucune donnée envoyée."}}}},
@@ -674,10 +674,10 @@
     "PC: The games you already have, in one library. No account is needed.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The games you already have, in one library. No account is needed."}},"fr":{"stringUnit":{"state":"translated","value":"Les jeux que tu as déjà, dans une seule bibliothèque. Sans compte."}}}},
     "PC: The program and the game’s file stay where they are.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The program and the game’s file stay where they are."}},"fr":{"stringUnit":{"state":"translated","value":"Le programme et le fichier du jeu restent où ils sont."}}}},
     "PC: The program did not start. Check that it is still there, then try again.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The program did not start. Check that it is still there, then try again."}},"it":{"stringUnit":{"state":"translated","value":"Il programma non si è avviato. Controlla che sia ancora lì, poi riprova."}},"fr":{"stringUnit":{"state":"translated","value":"Le programme n’a pas démarré. Vérifie qu’il est toujours là, puis réessaie."}},"de":{"stringUnit":{"state":"translated","value":"Das Programm ist nicht gestartet. Prüfe, ob es noch da ist, und versuche es erneut."}},"es":{"stringUnit":{"state":"translated","value":"El programa no se inició. Comprueba que sigue ahí y vuelve a intentarlo."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O programa não abriu. Verifique se ele ainda está lá e tente de novo."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"程序没有启动。请确认它还在原处，然后重试。"}}}},
-    "PC: The program is no longer where it was. Choose it again: the game keeps its play time and favorite.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The program is no longer where it was. Choose it again: the game keeps its play time and favorite."}},"it":{"stringUnit":{"state":"translated","value":"Il programma non è più dov’era. Sceglilo di nuovo: il gioco mantiene il tempo di gioco e il preferito."}},"fr":{"stringUnit":{"state":"translated","value":"Le programme n’est plus là où il était. Choisis-le à nouveau : le jeu garde son temps de jeu et son favori."}},"de":{"stringUnit":{"state":"translated","value":"Das Programm ist nicht mehr dort, wo es war. Wähle es erneut: Das Spiel behält Spielzeit und Favorit."}},"es":{"stringUnit":{"state":"translated","value":"El programa ya no está donde estaba. Elígelo de nuevo: el juego conserva su tiempo de juego y su favorito."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O programa não está mais onde estava. Escolha-o de novo: o jogo mantém o tempo de jogo e o favorito."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"程序已不在原来的位置。请重新选择：游戏会保留游戏时间和收藏。"}}}},
+    "PC: The program is no longer where it was. Choose it again: the game keeps its play time and favorite.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The program is no longer where it was. Choose it again: the game keeps its play time and favorite."}},"it":{"stringUnit":{"state":"translated","value":"Il programma non è più dov’era. Sceglilo di nuovo: il tempo di gioco e l’aggiunta ai preferiti restano invariati."}},"fr":{"stringUnit":{"state":"translated","value":"Le programme n’est plus là où il était. Choisis-le à nouveau : le jeu garde son temps de jeu et son favori."}},"de":{"stringUnit":{"state":"translated","value":"Das Programm ist nicht mehr am bisherigen Speicherort. Wähle es erneut. Spielzeit und Favoritenmarkierung bleiben erhalten."}},"es":{"stringUnit":{"state":"translated","value":"El programa ya no está donde estaba. Elígelo de nuevo: se conservan el tiempo de juego y la marca de favorito."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O programa não está mais onde estava. Escolha-o de novo: o tempo de jogo e a marca de favorito são mantidos."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"程序已不在原来的位置。请重新选择程序；游玩时长和收藏状态会保留。"}}}},
     "PC: The program was not found.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The program was not found."}},"fr":{"stringUnit":{"state":"translated","value":"Programme introuvable."}}}},
     "PC: The recomplauncher.json format, by Ripalda (MIT)": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The recomplauncher.json format, by Ripalda (MIT)"}},"fr":{"stringUnit":{"state":"translated","value":"Le format recomplauncher.json, par Ripalda (MIT)"}}}},
-    "PC: The same game, with its play time and favorite.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The same game, with its play time and favorite."}},"it":{"stringUnit":{"state":"translated","value":"Lo stesso gioco, con il tempo di gioco e il preferito."}},"fr":{"stringUnit":{"state":"translated","value":"Le même jeu, avec son temps de jeu et son favori."}},"de":{"stringUnit":{"state":"translated","value":"Dasselbe Spiel, mit Spielzeit und Favorit."}},"es":{"stringUnit":{"state":"translated","value":"El mismo juego, con su tiempo de juego y su favorito."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O mesmo jogo, com o tempo de jogo e o favorito."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"同一个游戏，保留游戏时间和收藏。"}}}},
+    "PC: The same game, with its play time and favorite.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The same game, with its play time and favorite."}},"it":{"stringUnit":{"state":"translated","value":"Lo stesso gioco: il tempo di gioco e l’aggiunta ai preferiti restano invariati."}},"fr":{"stringUnit":{"state":"translated","value":"Le même jeu, avec son temps de jeu et son favori."}},"de":{"stringUnit":{"state":"translated","value":"Dasselbe Spiel. Spielzeit und Favoritenmarkierung bleiben erhalten."}},"es":{"stringUnit":{"state":"translated","value":"El mismo juego, con su tiempo de juego y su marca de favorito."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O mesmo jogo, com o tempo de jogo e a marca de favorito."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"仍是同一个游戏，游玩时长和收藏状态会保留。"}}}},
     "PC: The service is asked too much. Try again in a few minutes.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The service is asked too much. Try again in a few minutes."}},"fr":{"stringUnit":{"state":"translated","value":"Le service reçoit trop de demandes. Réessaie dans quelques minutes."}}}},
     "PC: The tabs above your games. All games is always there.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The tabs above your games. All games is always there."}},"fr":{"stringUnit":{"state":"translated","value":"Les onglets au-dessus de tes jeux. « Tous les jeux » y est toujours."}}}},
     "PC: This computer does not let Oort NX start this program. Check its permissions.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This computer does not let Oort NX start this program. Check its permissions."}},"it":{"stringUnit":{"state":"translated","value":"Questo computer non permette a Oort NX di avviare questo programma. Controlla i suoi permessi."}},"fr":{"stringUnit":{"state":"translated","value":"Cet ordinateur n’autorise pas Oort NX à lancer ce programme. Vérifie ses autorisations."}},"de":{"stringUnit":{"state":"translated","value":"Dieser Computer erlaubt Oort NX nicht, dieses Programm zu starten. Prüfe seine Berechtigungen."}},"es":{"stringUnit":{"state":"translated","value":"Este equipo no permite que Oort NX inicie este programa. Revisa sus permisos."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Este computador não deixa o Oort NX abrir este programa. Verifique as permissões dele."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"这台电脑不允许 Oort NX 启动这个程序。请检查它的权限。"}}}},
@@ -1472,12 +1472,12 @@
       "comment": "Cloud library: account, folders and the setup panel.",
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "The connection tool is missing. Find it in Settings → Cloud library → Advanced."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Manca lo strumento di connessione. Lo trovi in Impostazioni → Libreria cloud → Avanzate."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Manca lo strumento di connessione. Selezionalo in Impostazioni → Libreria cloud → Avanzate."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Il manque l’outil de connexion. Choisis-le dans Réglages → Bibliothèque cloud → Avancé."}},
         "de": {"stringUnit": {"state": "translated", "value": "Das Verbindungswerkzeug fehlt. Wähle es unter Einstellungen → Cloud-Bibliothek → Erweitert."}},
         "es": {"stringUnit": {"state": "translated", "value": "Falta la herramienta de conexión. Elígela en Ajustes → Biblioteca en la nube → Avanzado."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Falta a ferramenta de conexão. Escolha em Ajustes → Biblioteca na nuvem → Avançado."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "缺少连接工具。请在“设置”→“云端资料库”→“高级”中选择。"}}
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Falta a ferramenta de conexão. Selecione-a em Ajustes → Biblioteca na nuvem → Avançado."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "缺少连接工具。请在“设置 → 云端游戏库 → 高级”中选择连接工具。"}}
       }
     },
     "Where are your ROMs?": {
@@ -2180,7 +2180,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "As definições voltam aos valores iniciais. Salve para manter a alteração."
+            "value": "Os ajustes voltam aos valores padrão. Salve para manter a alteração."
           }
         },
         "zh-Hans": {
@@ -4193,7 +4193,7 @@
     "Recent searches cleared": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Recent searches cleared"}},"it":{"stringUnit":{"state":"translated","value":"Ricerche recenti cancellate"}},"fr":{"stringUnit":{"state":"translated","value":"Recherches récentes effacées"}},"de":{"stringUnit":{"state":"translated","value":"Letzte Suchen gelöscht"}},"es":{"stringUnit":{"state":"translated","value":"Búsquedas recientes borradas"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Buscas recentes apagadas"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"最近搜索已清除"}}}},
     "Drop game files here, or put them in the Inbox folder and refresh.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Drop game files here, or put them in the Inbox folder and refresh."}},"it":{"stringUnit":{"state":"translated","value":"Trascina qui i file dei giochi o mettili nella cartella Inbox e aggiorna."}},"fr":{"stringUnit":{"state":"translated","value":"Dépose des fichiers de jeux ici, ou mets-les dans le dossier Inbox et actualise."}},"de":{"stringUnit":{"state":"translated","value":"Lege Spieledateien hier ab oder in den Inbox-Ordner und aktualisiere."}},"es":{"stringUnit":{"state":"translated","value":"Suelta archivos de juegos aquí, o ponlos en la carpeta Inbox y actualiza."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Solte arquivos de jogos aqui ou coloque-os na pasta Inbox e atualize."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"将游戏文件拖到此处，或放入 Inbox 文件夹并刷新。"}}}},
     "%lld settings change": {"localizations":{"en":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld setting changes"}},"other":{"stringUnit":{"state":"translated","value":"%lld settings change"}}}}},"it":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"Cambia %lld impostazione"}},"other":{"stringUnit":{"state":"translated","value":"Cambiano %lld impostazioni"}}}}},"fr":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld réglage change"}},"other":{"stringUnit":{"state":"translated","value":"%lld réglages changent"}}}}},"de":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld Einstellung ändert sich"}},"other":{"stringUnit":{"state":"translated","value":"%lld Einstellungen ändern sich"}}}}},"es":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"Cambia %lld ajuste"}},"other":{"stringUnit":{"state":"translated","value":"Cambian %lld ajustes"}}}}},"pt-BR":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld ajuste muda"}},"other":{"stringUnit":{"state":"translated","value":"%lld ajustes mudam"}}}}},"zh-Hans":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld 项设置会更改"}},"other":{"stringUnit":{"state":"translated","value":"%lld 项设置会更改"}}}}}}},
-    "and %lld more": {"localizations":{"en":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"and %lld more"}},"other":{"stringUnit":{"state":"translated","value":"and %lld more"}}}}},"it":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"e %lld altra"}},"other":{"stringUnit":{"state":"translated","value":"e altre %lld"}}}}},"fr":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"et %lld autre"}},"other":{"stringUnit":{"state":"translated","value":"et %lld autres"}}}}},"de":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"und %lld weitere"}},"other":{"stringUnit":{"state":"translated","value":"und %lld weitere"}}}}},"es":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"y %lld más"}},"other":{"stringUnit":{"state":"translated","value":"y %lld más"}}}}},"pt-BR":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"e mais %lld"}},"other":{"stringUnit":{"state":"translated","value":"e mais %lld"}}}}},"zh-Hans":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"以及另外 %lld 项"}},"other":{"stringUnit":{"state":"translated","value":"以及另外 %lld 项"}}}}}}},
+    "and %lld more": {"localizations":{"en":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"and %lld more"}},"other":{"stringUnit":{"state":"translated","value":"and %lld more"}}}}},"it":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"e %lld altro gioco"}},"other":{"stringUnit":{"state":"translated","value":"e altri %lld giochi"}}}}},"fr":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"et %lld autre"}},"other":{"stringUnit":{"state":"translated","value":"et %lld autres"}}}}},"de":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"und %lld weitere"}},"other":{"stringUnit":{"state":"translated","value":"und %lld weitere"}}}}},"es":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"y %lld más"}},"other":{"stringUnit":{"state":"translated","value":"y %lld más"}}}}},"pt-BR":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"e mais %lld"}},"other":{"stringUnit":{"state":"translated","value":"e mais %lld"}}}}},"zh-Hans":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"以及另外 %lld 项"}},"other":{"stringUnit":{"state":"translated","value":"以及另外 %lld 项"}}}}}}},
     "Reset this setting": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Reset this setting"}},"it":{"stringUnit":{"state":"translated","value":"Ripristina questa impostazione"}},"fr":{"stringUnit":{"state":"translated","value":"Remettre ce réglage"}},"de":{"stringUnit":{"state":"translated","value":"Diese Einstellung zurücksetzen"}},"es":{"stringUnit":{"state":"translated","value":"Restablecer este ajuste"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Restaurar este ajuste"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"重置此设置"}}}},
     "No other game takes these settings.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"No other game takes these settings."}},"it":{"stringUnit":{"state":"translated","value":"Nessun altro gioco accetta queste impostazioni."}},"fr":{"stringUnit":{"state":"translated","value":"Aucun autre jeu ne prend ces réglages."}},"de":{"stringUnit":{"state":"translated","value":"Kein anderes Spiel nimmt diese Einstellungen an."}},"es":{"stringUnit":{"state":"translated","value":"Ningún otro juego admite estos ajustes."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Nenhum outro jogo aceita estes ajustes."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"没有其他游戏支持这些设置。"}}}},
     "Build another game, then copy them to it.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Build another game, then copy them to it."}},"it":{"stringUnit":{"state":"translated","value":"Compila un altro gioco, poi copiale lì."}},"fr":{"stringUnit":{"state":"translated","value":"Compile un autre jeu, puis copie-les."}},"de":{"stringUnit":{"state":"translated","value":"Kompiliere ein weiteres Spiel und kopiere sie dann."}},"es":{"stringUnit":{"state":"translated","value":"Compila otro juego y cópialos."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Compile outro jogo e copie-os."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"编译另一个游戏后再拷贝。"}}}},
@@ -4204,7 +4204,7 @@
     "Copy settings to another game…": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy settings to another game…"}},"it":{"stringUnit":{"state":"translated","value":"Copia le impostazioni su un altro gioco…"}},"fr":{"stringUnit":{"state":"translated","value":"Copier les réglages vers un autre jeu…"}},"de":{"stringUnit":{"state":"translated","value":"Einstellungen auf ein anderes Spiel kopieren …"}},"es":{"stringUnit":{"state":"translated","value":"Copiar los ajustes a otro juego…"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copiar os ajustes para outro jogo…"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"将设置拷贝到其他游戏…"}}}},
     "You see what changes first. Undo puts the other game back.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"You see what changes first. Undo puts the other game back."}},"it":{"stringUnit":{"state":"translated","value":"Prima vedi cosa cambia. Annulla ripristina l’altro gioco."}},"fr":{"stringUnit":{"state":"translated","value":"Tu vois d’abord ce qui change. Annuler remet l’autre jeu comme avant."}},"de":{"stringUnit":{"state":"translated","value":"Du siehst zuerst, was sich ändert. Rückgängig stellt das andere Spiel wieder her."}},"es":{"stringUnit":{"state":"translated","value":"Primero ves qué cambia. Deshacer restaura el otro juego."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Você vê antes o que muda. Desfazer restaura o outro jogo."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"先查看会更改的内容。撤销可恢复另一个游戏。"}}}},
     "Tips": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Tips"}},"it":{"stringUnit":{"state":"translated","value":"Suggerimenti"}},"fr":{"stringUnit":{"state":"translated","value":"Astuces"}},"de":{"stringUnit":{"state":"translated","value":"Tipps"}},"es":{"stringUnit":{"state":"translated","value":"Consejos"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Dicas"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"提示"}}}},
-    "Tells a shortcut once, when it would help.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Tells a shortcut once, when it would help."}},"it":{"stringUnit":{"state":"translated","value":"Mostra una scorciatoia una volta, quando serve."}},"fr":{"stringUnit":{"state":"translated","value":"Montre un raccourci une fois, quand il peut servir."}},"de":{"stringUnit":{"state":"translated","value":"Zeigt eine Abkürzung einmal, wenn sie hilft."}},"es":{"stringUnit":{"state":"translated","value":"Muestra un atajo una vez, cuando ayuda."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Mostra um atalho uma vez, quando ajuda."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在有用时提示一次快捷方式。"}}}},
+    "Tells a shortcut once, when it would help.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Tells a shortcut once, when it would help."}},"it":{"stringUnit":{"state":"translated","value":"Mostra una scorciatoia una volta, quando serve."}},"fr":{"stringUnit":{"state":"translated","value":"Montre un raccourci une fois, quand il peut servir."}},"de":{"stringUnit":{"state":"translated","value":"Zeigt bei Bedarf einmal einen Kurzbefehl an."}},"es":{"stringUnit":{"state":"translated","value":"Muestra un atajo una vez, cuando ayuda."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Mostra um atalho uma vez, quando ajuda."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在有用时提示一次快捷方式。"}}}},
     "Got it": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Got it"}},"it":{"stringUnit":{"state":"translated","value":"Ho capito"}},"fr":{"stringUnit":{"state":"translated","value":"Compris"}},"de":{"stringUnit":{"state":"translated","value":"Verstanden"}},"es":{"stringUnit":{"state":"translated","value":"Entendido"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Entendi"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"知道了"}}}},
     "No more tips": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"No more tips"}},"it":{"stringUnit":{"state":"translated","value":"Basta suggerimenti"}},"fr":{"stringUnit":{"state":"translated","value":"Couper les astuces"}},"de":{"stringUnit":{"state":"translated","value":"Keine Tipps mehr"}},"es":{"stringUnit":{"state":"translated","value":"No más consejos"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Sem mais dicas"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"不再提示"}}}},
     "Find a game by its name": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Find a game by its name"}},"it":{"stringUnit":{"state":"translated","value":"Trova un gioco per nome"}},"fr":{"stringUnit":{"state":"translated","value":"Trouve un jeu par son nom"}},"de":{"stringUnit":{"state":"translated","value":"Finde ein Spiel nach Namen"}},"es":{"stringUnit":{"state":"translated","value":"Encuentra un juego por su nombre"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Encontre um jogo pelo nome"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"按名称查找游戏"}}}},
@@ -4467,10 +4467,10 @@
       "en": {"stringUnit":{"state":"translated","value":"These settings changed elsewhere."}}, "fr": {"stringUnit":{"state":"translated","value":"Ces réglages ont été modifiés ailleurs."}}, "it": {"stringUnit":{"state":"translated","value":"Queste impostazioni sono cambiate altrove."}}, "de": {"stringUnit":{"state":"translated","value":"Diese Einstellungen wurden an anderer Stelle geändert."}}, "es": {"stringUnit":{"state":"translated","value":"Estos ajustes se modificaron en otro lugar."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Essas configurações foram alteradas em outro lugar."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"这些设置已在其他地方更改。"}}
     }},
     "Settings could not be saved. Your changes are still here.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Settings could not be saved. Your changes are still here."}}, "fr": {"stringUnit":{"state":"translated","value":"Impossible d’enregistrer les réglages. Tes changements sont toujours là."}}, "it": {"stringUnit":{"state":"translated","value":"Impossibile salvare le impostazioni. Le modifiche sono ancora qui."}}, "de": {"stringUnit":{"state":"translated","value":"Die Einstellungen konnten nicht gespeichert werden. Deine Änderungen bleiben erhalten."}}, "es": {"stringUnit":{"state":"translated","value":"No se pudieron guardar los ajustes. Sus cambios se conservan."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Não foi possível salvar as configurações. Suas alterações continuam aqui."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"无法保存设置。您的更改仍然保留。"}}
+      "en": {"stringUnit":{"state":"translated","value":"Settings could not be saved. Your changes are still here."}}, "fr": {"stringUnit":{"state":"translated","value":"Impossible d’enregistrer les réglages. Tes changements sont toujours là."}}, "it": {"stringUnit":{"state":"translated","value":"Impossibile salvare le impostazioni. Le modifiche sono ancora qui."}}, "de": {"stringUnit":{"state":"translated","value":"Die Einstellungen konnten nicht gespeichert werden. Deine Änderungen bleiben erhalten."}}, "es": {"stringUnit":{"state":"translated","value":"No se pudieron guardar los ajustes. Tus cambios siguen aquí."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Não foi possível salvar as configurações. Suas alterações continuam aqui."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"无法保存设置。你的更改仍在。"}}
     }},
     "The toolchain setting is unavailable now. Your changes are still here.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"The toolchain setting is unavailable now. Your changes are still here."}}, "fr": {"stringUnit":{"state":"translated","value":"Ce réglage du moteur est indisponible pour le moment. Tes changements sont toujours là."}}, "it": {"stringUnit":{"state":"translated","value":"L’impostazione non è disponibile ora. Le modifiche sono ancora qui."}}, "de": {"stringUnit":{"state":"translated","value":"Die Toolchain-Einstellung ist gerade nicht verfügbar. Deine Änderungen bleiben erhalten."}}, "es": {"stringUnit":{"state":"translated","value":"El ajuste de herramientas no está disponible ahora. Sus cambios se conservan."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O ajuste das ferramentas está indisponível agora. Suas alterações continuam aqui."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"工具链设置目前不可用。您的更改仍然保留。"}}
+      "en": {"stringUnit":{"state":"translated","value":"The toolchain setting is unavailable now. Your changes are still here."}}, "fr": {"stringUnit":{"state":"translated","value":"Ce réglage du moteur est indisponible pour le moment. Tes changements sont toujours là."}}, "it": {"stringUnit":{"state":"translated","value":"L’impostazione degli strumenti di compilazione non è disponibile al momento. Le tue modifiche sono ancora qui."}}, "de": {"stringUnit":{"state":"translated","value":"Die Toolchain-Einstellung ist gerade nicht verfügbar. Deine Änderungen bleiben erhalten."}}, "es": {"stringUnit":{"state":"translated","value":"El ajuste de las herramientas de compilación no está disponible ahora. Tus cambios siguen aquí."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O ajuste das ferramentas de compilação não está disponível agora. Suas alterações continuam aqui."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"工具链设置目前不可用。你的更改仍在。"}}
     }},
     "This changes the build compatibility gate. Existing apps are not changed.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"This changes the build compatibility gate. Existing apps are not changed."}}, "fr": {"stringUnit":{"state":"translated","value":"Change les conditions des prochaines compilations, sans modifier les apps installées."}}, "it": {"stringUnit":{"state":"translated","value":"Cambia i requisiti delle prossime compilazioni, senza modificare le app installate."}}, "de": {"stringUnit":{"state":"translated","value":"Ändert die Voraussetzungen für künftige Builds. Installierte Apps bleiben unverändert."}}, "es": {"stringUnit":{"state":"translated","value":"Cambia los requisitos de las próximas compilaciones. No modifica las apps instaladas."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Muda os requisitos das próximas compilações. Os apps instalados não mudam."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"更改后续构建的兼容性要求，不会修改已安装的应用。"}}
@@ -4560,7 +4560,7 @@
       "en": {"stringUnit":{"state":"translated","value":"Oort will ask Apple to download the Metal compiler for Xcode at %@. It does not replace Xcode."}},
       "fr": {"stringUnit":{"state":"translated","value":"Oort demandera à Apple de télécharger le compilateur Metal pour Xcode dans %@, sans remplacer Xcode."}},
       "it": {"stringUnit":{"state":"translated","value":"Oort chiederà ad Apple di scaricare il compilatore Metal per Xcode in %@, senza sostituire Xcode."}},
-      "de": {"stringUnit":{"state":"translated","value":"Oort lädt bei Apple den Metal-Compiler für Xcode unter %@ an. Xcode wird nicht ersetzt."}},
+      "de": {"stringUnit":{"state":"translated","value":"Oort fordert bei Apple den Metal-Compiler für Xcode unter %@ an. Xcode wird nicht ersetzt."}},
       "es": {"stringUnit":{"state":"translated","value":"Oort pedirá a Apple que descargue el compilador de Metal para Xcode en %@. No se reemplazará Xcode."}},
       "pt-BR": {"stringUnit":{"state":"translated","value":"Oort vai pedir à Apple que baixe o compilador Metal para o Xcode em %@. O Xcode não será substituído."}},
       "zh-Hans": {"stringUnit":{"state":"translated","value":"Oort 将从 Apple 下载用于 %@ 处 Xcode 的 Metal 编译器，不会替换 Xcode。"}}
@@ -5228,7 +5228,7 @@
       "en": {"stringUnit":{"state":"translated","value":"No button was pressed. Try assigning the controller again."}}, "fr": {"stringUnit":{"state":"translated","value":"Aucune pression détectée. Réessaie d’attribuer la manette."}}, "it": {"stringUnit":{"state":"translated","value":"Nessun tasto premuto. Riprova ad assegnare il controller."}}, "de": {"stringUnit":{"state":"translated","value":"Keine Taste gedrückt. Versuche erneut, den Controller zuzuweisen."}}, "es": {"stringUnit":{"state":"translated","value":"No se ha pulsado ningún botón. Intenta asignar el mando otra vez."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Nenhum botão foi pressionado. Tente atribuir o controle novamente."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"未检测到按键。请重新分配手柄。"}}
     }},
     "No controllers connected": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"No controllers connected. Turn one on or plug it in."}}, "fr": {"stringUnit":{"state":"translated","value":"Aucune manette connectée. Allumes-en une ou branche-la."}}, "it": {"stringUnit":{"state":"translated","value":"Nessun controller connesso. Accendine uno o collegalo."}}, "de": {"stringUnit":{"state":"translated","value":"Keine Controller verbunden. Schalte einen ein oder schließe ihn an."}}, "es": {"stringUnit":{"state":"translated","value":"No hay mandos conectados. Enciende uno o conéctalo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Nenhum controle conectado. Ligue um ou conecte."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"未连接手柄。请打开或插入一个。"}}
+      "en": {"stringUnit":{"state":"translated","value":"No controllers connected. Turn one on or plug it in."}}, "fr": {"stringUnit":{"state":"translated","value":"Aucune manette connectée. Allumes-en une ou branche-la."}}, "it": {"stringUnit":{"state":"translated","value":"Nessun controller connesso. Accendine uno o collegalo."}}, "de": {"stringUnit":{"state":"translated","value":"Keine Controller verbunden. Schalte einen ein oder schließe ihn an."}}, "es": {"stringUnit":{"state":"translated","value":"No hay mandos conectados. Enciende uno o conéctalo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Nenhum controle conectado. Ligue ou conecte um controle."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"未连接手柄。请打开手柄或用线连接。"}}
     }},
     "On hold while controllers are combined": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"On hold while controllers are combined"}}, "fr": {"stringUnit":{"state":"translated","value":"En attente tant que les manettes sont regroupées"}}, "it": {"stringUnit":{"state":"translated","value":"In attesa finché i controller sono riuniti"}}, "de": {"stringUnit":{"state":"translated","value":"Pausiert, solange Controller gebündelt sind"}}, "es": {"stringUnit":{"state":"translated","value":"En espera mientras los mandos estén agrupados"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Em espera enquanto os controles estiverem agrupados"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"手柄合并期间暂停"}}
@@ -7652,10 +7652,10 @@
         "en": {"stringUnit": {"state": "translated", "value": "Rebuild without cache"}},
         "it": {"stringUnit": {"state": "translated", "value": "Ricompila senza cache"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Recompiler sans cache"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Ohne Build-Cache neu bauen"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Ohne Cache neu kompilieren"}},
         "es": {"stringUnit": {"state": "translated", "value": "Recompilar sin caché de compilación"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Recompilar sem cache de compilação"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "不使用编译缓存重新构建"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "不使用缓存重新编译"}}
       }
     },
     "This Mac’s cache · %@ shaders": {
@@ -7947,12 +7947,12 @@
     "Download %@ from your cloud and replace %@ on this Mac? The previous app will be kept.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Download %@ from your cloud and replace %@ on this Mac? The previous app will be kept."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Scaricare %1$@ dal cloud personale e sostituire %2$@ su questo Mac? L’app precedente verrà conservata."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Scaricare %1$@ dal tuo cloud e sostituire %2$@ su questo Mac? L’app precedente verrà conservata."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Télécharger %1$@ depuis ton cloud et remplacer %2$@ sur ce Mac ? L’app précédente sera conservée."}},
-        "de": {"stringUnit": {"state": "translated", "value": "%1$@ aus Ihrer Cloud laden und %2$@ auf diesem Mac ersetzen? Die bisherige App bleibt erhalten."}},
-        "es": {"stringUnit": {"state": "translated", "value": "¿Descargar %1$@ de su nube y reemplazar %2$@ en este Mac? Se conservará la app anterior."}},
+        "de": {"stringUnit": {"state": "translated", "value": "%1$@ aus deiner Cloud laden und %2$@ auf diesem Mac ersetzen? Die bisherige App bleibt erhalten."}},
+        "es": {"stringUnit": {"state": "translated", "value": "¿Descargar %1$@ de tu nube y sustituir %2$@ en este Mac? Se conservará la app anterior."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Baixar %1$@ da sua nuvem e substituir %2$@ neste Mac? O app anterior será mantido."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "要从您的云端下载 %1$@ 并替换这台 Mac 上的 %2$@ 吗？原有应用将保留。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "要从你的云端下载 %1$@ 并替换这台 Mac 上的 %2$@ 吗？原有应用会保留。"}}
       }
     },
     "The update could not be verified again. The installed app was kept.": {
@@ -9177,12 +9177,12 @@
     "Your verified copy stays available in your personal cloud. Your saves are unchanged. Empty the Trash to reclaim space.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Your verified copy stays available in your personal cloud. Your saves are unchanged. Empty the Trash to reclaim space."}},
-        "it": {"stringUnit": {"state": "translated", "value": "La copia verificata resta disponibile nel cloud personale. I salvataggi non cambiano. Svuotare il Cestino per recuperare spazio."}},
+        "it": {"stringUnit": {"state": "translated", "value": "La copia verificata resta disponibile nel tuo cloud personale. I tuoi salvataggi non cambiano. Svuota il Cestino per liberare spazio."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Ta copie vérifiée reste disponible dans ton cloud personnel. Tes sauvegardes restent intactes. Vide la Corbeille pour récupérer l’espace."}},
-        "de": {"stringUnit": {"state": "translated", "value": "Ihre geprüfte Kopie bleibt in Ihrer persönlichen Cloud verfügbar. Ihre Spielstände bleiben unverändert. Leeren Sie den Papierkorb, um Speicherplatz freizugeben."}},
-        "es": {"stringUnit": {"state": "translated", "value": "Su copia verificada sigue disponible en su nube personal. Sus partidas guardadas no cambian. Vacíe la papelera para recuperar espacio."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Sua cópia verificada continua disponível na nuvem pessoal. Seus jogos salvos não são alterados. Esvazie o Lixo para recuperar espaço."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "您可以继续从个人云端下载已验证的副本。您的存档不会更改。清倒废纸篓后可释放空间。"}}
+        "de": {"stringUnit": {"state": "translated", "value": "Deine geprüfte Kopie bleibt in deiner persönlichen Cloud verfügbar. Deine Spielstände bleiben unverändert. Leere den Papierkorb, um Speicherplatz freizugeben."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tu copia verificada sigue disponible en tu nube personal. Tus partidas guardadas no cambian. Vacía la papelera para liberar espacio."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Sua cópia verificada continua disponível na sua nuvem pessoal. Seus dados salvos não mudam. Esvazie o Lixo para liberar espaço."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你仍可从个人云端下载已验证的副本。你的存档不会更改。清倒废纸篓可释放空间。"}}
       }
     },
     "Download %@ to rebuild?": {
@@ -10407,12 +10407,12 @@
     "This game has no valid title ID.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "This game has no valid title ID. Build the game again, or attach its sources in Options."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Questo gioco non ha un ID titolo valido. Compila di nuovo il gioco o collega i sorgenti nelle Opzioni."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Questo gioco non ha un ID valido. Ricompila il gioco o ricollega i file in Opzioni."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Ce jeu n’a pas d’identifiant de titre valide. Recompile le jeu, ou rattache ses fichiers dans Options."}},
         "de": {"stringUnit": {"state": "translated", "value": "Dieses Spiel hat keine gültige Titel-ID. Kompiliere das Spiel neu oder füge seine Dateien in den Optionen hinzu."}},
-        "es": {"stringUnit": {"state": "translated", "value": "Este juego no tiene un ID de título válido. Compila el juego de nuevo o adjunta sus archivos en Opciones."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Este jogo não tem um ID de título válido. Compile o jogo de novo ou anexe os arquivos em Opções."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此游戏没有有效的标题 ID。请重新编译游戏，或在“选项”中附加其文件。"}}
+        "es": {"stringUnit": {"state": "translated", "value": "Este juego no tiene un identificador válido. Vuelve a compilarlo o vuelve a vincular sus archivos en Opciones."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Este jogo não tem um ID válido. Recompile-o ou vincule de novo os arquivos em Opções."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此游戏没有有效的游戏 ID。请重新编译，或在“选项”中重新关联游戏文件。"}}
       }
     },
     "Open settings": {
@@ -23859,7 +23859,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建"
+            "value": "编译"
           }
         }
       }
@@ -36606,7 +36606,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Engine"
+            "value": "Motor"
           }
         },
         "zh-Hans": {
@@ -55853,7 +55853,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nintendo store"
+            "value": "Nintendo Store"
           }
         },
         "fr": {
@@ -55900,7 +55900,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nintendo store: %@"
+            "value": "Nintendo Store: %@"
           }
         },
         "fr": {
@@ -57114,7 +57114,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessuna zona corrispondente. Prova un nome più corto."
+            "value": "Nessuna regione corrisponde. Prova con un nome più corto."
           }
         },
         "fr": {
@@ -57396,7 +57396,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun title ID leggibile in %@."
+            "value": "Impossibile leggere l’ID del gioco in %@."
           }
         },
         "fr": {
@@ -57408,19 +57408,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine lesbare title ID in %@."
+            "value": "Die Titel-ID in %@ konnte nicht gelesen werden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay un title ID legible en %@."
+            "value": "No se ha podido leer el identificador del juego en %@."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nenhum title ID legível em %@."
+            "value": "Não foi possível ler o ID do jogo em %@."
           }
         },
         "zh-Hans": {
@@ -60057,7 +60057,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir ajustes da engine"
+            "value": "Abrir ajustes do motor"
           }
         },
         "zh-Hans": {
@@ -63427,7 +63427,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Creazione dell’app per Mac"
+            "value": "Compilazione"
           }
         },
         "fr": {
@@ -63439,7 +63439,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "App-Erstellung"
+            "value": "Kompilierung"
           }
         },
         "es": {
@@ -63457,7 +63457,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "移植"
+            "value": "编译"
           }
         }
       }
@@ -65236,7 +65236,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erneut erstellen"
+            "value": "Neu kompilieren"
           }
         },
         "es": {
@@ -65254,7 +65254,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "重新构建"
+            "value": "重新编译"
           }
         }
       }
@@ -66497,7 +66497,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminar juego"
+            "value": "Quitar juego"
           }
         },
         "pt-BR": {
@@ -67009,13 +67009,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reabra o jogo que estava selecionado ao encerrar o app."
+            "value": "Seleciona novamente o jogo escolhido antes de sair do app."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "重新打开退出时所选的游戏。"
+            "value": "下次启动时重新选中退出前选中的游戏。"
           }
         }
       }
@@ -67633,7 +67633,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ripristina l’ultimo gioco"
+            "value": "Riseleziona l’ultimo gioco"
           }
         },
         "fr": {
@@ -67645,25 +67645,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Letztes Spiel wiederherstellen"
+            "value": "Letztes Spiel erneut auswählen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurar último juego"
+            "value": "Volver a seleccionar el último juego"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurar último jogo"
+            "value": "Selecionar o último jogo de novo"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "恢复上次的游戏"
+            "value": "重新选中上次的游戏"
           }
         }
       }
@@ -67680,7 +67680,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ripristina l’ultimo gioco selezionato"
+            "value": "Ricorda l’ultimo gioco selezionato"
           }
         },
         "fr": {
@@ -67692,25 +67692,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zuletzt ausgewähltes Spiel wiederherstellen"
+            "value": "Letzte Spielauswahl merken"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurar el último juego seleccionado"
+            "value": "Recordar el último juego seleccionado"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurar último jogo selecionado"
+            "value": "Lembrar o último jogo selecionado"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "恢复上次所选的游戏"
+            "value": "记住上次选中的游戏"
           }
         }
       }
@@ -76207,7 +76207,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Switch"
+            "value": "切换"
           }
         }
       }
@@ -80310,7 +80310,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non è stato possibile confermare l’ultimo salvataggio. Ricarica la libreria prima di riprovare."
+            "value": "Impossibile confermare il salvataggio delle ultime modifiche alla libreria. Ricarica la libreria e riprova."
           }
         },
         "fr": {
@@ -80322,25 +80322,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das letzte Speichern konnte nicht bestätigt werden. Lade die Bibliothek neu, bevor du es erneut versuchst."
+            "value": "Die letzte Änderung an der Bibliothek konnte nicht bestätigt werden. Lade die Bibliothek neu und versuche es erneut."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo confirmar el último guardado. Vuelve a cargar la biblioteca antes de intentarlo de nuevo."
+            "value": "No se pudo confirmar que se guardaran los últimos cambios en la biblioteca. Vuelve a cargarla y prueba de nuevo."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível confirmar o último salvamento. Recarregue a biblioteca antes de tentar novamente."
+            "value": "Não foi possível confirmar se as últimas alterações na biblioteca foram salvas. Recarregue a biblioteca e tente de novo."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法确认最新的存档。请重新载入游戏库后再试。"
+            "value": "无法确认对游戏库的最新更改是否已保存。请重新加载游戏库后再试。"
           }
         }
       }
@@ -96232,7 +96232,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Porting"
+            "value": "Compilazione"
           }
         },
         "fr": {
@@ -96244,25 +96244,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Porting"
+            "value": "Kompilierung"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Porting"
+            "value": "Compilación"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Porting"
+            "value": "Compilação"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Porting"
+            "value": "编译"
           }
         }
       }
@@ -98120,7 +98120,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Keine"}},
         "es": {"stringUnit": {"state": "translated", "value": "Ninguna"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Nenhuma"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "云端徽标：不显示"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "不显示"}}
       }
     },
     "Home": {
@@ -99044,7 +99044,7 @@
     "No programs added": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"No programs added"}},"fr":{"stringUnit":{"state":"translated","value":"Aucun programme ajouté"}},"de":{"stringUnit":{"state":"translated","value":"Keine Programme hinzugefügt"}},"es":{"stringUnit":{"state":"translated","value":"No hay programas añadidos"}},"it":{"stringUnit":{"state":"translated","value":"Nessun programma aggiunto"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Nenhum programa adicionado"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"未添加程序"}}}},
     "Delete what was found online": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Delete what was found online"}},"fr":{"stringUnit":{"state":"translated","value":"Supprimer ce qui a été trouvé en ligne"}},"de":{"stringUnit":{"state":"translated","value":"Online gefundene Inhalte löschen"}},"es":{"stringUnit":{"state":"translated","value":"Eliminar lo encontrado en línea"}},"it":{"stringUnit":{"state":"translated","value":"Elimina i contenuti trovati online"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Excluir o conteúdo encontrado online"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"删除在线找到的内容"}}}},
     "Delete what was found online?": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Delete what was found online?"}},"fr":{"stringUnit":{"state":"translated","value":"Supprimer ce qui a été trouvé en ligne ?"}},"de":{"stringUnit":{"state":"translated","value":"Online gefundene Inhalte löschen?"}},"es":{"stringUnit":{"state":"translated","value":"¿Eliminar lo encontrado en línea?"}},"it":{"stringUnit":{"state":"translated","value":"Eliminare i contenuti trovati online?"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Excluir o conteúdo encontrado online?"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"要删除在线找到的内容吗？"}}}},
-    "%lld games known": {"localizations":{"en":{"variations":{"plural":{"other":{"stringUnit":{"state":"translated","value":"%lld games known"}},"one":{"stringUnit":{"state":"translated","value":"%lld game known"}}}}},"fr":{"variations":{"plural":{"other":{"stringUnit":{"state":"translated","value":"%lld jeux connus"}},"one":{"stringUnit":{"state":"translated","value":"%lld jeu connu"}}}}},"de":{"variations":{"plural":{"other":{"stringUnit":{"state":"translated","value":"%lld bekannte Spiele"}},"one":{"stringUnit":{"state":"translated","value":"%lld bekanntes Spiel"}}}}},"es":{"variations":{"plural":{"other":{"stringUnit":{"state":"translated","value":"%lld juegos conocidos"}},"one":{"stringUnit":{"state":"translated","value":"%lld juego conocido"}}}}},"it":{"variations":{"plural":{"other":{"stringUnit":{"state":"translated","value":"%lld giochi noti"}},"one":{"stringUnit":{"state":"translated","value":"%lld gioco noto"}}}}},"pt-BR":{"variations":{"plural":{"other":{"stringUnit":{"state":"translated","value":"%lld jogos conhecidos"}},"one":{"stringUnit":{"state":"translated","value":"%lld jogo conhecido"}}}}},"zh-Hans":{"variations":{"plural":{"other":{"stringUnit":{"state":"translated","value":"已找到 %lld 款游戏"}},"one":{"stringUnit":{"state":"translated","value":"已找到 %lld 款游戏"}}}}}}},
+    "%lld games known": {"localizations":{"en":{"variations":{"plural":{"other":{"stringUnit":{"state":"translated","value":"%lld games known"}},"one":{"stringUnit":{"state":"translated","value":"%lld game known"}}}}},"fr":{"variations":{"plural":{"other":{"stringUnit":{"state":"translated","value":"%lld jeux connus"}},"one":{"stringUnit":{"state":"translated","value":"%lld jeu connu"}}}}},"de":{"variations":{"plural":{"other":{"stringUnit":{"state":"translated","value":"%lld bekannte Spiele"}},"one":{"stringUnit":{"state":"translated","value":"%lld bekanntes Spiel"}}}}},"es":{"variations":{"plural":{"other":{"stringUnit":{"state":"translated","value":"%lld juegos conocidos"}},"one":{"stringUnit":{"state":"translated","value":"%lld juego conocido"}}}}},"it":{"variations":{"plural":{"other":{"stringUnit":{"state":"translated","value":"%lld giochi noti"}},"one":{"stringUnit":{"state":"translated","value":"%lld gioco noto"}}}}},"pt-BR":{"variations":{"plural":{"other":{"stringUnit":{"state":"translated","value":"%lld jogos conhecidos"}},"one":{"stringUnit":{"state":"translated","value":"%lld jogo conhecido"}}}}},"zh-Hans":{"variations":{"plural":{"other":{"stringUnit":{"state":"translated","value":"已缓存 %lld 款游戏的资料"}},"one":{"stringUnit":{"state":"translated","value":"已缓存 %lld 款游戏的资料"}}}}}}},
     "Covers and descriptions found online leave this computer. Your own pictures stay.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Covers and descriptions found online leave this computer. Your own pictures stay."}},"fr":{"stringUnit":{"state":"translated","value":"Les jaquettes et descriptions trouvées en ligne sont supprimées de cet ordinateur. Tes images restent."}},"de":{"stringUnit":{"state":"translated","value":"Online gefundene Cover und Beschreibungen werden von diesem Computer gelöscht. Deine eigenen Bilder bleiben."}},"es":{"stringUnit":{"state":"translated","value":"Las carátulas y descripciones encontradas en línea se eliminan de este equipo. Tus imágenes se conservan."}},"it":{"stringUnit":{"state":"translated","value":"Le copertine e le descrizioni trovate online vengono eliminate da questo computer. Le tue immagini restano."}},"pt-BR":{"stringUnit":{"state":"translated","value":"As capas e descrições encontradas online são removidas deste computador. Suas imagens ficam."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"从这台电脑删除在线找到的封面和描述。你自己的图片会保留。"}}}},
     "Your game names, or their Steam number.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Your game names, or their Steam number."}},"fr":{"stringUnit":{"state":"translated","value":"Les noms de tes jeux, ou leur numéro Steam."}},"de":{"stringUnit":{"state":"translated","value":"Deine Spielnamen oder ihre Steam-Nummer."}},"es":{"stringUnit":{"state":"translated","value":"Los nombres de tus juegos o su número de Steam."}},"it":{"stringUnit":{"state":"translated","value":"I nomi dei tuoi giochi o il loro numero Steam."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Os nomes dos seus jogos ou o número deles no Steam."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"你的游戏名称或其 Steam 编号。"}}}},
     "Covers and information, kept on this computer.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Covers and information, kept on this computer."}},"fr":{"stringUnit":{"state":"translated","value":"Jaquettes et infos, gardées sur cet ordinateur."}},"de":{"stringUnit":{"state":"translated","value":"Cover und Infos, auf diesem Computer gespeichert."}},"es":{"stringUnit":{"state":"translated","value":"Carátulas e información, guardadas en este equipo."}},"it":{"stringUnit":{"state":"translated","value":"Copertine e informazioni, conservate su questo computer."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Capas e informações, guardadas neste computador."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"封面和信息，保存在这台电脑上。"}}}},
@@ -99140,10 +99140,10 @@
         "en": {"stringUnit": {"state": "translated", "value": "The game leaves the library and its build cache goes to the Trash. Your game files and saves stay."}},
         "it": {"stringUnit": {"state": "translated", "value": "Il gioco esce dalla libreria e la sua cache di compilazione va nel Cestino. I file del gioco e i salvataggi restano."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Le jeu quitte la bibliothèque et son cache de compilation va à la Corbeille. Tes fichiers de jeu et tes sauvegardes restent."}},
-        "de": {"stringUnit": {"state": "translated", "value": "Das Spiel verlässt die Mediathek und sein Build-Cache kommt in den Papierkorb. Deine Spieldateien und Spielstände bleiben."}},
-        "es": {"stringUnit": {"state": "translated", "value": "El juego sale de la biblioteca y su caché de compilación va a la Papelera. Tus archivos del juego y tus partidas se quedan."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "O jogo sai da biblioteca e o cache de compilação vai para o Lixo. Seus arquivos do jogo e saves permanecem."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "游戏将从资料库移除，其构建缓存移到废纸篓。游戏文件和存档保留。"}}
+        "de": {"stringUnit": {"state": "translated", "value": "Das Spiel wird aus der Bibliothek entfernt. Sein Kompiliercache kommt in den Papierkorb. Deine Spieldateien und Spielstände bleiben erhalten."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Se quita el juego de la biblioteca y se mueve su caché de compilación a la papelera. Conservas los archivos del juego y las partidas guardadas."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O jogo sai da biblioteca e o cache de compilação vai para o Lixo. Os arquivos do jogo e os dados salvos são mantidos."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "游戏将从游戏库中移除，编译缓存将移到废纸篓。游戏文件和存档会保留。"}}
       }
     },
     "The game leaves the library. Nothing is deleted from this Mac.": {
@@ -99151,10 +99151,10 @@
         "en": {"stringUnit": {"state": "translated", "value": "The game leaves the library. Nothing is deleted from this Mac."}},
         "it": {"stringUnit": {"state": "translated", "value": "Il gioco esce dalla libreria. Nulla viene eliminato da questo Mac."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Le jeu quitte la bibliothèque. Rien n’est supprimé de ce Mac."}},
-        "de": {"stringUnit": {"state": "translated", "value": "Das Spiel verlässt die Mediathek. Auf diesem Mac wird nichts gelöscht."}},
-        "es": {"stringUnit": {"state": "translated", "value": "El juego sale de la biblioteca. No se elimina nada de este Mac."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Das Spiel wird aus der Bibliothek entfernt. Auf diesem Mac wird nichts gelöscht."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Se quita el juego de la biblioteca. No se elimina nada de este Mac."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "O jogo sai da biblioteca. Nada é apagado deste Mac."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "游戏将从资料库移除。这台 Mac 上不会删除任何内容。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "游戏将从游戏库中移除。这台 Mac 上不会删除任何文件。"}}
       }
     },
     "Delete game files and build cache": {

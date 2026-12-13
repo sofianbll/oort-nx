@@ -30,6 +30,17 @@ class LocalizationChecks(unittest.TestCase):
             self.assertTrue(any('de' in error for error in errors))
             self.assertTrue(any('placeholder' in error.lower() for error in errors))
 
+    def test_italian_cloud_import_counts_other_games(self):
+        catalog = SCRIPT.parents[1] / 'core/OortLibrary/Resources/Localizable.xcstrings'
+        strings = json.loads(catalog.read_text(encoding='utf-8'))['strings']
+        italian = strings['and %lld more']['localizations']['it']['variations']['plural']
+        for category, count, expected in (
+            ('one', 1, 'e %lld altro gioco'),
+            ('other', 2, 'e altri %lld giochi'),
+        ):
+            with self.subTest(count=count):
+                self.assertEqual(italian[category]['stringUnit']['value'], expected)
+
     def test_symbol_names_never_go_through_translation(self):
         module = self.module()
         with tempfile.TemporaryDirectory() as root:
