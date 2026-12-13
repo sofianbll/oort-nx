@@ -13,6 +13,11 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, the new nxnative engine retranslates all shaders the first time you rebuild a game. In-game screenshots use ⌘⇧S or the Window menu; the controller's Capture button keeps its macOS action.
 - On Mac, Play stops before changing anything when another program holds the game's save. The notice tells you to close that program and try again. A game built with this engine also refuses a second mount of the same save.
 - On Mac, the update dialog shows the installed and offered versions together, tells you when activity in the cloud is blocking the update, and lets you read the full notes with your controller. It uses the notes in your language when available, or English otherwise. The dialog also tells you when there are no notes or when you’re offline.
+- On Mac, Add a game names the folder the app installs to (« Installs to your “Applications” folder »), instead of a long temporary path; the full path is in the tooltip.
+- On Mac, the page of a game never played says **Not played yet** under Playtime, instead of « — » and « Never ».
+- On Mac, the Activity center with nothing running says so, names your last game and when, and offers **Resume** it; on the first day it says what shows there and offers **Add a game**.
+- On Mac, when Google Drive still limits access after Oort NX's own tries, the message says how many tries were made and when the next one runs, five minutes later, with **Try now**. A refused upload is still never repeated.
+- On Mac, **Remove** leaves time to undo: the game leaves your library when the countdown on the notice ends, 10 seconds by default, and its files go to the Trash only then. The countdown stops while you are on the notice. Settings → Library → Games → **Time to undo a removal** sets the time, or None.
 
 ### Fixed
 
