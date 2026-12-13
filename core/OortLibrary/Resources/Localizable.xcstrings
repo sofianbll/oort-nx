@@ -11931,7 +11931,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aplicado antes de cada jogo iniciar, inclusive Desativado. Substituições personalizadas da sincronização são informadas em Dados salvos. A nuvem sincroniza apenas os salvamentos do usuário principal e do dispositivo."
+            "value": "A opção é aplicada antes de iniciar cada jogo, mesmo se estiver em «Desativado». Se o jogo usar outra configuração de sincronização, ela aparece em «Dados salvos». A nuvem sincroniza apenas os dados salvos do usuário principal e do dispositivo."
           }
         },
         "zh-Hans": {
@@ -17689,7 +17689,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um download do salvamento da nuvem não terminou. Abra o jogo uma vez para que ele restaure o salvamento deste Mac e tente de novo."
+            "value": "O download dos dados salvos na nuvem não terminou. Abra o jogo uma vez para restaurar os dados salvos deste Mac e tente de novo."
           }
         },
         "zh-Hans": {
@@ -17877,7 +17877,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Um salvamento de uma versão mais recente do jogo pode não carregar. Se você ativar a sincronização depois, os salvamentos na nuvem poderão substituir este salvamento local."
+            "value": "Dados salvos em uma versão mais recente do jogo podem não carregar. Se você ativar a sincronização depois, os dados da nuvem poderão substituir os dados salvos neste Mac."
           }
         },
         "zh-Hans": {
@@ -22690,7 +22690,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salva una copia di tutti gli utenti locali e del salvataggio del dispositivo."
+            "value": "Crea un backup dei salvataggi di tutti gli utenti locali e del salvataggio del dispositivo."
           }
         },
         "fr": {
@@ -22702,25 +22702,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sichere alle lokalen Benutzer und den Gerätespielstand."
+            "value": "Sichere die Spielstände aller lokalen Benutzer sowie den Gerätespielstand."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crea una copia de todos los usuarios locales y de la partida del dispositivo."
+            "value": "Crea una copia de las partidas de todos los usuarios locales y de la partida del dispositivo."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Faça backup de todos os usuários locais e do salvamento do dispositivo."
+            "value": "Faça backup dos dados salvos de todos os usuários locais e do dispositivo."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "备份所有本地用户和设备存档。"
+            "value": "备份所有本地用户的存档和设备存档。"
           }
         }
       }
@@ -25357,13 +25357,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A nuvem sincroniza apenas os salvamentos do usuário principal e do dispositivo."
+            "value": "A nuvem sincroniza apenas os dados salvos do usuário principal e do dispositivo."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "云同步仅涵盖主用户和设备存档。"
+            "value": "云同步仅涵盖主用户的存档和设备存档。"
           }
         }
       }
@@ -34856,7 +34856,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salvamento do dispositivo"
+            "value": "Dados salvos do dispositivo"
           }
         },
         "zh-Hans": {
@@ -47864,7 +47864,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantén el juego cerrado, también al abrirlo desde Finder, hasta que termine la operación."
+            "value": "Mantén el juego cerrado hasta que termine la operación. Tampoco lo abras desde el Finder."
           }
         },
         "pt-BR": {
@@ -47876,7 +47876,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在操作完成前，请保持游戏关闭，包括不要从访达启动。"
+            "value": "操作完成前，请勿启动游戏，也不要从访达打开它。"
           }
         }
       }
@@ -59225,13 +59225,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uma opção de sincronização para todos os jogos, aplicada na próxima abertura: Desativado, iCloud Drive ou uma pasta à sua escolha. A nuvem sincroniza apenas os salvamentos do usuário principal e do dispositivo."
+            "value": "Uma opção de sincronização para todos os jogos, aplicada na próxima abertura: Desativado, iCloud Drive ou uma pasta à sua escolha. A nuvem sincroniza apenas os dados salvos do usuário principal e do dispositivo."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "所有游戏使用同一同步选项，下次启动时生效：关、iCloud 云盘或你选择的文件夹。仅同步主用户和设备存档。"
+            "value": "所有游戏使用同一同步选项，下次启动时生效：关、iCloud 云盘或你选择的文件夹。仅同步主用户的存档和设备存档。"
           }
         }
       }
@@ -67751,7 +67751,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurar o backup de %@? Primeiro será feito um backup do salvamento atual.\n\nVersão do jogo no backup: %@ · Instalada: %@. Versões diferentes podem ser incompatíveis.\n\nOs salvamentos na nuvem poderão substituir o restaurado se a sincronização for ativada depois."
+            "value": "Restaurar o backup de %@? Primeiro será feito um backup dos dados salvos atuais.\n\nVersão do jogo no backup: %@ · Instalada: %@. Versões diferentes podem ser incompatíveis.\n\nSe você ativar a sincronização depois, os dados salvos na nuvem poderão substituir os dados restaurados neste Mac."
           }
         },
         "zh-Hans": {
@@ -76718,13 +76718,13 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este backup antigo restaura apenas os salvamentos do usuário principal e do dispositivo. Os outros usuários locais serão mantidos."
+            "value": "Este backup antigo restaura apenas os dados salvos do usuário principal e do dispositivo. Os outros usuários locais serão mantidos."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此旧版备份仅恢复主用户和设备存档。其他本地用户会保留。"
+            "value": "此旧版备份只会恢复主用户的存档和设备存档。其他本地用户会保留。"
           }
         }
       }
@@ -83995,7 +83995,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questo gioco richiede un title ID valido per gestire i salvataggi."
+            "value": "Per gestire i salvataggi, questo gioco deve avere un ID titolo valido."
           }
         },
         "fr": {
@@ -84007,19 +84007,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Spiel benötigt eine gültige title ID zur Spielstandverwaltung."
+            "value": "Dieses Spiel braucht eine gültige Titel-ID, damit du seine Spielstände verwalten kannst."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este juego necesita un title ID válido para gestionar las partidas guardadas."
+            "value": "Este juego necesita un identificador válido para gestionar las partidas guardadas."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este jogo precisa de um title ID válido para gerenciar os dados salvos."
+            "value": "Este jogo precisa de um ID válido para gerenciar os dados salvos."
           }
         },
         "zh-Hans": {
@@ -86585,7 +86585,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salvamento de usuário"
+            "value": "Dados salvos do usuário"
           }
         },
         "zh-Hans": {
@@ -99393,7 +99393,7 @@
         "en": {"stringUnit": {"state": "translated", "value": "the game's env.txt"}},
         "it": {"stringUnit": {"state": "translated", "value": "il file env.txt del gioco"}},
         "fr": {"stringUnit": {"state": "translated", "value": "le fichier env.txt du jeu"}},
-        "de": {"stringUnit": {"state": "translated", "value": "der env.txt des Spiels"}},
+        "de": {"stringUnit": {"state": "translated", "value": "der Datei env.txt des Spiels"}},
         "es": {"stringUnit": {"state": "translated", "value": "el archivo env.txt del juego"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "o arquivo env.txt do jogo"}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "此游戏的 env.txt"}}
@@ -99404,7 +99404,7 @@
         "en": {"stringUnit": {"state": "translated", "value": "the app's env.txt"}},
         "it": {"stringUnit": {"state": "translated", "value": "il file env.txt dell’app"}},
         "fr": {"stringUnit": {"state": "translated", "value": "le fichier env.txt de l’app"}},
-        "de": {"stringUnit": {"state": "translated", "value": "der env.txt der App"}},
+        "de": {"stringUnit": {"state": "translated", "value": "der Datei env.txt der App"}},
         "es": {"stringUnit": {"state": "translated", "value": "el archivo env.txt de la app"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "o arquivo env.txt do app"}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "此 App 的 env.txt"}}
