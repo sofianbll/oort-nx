@@ -161,10 +161,10 @@ final class LibraryRefreshModel: ObservableObject {
 
     static func title(_ refresh: LibraryRefresh, context: AppLocale = L10n.context) -> String {
         switch refresh.outcome {
-        case .running: return L10n.text("In progress", context: context)
+        case .running: return L10n.text("Refreshing", context: context)
         case .upToDate, .changed: return L10n.text("Library up to date", context: context)
-        case .incomplete: return L10n.text("Partly refreshed", context: context)
-        case .cancelled: return L10n.text("Cancelled", context: context)
+        case .incomplete: return L10n.text("Partial refresh", context: context)
+        case .cancelled: return L10n.text("Refresh stopped", context: context)
         }
     }
 
@@ -174,7 +174,7 @@ final class LibraryRefreshModel: ObservableObject {
         case .running: return refresh.reading.map { L10n.text($0.titleKey, context: context) }.joined(separator: " · ")
         case .changed(let count): return L10n.count("%lld new games", count, context: context)
         case .incomplete where refresh.stale.count == 1 && refresh.stale[0].part == .cloud:
-            return refresh.stale[0].reason // It names Google Drive already.
+            return L10n.text("Your games are still listed.", context: context) + " " + refresh.stale[0].reason
         case .incomplete:
             return refresh.stale.map { "\(L10n.text($0.part.titleKey, context: context)) · \($0.reason)" }.joined(separator: "\n")
         case .upToDate, .cancelled: return nil

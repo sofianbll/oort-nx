@@ -133,11 +133,11 @@ extension AppShellView {
         guard viewModel.settingsNotice == nil, !viewModel.cloudLibrary.isQuitting else { return }
         if let failure = viewModel.cloudLibrary.queueFailure {
             viewModel.cloudLibrary.queueFailure = nil
-            viewModel.showCloudFailure(failure, title: L10n.text("Cloud library"), retry: {})
+            viewModel.showCloudFailure(failure, title: L10n.text("Cloud library"), structured: true, retry: {})
         } else if let failure = viewModel.cloudLibrary.startupFailure {
             viewModel.cloudLibrary.startupFailure = nil
             viewModel.showCloudFailure(failure, title: L10n.text("Cloud library"),
-                                       sourceFolder: viewModel.cloudLibrary.checkFailureOnSources) {
+                                        sourceFolder: viewModel.cloudLibrary.checkFailureOnSources, structured: true) {
                 viewModel.retryCloudCheck()
             }
         }

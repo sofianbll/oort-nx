@@ -134,9 +134,15 @@ extension CatalogStore {
             else { throw CatalogStoreError.staleRevision }
             let counts = Dictionary(grouping: intent.items, by: \.identity).mapValues(\.count)
             func undo(_ item: RemovalIntent.Item, deferringAliases: Bool) throws -> Bool {
+                if try RemovalIdentity.read(item.source.deletingLastPathComponent()) == nil {
+                    throw CatalogRemovalRecovery(journal: removalJournal, blocker: .originalFolderUnavailable)
+                }
                 try item.checkParents()
                 let source = try RemovalIdentity.read(item.source)
                 let target = try RemovalIdentity.read(item.target)
+                if let source, source != item.identity, target == item.identity {
+                    throw CatalogRemovalRecovery(journal: removalJournal, blocker: .originalLocationOccupied)
+                }
                 if source == item.identity && target == nil {
                     // A previous recovery may have stopped just after the rename.
                     try CatalogPublication.synchronize(item.source.deletingLastPathComponent())
@@ -174,6 +180,8 @@ extension CatalogStore {
             // Includes a rollback catalog publication whose directory flush previously failed.
             try CatalogPublication.synchronize(directory)
             try finishRemoval()
+        } catch let pending as CatalogRemovalRecovery {
+            throw pending
         } catch { throw CatalogRemovalRecovery(journal: removalJournal) }
     }
 
@@ -245,7 +253,9 @@ package enum CatalogRemovalFailure: LocalizedError {
 }
 
 package struct CatalogRemovalRecovery: LocalizedError {
-    let journal: URL
+    package enum Blocker { case unknown, originalFolderUnavailable, originalLocationOccupied }
+    package let journal: URL
+    package var blocker: Blocker = .unknown
 
     package var errorDescription: String? {
         L10n.format("Removal could not be fully undone. Recovery record: %@", [journal.path])

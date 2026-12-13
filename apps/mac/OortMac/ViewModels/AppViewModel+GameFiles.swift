@@ -206,11 +206,12 @@ extension AppViewModel {
         return GameRemovalPlan(app: files.app != nil, buildCache: files.workspace != nil)
     }
 
-    func deletePortedGame(_ game: PortedGame) {
+    func deletePortedGame(_ game: PortedGame, catalogOnly: Bool = false) {
         guard !isBuilding, !isUpdatingApp, !isCleaningStorage, !isCheckingCloudBuild, !cloudLibrary.isWorking else {
             alertMessage = L10n.text("Wait for the current build, storage operation or app update to finish.")
             return
         }
+        var noFilesToMove = false
         do {
             let catalog = try catalogRepository.load()
             let games = catalog.nxnativeGames
@@ -225,6 +226,11 @@ extension AppViewModel {
             let deleteBundle = removesAppBundle(of: current)
             let trashed = removalFiles(for: current, among: games)
             let files = [trashed.app, trashed.workspace].compactMap { $0 }
+            noFilesToMove = files.isEmpty
+            guard !catalogOnly || noFilesToMove else {
+                alertMessage = L10n.text("The game now has local files. Open Options again to review what will be removed.")
+                return
+            }
             let removedWorkspace = trashed.workspace != nil
 
             applyCatalog(try catalogRepository.removeNXNativeFiles(id: game.id, from: catalog, files: files, keeping: nil) {
@@ -237,10 +243,48 @@ extension AppViewModel {
                 logs.append(LogEntry(level: .warning,
                     message: L10n.format("Removed %@ from the library; its source folders were left in place.", [String(describing: game.name)])))
             }
+        } catch let recovery as CatalogRemovalRecovery {
+            showRemovalRecovery(recovery)
+        } catch CatalogStoreError.commitUncertain where noFilesToMove {
+            showSettingsNotice(title: L10n.text("Removal not confirmed"),
+                               message: L10n.text("No game files were moved. Reload the library to see whether the game is still listed."),
+                               actionTitle: "Reload library", cancelTitle: "Close", primaryFirst: true) { [weak self] in
+                self?.reloadCatalog()
+            }
         } catch {
             let message = L10n.format("Failed to delete game: %@", [String(describing: error.localizedDescription)])
             alertMessage = message
             logs.append(LogEntry(level: .error, message: message))
+        }
+    }
+
+    private func showRemovalRecovery(_ recovery: CatalogRemovalRecovery) {
+        logs.append(LogEntry(level: .error, message: recovery.localizedDescription))
+        let next: String = switch recovery.blocker {
+        case .originalFolderUnavailable: "The original folder is unavailable. Reconnect its drive if it is disconnected."
+        case .originalLocationOccupied: "A file is in the original location. Check which file is there before retrying."
+        case .unknown: "Check that the original folder is accessible before retrying."
+        }
+        showSettingsNotice(SettingsNotice(title: L10n.text("Couldn’t restore files"), message: "", blocks: [
+            .paragraph(L10n.text(next)),
+            .paragraph(L10n.text("Don’t remove the game again or empty the Trash."))
+        ], retry: { [weak self] in self?.retryRemovalRecovery() },
+            actionTitle: "Retry recovery", cancelTitle: "Close", alternatives: [
+                (L10n.text("Details"), { [weak self] in self?.showRemovalRecoveryDetails(recovery) })
+            ]))
+    }
+
+    private func retryRemovalRecovery() {
+        do { applyCatalog(try catalogRepository.load()) }
+        catch let recovery as CatalogRemovalRecovery { showRemovalRecovery(recovery) }
+        catch { reportCatalogFailure(error) }
+    }
+
+    private func showRemovalRecoveryDetails(_ recovery: CatalogRemovalRecovery) {
+        showSettingsNotice(title: L10n.text("Recovery details"),
+                           message: L10n.text("The recovery log helps identify the files still to restore. Keep it where it is."),
+                           actionTitle: "Show recovery log", cancelTitle: "Close") {
+            NSWorkspace.shared.activateFileViewerSelecting([recovery.journal])
         }
     }
 

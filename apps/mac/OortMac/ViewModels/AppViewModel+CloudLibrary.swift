@@ -2690,13 +2690,13 @@ extension AppViewModel {
                 let reason = request.personalAppUpdate != nil && copyChanged
                     ? L10n.text("The update could not be verified again. The installed app was kept.")
                     : needsConsent ? L10n.text("Open Cloud library to confirm replacing the app on this Mac.")
-                        : failure?.message() ?? self.cloudMessage(for: error)
+                        : failure?.transferDetail() ?? self.cloudMessage(for: error)
                 if request.personalAppUpdate == nil, !Task.isCancelled,
                    CloudTransferQueue.waitsForConnection(after: failure.map { $0 as Error } ?? error) {
                     deferred = true
                     let pause = failure ?? .offline
                     self.cloudLibrary.queuePause = pause
-                    self.showCloudFailure(pause, title: L10n.text("Cloud library")) { [weak self] in
+                    self.showCloudFailure(pause, title: L10n.text("Cloud library"), structured: true) { [weak self] in
                         self?.retryCloudCheck()
                     }
                     return
@@ -3055,8 +3055,20 @@ extension AppViewModel {
     }
 
     @MainActor func showCloudFailure(_ failure: CloudLibraryFailure, title: String, sourceFolder: Bool = false,
-                                     retry: @escaping () -> Void) {
+                                     structured: Bool = false, retry: @escaping () -> Void) {
         let action = failure.action
+        if structured {
+            let log: [(title: String, run: () -> Void)] = failure.offersLog
+                ? [(L10n.text("Open log"), { [weak self] in self?.router?.openConsole() })] : []
+            let recover: (() -> Void)? = action == .dismiss ? nil : { [weak self] in
+                self?.recoverCloud(action, sourceFolder: sourceFolder, retry: retry)
+            }
+            showSettingsNotice(SettingsNotice(title: L10n.text(failure.noticeTitleKey), message: "",
+                                              blocks: failure.noticeBody().map(SettingsNotice.Block.paragraph),
+                                              retry: recover, actionTitle: action.titleKey, cancelTitle: "Close",
+                                              alternatives: log, primaryFirst: recover != nil))
+            return
+        }
         if action == .dismiss { showSettingsNotice(title: title, message: failure.message(), cancelTitle: action.titleKey) }
         else {
             let log: [(title: String, run: () -> Void)] = failure.offersLog

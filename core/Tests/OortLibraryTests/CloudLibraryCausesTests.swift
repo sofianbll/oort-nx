@@ -86,14 +86,15 @@ final class CloudLibraryCausesTests: XCTestCase {
 
     func testCloudNoticeSeparatesTheCauseFromTheNextStep() {
         let failure = CloudLibraryFailure.unavailable
-        XCTAssertEqual(failure.message(context: french), "Réessaie. Si cela recommence, ouvre le journal.")
+        XCTAssertEqual(L10n.text(failure.noticeTitleKey, context: french), "Réponse inattendue de Drive")
+        XCTAssertEqual(failure.noticeBody(context: french), ["Réessaie. Si cela recommence, ouvre le journal."])
         XCTAssertTrue(failure.offersLog)
         XCTAssertEqual(failure.action, .retry)
     }
 
     func testDiskFailureUsesTheVerifiedDestinationName() {
         let failure = CloudLibraryFailure.volumeFull("Fixture Archive")
-        XCTAssertEqual(failure.message(context: french), "Le disque de destination « Fixture Archive » est plein.")
+        XCTAssertEqual(failure.transferDetail(context: french), "Le disque de destination « Fixture Archive » est plein.")
         XCTAssertEqual(failure.action, .freeMacStorage)
     }
 }
