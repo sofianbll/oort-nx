@@ -5,7 +5,6 @@ import json
 import os
 from pathlib import Path
 import platform
-import shutil
 import signal
 import subprocess
 import tempfile
@@ -50,10 +49,9 @@ def until(read, matches, description, seconds=7):
 
 
 class Scene:
-    def __init__(self, process, home, driver, binary, folder, mode, headless):
+    def __init__(self, process, home, driver, binary, folder, mode):
         self.process, self.home, self.driver = process, home, driver
         self.binary, self.folder, self.mode = binary, folder, mode
-        self.headless = headless
         self.pid = None
         self.serial = 0
 
@@ -62,10 +60,6 @@ class Scene:
                        env=dict(os.environ, OORT_PARCOURS_BINARY=str(self.binary)), capture_output=True)
 
     def ready(self):
-        if self.headless:
-            if self.process.poll() is not None:
-                raise AppUnavailable(f"Le harnais hors écran s’est arrêté (code {self.process.returncode})")
-            return (self.home / "offscreen-ready").is_file()
         if self.process.poll() not in (0, None):
             raise AppUnavailable(f"LaunchServices a refusé la copie (code {self.process.returncode})")
         pid_file = self.home / "fixture.pid"
@@ -99,9 +93,9 @@ class Scene:
 
     def keys(self, *keys):
         print(f"{self.folder.name}: {self.mode} {' '.join(keys)}", flush=True)
-        if self.headless or self.mode == "manette-injectee":
+        if self.mode == "manette-injectee":
             for key in keys:
-                self.fixture(f"key-{key}" if self.headless and self.mode == "clavier" else key)
+                self.fixture(key)
                 time.sleep(0.08)
         else:
             self.drive("key", *keys)
@@ -115,19 +109,14 @@ class Scene:
 
     def snapshot(self, name):
         image = self.folder / f"{name}.png"
-        if self.headless:
-            state = self.fixture("capture")
-            shutil.copyfile(self.home / "offscreen.png", image)
-            ax = (self.home / "offscreen.ax.json").read_text(encoding="utf-8")
-        else:
-            ready = self.ready()
-            if ready is not True:
-                raise AppUnavailable(ready)
-            state = self.fixture()
-            window_id = state["windowNumber"]
-            check(int(window_id) > 0, "La fenêtre Parcours n’a pas de numéro de capture")
-            command("/usr/sbin/screencapture", "-x", "-o", "-l", window_id, image)
-            ax = self.drive("tree")
+        ready = self.ready()
+        if ready is not True:
+            raise AppUnavailable(ready)
+        state = self.fixture()
+        window_id = state["windowNumber"]
+        check(int(window_id) > 0, "La fenêtre Parcours n’a pas de numéro de capture")
+        command("/usr/sbin/screencapture", "-x", "-o", "-l", window_id, image)
+        ax = self.drive("tree")
         check(image.stat().st_size > 1024, "Capture de fenêtre vide")
         (self.folder / f"{name}.ax.json").write_text(ax, encoding="utf-8")
         (self.folder / f"{name}.state.json").write_text(
@@ -428,27 +417,21 @@ def stop_fixture(binary):
     raise AppUnavailable("La copie de séance ne s’est pas fermée")
 
 
-def play(test, folder, mode, app, driver, account_home, foundation_temp, headless=False):
+def play(test, folder, mode, app, driver, account_home, foundation_temp):
     with tempfile.TemporaryDirectory(prefix="audit-probe-parcours-", dir=foundation_temp) as directory:
         home = Path(directory).resolve()
         fixture_folders(home)
         env = fixture_environment(home)
         binary = app / "Contents/MacOS/Oort NX"
         with (folder / "app.log").open("w") as log, (folder / "app.stderr.log").open("w") as errors:
-            if headless:
-                launch = ["/usr/bin/sandbox-exec", "-D", f"ACCOUNT_HOME={account_home}", "-D", f"PACKAGE={app}",
-                          "-D", f"FIXTURE={home}", "-p", SANDBOX, binary, "--parcours-headless"]
-                process = subprocess.Popen(launch, env=env, stdout=log, stderr=errors)
-            else:
-                env.update(OORT_PARCOURS_SANDBOX=SANDBOX, OORT_PARCOURS_ACCOUNT_HOME=str(account_home))
-                options = [part for key, value in env.items() for part in ("--env", f"{key}={value}")]
-                process = subprocess.Popen(["/usr/bin/open", "--stdout", log.name, "--stderr", errors.name,
-                                            *options, app, "--args", "--parcours-launchservices"])
-            scene = Scene(process, home, driver, binary, folder, mode, headless)
+            env.update(OORT_PARCOURS_SANDBOX=SANDBOX, OORT_PARCOURS_ACCOUNT_HOME=str(account_home))
+            options = [part for key, value in env.items() for part in ("--env", f"{key}={value}")]
+            process = subprocess.Popen(["/usr/bin/open", "--stdout", log.name, "--stderr", errors.name,
+                                        *options, app, "--args", "--parcours-launchservices"])
+            scene = Scene(process, home, driver, binary, folder, mode)
             try:
                 try:
-                    display = "Montage hors écran" if headless else "Ouverture de la fenêtre Parcours"
-                    until(scene.ready, lambda result: result is True, display, seconds=18)
+                    until(scene.ready, lambda result: result is True, "Ouverture de la fenêtre Parcours", seconds=18)
                 except AssertionError as error:
                     raise AppUnavailable(str(error)) from error
                 test(scene)
@@ -489,19 +472,12 @@ def build(scratch, proof):
     with (proof / "build.log").open("w") as log:
         command("xcodebuild", "-version", stdout=log, stderr=subprocess.STDOUT)
         command("bash", "scripts/build_app.sh", app, cwd=tree, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=1200)
-    test_status = 0
-    if os.environ.get("PARCOURS_OVERLAY_TESTS"):
-        with (proof / "overlay-regressions.log").open("w") as log:
-            test_status = subprocess.run(
-                ["python3", "apps/mac/Tests/CatalogAppChecks/run_overlay_navigation.py"],
-                cwd=tree, stdout=log, stderr=subprocess.STDOUT, timeout=180,
-            ).returncode
     command("plutil", "-replace", "CFBundleIdentifier", "-string", "org.example.oort.parcours-fixture",
             app / "Contents/Info.plist")
     command("plutil", "-insert", "NXLibraryBuildCommit", "-string", sha, app / "Contents/Info.plist")
     command("codesign", "--force", "--deep", "--sign", "-", app)
     command("codesign", "--verify", "--deep", "--strict", app)
-    return app, driver, test_status
+    return app, driver
 
 
 def error_detail(error):
@@ -521,9 +497,8 @@ def report(proof, verdicts):
             path = image.relative_to(proof).as_posix()
             images.append(f'<a href="{path}"><img loading="lazy" src="{path}" alt="{image.stem}"></a>')
         cards.append(f"<section><h2>{name} · {display} · {result}</h2><p>{html.escape(detail)}</p>{''.join(images)}</section>")
-    limits = ("Vraie fenêtre : frappes macOS. Substitut : mêmes vues et gestionnaires clavier, "
-              "événements injectés dans le harnais ; pas de frappe traversant macOS ni de focus de fenêtre. "
-              "Dans les deux cas, manette injectée après la couche matérielle, aucune annonce VoiceOver entendue. "
+    limits = ("Frappes macOS dans la vraie fenêtre ; boutons manette injectés après la couche matérielle. "
+              "Lecture AX sans annonce VoiceOver. "
               "Profil, fichiers, réponses Notifications, Drive et mise à jour fictifs.")
     lines.extend(["", limits, "", "Artefact : ouvrir `index.html` pour les captures. Journaux AX et états à côté des PNG."])
     markdown = "\n".join(lines) + "\n"
@@ -540,26 +515,22 @@ def report(proof, verdicts):
     )
 
 
-def play_plan(plan, proof, app, driver, account_home, foundation_temp, *, headless):
-    display = "Substitut hors écran" if headless else "Vraie fenêtre"
-    base = proof / ("hors-ecran" if headless else "fenetre")
-    verdicts = [(base / name, display, "NON JOUÉ", "Le banc n’a pas démarré.") for name, _, _ in plan]
-    unavailable = False
+def play_plan(plan, proof, app, driver, account_home, foundation_temp):
+    display = "Vraie fenêtre"
+    verdicts = [(proof / "fenetre" / name, display, "NON JOUÉ", "Le banc n’a pas démarré.") for name, _, _ in plan]
     for index, (_, test, mode) in enumerate(plan):
         folder = verdicts[index][0]
         folder.mkdir(parents=True)
         try:
-            play(test, folder, mode, app, driver, account_home, foundation_temp, headless=headless)
+            play(test, folder, mode, app, driver, account_home, foundation_temp)
             verdicts[index] = (folder, display, "AX SEUL" if test is accessibility else "OK", "")
         except Exception as error:
             detail = error_detail(error)
             print(f"{display} · {folder.name}: {detail}", flush=True)
             verdicts[index] = (folder, display, "ÉCHEC", detail)
-            if isinstance(error, AppUnavailable):
-                unavailable = True
-                if index == 0:
-                    break
-    return verdicts, unavailable
+            if index == 0 and isinstance(error, AppUnavailable):
+                break
+    return verdicts
 
 
 def main():
@@ -569,29 +540,19 @@ def main():
     scratch = Path(tempfile.mkdtemp(prefix="oort-parcours-build-", dir=proof.parent)).resolve()
     plan = [(f"{step}-{mode}", test, mode) for step, test in STEPS
             for mode in (["clavier"] if test in [depart, accessibility] else ["clavier", "manette-injectee"])]
-    headless = os.environ.get("PARCOURS_OFFSCREEN") == "1"
     verdicts = []
+    started = time.monotonic()
+    built = None
     try:
-        app, driver, test_status = build(scratch, proof)
-        if os.environ.get("PARCOURS_OVERLAY_TESTS") == "only":
-            return test_status
+        check(command("stat", "-f", "%Su", "/dev/console", capture_output=True).strip()
+              == command("id", "-un", capture_output=True).strip(), "Pas de session graphique du compte runner")
+        app, driver = build(scratch, proof)
+        command(driver, "preflight")
+        built = time.monotonic()
         foundation_temp = Path(command(driver, "temporary-root", capture_output=True).strip()).resolve(strict=True)
         check(foundation_temp.is_dir(), "Foundation n’a pas donné de dossier temporaire")
         account_home = Path.home().resolve()
-        if not headless:
-            try:
-                check(command("stat", "-f", "%Su", "/dev/console", capture_output=True).strip()
-                      == command("id", "-un", capture_output=True).strip(), "Pas de session graphique du compte runner")
-                command(driver, "preflight")
-            except (AssertionError, subprocess.CalledProcessError) as error:
-                verdicts = [(proof / "fenetre" / name, "Vraie fenêtre", "NON JOUÉ", error_detail(error))
-                            for name, _, _ in plan]
-                headless = True
-        accepted, unavailable = play_plan(plan, proof, app, driver, account_home, foundation_temp, headless=headless)
-        verdicts.extend(accepted)
-        if unavailable and not headless:
-            accepted, _ = play_plan(plan, proof, app, driver, account_home, foundation_temp, headless=True)
-            verdicts.extend(accepted)
+        verdicts = play_plan(plan, proof, app, driver, account_home, foundation_temp)
     except Exception as error:
         print(error_detail(error), flush=True)
         if not verdicts:
@@ -599,7 +560,17 @@ def main():
         raise
     finally:
         report(proof, verdicts)
-    return int(test_status != 0 or any(status not in {"OK", "AX SEUL"} for _, _, status, _ in accepted))
+        finished = time.monotonic()
+        timing = f"Total: {finished - started:.1f} s\n"
+        if built is not None:
+            timing += f"Préparation du paquet: {built - started:.1f} s\nSéance: {finished - built:.1f} s\n"
+        (proof / "duree.txt").write_text(timing, encoding="utf-8")
+    with (proof / "overlay-regressions.log").open("w") as log:
+        regression = subprocess.run(
+            ["python3", "apps/mac/Tests/CatalogAppChecks/run_overlay_navigation.py"],
+            cwd=scratch / "source", stdout=log, stderr=subprocess.STDOUT, timeout=180,
+        )
+    return int(regression.returncode != 0 or any(status not in {"OK", "AX SEUL"} for _, _, status, _ in verdicts))
 
 
 if __name__ == "__main__":

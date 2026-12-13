@@ -15,12 +15,14 @@ jobs:
     timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      PARCOURS_OVERLAY_TESTS: 'only'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Repository checks
+        run: python3 scripts/check --base 0367a186d398c2664f589a0414a44b5378421561
       - name: Play the eight stages on a disposable Mac
+        if: ${{ !cancelled() }}
         run: |
           mkdir -p "$RUNNER_TEMP/oort-parcours-proof"
           set -o pipefail
