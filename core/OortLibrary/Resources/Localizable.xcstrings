@@ -31502,7 +31502,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copia un rapporto di assistenza privo di dati sensibili."
+            "value": "Copia un rapporto di assistenza con i dati sensibili riconosciuti oscurati."
           }
         },
         "fr": {
@@ -31514,25 +31514,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einen um sensible Daten bereinigten Support-Bericht kopieren."
+            "value": "Supportbericht kopieren. Erkannte vertrauliche Daten werden ausgeblendet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copia un informe de soporte sin datos sensibles."
+            "value": "Copia un informe de soporte. Se ocultan los datos sensibles detectados."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copie um relatório de suporte sem informações confidenciais."
+            "value": "Copie um relatório de suporte. Os dados confidenciais detectados ficam ocultos."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "复制一份已清除敏感信息的支持报告。"
+            "value": "复制诊断报告。检测到的敏感信息会被遮盖。"
           }
         }
       }
@@ -33576,7 +33576,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "确认后删除构建和启动日志。"
+            "value": "确认后删除编译和启动日志。"
           }
         }
       }
@@ -38473,7 +38473,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "„Füllen“ beschneidet das Bild bildschirmfüllend, „Einpassen“ zeigt es vollständig und „Strecken“ verzerrt es passend."
+            "value": "„Füllen“ schneidet das Bild auf die Fläche zu. „Einpassen“ zeigt das ganze Bild. „Strecken“ füllt die Fläche ohne Beschnitt, kann das Bild aber verzerren."
           }
         },
         "es": {
@@ -38491,7 +38491,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "“填充”裁剪画面以铺满屏幕，“适应”显示完整画面，“拉伸”变形以适应。"
+            "value": "“填充”裁剪图片以铺满区域，“适应”显示完整图片，“拉伸”改变比例以铺满区域。"
           }
         }
       }
@@ -61144,7 +61144,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开经过验证的按游戏备份文件夹。"
+            "value": "打开文件夹，查看各游戏已验证的存档备份。"
           }
         }
       }
@@ -81297,7 +81297,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’immagine dietro al gradiente di base: quella del tema o nessuna."
+            "value": "Usa l’immagine di sfondo del tema o nessuna immagine."
           }
         },
         "fr": {
@@ -81309,25 +81309,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Bild hinter dem grundlegenden Farbverlauf: je nach Design oder keines."
+            "value": "Verwendet das Hintergrundbild des Designs oder kein Bild."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La imagen sobre el degradado base: según el tema o ninguna."
+            "value": "Usa la imagen de fondo del tema o ninguna imagen."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A imagem atrás do gradiente de base, definida por tema ou nenhuma."
+            "value": "Use a imagem de fundo do tema ou nenhuma imagem."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "基础渐变后方的图片，可按主题设置或不使用。"
+            "value": "使用主题的背景图片，或不使用图片。"
           }
         }
       }
@@ -84351,7 +84351,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "游戏库导航的摇杆阈值；不影响游戏输入。"
+            "value": "设置摇杆在游戏库中需要推多远才会移动选中项，不影响游戏内操作。"
           }
         }
       }
@@ -88770,7 +88770,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quali lettere usare nei suggerimenti: Nintendo, Xbox o PlayStation. Automatico segue il controller connesso."
+            "value": "Mostra i tasti nei suggerimenti secondo lo stile Nintendo, Xbox o PlayStation. «Automatico» segue il controller collegato."
           }
         },
         "fr": {
@@ -88782,25 +88782,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Welche Buchstaben die Tastenhinweise verwenden: Nintendo, Xbox oder PlayStation. „Automatisch“ richtet sich nach dem verbundenen Controller."
+            "value": "Bestimmt die Tastensymbole in den Hinweisen: Nintendo, Xbox oder PlayStation. „Automatisch“ richtet sich nach dem verbundenen Controller."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las letras que usan las indicaciones: Nintendo, Xbox o PlayStation. Automático sigue al mando conectado."
+            "value": "Símbolos de botones en las indicaciones: Nintendo, Xbox o PlayStation. «Automático» usa los del mando conectado."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quais letras as indicações usam: Nintendo, Xbox ou PlayStation. Automático segue o controle conectado."
+            "value": "Símbolos dos botões nas dicas: Nintendo, Xbox ou PlayStation. «Automático» usa os símbolos do controle conectado."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "提示使用哪种按键字母：Nintendo、Xbox 或 PlayStation。“自动”会跟随已连接的手柄。"
+            "value": "选择提示中使用哪一套按键符号：Nintendo、Xbox 或 PlayStation。“自动”会使用已连接手柄的按键符号。"
           }
         }
       }
