@@ -105,7 +105,7 @@ import SwiftUI
             .environment(\.colorScheme, .dark)
             .environment(\.seleneReduceMotion, true)
             .environment(\.nxAppLocale, locale)
-            .environment(\.seleneCanvas, .init(size: size))
+            .environment(\.seleneCanvas, .init(size: .init(width: Double(size.width), height: Double(size.height))))
         let host = NSHostingView(rootView: root)
         host.frame.size = size
         let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
@@ -132,9 +132,9 @@ import SwiftUI
         send(.navigateDown) // Favorite → Remove from library
         send(.confirm)
         let confirmation = buttonNames(in: host)
+        let removalActions = confirmation.filter { $0 == name }.count
         expect(confirmation.contains(cancel), "Removal confirmation is open: \(confirmation)")
-        expect(confirmation.filter { $0 == name }.count == 1,
-               "Only the removal confirmation exposes the action: \(confirmation)")
+        expect(removalActions == 1, "Only the removal confirmation exposes the action (found \(removalActions)): \(confirmation)")
         send(.cancel)
         let returned = buttonNames(in: host)
         expect(!returned.contains(cancel) && returned.filter { $0 == name }.count == 1,
