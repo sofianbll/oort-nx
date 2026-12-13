@@ -233,19 +233,22 @@ def activity(scene):
 
 def result(scene):
     scene.fixture("result")
+    scene.wait(resultRow="1", refreshRequests="0")
+    scene.snapshot("01-fiche-illisible-au-depart")
+    scene.keys("up")
     scene.wait(resultRow="0", refreshRequests="0")
-    scene.snapshot("01-premiere-ligne")
+    scene.snapshot("02-premiere-ligne")
     scene.keys("confirm")
     scene.wait(resultRow="0", refreshRequests="0")
     scene.keys("down")
     scene.wait(resultRow="1")
-    scene.snapshot("02-fiche-illisible")
+    scene.snapshot("03-fiche-illisible")
     scene.keys("down", "confirm")
     scene.wait(resultRow="2", refreshRequests="0")
-    scene.snapshot("03-sans-action")
+    scene.snapshot("04-sans-action")
     scene.keys("up", "confirm")
     scene.wait(notice="Reprise fictive demandée", refreshRequests="1")
-    scene.snapshot("04-reprise-unique")
+    scene.snapshot("05-reprise-unique")
 
 
 def scroll_notes(scene):
@@ -287,45 +290,51 @@ def open_removal(scene):
 
 
 def accessibility(scene):
+    issues = []
+
+    def inspect(name, text, actions):
+        ax = scene.snapshot(name)
+        try:
+            visible(ax, *text)
+        except AssertionError as error:
+            issues.append(f"{name}: {error}")
+        for label in actions:
+            try:
+                action(ax, label)
+            except AssertionError as error:
+                issues.append(f"{name}: {error}")
+
     scene.fixture("e17")
     scene.wait(noticeFocus="retry")
     scene.keys("confirm")
     until(scene.fixture, lambda state: "permissions" in state["route"], "Page Autorisations")
-    ax = scene.snapshot("01-autorisations")
-    visible(ax, "Notifications", "À demander")
-    action(ax, "Autoriser")
+    inspect("01-autorisations", ("Notifications", "À demander"), ("Autoriser",))
     for _ in range(4):
         if scene.fixture()["route"] == "library":
             break
         scene.keys("cancel")
     scene.wait(route="library")
     scene.fixture("result")
-    ax = scene.snapshot("02-bilan")
-    visible(ax, "Jardin solaire", "Îlot de papier", "Fiche cloud illisible", "Port de minuit", "Fichiers ambigus")
-    action(ax, "Actualiser")
+    inspect("02-bilan", ("Jardin solaire", "Îlot de papier", "Fiche cloud illisible", "Port de minuit", "Fichiers ambigus"),
+            ("Actualiser",))
     scene.keys("cancel")
     scene.wait(notice="")
     scene.fixture("removal")
     open_removal(scene)
-    ax = scene.snapshot("03-retrait")
-    visible(ax, "La fiche du jeu et ses réglages", "Ta copie cloud et tes sauvegardes")
-    action(ax, "Annuler")
-    action(ax, "Retirer de la bibliothèque")
+    inspect("03-retrait", ("La fiche du jeu et ses réglages", "Ta copie cloud et tes sauvegardes"),
+            ("Annuler", "Retirer de la bibliothèque"))
     scene.keys("cancel", "cancel", "cancel")
     scene.wait(route="library")
     scene.fixture("update")
     scroll_notes(scene)
-    ax = scene.snapshot("04-mise-a-jour")
-    visible(ax, "FIN DES NOTES DE LA SÉANCE", "Mettre à jour")
-    action(ax, "Plus tard")
+    inspect("04-mise-a-jour", ("FIN DES NOTES DE LA SÉANCE", "Mettre à jour"), ("Plus tard",))
     scene.keys("cancel")
     scene.wait(updateOffered="false")
     scene.fixture("recovery")
-    ax = scene.snapshot("05-recuperation")
-    visible(ax, "Drive", "ouvre le journal")
-    action(ax, "Réessayer")
+    inspect("05-recuperation", ("Drive", "ouvre le journal"), ("Réessayer",))
     scene.keys("cancel")
     scene.wait(notice="")
+    check(not issues, "; ".join(issues))
 
 
 def removal(scene):
