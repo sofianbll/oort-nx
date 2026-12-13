@@ -52,8 +52,9 @@ import SwiftUI
         let model = state.viewModel
         model.router = router
         let shell = AppShellView(state: state)
-        func select(_ row: ActivityCenterFocus.Row, opens destination: AppRoute, _ name: String) {
-            router.setInitialRoute(.library)
+        func select(_ row: ActivityCenterFocus.Row, opens destination: AppRoute, _ name: String,
+                    from source: AppRoute = .library) {
+            router.setInitialRoute(source)
             router.isMenuPresented = true
             router.pressMenuIcon(.activityCenter)
             var focus = ActivityCenterFocus()
@@ -75,15 +76,20 @@ import SwiftUI
             model.recordActivity(id, job: .cloud(transfer), name: game.name, outcome: .failed(failure.transferDetail()))
             model.cloudLibrary.update(game.id) { $0.transferFailure = failure; $0.failedTransferID = id }
             select(.result(id), opens: .settings(section), "Transfer: \(failure.action.titleKey)")
+            if failure == .requiresDrive {
+                select(.result(id), opens: .settings(section), "Transfer when the destination is already open",
+                       from: .settings(section))
+            }
 
             var refresh = LibraryRefresh(parts: [.cloud])
             refresh.end(.cloud, .stale(failure.transferDetail()))
             model.libraryRefresh.preview(refresh, failure: failure)
             select(.refresh(refresh.id), opens: .settings(section), "Refresh: \(failure.action.titleKey)")
         }
-
         model.porting.previewBuild()
         select(.build(game.id), opens: .addGame, "Running compilation")
+        model.buildQueue = [game.id]
+        select(.queuedBuild(game.id), opens: .addGame, "Queued compilation")
     }
 
     static func removal(_ model: AppViewModel, game: PortedGame) {
