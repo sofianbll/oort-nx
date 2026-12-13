@@ -20,6 +20,7 @@ Come si aggiorna:
 | Parte | Stato | Prove ancora da fare |
 |---|---|---|
 | Gioco Switch: salvataggio occupato | in attesa | Su dati di prova, con un processo che tiene il lock del salvataggio e poi lo rilascia, verificare il nome del gioco, Indietro e Riprova in francese e inglese, con mouse, tastiera e controller. Dopo una copia del salvataggio, ricompilare un gioco per volta e confermare la prima partita e il ritorno dopo l'invio cloud. |
+| Risultato per gioco dopo il refresh cloud | in attesa | Su una libreria di prova, aprire il risultato da Attività e dall’import manuale; leggere gli stati con VoiceOver e controllare che A/Invio rinnovi la lettura solo dalla riga che lo propone. |
 | Attività cloud, avvisi e ritiro solo cloud | in attesa | Su un profilo di prova, controllare stato e azione di una richiesta in attesa e di una fallita; interrompere un refresh; provare focus e annullamento di Remove from library con tastiera e controller. |
 | Ultima compilazione interrotta | in attesa | Su giochi di prova, con tastiera, controller e mouse, controllare Play se la copia esiste, Restart build o Setup se manca, e il focus con e senza log. |
 | Crediti e licenze in About | in attesa | Con controller, tastiera e mouse: aprire ogni gruppo, scegliere ogni scheda di una riga, aprire una pagina e le note complete; leggere una scheda con VoiceOver; provare una lingua oltre FR/EN. |

@@ -11,6 +11,7 @@ final class LibraryRefreshModel: ObservableObject {
     static let hold: Duration = .seconds(8)
 
     @Published private(set) var current: LibraryRefresh?
+    private(set) var cloudResult: CloudImportResult?
     @Published private(set) var announces = false
     private(set) var cloudFailure: CloudLibraryFailure?
     weak var sources: CatalogSourcesModel?
@@ -41,6 +42,7 @@ final class LibraryRefreshModel: ObservableObject {
         leaving?.cancel()
         let refresh = LibraryRefresh(parts: parts), known = Set(app.catalogGames.map(\.id))
         cloudFailure = nil
+        cloudResult = nil
         current = refresh
         announces = true
         work = Task { [weak self] in
@@ -60,6 +62,7 @@ final class LibraryRefreshModel: ObservableObject {
         guard current?.isRunning == true else { return }
         work?.cancel()
         current?.cancel()
+        cloudResult = nil
         app.cloudLibrary.stopReading()
         if sources?.status == .scanning { sources?.cancel() }
         leave()
@@ -68,6 +71,7 @@ final class LibraryRefreshModel: ObservableObject {
     func clear() {
         guard current?.isRunning == false else { return }
         current = nil
+        cloudResult = nil
         announces = false
     }
 
@@ -107,7 +111,7 @@ final class LibraryRefreshModel: ObservableObject {
             guard let work else { return .cancelled }
             return await readApps(work)
         case .steam: return await readSteam()
-        case .cloud: return await readCloud()
+        case .cloud: return await readCloud(refreshID: id)
         }
     }
 
@@ -134,7 +138,7 @@ final class LibraryRefreshModel: ObservableObject {
         }
     }
 
-    private func readCloud() async -> LibraryRefresh.State {
+    private func readCloud(refreshID: UUID) async -> LibraryRefresh.State {
         let cloud = app.cloudLibrary
         let online = await isOnline()
         guard !Task.isCancelled else { return .cancelled }
@@ -142,8 +146,9 @@ final class LibraryRefreshModel: ObservableObject {
         if cloud.archive == nil { await cloud.checkDriveScope()?.value }
         guard !Task.isCancelled else { return .cancelled }
         guard cloud.archive != nil else { return stale(cloud.connectionCheck?.failure ?? .unavailable) }
-        await app.refreshCloudGames()
-        guard !Task.isCancelled else { return .cancelled }
+        let result = await app.refreshCloudGames()
+        guard !Task.isCancelled, current?.id == refreshID else { return .cancelled }
+        cloudResult = result
         if let failure = cloud.checkFailure ?? cloud.connectionCheck?.failure ?? cloud.referenceCheck?.failure { return stale(failure) }
         return .read
     }

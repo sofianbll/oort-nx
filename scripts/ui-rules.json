@@ -36,6 +36,12 @@
    "path": "apps/mac/OortMac/Views/Shell/ActivityCenterView.swift",
    "member": "content",
    "uses": ["OortTag(", "text:status"]
+  },
+  {
+   "rule": "row-status",
+   "path": "apps/mac/OortMac/Views/Shell/CloudImportResultView.swift",
+   "member": "row",
+   "uses": ["OortTag(", "item.state.titleKey"]
   }
  ],
  "surfaces": [

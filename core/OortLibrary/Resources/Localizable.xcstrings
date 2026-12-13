@@ -10734,6 +10734,57 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "添加缺少的游戏，不下载其应用。"}}
       }
     },
+    "Refresh results": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Refresh results"}},"fr":{"stringUnit":{"state":"translated","value":"Résultats de l’actualisation"}},"de":{"stringUnit":{"state":"translated","value":"Ergebnisse der Aktualisierung"}},"es":{"stringUnit":{"state":"translated","value":"Resultados de la actualización"}},"it":{"stringUnit":{"state":"translated","value":"Risultati dell’aggiornamento"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Resultados da atualização"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"刷新结果"}}
+    }},
+    "View results": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"View results"}},"fr":{"stringUnit":{"state":"translated","value":"Voir les résultats"}},"de":{"stringUnit":{"state":"translated","value":"Ergebnisse ansehen"}},"es":{"stringUnit":{"state":"translated","value":"Ver resultados"}},"it":{"stringUnit":{"state":"translated","value":"Vedi risultati"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Ver resultados"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"查看结果"}}
+    }},
+    "Added": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Added"}},"fr":{"stringUnit":{"state":"translated","value":"Ajouté"}},"de":{"stringUnit":{"state":"translated","value":"Hinzugefügt"}},"es":{"stringUnit":{"state":"translated","value":"Añadido"}},"it":{"stringUnit":{"state":"translated","value":"Aggiunto"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Adicionado"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"已添加"}}
+    }},
+    "Cloud record unreadable": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Cloud record unreadable"}},"fr":{"stringUnit":{"state":"translated","value":"Fiche cloud illisible"}},"de":{"stringUnit":{"state":"translated","value":"Cloud-Eintrag nicht lesbar"}},"es":{"stringUnit":{"state":"translated","value":"Ficha en la nube ilegible"}},"it":{"stringUnit":{"state":"translated","value":"Scheda cloud illeggibile"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Ficha na nuvem ilegível"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"云端条目无法读取"}}
+    }},
+    "Ambiguous files": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Ambiguous files"}},"fr":{"stringUnit":{"state":"translated","value":"Fichiers ambigus"}},"de":{"stringUnit":{"state":"translated","value":"Mehrdeutige Dateien"}},"es":{"stringUnit":{"state":"translated","value":"Archivos ambiguos"}},"it":{"stringUnit":{"state":"translated","value":"File ambigui"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Arquivos ambíguos"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"有多个匹配文件"}}
+    }},
+    "Unreadable files": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Unreadable files"}},"fr":{"stringUnit":{"state":"translated","value":"Fichiers illisibles"}},"de":{"stringUnit":{"state":"translated","value":"Dateien nicht lesbar"}},"es":{"stringUnit":{"state":"translated","value":"Archivos ilegibles"}},"it":{"stringUnit":{"state":"translated","value":"File illeggibili"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Arquivos ilegíveis"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"文件无法读取"}}
+    }},
+    "The game is now in your library.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"The game is now in your library."}},"fr":{"stringUnit":{"state":"translated","value":"La fiche est dans ta bibliothèque."}},"de":{"stringUnit":{"state":"translated","value":"Das Spiel ist jetzt in deiner Bibliothek."}},"es":{"stringUnit":{"state":"translated","value":"El juego ya está en tu biblioteca."}},"it":{"stringUnit":{"state":"translated","value":"Il gioco è ora nella tua libreria."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O jogo agora está na sua biblioteca."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"游戏已加入你的游戏库。"}}
+    }},
+    "Cloud copy checked.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Cloud copy checked."}},"fr":{"stringUnit":{"state":"translated","value":"Copie cloud vérifiée."}},"de":{"stringUnit":{"state":"translated","value":"Cloud-Kopie geprüft."}},"es":{"stringUnit":{"state":"translated","value":"Copia en la nube comprobada."}},"it":{"stringUnit":{"state":"translated","value":"Copia cloud verificata."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Cópia na nuvem verificada."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"已检查云端副本。"}}
+    }},
+    "The game is still in your library.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"The game is still in your library."}},"fr":{"stringUnit":{"state":"translated","value":"Le jeu reste dans ta bibliothèque."}},"de":{"stringUnit":{"state":"translated","value":"Das Spiel bleibt in deiner Bibliothek."}},"es":{"stringUnit":{"state":"translated","value":"El juego sigue en tu biblioteca."}},"it":{"stringUnit":{"state":"translated","value":"Il gioco resta nella tua libreria."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O jogo continua na sua biblioteca."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"游戏仍保留在你的游戏库中。"}}
+    }},
+    "Several files matched. None was selected.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Several files matched. None was selected."}},"fr":{"stringUnit":{"state":"translated","value":"Plusieurs fichiers correspondent. Aucun n’a été choisi."}},"de":{"stringUnit":{"state":"translated","value":"Mehrere Dateien passen. Keine wurde ausgewählt."}},"es":{"stringUnit":{"state":"translated","value":"Coinciden varios archivos. No se eligió ninguno."}},"it":{"stringUnit":{"state":"translated","value":"Corrispondono più file. Non ne è stato scelto nessuno."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Vários arquivos correspondem. Nenhum foi escolhido."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"有多个文件匹配，未选择任何文件。"}}
+    }},
+    "Oort NX could not check this cloud copy.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Oort NX could not check this cloud copy."}},"fr":{"stringUnit":{"state":"translated","value":"Impossible de vérifier cette copie cloud."}},"de":{"stringUnit":{"state":"translated","value":"Oort NX konnte diese Cloud-Kopie nicht prüfen."}},"es":{"stringUnit":{"state":"translated","value":"Oort NX no pudo comprobar esta copia en la nube."}},"it":{"stringUnit":{"state":"translated","value":"Oort NX non ha potuto verificare questa copia cloud."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Oort NX não conseguiu verificar esta cópia na nuvem."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"Oort NX 无法检查这个云端副本。"}}
+    }},
+    "No copies checked. No games added.": {"localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"No copies checked. No games added."}},"fr":{"stringUnit":{"state":"translated","value":"Aucune copie vérifiée. Aucun jeu ajouté."}},"de":{"stringUnit":{"state":"translated","value":"Keine Kopie geprüft. Kein Spiel hinzugefügt."}},"es":{"stringUnit":{"state":"translated","value":"No se comprobó ninguna copia ni se añadió ningún juego."}},"it":{"stringUnit":{"state":"translated","value":"Nessuna copia verificata. Nessun gioco aggiunto."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Nenhuma cópia verificada. Nenhum jogo adicionado."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"未验证任何副本，也未添加任何游戏。"}}
+    }},
+    "%lld copies checked.": {"localizations":{
+      "en":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld copy checked."}},"other":{"stringUnit":{"state":"translated","value":"%lld copies checked."}}}}},
+      "fr":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld copie vérifiée."}},"other":{"stringUnit":{"state":"translated","value":"%lld copies vérifiées."}}}}},
+      "de":{"stringUnit":{"state":"translated","value":"Geprüfte Kopien: %lld."}},"es":{"stringUnit":{"state":"translated","value":"Copias comprobadas: %lld."}},"it":{"stringUnit":{"state":"translated","value":"Copie verificate: %lld."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Cópias verificadas: %lld."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"已检查 %lld 个副本。"}}
+    }},
+    "%lld copies need review.": {"localizations":{
+      "en":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld copy needs review."}},"other":{"stringUnit":{"state":"translated","value":"%lld copies need review."}}}}},
+      "fr":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld copie à vérifier."}},"other":{"stringUnit":{"state":"translated","value":"%lld copies à vérifier."}}}}},
+      "de":{"stringUnit":{"state":"translated","value":"Zu prüfende Kopien: %lld."}},"es":{"stringUnit":{"state":"translated","value":"Copias pendientes de revisión: %lld."}},"it":{"stringUnit":{"state":"translated","value":"Copie da verificare: %lld."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Cópias a verificar: %lld."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"有 %lld 个副本待检查。"}}
+    }},
+    "%lld games were already in your library.": {"localizations":{
+      "en":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld game was already in your library."}},"other":{"stringUnit":{"state":"translated","value":"%lld games were already in your library."}}}}},
+      "fr":{"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld jeu était déjà dans ta bibliothèque."}},"other":{"stringUnit":{"state":"translated","value":"%lld jeux étaient déjà dans ta bibliothèque."}}}}},
+      "de":{"stringUnit":{"state":"translated","value":"Bereits in deiner Bibliothek: %lld."}},"es":{"stringUnit":{"state":"translated","value":"Juegos que ya estaban en tu biblioteca: %lld."}},"it":{"stringUnit":{"state":"translated","value":"Giochi già nella tua libreria: %lld."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Jogos que já estavam na biblioteca: %lld."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"有 %lld 个游戏已在你的游戏库中。"}}
+    }},
     "%lld games added.": {"localizations": {
       "de": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld Spiel hinzugefügt."}}, "other": {"stringUnit": {"state": "translated", "value": "%lld Spiele hinzugefügt."}}}}},
       "en": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld game added."}}, "other": {"stringUnit": {"state": "translated", "value": "%lld games added."}}}}},
