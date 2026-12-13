@@ -10,6 +10,11 @@ extension ThemePickerView {
     var backgroundStep: some View {
         let list = backgrounds
         let focused = focusedBackground
+        let gridWidth = CGFloat(ThemePickerState.backgroundColumns) * 226
+        // Keep the grid and the preview inside the stage, including the focus ring and window gutters.
+        let available = canvas.scale > 0 ? CGFloat(canvas.size.width) / canvas.scale : 0
+        let previewWidth = min(820, max(SeleneTokens.Space.medium,
+            available - gridWidth - SeleneTokens.Space.group - 2 * SeleneTokens.Space.chromeGutter))
         return ZStack(alignment: .top) {
             if let browse = browser.state {
                 header(browse.source.title, Self.about(browse.source))
@@ -43,7 +48,7 @@ extension ThemePickerView {
                             .padding(.vertical, canvas.u(SeleneTokens.Space.small))
                         }
                         .scrollIndicators(.hidden)
-                        .frame(width: canvas.u(3 * 226), height: canvas.u(500))
+                        .frame(width: canvas.u(gridWidth), height: canvas.u(500))
                         .mask(LinearGradient(stops: [.init(color: .black, location: 0),
                                                      .init(color: .black, location: 1 - 150 / 500),
                                                      .init(color: .clear, location: 1)],
@@ -57,7 +62,7 @@ extension ThemePickerView {
                 }
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    ThemePreview(palette: theme.palette, wallpaperURL: previewURL(focused), games: games, width: 820,
+                    ThemePreview(palette: theme.palette, wallpaperURL: previewURL(focused), games: games, width: previewWidth,
                                  videoURL: previewVideo, shade: settings.settings.backgroundShade,
                                  animated: settings.settings.animatedBackground)
                     Text(creditLine(focused) ?? " ")
@@ -156,13 +161,13 @@ extension ThemePickerView {
             switch choice {
             case .theme:
                 if let url = theme.wallpaper(for: nil)?.url { WallpaperThumb(url: url) }
-                tileLabel("Theme's own")
+                tileLabel(label(choice))
             case .none:
                 if state.tab == .live {
                     MoonlightBackdrop(accent: SeleneTheme.backgroundLight, ink: SeleneTheme.ink, moving: false, asImage: true,
                                       surface: SeleneTheme.moonlightSurface)
                 }
-                tileLabel(state.tab == .live ? L10n.text("Moonlight") : "None")
+                tileLabel(label(choice))
             case .add:
                 SeleneTheme.glassSolid
                 VStack(spacing: canvas.u(SeleneTokens.Space.compact)) {

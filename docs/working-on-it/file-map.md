@@ -1041,7 +1041,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [CommandPaletteProbe.swift](../../apps/mac/OortMac/Views/Search/CommandPaletteProbe.swift) | Tasti, pulsanti, aggiornamenti del focus e catture Debug con voci sintetiche. |
 | [CommandPaletteView.swift](../../apps/mac/OortMac/Views/Search/CommandPaletteView.swift) | Cerca ovunque: campo, gruppi, righe con scorciatoia, annunci VoiceOver su nome e azione della riga attiva, ritorno del focus. |
 | [CommandPaletteProbe.swift](../../apps/mac/OortMac/Views/Search/CommandPaletteProbe.swift) | Controllo Debug di tasti e pulsanti e catture di ogni stato, senza finestra e con voci sintetiche. |
-| [apps/mac/OortMac/Views/Console/ConsoleView.swift](../../apps/mac/OortMac/Views/Console/ConsoleView.swift) | Mostra log e stato corrente e offre copia di log e diagnostica. |
+| [apps/mac/OortMac/Views/Console/ConsoleView.swift](../../apps/mac/OortMac/Views/Console/ConsoleView.swift) | Mostra log e stato corrente. Filtri e azioni vanno su due righe se i nomi non entrano in una. |
 | [apps/mac/OortMac/Views/ControlsView.swift](../../apps/mac/OortMac/Views/ControlsView.swift) | Guida Selene separata fra Library e In game; stato controller, rilevamento e scorrimento delle righe con tastiera/controller. |
 
 ## UI · componenti condivisi
@@ -1127,7 +1127,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/OortMac/Views/Theme/OnlineBrowsePanel.swift](../../apps/mac/OortMac/Views/Theme/OnlineBrowsePanel.swift) | Mantiene stato di ricerca e download e presenta griglia e miniature degli sfondi online. |
 | [apps/mac/OortMac/Views/Theme/ThemePickerView.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView.swift) | Presenta i colori con anteprima viva nel primo passo; sfondi, provider e destinazione nel passo successivo. Il file tiene stato, `body`, transizioni, intestazione, griglia, `TileFocus` e `WallpaperThumb`; il resto sta nelle estensioni qui sotto. |
 | [apps/mac/OortMac/Views/Theme/ThemePickerView+ThemeStep.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+ThemeStep.swift) | Passo dei temi: campioni delle palette con scrim di lettura per quelle chiare, colori e sfondo di anteprima. |
-| [apps/mac/OortMac/Views/Theme/ThemePickerView+BackgroundStep.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+BackgroundStep.swift) | Passo degli sfondi: schede, tile degli sfondi e delle fonti, anteprime, crediti ed etichette. |
+| [apps/mac/OortMac/Views/Theme/ThemePickerView+BackgroundStep.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+BackgroundStep.swift) | Passo degli sfondi: griglia, anteprima che si riduce per lasciare visibili entrambi i lati, crediti ed etichette. |
 | [apps/mac/OortMac/Views/Theme/ThemePickerView+Input.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+Input.swift) | Input: apertura, schede, controller, focus, tocchi, conferma e indietro. |
 | [apps/mac/OortMac/Views/Theme/ThemePickerView+Online.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+Online.swift) | Sfondi online: apertura di una fonte, suo input, categorie, ricerca e uso dell’immagine scelta. |
 | [apps/mac/OortMac/Views/Theme/ThemePickerView+Placement.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+Placement.swift) | Collocazione: chiede come lo sfondo scelto riempie lo schermo e applica la risposta. |

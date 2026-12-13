@@ -6315,7 +6315,7 @@
       "en": {"stringUnit":{"state":"translated","value":"The newest nxnative needs Metal %@, which this version of Arcane is not tested with. Look for an Arcane update; the tested engine keeps working."}}, "fr": {"stringUnit":{"state":"translated","value":"Le dernier nxnative nécessite Metal %@, avec lequel cette version d’Arcane n’est pas testée. Cherche une mise à jour d’Arcane ; le moteur testé continue de fonctionner."}}, "it": {"stringUnit":{"state":"translated","value":"La versione più recente di nxnative richiede Metal %@, con cui questa versione di Arcane non è testata. Cerca un aggiornamento di Arcane; il motore testato continua a funzionare."}}, "de": {"stringUnit":{"state":"translated","value":"Das neueste nxnative braucht Metal %@, mit dem diese Arcane-Version nicht getestet ist. Suche nach einem Arcane-Update; die getestete Engine funktioniert weiter."}}, "es": {"stringUnit":{"state":"translated","value":"El nxnative más reciente necesita Metal %@, con el que esta versión de Arcane no está probada. Busca una actualización de Arcane; el motor probado sigue funcionando."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O nxnative mais recente precisa do Metal %@, com o qual esta versão do Arcane não foi testada. Procure uma atualização do Arcane; o motor testado continua funcionando."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"最新的 nxnative 需要 Metal %@，而此版本的 Arcane 未用它测试过。请检查 Arcane 更新；已测试的引擎仍可继续使用。"}}
     }},
     "NOT A CHECKOUT": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Not a checkout"}}, "it": {"stringUnit":{"state":"translated","value":"Non è un repository Git"}}, "fr": {"stringUnit":{"state":"translated","value":"Dépôt Git introuvable"}}, "de": {"stringUnit":{"state":"translated","value":"Kein Git-Repository"}}, "es": {"stringUnit":{"state":"translated","value":"Sin repositorio Git"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Não é um repositório Git"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"不是 Git 工作副本"}}
+      "en": {"stringUnit":{"state":"translated","value":"Not a checkout"}}, "it": {"stringUnit":{"state":"translated","value":"Non è un repository Git"}}, "fr": {"stringUnit":{"state":"translated","value":"Dépôt Git introuvable"}}, "de": {"stringUnit":{"state":"translated","value":"Kein Git-Repository"}}, "es": {"stringUnit":{"state":"translated","value":"Sin repositorio Git"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Não é repo Git"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"不是 Git 工作副本"}}
     }},
     "LOCAL CHANGES": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Local changes"}}, "it": {"stringUnit":{"state":"translated","value":"Modifiche locali"}}, "fr": {"stringUnit":{"state":"translated","value":"Modifications locales"}}, "de": {"stringUnit":{"state":"translated","value":"Lokale Änderungen"}}, "es": {"stringUnit":{"state":"translated","value":"Cambios locales"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Alterações locais"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"有本地改动"}}
@@ -54385,7 +54385,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "从不"
+            "value": "从未"
           }
         }
       }
