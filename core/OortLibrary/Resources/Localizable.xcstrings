@@ -2227,7 +2227,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importar um save para %@"
+            "value": "Importar dados salvos para %@"
           }
         },
         "zh-Hans": {
@@ -2274,7 +2274,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escolha uma pasta de jogo do Ryujinx, um save exportado ou uma cópia datada."
+            "value": "Escolha uma pasta de jogo do Ryujinx, dados salvos exportados ou uma cópia com data."
           }
         },
         "zh-Hans": {
@@ -3290,7 +3290,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zum Beenden gedrückt halten"
+            "value": "Zum Beenden weiter gedrückt halten"
           }
         },
         "es": {
@@ -3302,7 +3302,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tieni premuto per uscire"
+            "value": "Continua a tenere premuto per uscire"
           }
         },
         "pt-BR": {
@@ -3314,7 +3314,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按住以退出"
+            "value": "继续按住即可退出"
           }
         }
       }
@@ -4149,10 +4149,10 @@
     "Undo: Activity center": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Undo: Activity center"}},"it":{"stringUnit":{"state":"translated","value":"Annulla: centro attività"}},"fr":{"stringUnit":{"state":"translated","value":"Annuler : centre d’activité"}},"de":{"stringUnit":{"state":"translated","value":"Rückgängig: Aktivitätszentrale"}},"es":{"stringUnit":{"state":"translated","value":"Deshacer: centro de actividad"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Desfazer: central de atividades"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"撤销：活动中心"}}}},
     "%@ left your favorites": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"%@ left your favorites"}},"it":{"stringUnit":{"state":"translated","value":"%@ non è più tra i preferiti"}},"fr":{"stringUnit":{"state":"translated","value":"%@ n’est plus dans tes favoris"}},"de":{"stringUnit":{"state":"translated","value":"%@ ist nicht mehr in deinen Favoriten"}},"es":{"stringUnit":{"state":"translated","value":"%@ ya no está en tus favoritos"}},"pt-BR":{"stringUnit":{"state":"translated","value":"%@ saiu dos seus favoritos"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 已移出收藏"}}}},
     "%@ is hidden": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"%@ is hidden"}},"it":{"stringUnit":{"state":"translated","value":"%@ è nascosto"}},"fr":{"stringUnit":{"state":"translated","value":"%@ est masqué"}},"de":{"stringUnit":{"state":"translated","value":"%@ ist ausgeblendet"}},"es":{"stringUnit":{"state":"translated","value":"%@ está oculto"}},"pt-BR":{"stringUnit":{"state":"translated","value":"%@ está oculto"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 已隐藏"}}}},
-    "%@ left your library": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"%@ left your library"}},"it":{"stringUnit":{"state":"translated","value":"%@ non è più nella libreria"}},"fr":{"stringUnit":{"state":"translated","value":"%@ n’est plus dans ta bibliothèque"}},"de":{"stringUnit":{"state":"translated","value":"%@ ist nicht mehr in deiner Bibliothek"}},"es":{"stringUnit":{"state":"translated","value":"%@ ya no está en tu biblioteca"}},"pt-BR":{"stringUnit":{"state":"translated","value":"%@ saiu da sua biblioteca"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 已移出资料库"}}}},
+    "%@ left your library": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"%@ left your library"}},"it":{"stringUnit":{"state":"translated","value":"%@ non è più nella libreria"}},"fr":{"stringUnit":{"state":"translated","value":"%@ n’est plus dans ta bibliothèque"}},"de":{"stringUnit":{"state":"translated","value":"%@ ist nicht mehr in deiner Bibliothek"}},"es":{"stringUnit":{"state":"translated","value":"%@ ya no está en tu biblioteca"}},"pt-BR":{"stringUnit":{"state":"translated","value":"%@ saiu da sua biblioteca"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 已从游戏库中移除"}}}},
     "%@: default settings restored": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"%@: default settings restored"}},"it":{"stringUnit":{"state":"translated","value":"%@: impostazioni predefinite ripristinate"}},"fr":{"stringUnit":{"state":"translated","value":"%@ : réglages par défaut remis"}},"de":{"stringUnit":{"state":"translated","value":"%@: Standardeinstellungen wiederhergestellt"}},"es":{"stringUnit":{"state":"translated","value":"%@: ajustes predeterminados restaurados"}},"pt-BR":{"stringUnit":{"state":"translated","value":"%@: ajustes padrão restaurados"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@：已恢复默认设置"}}}},
     "Choose the folder containing your game apps, rather than a whole disk.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose the folder containing your game apps, rather than a whole disk."}},"it":{"stringUnit":{"state":"translated","value":"Scegli la cartella con le app dei giochi, non un intero disco."}},"fr":{"stringUnit":{"state":"translated","value":"Choisis le dossier qui contient tes jeux, pas un disque entier."}},"de":{"stringUnit":{"state":"translated","value":"Wähle den Ordner mit deinen Spiele-Apps, nicht das ganze Laufwerk."}},"es":{"stringUnit":{"state":"translated","value":"Elige la carpeta que contiene tus juegos, no un disco entero."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Escolha a pasta com seus jogos, não um disco inteiro."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"请选择包含游戏应用的文件夹，而不是整个磁盘。"}}}},
-    "This game’s save needs recovery. Wait for recovery to finish, then press Play again. Backups are in %@.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game’s save needs recovery. Wait for recovery to finish, then press Play again. Backups are in %@."}},"it":{"stringUnit":{"state":"translated","value":"Il salvataggio di questo gioco va recuperato. Attendi la fine, poi premi di nuovo Gioca. I backup sono in %@."}},"fr":{"stringUnit":{"state":"translated","value":"La sauvegarde de ce jeu doit être récupérée. Attends la fin, puis appuie à nouveau sur Jouer. Les copies sont dans %@."}},"de":{"stringUnit":{"state":"translated","value":"Der Spielstand muss wiederhergestellt werden. Warte, bis das fertig ist, und drücke erneut auf Spielen. Sicherungen liegen in %@."}},"es":{"stringUnit":{"state":"translated","value":"La partida de este juego debe recuperarse. Espera a que termine y pulsa Jugar de nuevo. Las copias están en %@."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O save deste jogo precisa ser recuperado. Espere terminar e pressione Jogar de novo. Os backups estão em %@."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此游戏的存档需要恢复。请等待恢复完成后再次点按“开始游戏”。备份位于 %@。"}}}},
+    "This game’s save needs recovery. Wait for recovery to finish, then press Play again. Backups are in %@.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game’s save needs recovery. Wait for recovery to finish, then press Play again. Backups are in %@."}},"it":{"stringUnit":{"state":"translated","value":"Il salvataggio di questo gioco va recuperato. Attendi la fine, poi premi di nuovo Gioca. I backup sono in %@."}},"fr":{"stringUnit":{"state":"translated","value":"La sauvegarde de ce jeu doit être récupérée. Attends la fin, puis appuie à nouveau sur Jouer. Les copies sont dans %@."}},"de":{"stringUnit":{"state":"translated","value":"Der Spielstand muss wiederhergestellt werden. Warte, bis das fertig ist, und drücke erneut auf Spielen. Sicherungen liegen in %@."}},"es":{"stringUnit":{"state":"translated","value":"La partida de este juego debe recuperarse. Espera a que termine y pulsa Jugar de nuevo. Las copias están en %@."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Os dados salvos deste jogo precisam ser recuperados. Aguarde o fim da recuperação e pressione Jogar novamente. As cópias de segurança estão em %@."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此游戏的存档需要恢复。请等待恢复完成后再次点按“开始游戏”。备份位于 %@。"}}}},
     "The save of %@ could not be recovered": {
       "localizations": {
         "de": {"stringUnit": {"state": "translated", "value": "Der Spielstand von %@ konnte nicht wiederhergestellt werden"}},
@@ -4160,7 +4160,7 @@
         "es": {"stringUnit": {"state": "translated", "value": "No se ha podido recuperar la partida de %@"}},
         "fr": {"stringUnit": {"state": "translated", "value": "La sauvegarde de %@ n’a pas pu être récupérée"}},
         "it": {"stringUnit": {"state": "translated", "value": "Non è stato possibile recuperare il salvataggio di %@"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não foi possível recuperar o save de %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não foi possível recuperar os dados salvos de %@"}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法恢复 %@ 的存档"}}
       }
     },
@@ -4171,7 +4171,7 @@
         "es": {"stringUnit": {"state": "translated", "value": "«Jugar» seguirá desactivado hasta que se recupere la partida. Oort NX guardó copias de la partida de antes del problema."}},
         "fr": {"stringUnit": {"state": "translated", "value": "« Jouer » reste désactivé tant que la sauvegarde n’est pas récupérée. Oort NX a gardé des copies de la sauvegarde d’avant le problème."}},
         "it": {"stringUnit": {"state": "translated", "value": "«Gioca» resta disattivato finché il salvataggio non viene recuperato. Oort NX ha conservato copie del salvataggio di prima del problema."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "“Jogar” fica desativado até o save ser recuperado. O Oort NX guardou cópias do save de antes do problema."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "“Jogar” fica desativado até a recuperação dos dados salvos. O Oort NX guardou cópias desses dados de antes do problema."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "在存档恢复之前，“开始游戏”保持停用。Oort NX 保留了出问题前的存档副本。"}}
       }
     },
@@ -4186,7 +4186,7 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "打开副本"}}
       }
     },
-    "This game’s saves are being managed or need recovery. Finish that operation, then press Play.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game’s saves are being managed or need recovery. Finish that operation, then press Play."}},"it":{"stringUnit":{"state":"translated","value":"I salvataggi di questo gioco sono in uso o vanno recuperati. Completa l’operazione, poi premi Gioca."}},"fr":{"stringUnit":{"state":"translated","value":"Les sauvegardes de ce jeu sont en cours d’utilisation ou à récupérer. Termine cette opération, puis appuie sur Jouer."}},"de":{"stringUnit":{"state":"translated","value":"Die Spielstände werden gerade verwendet oder müssen wiederhergestellt werden. Schließe das ab und drücke dann auf Spielen."}},"es":{"stringUnit":{"state":"translated","value":"Las partidas de este juego están en uso o deben recuperarse. Termina esa operación y pulsa Jugar."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Os saves deste jogo estão em uso ou precisam ser recuperados. Conclua a operação e pressione Jogar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此游戏的存档正在处理或需要恢复。完成该操作后再点按“开始游戏”。"}}}},
+    "This game’s saves are being managed or need recovery. Finish that operation, then press Play.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game’s saves are being managed or need recovery. Finish that operation, then press Play."}},"it":{"stringUnit":{"state":"translated","value":"I salvataggi di questo gioco sono in uso o vanno recuperati. Completa l’operazione, poi premi Gioca."}},"fr":{"stringUnit":{"state":"translated","value":"Les sauvegardes de ce jeu sont en cours d’utilisation ou à récupérer. Termine cette opération, puis appuie sur Jouer."}},"de":{"stringUnit":{"state":"translated","value":"Die Spielstände werden gerade verwendet oder müssen wiederhergestellt werden. Schließe das ab und drücke dann auf Spielen."}},"es":{"stringUnit":{"state":"translated","value":"Las partidas de este juego están en uso o deben recuperarse. Termina esa operación y pulsa Jugar."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Os dados salvos deste jogo estão em uso ou precisam ser recuperados. Conclua a operação e pressione Jogar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此游戏的存档正在处理或需要恢复。完成该操作后再点按“开始游戏”。"}}}},
     "%@ is not the nxnative engine folder. Choose the folder that contains scripts and dm.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"%@ is not the nxnative engine folder. Choose the folder that contains scripts and dm."}},"it":{"stringUnit":{"state":"translated","value":"%@ non è la cartella del motore nxnative. Scegli la cartella che contiene scripts e dm."}},"fr":{"stringUnit":{"state":"translated","value":"%@ n’est pas le dossier du moteur nxnative. Choisis le dossier qui contient scripts et dm."}},"de":{"stringUnit":{"state":"translated","value":"%@ ist nicht der Ordner der nxnative-Engine. Wähle den Ordner mit scripts und dm."}},"es":{"stringUnit":{"state":"translated","value":"%@ no es la carpeta del motor nxnative. Elige la carpeta que contiene scripts y dm."}},"pt-BR":{"stringUnit":{"state":"translated","value":"%@ não é a pasta do motor nxnative. Escolha a pasta que contém scripts e dm."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 不是 nxnative 引擎文件夹。请选择包含 scripts 和 dm 的文件夹。"}}}},
     "Recent searches": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Recent searches"}},"it":{"stringUnit":{"state":"translated","value":"Ricerche recenti"}},"fr":{"stringUnit":{"state":"translated","value":"Recherches récentes"}},"de":{"stringUnit":{"state":"translated","value":"Letzte Suchen"}},"es":{"stringUnit":{"state":"translated","value":"Búsquedas recientes"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Buscas recentes"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"最近搜索"}}}},
     "Clear recent searches": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Clear recent searches"}},"it":{"stringUnit":{"state":"translated","value":"Cancella le ricerche recenti"}},"fr":{"stringUnit":{"state":"translated","value":"Effacer les recherches récentes"}},"de":{"stringUnit":{"state":"translated","value":"Letzte Suchen löschen"}},"es":{"stringUnit":{"state":"translated","value":"Borrar las búsquedas recientes"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Apagar buscas recentes"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"清除最近搜索"}}}},
@@ -4208,7 +4208,7 @@
     "Got it": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Got it"}},"it":{"stringUnit":{"state":"translated","value":"Ho capito"}},"fr":{"stringUnit":{"state":"translated","value":"Compris"}},"de":{"stringUnit":{"state":"translated","value":"Verstanden"}},"es":{"stringUnit":{"state":"translated","value":"Entendido"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Entendi"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"知道了"}}}},
     "No more tips": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"No more tips"}},"it":{"stringUnit":{"state":"translated","value":"Basta suggerimenti"}},"fr":{"stringUnit":{"state":"translated","value":"Couper les astuces"}},"de":{"stringUnit":{"state":"translated","value":"Keine Tipps mehr"}},"es":{"stringUnit":{"state":"translated","value":"No más consejos"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Sem mais dicas"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"不再提示"}}}},
     "Find a game by its name": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Find a game by its name"}},"it":{"stringUnit":{"state":"translated","value":"Trova un gioco per nome"}},"fr":{"stringUnit":{"state":"translated","value":"Trouve un jeu par son nom"}},"de":{"stringUnit":{"state":"translated","value":"Finde ein Spiel nach Namen"}},"es":{"stringUnit":{"state":"translated","value":"Encuentra un juego por su nombre"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Encontre um jogo pelo nome"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"按名称查找游戏"}}}},
-    "Search opens from anywhere in your library.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Search opens from anywhere in your library."}},"it":{"stringUnit":{"state":"translated","value":"La ricerca si apre ovunque nella libreria."}},"fr":{"stringUnit":{"state":"translated","value":"La recherche s’ouvre partout dans ta bibliothèque."}},"de":{"stringUnit":{"state":"translated","value":"Die Suche öffnet sich überall in deiner Bibliothek."}},"es":{"stringUnit":{"state":"translated","value":"La búsqueda se abre desde cualquier lugar de tu biblioteca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"A busca abre em qualquer lugar da sua biblioteca."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"可在资料库任意位置打开搜索。"}}}},
+    "Search opens from anywhere in your library.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Search opens from anywhere in your library."}},"it":{"stringUnit":{"state":"translated","value":"La ricerca si apre ovunque nella libreria."}},"fr":{"stringUnit":{"state":"translated","value":"La recherche s’ouvre partout dans ta bibliothèque."}},"de":{"stringUnit":{"state":"translated","value":"Die Suche öffnet sich überall in deiner Bibliothek."}},"es":{"stringUnit":{"state":"translated","value":"La búsqueda se abre desde cualquier lugar de tu biblioteca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"A busca abre em qualquer lugar da sua biblioteca."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"可在游戏库中的任意位置打开搜索。"}}}},
     "Copy these settings to another game": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy these settings to another game"}},"it":{"stringUnit":{"state":"translated","value":"Copia queste impostazioni su un altro gioco"}},"fr":{"stringUnit":{"state":"translated","value":"Copie ces réglages vers un autre jeu"}},"de":{"stringUnit":{"state":"translated","value":"Kopiere diese Einstellungen auf ein anderes Spiel"}},"es":{"stringUnit":{"state":"translated","value":"Copia estos ajustes a otro juego"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copie estes ajustes para outro jogo"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"将这些设置拷贝到其他游戏"}}}},
     "In Options, All settings, General.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"In Options, All settings, General."}},"it":{"stringUnit":{"state":"translated","value":"In Opzioni, Tutte le impostazioni, Generali."}},"fr":{"stringUnit":{"state":"translated","value":"Dans Options, Tous les réglages, Général."}},"de":{"stringUnit":{"state":"translated","value":"In Optionen, Alle Einstellungen, Allgemein."}},"es":{"stringUnit":{"state":"translated","value":"En Opciones, Todos los ajustes, General."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Em Opções, Todos os ajustes, Geral."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在“选项”>“所有设置”>“通用”中。"}}}},
     "Copy the settings of": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy the settings of"}},"it":{"stringUnit":{"state":"translated","value":"Copia le impostazioni di"}},"fr":{"stringUnit":{"state":"translated","value":"Copier les réglages de"}},"de":{"stringUnit":{"state":"translated","value":"Einstellungen kopieren von"}},"es":{"stringUnit":{"state":"translated","value":"Copiar los ajustes de"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copiar os ajustes de"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"拷贝以下游戏的设置"}}}},
@@ -5519,7 +5519,7 @@
       "en": {"stringUnit":{"state":"translated","value":"The cloud, its colors and its sounds. Your earlier colors stay under Oort Vesper."}}, "fr": {"stringUnit":{"state":"translated","value":"Le nuage, ses couleurs et ses sons. Tes couleurs d’avant restent sous Oort Vesper."}}, "it": {"stringUnit":{"state":"translated","value":"La nube, i suoi colori e i suoi suoni. I colori di prima restano in Oort Vesper."}}, "de": {"stringUnit":{"state":"translated","value":"Die Wolke, ihre Farben und Klänge. Deine bisherigen Farben bleiben unter Oort Vesper."}}, "es": {"stringUnit":{"state":"translated","value":"La nube, sus colores y sus sonidos. Tus colores anteriores siguen en Oort Vesper."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"A nuvem, suas cores e seus sons. Suas cores anteriores continuam em Oort Vesper."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"全新星云、配色与音效。之前的配色保留为 Oort Vesper。"}}
     }},
     "Your library": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Your library"}}, "fr": {"stringUnit":{"state":"translated","value":"Ta bibliothèque"}}, "it": {"stringUnit":{"state":"translated","value":"La tua libreria"}}, "de": {"stringUnit":{"state":"translated","value":"Deine Bibliothek"}}, "es": {"stringUnit":{"state":"translated","value":"Tu biblioteca"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Sua biblioteca"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"你的资料库"}}
+      "en": {"stringUnit":{"state":"translated","value":"Your library"}}, "fr": {"stringUnit":{"state":"translated","value":"Ta bibliothèque"}}, "it": {"stringUnit":{"state":"translated","value":"La tua libreria"}}, "de": {"stringUnit":{"state":"translated","value":"Deine Bibliothek"}}, "es": {"stringUnit":{"state":"translated","value":"Tu biblioteca"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Sua biblioteca"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"你的游戏库"}}
     }},
     "Copied to Oort NX’s own folder. The earlier one is unchanged.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Copied to Oort NX’s own folder. The earlier one is unchanged."}}, "fr": {"stringUnit":{"state":"translated","value":"Copiée dans le dossier d’Oort NX. L’ancienne n’a pas changé."}}, "it": {"stringUnit":{"state":"translated","value":"Copiata nella cartella di Oort NX. Quella precedente è invariata."}}, "de": {"stringUnit":{"state":"translated","value":"In den eigenen Ordner von Oort NX kopiert. Der frühere ist unverändert."}}, "es": {"stringUnit":{"state":"translated","value":"Copiada en la carpeta de Oort NX. La anterior no ha cambiado."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Copiada para a pasta do Oort NX. A anterior não mudou."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"已复制到 Oort NX 自己的文件夹，之前的文件夹未更改。"}}
@@ -6084,7 +6084,7 @@
       "en": {"stringUnit":{"state":"translated","value":"That location is already linked to another tile."}}, "it": {"stringUnit":{"state":"translated","value":"Questa posizione è già collegata a un’altra tessera."}}, "fr": {"stringUnit":{"state":"translated","value":"Cet emplacement est déjà lié à une autre tuile."}}, "de": {"stringUnit":{"state":"translated","value":"Dieser Ort ist schon mit einer anderen Kachel verknüpft."}}, "es": {"stringUnit":{"state":"translated","value":"Esa ubicación ya está vinculada a otra ficha."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Esse local já está vinculado a outro bloco."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"此位置已关联到另一块磁贴。"}}
     }},
     "Switch to a regular profile to open Mac apps from the library.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Switch to a regular profile to open Mac apps from the library."}}, "it": {"stringUnit":{"state":"translated","value":"Passa a un profilo normale per aprire le app Mac dalla libreria."}}, "fr": {"stringUnit":{"state":"translated","value":"Quitte le profil invité pour ouvrir des apps Mac depuis la bibliothèque."}}, "de": {"stringUnit":{"state":"translated","value":"Wechsle zu einem normalen Profil, um Mac-Apps aus der Bibliothek zu öffnen."}}, "es": {"stringUnit":{"state":"translated","value":"Cambia a un perfil normal para abrir apps de Mac desde la biblioteca."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Mude para um perfil normal para abrir apps do Mac pela biblioteca."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"切换到普通个人资料，才能从资料库打开 Mac 应用。"}}
+      "en": {"stringUnit":{"state":"translated","value":"Switch to a regular profile to open Mac apps from the library."}}, "it": {"stringUnit":{"state":"translated","value":"Passa a un profilo normale per aprire le app Mac dalla libreria."}}, "fr": {"stringUnit":{"state":"translated","value":"Quitte le profil invité pour ouvrir des apps Mac depuis la bibliothèque."}}, "de": {"stringUnit":{"state":"translated","value":"Wechsle zu einem normalen Profil, um Mac-Apps aus der Bibliothek zu öffnen."}}, "es": {"stringUnit":{"state":"translated","value":"Cambia a un perfil normal para abrir apps de Mac desde la biblioteca."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Mude para um perfil normal para abrir apps do Mac pela biblioteca."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"切换到普通个人资料，才能从游戏库打开 Mac 应用。"}}
     }},
     "Mac app not found": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Mac app not found"}}, "it": {"stringUnit":{"state":"translated","value":"App Mac non trovata"}}, "fr": {"stringUnit":{"state":"translated","value":"App Mac introuvable"}}, "de": {"stringUnit":{"state":"translated","value":"Mac-App nicht gefunden"}}, "es": {"stringUnit":{"state":"translated","value":"No se encuentra la app de Mac"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"App do Mac não encontrado"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"找不到 Mac 应用"}}
@@ -6156,7 +6156,7 @@
       "en": {"stringUnit":{"state":"translated","value":"Remove this tile?"}}, "it": {"stringUnit":{"state":"translated","value":"Rimuovere questa tessera?"}}, "fr": {"stringUnit":{"state":"translated","value":"Retirer cette tuile ?"}}, "de": {"stringUnit":{"state":"translated","value":"Diese Kachel entfernen?"}}, "es": {"stringUnit":{"state":"translated","value":"¿Quitar esta ficha?"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Remover este bloco?"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"移除此磁贴？"}}
     }},
     "The tile is removed from the library. The app stays where it is.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"The tile is removed from the library. The app stays where it is."}}, "it": {"stringUnit":{"state":"translated","value":"La tessera viene rimossa dalla libreria. L’app resta dove si trova."}}, "fr": {"stringUnit":{"state":"translated","value":"Seule la tuile est retirée de la bibliothèque. L’app reste à sa place."}}, "de": {"stringUnit":{"state":"translated","value":"Die Kachel wird aus der Bibliothek entfernt. Die App bleibt an ihrem Ort."}}, "es": {"stringUnit":{"state":"translated","value":"Se quita la ficha de la biblioteca. La app no se mueve."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O bloco é removido da biblioteca. O app fica onde está."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"磁贴将从资料库移除。应用仍保留在原处。"}}
+      "en": {"stringUnit":{"state":"translated","value":"The tile is removed from the library. The app stays where it is."}}, "it": {"stringUnit":{"state":"translated","value":"La tessera viene rimossa dalla libreria. L’app resta dove si trova."}}, "fr": {"stringUnit":{"state":"translated","value":"Seule la tuile est retirée de la bibliothèque. L’app reste à sa place."}}, "de": {"stringUnit":{"state":"translated","value":"Die Kachel wird aus der Bibliothek entfernt. Die App bleibt an ihrem Ort."}}, "es": {"stringUnit":{"state":"translated","value":"Se quita la ficha de la biblioteca. La app no se mueve."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O bloco é removido da biblioteca. O app fica onde está."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"磁贴将从游戏库中移除。应用仍保留在原处。"}}
     }},
     "Remove tile": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Remove tile"}}, "it": {"stringUnit":{"state":"translated","value":"Rimuovi tessera"}}, "fr": {"stringUnit":{"state":"translated","value":"Retirer la tuile"}}, "de": {"stringUnit":{"state":"translated","value":"Kachel entfernen"}}, "es": {"stringUnit":{"state":"translated","value":"Quitar ficha"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Remover bloco"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"移除磁贴"}}
@@ -6495,7 +6495,7 @@
       "en": {"stringUnit":{"state":"translated","value":"Applies the next time you start a game."}}, "it": {"stringUnit":{"state":"translated","value":"Vale dal prossimo avvio del gioco."}}, "fr": {"stringUnit":{"state":"translated","value":"S’applique au prochain lancement du jeu."}}, "de": {"stringUnit":{"state":"translated","value":"Gilt beim nächsten Spielstart."}}, "es": {"stringUnit":{"state":"translated","value":"Se aplica la próxima vez que inicies un juego."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Vale na próxima vez que você iniciar um jogo."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"下次启动游戏时生效。"}}
     }},
     "Rebuild this game to play online without sharing its title.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Rebuild this game to play online without sharing its title."}}, "it": {"stringUnit":{"state":"translated","value":"Ricompila il gioco per giocare online senza condividerne il titolo."}}, "fr": {"stringUnit":{"state":"translated","value":"Recompile ce jeu pour jouer en ligne sans afficher son titre."}}, "de": {"stringUnit":{"state":"translated","value":"Erstelle dieses Spiel neu, um online zu spielen, ohne seinen Titel zu teilen."}}, "es": {"stringUnit":{"state":"translated","value":"Vuelve a compilar este juego para jugar en línea sin mostrar su título."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Recompile este jogo para jogar online sem mostrar o título."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"重新构建此游戏，即可在线游玩而不显示游戏名称。"}}
+      "en": {"stringUnit":{"state":"translated","value":"Rebuild this game to play online without sharing its title."}}, "it": {"stringUnit":{"state":"translated","value":"Ricompila il gioco per giocare online senza condividerne il titolo."}}, "fr": {"stringUnit":{"state":"translated","value":"Recompile ce jeu pour jouer en ligne sans afficher son titre."}}, "de": {"stringUnit":{"state":"translated","value":"Kompiliere dieses Spiel neu, um online zu spielen, ohne seinen Titel zu teilen."}}, "es": {"stringUnit":{"state":"translated","value":"Vuelve a compilar este juego para jugar en línea sin mostrar su título."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Recompile este jogo para jogar online sem mostrar o título."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"重新编译此游戏，即可联机游玩而不公开游戏名称。"}}
     }},
     "Play as guest?": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Play as guest?"}}, "it": {"stringUnit":{"state":"translated","value":"Giocare come ospite?"}}, "fr": {"stringUnit":{"state":"translated","value":"Jouer en tant qu’invité ?"}}, "de": {"stringUnit":{"state":"translated","value":"Als Gast spielen?"}}, "es": {"stringUnit":{"state":"translated","value":"¿Jugar como invitado?"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Jogar como convidado?"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"以访客身份游玩？"}}
@@ -7842,7 +7842,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Nach dem aktuellen Bibliotheksvorgang verfügbar."}},
         "es": {"stringUnit": {"state": "translated", "value": "Disponible tras la operación en curso en la biblioteca."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Disponível após a operação atual na biblioteca."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "资料库的当前操作结束后可用。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "游戏库的当前操作结束后可用。"}}
       }
     },
     "Available after storage cleanup.": {
@@ -8645,7 +8645,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Ein Bibliotheksordner wurde ersetzt, umbenannt oder ist nicht lesbar. Stelle vor dem nächsten Versuch die ursprünglichen Ordner an ihren Pfaden wieder her."}},
         "es": {"stringUnit": {"state": "translated", "value": "Se sustituyó o renombró una carpeta de la biblioteca, o no se puede leer. Restaura las carpetas originales en sus rutas antes de reintentarlo."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Uma pasta foi substituída, renomeada ou não pode ser lida. Restaure as pastas originais nos caminhos originais antes de tentar novamente."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "资料库文件夹已被替换、重命名或无法读取。请将原文件夹恢复到原路径后重试。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "游戏库中的某个文件夹已被替换、重命名或无法读取。请将原有文件夹恢复到各自的原路径后重试。"}}
       }
     },
     "Archives still exist in the old folder. Pause uploads from other Macs and reconcile those archives before retrying. The library folder was not switched.": {
@@ -8743,7 +8743,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Bibliotheksdateien stehen in Konflikt. Behalte beide Kopien bis zum Abgleich und versuche es erneut."}},
         "es": {"stringUnit": {"state": "translated", "value": "Hay conflictos en los archivos de la biblioteca. Conserva ambas copias hasta conciliarlas y vuelve a intentarlo."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Há conflitos nos arquivos da biblioteca. Mantenha as duas cópias até conciliá-las e tente novamente."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "资料库文件存在冲突。请保留两个副本，核对后重试。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "游戏库文件存在冲突。请保留两个副本，解决冲突后再重试。"}}
       }
     },
     "The saved library move cannot be read or lacks Drive identities. Cloud transfers are paused. Keep this recovery record: %@.": {
@@ -13410,7 +13410,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ O app instalado e os saves foram mantidos. Novas compilações ficam desativadas até você vincular os arquivos de origem novamente."
+            "value": "%@ O app instalado e os dados salvos foram mantidos. Para voltar a compilar, vincule os arquivos de origem novamente."
           }
         },
         "zh-Hans": {
@@ -18778,7 +18778,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiungi e crea app per Mac"
+            "value": "Aggiungi e compila"
           }
         },
         "fr": {
@@ -18790,7 +18790,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hinzufügen und als App erstellen"
+            "value": "Hinzufügen und kompilieren"
           }
         },
         "es": {
@@ -21421,7 +21421,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arcane liest Steam und den Spiele-App-Ordner, ohne etwas zu ändern. Du kannst die Mediathek jetzt öffnen und Quellen später in den Einstellungen hinzufügen."
+            "value": "Arcane liest Steam und den Spiele-App-Ordner, ohne etwas zu ändern. Du kannst jetzt die Bibliothek öffnen und später in den Einstellungen Quellen hinzufügen."
           }
         },
         "es": {
@@ -32013,7 +32013,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法载入 %@ 的游戏库条目。请刷新资料库，然后重试。"
+            "value": "无法加载 %@ 的游戏库条目。请刷新游戏库后重试。"
           }
         }
       }
@@ -39631,7 +39631,7 @@
         "es": {"stringUnit": {"state": "translated", "value": "No hay suficiente espacio en este Mac para copiar la partida. Libera espacio e inténtalo de nuevo."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Il n’y a pas assez d’espace sur ce Mac pour copier la sauvegarde. Libère de l’espace, puis réessaie."}},
         "it": {"stringUnit": {"state": "translated", "value": "Su questo Mac non c’è abbastanza spazio per copiare il salvataggio. Libera un po’ di spazio, poi riprova."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não há espaço suficiente neste Mac para copiar o save. Libere espaço e tente novamente."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não há espaço suficiente neste Mac para copiar os dados salvos. Libere espaço e tente novamente."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "这台 Mac 上没有足够的空间来复制存档。请释放一些空间，然后再试。"}}
       }
     },
@@ -39642,7 +39642,7 @@
         "es": {"stringUnit": {"state": "translated", "value": "No se ha podido copiar la partida. macOS indica: %@"}},
         "fr": {"stringUnit": {"state": "translated", "value": "La sauvegarde n’a pas pu être copiée. macOS indique : %@"}},
         "it": {"stringUnit": {"state": "translated", "value": "Non è stato possibile copiare il salvataggio. macOS indica: %@"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não foi possível copiar o save. O macOS informa: %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não foi possível copiar os dados salvos. O macOS informa: %@"}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法复制存档。macOS 提示：%@"}}
       }
     },
@@ -43618,7 +43618,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gehe zur Überprüfung zurück und wähle „Hinzufügen & erstellen“, um einen Build zu starten."
+            "value": "Gehe zur Überprüfung zurück und wähle „Hinzufügen und kompilieren“."
           }
         },
         "es": {
@@ -43636,7 +43636,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "返回检查步骤，选择“添加并构建”开始构建。"
+            "value": "返回检查步骤，然后选择“添加并编译”。"
           }
         }
       }
@@ -47623,7 +47623,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arcane-Mediathek behalten"
+            "value": "Arcane-Bibliothek behalten"
           }
         },
         "es": {
@@ -47904,7 +47904,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Spiele und Quellen in Arcane bleiben erhalten. Änderungen aus der älteren App werden separat archiviert, ohne die Mediatheken zusammenzuführen."
+            "value": "Die Spiele und Quellen in Arcane bleiben erhalten. Änderungen aus der älteren App werden separat archiviert. Die Bibliotheken werden nicht zusammengeführt."
           }
         },
         "es": {
@@ -55595,7 +55595,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O tempo para entrar no Nextendo acabou. Tente de novo."
+            "value": "O tempo limite para entrar no Nextendo foi atingido. Tente de novo."
           }
         },
         "zh-Hans": {
@@ -72552,7 +72552,7 @@
       "localizations": {
         "de": {"stringUnit": {"state": "translated", "value": "Eine Spielinstallation, die von Oort NX 0.3.0 oder einer älteren Version begonnen wurde, wurde nicht abgeschlossen. Um sie abzuschließen, öffne diese Version erneut."}},
         "en": {"stringUnit": {"state": "translated", "value": "A game installation started by Oort NX 0.3.0 or earlier was not finished. To finish it, open that version again."}},
-        "es": {"stringUnit": {"state": "translated", "value": "No terminó una instalación de juego iniciada por Oort NX 0.3.0 o anterior. Para terminarla, vuelve a abrir esa versión."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se completó la instalación de un juego iniciada por Oort NX 0.3.0 o anterior. Para completarla, vuelve a abrir esa versión."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Une installation de jeu commencée par Oort NX 0.3.0 ou plus ancien n’est pas terminée. Pour la terminer, rouvre cette version."}},
         "it": {"stringUnit": {"state": "translated", "value": "Un’installazione di gioco avviata da Oort NX 0.3.0 o precedente non è terminata. Per completarla, riapri quella versione."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Uma instalação de jogo iniciada pelo Oort NX 0.3.0 ou anterior não terminou. Para concluí-la, abra essa versão de novo."}},
@@ -72566,7 +72566,7 @@
         "es": {"stringUnit": {"state": "translated", "value": "Sus datos están en %@."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Ses données sont dans %@."}},
         "it": {"stringUnit": {"state": "translated", "value": "I suoi dati sono in %@."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Os dados dela estão em %@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Os dados dessa versão estão em %@."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "其数据位于 %@。"}}
       }
     },
@@ -79635,7 +79635,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "找不到游戏的 App。请刷新资料库，然后重试。"
+            "value": "找不到游戏应用。请刷新游戏库后重试。"
           }
         }
       }
@@ -83854,7 +83854,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’app di questo gioco non è ancora stata creata. Creala prima di continuare."
+            "value": "Questo gioco non è ancora stato compilato. Compilalo prima di continuare."
           }
         },
         "fr": {
@@ -83866,7 +83866,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Spiel wurde noch nicht als App erstellt. Erstelle zuerst die App."
+            "value": "Dieses Spiel wurde noch nicht kompiliert. Kompiliere es zuerst."
           }
         },
         "es": {
@@ -83884,7 +83884,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此游戏尚未构建。请先构建。"
+            "value": "此游戏尚未编译。请先编译。"
           }
         }
       }
@@ -84153,7 +84153,7 @@
         "fr": {"stringUnit": {"state": "translated", "value": "Copier les sauvegardes d’un autre profil"}},
         "de": {"stringUnit": {"state": "translated", "value": "Spielstände aus einem anderen Profil kopieren"}},
         "es": {"stringUnit": {"state": "translated", "value": "Copiar partidas guardadas de otro perfil"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Copiar saves de outro perfil"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Copiar dados salvos de outro perfil"}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "从其他玩家档案复制存档"}}
       }
     },
@@ -84164,7 +84164,7 @@
         "fr": {"stringUnit": {"state": "translated", "value": "La copie n’est possible que si ce profil n’a aucune sauvegarde de ce jeu."}},
         "de": {"stringUnit": {"state": "translated", "value": "Eine Kopie ist nur möglich, wenn dieses Profil keine Spielstände für das Spiel hat."}},
         "es": {"stringUnit": {"state": "translated", "value": "Solo se puede copiar si este perfil no tiene partidas guardadas de este juego."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Só é possível copiar se este perfil não tiver saves deste jogo."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Só é possível copiar se este perfil não tiver dados salvos deste jogo."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "只有尚无此游戏存档的玩家档案才能接收副本。"}}
       }
     },
@@ -91372,19 +91372,19 @@
         "es": {"stringUnit": {"state": "translated", "value": "El juego se inicia con la partida de este Mac."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Le jeu démarre avec la sauvegarde de ce Mac."}},
         "it": {"stringUnit": {"state": "translated", "value": "Il gioco si avvia con il salvataggio di questo Mac."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "O jogo começa com o save deste Mac."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O jogo vai usar os dados salvos neste Mac."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "游戏将使用这台 Mac 上的存档启动。"}}
       }
     },
     "Open Saves settings": {
       "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Spielstand-Einstellungen öffnen"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Einstellungen für Cloud-Spielstände öffnen"}},
         "en": {"stringUnit": {"state": "translated", "value": "Open Saves settings"}},
-        "es": {"stringUnit": {"state": "translated", "value": "Abrir los ajustes de Partidas guardadas"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Abrir ajustes de partidas en la nube"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Ouvrir les réglages Sauvegardes"}},
-        "it": {"stringUnit": {"state": "translated", "value": "Apri le impostazioni Salvataggi"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Abrir ajustes de Dados salvos"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "打开存档设置"}}
+        "it": {"stringUnit": {"state": "translated", "value": "Apri le impostazioni dei salvataggi cloud"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Abrir ajustes de dados salvos na nuvem"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "打开云存档设置"}}
       }
     },
     "iPhone Duo screen (1.43:1)": {
@@ -98842,7 +98842,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Erstelle dieses Spiel neu, um das Nextendo-Konto dieses Profils zu verwenden."}},
         "es": {"stringUnit": {"state": "translated", "value": "Recompila este juego para usar la cuenta de Nextendo de este perfil."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Recompile este jogo para usar a conta Nextendo deste perfil."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "重新构建此游戏以使用此个人资料的 Nextendo 账号。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请重新编译此游戏，以使用当前个人资料的 Nextendo 账号。"}}
       }
     },
     "Nextendo players": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Nextendo players"}},"fr":{"stringUnit":{"state":"translated","value":"Joueurs Nextendo"}},"it":{"stringUnit":{"state":"translated","value":"Giocatori Nextendo"}},"de":{"stringUnit":{"state":"translated","value":"Nextendo-Spieler"}},"es":{"stringUnit":{"state":"translated","value":"Jugadores de Nextendo"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Jogadores do Nextendo"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"Nextendo 玩家"}}}},
@@ -99120,7 +99120,7 @@
         "fr": {"stringUnit": {"state": "translated", "value": "%@ et son cache de compilation vont à la Corbeille. Tes fichiers de jeu et tes sauvegardes restent."}},
         "de": {"stringUnit": {"state": "translated", "value": "%@ und der Build-Cache kommen in den Papierkorb. Deine Spieldateien und Spielstände bleiben."}},
         "es": {"stringUnit": {"state": "translated", "value": "%@ y su caché de compilación van a la Papelera. Tus archivos del juego y tus partidas se quedan."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "%@ e o cache de compilação vão para o Lixo. Seus arquivos do jogo e saves permanecem."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%@ e o cache de compilação vão para o Lixo. Os arquivos do jogo e os dados salvos são mantidos."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "%@ 及其构建缓存将移到废纸篓。游戏文件和存档保留。"}}
       }
     },
@@ -99131,7 +99131,7 @@
         "fr": {"stringUnit": {"state": "translated", "value": "%@ va à la Corbeille. Tes fichiers de jeu et tes sauvegardes restent."}},
         "de": {"stringUnit": {"state": "translated", "value": "%@ kommt in den Papierkorb. Deine Spieldateien und Spielstände bleiben."}},
         "es": {"stringUnit": {"state": "translated", "value": "%@ va a la Papelera. Tus archivos del juego y tus partidas se quedan."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "%@ vai para o Lixo. Seus arquivos do jogo e saves permanecem."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%@ vai para o Lixo. Os arquivos do jogo e os dados salvos são mantidos."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "%@ 将移到废纸篓。游戏文件和存档保留。"}}
       }
     },
@@ -99175,7 +99175,7 @@
         "fr": {"stringUnit": {"state": "translated", "value": "Met à la Corbeille les fichiers du jeu et le cache de compilation. L’app et les sauvegardes restent."}},
         "de": {"stringUnit": {"state": "translated", "value": "Legt die Spieldateien und den Build-Cache in den Papierkorb. App und Spielstände bleiben."}},
         "es": {"stringUnit": {"state": "translated", "value": "Mueve a la Papelera los archivos del juego y la caché de compilación. La app y las partidas se quedan."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Move para o Lixo os arquivos do jogo e o cache de compilação. O app e os saves permanecem."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Move para o Lixo os arquivos do jogo e o cache de compilação. O app e os dados salvos são mantidos."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "将此游戏的文件和构建缓存移到废纸篓。App 和存档保留。"}}
       }
     },
@@ -99208,7 +99208,7 @@
         "fr": {"stringUnit": {"state": "translated", "value": "Va à la Corbeille : %@. L’app, les sauvegardes et les journaux restent. Pour recompiler, associe de nouveau les fichiers du jeu."}},
         "de": {"stringUnit": {"state": "translated", "value": "Kommt in den Papierkorb: %@. App, Spielstände und Protokolle bleiben. Zum erneuten Erstellen verknüpfe die Spieldateien wieder."}},
         "es": {"stringUnit": {"state": "translated", "value": "Va a la Papelera: %@. La app, las partidas y los registros se quedan. Para recompilar, vuelve a vincular los archivos del juego."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Vai para o Lixo: %@. O app, os saves e os registros permanecem. Para recompilar, vincule os arquivos do jogo novamente."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Vai para o Lixo: %@. O app, os dados salvos e os registros são mantidos. Para recompilar, vincule os arquivos do jogo novamente."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "移到废纸篓：%@。App、存档和日志保留。要重新构建，请重新关联游戏文件。"}}
       }
     },
@@ -99360,10 +99360,10 @@
         "en": {"stringUnit": {"state": "translated", "value": "Damaged files or unknown version. Download the app from your cloud library."}},
         "it": {"stringUnit": {"state": "translated", "value": "File danneggiati o versione sconosciuta. Scarica l’app dalla tua libreria cloud."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Fichiers abîmés ou version inconnue. Télécharge l’app depuis ta bibliothèque cloud."}},
-        "de": {"stringUnit": {"state": "translated", "value": "Beschädigte Dateien oder unbekannte Version. Lade die App aus deiner Cloud-Mediathek."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Beschädigte Dateien oder unbekannte Version. Lade die App aus deiner Cloud-Bibliothek herunter."}},
         "es": {"stringUnit": {"state": "translated", "value": "Archivos dañados o versión desconocida. Descarga la app desde tu biblioteca en la nube."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Arquivos danificados ou versão desconhecida. Baixe o app da sua biblioteca na nuvem."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "文件损坏或版本未知。请从云端资料库下载 App。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "文件损坏或版本未知。请从云端游戏库下载应用。"}}
       }
     },
     "Settings → Saves": {
@@ -99384,7 +99384,7 @@
         "fr": {"stringUnit": {"state": "translated", "value": "les réglages de sauvegarde cloud du jeu"}},
         "de": {"stringUnit": {"state": "translated", "value": "den Cloud-Speicherstand-Einstellungen des Spiels"}},
         "es": {"stringUnit": {"state": "translated", "value": "los ajustes de partidas en la nube del juego"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "os ajustes de saves na nuvem do jogo"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "os ajustes de dados salvos na nuvem do jogo"}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "此游戏的云存档设置"}}
       }
     },
@@ -99424,23 +99424,23 @@
     "A game is being built": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "A game is being built"}},
-        "it": {"stringUnit": {"state": "translated", "value": "È in corso la creazione di un gioco"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Compilazione di un gioco in corso"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Un jeu est en cours de compilation"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Ein Spiel wird gerade erstellt"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Ein Spiel wird gerade kompiliert"}},
         "es": {"stringUnit": {"state": "translated", "value": "Se está compilando un juego"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Um jogo está sendo compilado"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "正在构建游戏"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "正在编译游戏"}}
       }
     },
     "Quitting stops the build of %@. You will have to start it again. Game files and any installed app stay.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Quitting stops the build of %@. You will have to start it again. Game files and any installed app stay."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Uscendo si interrompe la creazione di %@. Dovrai riavviarla. I file del gioco e l’app già installata restano."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Se esci, la compilazione di %@ si interrompe. Dovrai riavviarla. I file del gioco e l’app già installata restano."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Quitter arrête la compilation de %@. Il faudra la relancer. Les fichiers du jeu et l’app déjà installée restent."}},
-        "de": {"stringUnit": {"state": "translated", "value": "Beim Beenden wird das Erstellen von %@ abgebrochen. Du musst es neu starten. Spieldateien und eine installierte App bleiben."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Beim Beenden wird die Kompilierung von %@ abgebrochen. Du musst sie neu starten. Spieldateien und eine bereits installierte App bleiben erhalten."}},
         "es": {"stringUnit": {"state": "translated", "value": "Al salir se detiene la compilación de %@. Tendrás que volver a iniciarla. Los archivos del juego y la app instalada se quedan."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Ao encerrar, a compilação de %@ é interrompida. Você precisará iniciá-la de novo. Os arquivos do jogo e o app instalado permanecem."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "退出会停止构建 %@。之后需要重新开始。游戏文件和已安装的 App 保留。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "退出会中断 %@ 的编译。之后需要重新启动编译。游戏文件和已安装的应用会保留。"}}
       }
     },
     "The cloud transfer also stops.": {
@@ -99457,34 +99457,34 @@
     "Cancel the build of %@?": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Cancel the build of %@?"}},
-        "it": {"stringUnit": {"state": "translated", "value": "Annullare la creazione di %@?"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Annullare la compilazione di %@?"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Annuler la compilation de %@ ?"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Erstellen von %@ abbrechen?"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Kompilierung von %@ abbrechen?"}},
         "es": {"stringUnit": {"state": "translated", "value": "¿Cancelar la compilación de %@?"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Cancelar a compilação de %@?"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "取消构建 %@？"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "取消编译 %@？"}}
       }
     },
     "The next build may start from the beginning. Game files and any installed app stay.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "The next build may start from the beginning. Game files and any installed app stay."}},
-        "it": {"stringUnit": {"state": "translated", "value": "La prossima creazione potrebbe ripartire da zero. I file del gioco e l’app già installata restano."}},
+        "it": {"stringUnit": {"state": "translated", "value": "La prossima compilazione potrebbe ripartire da zero. I file del gioco e l’app già installata restano."}},
         "fr": {"stringUnit": {"state": "translated", "value": "La prochaine compilation peut repartir du début. Les fichiers du jeu et l’app déjà installée restent."}},
         "de": {"stringUnit": {"state": "translated", "value": "Der nächste Durchlauf beginnt möglicherweise von vorn. Spieldateien und eine installierte App bleiben."}},
         "es": {"stringUnit": {"state": "translated", "value": "La próxima compilación puede empezar desde el principio. Los archivos del juego y la app instalada se quedan."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "A próxima compilação pode começar do início. Os arquivos do jogo e o app instalado permanecem."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "下次构建可能从头开始。游戏文件和已安装的 App 保留。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "下次编译可能要从头开始。游戏文件和已安装的应用会保留。"}}
       }
     },
     "Cancel build": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Cancel build"}},
-        "it": {"stringUnit": {"state": "translated", "value": "Annulla creazione"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Annulla compilazione"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Annuler la compilation"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Erstellen abbrechen"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Kompilierung abbrechen"}},
         "es": {"stringUnit": {"state": "translated", "value": "Cancelar compilación"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Cancelar compilação"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "取消构建"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "取消编译"}}
       }
     },
     "Joins the queue and starts when its turn comes.": {
@@ -99523,12 +99523,12 @@
     "This game is being built. Wait for it to finish.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "This game is being built. Wait for it to finish."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Questo gioco è in fase di creazione. Attendi che finisca."}},
+        "it": {"stringUnit": {"state": "translated", "value": "La compilazione di questo gioco è in corso. Attendi che finisca."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Ce jeu est en cours de compilation. Attends qu’elle se termine."}},
-        "de": {"stringUnit": {"state": "translated", "value": "Dieses Spiel wird gerade erstellt. Warte, bis es fertig ist."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Dieses Spiel wird gerade kompiliert. Warte, bis die Kompilierung abgeschlossen ist."}},
         "es": {"stringUnit": {"state": "translated", "value": "Este juego se está compilando. Espera a que termine."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Este jogo está sendo compilado. Aguarde o término."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此游戏正在构建。请等待完成。"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "正在编译此游戏，请等待完成。"}}
       }
     },
     "The nxnative engine is missing. Open Setup.": {
