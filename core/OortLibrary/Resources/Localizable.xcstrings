@@ -36441,7 +36441,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Attiva Steam per trovare i suoi giochi Mac installati."
+            "value": "Attiva la fonte Steam per trovare i giochi Mac installati con Steam."
           }
         },
         "fr": {
@@ -36453,25 +36453,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktiviere Steam, um seine installierten Mac-Spiele zu finden."
+            "value": "Aktiviere die Steam-Quelle, um installierte Mac-Spiele aus Steam zu finden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activa Steam para encontrar sus juegos de Mac instalados."
+            "value": "Activa la fuente de Steam para encontrar los juegos de Mac instalados con Steam."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ative o Steam para encontrar seus jogos de Mac instalados."
+            "value": "Ative a fonte do Steam para encontrar os jogos de Mac instalados pelo Steam."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "启用 Steam 以查找其已安装的 Mac 游戏。"
+            "value": "启用 Steam 来源，以查找通过 Steam 安装的 Mac 游戏。"
           }
         }
       }
@@ -47811,7 +47811,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spiel weiter, um ihn freizulegen."
+            "value": "Spiel weiter, um den Erfolg freizuschalten."
           }
         },
         "es": {
@@ -65821,7 +65821,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiorna Steam"
+            "value": "Aggiorna l’elenco dei giochi Steam"
           }
         },
         "fr": {
@@ -65833,25 +65833,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steam aktualisieren"
+            "value": "Steam-Spieleliste aktualisieren"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actualizar Steam"
+            "value": "Actualizar la lista de juegos de Steam"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Atualizar Steam"
+            "value": "Atualizar a lista de jogos do Steam"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "刷新 Steam"
+            "value": "刷新 Steam 游戏列表"
           }
         }
       }
@@ -74626,7 +74626,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non è stato possibile aggiornare Steam. La tua libreria è stata conservata."
+            "value": "Impossibile aggiornare l’elenco dei giochi Steam. La tua libreria è stata conservata."
           }
         },
         "fr": {
@@ -74638,25 +74638,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steam konnte nicht aktualisiert werden. Deine Bibliothek bleibt erhalten."
+            "value": "Die Steam-Spieleliste konnte nicht aktualisiert werden. Deine Bibliothek bleibt erhalten."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo actualizar Steam. Tu biblioteca se ha conservado."
+            "value": "No se pudo actualizar la lista de juegos de Steam. Tu biblioteca se ha conservado."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível atualizar o Steam. Sua biblioteca foi mantida."
+            "value": "Não foi possível atualizar a lista de jogos do Steam. Sua biblioteca foi mantida."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法刷新 Steam。你的游戏库已保留。"
+            "value": "无法刷新 Steam 游戏列表。你的游戏库已保留。"
           }
         }
       }
@@ -74673,7 +74673,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non è stato possibile leggere tutti i dati di Steam. Riprova o continua e controlla Impostazioni → Integrazioni più tardi."
+            "value": "Non è stato possibile leggere tutti i dati di Steam. Riprova, oppure continua e controlla più tardi in Impostazioni → Integrazioni → Giochi."
           }
         },
         "fr": {
@@ -74685,25 +74685,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steam konnte nicht vollständig gelesen werden. Erneut versuchen oder fortfahren und später unter Einstellungen → Integrationen prüfen."
+            "value": "Die Steam-Daten konnten nicht vollständig gelesen werden. Versuche es erneut oder fahre fort und prüfe sie später unter Einstellungen → Integrationen → Spiele."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudieron leer todos los datos de Steam. Reintenta o continúa y revisa Ajustes → Integraciones más tarde."
+            "value": "No se pudieron leer todos los datos de Steam. Inténtalo de nuevo o continúa y revisa más tarde Ajustes → Integraciones → Juegos."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível ler todos os dados do Steam. Tente novamente ou continue e confira Ajustes → Integrações depois."
+            "value": "Não foi possível ler todos os dados do Steam. Tente de novo ou continue e confira mais tarde em Ajustes → Integrações → Jogos."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法完整读取 Steam。请重试，或继续并稍后检查“设置”→“集成”。"
+            "value": "无法读取完整的 Steam 数据。可以重试，也可以继续并稍后在“设置 → 集成 → 游戏”中检查。"
           }
         }
       }
@@ -79981,7 +79981,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non è stato possibile salvare la chiave su questo Mac. Libera spazio su questo Mac, poi riprova."
+            "value": "Impossibile salvare la chiave su questo Mac. Controlla lo spazio disponibile e riprova."
           }
         },
         "fr": {
@@ -79993,25 +79993,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Schlüssel konnte auf diesem Mac nicht gespeichert werden. Schaffe Platz auf diesem Mac und versuche es erneut."
+            "value": "Der Schlüssel konnte auf diesem Mac nicht gespeichert werden. Prüfe den freien Speicherplatz und versuche es erneut."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se ha podido guardar la clave en este Mac. Libera espacio en este Mac e inténtalo de nuevo."
+            "value": "No se ha podido guardar la clave en este Mac. Comprueba el espacio disponible e inténtalo de nuevo."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível salvar a chave neste Mac. Libere espaço neste Mac e tente de novo."
+            "value": "Não foi possível salvar a chave neste Mac. Confira o espaço disponível e tente de novo."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法在这台 Mac 上保存密钥。请释放此 Mac 上的空间，然后重试。"
+            "value": "无法在此 Mac 上保存密钥。请检查可用空间后重试。"
           }
         }
       }
@@ -94209,7 +94209,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "IGDB non ha accettato queste credenziali. Controlla Client ID e Client Secret."
+            "value": "Accesso a IGDB non riuscito. Controlla Client ID e Client Secret."
           }
         },
         "fr": {
@@ -94221,25 +94221,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "IGDB hat diese Zugangsdaten abgelehnt. Prüfe Client ID und Client Secret."
+            "value": "Die Anmeldung bei IGDB ist fehlgeschlagen. Prüfe Client ID und Client Secret."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "IGDB no ha aceptado estas credenciales. Comprueba el Client ID y el Client Secret."
+            "value": "No se ha podido iniciar sesión en IGDB. Comprueba el Client ID y el Client Secret."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O IGDB não aceitou essas credenciais. Confira o Client ID e o Client Secret."
+            "value": "Não foi possível entrar no IGDB. Confira o Client ID e o Client Secret."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "IGDB 未接受这些凭据。请检查 Client ID 和 Client Secret。"
+            "value": "连接 IGDB 时验证失败。请检查 Client ID 和 Client Secret。"
           }
         }
       }
@@ -94350,7 +94350,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non è stato possibile salvare le credenziali IGDB su questo Mac. Libera spazio su questo Mac, poi riprova."
+            "value": "Impossibile modificare le credenziali IGDB su questo Mac. Riprova."
           }
         },
         "fr": {
@@ -94362,25 +94362,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die IGDB-Zugangsdaten konnten auf diesem Mac nicht gespeichert werden. Schaffe Platz auf diesem Mac und versuche es erneut."
+            "value": "Die IGDB-Zugangsdaten konnten auf diesem Mac nicht geändert werden. Versuche es erneut."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se han podido guardar las credenciales de IGDB en este Mac. Libera espacio en este Mac e inténtalo de nuevo."
+            "value": "No se han podido cambiar las credenciales de IGDB en este Mac. Inténtalo de nuevo."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível salvar as credenciais do IGDB neste Mac. Libere espaço neste Mac e tente de novo."
+            "value": "Não foi possível alterar as credenciais do IGDB neste Mac. Tente de novo."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "无法在这台 Mac 上保存 IGDB 凭据。请释放此 Mac 上的空间，然后重试。"
+            "value": "无法更改此 Mac 上的 IGDB 凭据。请重试。"
           }
         }
       }
