@@ -104,13 +104,16 @@ class Scene:
     def snapshot(self, name):
         # Capture the actual window before gathering additional AX evidence.
         image = self.folder / f"{name}.png"
-        window_id = self.drive("window-id").strip()
+        self.drive("ready")
+        state = self.fixture()
+        window_id = state["windowNumber"]
+        check(int(window_id) > 0, "La fenêtre Parcours n’a pas de numéro de capture")
         command("/usr/sbin/screencapture", "-x", "-o", "-l", window_id, image)
         check(image.stat().st_size > 1024, "Capture de fenêtre vide")
         ax = self.drive("tree")
         (self.folder / f"{name}.ax.json").write_text(ax, encoding="utf-8")
         (self.folder / f"{name}.state.json").write_text(
-            json.dumps(self.fixture(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         return json.loads(ax)
 
     def catalog_names(self):
@@ -160,7 +163,7 @@ def permissions(scene):
     if not scene.fixture()["settingsFocus"]:
         scene.keys("right")
     first = scene.fixture()["settingsFocus"]
-    scene.keys("down")
+    scene.keys("up" if first == "permissionGameFolders" else "down")
     until(scene.fixture, lambda state: state["settingsFocus"] not in ("", first), "La sélection bouge après la demande")
     for _ in range(4):
         if scene.fixture()["route"] == "library":
@@ -177,12 +180,15 @@ def compilation(scene):
         scene.keys("down")
         scene.wait(spotlightFocus="pills", pill="0", selectedGame=name)
         ax = scene.snapshot(f"{index+1}a-premiere-action")
-        primary = ["Relancer la compilation", "Configuration"] if index < 2 else ["Jouer"]
+        primary = ["Relancer la compilation", "Ouvrir la configuration"] if index < 2 else ["Jouer"]
         buttons = [label for node in ax if node["role"] == "AXButton" for label in node["text"]]
-        check(any(label in buttons for label in primary), f"Action principale absente : {name}")
-        has_log = any("Ouvrir le journal" in label for node in ax for label in node["text"])
+        relevant = [label for label in buttons
+                    if label in ("Relancer la compilation", "Ouvrir la configuration", "Jouer", "Ouvrir le journal")]
+        check(relevant and relevant[0] in primary, f"Première action inattendue pour {name} : {relevant}")
+        has_log = "Ouvrir le journal" in relevant
         check(has_log == (index != 1), f"Présence du journal incorrecte : {name}")
         scene.keys("right")
+        # Without a log, the cloud pill follows the sole build action.
         scene.wait(spotlightFocus="pills", pill="1", selectedGame=name)
         scene.snapshot(f"{index+1}b-action-suivante")
         scene.keys("cancel")
@@ -202,6 +208,7 @@ def activity(scene):
     scene.keys("confirm")
     until(scene.fixture, lambda state: "portingStorage" in state["route"], "Action Stockage de l’échec")
     scene.snapshot("04-stockage")
+    scene.wait(menuOpen="false")
 
 
 def result(scene):
@@ -289,7 +296,7 @@ def accessibility(scene):
     scene.fixture("update")
     scroll_notes(scene)
     ax = scene.snapshot("04-mise-a-jour")
-    visible(ax, "FIN DES NOTES DE LA SÉANCE", "Mettre à jour l’app")
+    visible(ax, "FIN DES NOTES DE LA SÉANCE", "Mettre à jour")
     action(ax, "Plus tard")
     scene.keys("cancel")
     scene.wait(updateOffered="false")
@@ -352,17 +359,19 @@ class AppUnavailable(RuntimeError):
     """The app did not reach its first foreground window."""
 
 
-def play(test, folder, mode, app, driver, account_home):
-    with tempfile.TemporaryDirectory(prefix="audit-probe-parcours-") as directory:
+def play(test, folder, mode, app, driver, account_home, foundation_temp):
+    with tempfile.TemporaryDirectory(prefix="audit-probe-parcours-", dir=foundation_temp) as directory:
         home = Path(directory).resolve()
         (home / "Corbeille").mkdir()
         (home / "Library/Preferences").mkdir(parents=True)
         env = {
             "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": str(home), "CFFIXED_USER_HOME": str(home),
-            "TMPDIR": tempfile.gettempdir(), "OORT_TRASH": str(home / "Corbeille"),
+            "OORT_TRASH": str(home / "Corbeille"),
             "OORT_HEADLESS_INPUT": "1",
             "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
         }
+        if "TMPDIR" in os.environ:
+            env["TMPDIR"] = os.environ["TMPDIR"]
         binary = app / "Contents/MacOS/Oort NX"
         with (folder / "app.log").open("w") as log:
             process = subprocess.Popen(
@@ -465,12 +474,14 @@ def main():
         check(command("stat", "-f", "%Su", "/dev/console", capture_output=True).strip()
               == command("id", "-un", capture_output=True).strip(), "Pas de session graphique du compte runner")
         app, driver = build(scratch, proof)
+        foundation_temp = Path(command(driver, "temporary-root", capture_output=True).strip()).resolve(strict=True)
+        check(foundation_temp.is_dir(), "Foundation n’a pas donné de dossier temporaire")
         account_home = Path.home().resolve()
         for index, (name, test, mode) in enumerate(plan):
             folder = proof / name
             folder.mkdir()
             try:
-                play(test, folder, mode, app, driver, account_home)
+                play(test, folder, mode, app, driver, account_home, foundation_temp)
                 verdicts[index] = (name, "AX SEUL" if test is accessibility else "OK", "")
             except Exception as error:
                 detail = error_detail(error)

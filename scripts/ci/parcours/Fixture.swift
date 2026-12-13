@@ -19,22 +19,33 @@ import SwiftUI
               Bundle.main.bundleIdentifier == "org.example.oort.parcours-fixture" else {
             reject("runner, bundle or silent fixture environment")
         }
-        let home = URL(fileURLWithPath: path, isDirectory: true).resolvingSymlinksInPath()
-        let temporary = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
-        guard home.lastPathComponent.hasPrefix("audit-probe-parcours-"),
-              home.deletingLastPathComponent().path == temporary.path,
-              env["OORT_TRASH"] == home.appendingPathComponent("Corbeille").path else {
-            reject("fixture home or private Trash is outside the expected temporary path")
+        let home = canonical(URL(fileURLWithPath: path, isDirectory: true))
+        let temporary = canonical(FileManager.default.temporaryDirectory)
+        guard home.lastPathComponent.hasPrefix("audit-probe-parcours-"), home.path.hasPrefix(temporary.path + "/") else {
+            reject("fixture home \(home.path) is outside the Foundation temporary directory \(temporary.path)")
+        }
+        let trash = canonical(home.appendingPathComponent("Corbeille", isDirectory: true))
+        guard let requestedTrash = env["OORT_TRASH"],
+              canonical(URL(fileURLWithPath: requestedTrash, isDirectory: true)).path == trash.path else {
+            reject("OORT_TRASH does not resolve to the fixture Trash")
         }
         AppData.oortProbeHome.withLock { $0 = home }
         guard AppData.integrationFixtureHome == home, AppData.profile.home == home, AppData.profile.isDevelopment else {
             reject("AppData did not select the synthetic Debug profile")
+        }
+        let appTrash = try OortSystem.trashFolder(for: home)
+        guard canonical(appTrash).path == trash.path else {
+            reject("Oort did not select the fixture Trash")
         }
         print("Parcours: synthetic Debug home and private Trash selected.")
         MacPlatformServices.register()
         SeleneFonts.register()
         session = try ParcoursSession(home: home)
         ParcoursApp.main()
+    }
+
+    private static func canonical(_ url: URL) -> URL {
+        url.resolvingSymlinksInPath().standardizedFileURL
     }
 
     static func reject(_ reason: String) -> Never {
@@ -281,6 +292,7 @@ private struct ParcoursApp: App {
         if case .available = updater.state { available = true } else { available = false }
         return [
             "request": requestID,
+            "windowNumber": String(NSApp.keyWindow?.windowNumber ?? 0),
             "profile": shell.profiles.active?.name ?? "",
             "route": String(describing: router.route),
             "notice": vm.settingsNotice?.title ?? "",
@@ -294,6 +306,7 @@ private struct ParcoursApp: App {
             "spotlightFocus": String(describing: spotlight.focus),
             "pill": String(spotlight.pillIndex),
             "activityFocus": activityName,
+            "menuOpen": String(router.isMenuPresented),
             "refreshRunning": String(vm.libraryRefresh.current?.isRunning == true),
             "resultRow": String(vm.cloudImportResultRow),
             "refreshRequests": String(replies.refreshRequests),

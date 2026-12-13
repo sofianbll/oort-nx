@@ -49,6 +49,10 @@ guard env["GITHUB_ACTIONS"] == "true", env["RUNNER_ENVIRONMENT"] == "github-host
     fail("The Parcours driver only runs on a disposable GitHub runner.")
 }
 let args = Array(CommandLine.arguments.dropFirst())
+if args == ["temporary-root"] {
+    print(FileManager.default.temporaryDirectory.resolvingSymlinksInPath().standardizedFileURL.path)
+    exit(0)
+}
 let ax = AXIsProcessTrusted()
 let capture = CGPreflightScreenCaptureAccess()
 let keys = CGPreflightPostEventAccess()
@@ -79,15 +83,6 @@ case "tree":
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
     print(String(decoding: try encoder.encode(tree(windows)), as: UTF8.self))
-case "window-id":
-    let visible = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-        as? [NSDictionary] ?? []
-    guard let window = visible.first(where: {
-        $0[kCGWindowOwnerPID as String] as? Int32 == pid && $0[kCGWindowLayer as String] as? Int == 0
-    }), let number = window[kCGWindowNumber as String] as? UInt32 else {
-        fail("Could not find the on-screen Parcours window for capture.")
-    }
-    print(number)
 case "key":
     let keyCodes: [String: Int] = [
         "left": kVK_LeftArrow, "right": kVK_RightArrow, "up": kVK_UpArrow, "down": kVK_DownArrow,
