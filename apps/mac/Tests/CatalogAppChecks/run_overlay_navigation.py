@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify Activity exits uncover their destination and a removal dialog owns accessibility."""
 from audit_probe_host import run_host
+from screen_host import package_name
 
 
 run_host(r'''
@@ -144,4 +145,4 @@ import SwiftUI
         return unsafeBitCast(object.method(for: selector), to: Press.self)(object, selector)
     }
 }
-''', save_model=True, environment={"OORT_HEADLESS_INPUT": "1"})
+''', save_model=True, environment={"OORT_HEADLESS_INPUT": "1"}, package_name=package_name())
