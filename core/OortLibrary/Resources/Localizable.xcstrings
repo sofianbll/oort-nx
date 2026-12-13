@@ -5204,7 +5204,7 @@
       "en": {"stringUnit":{"state":"translated","value":"Empty place"}}, "fr": {"stringUnit":{"state":"translated","value":"Place libre"}}, "it": {"stringUnit":{"state":"translated","value":"Posto libero"}}, "de": {"stringUnit":{"state":"translated","value":"Freier Platz"}}, "es": {"stringUnit":{"state":"translated","value":"Plaza libre"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Lugar livre"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"空位"}}
     }},
     "Every controller plays for the selected profile.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Every controller plays for the selected profile."}}, "fr": {"stringUnit":{"state":"translated","value":"Toutes les manettes jouent pour le profil choisi."}}, "it": {"stringUnit":{"state":"translated","value":"Tutti i controller giocano per il profilo scelto."}}, "de": {"stringUnit":{"state":"translated","value":"Alle Controller spielen für das ausgewählte Profil."}}, "es": {"stringUnit":{"state":"translated","value":"Todos los mandos juegan con el perfil seleccionado."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Todos os controles jogam pelo perfil escolhido."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"所有手柄均由选定的个人资料使用。"}}
+      "en": {"stringUnit":{"state":"translated","value":"Every controller plays for the selected profile."}}, "fr": {"stringUnit":{"state":"translated","value":"Toutes les manettes jouent pour le profil choisi."}}, "it": {"stringUnit":{"state":"translated","value":"Tutti i controller vengono assegnati al profilo scelto."}}, "de": {"stringUnit":{"state":"translated","value":"Alle Controller werden dem ausgewählten Profil zugewiesen."}}, "es": {"stringUnit":{"state":"translated","value":"Todos los mandos se asignan al perfil seleccionado."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Todos os controles são atribuídos ao perfil escolhido."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"所有手柄都会分配给选定的个人资料。"}}
     }},
     "Free this place": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Free this place"}}, "fr": {"stringUnit":{"state":"translated","value":"Libérer la place"}}, "it": {"stringUnit":{"state":"translated","value":"Libera il posto"}}, "de": {"stringUnit":{"state":"translated","value":"Platz freigeben"}}, "es": {"stringUnit":{"state":"translated","value":"Liberar la plaza"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Liberar o lugar"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"腾出此位置"}}
@@ -5243,7 +5243,7 @@
       "en": {"stringUnit":{"state":"translated","value":"Players"}}, "fr": {"stringUnit":{"state":"translated","value":"Joueurs"}}, "it": {"stringUnit":{"state":"translated","value":"Giocatori"}}, "de": {"stringUnit":{"state":"translated","value":"Spieler"}}, "es": {"stringUnit":{"state":"translated","value":"Jugadores"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Jogadores"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"玩家"}}
     }},
     "Press a button on the controller for player %lld": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Press a button on the controller for player %lld"}}, "fr": {"stringUnit":{"state":"translated","value":"Appuie sur un bouton de la manette du joueur %lld"}}, "it": {"stringUnit":{"state":"translated","value":"Premi un tasto sul controller del giocatore %lld"}}, "de": {"stringUnit":{"state":"translated","value":"Drücke eine Taste am Controller für Spieler %lld"}}, "es": {"stringUnit":{"state":"translated","value":"Pulsa un botón del mando del jugador %lld"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Aperte um botão no controle do jogador %lld"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"请按下玩家 %lld 的手柄上的按钮"}}
+      "en": {"stringUnit":{"state":"translated","value":"Press a button on the controller for player %lld"}}, "fr": {"stringUnit":{"state":"translated","value":"Appuie sur un bouton de la manette du joueur %lld"}}, "it": {"stringUnit":{"state":"translated","value":"Premi un tasto sul controller del giocatore %lld"}}, "de": {"stringUnit":{"state":"translated","value":"Drücke eine Taste am Controller für Spieler %lld"}}, "es": {"stringUnit":{"state":"translated","value":"Pulsa un botón del mando del jugador %lld"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Aperte um botão no controle do jogador %lld"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"请在要分配给玩家 %lld 的手柄上按一个键"}}
     }},
     "Press a button on a free controller to join.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Press a button on a free controller to join."}}, "fr": {"stringUnit":{"state":"translated","value":"Appuie sur un bouton d’une manette libre pour rejoindre."}}, "it": {"stringUnit":{"state":"translated","value":"Premi un tasto su un controller libero per unirti."}}, "de": {"stringUnit":{"state":"translated","value":"Drücke zum Beitreten eine Taste auf einem freien Controller."}}, "es": {"stringUnit":{"state":"translated","value":"Pulsa un botón de un mando libre para unirte."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Aperte um botão em um controle livre para entrar."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"按下未分配手柄上的任意按钮即可加入。"}}
@@ -5303,7 +5303,7 @@
       "en": {"stringUnit":{"state":"translated","value":"The profile is still locked."}}, "fr": {"stringUnit":{"state":"translated","value":"Le profil est toujours verrouillé."}}, "it": {"stringUnit":{"state":"translated","value":"Il profilo è ancora bloccato."}}, "de": {"stringUnit":{"state":"translated","value":"Das Profil ist noch gesperrt."}}, "es": {"stringUnit":{"state":"translated","value":"El perfil sigue bloqueado."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O perfil ainda está bloqueado."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"个人资料仍处于锁定状态。"}}
     }},
     "The profile name is used only offline and in local play. Online, Nextendo keeps its own name.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"The profile name is used only offline and in local play. Online, Nextendo keeps its own name."}}, "fr": {"stringUnit":{"state":"translated","value":"Le nom du profil sert uniquement hors ligne et en jeu local. En ligne, Nextendo garde son propre nom."}}, "it": {"stringUnit":{"state":"translated","value":"Il nome del profilo vale solo offline e in locale. Online, Nextendo mantiene il suo nome."}}, "de": {"stringUnit":{"state":"translated","value":"Der Profilname gilt nur offline und im lokalen Spiel. Online behält Nextendo seinen eigenen Namen."}}, "es": {"stringUnit":{"state":"translated","value":"El nombre del perfil solo se usa sin conexión o en local. En línea, Nextendo conserva su nombre."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O nome do perfil só vale offline e no jogo local. Online, o Nextendo mantém o próprio nome."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"个人资料名称仅用于离线和本地游戏。在线时，Nextendo 保留自己的名称。"}}
+      "en": {"stringUnit":{"state":"translated","value":"The profile name is used only offline and in local play. Online, Nextendo keeps its own name."}}, "fr": {"stringUnit":{"state":"translated","value":"Le nom du profil sert uniquement hors ligne et en jeu local. En ligne, Nextendo garde son propre nom."}}, "it": {"stringUnit":{"state":"translated","value":"Il nome del profilo si usa solo offline e in locale. Nel gioco online si usa il nome del tuo account Nextendo."}}, "de": {"stringUnit":{"state":"translated","value":"Der Profilname gilt nur offline und im lokalen Spiel. Beim Onlinespiel gilt dein Nextendo-Kontoname."}}, "es": {"stringUnit":{"state":"translated","value":"El nombre del perfil solo se usa sin conexión o en partidas locales. Al jugar en línea se usa el nombre de tu cuenta de Nextendo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O nome do perfil é usado apenas no jogo offline e local. Ao jogar online, vale o nome da sua conta do Nextendo."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"个人资料名称仅用于离线和本地联机。在线游玩时使用你的 Nextendo 账号名称。"}}
     }},
     "These controllers look identical. Choose a player and press a button on the controller to assign it.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"These controllers look identical. Choose a player and press a button on the controller to assign it."}}, "fr": {"stringUnit":{"state":"translated","value":"Ces manettes se ressemblent. Choisis un joueur, puis appuie sur un bouton de sa manette pour l’attribuer."}}, "it": {"stringUnit":{"state":"translated","value":"Questi controller sembrano uguali. Scegli un giocatore e premi un tasto sul suo controller per assegnarlo."}}, "de": {"stringUnit":{"state":"translated","value":"Diese Controller sehen gleich aus. Wähle einen Spieler und drücke eine Taste an seinem Controller, um ihn zuzuweisen."}}, "es": {"stringUnit":{"state":"translated","value":"Estos mandos parecen idénticos. Elige un jugador y pulsa un botón de su mando para asignarlo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Estes controles parecem iguais. Escolha um jogador e aperte um botão no controle dele para atribuí-lo."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"这些手柄看起来相同。请选择一名玩家，然后按下其手柄上的按钮进行分配。"}}
@@ -6417,13 +6417,13 @@
       "en": {"stringUnit":{"state":"translated","value":"Never played"}}, "it": {"stringUnit":{"state":"translated","value":"Mai giocati"}}, "fr": {"stringUnit":{"state":"translated","value":"Jamais joués"}}, "de": {"stringUnit":{"state":"translated","value":"Noch nie gespielt"}}, "es": {"stringUnit":{"state":"translated","value":"Nunca jugados"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Nunca jogados"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"从未游玩"}}
     }},
     "Playtime": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Playtime"}}, "it": {"stringUnit":{"state":"translated","value":"Tempo di gioco"}}, "fr": {"stringUnit":{"state":"translated","value":"Temps de jeu"}}, "de": {"stringUnit":{"state":"translated","value":"Spielzeit"}}, "es": {"stringUnit":{"state":"translated","value":"Tiempo de juego"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Tempo de jogo"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"游戏时长"}}
+      "en": {"stringUnit":{"state":"translated","value":"Playtime"}}, "it": {"stringUnit":{"state":"translated","value":"Tempo di gioco"}}, "fr": {"stringUnit":{"state":"translated","value":"Temps de jeu"}}, "de": {"stringUnit":{"state":"translated","value":"Spielzeit"}}, "es": {"stringUnit":{"state":"translated","value":"Tiempo de juego"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Tempo de jogo"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"游玩时长"}}
     }},
     "This week": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"This week"}}, "it": {"stringUnit":{"state":"translated","value":"Questa settimana"}}, "fr": {"stringUnit":{"state":"translated","value":"Cette semaine"}}, "de": {"stringUnit":{"state":"translated","value":"Diese Woche"}}, "es": {"stringUnit":{"state":"translated","value":"Esta semana"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Nesta semana"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"本周"}}
     }},
     "Member since": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Member since"}}, "it": {"stringUnit":{"state":"translated","value":"Membro da"}}, "fr": {"stringUnit":{"state":"translated","value":"Membre depuis"}}, "de": {"stringUnit":{"state":"translated","value":"Mitglied seit"}}, "es": {"stringUnit":{"state":"translated","value":"Miembro desde"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Membro desde"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"加入时间"}}
+      "en": {"stringUnit":{"state":"translated","value":"Member since"}}, "it": {"stringUnit":{"state":"translated","value":"Profilo creato"}}, "fr": {"stringUnit":{"state":"translated","value":"Membre depuis"}}, "de": {"stringUnit":{"state":"translated","value":"Profil erstellt"}}, "es": {"stringUnit":{"state":"translated","value":"Perfil creado"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Perfil criado"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"个人资料创建时间"}}
     }},
     "Nextendo settings": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Nextendo settings"}}, "it": {"stringUnit":{"state":"translated","value":"Impostazioni Nextendo"}}, "fr": {"stringUnit":{"state":"translated","value":"Réglages Nextendo"}}, "de": {"stringUnit":{"state":"translated","value":"Nextendo-Einstellungen"}}, "es": {"stringUnit":{"state":"translated","value":"Ajustes de Nextendo"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Configurações do Nextendo"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Nextendo 设置"}}
@@ -7452,12 +7452,12 @@
     "Published": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Published"}},
-        "it": {"stringUnit": {"state": "translated", "value": "Pubblicato"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Caricato"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Publié"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Veröffentlicht"}},
-        "es": {"stringUnit": {"state": "translated", "value": "Publicado"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Publicado"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "已发布"}}
+        "de": {"stringUnit": {"state": "translated", "value": "Hochgeladen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Subido"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Enviado"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "已上传"}}
       }
     },
     "Published %@": {
@@ -8211,12 +8211,12 @@
     "Clear all": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Clear all"}},
-        "it": {"stringUnit": {"state": "translated", "value": "Cancella tutto"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Cancella i risultati"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Tout effacer"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Alle löschen"}},
-        "es": {"stringUnit": {"state": "translated", "value": "Borrar todo"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Limpar tudo"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "全部清除"}}
+        "de": {"stringUnit": {"state": "translated", "value": "Ergebnisse löschen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Borrar resultados"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Limpar resultados"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "清除结果"}}
       }
     },
     "Send app": {
@@ -9094,7 +9094,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Bleiben"}},
         "es": {"stringUnit": {"state": "translated", "value": "Quedarse"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Ficar"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "留在 Arcane"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "不退出"}}
       }
     },
     "A game file differs from its cloud copy. No existing copy is replaced.": {
@@ -9578,7 +9578,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Kompilierung"}},
         "es": {"stringUnit": {"state": "translated", "value": "Compilación"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Compilação"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "构建"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "编译"}}
       }
     },
     "No compilation": {
@@ -9589,7 +9589,7 @@
         "de": {"stringUnit": {"state": "translated", "value": "Keine Kompilierung"}},
         "es": {"stringUnit": {"state": "translated", "value": "No hay compilaciones"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Nenhuma compilação"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "没有构建任务"}}
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "没有编译任务"}}
       }
     },
     "No cloud transfer": {
@@ -12025,7 +12025,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir Applications"
+            "value": "Abrir Aplicativos"
           }
         },
         "zh-Hans": {
@@ -53744,7 +53744,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arcane non ha potuto riavviarsi: %@ Esci da Oort NX e riaprilo."
+            "value": "Impossibile riavviare Oort NX: %@\nEsci da Oort NX e riaprilo."
           }
         },
         "fr": {
@@ -53756,25 +53756,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arcane konnte nicht neu gestartet werden: %@ Beende Oort NX und öffne es wieder."
+            "value": "Oort NX konnte nicht neu gestartet werden: %@\nBeende die App und öffne sie erneut."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arcane no ha podido reiniciarse: %@ Sal de Oort NX y vuelve a abrirlo."
+            "value": "No se ha podido reiniciar Oort NX: %@\nCierra la app y vuelve a abrirla."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível reiniciar o Arcane: %@ Saia do Oort NX e abra de novo."
+            "value": "Não foi possível reiniciar o Oort NX: %@\nFeche o app e abra-o novamente."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arcane 无法重新启动：%@请退出 Oort NX 后重新打开。"
+            "value": "无法重新启动 Oort NX：%@\n请退出 App，然后重新打开。"
           }
         }
       }
@@ -80904,7 +80904,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 的新构建已保留。"
+            "value": "%@ 新编译的版本已保留。"
           }
         }
       }
