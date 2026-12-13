@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import Darwin
 import Foundation
 import NxnativeAdapter
 import OortLibrary
@@ -14,10 +15,28 @@ import SwiftUI
 
     static func main() throws {
         let env = ProcessInfo.processInfo.environment
+        let bundleID = Bundle.main.bundleIdentifier ?? ""
+        let sha = Bundle.main.object(forInfoDictionaryKey: "NXLibraryBuildCommit") as? String ?? ""
         guard env["GITHUB_ACTIONS"] == "true", env["RUNNER_ENVIRONMENT"] == "github-hosted",
               let path = env["HOME"], env["OORT_HEADLESS_INPUT"] == "1",
-              Bundle.main.bundleIdentifier == "org.example.oort.parcours-fixture" else {
+              bundleID == "org.example.oort.parcours-fixture", !sha.isEmpty else {
             reject("runner, bundle or silent fixture environment")
+        }
+        mark("entry pid=\(ProcessInfo.processInfo.processIdentifier) bundle=\(bundleID) sha=\(sha) activation=\(NSRunningApplication.current.activationPolicy.rawValue)")
+        if CommandLine.arguments.contains("--parcours-launchservices") {
+            guard let binary = Bundle.main.executableURL?.path,
+                  let sandbox = env["OORT_PARCOURS_SANDBOX"],
+                  let accountHome = env["OORT_PARCOURS_ACCOUNT_HOME"] else {
+                reject("LaunchServices sandbox parameters missing")
+            }
+            let args = ["/usr/bin/sandbox-exec", "-D", "ACCOUNT_HOME=\(accountHome)",
+                        "-D", "PACKAGE=\(Bundle.main.bundlePath)", "-D", "FIXTURE=\(path)", "-p", sandbox, binary]
+            var pointers = args.map { strdup($0) }
+            guard pointers.allSatisfy({ $0 != nil }) else { reject("could not prepare sandbox arguments") }
+            pointers.append(nil)
+            mark("entering sandbox after LaunchServices")
+            execv("/usr/bin/sandbox-exec", &pointers)
+            reject("sandbox exec failed: \(errno)")
         }
         let home = canonical(URL(fileURLWithPath: path, isDirectory: true))
         let temporary = canonical(FileManager.default.temporaryDirectory)
@@ -37,11 +56,16 @@ import SwiftUI
         guard canonical(appTrash).path == trash.path else {
             reject("Oort did not select the fixture Trash")
         }
-        print("Parcours: synthetic Debug home and private Trash selected.")
+        mark("synthetic Debug home=\(home.path) trash=\(trash.path)")
         MacPlatformServices.register()
         SeleneFonts.register()
         session = try ParcoursSession(home: home)
+        mark("fixture seeded; calling SwiftUI App.main")
         ParcoursApp.main()
+    }
+
+    static func mark(_ message: String) {
+        FileHandle.standardOutput.write(Data("[parcours] \(message)\n".utf8))
     }
 
     private static func canonical(_ url: URL) -> URL {
@@ -60,7 +84,10 @@ private struct ParcoursApp: App {
     var body: some Scene {
         Window("Oort NX · Séance Parcours", id: "parcours") {
             AppShellView(state: fixture.shell, trialUpdater: fixture.updater)
-                .onAppear { NSApp.activate() }
+                .onAppear {
+                    ParcoursFixture.mark("content appeared active=\(NSApp.isActive) windows=\(NSApp.windows.map(\.windowNumber))")
+                    NSApp.activate()
+                }
                 .task { await fixture.serve() }
         }
         .defaultSize(width: 1280, height: 800)

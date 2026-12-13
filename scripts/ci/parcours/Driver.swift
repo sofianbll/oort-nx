@@ -53,6 +53,25 @@ if args == ["temporary-root"] {
     print(FileManager.default.temporaryDirectory.resolvingSymlinksInPath().standardizedFileURL.path)
     exit(0)
 }
+if args == ["diagnostic"], let binary = env["OORT_PARCOURS_BINARY"] {
+    let active = NSWorkspace.shared.frontmostApplication
+    print("foreground=\(active?.processIdentifier ?? 0) id=\(active?.bundleIdentifier ?? "none")")
+    let targets = NSRunningApplication.runningApplications(withBundleIdentifier: "org.example.oort.parcours-fixture")
+        .filter { $0.executableURL?.path == binary }
+    for target in targets {
+        let app = AXUIElementCreateApplication(target.processIdentifier)
+        AXUIElementSetMessagingTimeout(app, 0.6)
+        var result: CFTypeRef?
+        let status = AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &result)
+        let windows = result as? [AXUIElement] ?? []
+        let titles = windows.map { value($0, kAXTitleAttribute) as? String ?? "?" }
+        print("target=\(target.processIdentifier) active=\(target.isActive) hidden=\(target.isHidden) policy=\(target.activationPolicy.rawValue) AXWindows=\(status.rawValue) titles=\(titles)")
+    }
+    print("WindowServer, all owners and layers:")
+    let windows = CGWindowListCopyWindowInfo(.optionAll, kCGNullWindowID) as? [NSDictionary] ?? []
+    for window in windows { print(window) }
+    exit(0)
+}
 let ax = AXIsProcessTrusted()
 let capture = CGPreflightScreenCaptureAccess()
 let keys = CGPreflightPostEventAccess()

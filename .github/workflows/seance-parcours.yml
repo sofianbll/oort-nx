@@ -12,14 +12,19 @@ permissions:
 jobs:
   parcours:
     runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        launch: [direct, launchservices]
     timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      PARCOURS_DIAGNOSTIC: ${{ matrix.launch }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Play the eight stages on a disposable Mac
+      - name: Observe the Parcours launch on a disposable Mac
         run: |
           mkdir -p "$RUNNER_TEMP/oort-parcours-proof"
           set -o pipefail
@@ -28,7 +33,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: oort-parcours-${{ github.run_attempt }}
+          name: oort-parcours-diagnostic-${{ matrix.launch }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/oort-parcours-proof/
           if-no-files-found: error
           retention-days: 30

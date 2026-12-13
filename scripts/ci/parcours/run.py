@@ -1,10 +1,12 @@
 """Play the eight Parcours scenes and keep a verdict even when one fails."""
 
 import html
+from datetime import datetime
 import json
 import os
 from pathlib import Path
 import platform
+import shutil
 import subprocess
 import tempfile
 import time
@@ -359,19 +361,27 @@ class AppUnavailable(RuntimeError):
     """The app did not reach its first foreground window."""
 
 
+def fixture_environment(home):
+    env = {
+        "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": str(home), "CFFIXED_USER_HOME": str(home),
+        "OORT_TRASH": str(home / "Corbeille"), "OORT_HEADLESS_INPUT": "1",
+        "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+    }
+    if "TMPDIR" in os.environ:
+        env["TMPDIR"] = os.environ["TMPDIR"]
+    return env
+
+
+def fixture_folders(home):
+    (home / "Corbeille").mkdir()
+    (home / "Library/Preferences").mkdir(parents=True)
+
+
 def play(test, folder, mode, app, driver, account_home, foundation_temp):
     with tempfile.TemporaryDirectory(prefix="audit-probe-parcours-", dir=foundation_temp) as directory:
         home = Path(directory).resolve()
-        (home / "Corbeille").mkdir()
-        (home / "Library/Preferences").mkdir(parents=True)
-        env = {
-            "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": str(home), "CFFIXED_USER_HOME": str(home),
-            "OORT_TRASH": str(home / "Corbeille"),
-            "OORT_HEADLESS_INPUT": "1",
-            "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
-        }
-        if "TMPDIR" in os.environ:
-            env["TMPDIR"] = os.environ["TMPDIR"]
+        fixture_folders(home)
+        env = fixture_environment(home)
         binary = app / "Contents/MacOS/Oort NX"
         with (folder / "app.log").open("w") as log:
             process = subprocess.Popen(
@@ -423,9 +433,76 @@ def build(scratch, proof):
         command("bash", "scripts/build_app.sh", app, cwd=tree, env=env, stdout=log, stderr=subprocess.STDOUT, timeout=1200)
     command("plutil", "-replace", "CFBundleIdentifier", "-string", "org.example.oort.parcours-fixture",
             app / "Contents/Info.plist")
+    command("plutil", "-insert", "NXLibraryBuildCommit", "-string", sha, app / "Contents/Info.plist")
     command("codesign", "--force", "--deep", "--sign", "-", app)
     command("codesign", "--verify", "--deep", "--strict", app)
     return app, driver
+
+
+def diagnostic(mode, proof, app, driver, account_home, foundation_temp):
+    binary = app / "Contents/MacOS/Oort NX"
+    started = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    epoch = time.time()
+    with tempfile.TemporaryDirectory(prefix="audit-probe-parcours-", dir=foundation_temp) as directory:
+        home = Path(directory).resolve()
+        fixture_folders(home)
+        env = fixture_environment(home)
+        driver_env = dict(os.environ, OORT_PARCOURS_BINARY=str(binary))
+        with (proof / "observations.log").open("w") as log, (proof / "app.stdout.log").open("w") as out, (
+            proof / "app.stderr.log"
+        ).open("w") as err:
+            def observe(*args, environment=None):
+                print(f"\n== {list(map(str, args))} ==", file=log, flush=True)
+                try:
+                    result = subprocess.run(args, timeout=20, stdout=log, stderr=subprocess.STDOUT, env=environment)
+                    print(f"exit={result.returncode}", file=log, flush=True)
+                except subprocess.TimeoutExpired:
+                    print("timeout", file=log, flush=True)
+
+            observe("/usr/bin/codesign", "-dv", "--verbose=4", app)
+            observe("/usr/bin/xattr", "-l", app)
+            observe("/usr/sbin/spctl", "--status")
+            if mode == "direct":
+                launch = ["/usr/bin/sandbox-exec", "-D", f"ACCOUNT_HOME={account_home}", "-D", f"PACKAGE={app}",
+                          "-D", f"FIXTURE={home}", "-p", SANDBOX, binary]
+                process = subprocess.Popen(launch, env=env, stdout=out, stderr=err)
+            else:
+                options = []
+                env.update(OORT_PARCOURS_SANDBOX=SANDBOX, OORT_PARCOURS_ACCOUNT_HOME=str(account_home))
+                for key, value in env.items():
+                    options.extend(["--env", f"{key}={value}"])
+                launch = ["/usr/bin/open", "--stdout", out.name, "--stderr", err.name, *options, app,
+                          "--args", "--parcours-launchservices"]
+                process = subprocess.Popen(launch, stdout=log, stderr=subprocess.STDOUT)
+            try:
+                for sample, delay in enumerate((2, 6, 10), start=1):
+                    time.sleep(delay)
+                    print(f"\n== {mode}, observation {sample}, process launch status {process.poll()} ==",
+                          file=log, flush=True)
+                    observe("/bin/ps", "-axo", "pid,ppid,stat,comm")
+                    observe("/usr/bin/lsappinfo", "list")
+                    observe(driver, "diagnostic", environment=driver_env)
+                    observe("/usr/sbin/screencapture", "-x", "-t", "png", proof / f"ecran-{sample}.png")
+            finally:
+                pids = subprocess.run(["/bin/ps", "-axo", "pid=,comm="], text=True,
+                                      capture_output=True, check=True, timeout=10).stdout.splitlines()
+                for line in pids:
+                    fields = line.strip().split(maxsplit=1)
+                    if len(fields) == 2 and fields[1] == str(binary):
+                        try:
+                            os.kill(int(fields[0]), 15)
+                        except ProcessLookupError:
+                            pass
+                if process.poll() is None:
+                    process.terminate()
+                process.wait(timeout=10)
+            observe("/usr/bin/log", "show", "--start", started, "--style", "compact", "--info", "--predicate",
+                    'process == "Oort NX" OR ((process == "syspolicyd" OR process == "tccd" OR process == "lsd") '
+                    'AND eventMessage CONTAINS[c] "parcours")')
+        reports = list((account_home / "Library/Logs/DiagnosticReports").glob("Oort NX*"))
+        for path in reports:
+            if path.is_file() and path.stat().st_mtime >= epoch:
+                shutil.copyfile(path, proof / path.name)
 
 
 def error_detail(error):
@@ -477,6 +554,10 @@ def main():
         foundation_temp = Path(command(driver, "temporary-root", capture_output=True).strip()).resolve(strict=True)
         check(foundation_temp.is_dir(), "Foundation n’a pas donné de dossier temporaire")
         account_home = Path.home().resolve()
+        mode = os.environ.get("PARCOURS_DIAGNOSTIC")
+        if mode in {"direct", "launchservices"}:
+            diagnostic(mode, proof, app, driver, account_home, foundation_temp)
+            return 0
         for index, (name, test, mode) in enumerate(plan):
             folder = proof / name
             folder.mkdir()
@@ -490,7 +571,8 @@ def main():
                 if index == 0 and isinstance(error, AppUnavailable):
                     break
     finally:
-        report(proof, verdicts)
+        if not os.environ.get("PARCOURS_DIAGNOSTIC"):
+            report(proof, verdicts)
     return int(any(status not in {"OK", "AX SEUL"} for _, status, _ in verdicts))
 
 
