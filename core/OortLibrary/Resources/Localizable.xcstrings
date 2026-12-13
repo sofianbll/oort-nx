@@ -4209,8 +4209,8 @@
     "No more tips": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"No more tips"}},"it":{"stringUnit":{"state":"translated","value":"Basta suggerimenti"}},"fr":{"stringUnit":{"state":"translated","value":"Couper les astuces"}},"de":{"stringUnit":{"state":"translated","value":"Keine Tipps mehr"}},"es":{"stringUnit":{"state":"translated","value":"No más consejos"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Sem mais dicas"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"不再提示"}}}},
     "Find a game by its name": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Find a game by its name"}},"it":{"stringUnit":{"state":"translated","value":"Trova un gioco per nome"}},"fr":{"stringUnit":{"state":"translated","value":"Trouve un jeu par son nom"}},"de":{"stringUnit":{"state":"translated","value":"Finde ein Spiel nach Namen"}},"es":{"stringUnit":{"state":"translated","value":"Encuentra un juego por su nombre"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Encontre um jogo pelo nome"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"按名称查找游戏"}}}},
     "Search opens from anywhere in your library.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Search opens from anywhere in your library."}},"it":{"stringUnit":{"state":"translated","value":"La ricerca si apre ovunque nella libreria."}},"fr":{"stringUnit":{"state":"translated","value":"La recherche s’ouvre partout dans ta bibliothèque."}},"de":{"stringUnit":{"state":"translated","value":"Die Suche öffnet sich überall in deiner Bibliothek."}},"es":{"stringUnit":{"state":"translated","value":"La búsqueda se abre desde cualquier lugar de tu biblioteca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"A busca abre em qualquer lugar da sua biblioteca."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"可在游戏库中的任意位置打开搜索。"}}}},
-    "Copy these settings to another game": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy these settings to another game"}},"it":{"stringUnit":{"state":"translated","value":"Copia queste impostazioni su un altro gioco"}},"fr":{"stringUnit":{"state":"translated","value":"Copie ces réglages vers un autre jeu"}},"de":{"stringUnit":{"state":"translated","value":"Kopiere diese Einstellungen auf ein anderes Spiel"}},"es":{"stringUnit":{"state":"translated","value":"Copia estos ajustes a otro juego"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copie estes ajustes para outro jogo"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"将这些设置拷贝到其他游戏"}}}},
-    "In Options, All settings, General.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"In Options, All settings, General."}},"it":{"stringUnit":{"state":"translated","value":"In Opzioni, Tutte le impostazioni, Generali."}},"fr":{"stringUnit":{"state":"translated","value":"Dans Options, Tous les réglages, Général."}},"de":{"stringUnit":{"state":"translated","value":"In Optionen, Alle Einstellungen, Allgemein."}},"es":{"stringUnit":{"state":"translated","value":"En Opciones, Todos los ajustes, General."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Em Opções, Todos os ajustes, Geral."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在“选项”>“所有设置”>“通用”中。"}}}},
+    "Copy these settings to another game": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy these settings to another game"}},"it":{"stringUnit":{"state":"translated","value":"Copia queste impostazioni su un altro gioco"}},"fr":{"stringUnit":{"state":"translated","value":"Copie ces réglages vers un autre jeu"}},"de":{"stringUnit":{"state":"translated","value":"Kopiere diese Einstellungen auf ein anderes Spiel"}},"es":{"stringUnit":{"state":"translated","value":"Copia estos ajustes a otro juego"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copie estes ajustes para outro jogo"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"将这些设置复制到其他游戏"}}}},
+    "In Options, All settings, General.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"In Options, All settings, General."}},"it":{"stringUnit":{"state":"translated","value":"In Opzioni, Tutte le impostazioni, Generali."}},"fr":{"stringUnit":{"state":"translated","value":"Dans Options, Tous les réglages, Général."}},"de":{"stringUnit":{"state":"translated","value":"In Optionen, Alle Einstellungen, Allgemein."}},"es":{"stringUnit":{"state":"translated","value":"En Opciones, Todos los ajustes, General."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Em Opções, Todos os ajustes, Geral."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在“选项 → 所有设置 → 通用”中。"}}}},
     "Copy the settings of": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Copy the settings of"}},"it":{"stringUnit":{"state":"translated","value":"Copia le impostazioni di"}},"fr":{"stringUnit":{"state":"translated","value":"Copier les réglages de"}},"de":{"stringUnit":{"state":"translated","value":"Einstellungen dieses Spiels kopieren"}},"es":{"stringUnit":{"state":"translated","value":"Copiar los ajustes de"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Copiar os ajustes de"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"复制以下游戏的设置"}}}},
     "To another game": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"To another game"}},"it":{"stringUnit":{"state":"translated","value":"Su un altro gioco"}},"fr":{"stringUnit":{"state":"translated","value":"Vers un autre jeu"}},"de":{"stringUnit":{"state":"translated","value":"Auf ein anderes Spiel"}},"es":{"stringUnit":{"state":"translated","value":"A otro juego"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Para outro jogo"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"到其他游戏"}}}},
     "%@ is back to its default": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"%@ is back to its default"}},"it":{"stringUnit":{"state":"translated","value":"%@ è tornata al valore iniziale"}},"fr":{"stringUnit":{"state":"translated","value":"« %@ » est remis comme au départ"}},"de":{"stringUnit":{"state":"translated","value":"%@ ist auf den Standard zurückgesetzt"}},"es":{"stringUnit":{"state":"translated","value":"%@ vuelve a su valor inicial"}},"pt-BR":{"stringUnit":{"state":"translated","value":"%@ voltou ao padrão"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 已恢复默认值"}}}},
@@ -17630,7 +17630,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Build läuft bereits."
+            "value": "Eine Kompilierung läuft bereits."
           }
         },
         "es": {
@@ -17648,7 +17648,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已有构建正在进行。"
+            "value": "已有编译任务正在运行。"
           }
         }
       }
@@ -71111,7 +71111,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请选择一个本体游戏。仅有更新和 DLC 无法构建。"
+            "value": "请选择游戏本体。仅有更新和 DLC 无法编译。"
           }
         }
       }
@@ -77881,7 +77881,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die erstellte App ist ungültig: %@"
+            "value": "Die kompilierte App ist ungültig: %@"
           }
         },
         "es": {
@@ -77899,7 +77899,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建的 App 无效：%@"
+            "value": "编译生成的 App 无效：%@"
           }
         }
       }
@@ -79464,7 +79464,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il gioco non ha un title ID. Scegli una sorgente NSP, XCI, NSZ o XCZ valida."
+            "value": "Il gioco non ha un ID titolo. Scegli un file NSP, XCI, NSZ o XCZ valido."
           }
         },
         "fr": {
@@ -79476,25 +79476,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Spiel hat keine title ID. Wähle eine gültige NSP-, XCI-, NSZ- oder XCZ-Quelle."
+            "value": "Das Spiel hat keine Titel-ID. Wähle eine gültige NSP-, XCI-, NSZ- oder XCZ-Datei."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El juego no tiene title ID. Elige un archivo de origen NSP, XCI, NSZ o XCZ válido."
+            "value": "El juego no tiene ID. Elige un archivo de origen NSP, XCI, NSZ o XCZ válido."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O jogo não tem title ID. Escolha uma origem NSP, XCI, NSZ ou XCZ válida."
+            "value": "Não foi encontrado o ID do jogo. Escolha um arquivo NSP, XCI, NSZ ou XCZ válido."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "游戏没有游戏 ID。请选择有效的 NSP、XCI、NSZ 或 XCZ 来源。"
+            "value": "未找到游戏 ID。请选择有效的 NSP、XCI、NSZ 或 XCZ 源文件。"
           }
         }
       }
@@ -82126,7 +82126,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "源文件缺失。请先附加或找到原始的本体、更新和 DLC 文件。"
+            "value": "缺少源文件。请先找到或关联原有的游戏本体、更新和 DLC 文件。"
           }
         }
       }
@@ -92423,7 +92423,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "prod.keys non è disponibile. Importalo in Impostazioni."
+            "value": "Manca prod.keys. Importalo in Impostazioni → Switch → Chiavi."
           }
         },
         "fr": {
@@ -92435,25 +92435,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "prod.keys fehlt. Importiere die Datei in den Einstellungen."
+            "value": "prod.keys fehlt. Importiere die Datei unter Einstellungen → Switch → Schlüssel."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Falta prod.keys. Impórtalo en Ajustes."
+            "value": "Falta prod.keys. Impórtalo en Ajustes → Switch → Claves."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O arquivo prod.keys não foi encontrado. Importe-o nos Ajustes."
+            "value": "O arquivo prod.keys não foi encontrado. Importe-o em Ajustes → Switch → Chaves."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "缺少 prod.keys。请在“设置”中导入。"
+            "value": "缺少 prod.keys。请在“设置 → Switch → 密钥”中导入。"
           }
         }
       }
@@ -99065,12 +99065,12 @@
     "Choose the engine folder in the engine settings.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose the engine folder in the engine settings."}},"fr":{"stringUnit":{"state":"translated","value":"Choisis le dossier du moteur dans les réglages du moteur."}},"de":{"stringUnit":{"state":"translated","value":"Wähle den Engine-Ordner in den Engine-Einstellungen."}},"es":{"stringUnit":{"state":"translated","value":"Elige la carpeta del motor en los ajustes del motor."}},"it":{"stringUnit":{"state":"translated","value":"Scegli la cartella del motore nelle impostazioni del motore."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Escolha a pasta do motor em Ajustes → Switch → Motor."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在引擎设置中选择引擎文件夹。"}}}},
     "The toolchain is not certified": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The toolchain is not certified"}},"fr":{"stringUnit":{"state":"translated","value":"Les outils ne sont pas certifiés"}},"de":{"stringUnit":{"state":"translated","value":"Die Toolchain ist nicht zertifiziert"}},"es":{"stringUnit":{"state":"translated","value":"Las herramientas no están certificadas"}},"it":{"stringUnit":{"state":"translated","value":"La toolchain non è certificata"}},"pt-BR":{"stringUnit":{"state":"translated","value":"As ferramentas não são certificadas"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"工具链未经认证"}}}},
     "Use the tested engine, or allow untested toolchains, in the engine settings.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Use the tested engine, or allow untested toolchains, in the engine settings."}},"fr":{"stringUnit":{"state":"translated","value":"Utilise le moteur testé, ou autorise les outils non testés, dans les réglages du moteur."}},"de":{"stringUnit":{"state":"translated","value":"Nutze in den Engine-Einstellungen die getestete Engine oder erlaube ungetestete Toolchains."}},"es":{"stringUnit":{"state":"translated","value":"Usa el motor probado, o permite herramientas sin probar, en los ajustes del motor."}},"it":{"stringUnit":{"state":"translated","value":"Usa il motore testato, oppure consenti toolchain non testate, nelle impostazioni del motore."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Em Ajustes → Switch → Motor, use o motor testado ou permita conjuntos de ferramentas não testados."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在引擎设置中使用已测试的引擎，或允许未测试的工具链。"}}}},
-    "This Mac is not ready to build": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This Mac is not ready to build"}},"fr":{"stringUnit":{"state":"translated","value":"Ce Mac n’est pas prêt à compiler"}},"de":{"stringUnit":{"state":"translated","value":"Dieser Mac ist noch nicht bereit zum Bauen"}},"es":{"stringUnit":{"state":"translated","value":"Este Mac aún no está listo para compilar"}},"it":{"stringUnit":{"state":"translated","value":"Questo Mac non è pronto per compilare"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Este Mac ainda não está pronto para compilar"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"这台 Mac 尚未准备好编译"}}}},
+    "This Mac is not ready to build": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This Mac is not ready to build"}},"fr":{"stringUnit":{"state":"translated","value":"Ce Mac n’est pas prêt à compiler"}},"de":{"stringUnit":{"state":"translated","value":"Dieser Mac ist noch nicht für die Kompilierung eingerichtet"}},"es":{"stringUnit":{"state":"translated","value":"Este Mac aún no está listo para compilar"}},"it":{"stringUnit":{"state":"translated","value":"Questo Mac non è pronto per compilare"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Este Mac ainda não está pronto para compilar"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"这台 Mac 尚未准备好编译"}}}},
     "Open Setup to see what is missing.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Open Setup to see what is missing."}},"fr":{"stringUnit":{"state":"translated","value":"Ouvre la configuration pour voir ce qui manque."}},"de":{"stringUnit":{"state":"translated","value":"Öffne die Einrichtung, um zu sehen, was fehlt."}},"es":{"stringUnit":{"state":"translated","value":"Abre la configuración inicial para ver qué falta."}},"it":{"stringUnit":{"state":"translated","value":"Apri la configurazione per vedere cosa manca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Abra a configuração para ver o que falta."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"打开配置查看缺少什么。"}}}},
     "The Game apps folder cannot be used": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The Game apps folder cannot be used"}},"fr":{"stringUnit":{"state":"translated","value":"Le dossier des apps de jeu est inutilisable"}},"de":{"stringUnit":{"state":"translated","value":"Der Ordner für Spiel-Apps ist nicht nutzbar"}},"es":{"stringUnit":{"state":"translated","value":"No se puede usar la carpeta de apps de juego"}},"it":{"stringUnit":{"state":"translated","value":"La cartella delle app dei giochi non è utilizzabile"}},"pt-BR":{"stringUnit":{"state":"translated","value":"A pasta de apps de jogos não pode ser usada"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"无法使用游戏应用文件夹"}}}},
-    "Choose another folder in Game folders.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose another folder in Game folders."}},"fr":{"stringUnit":{"state":"translated","value":"Choisis un autre dossier dans Dossiers de jeux."}},"de":{"stringUnit":{"state":"translated","value":"Wähle in den Spieleordnern einen anderen Ordner."}},"es":{"stringUnit":{"state":"translated","value":"Elige otra carpeta en Carpetas de juegos."}},"it":{"stringUnit":{"state":"translated","value":"Scegli un'altra cartella in Cartelle dei giochi."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Escolha outra pasta em Pastas de jogos."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"在“游戏文件夹”中选择其他文件夹。"}}}},
+    "Choose another folder in Game folders.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Choose another folder in Game folders."}},"fr":{"stringUnit":{"state":"translated","value":"Choisis un autre dossier dans Dossiers de jeux."}},"de":{"stringUnit":{"state":"translated","value":"Wähle unter Einstellungen → Switch → Spieleordner einen anderen Ordner."}},"es":{"stringUnit":{"state":"translated","value":"Elige otra carpeta en Ajustes → Switch → Carpetas de juegos."}},"it":{"stringUnit":{"state":"translated","value":"Scegli un’altra cartella in Impostazioni → Switch → Cartelle dei giochi."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Escolha outra pasta em Ajustes → Switch → Pastas de jogos."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"请在“设置 → Switch → 游戏文件夹”中选择其他文件夹。"}}}},
     "This engine cannot build these files": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This engine cannot build these files"}},"fr":{"stringUnit":{"state":"translated","value":"Ce moteur ne sait pas compiler ces fichiers"}},"de":{"stringUnit":{"state":"translated","value":"Diese Engine kann diese Dateien nicht bauen"}},"es":{"stringUnit":{"state":"translated","value":"Este motor no puede compilar estos archivos"}},"it":{"stringUnit":{"state":"translated","value":"Questo motore non può compilare questi file"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Este motor não consegue compilar estes arquivos"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"此引擎无法编译这些文件"}}}},
-    "This game cannot be built": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game cannot be built"}},"fr":{"stringUnit":{"state":"translated","value":"Ce jeu ne peut pas être compilé"}},"de":{"stringUnit":{"state":"translated","value":"Dieses Spiel kann nicht gebaut werden"}},"es":{"stringUnit":{"state":"translated","value":"Este juego no se puede compilar"}},"it":{"stringUnit":{"state":"translated","value":"Questo gioco non può essere compilato"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Este jogo não pode ser compilado"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"无法编译此游戏"}}}},
+    "This game cannot be built": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"This game cannot be built"}},"fr":{"stringUnit":{"state":"translated","value":"Ce jeu ne peut pas être compilé"}},"de":{"stringUnit":{"state":"translated","value":"Dieses Spiel lässt sich nicht kompilieren"}},"es":{"stringUnit":{"state":"translated","value":"Este juego no se puede compilar"}},"it":{"stringUnit":{"state":"translated","value":"Questo gioco non può essere compilato"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Este jogo não pode ser compilado"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"无法编译此游戏"}}}},
     "The engine is changing. Wait for it to finish.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The engine is changing. Wait for it to finish."}},"fr":{"stringUnit":{"state":"translated","value":"Le moteur change. Attends la fin du changement."}},"de":{"stringUnit":{"state":"translated","value":"Die Engine wird gewechselt. Warte, bis der Wechsel abgeschlossen ist."}},"es":{"stringUnit":{"state":"translated","value":"El motor está cambiando. Espera a que termine."}},"it":{"stringUnit":{"state":"translated","value":"Il motore sta cambiando. Aspetta che finisca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O motor está sendo trocado. Aguarde o fim da troca."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"引擎正在切换。请等待完成。"}}}},
     "Storage is being cleaned. Wait for it to finish.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Storage is being cleaned. Wait for it to finish."}},"fr":{"stringUnit":{"state":"translated","value":"Le stockage est en cours de nettoyage. Attends la fin."}},"de":{"stringUnit":{"state":"translated","value":"Der Speicher wird bereinigt. Warte, bis es fertig ist."}},"es":{"stringUnit":{"state":"translated","value":"Se está limpiando el almacenamiento. Espera a que termine."}},"it":{"stringUnit":{"state":"translated","value":"Lo spazio è in pulizia. Aspetta che finisca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O armazenamento está sendo limpo. Espere terminar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"正在清理存储空间。请等待完成。"}}}},
     "The app is updating. Wait for it to finish.": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"The app is updating. Wait for it to finish."}},"fr":{"stringUnit":{"state":"translated","value":"L’app se met à jour. Attends la fin de la mise à jour."}},"de":{"stringUnit":{"state":"translated","value":"Die App wird aktualisiert. Warte, bis es fertig ist."}},"es":{"stringUnit":{"state":"translated","value":"La app se está actualizando. Espera a que termine."}},"it":{"stringUnit":{"state":"translated","value":"L'app si sta aggiornando. Aspetta che finisca."}},"pt-BR":{"stringUnit":{"state":"translated","value":"O app está sendo atualizado. Espere terminar."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"应用正在更新。请等待完成。"}}}},
