@@ -4329,11 +4329,11 @@
     "Notifications": {"localizations": {
       "en":{"stringUnit":{"state":"translated","value":"Notifications"}},"fr":{"stringUnit":{"state":"translated","value":"Notifications"}},"de":{"stringUnit":{"state":"translated","value":"Mitteilungen"}},"es":{"stringUnit":{"state":"translated","value":"Notificaciones"}},"it":{"stringUnit":{"state":"translated","value":"Notifiche"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Notificações"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"通知"}}}},
     "Not asked yet · Says when a build ends.": {"localizations": {
-      "en":{"stringUnit":{"state":"translated","value":"Not asked yet · Says when a build ends."}},"fr":{"stringUnit":{"state":"translated","value":"Pas encore demandées · Préviennent quand une compilation se termine."}},"de":{"stringUnit":{"state":"translated","value":"Noch nicht angefragt · Melden, wann ein Build endet."}},"es":{"stringUnit":{"state":"translated","value":"Aún no solicitadas · Avisan cuando termina una compilación."}},"it":{"stringUnit":{"state":"translated","value":"Non ancora richieste · Avvisano quando finisce una compilazione."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Ainda não pedidas · Avisam quando uma compilação termina."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"尚未请求 · 构建结束时提醒你。"}}}},
+      "en":{"stringUnit":{"state":"translated","value":"Not asked yet · Says when a build ends."}},"fr":{"stringUnit":{"state":"translated","value":"Pas encore demandées · Préviennent quand une compilation se termine."}},"de":{"stringUnit":{"state":"translated","value":"Noch nicht angefragt · Mitteilungen zum Ende der Kompilierung."}},"es":{"stringUnit":{"state":"translated","value":"Aún no solicitadas · Avisan cuando termina una compilación."}},"it":{"stringUnit":{"state":"translated","value":"Non ancora richieste · Avvisano quando finisce una compilazione."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Ainda não pedidas · Avisam quando uma compilação termina."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"尚未请求 · 用于在编译结束时发送通知。"}}}},
     "Allowed · Says when a build ends.": {"localizations": {
-      "en":{"stringUnit":{"state":"translated","value":"Allowed · Says when a build ends."}},"fr":{"stringUnit":{"state":"translated","value":"Autorisées · Préviennent quand une compilation se termine."}},"de":{"stringUnit":{"state":"translated","value":"Erlaubt · Melden, wann ein Build endet."}},"es":{"stringUnit":{"state":"translated","value":"Permitidas · Avisan cuando termina una compilación."}},"it":{"stringUnit":{"state":"translated","value":"Consentite · Avvisano quando finisce una compilazione."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Permitidas · Avisam quando uma compilação termina."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"已允许 · 构建结束时提醒你。"}}}},
+      "en":{"stringUnit":{"state":"translated","value":"Allowed · Says when a build ends."}},"fr":{"stringUnit":{"state":"translated","value":"Autorisées · Préviennent quand une compilation se termine."}},"de":{"stringUnit":{"state":"translated","value":"Erlaubt · Mitteilungen zum Ende der Kompilierung."}},"es":{"stringUnit":{"state":"translated","value":"Permitidas · Avisan cuando termina una compilación."}},"it":{"stringUnit":{"state":"translated","value":"Consentite · Avvisano quando finisce una compilazione."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Permitidas · Avisam quando uma compilação termina."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"已允许 · 可在编译结束时发送通知。"}}}},
     "Refused · Says when a build ends. Change it in System Settings.": {"localizations": {
-      "en":{"stringUnit":{"state":"translated","value":"Refused · Says when a build ends. Change it in System Settings."}},"fr":{"stringUnit":{"state":"translated","value":"Refusées · Préviennent quand une compilation se termine. À changer dans Réglages Système."}},"de":{"stringUnit":{"state":"translated","value":"Abgelehnt · Melden, wann ein Build endet. Änderbar in den Systemeinstellungen."}},"es":{"stringUnit":{"state":"translated","value":"Denegadas · Avisan cuando termina una compilación. Se cambia en Ajustes del Sistema."}},"it":{"stringUnit":{"state":"translated","value":"Rifiutate · Avvisano quando finisce una compilazione. Da cambiare in Impostazioni di Sistema."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Recusadas · Avisam quando uma compilação termina. Altere nos Ajustes do Sistema."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"已拒绝 · 构建结束时提醒你。可在“系统设置”中更改。"}}}},
+      "en":{"stringUnit":{"state":"translated","value":"Refused · Says when a build ends. Change it in System Settings."}},"fr":{"stringUnit":{"state":"translated","value":"Refusées · Préviennent quand une compilation se termine. À changer dans Réglages Système."}},"de":{"stringUnit":{"state":"translated","value":"Abgelehnt · Mitteilungen zum Ende der Kompilierung sind aus. Du kannst sie in den Systemeinstellungen erlauben."}},"es":{"stringUnit":{"state":"translated","value":"Denegadas · Avisan cuando termina una compilación. Se cambia en Ajustes del Sistema."}},"it":{"stringUnit":{"state":"translated","value":"Rifiutate · Avvisano quando finisce una compilazione. Da cambiare in Impostazioni di Sistema."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Recusadas · Avisam quando uma compilação termina. Altere nos Ajustes do Sistema."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"已拒绝 · 编译结束时不会发送通知。可在“系统设置”中允许。"}}}},
     "Allow": {"localizations": {
       "en":{"stringUnit":{"state":"translated","value":"Allow"}},"fr":{"stringUnit":{"state":"translated","value":"Autoriser"}},"de":{"stringUnit":{"state":"translated","value":"Erlauben"}},"es":{"stringUnit":{"state":"translated","value":"Permitir"}},"it":{"stringUnit":{"state":"translated","value":"Consenti"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Permitir"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"允许"}}}},
     "Not checked yet · %@.": {"localizations": {
@@ -4345,9 +4345,9 @@
     "Not needed · No game folder to read.": {"localizations": {
       "en":{"stringUnit":{"state":"translated","value":"Not needed · No game folder to read."}},"fr":{"stringUnit":{"state":"translated","value":"Inutile · Aucun dossier de jeux à lire."}},"de":{"stringUnit":{"state":"translated","value":"Nicht nötig · Kein Spieleordner zu lesen."}},"es":{"stringUnit":{"state":"translated","value":"No necesario · No hay ninguna carpeta de juegos que leer."}},"it":{"stringUnit":{"state":"translated","value":"Non necessario · Nessuna cartella di giochi da leggere."}},"pt-BR":{"stringUnit":{"state":"translated","value":"Desnecessário · Nenhuma pasta de jogos para ler."}},"zh-Hans":{"stringUnit":{"state":"translated","value":"无需 · 没有需要读取的游戏文件夹。"}}}},
     "%@ and the Game apps folder": {"localizations": {
-      "en":{"stringUnit":{"state":"translated","value":"%@ and the Game apps folder"}},"fr":{"stringUnit":{"state":"translated","value":"%@ et le dossier Apps de jeux"}},"de":{"stringUnit":{"state":"translated","value":"%@ und der Ordner der Spiele-Apps"}},"es":{"stringUnit":{"state":"translated","value":"%@ y la carpeta de juegos compilados"}},"it":{"stringUnit":{"state":"translated","value":"%@ e la cartella delle app dei giochi"}},"pt-BR":{"stringUnit":{"state":"translated","value":"%@ e a pasta de jogos compilados"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 和已构建游戏的文件夹"}}}},
+      "en":{"stringUnit":{"state":"translated","value":"%@ and the Game apps folder"}},"fr":{"stringUnit":{"state":"translated","value":"%@ et le dossier Apps de jeux"}},"de":{"stringUnit":{"state":"translated","value":"%@ und der Ordner der Spiele-Apps"}},"es":{"stringUnit":{"state":"translated","value":"%@ y la carpeta Apps de juegos"}},"it":{"stringUnit":{"state":"translated","value":"%@ e la cartella App dei giochi"}},"pt-BR":{"stringUnit":{"state":"translated","value":"%@ e a pasta Apps de jogos"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"%@ 和“游戏 App”文件夹"}}}},
     "The Game apps folder": {"localizations": {
-      "en":{"stringUnit":{"state":"translated","value":"The Game apps folder"}},"fr":{"stringUnit":{"state":"translated","value":"Le dossier Apps de jeux"}},"de":{"stringUnit":{"state":"translated","value":"Der Ordner der Spiele-Apps"}},"es":{"stringUnit":{"state":"translated","value":"La carpeta de juegos compilados"}},"it":{"stringUnit":{"state":"translated","value":"La cartella delle app dei giochi"}},"pt-BR":{"stringUnit":{"state":"translated","value":"A pasta de jogos compilados"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"已构建游戏的文件夹"}}}},
+      "en":{"stringUnit":{"state":"translated","value":"The Game apps folder"}},"fr":{"stringUnit":{"state":"translated","value":"Le dossier Apps de jeux"}},"de":{"stringUnit":{"state":"translated","value":"Der Ordner der Spiele-Apps"}},"es":{"stringUnit":{"state":"translated","value":"La carpeta Apps de juegos"}},"it":{"stringUnit":{"state":"translated","value":"La cartella App dei giochi"}},"pt-BR":{"stringUnit":{"state":"translated","value":"A pasta Apps de jogos"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"“游戏 App”文件夹"}}}},
     "External drives": {"localizations": {
       "en":{"stringUnit":{"state":"translated","value":"External drives"}},"fr":{"stringUnit":{"state":"translated","value":"Disques externes"}},"de":{"stringUnit":{"state":"translated","value":"Externe Laufwerke"}},"es":{"stringUnit":{"state":"translated","value":"Discos externos"}},"it":{"stringUnit":{"state":"translated","value":"Dischi esterni"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Discos externos"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"外置磁盘"}}}},
     "Not asked yet · Needed only for games on an external drive.": {"localizations": {
@@ -4411,7 +4411,7 @@
     "Settings navigation: general": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"General"}},"fr":{"stringUnit":{"state":"translated","value":"Général"}},"de":{"stringUnit":{"state":"translated","value":"Allgemein"}},"es":{"stringUnit":{"state":"translated","value":"General"}},"it":{"stringUnit":{"state":"translated","value":"Generali"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Geral"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"通用"}}}},
     "Settings navigation: appearance": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Appearance"}},"fr":{"stringUnit":{"state":"translated","value":"Apparence"}},"de":{"stringUnit":{"state":"translated","value":"Erscheinungsbild"}},"es":{"stringUnit":{"state":"translated","value":"Aspecto"}},"it":{"stringUnit":{"state":"translated","value":"Aspetto"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Aparência"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"外观"}}}},
     "Settings navigation: sound": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Sound"}},"fr":{"stringUnit":{"state":"translated","value":"Son"}},"de":{"stringUnit":{"state":"translated","value":"Ton"}},"es":{"stringUnit":{"state":"translated","value":"Sonido"}},"it":{"stringUnit":{"state":"translated","value":"Suono"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Som"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"声效"}}}},
-    "Settings navigation: storage": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Storage"}},"fr":{"stringUnit":{"state":"translated","value":"Stockage"}},"de":{"stringUnit":{"state":"translated","value":"Speicher"}},"es":{"stringUnit":{"state":"translated","value":"Almacenamiento"}},"it":{"stringUnit":{"state":"translated","value":"Spazio"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Armazenamento"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"储存空间"}}}},
+    "Settings navigation: storage": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Storage"}},"fr":{"stringUnit":{"state":"translated","value":"Stockage"}},"de":{"stringUnit":{"state":"translated","value":"Speicher"}},"es":{"stringUnit":{"state":"translated","value":"Almacenamiento"}},"it":{"stringUnit":{"state":"translated","value":"Spazio di archiviazione"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Armazenamento"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"存储空间"}}}},
     "Settings navigation: about": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"About"}},"fr":{"stringUnit":{"state":"translated","value":"Informations"}},"de":{"stringUnit":{"state":"translated","value":"Info"}},"es":{"stringUnit":{"state":"translated","value":"Información"}},"it":{"stringUnit":{"state":"translated","value":"Informazioni"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Sobre"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"关于"}}}},
     "Settings navigation: controllers": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Controllers"}},"fr":{"stringUnit":{"state":"translated","value":"Manettes"}},"de":{"stringUnit":{"state":"translated","value":"Controller"}},"es":{"stringUnit":{"state":"translated","value":"Mandos"}},"it":{"stringUnit":{"state":"translated","value":"Controller"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Controles"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"手柄"}}}},
     "Settings navigation: account": {"localizations":{"en":{"stringUnit":{"state":"translated","value":"Account"}},"fr":{"stringUnit":{"state":"translated","value":"Compte"}},"de":{"stringUnit":{"state":"translated","value":"Konto"}},"es":{"stringUnit":{"state":"translated","value":"Cuenta"}},"it":{"stringUnit":{"state":"translated","value":"Account"}},"pt-BR":{"stringUnit":{"state":"translated","value":"Conta"}},"zh-Hans":{"stringUnit":{"state":"translated","value":"账号"}}}},
@@ -4500,7 +4500,7 @@
       "en": {"stringUnit":{"state":"translated","value":"Review what will change before you save."}}, "fr": {"stringUnit":{"state":"translated","value":"Vérifie les changements avant d’enregistrer."}}, "it": {"stringUnit":{"state":"translated","value":"Controlla le modifiche prima di salvare."}}, "de": {"stringUnit":{"state":"translated","value":"Prüfe die Änderungen vor dem Speichern."}}, "es": {"stringUnit":{"state":"translated","value":"Revise los cambios antes de guardar."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Confira as alterações antes de salvar."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"保存前请查看以下更改。"}}
     }},
     "Unsaved settings": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Unsaved settings"}}, "fr": {"stringUnit":{"state":"translated","value":"Réglages non enregistrés"}}, "it": {"stringUnit":{"state":"translated","value":"Impostazioni non salvate"}}, "de": {"stringUnit":{"state":"translated","value":"Nicht gespeicherte Einstellungen"}}, "es": {"stringUnit":{"state":"translated","value":"Ajustes sin guardar"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Configurações não salvas"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"设置尚未保存"}}
+      "en": {"stringUnit":{"state":"translated","value":"Unsaved settings"}}, "fr": {"stringUnit":{"state":"translated","value":"Réglages non enregistrés"}}, "it": {"stringUnit":{"state":"translated","value":"Impostazioni non salvate"}}, "de": {"stringUnit":{"state":"translated","value":"Nicht gespeicherte Einstellungen"}}, "es": {"stringUnit":{"state":"translated","value":"Ajustes sin guardar"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Ajustes não salvos"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"设置尚未保存"}}
     }},
     "Age rating": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Age rating"}},
@@ -4784,11 +4784,11 @@
     "Game apps folder": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Game apps folder"}},
       "fr": {"stringUnit":{"state":"translated","value":"Dossier des jeux compilés"}},
-      "it": {"stringUnit":{"state":"translated","value":"Cartella delle app dei giochi"}},
+      "it": {"stringUnit":{"state":"translated","value":"Cartella App dei giochi"}},
       "de": {"stringUnit":{"state":"translated","value":"Ordner der Spiele-Apps"}},
-      "es": {"stringUnit":{"state":"translated","value":"Carpeta de juegos compilados"}},
-      "pt-BR": {"stringUnit":{"state":"translated","value":"Pasta de jogos compilados"}},
-      "zh-Hans": {"stringUnit":{"state":"translated","value":"已构建游戏的文件夹"}}
+      "es": {"stringUnit":{"state":"translated","value":"Carpeta Apps de juegos"}},
+      "pt-BR": {"stringUnit":{"state":"translated","value":"Pasta Apps de jogos"}},
+      "zh-Hans": {"stringUnit":{"state":"translated","value":"“游戏 App”文件夹"}}
     }},
     "No folder selected": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"No folder selected"}},
@@ -8431,7 +8431,7 @@
     "Order of games in Spotlight and Collection.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Order of games in Spotlight and Collection."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Ordine dei giochi in Spotlight e Collection."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Ordine dei giochi in Spotlight e Raccolta."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Ordre des jeux dans À la une et la grille."}},
         "de": {"stringUnit": {"state": "translated", "value": "Reihenfolge der Spiele in Spotlight und Sammlung."}},
         "es": {"stringUnit": {"state": "translated", "value": "Orden de los juegos en Spotlight y Colección."}},
@@ -12895,13 +12895,13 @@
     },
     "It comes with nxnative %@: after the restart, Setup downloads it in one step.": {
       "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Es kommt mit nxnative %@: Nach dem Neustart lädt die Einrichtung es in einem Schritt herunter."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Diese Version nutzt nxnative %@. Nach dem Neustart lädt die Einrichtung diese Engine-Version in einem Schritt herunter."}},
         "en": {"stringUnit": {"state": "translated", "value": "It comes with nxnative %@: after the restart, Setup downloads it in one step."}},
-        "es": {"stringUnit": {"state": "translated", "value": "Incluye nxnative %@: después del reinicio, la configuración lo descarga en un solo paso."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Esta versión usa nxnative %@. Tras el reinicio, Configuración inicial lo descarga en un solo paso."}},
         "fr": {"stringUnit": {"state": "translated", "value": "Elle arrive avec nxnative %@ : après le redémarrage, la configuration le télécharge en une étape."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Include nxnative %@: dopo il riavvio, la configurazione lo scarica in un solo passaggio."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Vem com o nxnative %@: depois de reiniciar, a configuração o baixa em uma etapa."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此版本附带 nxnative %@：重启后，“设置”会一步完成下载。"}}
+        "it": {"stringUnit": {"state": "translated", "value": "Questa versione usa nxnative %@. Dopo il riavvio, Configurazione lo scarica in un solo passaggio."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Esta versão usa o nxnative %@. Depois de reiniciar, a Configuração baixa o motor em uma etapa."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此版本使用 nxnative %@。重启后，“配置”会一步完成下载。"}}
       }
     },
     "%1$@, %2$d of %3$d": {
@@ -52853,7 +52853,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mova o Arcane para Applications antes de atualizar."
+            "value": "Mova o Arcane para a pasta Aplicativos antes de atualizar."
           }
         },
         "zh-Hans": {
@@ -52900,7 +52900,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mova o Arcane para Applications para atualizar"
+            "value": "Mova o Arcane para a pasta Aplicativos para atualizar"
           }
         },
         "zh-Hans": {
@@ -57114,7 +57114,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessuna regione corrisponde. Prova con un nome più corto."
+            "value": "Nessuna zona trovata. Prova con un nome più corto."
           }
         },
         "fr": {
@@ -77305,7 +77305,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il bundle dell’app non è disponibile: %@. Ricompila il gioco o scegli la cartella in Impostazioni → Compilazione → Cartelle dei giochi."
+            "value": "Il bundle dell’app non è disponibile: %@. Ricompila il gioco o scegli la cartella in Impostazioni → Switch → Cartelle dei giochi."
           }
         },
         "fr": {
@@ -77317,25 +77317,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das App-Bundle fehlt: %@. Kompiliere das Spiel neu oder wähle den Ordner unter Einstellungen → Kompilierung → Spieleordner."
+            "value": "Das App-Bundle fehlt: %@. Kompiliere das Spiel neu oder wähle den Ordner unter Einstellungen → Switch → Spieleordner."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Falta el paquete de la app: %@. Vuelve a compilar el juego o elige la carpeta en Ajustes → Compilación → Carpetas de juegos."
+            "value": "Falta el paquete de la app: %@. Vuelve a compilar el juego o elige la carpeta en Ajustes → Switch → Carpetas de juegos."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O pacote do app não foi encontrado: %@. Recompile o jogo ou escolha a pasta em Ajustes → Compilando → Pastas de jogos."
+            "value": "O pacote do app não foi encontrado: %@. Recompile o jogo ou escolha a pasta em Ajustes → Switch → Pastas de jogos."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "找不到应用程序包：%@。请重新编译游戏，或前往“设置 → 编译 → 游戏文件夹”选择文件夹。"
+            "value": "找不到应用程序包：%@。请重新编译游戏，或前往“设置 → Switch → 游戏文件夹”选择文件夹。"
           }
         }
       }
@@ -88488,7 +88488,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dove avevo lasciato"
+            "value": "Ultima schermata aperta"
           }
         },
         "fr": {
@@ -91378,13 +91378,13 @@
     },
     "Open Saves settings": {
       "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Einstellungen für Cloud-Spielstände öffnen"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Einstellungen für Spielstände öffnen"}},
         "en": {"stringUnit": {"state": "translated", "value": "Open Saves settings"}},
-        "es": {"stringUnit": {"state": "translated", "value": "Abrir ajustes de partidas en la nube"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Abrir ajustes de Partidas guardadas"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Ouvrir les réglages Sauvegardes"}},
-        "it": {"stringUnit": {"state": "translated", "value": "Apri le impostazioni dei salvataggi cloud"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Abrir ajustes de dados salvos na nuvem"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "打开云存档设置"}}
+        "it": {"stringUnit": {"state": "translated", "value": "Apri le impostazioni Salvataggi"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Abrir ajustes de Dados salvos"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "打开存档设置"}}
       }
     },
     "iPhone Duo screen (1.43:1)": {
@@ -91752,7 +91752,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O macOS está executando uma cópia temporária do Arcane, por isso ele não pode se atualizar. No Finder, mova o Arcane para Applications, depois feche-o e abra-o de lá."
+            "value": "O macOS está executando uma cópia temporária do Arcane, por isso ele não pode se atualizar. No Finder, mova o Arcane para a pasta Aplicativos, feche-o e abra-o de lá."
           }
         },
         "zh-Hans": {
@@ -95760,7 +95760,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installa il compilatore certificato da Configurazione oppure consenti le toolchain non testate in Impostazioni → Compilazione → Configurazione e motore."
+            "value": "Installa il compilatore certificato da Configurazione oppure consenti le toolchain non testate in Impostazioni → Switch → Motore."
           }
         },
         "fr": {
@@ -95772,25 +95772,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installiere den zertifizierten Compiler über die Einrichtung oder erlaube ungetestete Toolchains unter Einstellungen → Kompilierung → Einrichtung und Engine."
+            "value": "Installiere den zertifizierten Compiler über die Einrichtung oder erlaube ungetestete Toolchains unter Einstellungen → Switch → Engine."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instala el compilador certificado desde Configuración inicial o permite cadenas de herramientas no probadas en Ajustes → Compilación → Configuración y motor."
+            "value": "Instala el compilador certificado desde Configuración inicial o permite cadenas de herramientas no probadas en Ajustes → Switch → Motor."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instale o compilador certificado na Configuração ou permita conjuntos de ferramentas não testados em Ajustes → Compilando → Configuração e engine."
+            "value": "Instale o compilador certificado na Configuração ou permita conjuntos de ferramentas não testados em Ajustes → Switch → Motor."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请在“配置”中安装经过认证的编译器，或前往“设置 → 编译 → 配置与引擎”允许使用未经测试的工具链。"
+            "value": "请在“配置”中安装经过认证的编译器，或前往“设置 → Switch → 引擎”允许使用未经测试的工具链。"
           }
         }
       }
@@ -96042,7 +96042,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La cartella App dei giochi non è disponibile. Ricollega il disco o scegli un’altra cartella in Impostazioni → Compilazione → Cartelle dei giochi."
+            "value": "La cartella App dei giochi non è disponibile. Ricollega il disco o scegli un’altra cartella in Impostazioni → Switch → Cartelle dei giochi."
           }
         },
         "fr": {
@@ -96054,25 +96054,25 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Spiele-App-Ordner ist nicht verfügbar. Schließe das Laufwerk wieder an oder wähle unter Einstellungen → Kompilierung → Spieleordner einen anderen Ordner."
+            "value": "Der Spiele-App-Ordner ist nicht verfügbar. Schließe das Laufwerk wieder an oder wähle unter Einstellungen → Switch → Spieleordner einen anderen Ordner."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La carpeta Apps de juegos no está disponible. Vuelve a conectar la unidad o elige otra carpeta en Ajustes → Compilación → Carpetas de juegos."
+            "value": "La carpeta Apps de juegos no está disponible. Vuelve a conectar la unidad o elige otra carpeta en Ajustes → Switch → Carpetas de juegos."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A pasta de Apps de jogos está indisponível. Reconecte a unidade ou escolha outra pasta em Ajustes → Compilando → Pastas de jogos."
+            "value": "A pasta de Apps de jogos está indisponível. Reconecte a unidade ou escolha outra pasta em Ajustes → Switch → Pastas de jogos."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "找不到“游戏 App”文件夹。请重新连接磁盘，或前往“设置 → 编译 → 游戏文件夹”选择其他文件夹。"
+            "value": "找不到“游戏 App”文件夹。请重新连接磁盘，或前往“设置 → Switch → 游戏文件夹”选择其他文件夹。"
           }
         }
       }
