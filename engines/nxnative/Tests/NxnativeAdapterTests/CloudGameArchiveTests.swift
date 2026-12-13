@@ -516,6 +516,23 @@ final class CloudGameArchiveTests: XCTestCase {
         XCTAssertEqual(try cacheContents(f.cache), "reference changed only this file")
     }
 
+    // Free must not trash cache changes that are missing from the legacy cloud copy.
+    func testLegacyFreeKeepsCacheChangedAtCommit() async throws {
+        let f = try fixture(useSyntheticBackend: true)
+        defer { try? FileManager.default.removeItem(at: f.root) } // ignored: fixture cleanup does not affect the assertions
+        _ = try await publishLegacy(f)
+        let file = f.cache.appendingPathComponent("run.key")
+        let changed = "updated cache-data"
+        do {
+            try await f.service.free(.cache, for: f.game, confirmed: true, beforeMutation: {
+                try Data(changed.utf8).write(to: file)
+            })
+            XCTFail("Free moved the changed cache to Trash")
+        } catch { XCTAssertEqual(error as? CloudArchiveError, .localChanged) }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: f.trash.path), [])
+        XCTAssertEqual(try cacheContents(f.cache), changed)
+    }
+
     func testUnfollowOnlyRemovesReferencePlaceholder() throws {
         let f = try fixture(useSyntheticBackend: true)
         defer { try? FileManager.default.removeItem(at: f.root) }
