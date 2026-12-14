@@ -1,0 +1,52 @@
+name: Mac package replacement and return
+
+'on':
+  push:
+    branches: [ci/essai-remplacement-mac]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  proof:
+    if: github.repository == 'sofianbll/oort-nx'
+    runs-on: xcode-27
+    timeout-minutes: 10
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      # Same-version control until a newer certified Mac package exists.
+      # For the release proof, pin the exact candidate run, commit, version and DMG digest.
+      PACKAGE_RUN: '49032252981'
+      PACKAGE_COMMIT: 'e044d4c7efd22da3d84338acce7d1f17b48af888'
+      PACKAGE_VERSION: '0.6.3'
+      PACKAGE_SHA256: '1a40aedc0576a6f39583b0b42ee2682d8c4854746a1744c0e86556b0a8f9be4b'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require the successful run for the pinned package commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PACKAGE_RUN" \
+            --jq '[.head_sha, .head_branch, .event, .conclusion] | @tsv' |
+            grep -Fx "$(printf '%s\tci/candidate/%s\tpush\tsuccess' "$PACKAGE_COMMIT" "$PACKAGE_COMMIT")"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: oort-nx-mac
+          run-id: ${{ env.PACKAGE_RUN }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/oort-input
+      - name: Install, replace, and reopen the same profile
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/oort-replacement-proof"
+          python3 -u scripts/ci/essai-remplacement-mac.py 2>&1 | tee "$RUNNER_TEMP/oort-replacement-proof/probe.log"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: oort-mac-replacement-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/oort-replacement-proof
+          if-no-files-found: warn

@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 14 dicembre 2026. Il repository versiona **1965 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 14 dicembre 2026. Il repository versiona **1968 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -161,6 +161,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `scripts/ci/install_swift.ps1` | Install the pinned, verified Swift toolchain in Windows CI. |
 | `.github/workflows/parite-pc.yml` | Run the PC alpha.3 source parity check and unchanged Mac screen check on the import branch. |
 | `.github/workflows/seance-parcours.yml` | Run the eight Mac Parcours scenarios and upload the verdict, captures and logs. |
+| `.github/workflows/essai-remplacement-mac.yml` | Reopen exact Release packages over one synthetic player profile on a disposable Mac. |
 | `scripts/ci/parcours/run.py` | Run the real window on an isolated GitHub Mac and write a verdict and evidence for each scenario and input. |
 | `scripts/ci/parcours/Driver.swift` | Post macOS keys, read the accessibility tree and identify the foreground fixture window. |
 | `scripts/ci/parcours/prepare.py` | Add the fixture entry point and read-only focus observations to the scratch Debug build. |
@@ -1193,6 +1194,8 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/ci_complete.py](../../scripts/ci_complete.py) | Verifica il riferimento al candidato e l'esito esplicito delle suite previste. |
 | [scripts/ci_inventory.rb](../../scripts/ci_inventory.rb) | Confronta comandi, runner, matrici e prove dei job vecchi e nuovi. |
 | [scripts/check_mac_installed.swift](../../scripts/check_mac_installed.swift) | Verifica il completamento dell’avvio dell’app copiata dal DMG su un runner Mac GitHub. |
+| [scripts/ci/essai-remplacement-mac.py](../../scripts/ci/essai-remplacement-mac.py) | Verifica i DMG, sostituisce il bundle e confronta i dati dello stesso profilo fittizio. |
+| [scripts/ci/essai-remplacement-mac.swift](../../scripts/ci/essai-remplacement-mac.swift) | Verifica l’app avviata da LaunchServices, legge il catalogo e il tempo mostrati e cattura la finestra. |
 | [scripts/ci_catalog_checks.py](../../scripts/ci_catalog_checks.py) | Divide le sonde tra build Debug condivisa e gruppi autonomi di due, esegue ciascuna con home isolata e ne registra l'esito e il tempo. |
 | [scripts/check_module_boundaries.py](../../scripts/check_module_boundaries.py) | Confronta con SwiftPM i moduli attesi sul sistema e verifica gli import di tutti i sorgenti, anche Mac su Linux. Solo il punto d'ingresso di un'app importa un motore (ADR 0002). |
 | [scripts/engine-import-debt.json](../../scripts/engine-import-debt.json) | Debito dell'ADR 0002: i file del Mac che importano ancora l'adattatore nxnative; la lista può solo scendere. |
