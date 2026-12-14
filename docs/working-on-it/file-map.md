@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 14 dicembre 2026. Il repository versiona **1977 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 14 dicembre 2026. Il repository versiona **1978 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -1305,6 +1305,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [engines/nxnative/Tests/NxnativeAdapterTests/BuildServiceTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/BuildServiceTests.swift) | Processi, eventi, cancellazione con verifica della fine dei figli, lease e conservazione della build dopo un errore d’installazione o profili illeggibili, con retry senza nuova esecuzione del motore. |
 | [core/Tests/OortLibraryTests/System/SystemCommandRunnerTests.swift](../../core/Tests/OortLibraryTests/System/SystemCommandRunnerTests.swift) | Verify that a synchronous or streaming native command does not run the caller's run loop. |
 | [core/Tests/OortLibraryTests/System/CommandRunnerTests.swift](../../core/Tests/OortLibraryTests/System/CommandRunnerTests.swift) | Verifica stdout e stderr tardivi, guardia dopo l’uscita, attesa senza run loop, protezione delle pipe da exec estranei, annullamento, scadenze e progresso reale. |
+| [core/Tests/CommandDrainFixture/main.c](../../core/Tests/CommandDrainFixture/main.c) | Processo di prova: il figlio eredita stdout e stderr e ci scrive dopo l'uscita del padre. |
 | [NativeFileFixture.swift](../../core/Tests/OortLibraryTests/System/NativeFileFixture.swift) | Native path and unsafe-copy fixtures, including directory URL spelling, Unix FIFOs and Windows junctions. |
 | [NativeProcessFixture.swift](../../core/Tests/OortLibraryTests/System/NativeProcessFixture.swift) | Native process termination and pause controls for rclone fixture processes. |
 | [core/Tests/OortLibraryTests/RcloneListingTests.swift](../../core/Tests/OortLibraryTests/RcloneListingTests.swift) | Letture raggruppate e uniche, ambito prima e dopo, ambiguità, annullamento, rclone meno recenti, rifiuto di ogni scrittura. |
