@@ -21,6 +21,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Fixed
 
+- On Mac, the on-screen keyboard stays accessible when it opens over a dialog such as Find a game.
 - On Mac, **Free up space** looks once more at game files, and at copies backed up as `.aar` archives, right before the Trash, and keeps them if they have changed.
 - On Mac, after a crash, Oort NX no longer restarts cloud requests already marked cancelled or successful, including **Free up space**.
 - On Mac, a cloud transfer waiting for storage cleanup starts on its own when cleanup ends.

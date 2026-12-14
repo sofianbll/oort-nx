@@ -259,6 +259,8 @@ extension AppShellView {
         .overlay {
             if viewModel.cloudQuitRequested { cloudQuitOverlay() }
         }
+        // A modal such as Search must not own accessibility while its keyboard is on top.
+        .accessibilityHidden(keyboard.isOpen && !keyboard.inSheet)
         .overlay { OortKeyboardLayer() }
         .modifier(SoundCueHooks(router: router, viewModel: viewModel))
         // Inside the canvas root so the sheet inherits the window's canvas units.
