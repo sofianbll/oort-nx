@@ -32,8 +32,14 @@ func pressContinue(in application: AXUIElement) -> Bool {
     for index in 0..<600 {
         guard index < elements.count else { break }
         let element = elements[index]
-        if attribute(element, kAXTitleAttribute) as? String == "Continue",
-           AXUIElementPerformAction(element, kAXPressAction as CFString) == .success { return true }
+        let names = [kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute].compactMap { attribute(element, $0) as? String }
+        if names.contains("Continue") {
+            var actions: CFArray?
+            AXUIElementCopyActionNames(element, &actions)
+            let result = AXUIElementPerformAction(element, kAXPressAction as CFString)
+            print("Continue candidate: role \(attribute(element, kAXRoleAttribute) as? String ?? "?"), actions \(actions as? [String] ?? []), press \(result.rawValue)")
+            if result == .success { return true }
+        }
         elements.append(contentsOf: attribute(element, kAXChildrenAttribute) as? [AXUIElement] ?? [])
     }
     return false
@@ -79,7 +85,16 @@ func pressContinue(in application: AXUIElement) -> Bool {
             observed = labels(in: application)
             if observed.contains("Before updating your library"), !acknowledgedCopyNotice {
                 acknowledgedCopyNotice = pressContinue(in: application)
-                if acknowledgedCopyNotice { print("Pressed Continue on the library-copy notice") }
+                if !acknowledgedCopyNotice, CGPreflightPostEventAccess(), running.isActive,
+                   let down = CGEvent(keyboardEventSource: nil, virtualKey: 36, keyDown: true),
+                   let up = CGEvent(keyboardEventSource: nil, virtualKey: 36, keyDown: false) {
+                    // Return answers the notice's default button, as its hint says.
+                    down.post(tap: .cghidEventTap)
+                    up.post(tap: .cghidEventTap)
+                    acknowledgedCopyNotice = true
+                    print("Continue was not pressable through AX; sent Return")
+                } else if acknowledgedCopyNotice { print("Pressed Continue on the library-copy notice") }
+                else { print("Library-copy notice: no way to answer it (postEvents=\(CGPreflightPostEventAccess()))") }
                 try await Task.sleep(for: .milliseconds(500))
                 continue
             }
