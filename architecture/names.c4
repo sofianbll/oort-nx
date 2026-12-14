@@ -20,9 +20,9 @@ model {
         folder "core/OortLibrary"
       }
     }
-    commandDrainFixtureModule = cModule "CommandDrainFixture" {
+    commandDrainFixtureModule = swiftModule "CommandDrainFixture" {
       metadata {
-        layer "0"
+        layer "3"
         folder "core/Tests/CommandDrainFixture"
       }
     }
