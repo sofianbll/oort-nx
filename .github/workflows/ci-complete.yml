@@ -25,6 +25,10 @@ jobs:
       catalog_batches: ${{ needs.prepare.outputs.catalog_batches }}
       packaged_release: ${{ needs.prepare.outputs.release == 'true' }}
 
+  parcours:
+    needs: prepare
+    uses: ./.github/workflows/seance-parcours.yml
+
   linux:
     needs: prepare
     uses: ./.github/workflows/ci-linux.yml
@@ -63,7 +67,7 @@ jobs:
 
   verdict:
     name: Oort CI / Complete
-    needs: [prepare, mac, linux, windows, mobile, desktop-packages]
+    needs: [prepare, mac, parcours, linux, windows, mobile, desktop-packages]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -75,6 +79,7 @@ jobs:
         env:
           RULES: ${{ needs.prepare.result }}
           MAC: ${{ needs.mac.result }}
+          PARCOURS: ${{ needs.parcours.result }}
           LINUX: ${{ needs.linux.result }}
           WINDOWS: ${{ needs.windows.result }}
           MOBILE: ${{ needs.mobile.result }}
@@ -86,7 +91,7 @@ jobs:
           ANDROID_PRESENT: ${{ needs.prepare.outputs.android }}
         run: |
           python3 scripts/ci_complete.py "$GITHUB_SHA" "$GITHUB_REF" \
-            --rules "$RULES" --mac "$MAC" --linux "$LINUX" --windows "$WINDOWS" --mobile "$MOBILE" \
+            --rules "$RULES" --mac "$MAC" --parcours "$PARCOURS" --linux "$LINUX" --windows "$WINDOWS" --mobile "$MOBILE" \
             --packages "$PACKAGES" --release "$RELEASE" \
             --windows-present "$WINDOWS_PRESENT" --linux-desktop-present "$LINUX_DESKTOP_PRESENT" \
             --ios-present "$IOS_PRESENT" --android-present "$ANDROID_PRESENT"

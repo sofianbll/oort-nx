@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 13 dicembre 2026. Il repository versiona **1954 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 13 dicembre 2026. Il repository versiona **1959 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -80,7 +80,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [.github/LABELS.md](../../.github/LABELS.md) | Propone le etichette da creare; nessuna è stata applicata su GitHub. |
 | [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Seleziona le piattaforme interessate; conserva le modalità manuali per il Core e la verifica dei sei pacchetti. |
 | [.github/workflows/ci-plan.yml](../../.github/workflows/ci-plan.yml) | Calcola le aree da controllare ed esegue le regole comuni. |
-| [.github/workflows/ci-complete.yml](../../.github/workflows/ci-complete.yml) | Richiede tutte le prove applicabili e pubblica il verdetto sullo SHA del candidato. |
+| [.github/workflows/ci-complete.yml](../../.github/workflows/ci-complete.yml) | Richiede le prove applicabili, incluso Parcours su Mac, e pubblica il verdetto sullo SHA del candidato. |
 | [.github/workflows/ci-packages.yml](../../.github/workflows/ci-packages.yml) | Verifica i sei pacchetti con le impronte della build e certifica il manifesto nel run completo di release. |
 | [.github/workflows/ci-mac.yml](../../.github/workflows/ci-mac.yml) | Test Swift, sonde Debug e autonome, compilazione e controllo Release. |
 | [.github/workflows/ci-linux.yml](../../.github/workflows/ci-linux.yml) | Test nativi del Core, pacchetti DEB/AppImage e prove installate. |
@@ -160,6 +160,11 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `scripts/generate_pc.py` | Project shared and companion catalogues; stage the Web renderer, style, fonts and marks. |
 | `scripts/ci/install_swift.ps1` | Install the pinned, verified Swift toolchain in Windows CI. |
 | `.github/workflows/parite-pc.yml` | Run the PC alpha.3 source parity check and unchanged Mac screen check on the import branch. |
+| `.github/workflows/seance-parcours.yml` | Run the eight Mac Parcours scenarios and upload the verdict, captures and logs. |
+| `scripts/ci/parcours/run.py` | Run the real window on an isolated GitHub Mac and write a verdict and evidence for each scenario and input. |
+| `scripts/ci/parcours/Driver.swift` | Post macOS keys, read the accessibility tree and identify the foreground fixture window. |
+| `scripts/ci/parcours/prepare.py` | Add the fixture entry point and read-only focus observations to the scratch Debug build. |
+| `scripts/ci/parcours/Fixture.swift` | Seed the disposable profile, provide fixture replies and relay synthetic controller actions to the shell. |
 | `scripts/ci/pc-parity/run.sh` | Run the same headless harness with synthetic Steam data against both cores and pages. |
 | `scripts/ci/pc-parity/steam-parite.js` | Record DOM, protocol facts and screenshots in the historical PC parity scenarios. |
 | `scripts/ci/pc-parity/compare.py` | Compare all records and exactly 21 screenshots byte for byte. |
