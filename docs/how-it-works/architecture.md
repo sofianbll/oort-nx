@@ -12,6 +12,8 @@ Ordine di lettura per chi lavora sul codice:
 
 Il [README](../../README.md) è la guida d'uso; la [guida di sviluppo](../working-on-it/development.md) raccoglie build, runtime e release. La [CI](../working-on-it/development.md#continuous-integration) separa i risultati per piattaforma e usa gli stessi job per convalidare il commit candidato.
 
+Su un Mac GitHub usa e getta, la prova Parcours avvia la finestra reale con profilo e file sintetici. Il driver invia tasti alla finestra in primo piano e legge l'albero di accessibilità; i comandi manetta entrano al callback della shell. Il codice di prova si compila solo in una copia Debug separata.
+
 **Engine predefinito:** le release leggono il fork e il commit da `engines/nxnative/release-pin.json` e li copiano nel plist del bundle. Lo sviluppo mantiene il ripiego `AppViewModel.defaultPinnedEngineCommit`. Il lock dell’engine fissa Metal `32023.922`, asset Apple `27B47`, con Xcode minimo `27.2`. Le revisioni dei pin sono in [upstream-upgrades](../history/engine-upgrades/README.md).
 
 ## Indice

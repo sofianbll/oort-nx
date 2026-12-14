@@ -10,7 +10,7 @@ def verify(commit, ref, results, presence, release):
         raise ValueError("Complete CI must check the exact commit named by its candidate branch.")
     if any(flag not in ("true", "false") for flag in (*presence.values(), release)):
         raise ValueError("Complete CI needs an explicit inventory of the optional platforms.")
-    expected = dict.fromkeys(("rules", "mac", "linux"), "success")
+    expected = dict.fromkeys(("rules", "mac", "parcours", "linux"), "success")
     expected["windows"] = "success" if presence["windows"] == "true" else "skipped"
     expected["mobile"] = "success" if "true" in (presence["ios"], presence["android"]) else "skipped"
     expected["packages"] = "success" if release == "true" else "skipped"
@@ -26,7 +26,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("commit")
     parser.add_argument("ref")
-    for name in ("rules", "mac", "linux", "windows", "mobile", "packages", "release"):
+    for name in ("rules", "mac", "parcours", "linux", "windows", "mobile", "packages", "release"):
         parser.add_argument(f"--{name}", required=True)
     for name in ("windows", "linux-desktop", "ios", "android"):
         parser.add_argument(f"--{name}-present", required=True)

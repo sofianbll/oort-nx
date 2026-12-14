@@ -13,7 +13,7 @@ REF = f"refs/heads/ci/candidate/{COMMIT}"
 class CompleteCITests(unittest.TestCase):
     def gate(self, ref=REF, presence=None, release="false", commit=COMMIT, **override):
         presence = dict.fromkeys(("windows", "linux-desktop", "ios", "android"), "true") if presence is None else presence
-        results = dict.fromkeys(("rules", "mac", "linux", "windows", "mobile"), "success")
+        results = dict.fromkeys(("rules", "mac", "parcours", "linux", "windows", "mobile"), "success")
         results |= {"release": release, "packages": "skipped"} | override
         flags = [value for name, result in (results | {f"{name}-present": flag for name, flag in presence.items()}).items()
                  for value in (f"--{name}", result)]
@@ -41,7 +41,7 @@ class CompleteCITests(unittest.TestCase):
         self.assertIn("exact commit", result.stderr)
 
     def test_missing_or_non_green_platform_is_a_failure(self):
-        for name in ("rules", "mac", "linux", "windows", "mobile"):
+        for name in ("rules", "mac", "parcours", "linux", "windows", "mobile"):
             for status in ("", "skipped", "failure", "cancelled", "neutral"):
                 with self.subTest(name=name, status=status):
                     result = self.gate(**{name: status})
