@@ -1,4 +1,5 @@
 #if DEBUG
+import AppKit
 import Foundation
 import NxnativeAdapter
 import OortLibrary
@@ -68,11 +69,7 @@ final class ParcoursControllers {
         case "pads-game-ended":
             shell.viewModel.runningGameCount = 0
         case "pads-azerty": shell.settings.settings.onScreenKeyboard = .azerty
-        case "pads-search":
-            let id = ObjectIdentifier(handles[0])
-            gc.onEvent?(.input(id, .button(.right, true)))
-            gc.onEvent?(.input(id, .button(.right, false)))
-            shell.router.isSearchPresented = true
+        case "pads-search": shell.router.isSearchPresented = true
         case "pads-bad-plan":
             let plan = AppData.supportRoot.appendingPathComponent("players.json")
             try Data("{".utf8).write(to: plan, options: .atomic)
@@ -120,23 +117,28 @@ final class ParcoursControllers {
         shell.viewModel.openGameOptions(game, from: .details)
     }
 
-    @MainActor func snapshot(settings: AppSettings) -> [String: String] {
+    @MainActor func snapshot(settings: AppSettingsStore, router: AppRouter) -> [String: String] {
         let pads = service.connectedControllers
         let numbers = ControllerPlayerNumbers.assign(pads.map {
             .init(id: $0.id, stableID: $0.stableID, modelKey: $0.modelKey)
-        }, plan: settings.launcherChoices.players, keyboardOwnsPlayerOne: settings.keyboardPlays == .ownPlayer)
+        }, plan: settings.settings.launcherChoices.players, keyboardOwnsPlayerOne: settings.settings.keyboardPlays == .ownPlayer)
         var state = [
+            "keyboardPlays": settings.settings.keyboardPlays.rawValue,
+            "keyboardDraft": settings.editingSettings.keyboardPlays.rawValue,
+            "settingsDecision": String(router.settingsDecision != nil),
+            "searchOpen": String(router.isSearchPresented),
+            "keyboardOpen": String(OortKeyboardPresentation.shared.isOpen),
+            "textFieldFocused": String((NSApp.keyWindow?.firstResponder as? NSTextView)?.isEditable == true),
+            "controllerInHand": String(service.controllerInHand),
+            "keyboardText": OortKeyboardPresentation.shared.text,
             "controllerFocus": ParcoursFixture.controllerFocus,
             "playersFocus": ParcoursFixture.playersFocus,
             "padCount": String(pads.count),
             "padIDs": pads.map(\.id).joined(separator: "|"),
             "gcIdentify": gc.identified, "hidIdentify": hid.identified, "refreshes": String(gc.refreshes),
-            "keyboardPlays": settings.keyboardPlays.rawValue,
             "previewOrder": previewOrder,
             "keyNames": MacKeyboardLayout.current.names(GameKeys.leftStick, separator: ""),
             "keyboardLayout": OortKeyboardPresentation.shared.layout.title,
-            "keyboardOpen": String(OortKeyboardPresentation.shared.isOpen),
-            "keyboardText": OortKeyboardPresentation.shared.text,
         ]
         for pad in pads {
             guard let name = pad.name else { continue }

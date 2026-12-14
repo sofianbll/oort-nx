@@ -456,7 +456,12 @@ def controller_keyboard_player(scene):
     scene.fixture("pads-xbox")
     scene.fixture("pads-keyboard")
     scene.wait(controllerFocus="keyboardPlays", keyboardPlays="withPlayerOne")
-    scene.keys("right", "save")
+    scene.keys("right")
+    scene.wait(keyboardDraft="ownPlayer", keyboardPlays="withPlayerOne")
+    scene.keys("save")
+    scene.wait(settingsDecision="true")
+    visible(scene.snapshot("00-confirmer-enregistrement"), "Réglages non enregistrés")
+    scene.keys("confirm")
     scene.wait(keyboardPlays="ownPlayer", **{"lights-Pro fictive": "2", "lights-Xbox fictive": "3"})
     visible(scene.snapshot("01-clavier-joueur-1"), "Joueur 1", "Clavier du Mac", "Joueur 2", "Joueur 3")
     stored = scene.home / "Library/Application Support/Oort NX Dev/settings.json"
@@ -483,18 +488,24 @@ def controller_keys(scene):
 
 
 def controller_onscreen_keyboard(scene):
-    scene.fixture("pads-pro")
     scene.fixture("pads-azerty")
     scene.wait(keyboardLayout="AZERTY")
     scene.fixture("pads-search")
-    scene.wait(keyboardOpen="true")
+    scene.wait(textFieldFocused="true", keyboardOpen="false")
+    scene.fixture("pads-pro")
+    scene.wait(controllerInHand="true", keyboardOpen="true")
     visible(scene.snapshot("01-azerty"), "AZERTY")
-    scene.keys("confirm")
-    until(scene.fixture, lambda state: bool(state["keyboardText"]), "Une touche saisit du texte")
-    scene.snapshot("02-touche-saisie")
+    scene.keys("confirm", "right", "confirm")
+    scene.wait(keyboardText="az")
+    visible(scene.snapshot("02-touche-saisie"), "az")
     scene.keys("cancel")
     scene.wait(keyboardOpen="false")
     scene.snapshot("03-retour-sans-clavier")
+    scene.keys("cancel")
+    scene.wait(searchOpen="false", textFieldFocused="false")
+    scene.fixture("pads-search")
+    scene.wait(textFieldFocused="true", controllerInHand="true", keyboardOpen="true")
+    scene.snapshot("04-ouvrir-avec-manette-deja-en-main")
 
 
 def controller_preview(scene):

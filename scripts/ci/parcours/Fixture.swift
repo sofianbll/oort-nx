@@ -355,7 +355,7 @@ private struct ParcoursApp: App {
             "updateFocus": updater.offerFocus == .cancel ? "later" : "update",
             "scroll": String(updater.notesScroll),
             "scrollEnd": String(updater.notesScrollEnd),
-        ].merging(ParcoursFixture.pads.snapshot(settings: shell.settings.settings)) { _, pad in pad }
+        ].merging(ParcoursFixture.pads.snapshot(settings: shell.settings, router: router)) { _, pad in pad }
     }
 }
 #endif
