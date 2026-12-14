@@ -80,7 +80,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [.github/LABELS.md](../../.github/LABELS.md) | Propone le etichette da creare; nessuna è stata applicata su GitHub. |
 | [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Seleziona le piattaforme interessate; conserva le modalità manuali per il Core e la verifica dei sei pacchetti. |
 | [.github/workflows/ci-plan.yml](../../.github/workflows/ci-plan.yml) | Calcola le aree da controllare ed esegue le regole comuni. |
-| [.github/workflows/ci-complete.yml](../../.github/workflows/ci-complete.yml) | Richiede tutte le prove applicabili e pubblica il verdetto sullo SHA del candidato. |
+| [.github/workflows/ci-complete.yml](../../.github/workflows/ci-complete.yml) | Richiede le prove applicabili, incluso Parcours su Mac, e pubblica il verdetto sullo SHA del candidato. |
 | [.github/workflows/ci-packages.yml](../../.github/workflows/ci-packages.yml) | Verifica i sei pacchetti con le impronte della build e certifica il manifesto nel run completo di release. |
 | [.github/workflows/ci-mac.yml](../../.github/workflows/ci-mac.yml) | Test Swift, sonde Debug e autonome, compilazione e controllo Release. |
 | [.github/workflows/ci-linux.yml](../../.github/workflows/ci-linux.yml) | Test nativi del Core, pacchetti DEB/AppImage e prove installate. |
