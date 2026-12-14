@@ -26,6 +26,19 @@ func labels(in application: AXUIElement) -> [String] {
     return labels
 }
 
+/// The player's own first-launch answer to the library-copy notice; no system consent is touched.
+func pressContinue(in application: AXUIElement) -> Bool {
+    var elements = attribute(application, kAXWindowsAttribute) as? [AXUIElement] ?? []
+    for index in 0..<600 {
+        guard index < elements.count else { break }
+        let element = elements[index]
+        if attribute(element, kAXTitleAttribute) as? String == "Continue",
+           AXUIElementPerformAction(element, kAXPressAction as CFString) == .success { return true }
+        elements.append(contentsOf: attribute(element, kAXChildrenAttribute) as? [AXUIElement] ?? [])
+    }
+    return false
+}
+
 @MainActor func probe() async throws {
     let environment = ProcessInfo.processInfo.environment
     let args = CommandLine.arguments
@@ -59,10 +72,17 @@ func labels(in application: AXUIElement) -> [String] {
     var observed: [String] = []
     var window: Int?
     var ready = false
+    var acknowledgedCopyNotice = false
     repeat {
         if running.isTerminated { break }
         if running.isActive {
             observed = labels(in: application)
+            if observed.contains("Before updating your library"), !acknowledgedCopyNotice {
+                acknowledgedCopyNotice = pressContinue(in: application)
+                if acknowledgedCopyNotice { print("Pressed Continue on the library-copy notice") }
+                try await Task.sleep(for: .milliseconds(500))
+                continue
+            }
             let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
             window = windows.first { ($0[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == pid
                 && ($0[kCGWindowLayer as String] as? NSNumber)?.intValue == 0
