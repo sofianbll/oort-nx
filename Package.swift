@@ -7,6 +7,7 @@ let packageName = "OortNX"
 let cSystem = (name: "CSystem", path: "core/CSystem")
 let core = (name: "OortCore", path: "core/OortCore")
 let library = (name: "OortLibrary", path: "core/OortLibrary")
+let commandDrainFixture = (name: "CommandDrainFixture", path: "core/Tests/CommandDrainFixture")
 let nxnative = (name: "NxnativeAdapter", path: "engines/nxnative/NxnativeAdapter")
 let mac = (name: "OortMac", path: "apps/mac/OortMac")
 let companion = (name: "OortCompanion", path: "apps/pc/companion")
@@ -35,6 +36,8 @@ let coreTargets: [Target] = [
     .testTarget(name: libraryTests.name, dependencies: [.byName(name: library.name)], path: libraryTests.path,
                 exclude: ["Screens"]),
     .testTarget(name: coreTests.name, dependencies: [.byName(name: core.name)], path: coreTests.path),
+    // Built alongside the test bundles; no app or library product depends on the fixture.
+    .executableTarget(name: commandDrainFixture.name, path: commandDrainFixture.path),
 ]
 
 let pcTargets: [Target] = [

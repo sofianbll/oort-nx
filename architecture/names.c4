@@ -20,6 +20,12 @@ model {
         folder "core/OortLibrary"
       }
     }
+    commandDrainFixtureModule = swiftModule "CommandDrainFixture" {
+      metadata {
+        layer "3"
+        folder "core/Tests/CommandDrainFixture"
+      }
+    }
   }
   extend oort.mac {
     nxnativeModule = swiftModule "NxnativeAdapter" {

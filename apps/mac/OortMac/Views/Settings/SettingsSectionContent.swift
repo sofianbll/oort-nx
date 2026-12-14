@@ -15,7 +15,7 @@ struct SettingsSectionContent: View {
     let onProfilePIN: () -> Void
     let onRemovePIN: () -> Void
     let onViewControls: () -> Void
-    let onOpenPlayers: () -> Void
+    let onOpenPlayers: (Int?) -> Void
     let onChooseLanguage: () -> Void
     let onChooseRegion: () -> Void
     let onOpenConsole: () -> Void
@@ -115,7 +115,9 @@ struct SettingsSectionContent: View {
                                         onEditSources: onEditCloudSources, onEditReference: onEditCloudReference, onActions: onActions)
         case .controllers:
             SettingsControllersSection(settings: settings, onActions: onActions,
-                                       onViewControls: onViewControls, onOpenPlayers: onOpenPlayers)
+                                       onViewControls: onViewControls, onOpenPlayers: onOpenPlayers,
+                                       profiles: viewModel.localProfiles?.failed == false ? viewModel.localProfiles?.profiles ?? [] : [],
+                                       activeProfile: activeProfile)
         case .library:
             SettingsLibrarySection(viewModel: viewModel, porting: viewModel.porting, settings: settings, onActions: onActions)
         case .sources:

@@ -322,16 +322,19 @@ final class CommandRunnerTests: XCTestCase {
 
     func testDrainsBothStreamsAfterLeaderExit() async throws {
         #if os(Windows)
-        let windows = "[Console]::Write('leader:')\n" + startDescendant(
-            "$leader.WaitForExit(); [Console]::Write('tail'); [Console]::Error.Write(\"late`n\")") + "\nexit 0"
+        let name = "CommandDrainFixture.exe"
         let seconds = 15.0
         #else
-        let windows = ""
+        let name = "CommandDrainFixture"
         let seconds = 8.0
         #endif
-        let result = try await SystemCommandRunner().runCancellable(shell, command(
-            "printf 'leader:'; (/bin/sleep 1.2; printf 'tail'; printf 'late\\n' >&2) & exit 0", windows: windows),
-            environment: environment, seconds: seconds)
+        #if os(macOS)
+        let products = Bundle(for: CommandRunnerTests.self).bundleURL.deletingLastPathComponent()
+        #else
+        let products = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
+        #endif
+        let executable = products.appendingPathComponent(name)
+        let result = try await SystemCommandRunner().runCancellable(executable, [], environment: environment, seconds: seconds)
         XCTAssertEqual(result, CommandResult(status: 0, stdout: "leader:tail", stderr: "late\n"))
     }
 

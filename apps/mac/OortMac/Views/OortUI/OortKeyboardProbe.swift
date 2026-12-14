@@ -50,9 +50,14 @@ enum OortKeyboardProbe {
         let controller = CurrentValueSubject<Bool, Never>(true)
         presentation.watchHand(controller)
 
-        for (language, region) in [(AppLanguage.french, "FR"), (.german, "DE"), (.english, "US")] {
+        // Each with the keys of its family, whatever this Mac's own: the first two letters and the sixth.
+        for (language, region, keys, first, second, sixth) in [
+            (AppLanguage.french, "FR", OnScreenKeyboardChoice.azerty, "a", "z", "Y"),
+            (.german, "DE", .qwertz, "q", "w", "Z"), (.english, "US", .qwerty, "q", "w", "Y"),
+        ] {
             let locale = AppLocale(language: language, region: region)
             L10n.setContext(locale)
+            presentation.layoutChoice = keys
             draft.name = ""; draft.notes = ""; draft.submits = 0
             let host = NSHostingView(rootView: Fields(draft: draft)
                 .frame(width: size.width, height: size.height)
@@ -107,16 +112,18 @@ enum OortKeyboardProbe {
             guard opened && closed else { exit(1) }
             controller.send(true)
             settle()
+            precondition(presentation.keyboard.rows[1][5] == .text(sixth), "The keys are not those of \(keys)")
             for action in [GamepadAction.confirm, .navigateRight, .confirm, .contextAction, .rightStickPress, .confirm] {
                 precondition(presentation.handle(action))
             }
             settle()
-            precondition(draft.name == "qw W", "Typed \(draft.name)")
-            precondition(presentation.text == "qw W")
+            let typed = "\(first)\(second) \(second.uppercased())"
+            precondition(draft.name == typed, "Typed \(draft.name), not \(typed)")
+            precondition(presentation.text == typed)
             _ = presentation.handle(.secondaryAction)
             _ = presentation.handle(.tabNext)
             settle()
-            precondition(draft.name == "qw " && presentation.keyboard.page == .symbols)
+            precondition(draft.name == "\(first)\(second) " && presentation.keyboard.page == .symbols)
             try capture("symboles")
             _ = presentation.handle(.tabNext)
             _ = presentation.handle(.confirm)
@@ -152,7 +159,7 @@ enum OortKeyboardProbe {
             _ = presentation.handle(.confirm)
             _ = presentation.handle(.menu)
             settle()
-            precondition(draft.notes == "q" && !presentation.isOpen, "Done never adds a line to a longer text")
+            precondition(draft.notes == first && !presentation.isOpen, "Done never adds a line to a longer text")
 
             focus(isName)
             presentation.ownKeys = 1

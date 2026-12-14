@@ -1,4 +1,5 @@
 import XCTest
+import OortLibrary
 @testable import OortMac
 
 final class MotionTests: XCTestCase {
@@ -13,6 +14,9 @@ final class MotionTests: XCTestCase {
         XCTAssertNotNil(Motion.overlay(true))
         XCTAssertNotNil(Motion.anchoredCard(true))
         XCTAssertNotNil(Motion.toast(true))
+        // A controller's card only fades, and faster.
+        XCTAssertEqual(Motion.card(true), .easeOut(duration: SeleneTokens.Motion.reducedFade))
+        XCTAssertEqual(Motion.lit(true), .easeOut(duration: SeleneTokens.Motion.reducedFade))
     }
 
     func testRailClampsInterpolatedPositionToCurrentBounds() {
