@@ -254,7 +254,7 @@ In fullscreen, the pointer hides after three seconds without movement. Moving th
 | Switch library view | `V` | View / `−` / touchpad click |
 | Switch tabs / filters | Q / E where shown | LB / RB |
 
-Home has no action in Arcane. Prompts follow the connected controller and supported system remapping. The PowerA **Lic Pro Controller** can use a direct HID fallback with Nintendo prompts when it isn't available through GameController. **Settings → Controllers → Button layout** separates **Library** navigation from **In game** defaults. Game inputs are handled by the engine and can differ in older builds. See the [launcher keymap](docs/how-it-works/keymap.md) for screen-specific bindings.
+Home has no action in Arcane. Prompts follow the connected controller and supported system remapping. The PowerA **Lic Pro Controller** can use a direct HID fallback with Nintendo prompts when it isn't available through GameController. **Settings → Controllers** shows a card per connected controller, with its player, battery and **Identify**. **Keys and buttons** there separates **Library** navigation from **In game** defaults; the game keys are named as your Mac's keyboard prints them (Z Q S D on an AZERTY Mac). **The keyboard plays** sets the keyboard with player 1, or as player 1 on its own. Game inputs are handled by the engine and can differ in older builds. See the [launcher keymap](docs/how-it-works/keymap.md) for screen-specific bindings.
 
 ## Troubleshooting
 

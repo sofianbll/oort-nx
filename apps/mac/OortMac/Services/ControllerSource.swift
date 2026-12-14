@@ -8,10 +8,22 @@ struct ControllerIdentity: Equatable {
     var symbols: [PromptButton: String] = [:]
     var stableID: String? = nil
     var supportsNavigation = true
+    /// HID says it; GameController does not (its twin in HID does, when the roster can pair them).
+    var transport: ControllerTransport? = nil
 
     var modelKey: String? {
         guard let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return nil }
         return name.lowercased()
+    }
+}
+
+enum ControllerTransport: Equatable {
+    case usb, bluetooth
+
+    /// `kIOHIDTransportKey`: "USB", "Bluetooth", "Bluetooth Low Energy"; anything else is not said.
+    init?(hid value: String?) {
+        guard let value = value?.lowercased() else { return nil }
+        if value.hasPrefix("bluetooth") { self = .bluetooth } else if value == "usb" { self = .usb } else { return nil }
     }
 }
 
@@ -29,6 +41,7 @@ struct ConnectedController: Identifiable, Equatable {
     let modelKey: String?
     let identity: Identity
     let status: ControllerStatus
+    var transport: ControllerTransport? = nil
 
     enum Identity: Equatable {
         case hardware(String)
@@ -46,6 +59,8 @@ enum ControllerSourceEvent {
     case disconnected(ObjectIdentifier)
     case input(ObjectIdentifier, ControllerInputChange)
     case buttonPressed(ObjectIdentifier)
+    /// How far a trigger is pulled, from 0 to 1, for the drawing only: navigation reads the press.
+    case trigger(ObjectIdentifier, ControllerButton, Float)
 }
 
 /// Sources are started and stopped on the main thread and deliver events there.
@@ -61,6 +76,8 @@ protocol ControllerSource: AnyObject {
     func observe(_ ids: Set<ObjectIdentifier>)
     func status(_ id: ObjectIdentifier) -> ControllerStatus
     func identify(_ id: ObjectIdentifier) -> Bool
+    /// The player number on the controller's lights; nil turns them off. Only players 1 to 4 have lights.
+    func showPlayer(_ id: ObjectIdentifier, _ number: Int?)
 }
 
 extension ControllerSource {
@@ -71,4 +88,5 @@ extension ControllerSource {
     func observe(_ ids: Set<ObjectIdentifier>) {}
     func status(_ id: ObjectIdentifier) -> ControllerStatus { .init() }
     func identify(_ id: ObjectIdentifier) -> Bool { false }
+    func showPlayer(_ id: ObjectIdentifier, _ number: Int?) {}
 }

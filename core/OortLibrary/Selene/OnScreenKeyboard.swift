@@ -10,16 +10,18 @@ public struct OnScreenKeyboard: Equatable, Sendable {
     public private(set) var shift = false
     public private(set) var row = 1
     public private(set) var column = 0
+    /// The letters' rows follow this family; the other pages are the same everywhere.
+    public let layout: KeyboardLayoutFamily
 
-    public init() {}
+    public init(layout: KeyboardLayoutFamily = .qwerty) { self.layout = layout }
 
-    static let letters = ["1234567890", "QWERTYUIOP", "ASDFGHJKL'", "ZXCVBNM-."]
+    static let digits = "1234567890"
     static let symbols = ["!?.,;:'\"()", "@#&+=_-/\\*", "[]{}<>|~^%", "$€£°…«»·§"]
     static let accents = ["ÀÂÄÁÃÅÆÇÉÈ", "ÊËÍÎÏÌÑÓÔÖ", "ÒÕŒØÚÙÛÜŸẞ", "¿¡ÝŠŽČĞŁĄ"]
 
     public var rows: [[Key]] {
         let page = switch page {
-        case .letters: Self.letters
+        case .letters: [Self.digits] + layout.letterRows
         case .symbols: Self.symbols
         case .accents: Self.accents
         }
