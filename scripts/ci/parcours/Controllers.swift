@@ -70,6 +70,14 @@ final class ParcoursControllers {
             shell.viewModel.runningGameCount = 0
         case "pads-azerty": shell.settings.settings.onScreenKeyboard = .azerty
         case "pads-search": shell.router.isSearchPresented = true
+        case "pads-diag-y", "pads-diag-a", "pads-diag-right", "pads-diag-left":
+            let buttons: [String: ControllerButton] = [
+                "pads-diag-y": .y, "pads-diag-a": .a, "pads-diag-right": .right, "pads-diag-left": .left,
+            ]
+            guard let button = buttons[command] else { throw CocoaError(.featureUnsupported) }
+            let id = ObjectIdentifier(handles[0])
+            gc.onEvent?(.input(id, .button(button, true)))
+            gc.onEvent?(.input(id, .button(button, false)))
         case "pads-bad-plan":
             let plan = AppData.supportRoot.appendingPathComponent("players.json")
             try Data("{".utf8).write(to: plan, options: .atomic)
@@ -123,6 +131,7 @@ final class ParcoursControllers {
             .init(id: $0.id, stableID: $0.stableID, modelKey: $0.modelKey)
         }, plan: settings.settings.launcherChoices.players, keyboardOwnsPlayerOne: settings.settings.keyboardPlays == .ownPlayer)
         var state = [
+            "uptime": String(ProcessInfo.processInfo.systemUptime),
             "keyboardPlays": settings.settings.keyboardPlays.rawValue,
             "keyboardDraft": settings.editingSettings.keyboardPlays.rawValue,
             "settingsDecision": String(router.settingsDecision != nil),

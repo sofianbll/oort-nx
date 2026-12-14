@@ -177,6 +177,8 @@ Standalone probes still copy and patch the app where needed, at most two package
 
 The [controller session](../../.github/workflows/seance-manettes.yml) runs on its test branch and reuses that window, driver, gallery and cleanup. It injects connection, disconnection and input at the controller-source boundary, and records the output requested from the fake source. This does not connect a controller, drive physical lights or rumble, or launch a game.
 
+The keyboard diagnostic adds timestamped observations only in the scratch Debug build. It compares field-first and controller-first sequences with macOS key events, and samples the open state before reading accessibility. A diagnostic case marked OK collected its trace; it does not assert that the keyboard remained open.
+
 Checkout is pinned and does not retain credentials. Checks use read-only permissions and no secrets. CI does not run real games or certify the engine. See the [runner measurements](../history/reviews/2026-11-26-mac-ci.md).
 
 The Checks workflow uses SHA-256-verified rclone for the synthetic local transport and CPU-only Tesseract for hidden AppKit windows. SwiftUI-only text checks read a companion PDF from the offscreen renderer and prove each expected text visible from its pixels (`assertVisible`). The OCR package lock and language files are test dependencies, not application dependencies (Tesseract and its language data: Apache-2.0; see the [npm wrapper](https://github.com/naptha/tesseract.js)). `workflow_dispatch` can exercise all jobs on an authorized fix branch without changing `main`.

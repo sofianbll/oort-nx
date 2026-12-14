@@ -64,6 +64,7 @@ import SwiftUI
         SeleneFonts.register()
         let fixture = try ParcoursSession(home: home)
         session = fixture
+        if env["OORT_KEYBOARD_DIAGNOSTIC"] == "1" { traceInput() }
         let pid = ProcessInfo.processInfo.processIdentifier
         try Data("\(pid)\n".utf8).write(to: home.appendingPathComponent("fixture.pid"), options: .atomic)
         mark("fixture seeded; calling SwiftUI App.main")
@@ -72,6 +73,31 @@ import SwiftUI
 
     static func mark(_ message: String) {
         FileHandle.standardOutput.write(Data("[parcours] \(message)\n".utf8))
+    }
+
+    nonisolated static func trace(_ event: String) {
+        let timestamp = ProcessInfo.processInfo.systemUptime
+        FileHandle.standardOutput.write(Data("[keyboard \(timestamp)] \(event)\n".utf8))
+    }
+
+    private static func traceInput() {
+        let names = [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification,
+                     NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification]
+        for name in names {
+            _ = NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { note in
+                MainActor.assumeIsolated {
+                    let window = (note.object as? NSWindow)?.windowNumber ?? 0
+                    Self.trace("activation \(name.rawValue) window=\(window)")
+                }
+            }
+        }
+        // The fake controller service has no native input monitor. Forward real runner key events
+        // to its normal hand tracker without consuming them or touching hardware enumeration.
+        _ = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            trace("physical keyCode=\(event.keyCode)")
+            GameControllerService.shared.handUsed(event)
+            return event
+        }
     }
 
     private static func canonical(_ url: URL) -> URL {
@@ -221,6 +247,9 @@ private struct ParcoursApp: App {
     }
 
     private func arrange(_ command: String) async throws {
+        if command != "read", ProcessInfo.processInfo.environment["OORT_KEYBOARD_DIAGNOSTIC"] == "1" {
+            ParcoursFixture.trace("fixture \(command)")
+        }
         switch command {
         case "read": return
         case "left", "right", "up", "down", "confirm", "cancel", "secondary", "save":

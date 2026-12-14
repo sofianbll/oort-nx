@@ -21,7 +21,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/oort-parcours-proof"
           set -o pipefail
-          python3 scripts/trash_guard.py -- python3 scripts/ci/parcours/run.py manettes 2>&1 |
+          python3 scripts/trash_guard.py -- python3 scripts/ci/parcours/run.py manettes-diagnostic 2>&1 |
             tee "$RUNNER_TEMP/oort-parcours-proof/runner.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

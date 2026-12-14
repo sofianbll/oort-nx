@@ -96,6 +96,7 @@ case "key":
     let keyCodes: [String: Int] = [
         "left": kVK_LeftArrow, "right": kVK_RightArrow, "up": kVK_UpArrow, "down": kVK_DownArrow,
         "confirm": kVK_Return, "cancel": kVK_Escape, "secondary": kVK_Delete, "save": kVK_ANSI_Y,
+        "find": kVK_ANSI_F, "a": kVK_ANSI_A, "z": kVK_ANSI_Z,
     ]
     for key in args.dropFirst(2) {
         guard hasForegroundWindow() else {
@@ -105,6 +106,10 @@ case "key":
               let down = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(code), keyDown: true),
               let up = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(code), keyDown: false) else {
             fail("Unknown or unavailable key: \(key)")
+        }
+        if key == "find" {
+            down.flags = .maskCommand
+            up.flags = .maskCommand
         }
         down.post(tap: .cghidEventTap)
         up.post(tap: .cghidEventTap)

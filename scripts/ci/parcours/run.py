@@ -110,13 +110,20 @@ class Scene:
 
     def snapshot(self, name):
         image = self.folder / f"{name}.png"
+        diagnostic = sys.argv[1:] == ["manettes-diagnostic"]
+        if diagnostic:
+            print(f"[keyboard driver {time.monotonic()}] {self.folder.name} {name} AX readiness", flush=True)
         ready = self.ready()
         if ready is not True:
             raise AppUnavailable(ready)
         state = self.fixture()
         window_id = state["windowNumber"]
         check(int(window_id) > 0, "La fenêtre Parcours n’a pas de numéro de capture")
+        if diagnostic:
+            print(f"[keyboard driver {time.monotonic()}] {self.folder.name} {name} screencapture", flush=True)
         command("/usr/sbin/screencapture", "-x", "-o", "-l", window_id, image)
+        if diagnostic:
+            print(f"[keyboard driver {time.monotonic()}] {self.folder.name} {name} AX tree", flush=True)
         ax = self.drive("tree")
         check(image.stat().st_size > 1024, "Capture de fenêtre vide")
         (self.folder / f"{name}.ax.json").write_text(ax, encoding="utf-8")
@@ -545,6 +552,70 @@ CONTROLLERS = [
 ]
 
 
+def keyboard_trace_scene(scene):
+    scenario = scene.folder.name.split("-")[0]
+    samples = []
+
+    def observe(label, state=None):
+        state = scene.fixture() if state is None else state
+        samples.append({"phase": label, **state})
+
+    scene.fixture("pads-azerty")
+    scene.wait(keyboardLayout="AZERTY")
+    observe("initial")
+    try:
+        if scenario in {"01", "02"}:
+            scene.fixture("pads-search")
+            scene.wait(textFieldFocused="true")
+            observe("field before pad")
+            observe("connection reply", scene.fixture("pads-pro"))
+            if scenario == "01":
+                try:
+                    state = until(scene.fixture, lambda s: s["keyboardOpen"] == "true", "Ouverture initiale", seconds=2)
+                    observe("initially open", state)
+                except AssertionError:
+                    observe("not observed open by the driver")
+                scene.snapshot("01-screencapture-et-ax-immediats")
+                observe("after early capture and AX")
+        else:
+            scene.fixture("pads-pro")
+            observe("pad before field")
+            if scenario == "03":
+                scene.fixture("pads-diag-y")
+            else:
+                scene.drive("key", "find")
+            scene.wait(textFieldFocused="true")
+            observe("field focused")
+            if scenario == "05":
+                scene.fixture("pads-diag-right")
+                observe("after pad takeover")
+                scene.fixture("pads-diag-left")
+        # Observe both stable and transient behavior without an AX request or capture.
+        for sample in range(8):
+            observe(f"before AX {sample + 1}")
+        if scenario == "04":
+            scene.drive("key", "a", "z")
+        else:
+            for button in ("a", "right", "a"):
+                scene.fixture(f"pads-diag-{button}")
+        observe("after typing, before AX")
+        scene.snapshot("02-apres-saisie")
+        observe("after AX")
+    finally:
+        (scene.folder / "chronologie.json").write_text(json.dumps(samples, indent=2) + "\n")
+
+
+KEYBOARD_DIAGNOSTIC = [
+    (name, keyboard_trace_scene, mode) for name, mode in [
+        ("01-focus-puis-connexion-capture-immediate", "manette-injectee"),
+        ("02-focus-puis-connexion-sans-ax", "manette-injectee"),
+        ("03-bouton-y-ouvre-recherche", "manette-injectee"),
+        ("04-cmd-f-et-frappe", "clavier"),
+        ("05-cmd-f-puis-bouton-manette", "mixte"),
+    ]
+]
+
+
 class AppUnavailable(RuntimeError):
     """The app did not reach the requested display mode."""
 
@@ -557,6 +628,8 @@ def fixture_environment(home):
     }
     if "TMPDIR" in os.environ:
         env["TMPDIR"] = os.environ["TMPDIR"]
+    if sys.argv[1:] == ["manettes-diagnostic"]:
+        env["OORT_KEYBOARD_DIAGNOSTIC"] = "1"
     return env
 
 
@@ -637,7 +710,7 @@ def build(scratch, proof):
     tree = scratch / "source"
     # Packaging's publication check needs the tracked-file inventory of a real checkout.
     command("git", "-C", ROOT, "worktree", "add", "--detach", tree, sha, timeout=120)
-    prepare(tree, HERE / "Fixture.swift")
+    prepare(tree, HERE / "Fixture.swift", keyboard_diagnostic=sys.argv[1:] == ["manettes-diagnostic"])
     app = scratch / "Parcours.app"
     env = dict(os.environ, NX_BUILD_CONFIG="debug", NX_RELEASE="0", NX_DEV_COMMIT="", NX_DEV_TRIAL2="0",
                ARCANE_GOOGLE_CLIENT_ID="", ARCANE_GOOGLE_CLIENT_SECRET="", DM_NEXTENDO_CLIENT_ID="")
@@ -658,8 +731,8 @@ def error_detail(error):
     return str(error)
 
 
-def report(proof, verdicts, manettes):
-    title = "Manettes — Mac GitHub" if manettes else "Parcours — Mac GitHub"
+def report(proof, verdicts, manettes, diagnostic):
+    title = "Diagnostic clavier — Mac GitHub" if diagnostic else "Manettes — Mac GitHub" if manettes else "Parcours — Mac GitHub"
     lines = [f"# {title}", "", "| Étape et entrée | Preuve | Verdict | Détail |", "|---|---|---|---|"]
     cards = []
     for folder, display, result, detail in verdicts:
@@ -673,6 +746,8 @@ def report(proof, verdicts, manettes):
     limits = "Frappes macOS et lecture AX sans annonce VoiceOver ; profil, données et périphériques fictifs. "
     if manettes:
         limits += "Entrées injectées à la source ou au routeur, sorties demandées à la source factice. Aucun matériel ni moteur lancé."
+        if diagnostic:
+            limits += " « OK » indique une trace recueillie, pas un verdict sur la stabilité du clavier."
     else:
         limits += "Boutons manette injectés après la couche matérielle ; réponses Notifications, Drive et mise à jour fictives."
     lines.extend(["", limits, "", "Artefact : ouvrir `index.html` pour les captures. Journaux AX et états à côté des PNG."])
@@ -713,9 +788,13 @@ def main():
           and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted", "Ce test exige un Mac GitHub jetable")
     proof = Path(os.environ["RUNNER_TEMP"]).resolve() / "oort-parcours-proof"
     scratch = Path(tempfile.mkdtemp(prefix="oort-parcours-build-", dir=proof.parent)).resolve()
-    manettes = sys.argv[1:] == ["manettes"]
-    steps = CONTROLLERS if manettes else [(step, test, mode) for step, test in STEPS
-                                        for mode in (["clavier"] if test in [depart, accessibility] else ["clavier", "manette-injectee"])]
+    diagnostic = sys.argv[1:] == ["manettes-diagnostic"]
+    manettes = diagnostic or sys.argv[1:] == ["manettes"]
+    if manettes:
+        steps = KEYBOARD_DIAGNOSTIC if diagnostic else CONTROLLERS
+    else:
+        steps = [(step, test, mode) for step, test in STEPS
+                 for mode in (["clavier"] if test in [depart, accessibility] else ["clavier", "manette-injectee"])]
     plan = [(f"{step}-{mode}", test, mode) for step, test, mode in steps]
     verdicts = []
     started = time.monotonic()
@@ -736,7 +815,7 @@ def main():
             verdicts = [(proof / name, "Aucune", "NON JOUÉ", error_detail(error)) for name, _, _ in plan]
         raise
     finally:
-        report(proof, verdicts, manettes)
+        report(proof, verdicts, manettes, diagnostic)
         finished = time.monotonic()
         timing = f"Total: {finished - started:.1f} s\n"
         if built is not None:

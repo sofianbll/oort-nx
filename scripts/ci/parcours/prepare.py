@@ -4,7 +4,7 @@ import shutil
 from pathlib import Path
 
 
-def prepare(tree: Path, fixture: Path) -> None:
+def prepare(tree: Path, fixture: Path, *, keyboard_diagnostic: bool = False) -> None:
     app = tree / "apps/mac/OortMac"
     shutil.copyfile(fixture, app / "ParcoursFixture.swift")
     shutil.copyfile(fixture.with_name("Controllers.swift"), app / "ParcoursControllers.swift")
@@ -104,6 +104,61 @@ def prepare(tree: Path, fixture: Path) -> None:
             ),
         ],
     }
+    if keyboard_diagnostic:
+        changes["Views/OortUI/OortKeyboard.swift"] = [
+            ("            self.controllerInHand = controller",
+             '            ParcoursFixture.trace("hand publisher controller=\\(controller)")\n'
+             "            self.controllerInHand = controller"),
+            ("        self.window = window",
+             '        ParcoursFixture.trace("follow \\(Self.probeWindow(window))")\n'
+             "        self.window = window"),
+            ("            // Focus settles after the responder changes hands:",
+             '            ParcoursFixture.trace("KVO firstResponder windowObject=\\(ObjectIdentifier(window))")\n'
+             "            // Focus settles after the responder changes hands:"),
+            ("        guard self.window === window else { return }",
+             '        ParcoursFixture.trace("read responder \\(Self.probeWindow(window)) '
+             'controller=\\(controllerInHand) ownKeys=\\(ownKeys) open=\\(isOpen)")\n'
+             "        guard self.window === window else { return }"),
+            ("        isOpen = true",
+             '        ParcoursFixture.trace("open \\(Self.probeWindow(window))")\n'
+             "        isOpen = true"),
+            ("    private func close() {",
+             '    private func close(caller: String = #function) {\n'
+             '        ParcoursFixture.trace("close caller=\\(caller) wasOpen=\\(isOpen) \\(Self.probeWindow(window))")'),
+            ("    static func isSecret(_ owner:",
+             "    private static func probeWindow(_ window: NSWindow?) -> String {\n"
+             '        guard let window else { return "window=nil" }\n'
+             "        let responder = window.firstResponder\n"
+             '        let id = responder.map { String(describing: ObjectIdentifier($0)) } ?? "nil"\n'
+             '        return "window=\\(window.windowNumber) key=\\(window.isKeyWindow) active=\\(NSApp.isActive) "\n'
+             '            + "responder=\\(String(describing: responder.map { type(of: $0) })) \\(id) "\n'
+             '            + "editable=\\((responder as? NSTextView)?.isEditable == true)"\n'
+             "    }\n\n    static func isSecret(_ owner:"),
+            ("    func handle(_ action: GamepadAction) -> Bool {",
+             "    func handle(_ action: GamepadAction) -> Bool {\n"
+             '        ParcoursFixture.trace("keyboard receives \\(action) open=\\(isOpen)")'),
+        ]
+        changes["Views/Search/FindGameView.swift"] = [
+            ("            fieldFocused = true\n            installKeyMonitor()",
+             '            ParcoursFixture.trace("search modal appeared; request field focus")\n'
+             "            fieldFocused = true\n            installKeyMonitor()"),
+            ("        .onDisappear(perform: removeKeyMonitor)",
+             '        .onChange(of: fieldFocused) { _, value in ParcoursFixture.trace("search focus=\\(value)") }\n'
+             '        .onDisappear { ParcoursFixture.trace("search modal disappeared"); removeKeyMonitor() }'),
+            ("    private func handle(_ action: GamepadAction) {",
+             "    private func handle(_ action: GamepadAction) {\n"
+             '        ParcoursFixture.trace("search receives \\(action)")'),
+        ]
+        changes["Views/Shell/AppShellView+Startup.swift"] = [
+            ("        GameControllerService.shared.onAction = { [weak viewModel, weak router] action in",
+             "        GameControllerService.shared.onAction = { [weak viewModel, weak router] action in\n"
+             '            ParcoursFixture.trace("shell receives \\(action) search=\\(router?.isSearchPresented == true)")'),
+        ]
+        changes["Services/GameControllerService.swift"] += [
+            ("    private func triggerAction(_ action: GamepadAction) {",
+             "    private func triggerAction(_ action: GamepadAction) {\n"
+             '        ParcoursFixture.trace("source mapped \\(action)")'),
+        ]
     for relative, replacements in changes.items():
         path = app / relative
         source = path.read_text()
