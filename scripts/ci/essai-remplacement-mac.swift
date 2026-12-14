@@ -103,7 +103,7 @@ func pressContinue(in application: AXUIElement) -> Bool {
                 && ($0[kCGWindowLayer as String] as? NSNumber)?.intValue == 0
             }.flatMap { ($0[kCGWindowNumber as String] as? NSNumber)?.intValue }
             let playtime = observed.joined(separator: "\n")
-            ready = window != nil && observed.contains(args[3]) && playtime.contains("PLAYTIME")
+            ready = window != nil && observed.contains(args[3]) && playtime.localizedCaseInsensitiveContains("playtime")
                 && playtime.range(of: "\\b\(args[4])\\s*m\\b", options: .regularExpression) != nil
             if ready { break }
         }
