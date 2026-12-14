@@ -100,6 +100,8 @@ extension CollectionView {
 
     /// A on a cover: the main button's step, as on Spotlight and Details (download, play, build or attach sources).
     func play(_ game: PortedGame) {
+        // Its removal waits for the Undo time: the dimmed cover does nothing, without a click.
+        guard viewModel.undoOffers.pendingSubject != game.id else { return }
         if cloud.downloadItem(for: game) != nil {
             SoundEffectService.shared.play(.click)
             viewModel.downloadCloudGame(game)

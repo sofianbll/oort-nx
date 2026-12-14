@@ -13,14 +13,22 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, the new nxnative engine retranslates all shaders the first time you rebuild a game. In-game screenshots use ⌘⇧S or the Window menu; the controller's Capture button keeps its macOS action.
 - On Mac, Play stops before changing anything when another program holds the game's save. The notice tells you to close that program and try again. A game built with this engine also refuses a second mount of the same save.
 - On Mac, the update dialog shows the installed and offered versions together, tells you when activity in the cloud is blocking the update, and lets you read the full notes with your controller. It uses the notes in your language when available, or English otherwise. The dialog also tells you when there are no notes or when you’re offline.
+- On Mac, Add a game names the folder the app installs to (« Installs to your “Applications” folder »), instead of a long temporary path; the full path is in the tooltip.
+- On Mac, the page of a game never played says **Not played yet** under Playtime, instead of « — » and « Never ».
+- On Mac, the Activity center with nothing running says so, names your last game and when, and offers **Resume** it; on the first day it says what shows there and offers **Add a game**.
+- On Mac, when Google Drive still limits access after Oort NX's own tries, the message says how many tries were made and when the next one runs, five minutes later, with **Try now**. A refused upload is still never repeated.
+- On Mac, **Remove** leaves time to undo: the game leaves your library when the countdown on the notice ends, 10 seconds by default, and its files go to the Trash only then. The countdown stops while you are on the notice. Settings → Library → Games → **Time to undo a removal** sets the time, or None.
 
 ### Fixed
 
+- On Mac, opening Storage or Cloud library settings from Activity reveals the settings page. The removal confirmation exposes just its own Remove from library action to accessibility.
 - On Mac, **Free up space** looks once more at game files, and at copies backed up as `.aar` archives, right before the Trash, and keeps them if they have changed.
 - On Mac, after a crash, Oort NX no longer restarts cloud requests already marked cancelled or successful, including **Free up space**.
 - On Mac, a cloud transfer waiting for storage cleanup starts on its own when cleanup ends.
 - On Mac, if macOS refuses a Steam launch after you stop waiting, the next launch directly from Steam no longer credits the previous player's profile.
 - On Mac, removing a Switch game that has no app or build workspace to move changes only the library. It no longer creates a file recovery record. If the Trash cannot be opened at the start, removal stops before changing the library. If one file is blocked during recovery, Oort NX still restores the other files it can safely put back.
+- On Mac, several German, Spanish, Italian, Brazilian Portuguese and Simplified Chinese labels and messages now distinguish selecting a game, removing it from the library, saving the library and keeping game saves. The Italian cloud import list uses the correct word for one or more additional games.
+- On Mac, the console keeps long command names readable by placing the actions below the filters when needed. The background picker fits its preview beside the grid in a small window.
 
 ## 0.6.3 — 2026-12-13
 

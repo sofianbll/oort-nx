@@ -13,6 +13,8 @@ The Windows installer removes the obsolete bundled project list on update. It do
 | Interface | `apps/pc/ui`, `screens/web` (no framework) | The shell and reusable browser pieces |
 | Generated | `apps/pc/ui/gen` | Shared tokens, fonts, palette, texts and game-setting vocabulary, staged by `scripts/generate` |
 
+`scripts/generate_pc.py` projects `Localizable.xcstrings` into `apps/pc/ui/gen/strings.js`. The PC interface ships English and French. The `PC: ` entries override shared keys; any other languages already present on those entries are not exported by the generator.
+
 ```
 python3 scripts/generate
 apps/pc/scripts/core.sh

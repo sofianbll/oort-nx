@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 13 dicembre 2026. Il repository versiona **1954 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 14 dicembre 2026. Il repository versiona **1965 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -80,7 +80,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [.github/LABELS.md](../../.github/LABELS.md) | Propone le etichette da creare; nessuna è stata applicata su GitHub. |
 | [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Seleziona le piattaforme interessate; conserva le modalità manuali per il Core e la verifica dei sei pacchetti. |
 | [.github/workflows/ci-plan.yml](../../.github/workflows/ci-plan.yml) | Calcola le aree da controllare ed esegue le regole comuni. |
-| [.github/workflows/ci-complete.yml](../../.github/workflows/ci-complete.yml) | Richiede tutte le prove applicabili e pubblica il verdetto sullo SHA del candidato. |
+| [.github/workflows/ci-complete.yml](../../.github/workflows/ci-complete.yml) | Richiede le prove applicabili, incluso Parcours su Mac, e pubblica il verdetto sullo SHA del candidato. |
 | [.github/workflows/ci-packages.yml](../../.github/workflows/ci-packages.yml) | Verifica i sei pacchetti con le impronte della build e certifica il manifesto nel run completo di release. |
 | [.github/workflows/ci-mac.yml](../../.github/workflows/ci-mac.yml) | Test Swift, sonde Debug e autonome, compilazione e controllo Release. |
 | [.github/workflows/ci-linux.yml](../../.github/workflows/ci-linux.yml) | Test nativi del Core, pacchetti DEB/AppImage e prove installate. |
@@ -160,6 +160,11 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `scripts/generate_pc.py` | Project shared and companion catalogues; stage the Web renderer, style, fonts and marks. |
 | `scripts/ci/install_swift.ps1` | Install the pinned, verified Swift toolchain in Windows CI. |
 | `.github/workflows/parite-pc.yml` | Run the PC alpha.3 source parity check and unchanged Mac screen check on the import branch. |
+| `.github/workflows/seance-parcours.yml` | Run the eight Mac Parcours scenarios and upload the verdict, captures and logs. |
+| `scripts/ci/parcours/run.py` | Run the real window on an isolated GitHub Mac and write a verdict and evidence for each scenario and input. |
+| `scripts/ci/parcours/Driver.swift` | Post macOS keys, read the accessibility tree and identify the foreground fixture window. |
+| `scripts/ci/parcours/prepare.py` | Add the fixture entry point and read-only focus observations to the scratch Debug build. |
+| `scripts/ci/parcours/Fixture.swift` | Seed the disposable profile, provide fixture replies and relay synthetic controller actions to the shell. |
 | `scripts/ci/pc-parity/run.sh` | Run the same headless harness with synthetic Steam data against both cores and pages. |
 | `scripts/ci/pc-parity/steam-parite.js` | Record DOM, protocol facts and screenshots in the historical PC parity scenarios. |
 | `scripts/ci/pc-parity/compare.py` | Compare all records and exactly 21 screenshots byte for byte. |
@@ -200,7 +205,8 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [apps/mac/OortMac/Views/Shell/ActivityCenterView.swift](../../apps/mac/OortMac/Views/Shell/ActivityCenterView.swift) | Compilazione, Cloud e libreria: distingue coda, trasferimento, esito e azione di recupero. Nasconde Annulla durante l’installazione. |
 | [apps/mac/OortMac/Views/Shell/CloudImportResultView.swift](../../apps/mac/OortMac/Views/Shell/CloudImportResultView.swift) | Risultato della lettura cloud: una riga per gioco o cartella identificata, stato e azione eventuale. |
 | [core/OortLibrary/Selene/ActionBarOrder.swift](../../core/OortLibrary/Selene/ActionBarOrder.swift) | Ruoli, ordine e focus: Annulla a sinistra nelle coppie, distruttivo separato nelle terne, elenco verticale da quattro risposte. |
-| [core/OortLibrary/Selene/ActivityCenterFocus.swift](../../core/OortLibrary/Selene/ActivityCenterFocus.swift) | Identità e navigazione delle righe attive, in coda, concluse e del comando Clear all. |
+| [core/OortLibrary/Selene/ActivityCenterFocus.swift](../../core/OortLibrary/Selene/ActivityCenterFocus.swift) | Identità e navigazione delle righe attive, in coda, concluse e del comando Clear all; senza nulla in corso resta la riga `idle`, che prende il focus. |
+| [core/OortLibrary/Selene/ActivityIdle.swift](../../core/OortLibrary/Selene/ActivityIdle.swift) | Il centro attività vuoto: una frase e un’azione, Reprendre l’ultimo gioco del profilo attivo o Ajouter un jeu il primo giorno. |
 | [core/OortLibrary/OortLibrary.swift](../../core/OortLibrary/OortLibrary.swift) | Espone la versione nominale del modulo Core. |
 | [LaunchReveal.swift](../../apps/mac/OortMac/Views/Launch/LaunchReveal.swift) | Rende visibile la finestra al primo frame del moonlight, con dissolvenza e scadenza, poi consente il fullscreen; integra il bootstrap con un NSView non interattivo. |
 | [DevelopmentStartupView.swift](../../apps/mac/OortMac/Views/Launch/DevelopmentStartupView.swift) | Avvio asincrono: blocco del profilo, copia prima degli scrittori, avanzamento, recupero e conflitto legacy; segnala i lavori lasciati da Oort NX 0.3.0 o precedente, con la cartella e Show in Finder. |
@@ -357,7 +363,7 @@ Cartella `core/OortLibrary/App/`.
 | [core/OortLibrary/App/PlatformServices.swift](../../core/OortLibrary/App/PlatformServices.swift) | Adattatori immagine e lingua e comando facoltativo per la password rclone, dati dall'app all'avvio anche in Release. I test li sostituiscono in un ambito (`$scoped`). |
 | [core/OortLibrary/App/AppRouter.swift](../../core/OortLibrary/App/AppRouter.swift) | Gestisce route, ritorno, Inbox, menu, ricerca, focus e richieste Spotlight. Una bozza sospende l’uscita da Settings; i suoi dialoghi bloccano la palette. |
 | [core/OortLibrary/App/AppRouter.swift](../../core/OortLibrary/App/AppRouter.swift) | Gestisce route, ritorno, Inbox, menu, ricerca, focus e richieste Spotlight. Una bozza di Settings sospende l'azione prima di lasciare la schermata. ShellBackdropCover definisce la priorità degli strati. |
-| [core/OortLibrary/App/UndoOffers.swift](../../core/OortLibrary/App/UndoOffers.swift) | L’ultimo gesto reversibile e il modo di annullarlo, una volta: avviso, ⌘Z e centro attività. Un altro profilo lo toglie. |
+| [core/OortLibrary/App/UndoOffers.swift](../../core/OortLibrary/App/UndoOffers.swift) | L’ultimo gesto reversibile e il modo di annullarlo, una volta: avviso, ⌘Z e centro attività. Un gesto che aspetta (il ritiro di un gioco) ha un conto alla rovescia che si ferma sull’avviso e avviene alla fine, o prima se un secondo ritiro, un altro profilo o l’uscita lo concludono; l’avviso di un altro gesto con Undo aspetta il suo turno. |
 | [core/OortLibrary/App/NoticeFocus.swift](../../core/OortLibrary/App/NoticeFocus.swift) | I tasti dell’avviso a schermo, raggiunti solo su richiesta; la schermata conserva il proprio focus. |
 | [core/OortLibrary/App/Tips.swift](../../core/OortLibrary/App/Tips.swift) | Due suggerimenti, ciascuno una volta su questo Mac, uno per sessione, mai se sono spenti. |
 | [core/OortLibrary/App/ProfileLayers.swift](../../core/OortLibrary/App/ProfileLayers.swift) | Strati della schermata profilo (selettore, procedura guidata, domanda di rimozione): solo quella in cima riceve l’input e mostra i suggerimenti; la procedura guidata nasconde il selettore. |
@@ -440,6 +446,7 @@ Cartella `core/OortLibrary/Library/`.
 | [core/OortLibrary/App/FileHandle+Chunks.swift](../../core/OortLibrary/App/FileHandle+Chunks.swift) | Legge a blocchi, rilasciandoli uno alla volta durante il calcolo delle impronte. |
 | [core/OortLibrary/Library/StorageBackend.swift](../../core/OortLibrary/Library/StorageBackend.swift) | Contratto oggetti remoti: chiavi e impronte serializzabili, trasferimenti, avanzamento e lease condiviso. |
 | [core/OortLibrary/Library/CloudLibraryFailure.swift](../../core/OortLibrary/Library/CloudLibraryFailure.swift) | Cause e recupero cloud, titolo e corpo dell’avviso separati: distingue disco di destinazione pieno, quota Drive e rete senza riportare l’output di rclone. |
+| [core/OortLibrary/Library/CloudRateLimitRetry.swift](../../core/OortLibrary/Library/CloudRateLimitRetry.swift) | Dopo i tentativi di Oort su un limite di Google Drive, un solo tentativo programmato cinque minuti dopo; tolto da Réessayer maintenant, Annuler o dall'uscita; nessun altro se fallisce anche quello. |
 | [core/OortLibrary/Library/CloudLibraryWait.swift](../../core/OortLibrary/Library/CloudLibraryWait.swift) | Cosa aspetta un cambio cloud bloccato: sotto Download della pagina del gioco (`CloudChangeWait`) e sotto i pulsanti di Settings → Cloud library (`CloudSettingsWait`). |
 | [core/OortLibrary/Library/RcloneStorageBackend.swift](../../core/OortLibrary/Library/RcloneStorageBackend.swift) | Finds rclone only in explicit or absolute paths, verifies exact Drive IDs and confines a read-only reference to local copy destinations. |
 | [core/OortLibrary/Library/VolumeSpace.swift](../../core/OortLibrary/Library/VolumeSpace.swift) | Spazio libero di un disco: dove macOS risponde 0 per l’uso importante (exFAT, FAT32) vale la cifra semplice. |
@@ -1041,7 +1048,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [CommandPaletteProbe.swift](../../apps/mac/OortMac/Views/Search/CommandPaletteProbe.swift) | Tasti, pulsanti, aggiornamenti del focus e catture Debug con voci sintetiche. |
 | [CommandPaletteView.swift](../../apps/mac/OortMac/Views/Search/CommandPaletteView.swift) | Cerca ovunque: campo, gruppi, righe con scorciatoia, annunci VoiceOver su nome e azione della riga attiva, ritorno del focus. |
 | [CommandPaletteProbe.swift](../../apps/mac/OortMac/Views/Search/CommandPaletteProbe.swift) | Controllo Debug di tasti e pulsanti e catture di ogni stato, senza finestra e con voci sintetiche. |
-| [apps/mac/OortMac/Views/Console/ConsoleView.swift](../../apps/mac/OortMac/Views/Console/ConsoleView.swift) | Mostra log e stato corrente e offre copia di log e diagnostica. |
+| [apps/mac/OortMac/Views/Console/ConsoleView.swift](../../apps/mac/OortMac/Views/Console/ConsoleView.swift) | Mostra log e stato corrente. Filtri e azioni vanno su due righe se i nomi non entrano in una. |
 | [apps/mac/OortMac/Views/ControlsView.swift](../../apps/mac/OortMac/Views/ControlsView.swift) | Guida Selene separata fra Library e In game; stato controller, rilevamento e scorrimento delle righe con tastiera/controller. |
 
 ## UI · componenti condivisi
@@ -1109,7 +1116,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/OortMac/Views/Components/GameLogoArea.swift](../../apps/mac/OortMac/Views/Components/GameLogoArea.swift) | Area del logo del gioco con la geometria condivisa da Spotlight e Collection; caricamento e impostazioni restano fuori. |
 | [apps/mac/OortMac/Views/Components/GamePrimaryActions.swift](../../apps/mac/OortMac/Views/Components/GamePrimaryActions.swift) | Azioni principali con avanzamento di Download, Options, pillola Cloud e preferito con bersagli di input stabili. |
 | [apps/mac/OortMac/Views/Components/SessionCard.swift](../../apps/mac/OortMac/Views/Components/SessionCard.swift) | Card di fine sessione e toast degli obiettivi con titolo plurale: aspettano che Arcane sia davanti, compaiono 1,8 s dopo per 8 s e si azzerano al cambio di profilo. |
-| [apps/mac/OortMac/Views/Components/UndoNotice.swift](../../apps/mac/OortMac/Views/Components/UndoNotice.swift) | Avviso Undo e suggerimento vicino alla card di fine sessione; prendono il focus solo su richiesta, mai sopra un dialogo o Game Options. |
+| [apps/mac/OortMac/Views/Components/UndoNotice.swift](../../apps/mac/OortMac/Views/Components/UndoNotice.swift) | Avviso Undo e suggerimento vicino alla card di fine sessione; prendono il focus solo su richiesta, mai sopra un dialogo o Game Options. Il ritiro di un gioco mostra i secondi rimasti e una barra, e si ferma mentre il giocatore è sull’avviso. |
 
 ## UI · temi, rendering e sfondi
 
@@ -1127,7 +1134,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/OortMac/Views/Theme/OnlineBrowsePanel.swift](../../apps/mac/OortMac/Views/Theme/OnlineBrowsePanel.swift) | Mantiene stato di ricerca e download e presenta griglia e miniature degli sfondi online. |
 | [apps/mac/OortMac/Views/Theme/ThemePickerView.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView.swift) | Presenta i colori con anteprima viva nel primo passo; sfondi, provider e destinazione nel passo successivo. Il file tiene stato, `body`, transizioni, intestazione, griglia, `TileFocus` e `WallpaperThumb`; il resto sta nelle estensioni qui sotto. |
 | [apps/mac/OortMac/Views/Theme/ThemePickerView+ThemeStep.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+ThemeStep.swift) | Passo dei temi: campioni delle palette con scrim di lettura per quelle chiare, colori e sfondo di anteprima. |
-| [apps/mac/OortMac/Views/Theme/ThemePickerView+BackgroundStep.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+BackgroundStep.swift) | Passo degli sfondi: schede, tile degli sfondi e delle fonti, anteprime, crediti ed etichette. |
+| [apps/mac/OortMac/Views/Theme/ThemePickerView+BackgroundStep.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+BackgroundStep.swift) | Passo degli sfondi: griglia, anteprima che si riduce per lasciare visibili entrambi i lati, crediti ed etichette. |
 | [apps/mac/OortMac/Views/Theme/ThemePickerView+Input.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+Input.swift) | Input: apertura, schede, controller, focus, tocchi, conferma e indietro. |
 | [apps/mac/OortMac/Views/Theme/ThemePickerView+Online.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+Online.swift) | Sfondi online: apertura di una fonte, suo input, categorie, ricerca e uso dell’immagine scelta. |
 | [apps/mac/OortMac/Views/Theme/ThemePickerView+Placement.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView+Placement.swift) | Collocazione: chiede come lo sfondo scelto riempie lo schermo e applica la risposta. |
@@ -1264,6 +1271,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [core/Tests/OortLibraryTests/ActionBarOrderTests.swift](../../core/Tests/OortLibraryTests/ActionBarOrderTests.swift) | Ordine della barra, elenco verticale, domande e focus iniziale. |
 | [core/Tests/OortLibraryTests/AppRouterTests.swift](../../core/Tests/OortLibraryTests/AppRouterTests.swift) | Route, overlay, precedenza fullscreen, tasti di ogni sottomenu e navigazione LB/RB del control center, focus senza Inbox, navigazione del centro attività e ritorno distinto dal clic fuori. |
 | [core/Tests/OortLibraryTests/UndoOffersTests.swift](../../core/Tests/OortLibraryTests/UndoOffersTests.swift) | Annullare una volta, l’ultimo gesto soltanto, anche dal centro attività. |
+| [core/Tests/OortLibraryTests/ActivityIdleTests.swift](../../core/Tests/OortLibraryTests/ActivityIdleTests.swift) | Centro attività vuoto: la riga `idle` col focus, l’ultimo gioco del profilo e quando, il primo giorno. |
 | [core/Tests/OortLibraryTests/TipsTests.swift](../../core/Tests/OortLibraryTests/TipsTests.swift) | Un suggerimento una volta, uno per sessione, nessuno da spenti. |
 | [core/Tests/OortLibraryTests/RecentSearchesTests.swift](../../core/Tests/OortLibraryTests/RecentSearchesTests.swift) | Ricerche recenti per profilo; errori e schermate vuote dicono cosa fare nelle sette lingue. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/AppSettingsStoreTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/AppSettingsStoreTests.swift) | Default e reset di Inbox, errori, recupero, nomi e ordine delle sezioni, chiavi correnti e del modulo, card Spotlight rimosse, ultima selezione in background e alla chiusura. |
@@ -1295,6 +1303,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/Tests/OortMacTests/CloudImportResultTests.swift](../../apps/mac/Tests/OortMacTests/CloudImportResultTests.swift) | Contrasta record illeggibili, esiti di lettura e voci pubblicate nel catalogo. |
 | [core/Tests/OortLibraryTests/CatalogFileRemovalTests.swift](../../core/Tests/OortLibraryTests/CatalogFileRemovalTests.swift) | Ritiro e recupero con un Cestino sintetico: solo catalogo, accesso negato, ripristino degli altri file senza sovrascrivere il sostituto. |
 | [core/Tests/OortLibraryTests/RcloneStorageBackendTests.swift](../../core/Tests/OortLibraryTests/RcloneStorageBackendTests.swift) | Binario, oggetti, impronte, avanzamento e annullamento; prefissi assenti o vuoti; Drive configurato e ID esatto per il riferimento in sola lettura; demone lento ad avviarsi e pulizia concorrente alla creazione. |
+| [core/Tests/OortLibraryTests/CloudRateLimitRetryTests.swift](../../core/Tests/OortLibraryTests/CloudRateLimitRetryTests.swift) | Limite di Google Drive: un tentativo cinque minuti dopo e non di più, annullamento, ora dell'avviso nel formato 12 o 24 ore del Mac. |
 | [VolumeSpaceTests.swift](../../core/Tests/OortLibraryTests/VolumeSpaceTests.swift) | Ripiego per lo zero di exFAT, cartella non ancora creata e disco reale facoltativo. |
 | [core/Tests/OortLibraryTests/RcloneDownloadTests.swift](../../core/Tests/OortLibraryTests/RcloneDownloadTests.swift) | Trasporto e archivi sintetici: rifiuto separato dell'intestazione e del corpo troppo grandi, annullamento, firma, pubblicazione atomica e protezione delle copie altrui. |
 | [core/Tests/OortLibraryTests/RcloneConfigurationTests.swift](../../core/Tests/OortLibraryTests/RcloneConfigurationTests.swift) | Preferenze, comandi OAuth, cifratura e recuperi tipizzati con runner finto; prova stdin su una configurazione rclone temporanea; senza configurazione o portachiavi reali. |
@@ -1484,7 +1493,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [core/Tests/OortLibraryTests/TileMotionTests.swift](../../core/Tests/OortLibraryTests/TileMotionTests.swift) | Curve di bagliore, ring e riflesso; continuità a 60 Hz tra raffiche, pausa, verifica, riavvio e movimento ridotto. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/AppLocaleTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/AppLocaleTests.swift) | Preferenze, formati, traduzioni e nome Oort NX senza cambiare trofeo, argomenti o User-Agent. |
 | [scripts/tests/PublicationChecks/test_check_guides.py](../../scripts/tests/PublicationChecks/test_check_guides.py) | Le guide pubblicate passano; ogni regola rifiuta il suo errore. |
-| [scripts/tests/PublicationChecks/test_localizations.py](../../scripts/tests/PublicationChecks/test_localizations.py) | Rifiuto di cataloghi incompleti e bundle senza risorse. |
+| [scripts/tests/PublicationChecks/test_localizations.py](../../scripts/tests/PublicationChecks/test_localizations.py) | Rifiuto di cataloghi incompleti e bundle senza risorse; accordo italiano del contatore di giochi nell’import cloud. |
 | [scripts/tests/PublicationChecks/test_vocabulary.py](../../scripts/tests/PublicationChecks/test_vocabulary.py) | Prova le regole del vocabolario, il registro che può solo ridursi e le fonti lette per sistema. |
 | [DevelopmentProfileTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/DevelopmentProfileTests.swift) | Identità separate, copie e filtro dell’essai 2, sorgente intatta, symlink, sovrascrittura, sessioni e totali. |
 | [DevelopmentProfileEffectTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/DevelopmentProfileEffectTests.swift) | Isolamento Dev, staging e richieste esplicite. Verifica anche che la riconciliazione delle mod conservi record e overlay dopo un errore di lettura. |
@@ -1587,6 +1596,8 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [run_nup_programs.py](../../apps/mac/Tests/CatalogAppChecks/run_nup_programs.py) | Esegue il probe NUP opzionale su snapshot sintetico, convertitori UI reali, persistenza e argv del rebuild. |
 | [run_launch_save_causes.py](../../apps/mac/Tests/CatalogAppChecks/run_launch_save_causes.py) | Play con un lock di lancio incerto o un salvataggio in uso, avviso del tasto Home, recupero fallito, salvataggi cloud e copia senza spazio: causa, pulsanti e focus in inglese e francese. Tappe del lock e dell'apertura simulata, senza dati personali né finestre. |
 | [run_true_texts.py](../../apps/mac/Tests/CatalogAppChecks/run_true_texts.py) | Rimuove un gioco in ognuno dei casi e confronta la frase della conferma con ciò che lascia il disco; Cestino proprio, nessuna finestra. |
+| [run_removal_undo.py](../../apps/mac/Tests/CatalogAppChecks/run_removal_undo.py) | Ritira giochi di prova con il tempo per annullare: nulla lascia il disco prima, Undo conserva tutto, una build o una voce cambiata trattengono il gioco, Aucun ritira subito, la pausa ferma il conto. |
+| [run_activity_navigation.py](../../apps/mac/Tests/CatalogAppChecks/run_activity_navigation.py) | Verifica che le azioni del Centro attività lascino visibili le destinazioni, senza aprire finestre. |
 | [run_add_game_back.py](../../apps/mac/Tests/CatalogAppChecks/run_add_game_back.py) | Esegue le regole di Back e verifica che poco spazio per compilare non blocchi l'aggiunta alla libreria. Nessuna finestra. |
 | [run_build_cache_thread.py](../../apps/mac/Tests/CatalogAppChecks/run_build_cache_thread.py) | Verifica che l’adozione della cache a fine porting non venga eseguita sul thread dell’interfaccia. |
 | [run_build_gates.py](../../apps/mac/Tests/CatalogAppChecks/run_build_gates.py) | Verifica il cambio motore e i limiti di annullamento per installazione e spostamento nel centro attività. |

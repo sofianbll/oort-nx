@@ -175,6 +175,8 @@ public enum SettingsCatalog {
             "Which games Surprise me picks from.", \.surprisePool),
         row("showsSessionCard", .libraryGames, "Session card",
             "When you close a game, a card shows how long you played this time and in total.", \.showsSessionCard),
+        row("removeUndoDelay", .libraryGames, "Time to undo a removal",
+            "The game leaves your library when the time is up.", \.removeUndoDelay),
         action("hiddenGames", .libraryGames, "Hidden game apps",
                "Game apps you hid from Game options; Show puts one back in your lists."),
 

@@ -231,6 +231,8 @@ extension AppShellView {
     /// Layers with environment, sheets and lifecycle; split from `body` for the type checker.
     private var styled: some View {
         layers
+        // A removed game waits for its Undo time dimmed in place (SpotlightTileArtwork).
+        .environment(\.leavingGameID, viewModel.undoOffers.pendingSubject)
         .allowsHitTesting(!nativeMenus.isTracking)
         .background(FullscreenCursorView())
         .background(StartupWindowView(fullscreen: settings.settings.startInFullscreen) {
@@ -248,7 +250,8 @@ extension AppShellView {
                             isBelowCard: sessionCard.shown != nil || !sessionCard.achievementNames.isEmpty,
                             focus: $viewModel.noticeFocus,
                             onUndo: undoLastChange,
-                            onTurnOffTips: turnOffTips)
+                            onTurnOffTips: turnOffTips,
+                            onPause: { viewModel.pauseUndoCountdown($0) })
             // After the library has settled, never over a screen that covers it.
             .task(id: [isHomeRoute && leavesNoticesRoom && !viewModel.isGameOptionsOpen && !router.isSearchPresented, viewModel.visibleCatalogGames.count >= Tips.longLibrary]) {
                 guard isHomeRoute, leavesNoticesRoom, !viewModel.isGameOptionsOpen, !router.isSearchPresented, (try? await Task.sleep(for: .seconds(3))) != nil else { return }
