@@ -3085,13 +3085,16 @@ extension AppViewModel {
         case .retry: retry()
         case .reconnect, .chooseFolder, .changeConnection:
             guard let router else { return }
+            router.closeMenu()
             router.openSettings(.cloudLibrary)
             // During a build, an app update or a transfer the page opens all the same and says what to wait for.
             guard canConfigureCloudLibrary else { return }
             cloudLibrary.recovery = action == .chooseFolder ? (sourceFolder ? .sourceFolder : .archiveFolder) : .reconnect
         case .manageDriveStorage:
             NSWorkspace.shared.open(URL(string: "https://one.google.com/storage/management")!)
-        case .freeMacStorage: router?.openSettings(.portingStorage)
+        case .freeMacStorage:
+            router?.closeMenu()
+            router?.openSettings(.portingStorage)
         case .dismiss: break
         }
     }
