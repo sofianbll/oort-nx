@@ -55,6 +55,24 @@ final class OnScreenKeyboardTests: XCTestCase {
         XCTAssertTrue([.text("V"), .text("B")].contains(keyboard.focused))
     }
 
+    func testTheLettersFollowTheMacsFamilyWithTheSameKeys() {
+        let qwerty = OnScreenKeyboard().rows
+        func letters(_ rows: [[OnScreenKeyboard.Key]]) -> Set<OnScreenKeyboard.Key> { Set(rows.dropLast().joined()) }
+        for (family, second, third, fourth) in [
+            (KeyboardLayoutFamily.azerty, "AZERTYUIOP", "QSDFGHJKLM", "WXCVBN'-."),
+            (.qwertz, "QWERTZUIOP", "ASDFGHJKL'", "YXCVBNM-."),
+            (.qwerty, "QWERTYUIOP", "ASDFGHJKL'", "ZXCVBNM-."),
+        ] {
+            let keyboard = OnScreenKeyboard(layout: family)
+            XCTAssertEqual(keyboard.rows.map(\.count), [10, 10, 10, 9, 5], "\(family)")
+            XCTAssertEqual(keyboard.rows[1...3].map { $0.map { if case .text(let letter) = $0 { letter } else { "" } }.joined() },
+                           [second, third, fourth])
+            XCTAssertEqual(letters(keyboard.rows), letters(qwerty), "\(family) types other keys")
+        }
+        // The focus opens on the first letter, which is A on an AZERTY Mac.
+        XCTAssertEqual(OnScreenKeyboard(layout: .azerty).focused, .text("A"))
+    }
+
     func testTurningThePageKeepsTheFocusOnAKey() {
         var keyboard = OnScreenKeyboard()
         keyboard.focus(.page)

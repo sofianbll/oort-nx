@@ -18,8 +18,25 @@ private struct NoticeLayout: View {
     var countdown: NoticeCountdown? = nil
     /// VoiceOver reads the words or the key: the countdown stops meanwhile.
     var onSpoken: ((Bool) -> Void)? = nil
+    /// From the shortest to the longest message, in canvas units.
+    var widths: ClosedRange<CGFloat> = SeleneTokens.Space.noticeWidthMin...SeleneTokens.Space.noticeWidthMax
 
     var body: some View {
+        Group {
+            if countdown != nil {
+                content
+                    .frame(width: canvas.u(SeleneTokens.Space.sidePanel))
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                OortFitWidth(widths: canvas.u(widths.lowerBound)...canvas.u(widths.upperBound)) { content }
+            }
+        }
+        .oortPanel(radius: canvas.u(SeleneTokens.Radius.badge), floats: true)
+        .onChange(of: focus) { _, index in spoken = index }
+        .onChange(of: spoken) { _, index in onSpoken?(index != nil) }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.control)) {
             HStack(spacing: canvas.u(SeleneTokens.Space.gap)) {
                 if let badge { SelenePromptBadge(button: badge, keyboardOverride: badgeKey).accessibilityHidden(true) }
@@ -63,11 +80,6 @@ private struct NoticeLayout: View {
         }
         .padding(.horizontal, canvas.u(SeleneTokens.Space.panel))
         .padding(.vertical, canvas.u(SeleneTokens.Space.control))
-        .frame(width: canvas.u(SeleneTokens.Space.sidePanel))
-        .fixedSize(horizontal: false, vertical: true)
-        .oortPanel(radius: canvas.u(SeleneTokens.Radius.badge), floats: true)
-        .onChange(of: focus) { _, index in spoken = index }
-        .onChange(of: spoken) { _, index in onSpoken?(index != nil) }
     }
 
     /// The place of the words for VoiceOver's focus, beside the keys' own.
@@ -146,7 +158,8 @@ struct TipNotice: View {
     var body: some View {
         NoticeLayout(message: L10n.text(tip.message, context: localization), detail: L10n.text(tip.detail, context: localization),
                    badge: tip == .search ? .ls : nil, badgeKey: .text("⌘F"),
-                   keys: [.init(title: "Got it", press: onClose), .init(title: "No more tips", press: onTurnOff)], focus: focus)
+                   keys: [.init(title: "Got it", press: onClose), .init(title: "No more tips", press: onTurnOff)], focus: focus,
+                   widths: SeleneTokens.Space.tipWidthMin...SeleneTokens.Space.tipWidthMax)
     }
 }
 

@@ -18,6 +18,11 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, the Activity center with nothing running says so, names your last game and when, and offers **Resume** it; on the first day it says what shows there and offers **Add a game**.
 - On Mac, when Google Drive still limits access after Oort NX's own tries, the message says how many tries were made and when the next one runs, five minutes later, with **Try now**. A refused upload is still never repeated.
 - On Mac, **Remove** leaves time to undo: the game leaves your library when the countdown on the notice ends, 10 seconds by default, and its files go to the Trash only then. The countdown stops while you are on the notice. Settings → Library → Games → **Time to undo a removal** sets the time, or None.
+- On Mac, the on-screen keyboard has the letters of your Mac's keyboard: AZERTY on a French Mac, QWERTZ on a German one. **Settings → Controllers → On-screen keyboard** picks another, and a line under the keys says which.
+- On Mac, **Controls → In game** names the game keys as your keyboard prints them: Z Q S D for the left stick on an AZERTY Mac, as the engine reads keys by their place. Its **Library** and **In game** tabs are in your language.
+- On Mac, a tip is as wide as its sentence.
+- On Mac, **Settings → Controllers** shows a card per connected controller: its drawing lights up and its sticks lean as you use it, with its player, its battery (or « ? »), USB or Bluetooth, and **Identify**. The cards fill the width for 1, 2, 4 or up to 8 controllers. A opens Players on that controller's player. The Mac keyboard has its band, or its own card when **The keyboard plays** is set to **As its own player**: the keyboard is then player 1 in games, and the controllers start at player 2.
+- On Mac, a controller with player lights shows its number, from 1 to 4, while Oort NX is in front and no game runs: the saved player plan first, then the order the controllers connected. A controller read without GameController, or one of two of the same model, shows nothing.
 
 ### Fixed
 

@@ -53,6 +53,8 @@ import OortLibrary
     @Published var supportsExtendedMerge = false
     @Published var showsGameLimits = false
     @Published private var joinedController: String?
+    /// Where the focus opens once the plan is read: the player whose card was chosen in Settings.
+    var pendingFocus: Row?
 
     init(session: PlayersScreenSession, read: @escaping () async throws -> PlayerPlan?,
          write: @escaping (PlayerPlan) async throws -> Void,
@@ -132,6 +134,12 @@ import OortLibrary
             plan = saved ?? PlayerPlan()
             readable = true
             message = nil
+            if let pending = pendingFocus {
+                pendingFocus = nil
+                // The grid shows all eight places: an empty one takes the focus too, and choosing a profile
+                // there creates exactly that place. Add would create the first free one, maybe another number.
+                if case .player(let number) = pending, places.contains(number) { focus = pending }
+            }
         } catch {
             readable = false
             focus = .retry
