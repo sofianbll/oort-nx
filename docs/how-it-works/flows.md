@@ -363,8 +363,6 @@ In Spotlight, la rotella toglie il focus dalla barra quando porta il focus nella
 
 La prima tessera di Spotlight filtra per piattaforma senza cambiare schermata. A, Invio o un clic aprono; Su/Giù o le frecce sulla tessera scorrono fra Tutti e le piattaforme presenti. Le copertine seguono dopo una breve pausa, con il filtro e l'ordinamento già scelti. A/B, Invio/Esc o un clic sulla tessera chiudono e lasciano il fuoco sulla tessera. L'apertura di un risultato di ricerca fuori piattaforma mostra tutti i giochi senza cambiare la preferenza del profilo.
 
-Su Mac, quando nella ricerca si apre la tastiera a schermo, l'albero di accessibilità espone la tastiera. B conserva il testo, chiude la tastiera e rende di nuovo accessibile il campo di ricerca.
-
 ```mermaid
 flowchart TD
     A["Riga in Settings"] --> B["Bozza: segno e valore precedente"]

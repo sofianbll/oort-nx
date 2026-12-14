@@ -295,8 +295,6 @@ struct OortKeyboardPanel: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.text("Keyboard"))
-        .accessibilityValue(presentation.isSecret ? "" : presentation.text)
-        .accessibilityAddTraits(.isModal)
     }
 
     private var readout: some View {
