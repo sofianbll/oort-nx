@@ -109,7 +109,7 @@ struct ControlsView: View {
                             .seleneFont(.text)
                             .foregroundColor(SeleneTheme.ink60)
                             .padding(.bottom, canvas.u(SeleneTokens.Space.control))
-                        SeleneSegmented(selection: $inGame, options: [(false, "Library"), (true, "In game")])
+                        SeleneSegmented(selection: $inGame, options: [(false, L10n.text("Library")), (true, L10n.text("In game"))])
                             .padding(.bottom, canvas.u(SeleneTokens.Space.control))
                         SeleneSegmented(selection: Binding(get: { .init(shownKind) }, set: { picked = $0 }),
                                         options: ControllerShape.Family.allCases.map { ($0, $0.kind(connected: connectedKind).title) })
