@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Long builds are protected: adding a game while one runs joins the queue and leaves the running build alone, and
-quitting, closing the window or cancelling asks first.
+"""Long builds are protected: other games join the queue, quitting or cancelling asks first, and a build held
+for a save operation does not tell the player to quit a closed game.
 
-The real view models and app delegate, a synthetic library, a synthetic engine folder and `/bin/sleep` as the engine
-process, in the shared probe home: no window on screen, no sound, no network, no game. Needs a debug build of the app
+The real view models and app delegate, a synthetic library and `/bin/sleep` or `/bin/cp` as the engine process,
+in the shared probe home: no window on screen, no sound, no network, no game. Needs a debug build of the app
 (`scripts/check swift`).
 """
 from audit_probe_host import ROOT, run_host
@@ -11,8 +11,8 @@ from screen_host import package_name
 
 # Shared with the capture scripts: a library with one game being built and a second one chosen in Add game.
 FIXTURE = r'''
-@MainActor func makeModel() throws -> (AppViewModel, AppSettingsStore, URL) {
-    let root = AppData.supportRoot.appendingPathComponent("protected-builds")
+@MainActor func makeModel(_ fixture: String = "protected-builds") throws -> (AppViewModel, AppSettingsStore, URL) {
+    let root = AppData.supportRoot.appendingPathComponent(fixture)
     try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     let settings = AppSettingsStore(fileURL: root.appendingPathComponent("settings.json"))
     settings.settings.interfaceSounds = false
@@ -108,12 +108,75 @@ func require(_ condition: Bool, _ message: String) {
         suppressProbeNotifications()
         assertFixtureHome()
         L10n.setContext(.init(language: .english, region: "US"))
+        try await buildHeldBySavesDoesNotSayGameIsOpen()
         try await secondGameDuringABuild()
         try await addGameDuringABuildKeepsItsPlace()
         try await cancellingAsks()
         try await quittingAsks()
         if failures > 0 { exit(1) }
         print("Protected builds: PASS")
+    }
+
+    // Treating every held build as an open game tells the player to quit a game that is already closed.
+    @MainActor static func buildHeldBySavesDoesNotSayGameIsOpen() async throws {
+        let (vm, _, root) = try makeModel("save-blocked-build")
+        let fm = FileManager.default
+        let apps = root.appendingPathComponent("Applications")
+        vm.libraryFolder = apps
+        let finalApp = apps.appendingPathComponent("Still Harbor.app")
+        let output = root.appendingPathComponent("EngineOutput.app")
+        let tempDir = root.appendingPathComponent("stage")
+        let tempApp = tempDir.appendingPathComponent(finalApp.lastPathComponent)
+        let title = "0100000000004000"
+        let bundleID = "org.example.oort.save-hold.\(UUID().uuidString)"
+        for (app, version) in [(finalApp, "1.0"), (output, "2.0")] {
+            let contents = app.appendingPathComponent("Contents")
+            try fm.createDirectory(at: contents, withIntermediateDirectories: true)
+            let plist = try PropertyListSerialization.data(fromPropertyList: [
+                "CFBundleIdentifier": bundleID, "CFBundleShortVersionString": version
+            ], format: .xml, options: 0)
+            try plist.write(to: contents.appendingPathComponent("Info.plist"))
+        }
+        try fm.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        var fixture = PortedGame(name: "Still Harbor", url: finalApp, platform: .macApp,
+                                 sizeBytes: 1_000, modificationDate: .now, bundleId: bundleID, titleId: title)
+        fixture.status = .built
+        let game = fixture
+        vm.applyCatalog(try vm.catalogRepository.updateNXNativeGames { $0 = [game] })
+        guard RunningGameMonitor.runningApplication(for: game) == nil,
+              let lease = vm.saveGate.begin(titleID: title) else {
+            require(false, "the game must be closed and its save lease must be held")
+            return
+        }
+        defer { vm.saveGate.end(titleID: title, token: lease) }
+
+        let service = BuildService()
+        let porting = vm.porting
+        porting.buildService = service
+        vm.isBuilding = true
+        let result: BuildResult = await withCheckedContinuation { done in
+            service.start(command: .init(executable: URL(fileURLWithPath: "/bin/cp"),
+                                         arguments: ["-R", output.path, tempApp.path],
+                                         environment: [:], workingDirectory: root),
+                          logURL: root.appendingPathComponent("fake.log"), tempApp: tempApp, finalApp: finalApp,
+                          holdInstall: { RunningGameMonitor.runningApplication(for: game) != nil },
+                          acquireInstall: { try vm.requireSaveInstallLease(for: game) },
+                          eventHandler: { _ in }, completion: { done.resume(returning: $0) })
+        }
+        guard result.success, result.heldApp == tempApp else {
+            require(false, "the engine must succeed and the save lease must hold the new build")
+            return
+        }
+        await porting.finishBuild(result, gameID: game.id, finalApp: finalApp, tempDir: tempDir,
+                                  nextendoRequested: false, stagedCodeMods: nil)
+
+        let pending = try vm.catalogRepository.load().nxnativeGames.first { $0.id == game.id }?.pendingInstall
+        require(pending?.tempApp == tempApp && pending?.finalApp == finalApp, "the build is saved for later installation")
+        require(BuildOutputInstaller.version(of: tempApp) == "2.0", "the new app stays in staging")
+        require(BuildOutputInstaller.version(of: finalApp) == "1.0", "the old app stays installed")
+        require(porting.currentStageName != PendingInstall.stageName, "a save operation must not show the quit-game stage")
+        require(!vm.logs.contains { $0.message.contains("\(game.name) is open") },
+                "the build log must not say this closed game is open")
     }
 
     /// Screen 12, the risk of the lot: Add game shares its state with the running build.
