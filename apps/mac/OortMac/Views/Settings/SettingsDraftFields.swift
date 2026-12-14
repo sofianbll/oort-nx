@@ -132,6 +132,8 @@ enum SettingsDraftFields {
             },
             toggle("showsSessionCard", \.showsSessionCard),
             .init("inGameHomeButton", \.inGameHomeButton) { L10n.text($0.title) },
+            .init("onScreenKeyboard", \.onScreenKeyboard) { MacKeyboardLayout.title($0) },
+            .init("keyboardPlays", \.keyboardPlays) { L10n.text($0.title) },
             toggle("steamInBackground", \.steamInBackground),
             toggle("checkEngineAtLaunch", \.checkEngineAtLaunch),
             toggle("gameInboxEnabled", \.gameInboxEnabled),

@@ -64,6 +64,16 @@ public enum Motion {
         .easeOut(duration: reduced ? Timing.reducedFade : Timing.toast)
     }
 
+    /// A controller's card lights once, identified or given its player: a fade, shorter with Reduce motion.
+    public static func lit(_ reduced: Bool) -> Animation {
+        .easeOut(duration: reduced ? Timing.reducedFade : Timing.pulse)
+    }
+
+    /// A controller's card arrives or leaves: it glides and fades in 250 ms; with Reduce motion it only fades.
+    public static func card(_ reduced: Bool) -> Animation {
+        .easeOut(duration: reduced ? Timing.reducedFade : Timing.toast)
+    }
+
     public static func rowMessage(_ reduced: Bool) -> Animation? {
         reduced ? overlay(true) : .easeOut(duration: Timing.rowMessage)
     }

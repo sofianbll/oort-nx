@@ -7,6 +7,7 @@ from pathlib import Path
 import platform
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -373,6 +374,166 @@ STEPS = [
 ]
 
 
+def controllers(scene):
+    scene.fixture("pads-settings")
+    scene.wait(padCount="0")
+    visible(scene.snapshot("01-sans-manette"), "Manettes", "Clavier du Mac")
+    scene.fixture("pads-pro")
+    scene.wait(padCount="1")
+    visible(scene.snapshot("02-carte-large"), "Pro fictive", "Joueur 1")
+    scene.fixture("pads-xbox")
+    scene.wait(padCount="2")
+    visible(scene.snapshot("03-deux-cartes"), "Pro fictive", "Xbox fictive", "Joueur 2", "USB", "Bluetooth")
+    scene.fixture("pads-move-pro")
+    scene.wait(**{"left-Pro fictive": "0.4", "button-Pro fictive": "true", "left-Xbox fictive": "0.0"})
+    scene.fixture("pads-pull-xbox")
+    scene.wait(**{"trigger-Xbox fictive": "0.55", "trigger-Pro fictive": "0.0", "button-Xbox fictive": "false"})
+    scene.snapshot("04-stick-bouton-et-gachette")
+
+
+def identify_controllers(scene):
+    scene.fixture("pads-pro")
+    scene.fixture("pads-xbox")
+    scene.fixture("pads-powera")
+    scene.fixture("pads-settings")
+    scene.wait(padCount="3")
+    nodes = scene.snapshot("01-batterie-et-transport-ax")
+    visible(nodes, "en charge", "Niveau de batterie inconnu", "Lic Pro Controller", "Identifier")
+    scene.keys("right")
+    scene.wait(settingsFocus="controllerCards-0")
+    scene.keys("right", "secondary")
+    scene.wait(gcIdentify="Xbox fictive", hidIdentify="")
+    scene.snapshot("02-identifier-xbox")
+    scene.keys("down", "secondary")
+    scene.wait(hidIdentify="Lic Pro Controller")
+    scene.snapshot("03-identifier-powera")
+
+
+def controller_focus(scene):
+    scene.fixture("pads-pro")
+    scene.fixture("pads-xbox")
+    scene.fixture("pads-settings")
+    xbox = scene.wait(padCount="2")["padIDs"].split("|")[1]
+    scene.keys("right")
+    scene.wait(settingsFocus="controllerCards-0")
+    scene.keys("right")
+    scene.wait(controllerFocus=xbox)
+    scene.keys("confirm")
+    scene.wait(playersFocus="player(2)")
+    visible(scene.snapshot("01-joueur-2"), "Joueurs", "Place libre")
+    scene.keys("cancel")
+    scene.wait(playersFocus="", controllerFocus=xbox)
+    scene.snapshot("02-retour-carte")
+    scene.fixture("pads-remove-pro")
+    scene.wait(padCount="1", controllerFocus=xbox)
+    scene.snapshot("03-focus-apres-retrait")
+    scene.fixture("pads-pro")
+    scene.wait(padCount="2", controllerFocus=xbox)
+    scene.snapshot("04-focus-apres-retour")
+
+
+def controller_grid(scene):
+    for model in ("pro", "xbox", "powera"):
+        scene.fixture(f"pads-{model}")
+    scene.fixture("pads-settings")
+    scene.wait(padCount="3")
+    scene.keys("right", "down", "right")
+    scene.wait(controllerFocus="controllerStatus")
+    visible(scene.snapshot("01-ajouter-accessible"), "Ajouter une manette")
+    refreshes = int(scene.fixture()["refreshes"])
+    scene.keys("confirm")
+    scene.wait(refreshes=str(refreshes + 1))
+    scene.fixture("pads-four")
+    scene.wait(padCount="4")
+    visible(scene.snapshot("02-quatre"), "DualSense fictive")
+    scene.fixture("pads-eight")
+    scene.wait(padCount="8")
+    visible(scene.snapshot("03-huit"), "Manette fictive 8")
+
+
+def controller_keyboard_player(scene):
+    scene.fixture("pads-pro")
+    scene.fixture("pads-xbox")
+    scene.fixture("pads-keyboard")
+    scene.wait(controllerFocus="keyboardPlays", keyboardPlays="withPlayerOne")
+    scene.keys("right", "save")
+    scene.wait(keyboardPlays="ownPlayer", **{"lights-Pro fictive": "2", "lights-Xbox fictive": "3"})
+    visible(scene.snapshot("01-clavier-joueur-1"), "Joueur 1", "Clavier du Mac", "Joueur 2", "Joueur 3")
+    stored = scene.home / "Library/Application Support/Oort NX Dev/settings.json"
+    check(json.loads(stored.read_text())["keyboardPlays"] == "ownPlayer", "Le réglage doit être écrit")
+    scene.fixture("pads-game-busy")
+    scene.fixture("pads-four")
+    scene.wait(**{"padCount": "3", "lights-Pro fictive": ""})
+    scene.snapshot("02-jeu-fictif-en-cours")
+    scene.fixture("pads-game-ended")
+    scene.wait(**{"lights-Pro fictive": "2", "lights-Xbox fictive": "3"})
+    scene.snapshot("03-voyants-demandes-au-retour")
+
+
+def controller_keys(scene):
+    scene.fixture("pads-pro")
+    scene.fixture("pads-keys")
+    scene.wait(controllerFocus="keyboardKeys")
+    scene.keys("confirm")
+    names = scene.fixture()["keyNames"]
+    visible(scene.snapshot("01-guide-en-jeu"), "Stick gauche", " · ".join(names))
+    scene.keys("cancel")
+    scene.wait(controllerFocus="keyboardKeys")
+    scene.snapshot("02-retour-au-clavier")
+
+
+def controller_onscreen_keyboard(scene):
+    scene.fixture("pads-pro")
+    scene.fixture("pads-azerty")
+    scene.wait(keyboardLayout="AZERTY")
+    scene.fixture("pads-search")
+    scene.wait(keyboardOpen="true")
+    visible(scene.snapshot("01-azerty"), "AZERTY")
+    scene.keys("confirm")
+    until(scene.fixture, lambda state: bool(state["keyboardText"]), "Une touche saisit du texte")
+    scene.snapshot("02-touche-saisie")
+    scene.keys("cancel")
+    scene.wait(keyboardOpen="false")
+    scene.snapshot("03-retour-sans-clavier")
+
+
+def controller_preview(scene):
+    scene.fixture("pads-pro")
+    scene.fixture("pads-preview")
+    scene.wait(previewOrder="clavier-au-joueur-1")
+    scene.keys("confirm")
+    until(scene.fixture, lambda state: bool(state["playersFocus"]), "Écran Joueurs du jeu fictif")
+    scene.keys("down")
+    scene.wait(playersFocus="player(1)")
+    visible(scene.snapshot("01-place-clavier"), "Le réglage clavier du jeu occupe cette place.")
+
+
+def controller_bad_plan(scene):
+    scene.fixture("pads-bad-plan")
+    scene.fixture("pads-players")
+    scene.wait(controllerFocus="players")
+    scene.keys("confirm")
+    until(scene.fixture, lambda state: bool(state["playersFocus"]), "Écran Joueurs avec plan illisible")
+    visible(scene.snapshot("01-plan-illisible"), "Impossible de lire les réglages des joueurs", "Réessayer")
+    scene.keys("confirm")
+    visible(scene.snapshot("02-reessai-sans-ecriture"), "Impossible de lire les réglages des joueurs")
+    plan = scene.home / "Library/Application Support/Oort NX Dev/players.json"
+    check(plan.read_bytes() == b"{", "Le plan illisible doit rester intact")
+
+
+CONTROLLERS = [
+    ("01-cartes", controllers, "clavier"),
+    ("02-identifier-et-ax", identify_controllers, "manette-injectee"),
+    ("03-joueurs-et-focus", controller_focus, "manette-injectee"),
+    ("04-grille", controller_grid, "clavier"),
+    ("05-clavier-et-retour", controller_keyboard_player, "manette-injectee"),
+    ("06-aide-clavier", controller_keys, "clavier"),
+    ("07-clavier-ecran", controller_onscreen_keyboard, "manette-injectee"),
+    ("08-apercu-joueurs", controller_preview, "clavier"),
+    ("09-plan-illisible", controller_bad_plan, "clavier"),
+]
+
+
 class AppUnavailable(RuntimeError):
     """The app did not reach the requested display mode."""
 
@@ -486,8 +647,9 @@ def error_detail(error):
     return str(error)
 
 
-def report(proof, verdicts):
-    lines = ["# Parcours — Mac GitHub", "", "| Étape et entrée | Preuve | Verdict | Détail |", "|---|---|---|---|"]
+def report(proof, verdicts, manettes):
+    title = "Manettes — Mac GitHub" if manettes else "Parcours — Mac GitHub"
+    lines = [f"# {title}", "", "| Étape et entrée | Preuve | Verdict | Détail |", "|---|---|---|---|"]
     cards = []
     for folder, display, result, detail in verdicts:
         name = folder.name
@@ -497,9 +659,11 @@ def report(proof, verdicts):
             path = image.relative_to(proof).as_posix()
             images.append(f'<a href="{path}"><img loading="lazy" src="{path}" alt="{image.stem}"></a>')
         cards.append(f"<section><h2>{name} · {display} · {result}</h2><p>{html.escape(detail)}</p>{''.join(images)}</section>")
-    limits = ("Frappes macOS dans la vraie fenêtre ; boutons manette injectés après la couche matérielle. "
-              "Lecture AX sans annonce VoiceOver. "
-              "Profil, fichiers, réponses Notifications, Drive et mise à jour fictifs.")
+    limits = "Frappes macOS et lecture AX sans annonce VoiceOver ; profil, données et périphériques fictifs. "
+    if manettes:
+        limits += "Entrées injectées à la source ou au routeur, sorties demandées à la source factice. Aucun matériel ni moteur lancé."
+    else:
+        limits += "Boutons manette injectés après la couche matérielle ; réponses Notifications, Drive et mise à jour fictives."
     lines.extend(["", limits, "", "Artefact : ouvrir `index.html` pour les captures. Journaux AX et états à côté des PNG."])
     markdown = "\n".join(lines) + "\n"
     (proof / "verdict.md").write_text(markdown, encoding="utf-8")
@@ -507,9 +671,9 @@ def report(proof, verdicts):
         summary.write(markdown)
     (proof / "index.html").write_text(
         '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-        '<title>Parcours — Mac GitHub</title><style>body{font:16px system-ui;margin:2rem}'
+        f'<title>{title}</title><style>body{{font:16px system-ui;margin:2rem}}'
         'img{max-width:min(100%,360px);margin:0 1rem 1rem 0}section{margin:2rem 0}</style>'
-        f'<h1>Parcours — Mac GitHub</h1><p>{limits}</p><p><a href="verdict.md">Verdicts</a> · '
+        f'<h1>{title}</h1><p>{limits}</p><p><a href="verdict.md">Verdicts</a> · '
         f'<a href="runner.log">Journal</a> · <a href="identite.txt">Identité</a></p>{"".join(cards)}</html>',
         encoding="utf-8",
     )
@@ -538,8 +702,10 @@ def main():
           and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted", "Ce test exige un Mac GitHub jetable")
     proof = Path(os.environ["RUNNER_TEMP"]).resolve() / "oort-parcours-proof"
     scratch = Path(tempfile.mkdtemp(prefix="oort-parcours-build-", dir=proof.parent)).resolve()
-    plan = [(f"{step}-{mode}", test, mode) for step, test in STEPS
-            for mode in (["clavier"] if test in [depart, accessibility] else ["clavier", "manette-injectee"])]
+    manettes = sys.argv[1:] == ["manettes"]
+    steps = CONTROLLERS if manettes else [(step, test, mode) for step, test in STEPS
+                                        for mode in (["clavier"] if test in [depart, accessibility] else ["clavier", "manette-injectee"])]
+    plan = [(f"{step}-{mode}", test, mode) for step, test, mode in steps]
     verdicts = []
     started = time.monotonic()
     built = None
@@ -559,7 +725,7 @@ def main():
             verdicts = [(proof / name, "Aucune", "NON JOUÉ", error_detail(error)) for name, _, _ in plan]
         raise
     finally:
-        report(proof, verdicts)
+        report(proof, verdicts, manettes)
         finished = time.monotonic()
         timing = f"Total: {finished - started:.1f} s\n"
         if built is not None:

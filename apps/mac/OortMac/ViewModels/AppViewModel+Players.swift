@@ -28,6 +28,16 @@ extension AppViewModel {
 
     @MainActor func watchPlayerPads() {
         Self.playerPads.watch(GameControllerService.shared)
+        ControllerPlayerLights.shared.watch(GameControllerService.shared, games: $runningGameCount)
+        refreshPlayerLights()
+    }
+
+    /// The lights follow the saved plan; an unreadable one leaves the controllers in the order they connected.
+    @MainActor func refreshPlayerLights() {
+        Task { @MainActor in
+            // ignored: an unreadable plan is said where it is edited (Players); the lights fall back to the order.
+            ControllerPlayerLights.shared.plan = try? await readPlayerPlan()
+        }
     }
 
     @MainActor func readPlayerPlan() async throws -> PlayerPlan? {
@@ -45,6 +55,7 @@ extension AppViewModel {
         } else {
             try await Self.playerPlanLibrary.save(plan)
         }
+        ControllerPlayerLights.shared.plan = plan
     }
 
     @MainActor func unlockPlayerProfile(_ id: UUID, pin: String, for plan: PlayerPlan) async throws -> Bool {
@@ -60,9 +71,13 @@ extension AppViewModel {
 
     @MainActor func playerLaunchStatus(for game: PortedGame) async -> PlayersLaunchStatus? {
         guard let titleID = game.titleId, !titleID.isEmpty else { return nil }
-        let explicit = playProfile.isGuest ? NextendoLaunch.guestEnvironment() :
+        var explicit = playProfile.isGuest ? NextendoLaunch.guestEnvironment() :
             runtimeSettings.gameSettings(for: game)?.multiplayerLaunch(
                 settings: settingsStore?.settings ?? AppSettings(), adapters: .current()).environment ?? [:]
+        // As at Play: the player's keyboard choice, unless the game has its own.
+        if explicit[KeyboardPlays.engineKey] == nil {
+            explicit[KeyboardPlays.engineKey] = settingsStore?.settings.keyboardPlays.engineValue
+        }
         return await preparePlayers(for: game, titleID: titleID, environment: explicit, preview: true).status
     }
 

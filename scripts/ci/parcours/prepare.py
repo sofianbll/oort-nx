@@ -7,6 +7,7 @@ from pathlib import Path
 def prepare(tree: Path, fixture: Path) -> None:
     app = tree / "apps/mac/OortMac"
     shutil.copyfile(fixture, app / "ParcoursFixture.swift")
+    shutil.copyfile(fixture.with_name("Controllers.swift"), app / "ParcoursControllers.swift")
     profile = tree / "core/OortLibrary/App/AppDataProfile.swift"
     source = profile.read_text()
     before = "    static let oortProbeHome ="
@@ -41,6 +42,41 @@ def prepare(tree: Path, fixture: Path) -> None:
                 "                ParcoursFixture.settingsFocus = rowID\n"
                 "            }\n"
                 "            .onChange(of: focusArea == .rows ? focusedRow?.rowID : nil) { _, rowID in",
+            ),
+            (
+                ".onChange(of: overlayOwnsInput, initial: true) { _, active in",
+                ".onChange(of: controllerProbeFocus, initial: true) { _, focus in\n"
+                "            ParcoursFixture.controllerFocus = focus\n"
+                "        }\n"
+                "        .onChange(of: overlayOwnsInput, initial: true) { _, active in",
+            ),
+            (
+                "    private func reportOverlayInput(_ active: Bool) {",
+                "    private var controllerProbeFocus: String {\n"
+                "        guard focusArea == .rows, let row = focusedRow else { return \"\" }\n"
+                "        return row.buttonIDs.indices.contains(rowButton) ? row.buttonIDs[rowButton] : row.id\n"
+                "    }\n\n    private func reportOverlayInput(_ active: Bool) {",
+            ),
+        ],
+        "Views/Players/PlayersScreen.swift": [
+            (
+                ".onDisappear { model.endCapture() }",
+                ".onChange(of: model.focus, initial: true) { _, focus in\n"
+                "            ParcoursFixture.playersFocus = String(describing: focus)\n"
+                "        }\n"
+                "        .onDisappear { ParcoursFixture.playersFocus = \"\"; model.endCapture() }",
+            ),
+        ],
+        "Services/GameControllerService.swift": [
+            (
+                "self.init(gcSource: EmptyControllerSource(), hidSource: EmptyControllerSource())",
+                "self.init(gcSource: ParcoursControllers.shared.gc, hidSource: ParcoursControllers.shared.hid)",
+            ),
+        ],
+        "ViewModels/AppViewModel+Players.swift": [
+            (
+                "let ancestry = Self.playerEngineProof(for: path)",
+                "let ancestry = ParcoursFixture.pads.previewAncestry ?? Self.playerEngineProof(for: path)",
             ),
         ],
         "Views/GameOptions/GameOptionsView+Confirmation.swift": [

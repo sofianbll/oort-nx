@@ -36,9 +36,13 @@ struct SettingsView: View {
     }
     @State private var openedFromIntegrations: Bool
     @State private var showingControls = false
+    /// The controllers' Keys open the guide on the game's keys; the palette's guide, on the library's.
+    @State private var controlsInGame = false
     /// Opens the controls guide instead of focusing a row (`AppRouter.openSettings`).
     static let controlsGuideRowID = "controlsGuide"
     @State private var showingPlayers = false
+    /// The player whose controller card opened Players.
+    @State private var playersFocus: Int?
     @State private var cloudAssistant: CloudSetupAssistant.Entry?
     @State private var editingCloudReference = false
     private var showingCloudAssistant: Bool { cloudAssistant != nil || editingCloudReference }
@@ -281,7 +285,7 @@ struct SettingsView: View {
         .allowsHitTesting(!showingControls)
         .overlay {
             if showingControls {
-                ControlsView(layout: GamepadLayout(editor.settings), canHandleInput: {
+                ControlsView(layout: GamepadLayout(editor.settings), inGame: controlsInGame, canHandleInput: {
                     !router.isMenuPresented && !viewModel.showSetupCheck
                         && !viewModel.shellDialogOwnsInput && !viewModel.isWelcomeOpen && !NativeMenuCommands.shared.isTracking
                         && viewModel.settingsNotice == nil && viewModel.gameWithInstallFailure == nil
@@ -301,7 +305,8 @@ struct SettingsView: View {
         .overlay {
             if showingPlayers {
                 viewModel.playersScreen(input: .nxSettingsGamepadAction, settingsEditor: editor,
-                    hasSettingsDraft: hasPendingChanges, saveSettingsDraft: router.requestSettingsSave, canHandleInput: {
+                    hasSettingsDraft: hasPendingChanges, saveSettingsDraft: router.requestSettingsSave, focusPlayer: playersFocus,
+                    canHandleInput: {
                     router.route == .settings(initialSection) && !router.isMenuPresented && !viewModel.showSetupCheck
                         && !viewModel.shellDialogOwnsInput && !viewModel.isWelcomeOpen
                         && !NativeMenuCommands.shared.isTracking && viewModel.settingsNotice == nil
@@ -540,7 +545,6 @@ struct SettingsView: View {
             }
             .scrollIndicators(.hidden)
             .onChange(of: focusArea == .rows ? focusedRow?.rowID : nil) { _, rowID in
-                rowButton = 0
                 openHelp = nil
                 guard let rowID else { return }
                 let id = "selene-row-\(rowID)"
@@ -563,8 +567,11 @@ struct SettingsView: View {
             onEditProfileName: { editingProfileName = true },
             onProfilePIN: openPIN,
             onRemovePIN: { openPIN(removing: true) },
-            onViewControls: { showingControls = true },
-            onOpenPlayers: { showingPlayers = true },
+            onViewControls: {
+                controlsInGame = true
+                showingControls = true
+            },
+            onOpenPlayers: { playersFocus = $0; showingPlayers = true },
             onChooseLanguage: { localePicker = .language },
             onChooseRegion: { localePicker = .region },
             onOpenConsole: { router.openConsole() },
@@ -643,7 +650,9 @@ struct SettingsView: View {
     private var commandHints: [HintItem] {
         var hints = [HintItem(.lb, "Previous") { moveSection(by: -1) },
                      HintItem(.rb, "Next") { moveSection(by: 1) }]
-        if resettableRow != nil {
+        if focusArea == .rows, let alternate = focusedRow?.alternate {
+            hints.append(HintItem(.x, L10n.text(alternate.title(rowButton))) { alternate.activate(rowButton) })
+        } else if resettableRow != nil {
             hints.append(HintItem(.x, L10n.text("Reset this setting")) { reset() })
         } else if canResetSection {
             hints.append(HintItem(.x, L10n.text("Reset group")) { askToReset() })
@@ -653,6 +662,8 @@ struct SettingsView: View {
         }
         if focusArea == .sidebar {
             hints.append(HintItem(.a, L10n.text("Open")) { enterSection() })
+        } else if let title = focusedRow?.confirmTitle?(rowButton) {
+            hints.append(HintItem(.a, L10n.text(title)))
         } else if focusedRow?.cycle != nil {
             hints.append(HintItem(.a, L10n.text("Change")))
         } else if focusedRow?.isEnabled == true {
@@ -680,16 +691,14 @@ struct SettingsView: View {
 
     private func updateActions() {
         // One focus slot per visible row; reset the button when an action appears or disappears.
-        let focusedID = focusArea == .rows ? focusedRow?.id : nil
-        let focusedButtonCount = focusedRow?.buttonCount
+        let previous = rowActions
         let reset = resettable ? [SettingsRowAction(id: "resetGroup", title: Self.resetRow, activate: askToReset)] : []
         let actions = page.inlineSections.flatMap { pageActions[$0] ?? [] } + subjectActions
         rowActions = SettingsRowAction.primaryActions(actions.isEmpty ? [] : actions + reset)
-        if let focusedID, let index = rowActions.firstIndex(where: { $0.id == focusedID }) {
-            rowFocus.index = index
-        }
-        rowFocus.move(by: 0, count: rowActions.count)
-        if focusedID != focusedRow?.id || focusedButtonCount != focusedRow?.buttonCount { rowButton = 0 }
+        let focus = SettingsRowAction.refocus(row: rowFocus.index, button: rowButton, rowsFocused: focusArea == .rows,
+                                              from: previous, to: rowActions)
+        rowFocus.index = focus.row
+        rowButton = focus.button
         if rowActions.isEmpty, focusArea == .rows { focusArea = .sidebar }
         focusRequestedSetting()
     }
@@ -698,18 +707,20 @@ struct SettingsView: View {
         let externalID = page.inlineSections.contains(initialSection) ? router.settingsRowID : nil
         guard let id = requestedRowID ?? externalID else { return }
         if externalID == Self.controlsGuideRowID {
+            controlsInGame = false
             showingControls = true
             router.takeSettingsRowFocus()
             return
         }
         let alias = (SettingsCatalog.all.first { $0.id == id }?.group ?? section).map { SettingsDraftFields.row(id, in: $0) }
+        let place = SettingsRowAction.place(ofButton: id, in: rowActions)
         guard
-              let index = rowActions.firstIndex(where: {
+              let index = place?.row ?? rowActions.firstIndex(where: {
                   $0.id == id || $0.rowID == id || (id == "cloudLibraryService" && $0.id == "cloudRecovery")
                       || $0.rowID == alias
               }) else { return }
         rowFocus.index = index
-        rowButton = 0
+        rowButton = place?.button ?? 0
         focusArea = .rows
         requestedRowID = nil
         if externalID == id { router.takeSettingsRowFocus() }
@@ -898,7 +909,10 @@ struct SettingsView: View {
         case .sidebar:
             moveSection(by: delta)
         case .rows:
+            let row = rowFocus.index
             rowFocus.move(by: delta, count: rowActions.count)
+            // Here, not when the row under the focus changes: a card that moves up a row keeps its button.
+            if rowFocus.index != row { rowButton = 0 }
         }
     }
 
@@ -1111,7 +1125,7 @@ struct SettingsView: View {
         case .cancel:
             handleBack()
         case .secondaryAction:
-            reset()
+            if focusArea == .rows, let alternate = focusedRow?.alternate { alternate.activate(rowButton) } else { reset() }
         case .contextAction:
             router.requestSettingsSave()
         case .menu:

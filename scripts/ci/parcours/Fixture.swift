@@ -11,6 +11,9 @@ import SwiftUI
     static var settingsFocus: String?
     static var removalFocus: String?
     static var removeRowFocused = false
+    static var controllerFocus = ""
+    static var playersFocus = ""
+    static let pads = ParcoursControllers.shared
     fileprivate static var session: ParcoursSession?
 
     static func main() throws {
@@ -202,7 +205,7 @@ private struct ParcoursApp: App {
                 let fields = request.split(separator: " ", maxSplits: 1)
                 if fields.count == 2, fields[0] != requestID {
                     do {
-                        try arrange(String(fields[1]))
+                        try await arrange(String(fields[1]))
                         requestID = String(fields[0])
                         try JSONEncoder().encode(snapshot()).write(to: output, options: .atomic)
                     } catch {
@@ -217,18 +220,20 @@ private struct ParcoursApp: App {
         }
     }
 
-    private func arrange(_ command: String) throws {
+    private func arrange(_ command: String) async throws {
         switch command {
         case "read": return
-        case "left", "right", "up", "down", "confirm", "cancel", "secondary":
+        case "left", "right", "up", "down", "confirm", "cancel", "secondary", "save":
             let buttons: [String: GamepadAction] = [
                 "left": .navigateLeft, "right": .navigateRight, "up": .navigateUp, "down": .navigateDown,
-                "confirm": .confirm, "cancel": .cancel, "secondary": .secondaryAction,
+                "confirm": .confirm, "cancel": .cancel, "secondary": .secondaryAction, "save": .contextAction,
             ]
             guard NSApp.isActive, NSApp.keyWindow != nil,
                   let route = GameControllerService.shared.onAction,
                   let action = buttons[command] else { throw CocoaError(.featureUnsupported) }
             route(action)
+        case let name where name.hasPrefix("pads-"):
+            try await ParcoursFixture.pads.arrange(name, shell: shell, game: games[2])
         case "e17":
             vm.showSettingsNotice(.identifierMoved { [router] in router.openSettings(.permissions) })
         case "build-0", "build-1", "build-2":
@@ -350,7 +355,7 @@ private struct ParcoursApp: App {
             "updateFocus": updater.offerFocus == .cancel ? "later" : "update",
             "scroll": String(updater.notesScroll),
             "scrollEnd": String(updater.notesScrollEnd),
-        ]
+        ].merging(ParcoursFixture.pads.snapshot(settings: shell.settings.settings)) { _, pad in pad }
     }
 }
 #endif

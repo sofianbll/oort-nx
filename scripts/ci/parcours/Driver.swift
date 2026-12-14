@@ -95,7 +95,7 @@ case "tree":
 case "key":
     let keyCodes: [String: Int] = [
         "left": kVK_LeftArrow, "right": kVK_RightArrow, "up": kVK_UpArrow, "down": kVK_DownArrow,
-        "confirm": kVK_Return, "cancel": kVK_Escape, "secondary": kVK_Delete,
+        "confirm": kVK_Return, "cancel": kVK_Escape, "secondary": kVK_Delete, "save": kVK_ANSI_Y,
     ]
     for key in args.dropFirst(2) {
         guard hasForegroundWindow() else {
