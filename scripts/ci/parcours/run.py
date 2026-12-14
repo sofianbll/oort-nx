@@ -540,10 +540,10 @@ def play_plan(plan, proof, app, driver, account_home, foundation_temp):
     return verdicts
 
 
-def overlay_regressions(scratch, proof):
-    with (proof / "overlay-regressions.log").open("w") as log:
+def activity_regression(scratch, proof):
+    with (proof / "activity-regression.log").open("w") as log:
         return subprocess.run(
-            ["python3", "apps/mac/Tests/CatalogAppChecks/run_overlay_navigation.py"],
+            ["python3", "apps/mac/Tests/CatalogAppChecks/run_activity_navigation.py"],
             cwd=scratch / "source", stdout=log, stderr=subprocess.STDOUT, timeout=180,
         ).returncode
 
@@ -563,11 +563,10 @@ def main():
               == command("id", "-un", capture_output=True).strip(), "Pas de session graphique du compte runner")
         app, driver = build(scratch, proof)
         if os.environ.get("PARCOURS_OVERLAY_VARIANT") == "before":
-            status = overlay_regressions(scratch, proof)
-            log = (proof / "overlay-regressions.log").read_text(encoding="utf-8")
-            check(status == 1 and "FAIL: Transfer: Open Storage uncovers the destination" in log
-                  and "FAIL: Only the removal confirmation exposes the action (found 2)" in log,
-                  "La sonde avant correctif doit reproduire les deux défauts")
+            status = activity_regression(scratch, proof)
+            log = (proof / "activity-regression.log").read_text(encoding="utf-8")
+            check(status == 1 and "FAIL: Transfer: Open Storage uncovers the destination" in log,
+                  "La sonde avant correctif doit reproduire le défaut d’Activité")
             return 0
         command(driver, "preflight")
         built = time.monotonic()
@@ -587,7 +586,7 @@ def main():
         if built is not None:
             timing += f"Préparation du paquet: {built - started:.1f} s\nSéance: {finished - built:.1f} s\n"
         (proof / "duree.txt").write_text(timing, encoding="utf-8")
-    regression = overlay_regressions(scratch, proof)
+    regression = activity_regression(scratch, proof)
     return int(regression != 0 or any(status not in {"OK", "AX SEUL"} for _, _, status, _ in verdicts))
 
 
