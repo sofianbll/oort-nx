@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 13 dicembre 2026. Il repository versiona **1959 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 14 dicembre 2026. Il repository versiona **1960 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -1592,6 +1592,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [run_launch_save_causes.py](../../apps/mac/Tests/CatalogAppChecks/run_launch_save_causes.py) | Play con un lock di lancio incerto o un salvataggio in uso, avviso del tasto Home, recupero fallito, salvataggi cloud e copia senza spazio: causa, pulsanti e focus in inglese e francese. Tappe del lock e dell'apertura simulata, senza dati personali né finestre. |
 | [run_true_texts.py](../../apps/mac/Tests/CatalogAppChecks/run_true_texts.py) | Rimuove un gioco in ognuno dei casi e confronta la frase della conferma con ciò che lascia il disco; Cestino proprio, nessuna finestra. |
 | [run_removal_undo.py](../../apps/mac/Tests/CatalogAppChecks/run_removal_undo.py) | Ritira giochi di prova con il tempo per annullare: nulla lascia il disco prima, Undo conserva tutto, una build o una voce cambiata trattengono il gioco, Aucun ritira subito, la pausa ferma il conto. |
+| [run_activity_navigation.py](../../apps/mac/Tests/CatalogAppChecks/run_activity_navigation.py) | Verifica che le azioni del Centro attività lascino visibili le destinazioni, senza aprire finestre. |
 | [run_add_game_back.py](../../apps/mac/Tests/CatalogAppChecks/run_add_game_back.py) | Esegue le regole di Back e verifica che poco spazio per compilare non blocchi l'aggiunta alla libreria. Nessuna finestra. |
 | [run_build_cache_thread.py](../../apps/mac/Tests/CatalogAppChecks/run_build_cache_thread.py) | Verifica che l’adozione della cache a fine porting non venga eseguita sul thread dell’interfaccia. |
 | [run_build_gates.py](../../apps/mac/Tests/CatalogAppChecks/run_build_gates.py) | Verifica il cambio motore e i limiti di annullamento per installazione e spostamento nel centro attività. |
