@@ -437,6 +437,9 @@ def controller_focus(scene):
     scene.fixture("pads-pro")
     scene.wait(padCount="2", controllerFocus=xbox)
     scene.snapshot("04-focus-apres-retour")
+    scene.fixture("removal")
+    open_removal(scene)
+    action(scene.snapshot("05-action-de-retrait-unique"), "Retirer de la bibliothèque")
 
 
 def controller_grid(scene):

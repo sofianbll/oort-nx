@@ -108,6 +108,8 @@ struct SpotlightPageModel { var links = [1]; var more: [Int] = [] }
     func clearGame() { game = nil }
 }
 @MainActor final class ViewModel {
+    // Play asks it whether this game is waiting to leave the library; here none is.
+    let undoOffers = UndoOffers()
     let macShortcuts = Shortcuts()
     var noticeFocus = NoticeFocus()
     struct Shortcuts { let canEdit = false }

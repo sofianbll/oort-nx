@@ -295,6 +295,17 @@ import SwiftUI
         let savedGames = try repository.load().nxnativeGames
         expect(savedGames.contains { $0.titleId == localTitle } && vm.libraryGames.contains { $0.titleId == localTitle },
                "an independent scan still publishes the same fixture")
+
+        vm.showRateLimit(title: "Cloud library", retry: {})
+        expect(vm.settingsNotice?.actionTitle == "Try now" && vm.settingsNoticeAnswer == .back,
+               "the scheduled Drive retry notice opens on Cancel")
+        vm.cloudRateLimitTask?.cancel()
+        vm.cloudRateLimitRetry.run(at: .now)
+        vm.showRateLimit(title: "Cloud library", retry: {})
+        expect(vm.settingsNotice?.actionTitle == "Retry" && vm.settingsNoticeAnswer == .back,
+               "after the scheduled attempt, the Drive limit notice still opens on Cancel")
+        vm.dropRateLimitRetry()
+
         try await checkDaemonLifetime()
         exit(failures.isEmpty ? 0 : 3)
     }

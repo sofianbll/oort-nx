@@ -174,6 +174,23 @@ struct ConsoleView: View {
     }
 
     private var controls: some View {
+        let spacing = canvas.u(SeleneTokens.Space.compact)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: spacing) {
+                filters
+                Spacer(minLength: canvas.u(20))
+                actions
+            }
+            VStack(alignment: .leading, spacing: spacing) {
+                filters
+                actions
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, canvas.u(SeleneTokens.Space.hairline))
+    }
+
+    private var filters: some View {
         HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
             ForEach(ConsoleFilter.allCases) { item in
                 pill(.filter(item)) {
@@ -183,7 +200,11 @@ struct ConsoleView: View {
                 }
                 .background(Capsule().fill(filter == item ? SeleneTheme.glassLight : Color.clear))
             }
-            Spacer(minLength: canvas.u(20))
+        }
+    }
+
+    private var actions: some View {
+        HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
             pill(.search) {
                 HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
                     MaterialIconView(.search, size: 16)
@@ -237,12 +258,12 @@ struct ConsoleView: View {
                     .foregroundColor(PortingPillCopy.softRed)
             }
         }
-        .padding(.horizontal, canvas.u(SeleneTokens.Space.hairline))
     }
 
     /// A quiet capsule: no fill of its own, the Selene focus ring when focused.
     private func pill<Label: View>(_ control: ConsoleControl, @ViewBuilder label: () -> Label) -> some View {
         label()
+            .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, canvas.u(SeleneTokens.Space.medium))
             .frame(height: canvas.u(36))
             .contentShape(Capsule())
@@ -304,7 +325,7 @@ struct ConsoleView: View {
             Text(entry.formattedTimestamp)
                 .seleneFont(.badge, .regular, design: .monospaced)
                 .foregroundColor(SeleneTheme.ink25)
-                .frame(width: canvas.u(64), alignment: .leading)
+                .fixedSize()
             Text(entry.message)
                 .seleneFont(.badge, entry.level == .step ? .medium : .regular, design: .monospaced)
                 .foregroundColor(color(for: entry.level))

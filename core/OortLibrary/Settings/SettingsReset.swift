@@ -89,6 +89,7 @@ public enum SettingsReset {
             next.launchMotion = defaults.launchMotion
             next.launchShade = defaults.launchShade
             next.showsSessionCard = defaults.showsSessionCard
+            next.removeUndoDelay = defaults.removeUndoDelay
             next.surprisePool = defaults.surprisePool
             next.tileBadgePosition = defaults.tileBadgePosition
         case .library:

@@ -131,6 +131,7 @@ enum SettingsDraftFields {
                 return L10n.text(title)
             },
             toggle("showsSessionCard", \.showsSessionCard),
+            .init("removeUndoDelay", \.removeUndoDelay) { $0.title },
             .init("inGameHomeButton", \.inGameHomeButton) { L10n.text($0.title) },
             .init("onScreenKeyboard", \.onScreenKeyboard) { MacKeyboardLayout.title($0) },
             .init("keyboardPlays", \.keyboardPlays) { L10n.text($0.title) },

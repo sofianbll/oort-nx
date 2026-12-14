@@ -3,6 +3,11 @@ import AppKit
 import OortLibrary
 import NxnativeAdapter
 
+extension EnvironmentValues {
+    /// The game whose removal waits for its Undo time (`UndoOffers.pendingSubject`): its tile is dimmed.
+    @Entry var leavingGameID: UUID? = nil
+}
+
 /// Square tile art: the player's pick first. Then, with `ownIconFirst`, the
 /// game's own icon art (the built app's icon, as on the Mac), so every tile is
 /// the same full-bleed square.
@@ -11,6 +16,8 @@ import NxnativeAdapter
 /// The caller applies the corner radius.
 struct SpotlightTileArtwork: View {
     @Environment(\.catalogPersonalizations) private var personalizations
+    @Environment(\.leavingGameID) private var leavingGameID
+    @Environment(\.seleneReduceMotion) private var reduceMotion
     let game: PortedGame
     /// Side length in points, already scaled by the caller.
     let side: CGFloat
@@ -57,6 +64,8 @@ struct SpotlightTileArtwork: View {
             }
         }
         .frame(width: side, height: side)
+        .opacity(leavingGameID == game.id ? 0.5 : 1)
+        .animation(Motion.toast(reduceMotion), value: leavingGameID == game.id)
         .preference(key: TileArtPendingKey.self, value: settled ? 0 : 1)
         .task(id: "\(game.id)|\(picks.revision)") {
             defer { if !settled { settled = true } }

@@ -93,6 +93,29 @@ final class AppSettingsStoreTests: XCTestCase {
         XCTAssertTrue(AppSettingsStore(fileURL: url).settings.showsSessionCard)
     }
 
+    /// Time to undo a removal (F1, 0.6.4): 10 s for old files, kept by a round trip, None to 1 min in order.
+    func testRemovalUndoDelayDefaultsToTenSecondsAndRoundTrips() throws {
+        let url = tempURL()
+        try Data("{}".utf8).write(to: url)
+        XCTAssertEqual(AppSettingsStore(fileURL: url).settings.removeUndoDelay, .ten)
+        var settings = AppSettings()
+        settings.removeUndoDelay = RemovalUndoDelay.off
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings)).removeUndoDelay, RemovalUndoDelay.off)
+        XCTAssertEqual(RemovalUndoDelay.allCases.map(\.rawValue), [0, 5, 10, 20, 30, 60])
+        XCTAssertEqual(RemovalUndoDelay.ten.stepped(1), .twenty)
+        XCTAssertEqual(RemovalUndoDelay.off.stepped(-1), .minute)
+        XCTAssertEqual(SettingsReset.reset(.libraryGames, in: settings).removeUndoDelay, .ten)
+    }
+
+    /// An unknown delay (a newer version) reads as 10 s and does not cost the player their other settings (PR #61 review, C3).
+    func testAnUnknownRemovalDelayDoesNotFailTheFile() throws {
+        let url = tempURL()
+        try Data(#"{"removeUndoDelay": 7, "showsSessionCard": false}"#.utf8).write(to: url)
+        let settings = AppSettingsStore(fileURL: url).settings
+        XCTAssertEqual(settings.removeUndoDelay, .ten)
+        XCTAssertFalse(settings.showsSessionCard, "the rest of the file is read")
+    }
+
     func testSessionCardChoiceSurvivesARoundTrip() throws {
         var settings = AppSettings()
         settings.showsSessionCard = false

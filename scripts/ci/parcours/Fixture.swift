@@ -159,6 +159,8 @@ private struct ParcoursApp: App {
         settings.settings.interfaceSounds = false
         settings.settings.introAnimation = false
         settings.settings.reduceMotion = true
+        // Stage 8 checks the removal transaction; the Debug undo probe covers the countdown.
+        settings.settings.removeUndoDelay = .off
         settings.settings.notifyPortingEnds = false
         settings.settings.refreshLibraryAtLaunch = false
         settings.settings.checkAppUpdatesAtLaunch = false

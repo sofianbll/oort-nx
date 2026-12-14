@@ -722,8 +722,13 @@ public struct RcloneStorageBackend: StorageBackend {
                                          scopeProbe: scopeProbe, probingParent: probingParent, diagnostic: diagnostic,
                                          usingConfigSnapshot: usingConfigSnapshot)
             } catch CloudLibraryFailure.rateLimited {
-                guard !scopeProbe, !checkingConfiguration, !usingConfigSnapshot, !isDriveWrite(arguments),
-                      let delay = CloudLibraryFailure.rateLimitDelay(attempt: attempt) else { throw CloudLibraryFailure.rateLimited }
+                guard !scopeProbe, !checkingConfiguration, !usingConfigSnapshot, !isDriveWrite(arguments) else {
+                    throw CloudLibraryFailure.rateLimited
+                }
+                // Every retry spent: the player is told how many, and one more try is scheduled (CloudRateLimitRetry).
+                guard let delay = CloudLibraryFailure.rateLimitDelay(attempt: attempt) else {
+                    throw CloudLibraryFailure.rateLimitedAfterRetries
+                }
                 attempt += 1
                 try await rateLimitPause(delay)
             }

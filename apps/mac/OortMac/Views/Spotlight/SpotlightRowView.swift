@@ -11,6 +11,7 @@ struct SpotlightRowView: View {
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.seleneReduceMotion) private var reduceMotion
     @Environment(\.nxAppLocale) private var locale
+    @Environment(\.leavingGameID) private var leavingGameID
 
     let items: [SpotlightItem]
     let gamesByID: [UUID: PortedGame]
@@ -196,7 +197,8 @@ struct SpotlightRowView: View {
                 .overlay { platformActions(platform, selected: selected) }
             } else {
                 OortGameTile(title: title(of: item), selected: selected, preset: .spotlight,
-                             select: { onSelect(item) }, activate: { onActivate(item) }, options: { onOptions(item) }) {
+                             select: { onSelect(item) }, activate: { onActivate(item) }, options: { onOptions(item) },
+                             removalPending: native.map { $0.id == leavingGameID } ?? false) {
                     face(item, selected: selected, cloudState: cloudState)
                 }
             }

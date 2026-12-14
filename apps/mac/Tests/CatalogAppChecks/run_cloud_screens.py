@@ -106,7 +106,7 @@ import NxnativeAdapter
         vm.isBuilding = false
         let activity = ActivityCenterView(viewModel: vm, porting: vm.porting, cloudLibrary: model, focus: .init(),
             onFocus: { _ in }, onOpen: { _ in }, onCancel: { _ in }, /* ACTIVITY_DISMISS */)
-        precondition(ActivityCenterView.rows(vm).isEmpty)
+        precondition(ActivityCenterView.rows(vm) == [.idle])
         try render("activity-empty", output, activity)
         model.queue = [queuedRequest]
         precondition(!adoptionRow().enabled && adoptionRow().about == L10n.text("Available after the cloud transfers."))
