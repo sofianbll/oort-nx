@@ -131,7 +131,7 @@ struct SettingsLibrarySection: View {
             SeleneButtonRow("Box covers",
                             subtitle: "GameTDB covers",
                             buttonTitle: "Open GameTDB") {
-                NSWorkspace.shared.open(GameTDB.siteURL)
+                OutsideOort.open(GameTDB.siteURL)
             }
         }
         .onAppear(perform: publishActions)
@@ -173,7 +173,7 @@ struct SettingsLibrarySection: View {
                 settings.settings.notifyPortingEnds.toggle()
             },
             .init(id: "covers", title: "Box covers") {
-                NSWorkspace.shared.open(GameTDB.siteURL)
+                OutsideOort.open(GameTDB.siteURL)
             }
         ])
     }

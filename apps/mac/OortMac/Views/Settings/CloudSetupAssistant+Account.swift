@@ -143,10 +143,10 @@ extension CloudSetupAssistant {
         #if DEBUG
         if let open = Self.oortProbeOpenGoogle { open(url); return }
         #endif
-        NSWorkspace.shared.open(url)
+        OutsideOort.open(url)
     }
 
-    func openGuide() { NSWorkspace.shared.open(URL(string: "https://rclone.org/drive/#making-your-own-client-id")!) }
+    func openGuide() { OutsideOort.open(URL(string: "https://rclone.org/drive/#making-your-own-client-id")!) }
 
     func inspect() {
         let found = model.resolvedDriveTool
@@ -180,19 +180,29 @@ extension CloudSetupAssistant {
         field = nil; secret = ""; focus.reset()
         model.isChangingConnection = true
         start(.connect) {
-            defer { model.isChangingConnection = false }
+            // rclone opens the browser itself.
+            let signIn = OutsideReturn.shared.signInBegan(browserOpenedExternally: true)
+            var signedIn = false
+            defer {
+                model.isChangingConnection = false
+                OutsideReturn.shared.signInEnded(signIn, succeeded: signedIn)
+            }
+            let name: String
             if let target {
                 let staged = try await CloudDriveCredentialChange.prepare(remote: target, executable: tool, client: chosen)
                 try Task.checkCancellation()
                 replacement = staged
-                await reads.clear()
-                selectAccount(target)
+                name = target
             } else {
                 let remote = try await RcloneConfiguration(executable: tool, secrets: MacKeychainSecretStore()).connect(clientID: id, secret: password)
-                try Task.checkCancellation()
-                await reads.clear()
-                selectAccount(remote.name)
+                name = remote.name
             }
+            try Task.checkCancellation()
+            await reads.clear()
+            try Task.checkCancellation()
+            // Selecting the account starts discovery, which cancels this task.
+            signedIn = true
+            selectAccount(name)
         }
     }
 }

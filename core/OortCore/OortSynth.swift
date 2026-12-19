@@ -1,5 +1,4 @@
 import Foundation
-import OortCore
 
 /// The interface sounds of the Oort packs, made here: rounded notes, soft clicks and one small room. No audio file.
 public struct OortSynth: Sendable {

@@ -1,8 +1,7 @@
 import Foundation
 import OortLibrary
 
-/// A build that finished while its game was running. Replacing an app under a running game can crash it, so the new
-/// app waits in its temporary folder and replaces the old one once the game quits.
+/// A finished build that stays in its temporary folder until it can safely replace the installed app.
 public struct PendingInstall: Codable, Equatable, Sendable {
     public var tempApp: URL
     public var finalApp: URL
@@ -24,6 +23,7 @@ public struct PendingInstall: Codable, Equatable, Sendable {
 
     /// The porting screen's stage line, title and message while the new app waits.
     public static let stageName = "Ready: installs when you quit the game"
+    public static let saveStageName = "Installs after the save operation"
     public static var title: String {
         L10n.text("Ready when you quit")
     }

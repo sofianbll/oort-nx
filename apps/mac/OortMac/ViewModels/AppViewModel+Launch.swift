@@ -8,14 +8,14 @@ import NxnativeAdapter
 /// Launching a Switch game: the launch screen, its checks and watching the launch.
 extension AppViewModel {
     @MainActor func preparePortedPlay(_ target: PlayTarget, profile: PlayProfile, gesture: PlayGesture,
-                                      timing: LaunchTiming, acceptsLocalFallback: Bool = false) -> PlayResult {
+                                      timing: LaunchTiming, acceptsLocalFallback: Bool = false, buttonsSeen: Bool = false) -> PlayResult {
         // One launch at a time: the launch screen covers the library, and input reaching it changes nothing.
         guard !profile.blocksPlay else { return .refused(.profileLocked) }
         guard launchingGameId == nil, launchOverlay == nil else { return .refused(.launchInProgress) }
         guard target.installationAvailability != .unavailable(.sourceDisabled) else { return .refused(.sourceDisabled) }
         guard let requested = target.game.nxnativeGame else { return .refused(.invalidGame) }
         // Resume the same request after preparation, or report its refusal without trying to launch.
-        @MainActor func resume(acceptsLocalFallback: Bool) -> (PlayRefusal?) -> Void {
+        @MainActor func resume(acceptsLocalFallback: Bool, buttonsSeen: Bool) -> (PlayRefusal?) -> Void {
             { [weak self] refusal in
                 if let refusal {
                     timing.record(.launchRefused)
@@ -34,14 +34,15 @@ extension AppViewModel {
                     return
                 }
                 let result = self.preparePortedPlay(self.playTarget(for: .init(nxnative: current)), profile: profile,
-                                                    gesture: gesture, timing: timing, acceptsLocalFallback: acceptsLocalFallback)
+                                                     gesture: gesture, timing: timing, acceptsLocalFallback: acceptsLocalFallback,
+                                                     buttonsSeen: buttonsSeen)
                 if case .refused(let reason) = result, reason != .confirmationRequired { timing.record(.launchRefused) }
                 if result != .accepted(.pending) { gesture.emit(.result(result)) }
             }
         }
         if !target.resumeOnly, let title = requested.titleId, cloudLibrary.appInstall?.title == title.uppercased() {
             guard cloudLibrary.playAfterAppInstall == nil else { return .refused(.launchInProgress) }
-            cloudLibrary.playAfterAppInstall = resume(acceptsLocalFallback: acceptsLocalFallback)
+            cloudLibrary.playAfterAppInstall = resume(acceptsLocalFallback: acceptsLocalFallback, buttonsSeen: buttonsSeen)
             timing.record(.waitingForInstallation)
             return .accepted(.pending)
         }
@@ -91,7 +92,7 @@ extension AppViewModel {
         let game = installingPendingBuild(of: requested)
         // The app is being signed again with a new icon: starting it now could read a half-written bundle.
         guard !appIcon.appIconsInFlight.contains(game.id) else {
-            appIcon.waitForAppIconBeforeLaunching(game, play: resume(acceptsLocalFallback: acceptsLocalFallback))
+            appIcon.waitForAppIconBeforeLaunching(game, play: resume(acceptsLocalFallback: acceptsLocalFallback, buttonsSeen: buttonsSeen))
             timing.record(.waitingForIcon)
             return .accepted(.pending)
         }
@@ -128,10 +129,15 @@ extension AppViewModel {
         let isGuest = profile.isGuest
         let multiplayer = isGuest ? nil : gameSettings?.multiplayerLaunch(settings: appSettings, adapters: .current())
         if multiplayer?.warning != nil && !acceptsLocalFallback {
-            let playLocally = resume(acceptsLocalFallback: true)
+            let playLocally = resume(acceptsLocalFallback: true, buttonsSeen: buttonsSeen)
             timing.record(.waitingForConfirmation)
             showMultiplayerVPNFallback { playLocally(nil) }
             return .refused(.confirmationRequired)
+        }
+        if !buttonsSeen, showsGameButtons(before: .init(nxnative: game),
+                                         launch: resume(acceptsLocalFallback: acceptsLocalFallback, buttonsSeen: true)) {
+            timing.record(.waitingForConfirmation)
+            return .accepted(.pending)
         }
         guard let saveLaunchToken = saveGate.begin(titleID: titleId, recoveryLocation: try? defaultSaveLocation(for: game)) else {
             timing.record(.saveGateBlocked)
@@ -231,10 +237,31 @@ extension AppViewModel {
                            retry: { [weak self] in self?.router?.openSettings(.cloudSaves) })
     }
 
+    /// The launch can use local saves only once the old folder preference is gone.
+    func prepareCloudSaves(for game: PortedGame, domain: String, environment: [String: String]) -> Bool {
+        guard environment["DM_SAVE"] == nil, let choice = settingsStore?.settings.cloudSaves else { return true }
+        do {
+            try cloudSavesPreferences.applyBeforeLaunch(choice, domain: domain)
+        } catch {
+            let message = L10n.format("Cloud saves: %@", [error.localizedDescription])
+            logs.append(LogEntry(level: .warning, message: message))
+            if error as? CloudSavesPreferences.Failure == .preferencesUnavailable {
+                afterLaunchNotice = { [weak self] in
+                    self?.showSettingsNotice(title: L10n.format("%@ did not start", [game.name]), message: message,
+                                             actionTitle: "Open Saves settings", primaryFirst: true,
+                                             retry: { [weak self] in self?.router?.openSettings(.cloudSaves) })
+                }
+                return false
+            }
+            showCloudSavesNotUpdated(error)
+        }
+        return true
+    }
+
     /// The launch's notice, once the launch screen has gone. A notice already open is answered first: the shell asks
     /// again when it closes (`presentLegacyNotice`).
     func presentAfterLaunchNotice() {
-        guard launchOverlay == nil, settingsNotice == nil, let notice = afterLaunchNotice else { return }
+        guard launchOverlay == nil, gameButtons == nil, settingsNotice == nil, let notice = afterLaunchNotice else { return }
         afterLaunchNotice = nil
         notice()
     }
@@ -275,13 +302,12 @@ extension AppViewModel {
             return .refused(.preparationFailed)
         }
 
-        if environment["DM_SAVE"] == nil, let choice = settingsStore?.settings.cloudSaves, let domain = game.effectiveBundleId {
-            do {
-                try cloudSavesPreferences.applyBeforeLaunch(choice, domain: domain)
-            } catch {
-                logs.append(LogEntry(level: .warning, message: L10n.format("Cloud saves: %@", [String(describing: error.localizedDescription)])))
-                showCloudSavesNotUpdated(error)
-            }
+        guard prepareCloudSaves(for: game, domain: native.bundleID, environment: environment) else {
+            let refusal = afterLaunchNotice
+            resetPlay(game, titleId: titleId, token: saveLaunchToken)
+            afterLaunchNotice = refusal
+            presentAfterLaunchNotice()
+            return .refused(.savesUnavailable)
         }
 
         // Play can come straight from the row. Reconcile removed mod folders before the game reads its overlay.
@@ -396,8 +422,7 @@ extension AppViewModel {
                 finished()
             }
         }
-        // The player's own value in env.txt, if any, is already in `environment` and stays.
-        let spoken = environment.merging([LaunchService.quitTextKey: LaunchService.quitText(gameName: game.name)]) { own, _ in own }
+        let spoken = LaunchService.spoken(environment, for: game)
         timing.record(.opening)
         launchService.launch(appURL: native.url, environment: spoken, beganAt: gesture.startedAt,
                              expectedArtifact: native.artifact,

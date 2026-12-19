@@ -187,18 +187,20 @@ extension AppShellView {
                 switch event.keyCode {
                 case 123: closeAction = .navigateLeft
                 case 124: closeAction = .navigateRight
-                case 125: closeAction = showsUpdateOffer || showsSettingsNotice || viewModel.cloudLibraryGameID != nil ? .navigateDown : nil
-                case 126: closeAction = showsUpdateOffer || showsSettingsNotice || viewModel.cloudLibraryGameID != nil ? .navigateUp : nil
+                case 125: closeAction = showsUpdateOffer || showsSettingsNotice || showsGameButtons || viewModel.cloudLibraryGameID != nil ? .navigateDown : nil
+                case 126: closeAction = showsUpdateOffer || showsSettingsNotice || showsGameButtons || viewModel.cloudLibraryGameID != nil ? .navigateUp : nil
+                case 12: closeAction = showsGameButtons ? .tabPrevious : nil
+                case 14, 16: closeAction = showsGameButtons ? .tabNext : nil
                 case 36, 76, 49: closeAction = .confirm
                 case 53: closeAction = .cancel
                 default: closeAction = nil
                 }
                 if let closeAction {
-                    if showsSettingsNotice && closeAction == .confirm && event.isARepeat { return nil }
+                    if (showsSettingsNotice || showsGameButtons) && closeAction == .confirm && event.isARepeat { return nil }
                     GameControllerService.shared.onAction?(closeAction)
                     return nil
                 }
-                if viewModel.cloudLibraryGameID != nil { return nil }
+                if viewModel.cloudLibraryGameID != nil || showsGameButtons { return nil }
             }
             // The open control center takes the keyboard: arrows, Return, Space and Esc go to the menu,
             // and no screen underneath sees them.

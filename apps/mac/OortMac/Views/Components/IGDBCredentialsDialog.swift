@@ -43,11 +43,11 @@ struct IGDBCredentialsDialog: View {
                     }
                     HStack {
                         OortLink(title: "Developer portal") {
-                            NSWorkspace.shared.open(URL(string: "https://dev.twitch.tv/console/apps/create")!)
+                            OutsideOort.open(URL(string: "https://dev.twitch.tv/console/apps/create")!)
                         }
                         Spacer(minLength: 0)
                         OortLink(title: "Setup guide") {
-                            NSWorkspace.shared.open(URL(string: "https://api-docs.igdb.com/#account-creation")!)
+                            OutsideOort.open(URL(string: "https://api-docs.igdb.com/#account-creation")!)
                         }
                     }
                 }

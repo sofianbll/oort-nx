@@ -7,6 +7,7 @@ struct AppUpdateDialog: View {
     let blockedReason: AppUpdater.BlockedReason?
     var installedXcode: String? = nil
     var currentEngine: String? = nil
+    var postAnnouncement: (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
     @Environment(\.seleneCanvas) private var canvas
 
     var primaryTitle: String {
@@ -162,6 +163,9 @@ struct AppUpdateDialog: View {
         }
         .onChange(of: content) { _, _ in
             updater.notesScroll = 0
+        }
+        .onChange(of: updater.state) { _, state in
+            if case .needsNewerMacOS = state { postAnnouncement(message) }
         }
     }
 

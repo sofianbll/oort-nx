@@ -28,13 +28,13 @@ extension PortingModel {
         }
     }
 
-    func notifyPortingEnded(_ game: PortedGame, success: Bool, held: Bool = false) {
+    func notifyPortingEnded(_ game: PortedGame, success: Bool, held: Bool = false, heldForSave: Bool = false) {
         let appActive = NSApp?.isActive ?? true
         guard PortingNotice.shouldNotify(success: success, cancelled: false,
                                          enabled: app.settingsStore?.settings.notifyPortingEnds ?? true,
                                          appActive: appActive) else { return }
         NotificationService.shared.sendPortingEnded(gameID: game.id, gameName: game.name, success: success,
-                                                    reason: game.portingFailureReason, held: held)
+                                                    reason: game.portingFailureReason, held: held, heldForSave: heldForSave)
     }
 
     /// Puts the Porting step back on the last failed porting, from what the game saved.

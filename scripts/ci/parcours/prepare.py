@@ -4,9 +4,12 @@ import shutil
 from pathlib import Path
 
 
-def prepare(tree: Path, fixture: Path) -> None:
+def prepare(tree: Path, fixture: Path, *, manettes: bool = False, keyboard_diagnostic: bool = False) -> None:
     app = tree / "apps/mac/OortMac"
     shutil.copyfile(fixture, app / "ParcoursFixture.swift")
+    if manettes:
+        shutil.copyfile(fixture.with_name("Controllers.swift"), app / "ParcoursControllers.swift")
+        shutil.copyfile(fixture.with_name("KeyboardTrace.swift"), app / "ParcoursKeyboardTrace.swift")
     profile = tree / "core/OortLibrary/App/AppDataProfile.swift"
     source = profile.read_text()
     before = "    static let oortProbeHome ="
@@ -42,6 +45,35 @@ def prepare(tree: Path, fixture: Path) -> None:
                 "            }\n"
                 "            .onChange(of: focusArea == .rows ? focusedRow?.rowID : nil) { _, rowID in",
             ),
+            (
+                ".onChange(of: overlayOwnsInput, initial: true) { _, active in",
+                ".onChange(of: controllerProbeFocus, initial: true) { _, focus in\n"
+                "            ParcoursFixture.controllerFocus = focus\n"
+                "        }\n"
+                "        .onChange(of: overlayOwnsInput, initial: true) { _, active in",
+            ),
+            (
+                "    private func reportOverlayInput(_ active: Bool) {",
+                "    private var controllerProbeFocus: String {\n"
+                "        guard focusArea == .rows, let row = focusedRow else { return \"\" }\n"
+                "        return row.buttonIDs.indices.contains(rowButton) ? row.buttonIDs[rowButton] : row.id\n"
+                "    }\n\n    private func reportOverlayInput(_ active: Bool) {",
+            ),
+        ],
+        "Views/Players/PlayersScreen.swift": [
+            (
+                ".onDisappear { model.endCapture() }",
+                ".onChange(of: model.focus, initial: true) { _, focus in\n"
+                "            ParcoursFixture.playersFocus = String(describing: focus)\n"
+                "        }\n"
+                "        .onDisappear { ParcoursFixture.playersFocus = \"\"; model.endCapture() }",
+            ),
+        ],
+        "ViewModels/AppViewModel+Players.swift": [
+            (
+                "let ancestry = Self.playerEngineProof(for: path)",
+                "let ancestry = ParcoursFixture.pads.previewAncestry ?? Self.playerEngineProof(for: path)",
+            ),
         ],
         "Views/GameOptions/GameOptionsView+Confirmation.swift": [
             (
@@ -68,6 +100,122 @@ def prepare(tree: Path, fixture: Path) -> None:
             ),
         ],
     }
+    if not manettes:
+        for path in ("Views/Players/PlayersScreen.swift", "ViewModels/AppViewModel+Players.swift"):
+            del changes[path]
+        changes["Views/Settings/SettingsView.swift"] = changes["Views/Settings/SettingsView.swift"][:1]
+    if manettes:
+        changes["ParcoursFixture.swift"] = [
+            (
+                "    static var removeRowFocused = false\n",
+                "    static var removeRowFocused = false\n"
+                "    static var controllerFocus = \"\"\n"
+                "    static var playersFocus = \"\"\n"
+                "    static let pads = ParcoursControllers.shared\n",
+            ),
+            (
+                "        session = fixture\n",
+                "        session = fixture\n"
+                '        if env["OORT_KEYBOARD_DIAGNOSTIC"] == "1" { traceInput() }\n',
+            ),
+            (
+                "            AppShellView(state: fixture.shell, trialUpdater: fixture.updater)\n",
+                "            AppShellView(state: fixture.shell, trialUpdater: fixture.updater)\n"
+                "                .environment(\\.openURL, OpenURLAction { OutsideOort.open($0) ? .handled : .discarded })\n",
+            ),
+            (
+                "                        try arrange(String(fields[1]))",
+                "                        try await arrange(String(fields[1]))",
+            ),
+            (
+                "    private func arrange(_ command: String) throws {\n",
+                "    private func arrange(_ command: String) async throws {\n"
+                '        if command != "read", ProcessInfo.processInfo.environment["OORT_KEYBOARD_DIAGNOSTIC"] == "1" {\n'
+                '            ParcoursFixture.trace("fixture \\(command)")\n'
+                "        }\n",
+            ),
+            (
+                '        case "left", "right", "up", "down", "confirm", "cancel", "secondary":',
+                '        case "left", "right", "up", "down", "confirm", "cancel", "secondary", "save":',
+            ),
+            (
+                '                "confirm": .confirm, "cancel": .cancel, "secondary": .secondaryAction,\n',
+                '                "confirm": .confirm, "cancel": .cancel, "secondary": .secondaryAction, "save": .contextAction,\n',
+            ),
+            (
+                '            route(action)\n        case "e17":',
+                '            route(action)\n        case let name where name.hasPrefix("pads-"):\n'
+                "            try await ParcoursFixture.pads.arrange(name, shell: shell, game: games[2], home: home)\n"
+                '        case "e17":',
+            ),
+            (
+                '            "scrollEnd": String(updater.notesScrollEnd),\n        ]',
+                '            "scrollEnd": String(updater.notesScrollEnd),\n'
+                "        ].merging(ParcoursFixture.pads.snapshot(settings: shell.settings, router: router)) { _, pad in pad }",
+            ),
+        ]
+        changes["Services/GameControllerService.swift"] = [
+            (
+                "self.init(gcSource: EmptyControllerSource(), hidSource: EmptyControllerSource())",
+                "self.init(gcSource: ParcoursControllers.shared.gc, hidSource: ParcoursControllers.shared.hid,\n"
+                "                      preferences: AppData.preferences)",
+            ),
+        ]
+    if keyboard_diagnostic:
+        changes["Views/OortUI/OortKeyboard.swift"] = [
+            ("            self.controllerInHand = controller",
+             '            ParcoursFixture.trace("hand publisher controller=\\(controller)")\n'
+             "            self.controllerInHand = controller"),
+            ("        self.window = window",
+             '        ParcoursFixture.trace("follow \\(Self.probeWindow(window))")\n'
+             "        self.window = window"),
+            ("            // Focus settles after the responder changes hands:",
+             '            ParcoursFixture.trace("KVO firstResponder windowObject=\\(ObjectIdentifier(window))")\n'
+             "            // Focus settles after the responder changes hands:"),
+            ("        guard self.window === window else { return }",
+             '        ParcoursFixture.trace("read responder \\(Self.probeWindow(window)) '
+             'controller=\\(controllerInHand) ownKeys=\\(ownKeys) open=\\(isOpen)")\n'
+             "        guard self.window === window else { return }"),
+            ("        isOpen = true",
+             '        ParcoursFixture.trace("open \\(Self.probeWindow(window))")\n'
+             "        isOpen = true"),
+            ("    private func close() {",
+             '    private func close(caller: String = #function) {\n'
+             '        ParcoursFixture.trace("close caller=\\(caller) wasOpen=\\(isOpen) \\(Self.probeWindow(window))")'),
+            ("    static func isSecret(_ owner:",
+             "    private static func probeWindow(_ window: NSWindow?) -> String {\n"
+             '        guard let window else { return "window=nil" }\n'
+             "        let responder = window.firstResponder\n"
+             '        let id = responder.map { String(describing: ObjectIdentifier($0)) } ?? "nil"\n'
+             '        return "window=\\(window.windowNumber) key=\\(window.isKeyWindow) active=\\(NSApp.isActive) "\n'
+             '            + "responder=\\(String(describing: responder.map { type(of: $0) })) \\(id) "\n'
+             '            + "editable=\\((responder as? NSTextView)?.isEditable == true)"\n'
+             "    }\n\n    static func isSecret(_ owner:"),
+            ("    func handle(_ action: GamepadAction) -> Bool {",
+             "    func handle(_ action: GamepadAction) -> Bool {\n"
+             '        ParcoursFixture.trace("keyboard receives \\(action) open=\\(isOpen)")'),
+        ]
+        changes["Views/Search/FindGameView.swift"] = [
+            ("            fieldFocused = true\n            installKeyMonitor()",
+             '            ParcoursFixture.trace("search modal appeared; request field focus")\n'
+             "            fieldFocused = true\n            installKeyMonitor()"),
+            ("        .onDisappear(perform: removeKeyMonitor)",
+             '        .onChange(of: fieldFocused) { _, value in ParcoursFixture.trace("search focus=\\(value)") }\n'
+             '        .onDisappear { ParcoursFixture.trace("search modal disappeared"); removeKeyMonitor() }'),
+            ("    private func handle(_ action: GamepadAction) {",
+             "    private func handle(_ action: GamepadAction) {\n"
+             '        ParcoursFixture.trace("search receives \\(action)")'),
+        ]
+        changes["Views/Shell/AppShellView+Startup.swift"] = [
+            ("        GameControllerService.shared.onAction = { [weak viewModel, weak router] action in",
+             "        GameControllerService.shared.onAction = { [weak viewModel, weak router] action in\n"
+             '            ParcoursFixture.trace("shell receives \\(action) search=\\(router?.isSearchPresented == true)")'),
+        ]
+        changes["Services/GameControllerService.swift"] += [
+            ("    private func triggerAction(_ action: GamepadAction) {",
+             "    private func triggerAction(_ action: GamepadAction) {\n"
+             '        ParcoursFixture.trace("source mapped \\(action)")'),
+        ]
     for relative, replacements in changes.items():
         path = app / relative
         source = path.read_text()

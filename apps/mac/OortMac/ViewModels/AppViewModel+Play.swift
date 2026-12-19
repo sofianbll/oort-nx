@@ -59,6 +59,7 @@ extension AppViewModel {
 @MainActor struct NXNativePlayAdapter: PlayAdapter {
     unowned let app: AppViewModel
     let source = CatalogIntegration.nxnative
+    let gamePad: GamePad? = .nxnative
 
     func availability(of target: PlayTarget) -> PlayAvailability {
         guard case .available = target.installationAvailability, let installation = target.installation else {

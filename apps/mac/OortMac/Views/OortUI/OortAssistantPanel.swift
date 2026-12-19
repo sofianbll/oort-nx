@@ -54,7 +54,6 @@ struct OortAssistantPanel<Content: View>: View {
         .clipShape(RoundedRectangle(cornerRadius: canvas.u(SeleneTokens.Radius.dialog), style: .continuous))
         .frame(maxWidth: canvas.u(SeleneTokens.Space.pageMeasure))
         .padding(canvas.u(SeleneTokens.Space.chromeGutter))
-        .environment(\.seleneMinimumFont, SeleneTokens.Space.pageMinimumFont)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
     }

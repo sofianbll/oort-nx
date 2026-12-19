@@ -12,9 +12,11 @@ import names  # architecture/names.json
 
 LANGUAGES = ('en', 'it', 'fr', 'de', 'es', 'pt-BR', 'zh-Hans')
 PC_ONLY = "PC: "
-PC_LANGUAGES = ("en", "fr")  # The published PC shell has these two languages; the shared/Mac catalogue still has seven.
+PC_LANGUAGES = ("en", "fr")  # Only these languages are exported to the PC interface.
+REVIEW_STATE = 'needs_review'
 BUNDLE = names.RESOURCE_BUNDLE
 PLACEHOLDER = re.compile(r'%(?:(\d+)\$)?(lld|ld|d|@|(?:\.\d+)?f)')
+ENGINE_TOKEN = re.compile(r'\{\w+\}')
 # SF Symbol names are identifiers: translated, they name no symbol and the icon disappears.
 TRANSLATED_SYMBOL = re.compile(r'\b(?:systemImage|systemName|systemSymbolName)\s*:\s*L10n\.')
 # French speaks to the player with « tu », in the app as on the site, Windows and phones.
@@ -32,7 +34,7 @@ def formal_french(text):
     return [word for word in FRENCH_FORMAL.findall(text) if word.lower() not in FRENCH_FORMAL_EXCEPTIONS]
 
 
-def check_catalog(path):
+def check_catalog(path, review_counts=None):
     errors = []
     try:
         catalog = json.loads(path.read_text())
@@ -41,23 +43,41 @@ def check_catalog(path):
     if catalog.get('sourceLanguage') != 'en':
         errors.append('Catalog source language must be en')
     for key, item in catalog.get('strings', {}).items():
-        for language in (PC_LANGUAGES if key.startswith(PC_ONLY) else LANGUAGES):
-            entry = item.get('localizations', {}).get(language)
+        localizations = item.get('localizations', {})
+        pc_only = key.startswith(PC_ONLY)
+        source_plural = localizations.get('en', {}).get('variations', {}).get('plural')
+        for language in sorted(localizations.keys() - set(LANGUAGES)):
+            errors.append(f'{language}: not a language of the app, for {key!r}')
+        for language in LANGUAGES:
+            entry = localizations.get(language)
             if entry is None:
                 errors.append(f'{language}: missing translation for {key!r}')
                 continue
             variants = entry.get('variations', {}).get('plural')
-            units = [item.get('stringUnit', {}) for item in variants.values()] if variants else [entry.get('stringUnit', {})]
-            if variants and not {'one', 'other'}.issubset(variants):
-                errors.append(f'{language}: incomplete plurals for {key!r}')
+            if variants is None:
+                units = [entry.get('stringUnit', {})]
+                if pc_only and source_plural is not None:
+                    errors.append(f'{language}: missing plural forms for {key!r}')
+            else:
+                units = [variant.get('stringUnit', {}) for variant in variants.values()]
+                if 'stringUnit' in entry:
+                    errors.append(f'{language}: both a string and plural forms for {key!r}')
+                if not {'one', 'other'}.issubset(variants):
+                    errors.append(f'{language}: incomplete plurals for {key!r}')
+            # A draft is acceptable only while the PC shell cannot display it.
+            states = ('translated', REVIEW_STATE) if pc_only and language not in PC_LANGUAGES else ('translated',)
             for unit in units:
                 value = unit.get('value', '')
-                if not value.strip() or unit.get('state') != 'translated':
+                if not value.strip() or unit.get('state') not in states:
                     errors.append(f'{language}: unfinished translation for {key!r}')
                 if placeholders(value) != placeholders(key):
                     errors.append(f'{language}: placeholder mismatch for {key!r}')
+                if sorted(ENGINE_TOKEN.findall(value)) != sorted(ENGINE_TOKEN.findall(key)):
+                    errors.append(f'{language}: engine token mismatch for {key!r}')
                 if language == 'fr' and formal_french(value):
                     errors.append(f'fr: use « tu », not {", ".join(formal_french(value))}, for {key!r}')
+            if review_counts is not None and any(unit.get('state') == REVIEW_STATE for unit in units):
+                review_counts[language] += 1
     return errors
 
 
@@ -106,7 +126,8 @@ def main():
                         help='a folder of Swift sources; default: every module of architecture/names.json')
     args = parser.parse_args()
     sources = args.sources or [names.ROOT / module['path'] for module in names.MODULES.values()]
-    errors = check_catalog(args.catalog)
+    review_counts = Counter()
+    errors = check_catalog(args.catalog, review_counts)
     for folder in sources:
         errors += check_sources(folder) + check_achievements(folder)
     if args.app:
@@ -115,6 +136,9 @@ def main():
         for error in errors:
             print(error)
         return 1
+    if review_counts:
+        waiting = ', '.join(f'{language} {count}' for language, count in sorted(review_counts.items()))
+        print(f'PC strings awaiting a fluent speaker: {waiting}')
     print(f'Localization checks passed ({len(LANGUAGES)} languages, placeholders, plurals, symbol names and French « tu »).')
     return 0
 

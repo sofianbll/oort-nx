@@ -57,7 +57,6 @@ struct SeleneInfoTip: View {
             Text(L10n.text(text, context: localization))
                     .seleneFont(.text)
                     .foregroundColor(SeleneTheme.ink.opacity(SeleneTokens.Alpha.near))
-                    .lineSpacing(2.5)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(SeleneTokens.Space.line)
@@ -136,10 +135,15 @@ struct SeleneToggleStyle: ToggleStyle {
     init() {}
     func makeBody(configuration: Configuration) -> some View {
         SeleneSwitch(isOn: configuration.$isOn)
+            .accessibilityRepresentation {
+                Toggle(isOn: configuration.$isOn) { configuration.label }
+                    .toggleStyle(.switch)
+            }
     }
 }
 
 struct SeleneToggleRow: View {
+    @Environment(\.nxAppLocale) private var localization
     let title: String
     let subtitle: String?
     let info: String?
@@ -156,7 +160,7 @@ struct SeleneToggleRow: View {
 
     var body: some View {
         SeleneRow(title, subtitle: subtitle, info: info, platform: platform) {
-            Toggle("", isOn: $isOn)
+            Toggle(L10n.text(title, context: localization), isOn: $isOn)
                 .labelsHidden()
                 .toggleStyle(SeleneToggleStyle())
         }
