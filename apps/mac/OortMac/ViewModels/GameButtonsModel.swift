@@ -1,3 +1,4 @@
+import Combine
 import OortLibrary
 import SwiftUI
 
@@ -34,6 +35,7 @@ import SwiftUI
     @Published private(set) var tabs: [Tab]
     @Published private(set) var selected: String
     @Published private(set) var focus = Choice.play
+    let readingScroll = PassthroughSubject<CGFloat, Never>()
     private(set) var unseen: [String]
     private let stop: (String) -> Void
     private var answer: ((Answer) -> Void)?
@@ -78,6 +80,8 @@ import SwiftUI
 
     func handle(_ action: GamepadAction) {
         switch action {
+        case .navigateUp: readingScroll.send(-1)
+        case .navigateDown: readingScroll.send(1)
         case .navigateLeft: focus = .play
         case .navigateRight: if canStop { focus = .stop }
         case .tabPrevious: step(-1)

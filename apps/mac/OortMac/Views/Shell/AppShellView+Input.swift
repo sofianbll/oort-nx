@@ -187,8 +187,8 @@ extension AppShellView {
                 switch event.keyCode {
                 case 123: closeAction = .navigateLeft
                 case 124: closeAction = .navigateRight
-                case 125: closeAction = showsUpdateOffer || showsSettingsNotice || viewModel.cloudLibraryGameID != nil ? .navigateDown : nil
-                case 126: closeAction = showsUpdateOffer || showsSettingsNotice || viewModel.cloudLibraryGameID != nil ? .navigateUp : nil
+                case 125: closeAction = showsUpdateOffer || showsSettingsNotice || showsGameButtons || viewModel.cloudLibraryGameID != nil ? .navigateDown : nil
+                case 126: closeAction = showsUpdateOffer || showsSettingsNotice || showsGameButtons || viewModel.cloudLibraryGameID != nil ? .navigateUp : nil
                 case 12: closeAction = showsGameButtons ? .tabPrevious : nil
                 case 14, 16: closeAction = showsGameButtons ? .tabNext : nil
                 case 36, 76, 49: closeAction = .confirm

@@ -7,6 +7,7 @@ from audit_probe_host import run_host
 
 HOST = r'''
 import AppKit
+import Combine
 import SwiftUI
 import OortLibrary
 import NxnativeAdapter
@@ -31,6 +32,11 @@ func exercise() throws {
                                  stop: { stopped.append($0) }, answer: { answers.append($0) })
     model.name(["pro": "Alex", "xbox": "Camille"])
     precondition(model.selected == "xbox" && model.focus == .play)
+    var steps: [CGFloat] = []
+    let reading = model.readingScroll.sink { steps.append($0) }
+    for action: GamepadAction in [.navigateDown, .navigateUp] { model.handle(action) }
+    precondition(steps == [1, -1] && model.focus == .play && model.selected == "xbox")
+    reading.cancel()
     model.handle(.contextAction)
     precondition(model.selected == "ps", "Y advances to the next player")
     model.handle(.tabPrevious)
