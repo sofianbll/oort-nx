@@ -922,6 +922,34 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn a_start_retries_the_previous_library_copy_after_a_temporary_failure() {
+        let root = scratch("retry");
+        let previous = root.join(PREVIOUS_IDENTIFIER);
+        let data = root.join("app.oortnx.desktop");
+        let stage = root.join(".app.oortnx.desktop-copy");
+        let files = [("library.json", r#"{"games":[1]}"#), ("settings.json", r#"{"theme":"nord"}"#)];
+        for (file, contents) in files {
+            write(&previous.join(file), contents);
+        }
+        write(&stage, "blocked");
+        assert_eq!(start_folder(&data), previous, "the failed start uses the existing library");
+        assert!(!data.exists(), "a failed copy does not leave a new library");
+        assert_eq!(std::fs::read_to_string(&stage).unwrap(), "blocked");
+        for (file, contents) in files {
+            assert_eq!(std::fs::read_to_string(previous.join(file)).unwrap(), contents);
+        }
+
+        std::fs::rename(&stage, root.join("released-blocker")).unwrap();
+        assert_eq!(start_folder(&data), data, "the next start retries the copy");
+        for (file, contents) in files {
+            assert_eq!(std::fs::read_to_string(data.join(file)).unwrap(), contents);
+            assert_eq!(std::fs::read_to_string(previous.join(file)).unwrap(), contents);
+        }
+        assert!(!stage.exists(), "the completed copy has been moved into place");
+    }
+
     #[cfg(target_os = "linux")]
     #[test]
     fn a_start_retries_the_previous_library_copy_after_a_temporary_failure_and_webkit_start() {

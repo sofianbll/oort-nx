@@ -91,12 +91,12 @@ const pop = () => {
   const now = top(); now.el.inert = false; now.el.hidden = false; now.back ? now.back() : restore(now); settle();
 };
 const first = layer => (focusable(layer.el)[0])?.focus({ preventScroll: true });
-const restore = layer => {
+const restore = (layer, reveal = layer.integration) => {
   const same = layer.keep && layer.el.querySelector(`[data-id="${CSS.escape(layer.keep)}"]`);
   const e = same || (layer.kept?.isConnected ? layer.kept : null);
   if (!e) return (layer.focus || first)(layer);
   e.focus({ preventScroll: true });
-  if (layer.integration) e.scrollIntoView({ block: 'nearest' });
+  if (reveal) e.scrollIntoView({ block: 'nearest' });
 };
 const settle = () => {
   const layer = top(), page = layers.some(l => l.page);
@@ -110,8 +110,17 @@ const settle = () => {
   requestAnimationFrame(() => layer.el.querySelectorAll('.tabs').forEach(pill));
   hints();
 };
-/* Draws a layer again without losing the place. */
-const again = (layer, draw) => { const keep = layer.el.contains(document.activeElement) ? document.activeElement.dataset.id : layer.keep, at = [...layer.el.querySelectorAll('.list,.detail,.scroll,.side')].map(e => e.scrollTop); fill(layer.el, draw()); [...layer.el.querySelectorAll('.list,.detail,.scroll,.side')].forEach((e, i) => { e.scrollTop = at[i] || 0; }); layer.keep = keep; if (layer === top()) restore(layer); hints(); };
+/* A redraw keeps the current row unless navigation names the next row. */
+const again = (layer, draw, requestedFocus) => {
+  const active = document.activeElement;
+  const current = layer.el.contains(active) ? active.dataset.id : layer.keep;
+  const at = [...layer.el.querySelectorAll('.list,.detail,.scroll,.side')].map(e => e.scrollTop);
+  fill(layer.el, draw());
+  [...layer.el.querySelectorAll('.list,.detail,.scroll,.side')].forEach((e, i) => { e.scrollTop = at[i] || 0; });
+  layer.keep = requestedFocus === undefined ? current : requestedFocus;
+  if (layer === top()) restore(layer, requestedFocus != null || layer.integration);
+  hints();
+};
 
 /* ---------- Hints: the buttons in hand, and only what works now ---------- */
 let pad = null, plugged = [], prompts = {}, version = '', system = '', abilities = [], homeSeen = false;
@@ -927,7 +936,12 @@ const confirm = (title, text, label, run) => dialog(title, text, [[t('Cancel'), 
 const pickFile = ({ title, extensions = [], folders = false, files = true, done }) => {
   let at = { path: '', entries: [], parent: null };
   const layer = { el: h('section'), page: true };
-  const openPath = async (path, from) => { try { at = await ask('files', { path, extensions, folders: folders && !files }); layer.keep = from || null; again(layer, draw); if (!from) first(layer); } catch (e) { deny(document.activeElement, because(e)); } };
+  const openPath = async (path, from) => {
+    try {
+      at = await ask('files', { path, extensions, folders: folders && !files });
+      again(layer, draw, from ?? null);
+    } catch (e) { deny(document.activeElement, because(e)); }
+  };
   const use = path => { S.play('confirm'); pop(); done(path); };
   const up = () => at.parent == null ? (S.play('back'), pop()) : (S.play('back'), openPath(at.parent, at.path));
   const draw = () => h('div', { cls: 'sheet' }, h('h1', {}, title), h('p', { cls: 'sub' }, at.shown || at.path || ''), h('div', { cls: 'list' }, h('div', { cls: 'rows' }, folders && at.path && row(t('Choose this folder'), at.games ? t('%lld games', at.games) : '', () => use(at.path), { id: 'this', ic: 'done' }), at.parent != null && row(t('Up one folder'), '', up, { id: 'up', ic: 'folder' }), at.entries.length ? at.entries.map(e => row(e.name, e.folder && icon('chevron'), () => e.folder ? (S.play('open'), openPath(e.path)) : use(e.path), { id: e.path, ic: e.folder ? 'folder' : 'save' })) : h('p', { cls: 'say' }, t('No matching files or folders.')))), h('p', { cls: 'help', 'aria-live': 'polite' }));
@@ -990,7 +1004,7 @@ const play = async id => {
   const g = game(id) || await ask('game', { id });
   if (playing) return openPlaying();
   S.play('play');
-  $('#card').classList.remove('on'); playing = g; g.phase = g.kind === 'steam' ? 'waiting' : null; openPlaying();
+  dismissCard(); playing = g; g.phase = g.kind === 'steam' ? 'waiting' : null; openPlaying();
   try { await invoke('launch', { id, fullscreen: full }); } catch (e) { playing = null; const l = top(); if (l?.launch) pop(); dialog(t('%@ did not start', g.name), because(e), [[t('Close'), () => {}], [t('Details'), () => openDetail(id)]]); }
 };
 /* Black, the game's name, its art: what the Mac app shows while a game starts. Coming back to Oort finds it here. */
@@ -1015,7 +1029,19 @@ const ended = async end => {
   else if (V.sessionCard) card(h('strong', {}, end.name || ''), t('Session ended'), t('This session: %@', duration(end.seconds)), t('In total: %@', duration(end.total)));
 };
 let carded = 0;
-const card = (...lines) => { const c = $('#card'); clearTimeout(carded); c.replaceChildren(...lines.map(l => typeof l === 'string' ? h('span', {}, l) : l)); c.classList.add('on'); carded = setTimeout(() => c.classList.remove('on'), 8000); };
+const dismissCard = () => {
+  clearTimeout(carded);
+  $('#card').classList.remove('on');
+  $('#card-status').textContent = '';
+};
+const card = (...lines) => {
+  const c = $('#card');
+  clearTimeout(carded);
+  c.replaceChildren(...lines.map(l => typeof l === 'string' ? h('span', {}, l) : l));
+  $('#card-status').textContent = [...c.children].map(line => line.textContent).join(' ');
+  c.classList.add('on');
+  carded = setTimeout(dismissCard, 8000);
+};
 const prepare = async id => { try { await invoke('prepare', { id }); preparing = { id, value: 0, text: '' }; S.play('play'); top().refresh?.(); } catch (e) { deny(document.activeElement, because(e)); dialog(t('This game could not get ready'), because(e), [[t('Close'), () => {}]]); } };
 const prepared = async p => {
   const layer = layers.find(l => l.id === p.id);

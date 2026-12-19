@@ -4,6 +4,8 @@ Ogni flusso segue un'azione dall'input all'effetto, nominando i tipi che se ne o
 
 These flows describe the Mac. On PC, the [companion protocol](pc-protocol.md) follows the steps from the Tauri window through library queries and launch plans. The Rust host, not the companion, starts and observes the game.
 
+On PC, refreshing the library shows the result and announces it without taking focus. In a file or folder picker, **Up one folder** shows the parent and focuses the folder you left if it is still listed.
+
 - [1. Avvio dell'app](#1-avvio-dellapp)
 - [2. Dal disco alla libreria](#2-dal-disco-alla-libreria)
 - [3. Play di un gioco Switch (nxnative)](#3-play-di-un-gioco-switch-nxnative)

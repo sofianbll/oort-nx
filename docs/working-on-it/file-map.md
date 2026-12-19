@@ -130,7 +130,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/companion/SteamShelf.swift` | Read Steam libraries and installed-game facts. |
 | `apps/pc/companion/Store.swift` | The PC library's on-disk JSON, with locked atomic writes that refuse a stale copy. |
 | `apps/pc/src-tauri/src/companion.rs` | Sidecar lifecycle and JSON transport. |
-| `apps/pc/src-tauri/src/lib.rs` | Window, commands, native permissions, the one-Oort-per-library lock and the copy of the previous data folder, including retry with a WebKit cache on Linux. |
+| `apps/pc/src-tauri/src/lib.rs` | Window, commands, native permissions, the one-Oort-per-library lock and the copy of the previous data folder; tests cover retry on Windows and retry with a WebKit cache on Linux. |
 | `apps/pc/src-tauri/src/main.rs` | Start the host. |
 | `apps/pc/src-tauri/src/online.rs` | Execute allow-listed lookups for the companion. |
 | `apps/pc/src-tauri/src/pad.rs` | Read controllers. |
@@ -139,9 +139,9 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/src-tauri/src/session_windows.rs` | Observe native game processes on Windows. |
 | `apps/pc/src-tauri/src/steam.rs` | Launch Steam games and observe their processes. |
 | `apps/pc/src-tauri/tauri.conf.json` | Bundle identity, sidecar, assets and installer layouts. |
-| `apps/pc/ui/index.html` | Browser entry point. |
-| `apps/pc/ui/app.js` | Render the shell and the active layer’s hints; route UI actions, slider steps, preparation status and modal alerts. |
-| `apps/pc/ui/app.css` | Shared-token style for the PC shell. |
+| `apps/pc/ui/index.html` | Browser entry point and persistent live status region. |
+| `apps/pc/ui/app.js` | Render the shell and the active layer’s hints; announce status cards and route slider, alert and file-picker actions. |
+| `apps/pc/ui/app.css` | Shared-token style for the PC shell, including visual cards and their visually hidden status region. |
 | `apps/pc/ui/cloud.js` | Draw the animated field. |
 | `apps/pc/ui/menu.js` | Control center structure. |
 | `apps/pc/ui/pads.js` | Controller names, shapes and state. |
@@ -154,7 +154,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `screens/web/screen.css` | Selene spacing and line metrics for Web screen nodes and questions. |
 | `screens/web/words.js` | Match a game-setting name to the vocabulary. |
 | `apps/pc/tests/integration-screens.js` | Capture the French Integrations screens in WebView2 or Chromium; check consent, focus, return, hints at each layer and their shared keyboard label. |
-| `apps/pc/tests/input.js` | Exercise desktop inputs, including the accessible name, bounds and value of a settings slider. |
+| `apps/pc/tests/input.js` | Exercise desktop inputs, slider semantics, library refresh announcements and folder-picker focus restoration. |
 | `apps/pc/tests/play.js` | Exercise synthetic play, file selection, preparation and accessible launch alerts. |
 | `apps/pc/tests/measure-integration-screens.swift` | Measure vertical landmarks in the French SwiftUI, WebView2 and WebKitGTK captures. |
 | `apps/pc/tests/integration_screens_fixture.py` | Prepare a silent synthetic library and stamp each expected installed-app screenshot with the CI SHA. |

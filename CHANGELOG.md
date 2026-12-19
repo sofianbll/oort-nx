@@ -28,6 +28,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 - On Windows and Linux, the confirmation for deleting online game information shows only its own shortcuts. The page shortcuts return when the confirmation closes.
 - On Windows and Linux, screen readers can identify sliders by name and value, follow preparation status, and hear the reason given in launch alerts.
+- On Windows and Linux, refreshing the library announces the result to screen readers. Going up one level in the folder picker returns focus to the folder you left.
 - On Mac, opening Storage or Cloud library settings from Activity reveals the settings page. The removal confirmation exposes just its own Remove from library action to accessibility.
 - On Mac, **Free up space** looks once more at game files, and at copies backed up as `.aar` archives, right before the Trash, and keeps them if they have changed.
 - On Mac, after a crash, Oort NX no longer restarts cloud requests already marked cancelled or successful, including **Free up space**.

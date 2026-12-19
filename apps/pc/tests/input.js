@@ -72,7 +72,17 @@ probe(async P => {
   const door = async (id, entry, what) => { await P.press('home'); await P.until(() => document.querySelector('.menu')); await P.wait(350); await host('click', ...P.at(`.orb[data-id=${id}]`)); if (entry) { await P.until(() => document.querySelector(`.pills [data-id=${entry}]`)); await P.wait(150); await host('click', ...P.at(`.pills [data-id=${entry}]`)); } await P.until(what, 5000, `${id} ${entry}`); };
   const title = x => () => [...document.querySelectorAll('.layer:not([hidden]) h1')].some(e => e.textContent === x);
   await door('settings', null, () => document.querySelector('.shell')); await home(); await door('profile', 'edit', title(word('Compte', 'Account'))); await home(); await door('profile', 'theme', title(word('Apparence', 'Appearance'))); await home(); await door('library', 'add', title(word('Ajouter un jeu', 'Add game'))); await home(); await door('library', 'sources', title(word('Accueil', 'Home')) ).catch(() => P.until(() => document.querySelector('[data-id=addfolder]'))); P.ok(document.querySelector('[data-id=addfolder]'), 'Manage sources: the folders'); await home();
-  await door('library', 'refresh', () => document.querySelector('#card.on')); await home(); await door('activity', null, title(word('Centre d’activité', 'Activity center'))); await P.wait(200); await P.shot('79-activity'); await home();
+  const liveStatus = document.querySelector('body > [role=status]');
+  P.ok(liveStatus && getComputedStyle(liveStatus).display !== 'none' && !liveStatus.closest('[aria-hidden=true]'),
+    'status region is available before a message');
+  await door('library', 'refresh', () => document.querySelector('#card.on'));
+  P.ok(liveStatus?.textContent.includes(word('Bibliothèque actualisée', 'Library refreshed')), 'library refresh updates the persistent status');
+  const refreshCard = document.querySelector('#card');
+  P.same(liveStatus?.textContent, [...refreshCard.children].map(line => line.textContent).join(' '),
+    'the persistent status also announces the game count');
+  P.ok(!refreshCard.matches('[role=status],[aria-live]'), 'only the persistent status announces the card');
+  await P.shot('79-library-refreshed');
+  await home(); await door('activity', null, title(word('Centre d’activité', 'Activity center'))); await P.wait(200); await P.shot('79-activity'); await home();
   const full = power.includes('fullscreen');
   if (full) { await did(); await door('power', 'fullscreen', () => oort.layers.length === 1); await P.wait(window.HEADLESS ? 0 : 1500); if (window.HEADLESS) P.same((await did()).filter(x => x[0] === 'set_fullscreen'), [['set_fullscreen', { on: true }]], 'Full screen asks the host'); await door('power', 'fullscreen', () => oort.layers.length === 1); await P.wait(window.HEADLESS ? 300 : 1500); }
   // Outside the row closes it; a second profile brings Switch profile.
@@ -144,7 +154,22 @@ probe(async P => {
   const list = (await ask('profiles')).list, me = (await ask('profiles')).active, zoe = list.find(p => p.id !== me); await ask('profiles.select', { profile: zoe.id }); await ask('profiles.pin', { pin: '1234' }); await ask('profiles.select', { profile: me });
   await door('profile', 'switch', () => document.querySelector('.dialog')); await P.button(13, 30); document.querySelector(`.dialog [data-id="${zoe.id}"]`).focus(); await P.button(0); await P.until(() => document.querySelector('.keyboard.digits')); await P.shot('88-code'); P.same([...document.querySelectorAll('.keyboard .key')].map(k => k.textContent.trim()).filter(x => /^\d$/.test(x)).length, 10, 'a code: ten digits and no letter'); for (const c of '1234') await letter(c); await press('ok'); await P.until(() => oort.layers.length === 1, 5000, 'the code is taken'); P.same((await ask('profiles')).active, zoe.id, 'and the profile changes'); await ask('profiles.pin', { old: '1234', pin: null }).catch(() => {});
   // WIN-13: the picker closes with +.
-  await P.key('n', { ctrlKey: true }); await P.until(() => document.querySelector('.sheet')); document.querySelector('.sheet [data-id=folder]').click(); await P.until(() => document.querySelectorAll('.sheet .row').length > 0 && oort.layers.length > 2); await P.wait(300); P.ok(bar().some(x => x.includes(word('Fermer', 'Close'))), 'the picker says how to close: ' + bar().join(' · ')); const depth = oort.layers.length; await P.button(3); P.same(oort.layers.length, depth, 'Y is not Close'); await P.button(9); P.same(oort.layers.length, depth - 1, '+ is'); await home();
+  await P.key('n', { ctrlKey: true }); await P.until(() => document.querySelector('.sheet')); document.querySelector('.sheet [data-id=folder]').click(); await P.until(() => document.querySelectorAll('.sheet .row').length > 0 && oort.layers.length > 2); await P.wait(300);
+  const picker = oort.layers.at(-1).el;
+  await P.browse(RUN + '/games');
+  const child = await P.until(() => [...picker.querySelectorAll('.row')].find(row =>
+    row.querySelector('.what')?.firstChild?.textContent === 'CoastRunner'), 8000, 'the invented games folder');
+  const folder = child.dataset.id;
+  const hasFolder = () => [...picker.querySelectorAll('.row')].find(r => r.dataset.id === folder);
+  child.click(); await P.until(() => !hasFolder(), 8000, 'inside the child folder');
+  const parentButton = picker.querySelector('[data-id=up]');
+  parentButton.focus(); parentButton.click();
+  await P.until(hasFolder, 8000, 'parent shows the folder that was left');
+  P.same(P.id(), folder, 'parent restores focus to the folder that was left');
+  const visibleFolder = hasFolder().getBoundingClientRect(), folderList = picker.querySelector('.list').getBoundingClientRect();
+  P.ok(visibleFolder.top >= folderList.top && visibleFolder.bottom <= folderList.bottom, 'the restored focus is visible');
+  await P.shot('89-picker-parent');
+  P.ok(bar().some(x => x.includes(word('Fermer', 'Close'))), 'the picker says how to close: ' + bar().join(' · ')); const depth = oort.layers.length; await P.button(3); P.same(oort.layers.length, depth, 'Y is not Close'); await P.button(9); P.same(oort.layers.length, depth - 1, '+ is'); await home();
   // WIN-09: hints off, a way back and the menu stay for a mouse; a controller needs neither.
   await ask('settings.set', { id: 'showButtonHints', value: false }); oort.apply((await ask('settings.save')).view); await move(cx, cy); await P.wait(100); P.same(bar().length, 1, 'hints off: ' + bar()); await P.press('x'); await P.until(() => document.querySelector('.detail')); await move(cx, cy); P.ok(bar().some(x => x.includes(word('Retour', 'Back'))), 'Back stays'); await P.shot('89-no-hints'); await host('click', ...P.at('#hints .hint')); await P.until(() => oort.layers.length === 1); P.say('ok and works'); await P.button(15); P.same(bar().length, 0, 'a controller: none'); await ask('settings.set', { id: 'showButtonHints', value: true }); oort.apply((await ask('settings.save')).view);
   // A folder dropped on the window, when the host tells of one.
