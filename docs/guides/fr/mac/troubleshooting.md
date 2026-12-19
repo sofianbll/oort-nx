@@ -15,16 +15,19 @@ captures: settings-integrations, settings-engine, game-build, settings-cloud, se
 ![Réglages › Intégrations](../../media/mac/settings-integrations.fr.webp)
 
 ## Compiler est bloqué
-<!-- step build checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_build_gates.py 7b5fad9f:PLAYER-GUIDE.md -->
+<!-- step build code e00e161e:engines/nxnative/NxnativeAdapter/Setup/SetupCheck.swift e00e161e:apps/mac/OortMac/ViewModels/SetupCheckModel.swift 7b5fad9f:PLAYER-GUIDE.md https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components -->
 **Réglages › Switch › Moteur** dit ce qui ne va pas. Un jeu déjà compilé se lance quand même.
 
 ![Réglages › Switch › Moteur](../../media/mac/settings-engine.fr.webp)
 
-Pour le **Compilateur Metal**, [suis les étapes de préparation de Xcode et de Metal](add-switch.md#tools), puis vérifie la carte dans la configuration d’Oort.
+Si Xcode installe encore **Metal Toolchain** ou si Oort indique **Téléchargement…**, attends la fin avant de vérifier la carte **Compilateur Metal**.
 
-- si **Non installé** persiste, choisis **Installer** sur la carte si le bouton est disponible
-- si Oort indique **Téléchargement…** ou si Xcode installe encore le composant, attends la fin avant de vérifier à nouveau
-- si la carte indique **Non certifié**, choisis **Installer** suivi de la version attendue, si Oort propose ce bouton
+Pour vérifier l’installation, [suis les étapes de préparation de Xcode et de Metal](add-switch.md#tools).
+
+Si aucune installation n’est en cours et qu’Oort propose le bouton :
+
+- pour **Non installé**, choisis **Installer**
+- pour **Non certifié**, choisis **Installer** suivi de la version attendue
 
 Si le blocage persiste, ne lance pas de nouvelle compilation. Note les versions de Xcode et de Metal affichées par Oort avant de signaler le problème.
 

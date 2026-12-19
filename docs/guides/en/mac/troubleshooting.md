@@ -15,16 +15,19 @@ captures: settings-integrations, settings-engine, game-build, settings-cloud, se
 ![Settings › Integrations](../../media/mac/settings-integrations.en.webp)
 
 ## Building is blocked
-<!-- step build checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_build_gates.py 7b5fad9f:PLAYER-GUIDE.md -->
+<!-- step build code e00e161e:engines/nxnative/NxnativeAdapter/Setup/SetupCheck.swift e00e161e:apps/mac/OortMac/ViewModels/SetupCheckModel.swift 7b5fad9f:PLAYER-GUIDE.md https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components -->
 **Settings › Switch › Engine** says what is wrong. A game already built still starts.
 
 ![Settings › Switch › Engine](../../media/mac/settings-engine.en.webp)
 
-For the **Metal compiler**, [follow the Xcode and Metal setup steps](add-switch.md#tools), then check the card in Oort’s setup.
+If Xcode is still installing **Metal Toolchain** or Oort says **Downloading…**, wait for it to finish before checking the **Metal compiler** card.
 
-- if the card still says **Not installed**, choose **Install** on the card if the button is available
-- if Oort says **Downloading…** or Xcode is still installing the component, wait for it to finish before checking again
-- if the card says **Not certified**, choose **Install** followed by the expected version, if Oort offers that button
+To check the installation, [follow the Xcode and Metal setup steps](add-switch.md#tools).
+
+If no installation is in progress and Oort offers the button:
+
+- for **Not installed**, choose **Install**
+- for **Not certified**, choose **Install** followed by the expected version
 
 If building is still blocked, do not start a new build. Note the Xcode and Metal versions Oort shows before reporting the problem.
 
