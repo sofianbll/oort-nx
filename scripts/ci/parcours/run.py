@@ -567,7 +567,14 @@ def observe_for(condition, seconds, message):
 def return_trip(scene, destination, bundle, *, refuse=None):
     scene.fixture("pads-pro")
     scene.fixture("pads-settings")
-    before = until(scene.fixture, lambda state: bool(state["controllerFocus"]), "Focus initial dans Manettes")
+    initial = scene.wait(route="settings(OortLibrary.SettingsSection.controllers)",
+                         padCount="1", controllerInHand="true")
+    pro = initial["padIDs"]
+    check(pro.strip() and "|" not in pro and "number-Pro fictive" in initial,
+          "Manette Pro fictive unique avec identifiant attendue")
+    scene.keys("right")
+    before = scene.wait(route=initial["route"], padCount="1", padIDs=pro,
+                        settingsFocus="controllerCards-0", controllerFocus=pro)
     scene.snapshot("01-avant-sortie")
 
     def front_is(expected):
