@@ -37,6 +37,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, after a crash, Oort NX no longer restarts cloud requests already marked cancelled or successful, including **Free up space**.
 - On Mac, a cloud transfer waiting for storage cleanup starts on its own when cleanup ends.
 - On Mac, if macOS refuses a Steam launch after you stop waiting, the next launch directly from Steam no longer credits the previous player's profile.
+- On Mac, if Oort NX cannot prepare the cloud saves folder, the game no longer falls back to the previous folder. Oort NX keeps your cloud setting and tries it again the next time you press Play in Oort NX.
 - On Mac, removing a Switch game that has no app or build workspace to move changes only the library. It no longer creates a file recovery record. If the Trash cannot be opened at the start, removal stops before changing the library. If one file is blocked during recovery, Oort NX still restores the other files it can safely put back.
 - On Mac, several German, Spanish, Italian, Brazilian Portuguese and Simplified Chinese labels and messages now distinguish selecting a game, removing it from the library, saving the library and keeping game saves. The Italian cloud import list uses the correct word for one or more additional games.
 - On Mac, the console keeps long command names readable by placing the actions below the filters when needed. The background picker fits its preview beside the grid in a small window.

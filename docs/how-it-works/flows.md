@@ -109,8 +109,9 @@ flowchart TD
     Q --> E
     P -->|"sì: aggiunge solo il client ID pubblico"| E
     N -->|"no"| E["LauncherSettings migra launcher.json<br/>oppure LaunchService aggiorna env.txt"]
-    E --> F["CloudSavesPreferences applica la scelta cloud"]
+    E --> F["CloudSavesPreferences applica la scelta cloud<br/>se la cartella non è disponibile, toglie quella vecchia"]
     F --> M["ModStore riconcilia le cartelle prima di Play"]
+    F -->|"preferenza non salvata"| X
     M --> O["GameOverlayLaunch: palette e dati locali<br/>snapshot temporaneo del profilo se il dmhost lo dichiara"]
     O --> G["Riserva prima della consegna → LaunchService"]
     G -->|"apertura attribuita"| H["LaunchCoverWindow + LaunchMotion<br/>finché LaunchReadinessProbe vede una finestra"]

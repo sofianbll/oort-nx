@@ -231,6 +231,27 @@ extension AppViewModel {
                            retry: { [weak self] in self?.router?.openSettings(.cloudSaves) })
     }
 
+    /// The launch can use local saves only once the old folder preference is gone.
+    func prepareCloudSaves(for game: PortedGame, domain: String, environment: [String: String]) -> Bool {
+        guard environment["DM_SAVE"] == nil, let choice = settingsStore?.settings.cloudSaves else { return true }
+        do {
+            try cloudSavesPreferences.applyBeforeLaunch(choice, domain: domain)
+        } catch {
+            let message = L10n.format("Cloud saves: %@", [error.localizedDescription])
+            logs.append(LogEntry(level: .warning, message: message))
+            if error as? CloudSavesPreferences.Failure == .preferencesUnavailable {
+                afterLaunchNotice = { [weak self] in
+                    self?.showSettingsNotice(title: L10n.format("%@ did not start", [game.name]), message: message,
+                                             actionTitle: "Open Saves settings", primaryFirst: true,
+                                             retry: { [weak self] in self?.router?.openSettings(.cloudSaves) })
+                }
+                return false
+            }
+            showCloudSavesNotUpdated(error)
+        }
+        return true
+    }
+
     /// The launch's notice, once the launch screen has gone. A notice already open is answered first: the shell asks
     /// again when it closes (`presentLegacyNotice`).
     func presentAfterLaunchNotice() {
@@ -275,13 +296,12 @@ extension AppViewModel {
             return .refused(.preparationFailed)
         }
 
-        if environment["DM_SAVE"] == nil, let choice = settingsStore?.settings.cloudSaves, let domain = game.effectiveBundleId {
-            do {
-                try cloudSavesPreferences.applyBeforeLaunch(choice, domain: domain)
-            } catch {
-                logs.append(LogEntry(level: .warning, message: L10n.format("Cloud saves: %@", [String(describing: error.localizedDescription)])))
-                showCloudSavesNotUpdated(error)
-            }
+        guard prepareCloudSaves(for: game, domain: native.bundleID, environment: environment) else {
+            let refusal = afterLaunchNotice
+            resetPlay(game, titleId: titleId, token: saveLaunchToken)
+            afterLaunchNotice = refusal
+            presentAfterLaunchNotice()
+            return .refused(.savesUnavailable)
         }
 
         // Play can come straight from the row. Reconcile removed mod folders before the game reads its overlay.

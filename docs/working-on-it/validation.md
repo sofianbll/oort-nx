@@ -164,6 +164,7 @@ Come si aggiorna:
 | Fondazioni: recupero di cache e salvataggi | in attesa | Interrompere Download, Free up space e recupero salvataggi in un profilo isolato; verificare i dati locali esclusivi e la ripresa del Play. |
 | Fondazioni: code e verifica cache | in attesa | Riprendere offline, riprovare dopo la riconnessione, simulare coda build non scrivibile e inventario cache illeggibile. |
 | Fondazioni: salvataggi per profilo | in attesa | Con due profili e copie sintetiche: primo profilo invariato, secondo vuoto, copia dal pannello Saves, due progressi indipendenti al riavvio. Provare Finder a parte: il lancio resta senza profilo Arcane. |
+| Cartella cloud dei salvataggi non disponibile | in attesa | Su un profilo fittizio con una vecchia cartella registrata, rendere non disponibile quella scelta: Play usa il salvataggio locale e l'avviso apre Saves dopo il lancio. Tornata disponibile la cartella, il prossimo Play la riapplica. Un lancio rifiutato non mostra l'avviso di ripiego. |
 
 ## Pubblicato fino alla 0.2.0
 

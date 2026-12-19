@@ -152,10 +152,125 @@ struct FixtureAppLauncher: AppLaunching {
     }
 }
 
+@MainActor func checkCloudFallback(locale: AppLocale, choice: CloudSaves) throws {
+    let scenario = choice == .iCloudDrive ? "icloud-off" : "folder-unavailable"
+    let (vm, settings, root) = try makeModel("\(scenario)-\(locale.language.rawValue)")
+    let fm = FileManager.default
+    let title = "0100000000004200"
+    let domain = "org.example.oort.cloud-fallback"
+    let game = PortedGame(name: "Still Harbor", url: root.appendingPathComponent("Harbor.bundle"),
+                          platform: .macApp, sizeBytes: 0, modificationDate: .now, bundleId: domain, titleId: title)
+    let home = root.appendingPathComponent("home")
+    let local = try SaveLocation.defaultLocation(titleID: title, home: home).directory(.account)
+    try fm.createDirectory(at: local, withIntermediateDirectories: true)
+    let localFile = local.appendingPathComponent("progress")
+    let localBytes = Data("current local progress".utf8)
+    try localBytes.write(to: localFile)
+    let oldFolder = root.appendingPathComponent("old-cloud")
+    try fm.createDirectory(at: oldFolder, withIntermediateDirectories: true)
+    let oldFile = oldFolder.appendingPathComponent("progress")
+    let oldBytes = Data("older cloud progress".utf8)
+    try oldBytes.write(to: oldFile)
+    let blocked = root.appendingPathComponent("file")
+    try Data("fixture".utf8).write(to: blocked)
+    settings.settings.cloudSaves = choice == .iCloudDrive ? .iCloudDrive : .folder(blocked.appendingPathComponent("Saves").path)
+    let selected = settings.settings.cloudSaves
+    let router = AppRouter(settings: settings)
+    vm.router = router
+    // Absolute fixture domains stay in the sandbox, away from the account's preferences.
+    let preference = home.appendingPathComponent("save-preferences").path
+    let unrelated = home.appendingPathComponent("other-game-preferences").path
+    func storedFolder(_ fixture: String) -> String? {
+        CFPreferencesCopyAppValue(CloudSaves.preferenceKey as CFString, fixture as CFString) as? String
+    }
+    try CloudSavesPreferences.systemWrite(oldFolder.path, preference)
+    try CloudSavesPreferences.systemWrite(oldFolder.path, unrelated)
+    require(storedFolder(preference) == oldFolder.path, "\(scenario): the fixture must start with a stored old folder")
+    vm.cloudSavesPreferences = .init(write: { path, target in
+        precondition(target == domain)
+        try CloudSavesPreferences.systemWrite(path, preference)
+    }, home: home)
+
+    vm.launchOverlay = LaunchOverlayState(game: .nxnative(game))
+    require(vm.prepareCloudSaves(for: game, domain: domain, environment: [:]), "\(scenario): local saves still allow launch")
+    // The pinned launcher falls back to this key when no explicit DM_SAVE_SYNC is present.
+    let context = try SaveLocation.inspect(titleID: title, appURL: game.url, home: home, environment: [:],
+                                           gameCloudFolder: storedFolder(preference), libraryCloudFolder: nil)
+    require(context.cloudReason == nil && context.location.directory(.account).path == local.path,
+            "\(scenario): the old cloud folder must be absent before handoff; found \(context.cloudReason ?? "local")")
+    require(storedFolder(unrelated) == oldFolder.path && settings.settings.cloudSaves == selected,
+            "\(scenario): another game's domain or the library choice changed")
+    let override = try SaveLocation.inspect(titleID: title, appURL: game.url, home: home,
+                                           environment: ["DM_SAVE_SYNC": "1"], gameCloudFolder: storedFolder(preference),
+                                           libraryCloudFolder: nil)
+    require(override.cloudReason == "the launch environment", "\(scenario): explicit overrides retain precedence")
+
+    require(vm.settingsNotice == nil, "\(scenario): no notice under the launch screen")
+    vm.showSettingsNotice(title: "Open question", message: "Fixture")
+    vm.launchOverlay = nil
+    vm.presentAfterLaunchNotice()
+    require(vm.settingsNotice?.title == "Open question", "\(scenario): the open notice must keep its place")
+    vm.settingsNotice = nil
+    vm.presentAfterLaunchNotice()
+    if let notice = vm.settingsNotice {
+        if CommandLine.arguments.contains("--capture") { try capture(notice, locale: locale, name: scenario) }
+        require(notice.defaultAnswer == .retry, "\(scenario): Saves settings is the first focus")
+        notice.runAnswer(.retry)
+        require(router.route == .settings(.cloudSaves), "\(scenario): the action opens Saves settings")
+    } else {
+        require(false, "\(scenario): the notice was not presented")
+    }
+    vm.settingsNotice = nil
+    vm.presentAfterLaunchNotice()
+    require(vm.settingsNotice == nil, "\(scenario): the notice must not repeat")
+
+    if choice == .iCloudDrive {
+        try fm.createDirectory(at: CloudSaves.iCloudDriveRoot(home: home), withIntermediateDirectories: true)
+        require(vm.prepareCloudSaves(for: game, domain: domain, environment: [:]), "Play can retry when the folder becomes available")
+        require(storedFolder(preference) == selected.folderURL(home: home)?.path, "the next Play takes the recovered folder")
+        require(vm.settingsNotice == nil && vm.afterLaunchNotice == nil, "no warning when the folder is available")
+    }
+    try CloudSavesPreferences.systemWrite(oldFolder.path, preference)
+    require(vm.prepareCloudSaves(for: game, domain: domain, environment: ["DM_SAVE": local.path])
+            && storedFolder(preference) == oldFolder.path,
+            "a separately scoped save must not change the game's shared preference")
+    // A write failure must not hand the old preference to the launcher or claim a local start.
+    vm.cloudSavesPreferences.write = { _, _ in throw CloudSavesPreferences.Failure.preferencesUnavailable }
+    vm.showSettingsNotice(title: "Open question", message: "Fixture")
+    require(!vm.prepareCloudSaves(for: game, domain: domain, environment: [:]),
+            "\(scenario): an unconfirmed preference change must refuse launch")
+    vm.presentAfterLaunchNotice()
+    require(vm.settingsNotice?.title == "Open question", "\(scenario): the refusal must not displace an open notice")
+    vm.settingsNotice = nil
+    vm.presentAfterLaunchNotice()
+    require(vm.settingsNotice?.title == L10n.format("%@ did not start", [game.name]) && vm.afterLaunchNotice == nil,
+            "\(scenario): only the refusal is shown")
+    if choice == .iCloudDrive, let notice = vm.settingsNotice, CommandLine.arguments.contains("--capture") {
+        try capture(notice, locale: locale, name: "preferences-unavailable")
+    }
+    let readLocal = try Data(contentsOf: localFile)
+    let readCloud = try Data(contentsOf: oldFile)
+    require(readLocal == localBytes && readCloud == oldBytes, "\(scenario): saves changed")
+}
+
+@MainActor func checkCloudFallback() throws {
+    for locale in [AppLocale(language: .english, region: "US"), AppLocale(language: .french, region: "FR")] {
+        L10n.setContext(locale)
+        try checkCloudFallback(locale: locale, choice: .iCloudDrive)
+        try checkCloudFallback(locale: locale, choice: .folder("unavailable"))
+    }
+}
+
 @main struct LaunchSaveCausesProbe {
     @MainActor static func main() async throws {
         suppressProbeNotifications()
         assertFixtureHome()
+        if CommandLine.arguments.contains("--cloud-fallback") {
+            try checkCloudFallback()
+            if failures > 0 { exit(1) }
+            print("Cloud saves fallback: PASS")
+            return
+        }
         let (vm, settings, root) = try makeModel()
         try readyEngine(vm, root)
         try? await Task.sleep(nanoseconds: 300_000_000)
@@ -430,6 +545,7 @@ struct FixtureAppLauncher: AppLaunching {
             !entry.message.contains(built.name) && !entry.message.contains(title)
             && !entry.message.contains(root.path)
         }, "Launch timing excludes the title, its ID and the synthetic home path")
+        try checkCloudFallback()
         if failures > 0 { exit(1) }
         print("Launch and save causes: every refusal says its cause and offers the action that works: PASS")
     }

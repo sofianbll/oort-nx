@@ -5,11 +5,11 @@ import OortLibrary
 /// the key nxnative's Mac launcher reads at every start (docs/frontends.md).
 public struct CloudSavesPreferences {
     /// Sets (`nil` removes) `cloudSaves.folder` in one domain.
-    public var write: (_ path: String?, _ domain: String) -> Void
+    public var write: (_ path: String?, _ domain: String) throws -> Void
     public var fileManager: FileManager
     public var home: URL
 
-    public init(write: @escaping (_ path: String?, _ domain: String) -> Void = CloudSavesPreferences.systemWrite,
+    public init(write: @escaping (_ path: String?, _ domain: String) throws -> Void = CloudSavesPreferences.systemWrite,
                 fileManager: FileManager = .default,
                 home: URL = FileManager.default.homeDirectoryForCurrentUser) {
         self.write = write
@@ -17,16 +17,20 @@ public struct CloudSavesPreferences {
         self.home = home
     }
 
-    public static func systemWrite(_ path: String?, _ domain: String) {
+    public static func systemWrite(_ path: String?, _ domain: String) throws {
         let app = domain as CFString
-        CFPreferencesSetValue(CloudSaves.preferenceKey as CFString, path as CFString?, app,
-                              kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
-        CFPreferencesSynchronize(app, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+        let key = CloudSaves.preferenceKey as CFString
+        CFPreferencesSetAppValue(key, path as CFString?, app)
+        // Check the same effective preference that the game will read.
+        guard CFPreferencesAppSynchronize(app), CFPreferencesCopyAppValue(key, app) as? String == path else {
+            throw Failure.preferencesUnavailable
+        }
     }
 
     public enum Failure: LocalizedError, Equatable {
         case iCloudDriveOff
         case folderUnavailable(String)
+        case preferencesUnavailable
 
         public var errorDescription: String? {
             switch self {
@@ -34,6 +38,8 @@ public struct CloudSavesPreferences {
                 return L10n.text("iCloud Drive is not on for this Mac. Turn it on in System Settings › Apple Account › iCloud, or choose a folder.")
             case .folderUnavailable(let path):
                 return L10n.format("Could not use %@ for cloud saves.", [String(describing: path)])
+            case .preferencesUnavailable:
+                return L10n.text("Your changes could not be saved. Try again.")
             }
         }
     }
@@ -57,12 +63,23 @@ public struct CloudSavesPreferences {
     /// the key for Off.
     public func apply(_ choice: CloudSaves, to domains: [String]) throws {
         let path = try prepare(choice)?.path
-        for domain in Set(domains) { write(path, domain) }
+        for domain in Set(domains) { try write(path, domain) }
     }
 
-    /// Reapply the library's choice before every launch, including Off.
+    /// Remove any old folder before allowing local fallback. If that write fails, Play must not continue.
     public func applyBeforeLaunch(_ choice: CloudSaves, domain: String) throws {
-        let path = try prepare(choice)?.path
-        write(path, domain)
+        let path: String?
+        do {
+            path = try prepare(choice)?.path
+        } catch {
+            try writeBeforeLaunch(nil, domain: domain)
+            throw error
+        }
+        try writeBeforeLaunch(path, domain: domain)
+    }
+
+    private func writeBeforeLaunch(_ path: String?, domain: String) throws {
+        do { try write(path, domain) }
+        catch { throw Failure.preferencesUnavailable }
     }
 }
