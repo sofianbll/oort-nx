@@ -34,6 +34,7 @@ Su macOS 27, se Apple mantiene Home, Oort non lo intercetta. Un avviso compare u
 | Sceglie l’avviso a schermo (Undo, suggerimento) | X per 0,5 s | X per 0,5 s | □ per 0,5 s | Tab |
 | Annulla l’ultimo gesto reversibile | Centro attività, A | Centro attività, A | Centro attività, ✕ | ⌘Z |
 | Pulsante Menu | ≡ | + | Options | ⇧⌘K / ⌘, |
+| Torna a Oort NX dal browser o dal Finder, aperti col controller | ≡ per 1 s | + per 1 s | Options per 1 s | ⌘Tab |
 | Cerca ovunque | Y in Cerca | Y in Cerca | △ in Cerca | ⌘K |
 | Cerca | View per 0,5 s | − per 0,5 s | Clic del touchpad per 0,5 s | ⌘F |
 | Pulsante Home | Guida Xbox | Home | PS | ⇧⌘P (Profili) |

@@ -122,11 +122,16 @@ import NxnativeAdapter
     func signIn(clientID: String?) {
         guard let clientID else { isEditingClient = true; return }
         run { model in
+            let signIn = OutsideReturn.shared.signInBegan()
+            var signedIn = false
+            defer { OutsideReturn.shared.signInEnded(signIn, succeeded: signedIn) }
             let (authorization, code) = try await model.authorize(clientID: clientID)
             try Task.checkCancellation()
             model.isWaitingForBrowser = false
-            try model.apply(await model.accountService.signIn(authorization, code: code))
+            let snapshot = try await model.accountService.signIn(authorization, code: code)
+            try model.apply(snapshot)
             model.presenceRevision = UUID()
+            signedIn = snapshot != nil
         }
     }
 

@@ -454,7 +454,7 @@ struct AddGameStepThreeView: View {
         }) {
             viewModel.launchGame(game)
         } else {
-            OutsideOort.open(URL(fileURLWithPath: path))
+            OutsideOort.launch(URL(fileURLWithPath: path))
         }
     }
 
