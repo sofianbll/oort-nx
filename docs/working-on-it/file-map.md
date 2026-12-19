@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 19 dicembre 2026. Il repository versiona **2398 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 19 dicembre 2026. Il repository versiona **2406 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -283,6 +283,9 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [FocusGridTests.swift](../../mobile/Tests/OortMobileTests/FocusGridTests.swift) | Checks focus moves, edges and removed controls. |
 | [OortMobileTests.swift](../../mobile/Tests/OortMobileTests/OortMobileTests.swift) | Checks mobile state, text, controls and localized guide links. |
 | [OortMobileTests/TestDefaults.swift](../../mobile/Tests/OortMobileTests/TestDefaults.swift) | Reuses the isolated preferences helper. |
+| [PhoneLibrary/PhoneLibraryConsentTests.swift](../../mobile/Tests/OortMobileTests/PhoneLibrary/PhoneLibraryConsentTests.swift) | Checks the portable module's consent, disconnect and retry limits with in-memory stand-ins. |
+| [PhoneLibrary/PhoneLibraryNameTests.swift](../../mobile/Tests/OortMobileTests/PhoneLibrary/PhoneLibraryNameTests.swift) | Checks the portable module's paths, name collisions and shortcut refusal. |
+| [PhoneLibrary/PhoneLibraryCatalogTests.swift](../../mobile/Tests/OortMobileTests/PhoneLibrary/PhoneLibraryCatalogTests.swift) | Runs shared vectors against the portable catalog with signed synthetic metadata and no transport. |
 | [PadMappingTests.swift](../../mobile/Tests/ShellControllersTests/PadMappingTests.swift) | Checks that controller inputs map to the right shell actions. |
 | [BackupExclusionTests.swift](../../mobile/Tests/ShellHostTests/BackupExclusionTests.swift) | Checks backup flags on synthetic folders. |
 | [BookmarkStoreTests.swift](../../mobile/Tests/ShellHostTests/BookmarkStoreTests.swift) | Checks bookmark persistence and refresh. |
@@ -534,6 +537,11 @@ Cartella `core/OortCore/`, senza risorse né dipendenze.
 | [VersionNumber.swift](../../core/OortCore/VersionNumber.swift) | Confronta numeri di versione puntati parte per parte. |
 | [Convolution.swift](../../core/OortCore/Convolution.swift) | Convoluzione lineare per FFT in Swift puro, per la stanza dei suoni senza Accelerate. |
 | [Inflate.swift](../../core/OortCore/Inflate.swift) | Decodifica DEFLATE grezzo (voci ZIP dei pacchetti audio) e CRC-32, senza zlib: dimensione esatta, nessun dato in coda. |
+| [Shelf/ShelfSource.swift](../../core/OortCore/Shelf/ShelfSource.swift) | Defines bounded metadata reads, typed failures, retry limits and injected digest and signature checks. |
+| [Shelf/ShelfConnectors.swift](../../core/OortCore/Shelf/ShelfConnectors.swift) | Gates the source on the player's consent to its declared capabilities. |
+| [Shelf/ShelfNames.swift](../../core/OortCore/Shelf/ShelfNames.swift) | Checks names, relative paths and aliases in an inventory. |
+| [Shelf/ShelfBuild.swift](../../core/OortCore/Shelf/ShelfBuild.swift) | Validates phone build manifests and decodes display-only Mac archive metadata. |
+| [Shelf/ShelfCatalog.swift](../../core/OortCore/Shelf/ShelfCatalog.swift) | Lists compatible builds, without fetching their package contents. |
 | [SeleneTokens.swift](../../core/OortCore/SeleneTokens.swift) | Ruoli Selene generati: testo, spazi, raggi, effetti, colore, durata e riferimento di distanza. |
 | [OortSynth.swift](../../core/OortCore/OortSynth.swift) | Calcola i suoni delle voci Oort: note, clic, stanza, Sole e sequenze di Compose. |
 | [OortAmbiance.swift](../../core/OortCore/OortAmbiance.swift) | Timbri e stanza degli ambienti Frost, Mist e Nucleus e livello allineato alla voce Oort. |
@@ -1477,6 +1485,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [engines/nxnative/Tests/NxnativeAdapterTests/ScreenshotFallbackTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/ScreenshotFallbackTests.swift) | Screenshot LaunchBox cercati una volta e conservati, precedenza di quelli propri e dimensione piena della scelta. |
 | [core/Tests/OortLibraryTests/SteamGridDBArtTests.swift](../../core/Tests/OortLibraryTests/SteamGridDBArtTests.swift) | Chiave privata, richieste con la chiave solo a SteamGridDB, crediti, anteprime e ricerca da Browse online. |
 | [scripts/tests/PublicationChecks/test_publication.py](../../scripts/tests/PublicationChecks/test_publication.py) | Esegue il controllo in repository temporanee: file vietati, chiavi sintetiche redatte, runtime non conforme e testi o sorgenti mancanti o alterati. |
+| [scripts/tests/PhoneLibrary/vectors/](../../scripts/tests/PhoneLibrary/vectors/) | Shared synthetic library cases: consent, compatibility, malformed inputs and the Mac-only archive. |
 | [scripts/tests/RepoChecks/test_release_metadata.py](../../scripts/tests/RepoChecks/test_release_metadata.py) | Verifica con fixture il tag, la fonte del pin, il plist, il limite di pubblicazione e il rifiuto di un pin fuori dai branch pubblici. |
 | [scripts/tests/RepoChecks/test_site_release.py](../../scripts/tests/RepoChecks/test_site_release.py) | Note raggruppate, sezioni e lingue controllate, date e link, avviso nei due feed Atom, guide pubblicate invariate e rifiuto di bozze e prerelease. |
 | [scripts/tests/RepoChecks/test_site_docs.py](../../scripts/tests/RepoChecks/test_site_docs.py) | Verifica i confini della sostituzione delle guide e il controllo di sitemap assenti, vuote, con indirizzi validi o mancanti, e di link interni rotti. |

@@ -47,6 +47,8 @@ On PC, the shell keeps a live status region in the page before any transient car
 
 On iPhone and iPad, [`mobile/Package.swift`](../../mobile/Package.swift) depends on `OortCore`, keeping the desktop library, processes and Trash out of the app. `ShellModel` holds the mobile data types, `ShellControllers` maps input, `ShellHost` owns the catalog and prepares launches, and `OortMobile` draws the SwiftUI screens. The Xcode app and the capture app use separate targets. Shared Selene tokens, Moonlight shaders and sound synthesis live in `OortCore`.
 
+The portable [`Shelf`](../../core/OortCore/Shelf) code reads library metadata through an injected source. It checks consent, paths, manifest size and signatures before offering a compatible build. A Mac app/cache archive supplies display metadata only; without a phone target it cannot be offered as a phone build. The apps do not register a provider for this Swift reader.
+
 On [Android](../../android/README.md), the Kotlin launcher is independent of the Swift package. It uses Android's package manager to find installed nx2android apps. `Prefs` owns its local settings, favourites and last-played times; the launcher has no network or storage permission and does not touch the games' private data.
 
 The [phone library](phone-library.md) has its own cloud companion, available here in a synthetic check build only. `CloudClient` reads the companion's state through Android IPC (communication between apps); `AppState` keeps phone-library focus separate from the local search and grid. The launcher has no Gradle dependency on the network connector.

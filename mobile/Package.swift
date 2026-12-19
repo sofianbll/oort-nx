@@ -22,6 +22,7 @@ let package = Package(
                 resources: [.process("Resources")]),
         .testTarget(name: "ShellHostTests", dependencies: ["ShellHost", "ShellModel", "ShellControllers"], resources: [.copy("Fixtures")]),
         .testTarget(name: "ShellControllersTests", dependencies: ["ShellControllers", "ShellModel"]),
-        .testTarget(name: "OortMobileTests", dependencies: ["OortMobile", "ShellHost", "ShellModel"]),
+        .testTarget(name: "OortMobileTests",
+                    dependencies: ["OortMobile", "ShellHost", "ShellModel", .product(name: "OortCore", package: "OortNX")]),
     ]
 )
