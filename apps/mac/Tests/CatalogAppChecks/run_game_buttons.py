@@ -2,6 +2,7 @@
 """Use the real buttons card with synthetic controllers. No window, game, sound or hardware input."""
 import os
 from pathlib import Path
+import sys
 
 from audit_probe_host import run_host
 
@@ -43,6 +44,7 @@ func exercise() throws {
     precondition(model.selected == "xbox", "The left shoulder returns to the previous player")
 
     if CommandLine.arguments.contains("--capture") {
+        let largeText = CommandLine.arguments.contains("--large-text")
         let output = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("captures")
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
         let live = ControllerLive()
@@ -57,12 +59,12 @@ func exercise() throws {
                     .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: size.width, height: size.height)))
                     .environment(\.seleneReduceMotion, true)
                     .environment(\.colorScheme, scheme)
+                    .environment(\.dynamicTypeSize, largeText ? .accessibility4 : .large)
                     .frame(width: size.width, height: size.height)
                     .background(scheme == .dark ? Color.black : Color.white)
-                guard let image = ImageRenderer(content: view).cgImage,
-                      let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
-                else { throw CocoaError(.fileWriteUnknown) }
-                try png.write(to: output.appendingPathComponent("buttons-\(language.rawValue)-\(id)-\(Int(width)).png"))
+                let name = "buttons-\(language.rawValue)-\(id)-\(Int(width))"
+                try capture(view, size: size, output: output, name: name,
+                            scroll: largeText && language == .german ? { model.handle(.navigateDown) } : nil)
             }
         }
     }
@@ -84,6 +86,41 @@ func exercise() throws {
     print("Buttons card: Xbox, DualSense, Switch Pro, focus, player tabs, opt-out, Back and single Play passed.")
 }
 
+@MainActor
+func capture<V: View>(_ view: V, size: CGSize, output: URL, name: String, scroll: (() -> Void)?) throws {
+    let bounds = CGRect(origin: .zero, size: size)
+    let host = NSHostingView(rootView: view)
+    host.frame = bounds
+    let window = NSWindow(contentRect: bounds, styleMask: [.borderless], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.contentView = host
+    defer { window.contentView = nil; window.close() }
+
+    func picture() throws -> Data {
+        precondition(!window.isVisible)
+        window.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        host.layoutSubtreeIfNeeded()
+        guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height),
+                                            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        guard let png = bitmap.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
+        return png
+    }
+
+    let top = try picture()
+    try top.write(to: output.appendingPathComponent(name + ".png"))
+    if let scroll {
+        scroll()
+        let lower = try picture()
+        precondition(lower != top, "Down must change the rendered reading area")
+        try lower.write(to: output.appendingPathComponent(name + "-scrolled.png"))
+    }
+}
+
 @main struct GameButtonsProbe {
     @MainActor static func main() throws {
         assertFixtureHome()
@@ -97,6 +134,9 @@ func exercise() throws {
 
 if __name__ == "__main__":
     capture = os.environ.get("OORT_GAME_BUTTONS_CAPTURE")
+    arguments = ("--capture",) if capture else ()
+    if capture and "--large-text" in sys.argv[1:]:
+        arguments += ("--large-text",)
     run_host(HOST, capture=Path(capture).resolve() if capture else None,
-             arguments=("--capture",) if capture else (),
+             arguments=arguments,
              environment={"OORT_HEADLESS_INPUT": "1"})
