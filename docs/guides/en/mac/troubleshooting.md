@@ -20,6 +20,14 @@ captures: settings-integrations, settings-engine, game-build, settings-cloud, se
 
 ![Settings › Switch › Engine](../../media/mac/settings-engine.en.webp)
 
+For the **Metal compiler**, [follow the Xcode and Metal setup steps](add-switch.md#tools), then check the card in Oort’s setup.
+
+- if the card still says **Not installed**, choose **Install** on the card if the button is available
+- if Oort says **Downloading…** or Xcode is still installing the component, wait for it to finish before checking again
+- if the card says **Not certified**, choose **Install** followed by the expected version, if Oort offers that button
+
+If building is still blocked, do not start a new build. Note the Xcode and Metal versions Oort shows before reporting the problem.
+
 ## Game files not found
 <!-- step files code 7b5fad9f:PLAYER-GUIDE.md 7b5fad9f:apps/mac/OortMac/Views/GameOptions/GameOptionsView+Rows.swift -->
 To rebuild: **Game options › All settings › Mac app › Attach sources…**. To play, the app is enough.

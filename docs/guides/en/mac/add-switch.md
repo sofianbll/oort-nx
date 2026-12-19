@@ -20,6 +20,16 @@ Your own game files, your `prod.keys`, and the right to use them. Oort provides 
 
 ![Settings › Switch › Engine](../../media/mac/settings-engine.en.webp)
 
+- install the full Xcode app from the [Mac App Store](https://apps.apple.com/app/xcode/id497799835). Open it for the first time and complete the setup steps it offers
+- optional: if **External Agent Access** appears and you do not use external agents, choose **Never**. This [permission](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode) is independent of Metal
+- if **Additional Components** appears on first launch, select **Metal Toolchain**, then **Install**
+- otherwise, check **Metal Toolchain** in **Xcode › Settings › Components › Other Components** and choose **Get** if it is missing
+- return to Oort’s setup and check that the **Metal compiler** card says **Ready**
+
+The **Xcode** card can say **Ready** while Metal is missing. The **nxnative engine** card is for Oort’s engine, separate from Apple’s tools.
+
+For details, see [Apple’s instructions for Xcode components](https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components).
+
 ## Choose the files
 <!-- step choose code 7b5fad9f:apps/mac/OortMac/Views/AddGame/AddGameView.swift 7b5fad9f:apps/mac/OortMac/Views/AddGame/AddGameRows.swift -->
 **Add Game…**, or ⌘N, then your NSP, XCI, NSZ, XCZ or NUP files. They stay where they are.

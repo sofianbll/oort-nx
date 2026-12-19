@@ -20,6 +20,14 @@ captures: settings-integrations, settings-engine, game-build, settings-cloud, se
 
 ![Réglages › Switch › Moteur](../../media/mac/settings-engine.fr.webp)
 
+Pour le **Compilateur Metal**, [suis les étapes de préparation de Xcode et de Metal](add-switch.md#tools), puis vérifie la carte dans la configuration d’Oort.
+
+- si **Non installé** persiste, choisis **Installer** sur la carte si le bouton est disponible
+- si Oort indique **Téléchargement…** ou si Xcode installe encore le composant, attends la fin avant de vérifier à nouveau
+- si la carte indique **Non certifié**, choisis **Installer** suivi de la version attendue, si Oort propose ce bouton
+
+Si le blocage persiste, ne lance pas de nouvelle compilation. Note les versions de Xcode et de Metal affichées par Oort avant de signaler le problème.
+
 ## Fichiers du jeu introuvables
 <!-- step files code 7b5fad9f:PLAYER-GUIDE.md 7b5fad9f:apps/mac/OortMac/Views/GameOptions/GameOptionsView+Rows.swift -->
 Pour recompiler : **Options du jeu › Tous les réglages › App Mac › Associer les sources…**. Pour jouer, l’app suffit.
