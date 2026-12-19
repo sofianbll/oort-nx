@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 19 dicembre 2026. Il repository versiona **2384 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 19 dicembre 2026. Il repository versiona **2385 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -986,7 +986,7 @@ Cartella `engines/nxnative/NxnativeAdapter/Launch/`.
 | [engines/nxnative/NxnativeAdapter/Launch/ImportService.swift](../../engines/nxnative/NxnativeAdapter/Launch/ImportService.swift) | Identità e scansione dei bundle nxnative; ripara la copia in staging e verifica l'impronta del bundle da sostituire. Firma ad hoc solo se la firma originale non verifica e la politica dei manifest lo consente. |
 | [engines/nxnative/NxnativeAdapter/Launch/AppIconProgress.swift](../../engines/nxnative/NxnativeAdapter/Launch/AppIconProgress.swift) | Stati e testi della preparazione icona, con esito informativo aggiunto al log della build conclusa. |
 | [engines/nxnative/NxnativeAdapter/Launch/IconLaunchWait.swift](../../engines/nxnative/NxnativeAdapter/Launch/IconLaunchWait.swift) | Conserva una richiesta Play durante la firma dell'icona e la revoca su annullamento, errore o chiusura del dialogo. |
-| [engines/nxnative/NxnativeAdapter/Launch/LaunchService.swift](../../engines/nxnative/NxnativeAdapter/Launch/LaunchService.swift) | Scrive le impostazioni runtime su file quando richiesto; avvia con NSWorkspace e ambiente consentito, passa chiavi overlay e Home al processo, rimuove lo snapshot all'uscita o all'errore. |
+| [engines/nxnative/NxnativeAdapter/Launch/LaunchService.swift](../../engines/nxnative/NxnativeAdapter/Launch/LaunchService.swift) | Scrive le impostazioni runtime su richiesta; avvia con NSWorkspace, passa overlay e testi localizzati senza sostituire quelli di `env.txt`, rimuove lo snapshot all'uscita o all'errore. |
 | [NativePlayTarget.swift](../../engines/nxnative/NxnativeAdapter/Launch/NativePlayTarget.swift) | Identità esatta del bundle, elenco processi, apertura senza sostituzione e lettura del solo marcatore della consegna. |
 | [PlayAttribution.swift](../../engines/nxnative/NxnativeAdapter/Launch/PlayAttribution.swift) | Distingue un nuovo processo attribuibile da un riaggancio neutro. |
 | [PlayersLaunch.swift](../../engines/nxnative/NxnativeAdapter/Launch/PlayersLaunch.swift) | Limita ordine, fusione, nomi e ritratti al bundle provato e ai valori che il gioco non fissa; conserva la fusione P1 per gli host precedenti. |
@@ -1588,6 +1588,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [engines/nxnative/Tests/NxnativeAdapterTests/LaunchServiceTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/LaunchServiceTests.swift) | Processo fittizio, impostazioni runtime e profilo, ambiente ereditato senza segreti, Home e overlay, permessi e pulizia dello snapshot; capacità, ripiego e override dello schermo. |
 | [PlayAttributionTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/PlayAttributionTests.swift) | Condizioni minime per attribuire al gesto il nuovo processo esatto. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/HomeQuitTextTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/HomeQuitTextTests.swift) | Domanda di uscita del gioco nella lingua del giocatore, riga per riga. |
+| [engines/nxnative/Tests/NxnativeAdapterTests/ControllerPromptTextTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/ControllerPromptTextTests.swift) | Testi della scheda dei giocatori mancanti, consegna al lanciatore, conteggi e precedenza di `env.txt`. |
 | [PlayersLaunchTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/PlayersLaunchTests.swift) | Bundle sintetici per prove motore, precedenze, fusione P1/P2–P8, ordine e profili di gioco. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/HomeMenuTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/HomeMenuTests.swift) | Capacità e ambiente del bundle, stati e segnale al solo figlio sintetico. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/LauncherSettingsTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/LauncherSettingsTests.swift) | Metadati launcher.json e fallback dei controlli per build precedenti. |
@@ -1711,7 +1712,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [core/Tests/OortLibraryTests/TileMotionTests.swift](../../core/Tests/OortLibraryTests/TileMotionTests.swift) | Curve di bagliore, ring e riflesso; continuità a 60 Hz tra raffiche, pausa, verifica, riavvio e movimento ridotto. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/AppLocaleTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/AppLocaleTests.swift) | Preferenze, formati, traduzioni e nome Oort NX senza cambiare trofeo, argomenti o User-Agent. |
 | [scripts/tests/PublicationChecks/test_check_guides.py](../../scripts/tests/PublicationChecks/test_check_guides.py) | Le guide pubblicate passano; ogni regola rifiuta il suo errore. |
-| [scripts/tests/PublicationChecks/test_localizations.py](../../scripts/tests/PublicationChecks/test_localizations.py) | Rifiuto di cataloghi incompleti e bundle senza risorse, accordo italiano nell’import cloud, stato delle bozze PC e proiezione solo en/fr. |
+| [scripts/tests/PublicationChecks/test_localizations.py](../../scripts/tests/PublicationChecks/test_localizations.py) | Cataloghi incompleti, segnaposto del motore, risorse del bundle e accordo italiano nell’import cloud; bozze PC e proiezione solo en/fr. |
 | [scripts/tests/PublicationChecks/test_vocabulary.py](../../scripts/tests/PublicationChecks/test_vocabulary.py) | Prova le regole del vocabolario, il registro che può solo ridursi e le fonti lette per sistema. |
 | [DevelopmentProfileTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/DevelopmentProfileTests.swift) | Identità separate, copie e filtro dell’essai 2, sorgente intatta, symlink, sovrascrittura, sessioni e totali. |
 | [DevelopmentProfileEffectTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/DevelopmentProfileEffectTests.swift) | Isolamento Dev, staging e richieste esplicite. Verifica anche che la riconciliazione delle mod conservi record e overlay dopo un errore di lettura. |
@@ -1884,7 +1885,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/brand_icons.py](../../scripts/brand_icons.py) | Genera le varianti a trama e a particelle, con i loro progetti Icon Composer. |
 | [scripts/import_selene_palettes.py](../../scripts/import_selene_palettes.py) | Converte le palette Selene nel catalogo JSON usato dall’app. |
 | [scripts/check_vocabulary.py](../../scripts/check_vocabulary.py) | Confronta le traduzioni di Mac, desktop, Android, iOS e sito con il vocabolario, da cartelle o ref Git. |
-| [scripts/check_localizations.py](../../scripts/check_localizations.py) | Verifica sette lingue, segnaposto, plurali, il « tu » francese e l’identità del catalogo nel bundle; conta le bozze nelle lingue PC non distribuite. |
+| [scripts/check_localizations.py](../../scripts/check_localizations.py) | Verifica sette lingue, segnaposto anche del motore, plurali, il « tu » francese e l’identità del catalogo nel bundle; conta le bozze nelle lingue PC non distribuite. |
 | [scripts/extract_downgrade_checkpoint.py](../../scripts/extract_downgrade_checkpoint.py) | Verifica le impronte della copia di compatibilità e la estrae in una cartella privata nuova; non modifica i dati attivi. |
 | [scripts/check_selene_tokens.py](../../scripts/check_selene_tokens.py) | Blocca misure e stili letterali e nuovi componenti duplicati. |
 | [design/oort.tokens.json](../../design/oort.tokens.json) | Fonte DTCG dei token Selene e della palette predefinita Oort. |

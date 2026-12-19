@@ -30,6 +30,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Fixed
 
+- On Mac, the in-game card for missing controllers appears in your language on compatible builds started from Oort NX. Custom text in the game's `env.txt` keeps priority.
 - The Android cloud check build keeps existing shared files, staging files and download sources when data placement cannot be verified.
 - On Windows and Linux, the confirmation for deleting online game information shows only its own shortcuts. The page shortcuts return when the confirmation closes.
 - On Windows and Linux, screen readers can identify sliders by name and value, follow preparation status, and hear the reason given in launch alerts.

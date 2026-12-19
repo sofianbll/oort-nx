@@ -16,6 +16,7 @@ PC_LANGUAGES = ("en", "fr")  # Only these languages are exported to the PC inter
 REVIEW_STATE = 'needs_review'
 BUNDLE = names.RESOURCE_BUNDLE
 PLACEHOLDER = re.compile(r'%(?:(\d+)\$)?(lld|ld|d|@|(?:\.\d+)?f)')
+ENGINE_TOKEN = re.compile(r'\{\w+\}')
 # SF Symbol names are identifiers: translated, they name no symbol and the icon disappears.
 TRANSLATED_SYMBOL = re.compile(r'\b(?:systemImage|systemName|systemSymbolName)\s*:\s*L10n\.')
 # French speaks to the player with « tu », in the app as on the site, Windows and phones.
@@ -71,6 +72,8 @@ def check_catalog(path, review_counts=None):
                     errors.append(f'{language}: unfinished translation for {key!r}')
                 if placeholders(value) != placeholders(key):
                     errors.append(f'{language}: placeholder mismatch for {key!r}')
+                if sorted(ENGINE_TOKEN.findall(value)) != sorted(ENGINE_TOKEN.findall(key)):
+                    errors.append(f'{language}: engine token mismatch for {key!r}')
                 if language == 'fr' and formal_french(value):
                     errors.append(f'fr: use « tu », not {", ".join(formal_french(value))}, for {key!r}')
             if review_counts is not None and any(unit.get('state') == REVIEW_STATE for unit in units):

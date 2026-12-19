@@ -146,6 +146,8 @@ Per Switch e Steam, un errore di lettura dello storico o dei suoi totali non imp
 
 Prima di aprire il bundle, Oort NX risolve lo schermo soltanto se il `dmhost` installato legge `DM_SCREEN`. Una scelta esplicita non collegata usa lo schermo della finestra di Oort NX. Se `env.txt` dichiara `DM_SCREEN`, il lanciatore non imposta la variabile. Il lancio unisce le scelte esplicite ai soli valori di ambiente autorizzati; il pannello dei salvataggi usa lo stesso filtro.
 
+Su un host compatibile, se il gioco chiede più giocatori di quelli presenti, la scheda sopra il gioco usa la lingua di Oort NX. Un testo corrispondente in `env.txt` prevale. Un tasto sulla seconda manetta la aggiunge; quando il gioco chiede esattamente due giocatori, la scheda si chiude appena entra il secondo. B o Esc annulla se la scheda è ancora aperta.
+
 ## 4. Play di un gioco Steam
 
 ```mermaid
