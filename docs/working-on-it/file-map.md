@@ -1053,7 +1053,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [CommandPaletteProbe.swift](../../apps/mac/OortMac/Views/Search/CommandPaletteProbe.swift) | Tasti, pulsanti, aggiornamenti del focus e catture Debug con voci sintetiche. |
 | [CommandPaletteView.swift](../../apps/mac/OortMac/Views/Search/CommandPaletteView.swift) | Cerca ovunque: campo, gruppi, righe con scorciatoia, annunci VoiceOver su nome e azione della riga attiva, ritorno del focus. |
 | [CommandPaletteProbe.swift](../../apps/mac/OortMac/Views/Search/CommandPaletteProbe.swift) | Controllo Debug di tasti e pulsanti e catture di ogni stato, senza finestra e con voci sintetiche. |
-| [apps/mac/OortMac/Views/Console/ConsoleView.swift](../../apps/mac/OortMac/Views/Console/ConsoleView.swift) | Mostra log e stato corrente. Filtri e azioni vanno su due righe se i nomi non entrano in una. |
+| [apps/mac/OortMac/Views/Console/ConsoleView.swift](../../apps/mac/OortMac/Views/Console/ConsoleView.swift) | Mostra log e stato corrente, con il numero di errori nella lingua del giocatore. Filtri e azioni vanno su due righe se i nomi non entrano in una; il filtro scelto e «Copiato» non spostano i comandi. |
 | [apps/mac/OortMac/Views/ControlsView.swift](../../apps/mac/OortMac/Views/ControlsView.swift) | Guida Selene separata fra Library e In game; stato controller, rilevamento e scorrimento delle righe con tastiera/controller. |
 
 ## UI · componenti condivisi
@@ -1331,7 +1331,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [core/Tests/OortLibraryTests/ClickableHintsTests.swift](../../core/Tests/OortLibraryTests/ClickableHintsTests.swift) | Suggerimenti cliccabili nelle schermate iniziali, nello spostamento e nelle catture. |
 | [core/Tests/OortLibraryTests/RailScrollTests.swift](../../core/Tests/OortLibraryTests/RailScrollTests.swift) | Passi, direzione, scatti, pausa e asse della rotella sulle righe. |
 | [core/Tests/OortLibraryTests/SafeDefaultsTests.swift](../../core/Tests/OortLibraryTests/SafeDefaultsTests.swift) | Schermate che si aprono da sole: Indietro nel primo avvio e scelta iniziale dell'aggiornamento. |
-| [core/Tests/OortLibraryTests/VocabularyTests.swift](../../core/Tests/OortLibraryTests/VocabularyTests.swift) | Parole del contratto: Rimuovi e Elimina, Spotlight, compilazione. |
+| [core/Tests/OortLibraryTests/VocabularyTests.swift](../../core/Tests/OortLibraryTests/VocabularyTests.swift) | Parole del contratto: Rimuovi e Elimina, Spotlight, compilazione; errori contati in Console nella lingua del giocatore. |
 | [core/Tests/OortLibraryTests/ObservedStoresTests.swift](../../core/Tests/OortLibraryTests/ObservedStoresTests.swift) | Gli store osservati avvisano chi li legge quando ciò che mostra cambia (Observation, su ogni sistema). |
 | [core/Tests/OortLibraryTests/System/OortSystemTests.swift](../../core/Tests/OortLibraryTests/System/OortSystemTests.swift) | Il Core di sistema su ogni sistema: rinomina senza sostituire, scambio, date, nomi, peso senza seguire i link, Cestino rifiutato dove manca. |
 | [core/Tests/OortLibraryTests/OnScreenKeyboardTests.swift](../../core/Tests/OortLibraryTests/OnScreenKeyboardTests.swift) | Caratteri disponibili, maiuscole, focus e cambio pagina della tastiera a schermo. |

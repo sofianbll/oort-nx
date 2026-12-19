@@ -39,6 +39,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, removing a Switch game that has no app or build workspace to move changes only the library. It no longer creates a file recovery record. If the Trash cannot be opened at the start, removal stops before changing the library. If one file is blocked during recovery, Oort NX still restores the other files it can safely put back.
 - On Mac, several German, Spanish, Italian, Brazilian Portuguese and Simplified Chinese labels and messages now distinguish selecting a game, removing it from the library, saving the library and keeping game saves. The Italian cloud import list uses the correct word for one or more additional games.
 - On Mac, the console keeps long command names readable by placing the actions below the filters when needed. The background picker fits its preview beside the grid in a small window.
+- On Mac, the console counts errors in your language. Choosing a filter or copying no longer shifts the other commands.
 
 ## 0.6.3 — 2026-12-13
 

@@ -170,7 +170,7 @@ struct ConsoleView: View {
     private func countLine(_ logs: [LogEntry]) -> String {
         let errors = viewModel.logs.filter { $0.level == .error }.count
         let lines = logs.count == viewModel.logs.count ? L10n.count("%lld lines", logs.count) : L10n.format("Visible lines: %@ / %@", [String(describing: logs.count), String(describing: viewModel.logs.count)])
-        return errors == 0 ? lines : "\(lines) · \(errors) \(errors == 1 ? "error" : "errors")"
+        return errors == 0 ? lines : "\(lines) · \(L10n.count("%lld errors", errors))"
     }
 
     private var controls: some View {
@@ -194,9 +194,13 @@ struct ConsoleView: View {
         HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
             ForEach(ConsoleFilter.allCases) { item in
                 pill(.filter(item)) {
-                    Text(L10n.text(item.title))
-                        .seleneFont(.text, filter == item ? .semibold : .regular)
-                        .foregroundColor(filter == item ? SeleneTheme.ink : SeleneTheme.ink60)
+                    ZStack {
+                        // The chosen filter is bolder: its width is kept, so choosing one moves nothing.
+                        Text(L10n.text(item.title)).seleneFont(.text, .semibold).hidden()
+                        Text(L10n.text(item.title))
+                            .seleneFont(.text, filter == item ? .semibold : .regular)
+                            .foregroundColor(filter == item ? SeleneTheme.ink : SeleneTheme.ink60)
+                    }
                 }
                 .background(Capsule().fill(filter == item ? SeleneTheme.glassLight : Color.clear))
             }
@@ -237,16 +241,8 @@ struct ConsoleView: View {
                         .foregroundColor(follow ? SeleneTheme.ink : SeleneTheme.ink60)
                 }
             }
-            pill(.copy) {
-                Text(didCopy ? L10n.text("Copied") : L10n.text("Copy log"))
-                    .seleneFont(.text)
-                    .foregroundColor(SeleneTheme.ink)
-            }
-            pill(.diagnostics) {
-                Text(didCopyDiagnostics ? L10n.text("Copied") : L10n.text("Copy diagnostics"))
-                    .seleneFont(.text)
-                    .foregroundColor(SeleneTheme.ink)
-            }
+            pill(.copy) { copyTitle(L10n.text("Copy log"), copied: didCopy) }
+            pill(.diagnostics) { copyTitle(L10n.text("Copy diagnostics"), copied: didCopyDiagnostics) }
             pill(.reveal) {
                 Text(L10n.text("Show in Finder"))
                     .seleneFont(.text)
@@ -258,6 +254,17 @@ struct ConsoleView: View {
                     .foregroundColor(PortingPillCopy.softRed)
             }
         }
+    }
+
+    /// Both texts keep their place, so saying "Copied" moves nothing.
+    private func copyTitle(_ title: String, copied: Bool) -> some View {
+        let done = L10n.text("Copied")
+        return ZStack {
+            Text(copied ? title : done).hidden()
+            Text(copied ? done : title)
+        }
+        .seleneFont(.text)
+        .foregroundColor(SeleneTheme.ink)
     }
 
     /// A quiet capsule: no fill of its own, the Selene focus ring when focused.

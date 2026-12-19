@@ -1027,7 +1027,7 @@ Prove e misure di queste scelte: [docs/history/reviews/2026-11-16-ratings-metada
 
 ## Interfaccia Selene e input
 
-- La Console tiene i filtri e le azioni su una riga quando entrano; altrimenti le azioni passano sotto. L’ordine dei comandi non cambia.
+- La Console tiene i filtri e le azioni su una riga quando entrano; altrimenti le azioni passano sotto. L’ordine dei comandi non cambia. Il filtro scelto, in grassetto, e «Copiato» tengono la larghezza del testo più largo, così nessun comando si sposta.
 - Nel selettore degli sfondi, l’anteprima si riduce quando la griglia, l’anteprima e i margini non entrano nella finestra. Le tessere del tema e senza sfondo usano la stessa traduzione del loro nome accessibile.
 - Collection vuota mantiene il focus sulle due azioni disponibili, con un suggerimento A che nomina quella selezionata.
 - A ogni composizione, Collection riusa la stessa lista ordinata per copertine, selezione, suggerimenti e identità dell’immagine Steam. Dopo un’attesa, il caricamento verifica la selezione corrente.
