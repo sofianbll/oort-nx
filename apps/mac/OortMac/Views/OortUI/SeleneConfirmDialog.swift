@@ -51,7 +51,7 @@ struct SeleneConfirmDialog<Detail: View>: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Text(message)
-                .seleneFont(.text)
+                .seleneFont(.row)
                 .foregroundColor(SeleneTheme.ink75)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -62,7 +62,8 @@ struct SeleneConfirmDialog<Detail: View>: View {
             }
             .padding(.top, canvas.u(SeleneTokens.Space.dialogActionGap))
         }
-        .modifier(SeleneDialogCard(cancelHint: cancelTitle.map { HintItem(.b, $0, action: onCancel) },
+        .modifier(SeleneDialogCard(width: SeleneDialogCard.readingWidth, inset: SeleneTokens.Space.dialogCardInset,
+                                   cancelHint: cancelTitle.map { HintItem(.b, $0, action: onCancel) },
                                    scrollHint: scrolls ? HintItem(.vertical, "Scroll") : nil,
                                    confirmHint: confirmEnabled || cancelTitle != nil ? HintItem(.a, "Select") : nil))
     }
@@ -298,21 +299,24 @@ struct SeleneSuccessNotice: View {
                     .foregroundColor(SeleneTheme.ink)
                 if let message {
                     Text(message)
-                        .seleneFont(.text)
+                        .seleneFont(.row)
                         .foregroundColor(SeleneTheme.ink75)
                 }
             }
         }
-        .modifier(SeleneDialogCard())
+        .modifier(SeleneDialogCard(width: SeleneDialogCard.readingWidth, inset: SeleneTokens.Space.dialogCardInset))
         .accessibilityElement(children: .combine)
     }
 }
 
-/// Selene's dialog card: glass, a hairline and a deep shadow; nil lets a wide choice row size the card.
+/// Selene's dialog card: glass, a hairline and a deep shadow; nil lets a wide choice row size the card. A panel that
+/// holds a list instead of a question keeps the narrower `dialogInset`.
 struct SeleneDialogCard: ViewModifier {
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.seleneShowButtonHints) private var showHints
+    static let readingWidth = SeleneTokens.Space.dialogTextMeasure + 2 * SeleneTokens.Space.dialogCardInset
     var width: CGFloat? = 640
+    var inset = SeleneTokens.Space.dialogInset
     var cancelHint: HintItem? = nil
     var scrollHint: HintItem? = nil
     var confirmHint: HintItem? = nil
@@ -321,9 +325,7 @@ struct SeleneDialogCard: ViewModifier {
         let hasHints = showHints && (cancelHint != nil || confirmHint != nil)
         content
             .multilineTextAlignment(.center)
-            .padding(.leading, canvas.u(SeleneTokens.Space.dialogInset))
-            .padding(.top, canvas.u(SeleneTokens.Space.dialogInset))
-            .padding(.trailing, canvas.u(SeleneTokens.Space.dialogInset))
+            .padding([.leading, .top, .trailing], canvas.u(inset))
             .padding(.bottom, canvas.u(hasHints ? SeleneTokens.Space.dialogHintsClearance : SeleneTokens.Space.pillInset))
             .frame(width: width.map(canvas.u))
             .oortPanel(radius: canvas.u(SeleneTokens.Radius.dialog), floats: true)
@@ -379,7 +381,7 @@ struct SeleneChoiceDialog: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             card.fixedSize(horizontal: true, vertical: false).modifier(dialogCard(width: nil))
-            card.modifier(dialogCard(width: SeleneTokens.Space.questionMeasure))
+            card.modifier(dialogCard(width: usesReadingInset ? SeleneDialogCard.readingWidth : SeleneTokens.Space.questionMeasure))
         }
         // Its title and message, then its keys (SelenePillButton) in drawing order.
         .screenTrace(trace, [.init(kind: .question, text: L10n.text(title), about: message.isEmpty ? nil : message)])
@@ -387,10 +389,13 @@ struct SeleneChoiceDialog: View {
 
     private func dialogCard(width: CGFloat?) -> SeleneDialogCard {
         SeleneDialogCard(width: width,
+            inset: usesReadingInset ? SeleneTokens.Space.dialogCardInset : SeleneTokens.Space.dialogInset,
             cancelHint: onCancel.map { HintItem(.b, backWords, action: $0) },
             confirmHint: choices.indices.contains { $0 != cancelIndex }
                 ? HintItem(.a, "Select", action: { onChoose(focus) }) : nil)
     }
+
+    private var usesReadingInset: Bool { blocks.isEmpty && !list && notes == nil }
 
     /// The hint says the key's own words.
     private var backWords: String { choices.count == 1 ? choices[0] : cancelIndex.map { choices[$0] } ?? backTitle }
@@ -407,7 +412,7 @@ struct SeleneChoiceDialog: View {
                 .fixedSize(horizontal: false, vertical: true)
             if blocks.isEmpty {
                 Text(message)
-                    .seleneFont(.text)
+                    .seleneFont(.row)
                     .foregroundColor(SeleneTheme.ink75)
                     .frame(width: textWidth)
                     .fixedSize(horizontal: false, vertical: true)

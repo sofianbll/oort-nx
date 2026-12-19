@@ -57,7 +57,6 @@ struct SeleneInfoTip: View {
             Text(L10n.text(text, context: localization))
                     .seleneFont(.text)
                     .foregroundColor(SeleneTheme.ink.opacity(SeleneTokens.Alpha.near))
-                    .lineSpacing(2.5)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(SeleneTokens.Space.line)

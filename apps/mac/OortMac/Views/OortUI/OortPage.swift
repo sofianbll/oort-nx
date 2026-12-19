@@ -47,7 +47,6 @@ struct OortPage<ID: Hashable, Content: View>: View {
         .padding(.top, canvas.u(SeleneTokens.Space.stageHeader))
         .padding(.bottom, canvas.u(SeleneBottomScrim.contentClearance))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .environment(\.seleneMinimumFont, SeleneTokens.Space.pageMinimumFont)
         .foregroundStyle(SeleneTheme.ink)
         .background {
             if preset == .legacyBackdrop {
