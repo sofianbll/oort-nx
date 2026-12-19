@@ -461,13 +461,17 @@ def controller_grid(scene):
     visible(scene.snapshot("03-huit"), "Manette fictive 8")
 
 
-def controller_keyboard_player(scene):
+def draft_keyboard_player(scene):
     scene.fixture("pads-pro")
     scene.fixture("pads-xbox")
     scene.fixture("pads-keyboard")
     scene.wait(controllerFocus="keyboardPlays", keyboardPlays="withPlayerOne")
     scene.keys("right")
     scene.wait(keyboardDraft="ownPlayer", keyboardPlays="withPlayerOne")
+
+
+def controller_keyboard_player(scene):
+    draft_keyboard_player(scene)
     scene.keys("save")
     scene.wait(settingsDecision="true")
     visible(scene.snapshot("00-confirmer-enregistrement"), "Réglages non enregistrés")
@@ -497,6 +501,19 @@ def controller_keys(scene):
     scene.snapshot("02-retour-au-clavier")
 
 
+def open_onscreen_keyboard(scene):
+    scene.fixture("pads-azerty")
+    scene.wait(keyboardLayout="AZERTY")
+    scene.fixture("pads-search")
+    scene.wait(textFieldFocused="true", keyboardOpen="false")
+    scene.fixture("pads-pro")
+
+
+def type_az(scene):
+    scene.keys("confirm", "right", "confirm")
+    scene.wait(keyboardText="az")
+
+
 def controller_onscreen_keyboard(scene):
     failures = []
 
@@ -515,10 +532,6 @@ def controller_onscreen_keyboard(scene):
     def stays_open():
         observe_for(lambda: scene.fixture()["keyboardOpen"] == "true", 2, "Le clavier s’est refermé")
 
-    def type_text():
-        scene.keys("confirm", "right", "confirm")
-        scene.wait(keyboardText="az")
-
     def accessibility():
         nodes = scene.snapshot("02-apres-saisie-ax")
         visible(nodes, "AZERTY")
@@ -529,15 +542,11 @@ def controller_onscreen_keyboard(scene):
         check(any(node["role"] == "AXTextField" and "az" in node["text"] for node in nodes),
               "Saisie az absente du champ de recherche")
 
-    scene.fixture("pads-azerty")
-    scene.wait(keyboardLayout="AZERTY")
-    scene.fixture("pads-search")
-    scene.wait(textFieldFocused="true", keyboardOpen="false")
-    scene.fixture("pads-pro")
+    open_onscreen_keyboard(scene)
     verify("Ouverture après la connexion", lambda: scene.wait(controllerInHand="true", keyboardOpen="true"))
     verify("Présence à l’écran", lambda: screen("01-azerty"))
     verify("Maintien deux secondes sans lecture AX", stays_open)
-    verify("Saisie par la manette", type_text)
+    verify("Saisie par la manette", lambda: type_az(scene))
     verify("Accessibilité", accessibility)
 
     def close_and_reopen():
@@ -763,11 +772,13 @@ def stop_fixture(binary):
     raise AppUnavailable("La copie de séance ne s’est pas fermée")
 
 
-def play(test, folder, mode, app, driver, account_home, foundation_temp):
+def play(test, folder, mode, app, driver, account_home, foundation_temp, *, ax_variant=None):
     with tempfile.TemporaryDirectory(prefix="audit-probe-parcours-", dir=foundation_temp) as directory:
         home = Path(directory).resolve()
         fixture_folders(home)
         env = fixture_environment(home)
+        if ax_variant is not None:
+            env["OORT_AX_DIAGNOSTIC"] = ax_variant
         binary = app / "Contents/MacOS/Oort NX"
         with (folder / "app.log").open("w") as log, (folder / "app.stderr.log").open("w") as errors:
             env.update(OORT_PARCOURS_SANDBOX=SANDBOX, OORT_PARCOURS_ACCOUNT_HOME=str(account_home))
@@ -780,7 +791,7 @@ def play(test, folder, mode, app, driver, account_home, foundation_temp):
                     until(scene.ready, lambda result: result is True, "Ouverture de la fenêtre Parcours", seconds=18)
                 except AssertionError as error:
                     raise AppUnavailable(str(error)) from error
-                test(scene)
+                return test(scene)
             except Exception:
                 try:
                     scene.snapshot("99-echec")
@@ -884,6 +895,92 @@ def play_plan(plan, proof, app, driver, account_home, foundation_temp):
     return verdicts
 
 
+def ax_marks(nodes, stage, background):
+    text = {label for node in nodes for label in node["text"]}
+    buttons = {label for node in nodes if node["role"] == "AXButton" for label in node["text"]}
+    marks = {"fond_present": any(background in label for label in text)}
+    if stage == "05":
+        marks.update(dialogue="Réglages non enregistrés" in text,
+                     resume=any(label.startswith("Le clavier joue :") for label in text),
+                     boutons=sorted(buttons & {"Abandonner", "Continuer à modifier", "Enregistrer"}))
+    else:
+        marks.update(azerty=any("AZERTY" in label for label in text),
+                     touches=sorted({label.lower() for label in buttons} & {"a", "z"}),
+                     recherche_az=any(node["role"] == "AXTextField" and "az" in node["text"] for node in nodes))
+    return marks
+
+
+def observe_ax(scene, stage):
+    if stage == "05":
+        background = "Choix suivant pour Le clavier joue"
+        draft_keyboard_player(scene)
+        before = json.loads(scene.drive("tree"))
+        scene.keys("save")
+        scene.wait(settingsDecision="true")
+    else:
+        background = "Îlot de papier"
+        before = json.loads(scene.drive("tree"))
+        open_onscreen_keyboard(scene)
+        scene.wait(controllerInHand="true", keyboardOpen="true")
+        type_az(scene)
+        scene.wait(searchOpen="true", keyboardOpen="true", keyboardLayout="AZERTY")
+
+    scene.capture("observation")
+    data = scene.drive("tree-diagnostic")
+    (scene.folder / "observation.ax-diagnostic.json").write_text(data, encoding="utf-8")
+    ax = json.loads(data)
+    background_witness = ax_marks(before, stage, background)["fond_present"]
+    primary = ax_marks(ax["primary"], stage, background)
+    return {
+        "fond_temoin_avant": background_witness,
+        "fond_masque": not primary["fond_present"] if background_witness else None,
+        "arbre_principal": primary,
+        "branches_alternatives": ax_marks(ax["trace"]["alternate"], stage, background),
+        "arbre_principal_plafonne": ax["trace"]["capped"],
+        "parents_ax_echantillonnes": ax["trace"]["sampled"],
+    }
+
+
+def ax_diagnostics(proof, verdicts, app, driver, account_home, foundation_temp, started):
+    folder = proof / "diagnostic-ax"
+    folder.mkdir()
+    since = time.monotonic()
+    deadline = min(since + 120, started + 24 * 60)
+    observations = {}
+    summary = {"observations_sans_verdict": observations}
+    try:
+        if not verdicts or verdicts[-1][2] == "NON JOUÉ":
+            summary["arrete"] = "La séance stricte n’a pas atteint le dernier scénario."
+            return
+        witness = next(path for path, _, _, _ in verdicts if path.name.startswith("03-"))
+        archive = witness / "05-action-de-retrait-unique.ax.json"
+        if archive.is_file():
+            nodes = json.loads(archive.read_text(encoding="utf-8"))
+            summary["temoin_03_action_retrait"] = sum(
+                "Retirer de la bibliothèque" in node["text"] and "AXPress" in node["actions"]
+                and node.get("enabled") is not False for node in nodes
+            )
+        else:
+            summary["temoin_03_action_retrait"] = None
+        for stage, variant in (("05", "reference"), ("05", "legacy-ownership"), ("05", "no-controls-mask"),
+                               ("07", "reference"), ("07", "no-search-modal")):
+            if time.monotonic() >= deadline:
+                summary["arrete"] = "Budget de diagnostic atteint avant le prochain profil."
+                break
+            name = f"{stage}-{variant}"
+            sample = folder / name
+            sample.mkdir()
+            observations[name] = play(lambda scene: observe_ax(scene, stage), sample, "manette-injectee",
+                                      app, driver, account_home, foundation_temp,
+                                      ax_variant=None if variant == "reference" else variant)
+    except Exception as error:
+        summary["arrete"] = error_detail(error)
+    finally:
+        summary["secondes"] = round(time.monotonic() - since, 1)
+        (folder / "observations.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n",
+                                                  encoding="utf-8")
+
+
 def main():
     check(platform.system() == "Darwin" and os.environ.get("GITHUB_ACTIONS") == "true"
           and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted", "Ce test exige un Mac GitHub jetable")
@@ -922,6 +1019,11 @@ def main():
         if built is not None:
             timing += f"Préparation du paquet: {built - started:.1f} s\nSéance: {finished - built:.1f} s\n"
         (proof / "duree.txt").write_text(timing, encoding="utf-8")
+    if manettes and not diagnostic:
+        try:
+            ax_diagnostics(proof, verdicts, app, driver, account_home, foundation_temp, started)
+        except Exception as error:
+            print(f"Diagnostic AX indisponible : {error_detail(error)}", flush=True)
     return int(any(status not in {"OK", "AX SEUL"} for _, _, status, _ in verdicts))
 
 

@@ -8,10 +8,30 @@ func fail(_ message: String) -> Never {
     exit(1)
 }
 
-func value(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
+func value(_ element: AXUIElement, _ attribute: String, trace: AXTrace? = nil) -> CFTypeRef? {
     var result: CFTypeRef?
-    guard AXUIElementCopyAttributeValue(element, attribute as CFString, &result) == .success else { return nil }
+    let status = AXUIElementCopyAttributeValue(element, attribute as CFString, &result)
+    trace?.record(attribute, status, hasValue: result != nil)
+    guard status == .success else { return nil }
     return result
+}
+
+final class AXTrace: Encodable {
+    var reads: [String: Int] = [:]
+    var childrenGaps: [String] = []
+    var capped = false
+    var alternate: [AXNode] = []
+    fileprivate var related: [AXUIElement] = []
+    fileprivate var sampled = 0
+    fileprivate var lastOutcome = ""
+
+    private enum CodingKeys: String, CodingKey { case reads, childrenGaps, capped, alternate, sampled }
+
+    func record(_ attribute: String, _ status: AXError, hasValue: Bool) {
+        let outcome = status == .success ? (hasValue ? "0" : "nil") : String(status.rawValue)
+        lastOutcome = outcome
+        reads["\(attribute):\(outcome)", default: 0] += 1
+    }
 }
 
 struct AXNode: Encodable {
@@ -24,20 +44,40 @@ struct AXNode: Encodable {
     let selected: Bool?
 }
 
-func tree(_ roots: [AXUIElement]) -> [AXNode] {
+func tree(_ roots: [AXUIElement], trace: AXTrace? = nil, limit: Int = 600) -> [AXNode] {
     var nodes: [AXNode] = []
     func visit(_ element: AXUIElement, depth: Int) {
-        guard nodes.count < 600, depth < 30 else { return }
+        guard nodes.count < limit, depth < 30 else { trace?.capped = true; return }
+        func read(_ attribute: String) -> CFTypeRef? { value(element, attribute, trace: trace) }
         var actions: CFArray?
-        AXUIElementCopyActionNames(element, &actions)
+        let status = AXUIElementCopyActionNames(element, &actions)
+        trace?.record("actions", status, hasValue: actions != nil)
         let text = [kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute, kAXHelpAttribute]
-            .compactMap { value(element, $0) as? String }.filter { !$0.isEmpty }
-        nodes.append(.init(depth: depth, role: value(element, kAXRoleAttribute) as? String ?? "?",
+            .compactMap { read($0) as? String }.filter { !$0.isEmpty }
+        let role = read(kAXRoleAttribute) as? String ?? "?"
+        nodes.append(.init(depth: depth, role: role,
                            text: text, actions: actions as? [String] ?? [],
-                           enabled: value(element, kAXEnabledAttribute) as? Bool,
-                           focused: value(element, kAXFocusedAttribute) as? Bool,
-                           selected: value(element, kAXSelectedAttribute) as? Bool))
-        for child in value(element, kAXChildrenAttribute) as? [AXUIElement] ?? [] {
+                           enabled: read(kAXEnabledAttribute) as? Bool,
+                           focused: read(kAXFocusedAttribute) as? Bool,
+                           selected: read(kAXSelectedAttribute) as? Bool))
+        let rawChildren = read(kAXChildrenAttribute)
+        let children = rawChildren as? [AXUIElement]
+        if let trace, depth <= 3 {
+            if (children?.isEmpty ?? true), trace.childrenGaps.count < 20 {
+                let result = children == nil ? (rawChildren == nil ? "no value" : "unexpected type") : "empty"
+                trace.childrenGaps.append("\(nodes.count - 1) \(role) depth=\(depth) \(result), AXChildren=\(trace.lastOutcome)")
+            }
+            if trace.sampled < 12, role != "AXButton", role != "AXStaticText" {
+                trace.sampled += 1
+                for attribute in ["AXVisibleChildren", "AXContents"] {
+                    for child in read(attribute) as? [AXUIElement] ?? [] {
+                        if trace.related.count == 12 { break }
+                        if !(children ?? []).contains(child), !trace.related.contains(child) { trace.related.append(child) }
+                    }
+                }
+            }
+        }
+        for child in children ?? [] {
             visit(child, depth: depth + 1)
         }
     }
@@ -65,15 +105,28 @@ if args.count == 2, args[0] == "ocr" {
           url.pathExtension == "png" else {
         fail("OCR only reads the runner's Parcours captures.")
     }
+    let pixels: Data
+    do {
+        pixels = try Data(contentsOf: url)
+    } catch {
+        let error = error as NSError
+        fail("OCR read failed: \(error.domain) (\(error.code))")
+    }
+    let signature: [UInt8] = [137, 80, 78, 71, 13, 10, 26, 10]
+    guard pixels.starts(with: signature), let bitmap = NSBitmapImageRep(data: pixels) else {
+        fail("OCR PNG decode failed (\(pixels.count) bytes)")
+    }
+    guard let image = bitmap.cgImage else { fail("OCR decoded PNG has no CGImage") }
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
     do {
-        let pixels = try Data(contentsOf: url)
-        guard let image = NSBitmapImageRep(data: pixels)?.cgImage else { fail("Parcours capture is not an image.") }
         try VNImageRequestHandler(cgImage: image).perform([request])
+    } catch {
+        let error = error as NSError
+        fail("OCR Vision failed on \(image.width)x\(image.height): \(error.domain) (\(error.code))")
     }
-    catch { fail("OCR failed: \(error)") }
-    print((request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n"))
+    guard let results = request.results else { fail("OCR Vision returned no results object") }
+    print(results.compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n"))
     exit(0)
 }
 let ax = AXIsProcessTrusted()
@@ -116,6 +169,15 @@ case "tree":
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
     print(String(decoding: try encoder.encode(tree(windows)), as: UTF8.self))
+case "tree-diagnostic":
+    struct Report: Encodable { let windowStatus: Int32; let primary: [AXNode]; let trace: AXTrace }
+    let trace = AXTrace()
+    let primary = tree(windows, trace: trace)
+    trace.alternate = tree(trace.related, limit: 120)
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    let report = Report(windowStatus: status.rawValue, primary: primary, trace: trace)
+    print(String(decoding: try encoder.encode(report), as: UTF8.self))
 case "key":
     let keyCodes: [String: Int] = [
         "left": kVK_LeftArrow, "right": kVK_RightArrow, "up": kVK_UpArrow, "down": kVK_DownArrow,

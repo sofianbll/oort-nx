@@ -105,6 +105,26 @@ def prepare(tree: Path, fixture: Path, *, manettes: bool = False, keyboard_diagn
             del changes[path]
         changes["Views/Settings/SettingsView.swift"] = changes["Views/Settings/SettingsView.swift"][:1]
     if manettes:
+        # The runner sets one variant only in a fresh diagnostic profile, after the strict suite.
+        variant = 'ProcessInfo.processInfo.environment["OORT_AX_DIAGNOSTIC"]'
+        changes["Views/Components/SeleneOverlay.swift"] = [
+            (
+                "        allowsHitTesting(ownsInput)\n            .accessibilityHidden(true, isEnabled: !ownsInput)",
+                f'        let legacy = {variant} == "legacy-ownership"\n'
+                "        return allowsHitTesting(ownsInput)\n"
+                "            .accessibilityHidden(legacy ? !ownsInput : true, isEnabled: legacy || !ownsInput)",
+            ),
+            (
+                "        .accessibilityAddTraits(.isModal)",
+                f'        .accessibilityAddTraits(style == .search && {variant} == "no-search-modal" ? [] : .isModal)',
+            ),
+        ]
+        changes["Views/Settings/SettingsView.swift"] += [
+            (
+                "        .accessibilityHidden(showingControls)",
+                f'        .accessibilityHidden(showingControls, isEnabled: {variant} != "no-controls-mask")',
+            ),
+        ]
         changes["ParcoursFixture.swift"] = [
             (
                 "    static var removeRowFocused = false\n",
