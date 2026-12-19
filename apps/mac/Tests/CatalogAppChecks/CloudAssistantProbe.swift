@@ -716,6 +716,7 @@ import OortLibrary
         L10n.setContext(french)
         let canvas = SeleneCanvas(size: .init(width: 1920, height: 1080))
         let (vm, store) = try fixture(false)
+        vm.showSetupCheck = false
         let router = AppRouter()
         router.openSettings(.controllers)
         // The shell gives the Settings layer the input, as it does in the app.
@@ -735,12 +736,17 @@ import OortLibrary
             }
         }
         precondition(readsSettings(), "The settings search field and pages are accessible before opening Controls")
+        try save("settings-before-controls", output, settings)
         router.openSettings(.controllers, rowID: SettingsView.controlsGuideRowID)
         try save("controls", output, settings)
         let detect = L10n.text("Detect", context: french)
-        precondition(Spoken(settings.view).all.contains { $0.role == "AXButton" && $0.label == detect },
-                     "Controls exposes Detect")
+        let readsDetect = { Spoken(settings.view).all.contains { $0.role == "AXButton" && $0.label == detect } }
+        precondition(router.settingsOverlayOwnsInput && readsDetect(), "Controls owns the input and exposes Detect")
         precondition(!readsSettings(), "The covered settings search field and pages must leave the accessibility tree")
+        NotificationCenter.default.post(name: .nxSettingsGamepadAction, object: GamepadAction.cancel)
+        try save("settings-return", output, settings)
+        precondition(!router.settingsOverlayOwnsInput && !readsDetect(), "Back closes Controls and releases its input")
+        precondition(readsSettings(), "Settings returns to the accessibility tree after Controls closes")
         // A layer that owns the input must not show again what a view inside it hides.
         let owned = Host(ZStack {
             Button(general) {}.accessibilityHidden(true)
@@ -750,7 +756,7 @@ import OortLibrary
         let spoken = Spoken(owned.view).all
         precondition(spoken.contains { $0.label == detect } && !spoken.contains { $0.label == general },
                      "An owning layer keeps what its content hides out of the accessibility tree")
-        print("Modal accessibility: only Controls is exposed while open: PASS")
+        print("Modal accessibility: Controls owns input while open; Back closes it and restores Settings: PASS")
     }
 }
 
