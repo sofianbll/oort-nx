@@ -30,7 +30,9 @@ AREAS = {
     "linux": SWIFT,
     "linux_desktop": PC,
     "windows": PC,
-    "mobile": ("mobile/", "core/OortCore/", "Package.swift"),
+    "mobile": ("mobile/", "core/OortCore/", "Package.swift",
+               # What mobile/App/project.yml puts in the app.
+               "design/Icons/AppIcon.icon/", "design/Selene/NOTICE.txt", "LICENSE", "NOTICE"),
     "android": ("android/", "scripts/tests/AndroidChecks/", "scripts/generate_oort_android_tokens.py",
                 # The tokens and the app mark Android is drawn from.
                 "design/*", "design/Icons/AppIcon.icon/"),

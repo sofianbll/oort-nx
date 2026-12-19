@@ -6,6 +6,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Added
 
+- The iPhone and iPad alpha sources now share this repository's portable core. The macOS and PC downloads do not include the mobile app.
 - On Mac, the **Launch** filter in Console records Switch preparation, the save lock check, Nextendo and the wait for the game's window. The timing lines contain no name, account, token or path.
 
 ### Changed

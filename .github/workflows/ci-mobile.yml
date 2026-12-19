@@ -67,7 +67,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: iphone-fr-dark, device: iPhone 18 Pro, lang: fr, look: dark, still: '', only: '' }
+          # Keep the standard tour on all four simulators; add three trials on the French iPhone.
+          - { name: iphone-fr-dark, device: iPhone 18 Pro, lang: fr, look: dark, still: '', only: 'OortUITests,OortTrialTests/test11Reopening,OortTrialTests/test12NoNetwork,OortTrialTests/test17BackOnItsSide' }
           - { name: iphone-en-light-still, device: iPhone 18 Pro, lang: en, look: light, still: still, only: '' }
           - { name: ipad-fr-dark, device: iPad Pro 11-inch (M5), lang: fr, look: dark, still: '', only: '' }
           - { name: ipad-en-light-still, device: iPad Pro 11-inch (M5), lang: en, look: light, still: still, only: '' }

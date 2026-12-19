@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 19 dicembre 2026. Il repository versiona **1982 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 19 dicembre 2026. Il repository versiona **2156 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -10,6 +10,7 @@ Le cartelle generate `.build/`, `work/` e `dist/` e i dati personali in Applicat
 
 - [Progetto e configurazione](#progetto-e-configurazione)
 - [Windows and Linux](#windows-and-linux)
+- [iPhone and iPad](#iphone-and-ipad)
 - [Ingresso e shell dell’app](#ingresso-e-shell-dellapp)
 - [Coordinamento applicativo](#coordinamento-applicativo)
 - [Modelli dello stato applicativo](#modelli-dello-stato-applicativo)
@@ -85,7 +86,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [.github/workflows/ci-mac.yml](../../.github/workflows/ci-mac.yml) | Test Swift, sonde Debug e autonome, compilazione e controllo Release. |
 | [.github/workflows/ci-linux.yml](../../.github/workflows/ci-linux.yml) | Test nativi del Core, pacchetti DEB/AppImage e prove installate. |
 | [.github/workflows/ci-windows.yml](../../.github/workflows/ci-windows.yml) | Test nativi del Core, pacchetti e prove installate x64 e ARM64. |
-| [.github/workflows/ci-mobile.yml](../../.github/workflows/ci-mobile.yml) | Controlla i port iOS e Android quando sono presenti. |
+| [.github/workflows/ci-mobile.yml](../../.github/workflows/ci-mobile.yml) | Controlla i port iOS e Android quando sono presenti; per iPhone e iPad verifica l’IPA non firmata e, nel candidato completo, quattro simulazioni. |
 | [.github/workflows/release.yml](../../.github/workflows/release.yml) | Confeziona DMG e ZIP Mac in CI e ne carica le prove; nessun accesso in scrittura al repository. |
 | [.github/workflows/site.yml](../../.github/workflows/site.yml) | Aggiorna versioni e download del sito pubblico con `scripts/site_release.py`, senza toccare le guide. Solo un avvio manuale con `docs_only=true` ricostruisce e sostituisce le guide con `scripts/site_docs.py`. Entrambi i percorsi rispettano la prova `dry_run`. |
 | [.github/workflows/docs-site.yml](../../.github/workflows/docs-site.yml) | Su una PR o su `main` che tocca guide, matrice, sito o token: costruisce la documentazione, la mette in una copia di `gh-pages` e verifica sitemap e link interni; non pubblica nulla. |
@@ -103,7 +104,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [LICENSE](../../LICENSE) | Contiene la licenza MIT di Arcane. |
 | [.gitattributes](../../.gitattributes) | Conserva senza conversioni i testi delle licenze di terzi verificati per hash. |
 | [NOTICE](../../NOTICE) | Conserva attribuzioni del motore al pin corrente, di rclone, dei componenti, dei loghi e delle altre risorse riutilizzate. |
-| [Package.swift](../../Package.swift) | Un solo pacchetto: il Core (`OortCore`, `OortLibrary`, i loro test) su ogni sistema; su Mac anche `NxnativeAdapter`, l’app e i loro test; dipendenza esatta da swift-crypto; deployment macOS minimo. |
+| [Package.swift](../../Package.swift) | Core, libreria e companion PC; su Mac anche `NxnativeAdapter` e l’app. Espone il solo prodotto `OortCore` al pacchetto mobile. |
 | [Package.resolved](../../Package.resolved) | Revisioni fissate di swift-crypto e swift-asn1. |
 | [README.md](../../README.md) | Presenta Arcane come libreria e launcher Mac, con guide d'uso (anche per la prima connessione cloud), requisiti e crediti. |
 | [engines/nxnative/runtime.lock](../../engines/nxnative/runtime.lock) | Fissa versioni, download e hash del runtime Python e degli strumenti inclusi nel bundle. |
@@ -176,6 +177,162 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/tests/linux/prove.sh` | Check the .deb and AppImage with WebKitGTK and synthetic games, including data migration and the .deb companion lock. |
 | `apps/pc/tests/companion/IntegrationsTests.swift` | Check integration row facts, consent, destinations and stale requests. |
 | `apps/pc/tests/integrations.js` | Exercise loaded, waiting and unavailable entries, focus and repeat requests in the PC page. |
+
+## iPhone and iPad
+
+| File | Responsibility |
+|---|---|
+| [Package.swift](../../mobile/Package.swift) | Declares the mobile modules and tests over the portable `OortCore` product. |
+| [PROVENANCE.md](../../mobile/PROVENANCE.md) | Lists NX2Apple sources, licences and adaptations. |
+| [App/project.yml](../../mobile/App/project.yml) | Defines the device app, its icon, licence resources and identifiers. |
+| [App/InfoPlist.xcstrings](../../mobile/App/InfoPlist.xcstrings) | Localizes the app's system permission text. |
+| [App/OortApp.swift](../../mobile/App/OortApp.swift) | Creates the library host and passes a prepared launch to the engine. |
+| [App/OortNX-Bridging-Header.h](../../mobile/App/OortNX-Bridging-Header.h) | Exposes the native runner to Swift. |
+| [App/SegSnap.h](../../mobile/App/SegSnap.h) | Holds the runner's segment snapshot helpers. |
+| [App/ShellEngine.h](../../mobile/App/ShellEngine.h) | Declares the runner's native entry points. |
+| [App/ShellGlue.h](../../mobile/App/ShellGlue.h) | Declares the host-to-framework entry points. |
+| [App/ShellMain.m](../../mobile/App/ShellMain.m) | Hosts the native scene and loads the game framework after signature checks. |
+| [App/ShellOrientation.h](../../mobile/App/ShellOrientation.h) | Chooses the supported orientations for the shell. |
+| [App/ShellShortcuts.swift](../../mobile/App/ShellShortcuts.swift) | Exposes game shortcuts to the system. |
+| [App/ShellSnap.h](../../mobile/App/ShellSnap.h) | Tracks loaded framework snapshots and rejects stale replacements. |
+| [Capture/project.yml](../../mobile/Capture/project.yml) | Defines the separate capture target. |
+| [Capture/CaptureApp.swift](../../mobile/Capture/CaptureApp.swift) | Hosts capture states with synthetic data. |
+| [Capture/CaptureGames.swift](../../mobile/Capture/CaptureGames.swift) | Defines the invented catalog used by captures and UI tests. |
+| [ControllersScreen.swift](../../mobile/Sources/OortMobile/ControllersScreen.swift) | Shows connected controllers and the input display. |
+| [Exports.swift](../../mobile/Sources/OortMobile/Exports.swift) | Re-exports the portable types used by the mobile UI. |
+| [FocusGrid.swift](../../mobile/Sources/OortMobile/FocusGrid.swift) | Moves between rows of controls and remembers the last position in each row. |
+| [FrameworkImport.swift](../../mobile/Sources/OortMobile/FrameworkImport.swift) | Checks and copies a framework selected in Files. |
+| [GameScreens.swift](../../mobile/Sources/OortMobile/GameScreens.swift) | Draws game details, actions and options. |
+| [HomeView.swift](../../mobile/Sources/OortMobile/HomeView.swift) | Draws Home, its games and the selected game's actions. |
+| [LaunchWords.swift](../../mobile/Sources/OortMobile/LaunchWords.swift) | Maps launch failures to player-facing text. |
+| [LibraryView.swift](../../mobile/Sources/OortMobile/LibraryView.swift) | Draws the searchable, sortable library. |
+| [OortCaptureEntry.swift](../../mobile/Sources/OortMobile/OortCaptureEntry.swift) | Exposes capture entry points separately from the live app. |
+| [OortCloudView.swift](../../mobile/Sources/OortMobile/OortCloudView.swift) | Draws the decorative Oort cloud with shared Moonlight shaders and points. |
+| [OortControls.swift](../../mobile/Sources/OortMobile/OortControls.swift) | Defines mobile rows, labels and controls. |
+| [OortDialog.swift](../../mobile/Sources/OortMobile/OortDialog.swift) | Draws mobile confirmations and choices. |
+| [OortFavorites.swift](../../mobile/Sources/OortMobile/OortFavorites.swift) | Stores the mobile library's favorites. |
+| [OortKeys.swift](../../mobile/Sources/OortMobile/OortKeys.swift) | Maps keyboard input to the library's controls. |
+| [OortLetters.swift](../../mobile/Sources/OortMobile/OortLetters.swift) | Supplies the controller's letter picker. |
+| [OortList.swift](../../mobile/Sources/OortMobile/OortList.swift) | Renders the mobile screens' shared rows and sections. |
+| [OortNav.swift](../../mobile/Sources/OortMobile/OortNav.swift) | Coordinates tab, focus and controller navigation. |
+| [OortOverlay.swift](../../mobile/Sources/OortMobile/OortOverlay.swift) | Lets controller Back dismiss a system picker or share sheet. |
+| [OortPadShape.swift](../../mobile/Sources/OortMobile/OortPadShape.swift) | Draws a connected controller and its inputs. |
+| [OortRootView.swift](../../mobile/Sources/OortMobile/OortRootView.swift) | Hosts the four tabs, game import and host dialogs. |
+| [OortSounds.swift](../../mobile/Sources/OortMobile/OortSounds.swift) | Plays the mobile interface cues. |
+| [OortStyle.swift](../../mobile/Sources/OortMobile/OortStyle.swift) | Applies the mobile theme and shared Selene tokens. |
+| [OortMobile/Resources/Localizable.xcstrings](../../mobile/Sources/OortMobile/Resources/Localizable.xcstrings) | Holds localizations for the mobile screens. |
+| [credit-arcane.png](../../mobile/Sources/OortMobile/Resources/credit-arcane.png) | Arcane credit image. |
+| [credit-playnite.png](../../mobile/Sources/OortMobile/Resources/credit-playnite.png) | Playnite credit image. |
+| [credit-selene.png](../../mobile/Sources/OortMobile/Resources/credit-selene.png) | Selene credit image. |
+| [credits.json](../../mobile/Sources/OortMobile/Resources/credits.json) | Generated credit data for the mobile target. |
+| [SettingsScreens.swift](../../mobile/Sources/OortMobile/SettingsScreens.swift) | Draws mobile settings and opens the localized guides. |
+| [GamepadAdapter.swift](../../mobile/Sources/ShellControllers/GamepadAdapter.swift) | Connects physical controller input to the shell. |
+| [PadMapping.swift](../../mobile/Sources/ShellControllers/PadMapping.swift) | Maps controller inputs to shell actions. |
+| [BackupExclusion.swift](../../mobile/Sources/ShellHost/BackupExclusion.swift) | Marks replaceable game builds out of device backup. |
+| [BookmarkStore.swift](../../mobile/Sources/ShellHost/BookmarkStore.swift) | Remembers the folders the player chose. |
+| [CheatFilePicker.swift](../../mobile/Sources/ShellHost/CheatFilePicker.swift) | Presents the picker for cheat text files. |
+| [CheatFuseGuard.swift](../../mobile/Sources/ShellHost/CheatFuseGuard.swift) | Tracks cheat activation across launch and failure. |
+| [CloudSaveSyncCheck.swift](../../mobile/Sources/ShellHost/CloudSaveSyncCheck.swift) | Checks changes in the explicitly chosen save folder. |
+| [DataFolderDiagnostics.swift](../../mobile/Sources/ShellHost/DataFolderDiagnostics.swift) | Describes missing, unreadable or incomplete game data. |
+| [DataParts.swift](../../mobile/Sources/ShellHost/DataParts.swift) | Checks and joins split game data. |
+| [DeepLinkRouter.swift](../../mobile/Sources/ShellHost/DeepLinkRouter.swift) | Routes app and game shortcuts. |
+| [EngineLaunchPlan.swift](../../mobile/Sources/ShellHost/EngineLaunchPlan.swift) | Assembles the paths, settings and arguments for Play. |
+| [FolderPicker.swift](../../mobile/Sources/ShellHost/FolderPicker.swift) | Presents the system game or save-folder picker. |
+| [GameBannerStore.swift](../../mobile/Sources/ShellHost/GameBannerStore.swift) | Supplies the local game banners. |
+| [GameCatalogue.swift](../../mobile/Sources/ShellHost/GameCatalogue.swift) | Reads installed entries and resolves their availability. |
+| [GameCheatsStore.swift](../../mobile/Sources/ShellHost/GameCheatsStore.swift) | Reads and stores per-game cheat choices. |
+| [GameDeletion.swift](../../mobile/Sources/ShellHost/GameDeletion.swift) | Handles removal in the mobile library. |
+| [GameDirectoryWatcher.swift](../../mobile/Sources/ShellHost/GameDirectoryWatcher.swift) | Triggers a refresh when game directories change. |
+| [GameEnvFileSync.swift](../../mobile/Sources/ShellHost/GameEnvFileSync.swift) | Synchronizes the game's environment settings file. |
+| [GameLauncher.swift](../../mobile/Sources/ShellHost/GameLauncher.swift) | Defines the host interface for launching a game. |
+| [GameManifest.swift](../../mobile/Sources/ShellHost/GameManifest.swift) | Reads the mobile game manifest. |
+| [GameMods.swift](../../mobile/Sources/ShellHost/GameMods.swift) | Finds a game's available mod data. |
+| [GamePadMapStore.swift](../../mobile/Sources/ShellHost/GamePadMapStore.swift) | Stores per-game controller mappings. |
+| [GameProblem.swift](../../mobile/Sources/ShellHost/GameProblem.swift) | Carries the reason a game is unavailable. |
+| [GameSettingsStore.swift](../../mobile/Sources/ShellHost/GameSettingsStore.swift) | Reads and writes per-game settings. |
+| [HomeScreenShortcutSupport.swift](../../mobile/Sources/ShellHost/HomeScreenShortcutSupport.swift) | Prepares the title, link and cover for a Home Screen shortcut. |
+| [HostText.swift](../../mobile/Sources/ShellHost/HostText.swift) | Localizes the host's messages. |
+| [LauncherProfile.swift](../../mobile/Sources/ShellHost/LauncherProfile.swift) | Reads the available options for a prepared game. |
+| [LibraryOrder.swift](../../mobile/Sources/ShellHost/LibraryOrder.swift) | Orders games with the selected sort. |
+| [LogReader.swift](../../mobile/Sources/ShellHost/LogReader.swift) | Reads the app's game logs. |
+| [LooseRomfsClaimer.swift](../../mobile/Sources/ShellHost/LooseRomfsClaimer.swift) | Matches a loose game image to a library entry. |
+| [PlayHistoryStore.swift](../../mobile/Sources/ShellHost/PlayHistoryStore.swift) | Records play sessions and totals. |
+| [ProvisioningProfile.swift](../../mobile/Sources/ShellHost/ProvisioningProfile.swift) | Reads installation and framework signing information for launch checks. |
+| [ShellHost/Resources/Localizable.xcstrings](../../mobile/Sources/ShellHost/Resources/Localizable.xcstrings) | Holds localizations for host messages. |
+| [RomfsIdentity.swift](../../mobile/Sources/ShellHost/RomfsIdentity.swift) | Matches the stored game identity to its data. |
+| [RomfsLanguages.swift](../../mobile/Sources/ShellHost/RomfsLanguages.swift) | Reads the game data's known languages. |
+| [ShaderResources.swift](../../mobile/Sources/ShellHost/ShaderResources.swift) | Checks and locates the shader resources for a launch. |
+| [SharedProblem.swift](../../mobile/Sources/ShellHost/SharedProblem.swift) | Connects host problems to shared core types. |
+| [ShellHostModel.swift](../../mobile/Sources/ShellHost/ShellHostModel.swift) | Owns the live catalog, folder choices, settings and game launch flow. |
+| [ShellHostModel+Cheats.swift](../../mobile/Sources/ShellHost/ShellHostModel+Cheats.swift) | Connects cheat actions to game settings and launch. |
+| [ShellHostModel+PlayHistory.swift](../../mobile/Sources/ShellHost/ShellHostModel+PlayHistory.swift) | Connects session events to the history store. |
+| [ShellInGameMenu.swift](../../mobile/Sources/ShellHost/ShellInGameMenu.swift) | Models the menu shown while a game is open. |
+| [X509Certificate.swift](../../mobile/Sources/ShellHost/X509Certificate.swift) | Reads certificate metadata for the signing checks. |
+| [PadMap.swift](../../mobile/Sources/ShellModel/PadMap.swift) | Models controller bindings. |
+| [PadMappingRows.swift](../../mobile/Sources/ShellModel/PadMappingRows.swift) | Organizes the rows of controls to map. |
+| [ShellModel/Resources/Localizable.xcstrings](../../mobile/Sources/ShellModel/Resources/Localizable.xcstrings) | Holds localizations for model and input strings. |
+| [ShellArtwork.swift](../../mobile/Sources/ShellModel/ShellArtwork.swift) | Carries artwork for the shell's game rows. |
+| [ShellCheatsModels.swift](../../mobile/Sources/ShellModel/ShellCheatsModels.swift) | Models available cheats and their selection. |
+| [ShellFormat.swift](../../mobile/Sources/ShellModel/ShellFormat.swift) | Formats values for the mobile shell. |
+| [ShellInputs.swift](../../mobile/Sources/ShellModel/ShellInputs.swift) | Defines the inputs and presentation data of the shell. |
+| [ShellSettingsStore.swift](../../mobile/Sources/ShellModel/ShellSettingsStore.swift) | Persists mobile shell preferences. |
+| [ShellStrings.swift](../../mobile/Sources/ShellModel/ShellStrings.swift) | Looks up the model's localized strings. |
+| [TouchLayout.swift](../../mobile/Sources/ShellModel/TouchLayout.swift) | Stores the layout of the touch controls. |
+| [TouchPadGeometry.swift](../../mobile/Sources/ShellModel/TouchPadGeometry.swift) | Computes touch-control placement and hit regions. |
+| [FocusGridTests.swift](../../mobile/Tests/OortMobileTests/FocusGridTests.swift) | Checks focus moves, edges and removed controls. |
+| [OortMobileTests.swift](../../mobile/Tests/OortMobileTests/OortMobileTests.swift) | Checks mobile state, text, controls and localized guide links. |
+| [OortMobileTests/TestDefaults.swift](../../mobile/Tests/OortMobileTests/TestDefaults.swift) | Reuses the isolated preferences helper. |
+| [PadMappingTests.swift](../../mobile/Tests/ShellControllersTests/PadMappingTests.swift) | Checks that controller inputs map to the right shell actions. |
+| [BackupExclusionTests.swift](../../mobile/Tests/ShellHostTests/BackupExclusionTests.swift) | Checks backup flags on synthetic folders. |
+| [BookmarkStoreTests.swift](../../mobile/Tests/ShellHostTests/BookmarkStoreTests.swift) | Checks bookmark persistence and refresh. |
+| [CatalogueStateTests.swift](../../mobile/Tests/ShellHostTests/CatalogueStateTests.swift) | Checks the available actions for each game state. |
+| [CheatFuseGuardTests.swift](../../mobile/Tests/ShellHostTests/CheatFuseGuardTests.swift) | Checks cheat recovery across failed sessions. |
+| [DataPartsTests.swift](../../mobile/Tests/ShellHostTests/DataPartsTests.swift) | Checks incomplete and complete split data fixtures. |
+| [DeepLinkRouterTests.swift](../../mobile/Tests/ShellHostTests/DeepLinkRouterTests.swift) | Checks app and game link routing. |
+| [EngineLaunchPlanTests.swift](../../mobile/Tests/ShellHostTests/EngineLaunchPlanTests.swift) | Checks arguments, environment and path precedence. |
+| [Fixtures/README.md](../../mobile/Tests/ShellHostTests/Fixtures/README.md) | Records the source, licence and whitespace normalization of the test fixtures. |
+| [Fixtures/Games/](../../mobile/Tests/ShellHostTests/Fixtures/Games/) | Eight invented entries: manifests, launch settings and framework plists, including deliberately incomplete JSON. |
+| [FolderPickAnswerTests.swift](../../mobile/Tests/ShellHostTests/FolderPickAnswerTests.swift) | Checks host responses to a folder choice. |
+| [FrameworkCatalogueTests.swift](../../mobile/Tests/ShellHostTests/FrameworkCatalogueTests.swift) | Checks how a framework enters the catalog. |
+| [FrameworkTestSupport.swift](../../mobile/Tests/ShellHostTests/FrameworkTestSupport.swift) | Creates synthetic frameworks for host tests. |
+| [GameCheatsStoreTests.swift](../../mobile/Tests/ShellHostTests/GameCheatsStoreTests.swift) | Checks import and persistence of cheat choices. |
+| [GameDeletionTests.swift](../../mobile/Tests/ShellHostTests/GameDeletionTests.swift) | Checks removal and the save choices on fixtures. |
+| [GameEnvSettingsSyncTests.swift](../../mobile/Tests/ShellHostTests/GameEnvSettingsSyncTests.swift) | Checks synchronization of stored settings and the environment. |
+| [LauncherTests.swift](../../mobile/Tests/ShellHostTests/LauncherTests.swift) | Checks the launch handoff with test hosts. |
+| [LiveJoinAndWatchTests.swift](../../mobile/Tests/ShellHostTests/LiveJoinAndWatchTests.swift) | Checks live file discovery and joins. |
+| [LooseRomfsClaimTests.swift](../../mobile/Tests/ShellHostTests/LooseRomfsClaimTests.swift) | Checks loose image matching with fixture data. |
+| [ParsingTests.swift](../../mobile/Tests/ShellHostTests/ParsingTests.swift) | Checks manifest and launch-profile parsing, including malformed JSON. |
+| [PartialImageTests.swift](../../mobile/Tests/ShellHostTests/PartialImageTests.swift) | Checks partial game image handling. |
+| [PictureFitTests.swift](../../mobile/Tests/ShellHostTests/PictureFitTests.swift) | Checks supported picture fit choices. |
+| [PlayHistoryTests.swift](../../mobile/Tests/ShellHostTests/PlayHistoryTests.swift) | Checks recording and reopening play history. |
+| [RomfsLanguagesTests.swift](../../mobile/Tests/ShellHostTests/RomfsLanguagesTests.swift) | Checks language detection on synthetic data. |
+| [SettingsTests.swift](../../mobile/Tests/ShellHostTests/SettingsTests.swift) | Checks per-game settings and defaults. |
+| [ShaderResourcesTests.swift](../../mobile/Tests/ShellHostTests/ShaderResourcesTests.swift) | Checks launch behavior for missing or incompatible shaders. |
+| [ShellDataFolderTests.swift](../../mobile/Tests/ShellHostTests/ShellDataFolderTests.swift) | Checks game data and chosen folder handling. |
+| [ShellHostModelTests.swift](../../mobile/Tests/ShellHostTests/ShellHostModelTests.swift) | Checks catalog, library actions and launch through the host model. |
+| [ShellHostSettingsRefreshTests.swift](../../mobile/Tests/ShellHostTests/ShellHostSettingsRefreshTests.swift) | Checks refresh after a settings change. |
+| [ShellInGameMenuTests.swift](../../mobile/Tests/ShellHostTests/ShellInGameMenuTests.swift) | Checks the in-game menu state and actions. |
+| [ShellSettingsStoreTests.swift](../../mobile/Tests/ShellHostTests/ShellSettingsStoreTests.swift) | Checks shell preferences in an isolated domain. |
+| [ShellHostTests/TestDefaults.swift](../../mobile/Tests/ShellHostTests/TestDefaults.swift) | Creates isolated preferences for the tests. |
+| [TestDefaultsTests.swift](../../mobile/Tests/ShellHostTests/TestDefaultsTests.swift) | Checks isolation of the test defaults. |
+| [TestSupport.swift](../../mobile/Tests/ShellHostTests/TestSupport.swift) | Creates a temporary library for host tests. |
+| [UITests/project.yml](../../mobile/UITests/project.yml) | Builds a muted simulator app and its UI-test target. |
+| [FakeGame.m](../../mobile/UITests/FakeGame/FakeGame.m) | Provides a synthetic framework for the UI tests. |
+| [FakePad.m](../../mobile/UITests/FakePad/FakePad.m) | Provides virtual controller input to the UI-test harness. |
+| [NetCut.m](../../mobile/UITests/NetCut/NetCut.m) | Simulates offline operation and records connection attempts in tests. |
+| [OortCase.swift](../../mobile/UITests/OortCase.swift) | Provides shared launch, iPad sidebar fallback and checked screenshot writes for UI tests. |
+| [OortLooksTests.swift](../../mobile/UITests/OortLooksTests.swift) | Captures appearance variants outside the standard simulator tour. |
+| [OortTrialTests.swift](../../mobile/UITests/OortTrialTests.swift) | Exercises individual scenarios, including the French iPhone's reopening, offline and landscape Back trials. |
+| [OortUITests.swift](../../mobile/UITests/OortUITests.swift) | Runs the main tour, the accessibility audit with its narrow iPad exception and the large-text checks. |
+| [scripts/build_app.sh](../../mobile/scripts/build_app.sh) | Builds the mobile app for the requested SDKs. |
+| [scripts/capture.sh](../../mobile/scripts/capture.sh) | Runs the separate capture target. |
+| [scripts/check_ipa.py](../../mobile/scripts/check_ipa.py) | Checks that the unsigned IPA contains only its expected contents. |
+| [scripts/french_tu.py](../../mobile/scripts/french_tu.py) | Applies the French second-person wording to imported strings. |
+| [scripts/get_xcodegen.sh](../../mobile/scripts/get_xcodegen.sh) | Selects the project generator for the mobile build. |
+| [scripts/import_nx2apple.py](../../mobile/scripts/import_nx2apple.py) | Refreshes the adapted upstream sources, fixtures and provenance. |
+| [scripts/oort_words.json](../../mobile/scripts/oort_words.json) | Holds Oort's translation overrides for the imported catalogs. |
+| [scripts/package_ipa.sh](../../mobile/scripts/package_ipa.sh) | Packages and checks the unsigned test IPA. |
+| [scripts/test_app.sh](../../mobile/scripts/test_app.sh) | Runs the selected simulator tests and keeps their results and captures. |
 
 ## Ingresso e shell dell’app
 
@@ -330,6 +487,12 @@ Cartella `core/OortCore/`, senza risorse né dipendenze.
 | [VersionNumber.swift](../../core/OortCore/VersionNumber.swift) | Confronta numeri di versione puntati parte per parte. |
 | [Convolution.swift](../../core/OortCore/Convolution.swift) | Convoluzione lineare per FFT in Swift puro, per la stanza dei suoni senza Accelerate. |
 | [Inflate.swift](../../core/OortCore/Inflate.swift) | Decodifica DEFLATE grezzo (voci ZIP dei pacchetti audio) e CRC-32, senza zlib: dimensione esatta, nessun dato in coda. |
+| [SeleneTokens.swift](../../core/OortCore/SeleneTokens.swift) | Ruoli Selene generati: testo, spazi, raggi, effetti, colore, durata e riferimento di distanza. |
+| [OortSynth.swift](../../core/OortCore/OortSynth.swift) | Calcola i suoni delle voci Oort: note, clic, stanza, Sole e sequenze di Compose. |
+| [OortAmbiance.swift](../../core/OortCore/OortAmbiance.swift) | Timbri e stanza degli ambienti Frost, Mist e Nucleus e livello allineato alla voce Oort. |
+| [MoonlightAppearance.swift](../../core/OortCore/MoonlightAppearance.swift) | Identità delle superfici classica/Arcane/Flow e campionamento dei colori locali condiviso fra shader e fallback. |
+| [MoonlightShaders.swift](../../core/OortCore/MoonlightShaders.swift) | Contiene gli shader Metal del Moonlight, superfici analitiche Arcane/Flow, filamenti sottili antialias piegati da onde viaggianti e particelle morbide, compilati a runtime. |
+| [SoundPackEvent.swift](../../core/OortCore/SoundPackEvent.swift) | Elenca i momenti che l’interfaccia fa suonare; ogni sistema li suona a modo suo. |
 
 ## Core · sistema
 
@@ -476,7 +639,6 @@ Cartella `core/OortLibrary/Selene/`.
 | [core/OortLibrary/Selene/BackdropArt.swift](../../core/OortLibrary/Selene/BackdropArt.swift) | Regola che tiene l’arte del gioco precedente sullo sfondo Spotlight (`BackdropArtRule`) dissolvenza di un layer calcolata sull’orologio (`OpacityFade`) e livelli ormai coperti da togliere (`ArtStack`). |
 | [core/OortLibrary/Selene/TileMotion.swift](../../core/OortLibrary/Selene/TileMotion.swift) | Curve e campioni dei loop di ring, bagliore e riflesso della tile selezionata, sull'orologio condiviso. |
 | [core/OortLibrary/Selene/DownloadCloudMotion.swift](../../core/OortLibrary/Selene/DownloadCloudMotion.swift) | Traiettoria smorzata del download, onda calma, assestamento, glifo Oort e bande a dissolvenza. |
-| [core/OortLibrary/Selene/SeleneTokens.swift](../../core/OortLibrary/Selene/SeleneTokens.swift) | Ruoli Selene generati: testo, spazi, raggi, effetti, colore, durata e riferimento di distanza. |
 | [core/OortLibrary/Selene/SeleneOverlayStyle.swift](../../core/OortLibrary/Selene/SeleneOverlayStyle.swift) | Associa ogni overlay ai ruoli di velo e sfocatura. |
 | [core/Tests/OortLibraryTests/Selene/SeleneOverlayStyleTests.swift](../../core/Tests/OortLibraryTests/Selene/SeleneOverlayStyleTests.swift) | Veli e sfocature diversi per menu, opzioni, ricerca e livello profondo. |
 | [core/OortLibrary/Selene/TextScroll.swift](../../core/OortLibrary/Selene/TextScroll.swift) | Scorrimento della colonna del pannello della mod: altezza della descrizione dopo Read more, limiti, riga a fuoco mostrata intera e passo Su/Giù che legge prima della riga seguente. |
@@ -484,8 +646,6 @@ Cartella `core/OortLibrary/Selene/`.
 | [core/OortLibrary/Selene/OnlineBackgrounds.swift](../../core/OortLibrary/Selene/OnlineBackgrounds.swift) | Modella sorgenti e risultati e interpreta le risposte dei provider di sfondi fissi e video. |
 | [core/OortLibrary/Selene/SeleneImporter.swift](../../core/OortLibrary/Selene/SeleneImporter.swift) | Importa suoni e wallpaper dalla cartella Selene dell’utente e risolve cue e fallback. |
 | [core/OortLibrary/Selene/SoundPack.swift](../../core/OortLibrary/Selene/SoundPack.swift) | Valida manifesti, archivi e audio, sceglie le varianti, pubblica solo copie locali confermate e divide le scelte fra le voci della riga e Other. |
-| [core/OortLibrary/Selene/OortSynth.swift](../../core/OortLibrary/Selene/OortSynth.swift) | Calcola i suoni delle voci Oort: note, clic, stanza, Sole e sequenze di Compose. |
-| [core/OortLibrary/Selene/OortAmbiance.swift](../../core/OortLibrary/Selene/OortAmbiance.swift) | Timbri e stanza degli ambienti Frost, Mist e Nucleus e livello allineato alla voce Oort. |
 | [core/OortLibrary/Selene/ButtonPrompts.swift](../../core/OortLibrary/Selene/ButtonPrompts.swift) | Traduce azioni e direzioni, incluse Su/Giù, in simboli per tastiera e controller Switch, Xbox e PlayStation. |
 | [core/OortLibrary/Selene/InputInHand.swift](../../core/OortLibrary/Selene/InputInHand.swift) | Decide quale dispositivo è in mano (controller, tastiera o puntatore) senza sfarfallii: stick nella zona morta e piccoli spostamenti non contano. |
 | [core/OortLibrary/Selene/LaunchExit.swift](../../core/OortLibrary/Selene/LaunchExit.swift) | Dopo quattro secondi dice come uscire dalla schermata di avvio: B o Esc se Oort riceve i tasti, altrimenti il clic. |
@@ -494,7 +654,6 @@ Cartella `core/OortLibrary/Selene/`.
 | [core/OortLibrary/Selene/KeyboardLayoutFamily.swift](../../core/OortLibrary/Selene/KeyboardLayoutFamily.swift) | Famiglia della tastiera del Mac (QWERTY, AZERTY, QWERTZ) da ciò che scrivono i tasti di Q, W e Y; scelta della tastiera a schermo; tasti di gioco dell'engine per posizione e loro nome sul Mac. |
 | [core/OortLibrary/Selene/MaterialIcon.swift](../../core/OortLibrary/Selene/MaterialIcon.swift) | Elenca i glifi del font incluso, compresi cancellazione e conferma del PIN. |
 | [core/OortLibrary/Selene/MenuSelectionModel.swift](../../core/OortLibrary/Selene/MenuSelectionModel.swift) | Gestisce icone, voci delle schede e pillole Power; salta l'Inbox disattivata e lascia il focus sull'icona alla chiusura. |
-| [core/OortLibrary/Selene/MoonlightAppearance.swift](../../core/OortLibrary/Selene/MoonlightAppearance.swift) | Identità delle superfici classica/Arcane/Flow e campionamento dei colori locali condiviso fra shader e fallback. |
 | [core/OortLibrary/Selene/ScreenshotViewerState.swift](../../core/OortLibrary/Selene/ScreenshotViewerState.swift) | Mantiene indice e limiti della navigazione nel visualizzatore screenshot. |
 | [core/OortLibrary/Selene/SeleneCanvas.swift](../../core/OortLibrary/Selene/SeleneCanvas.swift) | Dimensioni e coordinate portabili (`SeleneSize`, `SelenePoint`), scala uniforme, stage centrato, unità del canvas 1920×1080, dimensione minima e interlinea del testo. |
 | [core/OortLibrary/Selene/SelenePalette.swift](../../core/OortLibrary/Selene/SelenePalette.swift) | Decodifica palette e metadato moonlight; ordina Oort per prima, la usa come fallback e distingue l’ID del blu classico. |
@@ -1137,7 +1296,6 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/OortMac/Views/Theme/SeleneCanvasEnvironment.swift](../../apps/mac/OortMac/Views/Theme/SeleneCanvasEnvironment.swift) | Pubblica il canvas, scala unità e font e applica le sfumature sui bordi orizzontali richiesti. |
 | [apps/mac/OortMac/Views/Theme/SeleneBackdrop.swift](../../apps/mac/OortMac/Views/Theme/SeleneBackdrop.swift) | Nella shell dichiara la richiesta di sfondo condiviso, fuori dalla shell disegna; consuma lo snapshot completo della palette e compone gradiente, wallpaper e Moonlight a particelle morbide; conserva le immagini decodificate e il fallback statico. |
 | [apps/mac/OortMac/Views/Theme/MoonlightRenderer.swift](../../apps/mac/OortMac/Views/Theme/MoonlightRenderer.swift) | Gestisce Metal, il `CAMetalDisplayLink` e il rendering live/statico. Disegna solo il link, anche il frame fermo, e il primo drawable presentato sblocca `LaunchReveal`; nella Dev registra creazione e prima presentazione. |
-| [apps/mac/OortMac/Views/Theme/MoonlightShaders.swift](../../apps/mac/OortMac/Views/Theme/MoonlightShaders.swift) | Contiene gli shader Metal del Moonlight, superfici analitiche Arcane/Flow, filamenti sottili antialias piegati da onde viaggianti e particelle morbide, compilati a runtime. |
 | [apps/mac/OortMac/Views/Theme/LiveBackdrop.swift](../../apps/mac/OortMac/Views/Theme/LiveBackdrop.swift) | Integra video AVFoundation in loop e adatta riproduzione e frame alla visibilità della finestra. |
 | [apps/mac/OortMac/Views/Theme/OnlineBrowsePanel.swift](../../apps/mac/OortMac/Views/Theme/OnlineBrowsePanel.swift) | Mantiene stato di ricerca e download e presenta griglia e miniature degli sfondi online. |
 | [apps/mac/OortMac/Views/Theme/ThemePickerView.swift](../../apps/mac/OortMac/Views/Theme/ThemePickerView.swift) | Presenta i colori con anteprima viva nel primo passo; sfondi, provider e destinazione nel passo successivo. Il file tiene stato, `body`, transizioni, intestazione, griglia, `TileFocus` e `WallpaperThumb`; il resto sta nelle estensioni qui sotto. |

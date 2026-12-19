@@ -45,6 +45,8 @@ Il [modello LikeC4](../../architecture/model.c4) descrive i sistemi, i confini d
 
 On PC, the shell keeps a live status region in the page before any transient card appears. The card supplies the same text to that region once; showing or hiding the visual card does not move focus. The folder picker passes the path of the folder being left when it redraws its parent, so that navigation can override the ordinary redraw rule of keeping the current row.
 
+On iPhone and iPad, [`mobile/Package.swift`](../../mobile/Package.swift) depends on `OortCore`, keeping the desktop library, processes and Trash out of the app. `ShellModel` holds the mobile data types, `ShellControllers` maps input, `ShellHost` owns the catalog and prepares launches, and `OortMobile` draws the SwiftUI screens. The Xcode app and the capture app use separate targets. Shared Selene tokens, Moonlight shaders and sound synthesis live in `OortCore`.
+
 [Package.swift](../../Package.swift) declares the core, its tests and the PC companion on all systems. Targets for the Mac app and its engine adapter are only declared on Mac. `OortLibrary` uses a pinned version of swift-crypto: CryptoKit on Mac, the same API on BoringSSL elsewhere. La toolchain dell'app Mac è quella di Xcode, con deployment minimo macOS 26 (`LSMinimumSystemVersion` 26.0 nell'app). *Perché:* è la versione più vecchia che il maintainer prova, e il porting chiede comunque macOS 26.6 per Xcode 27.2.
 
 | Target | Compito |

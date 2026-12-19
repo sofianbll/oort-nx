@@ -6,6 +6,8 @@ These flows describe the Mac. On PC, the [companion protocol](pc-protocol.md) fo
 
 On PC, refreshing the library shows the result and announces it without taking focus. In a file or folder picker, **Up one folder** shows the parent and focuses the folder you left if it is still listed.
 
+On iPhone and iPad, `OortRootView` opens Home, Library, Controllers and Settings over `ShellHostModel`. Adding a game opens the framework picker; the host checks the selection and refreshes the local catalog. On **Play**, the host resolves the game and its data, prepares an `EngineLaunchPlan` and passes it to the app launcher. A refusal stays in the library with its reason.
+
 - [1. Avvio dell'app](#1-avvio-dellapp)
 - [2. Dal disco alla libreria](#2-dal-disco-alla-libreria)
 - [3. Play di un gioco Switch (nxnative)](#3-play-di-un-gioco-switch-nxnative)
