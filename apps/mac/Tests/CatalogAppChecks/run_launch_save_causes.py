@@ -57,6 +57,90 @@ func require(_ condition: Bool, _ message: String) {
     while !done() && turns < 400 { try? await Task.sleep(nanoseconds: 25_000_000); turns += 1 }
 }
 
+/// Import in the real Saves panel offers Settings only for the library's choice.
+@MainActor func checkSavesSettings(locale: AppLocale, advanced: Bool) async throws {
+    let name = "saves-\(locale.language.rawValue)-\(advanced)"
+    let (vm, settings, root) = try makeModel(name)
+    let url = root.appendingPathComponent("Harbor.bundle")
+    let contents = url.appendingPathComponent("Contents")
+    try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+    try (["DMTitleID": "0100000000004000"] as NSDictionary).write(to: contents.appendingPathComponent("Info.plist"))
+    let game = PortedGame(name: "Still Harbor", url: url,
+                          platform: .macApp, sizeBytes: 1_000, modificationDate: .now,
+                          titleId: "0100000000004000")
+    let router = AppRouter(settings: settings)
+    vm.router = router
+    vm.gameForSettingsSheet = game
+    settings.settings.cloudSaves = .folder(root.path)
+    if advanced {
+        let location = try vm.defaultSaveLocation(for: game)
+        try FileManager.default.createDirectory(at: location.root, withIntermediateDirectories: true)
+        try Data("DM_SAVE_SYNC=1\n".utf8).write(to: location.root.appendingPathComponent("env.txt"))
+    }
+    let reason = try vm.saveContext(for: game).cloudReason
+    guard reason == (advanced ? "the game's env.txt" : "Settings → Saves") else {
+        require(false, "Import fixture: unexpected cloud source \(reason ?? "none")")
+        return
+    }
+
+    let size = CGSize(width: 1070, height: 720)
+    let host = NSHostingView(rootView: SavesPanel(viewModel: vm, game: game, onClose: {})
+        .environment(\.nxAppLocale, locale)
+        .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: size.width, height: size.height)))
+        .environment(\.colorScheme, .dark).background(Color.black))
+    host.frame.size = size
+    let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+    window.contentView = host
+    defer { window.contentView = nil }
+    window.layoutIfNeeded()
+    await settle()
+    await wait { !vm.saveGate.hasActiveOperations }
+    func send(_ action: GamepadAction) {
+        NotificationCenter.default.post(name: .nxGameOptionsGamepadAction, object: action)
+    }
+    for _ in 0..<3 { send(.navigateDown); await settle(0.05) }
+    send(.confirm)
+    await settle()
+    if CommandLine.arguments.contains("--capture") {
+        precondition(!window.isVisible)
+        let output = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("captures")
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        try bitmap.representation(using: .png, properties: [:])!
+            .write(to: output.appendingPathComponent("\(name).png"))
+    }
+    if advanced {
+        // Never open Finder in the probe. Cancel must leave the panel and route alone.
+        let route = router.route
+        send(.cancel)
+        require(router.route == route && vm.gameForSettingsSheet?.id == game.id,
+                "Cancel on a file override keeps the Saves panel open")
+    } else {
+        send(.confirm)
+        require(router.route == .settings(.cloudSaves) && vm.gameForSettingsSheet == nil,
+                "The primary action in Import save must open Saves settings, got \(router.route)")
+        if router.route == .settings(.cloudSaves), CommandLine.arguments.contains("--capture") {
+            let settingsView = SettingsView(initialSection: .cloudSaves, viewModel: vm, settings: settings,
+                                            router: router, artwork: ArtworkStore())
+                .environment(\.nxAppLocale, locale)
+                .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: size.width, height: size.height)))
+                .environment(\.colorScheme, .dark).background(Color.black)
+            let destination = NSHostingView(rootView: settingsView)
+            destination.frame.size = size
+            window.contentView = destination
+            window.layoutIfNeeded()
+            await settle()
+            precondition(!window.isVisible)
+            let bitmap = destination.bitmapImageRepForCachingDisplay(in: destination.bounds)!
+            destination.cacheDisplay(in: destination.bounds, to: bitmap)
+            try bitmap.representation(using: .png, properties: [:])!.write(to:
+                URL(fileURLWithPath: NSHomeDirectory())
+                    .appendingPathComponent("captures/settings-\(locale.language.rawValue).png"))
+        }
+    }
+}
+
 /// Returns a synthetic open result without opening anything.
 struct FixtureAppLauncher: AppLaunching {
     let result: AppOpenResult
@@ -75,6 +159,17 @@ struct FixtureAppLauncher: AppLaunching {
         let (vm, settings, root) = try makeModel()
         try readyEngine(vm, root)
         try? await Task.sleep(nanoseconds: 300_000_000)
+
+        for locale in [AppLocale(language: .english, region: "US"), AppLocale(language: .french, region: "FR")] {
+            L10n.setContext(locale)
+            try await checkSavesSettings(locale: locale, advanced: false)
+        }
+        try await checkSavesSettings(locale: .init(language: .french, region: "FR"), advanced: true)
+        if CommandLine.arguments.contains("--saves-panel") {
+            if failures > 0 { exit(1) }
+            print("Saves settings action: PASS")
+            return
+        }
 
         // A built game: its app is on disk, so Play reaches the launch lock.
         let app = root.appendingPathComponent("Applications/Lunar Observatory.app")
@@ -342,5 +437,7 @@ struct FixtureAppLauncher: AppLaunching {
 '''
 
 capture_folder = os.environ.get("OORT_SAVE_LOCK_CAPTURES")
+focus = os.environ.get("OORT_SAVE_PROBE")
 run_host(HOST + FIXTURE, save_model=True, environment={"OORT_HEADLESS_INPUT": "1"}, package_name=package_name(),
-         capture=Path(capture_folder) if capture_folder else None, arguments=("--capture",) if capture_folder else ())
+         capture=Path(capture_folder) if capture_folder else None,
+         arguments=(*(("--capture",) if capture_folder else ()), *((focus,) if focus else ())))

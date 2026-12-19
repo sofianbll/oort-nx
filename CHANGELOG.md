@@ -32,6 +32,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, VoiceOver reads the name and state of settings switches and announces when an open update dialog finds that macOS is too old for the release.
 - On Mac, while Controls is open from Settings, VoiceOver reads only Controls, not the settings page behind it. A screen in front keeps hidden from VoiceOver what it covers, such as the page behind a confirmation.
 - On Mac, opening Storage or Cloud library settings from Activity reveals the settings page. The removal confirmation exposes just its own Remove from library action to accessibility.
+- On Mac, **Import save** opens **Settings → Saves** when the library's cloud saves setting blocks the import.
 - On Mac, **Free up space** looks once more at game files, and at copies backed up as `.aar` archives, right before the Trash, and keeps them if they have changed.
 - On Mac, after a crash, Oort NX no longer restarts cloud requests already marked cancelled or successful, including **Free up space**.
 - On Mac, a cloud transfer waiting for storage cleanup starts on its own when cleanup ends.

@@ -313,6 +313,7 @@ pannello Saves, **Copy saves from another profile** copia il gioco corrente solo
 Un recupero fallito blocca soltanto il percorso del profilo interessato; un'operazione ancora attiva resta esclusiva per l'intero gioco.
 Un errore di lettura dei profili rifiuta la gestione dei salvataggi e il recupero automatico invece di scegliere il profilo originale.
 Un rollback ripete una copia parziale a partire dal backup verificato prima di riabilitare Play.
+Se la scelta cloud della libreria blocca **Import save**, **Settings** chiude il pannello e apre **Settings → Saves**.
 
 ```mermaid
 flowchart TD

@@ -816,6 +816,7 @@ Il percorso completo è in [flows.md](flows.md#6-importare-o-ripristinare-un-sal
 
 **Pannello e backup.**
 - `SavesPanel` offre: apertura della cartella, backup manuale, destinazione, importazione, refresh e cartella dei backup con la data dell'ultima copia. L'anteprima From → To è in `SaveImportDetails`.
+- Se l'importazione è bloccata dalla scelta cloud della libreria, il suo avviso apre Settings → Saves. Gli override del gioco o dell'ambiente indicano la loro origine.
 - Dopo ogni importazione riuscita, `SavePanelModel` pubblica un evento e la vista mostra `SeleneSuccessNotice`, che si chiude dopo tre secondi; il timer si annulla quando il pannello scompare.
 - I backup sono copie locali conservate finché l'utente non li gestisce. Sono automatici prima di importazione e ripristino, oppure manuali con Back up now.
 - Il backup manuale fissa il profilo, il percorso del salvataggio e la cartella di backup prima di entrare in coda. Un cambio di profilo non può mescolare i dati.
