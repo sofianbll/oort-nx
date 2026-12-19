@@ -399,7 +399,7 @@
    "core/Tests/OortLibraryTests/SteamAutomaticIconTests.swift": 1,
    "core/Tests/OortLibraryTests/SteamGridDBArtTests.swift": 1,
    "core/Tests/OortLibraryTests/SteamLaunchQuestionsTests.swift": 3,
-   "core/Tests/OortLibraryTests/SteamMetadataTests.swift": 12,
+   "core/Tests/OortLibraryTests/SteamMetadataTests.swift": 11,
    "core/Tests/OortLibraryTests/SteamPlayStateTests.swift": 1,
    "core/Tests/OortLibraryTests/SteamPlaytimeSyncTests.swift": 1,
    "core/Tests/OortLibraryTests/System/CommandRunnerTests.swift": 2,
