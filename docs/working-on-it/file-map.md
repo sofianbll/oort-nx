@@ -173,7 +173,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `scripts/ci/pc-parity/test_compare.py` | Reject empty runs and runs with a missing screenshot. |
 | `scripts/ci/pc-parity/mac.sh` | Compare 50 Mac integration screenshots with the main baseline on the same CI runner; check that the runner's Trash stays empty. |
 | `apps/pc/tests/windows/prove.ps1` | Check the installed package with WebView2 and synthetic games, including first launch after a version change or same-version reinstall. |
-| `apps/pc/tests/linux/prove.sh` | Check the installed Linux packages with WebKitGTK and synthetic games. |
+| `apps/pc/tests/linux/prove.sh` | Check the .deb and AppImage with WebKitGTK and synthetic games, including data migration and the .deb companion lock. |
 | `apps/pc/tests/companion/IntegrationsTests.swift` | Check integration row facts, consent, destinations and stale requests. |
 | `apps/pc/tests/integrations.js` | Exercise loaded, waiting and unavailable entries, focus and repeat requests in the PC page. |
 
