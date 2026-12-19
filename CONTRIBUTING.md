@@ -94,7 +94,9 @@ The shared source is `core/OortLibrary/Resources/Localizable.xcstrings`. It cove
 - Leave product names, technical identifiers and user content unchanged.
 - Record the language in the pull request and whether a fluent speaker reviewed it.
 
-Run `scripts/check strings` after any edit.
+Use `needs_review` for PC-only drafts in languages that the PC interface does not ship. A fluent review is required before marking the copy `translated` for activation. English is the source; English, French and shared entries cannot use the draft state.
+
+Run `scripts/check strings` after any edit. It reports the number of PC entries awaiting review per language.
 
 ## What we refuse
 
