@@ -283,6 +283,7 @@ struct SettingsView: View {
         .overlay { nextendoRemovalOverlay }
         .opacity(showingControls ? 0.001 : 1)
         .allowsHitTesting(!showingControls)
+        .accessibilityHidden(showingControls)
         .overlay {
             if showingControls {
                 ControlsView(layout: GamepadLayout(editor.settings), inGame: controlsInGame, canHandleInput: {

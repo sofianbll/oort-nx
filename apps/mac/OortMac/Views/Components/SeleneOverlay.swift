@@ -38,9 +38,11 @@ struct SeleneOverlay<Content: View>: View {
 
 extension View {
     /// A covered layer cannot announce its controls, handle pointer input or draw a second help bar.
+    /// Owning the input leaves VoiceOver as the content set it: an outer `accessibilityHidden(false)` would show
+    /// again what the content hides.
     func seleneOverlayOwnership(_ ownsInput: Bool) -> some View {
         allowsHitTesting(ownsInput)
-            .accessibilityHidden(!ownsInput)
+            .accessibilityHidden(true, isEnabled: !ownsInput)
             .transformEnvironment(\.seleneHintsCovered) { $0 = $0 || !ownsInput }
     }
 }

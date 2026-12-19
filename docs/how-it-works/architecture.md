@@ -274,8 +274,10 @@ delle impostazioni con un `Toggle` nativo per VoiceOver, con lo stesso nome e la
 `SeleneOverlay` fornisce il velo e il clic esterno per menu, ricerca, profili,
 conferme e Cloud. Le Opzioni di gioco (anche Steam), l'editor del nome e Giocatori usano invece
 lo sfondo opaco della palette: nomi e comandi della pagina coperta non si leggono.
+Quando Settings apre Controlli, la pagina coperta resta a opacità 0,001 e esce anche dall’albero di VoiceOver.
 La shell applica il blur associato allo stile e
 nasconde input del puntatore, VoiceOver e suggerimenti dei livelli coperti.
+Il livello che possiede l’input non riespone a VoiceOver ciò che il suo contenuto nasconde.
 Router e pannelli continuano a gestire gli stessi comandi e identità di focus;
 `ProfileLayers` decide quale strato dei profili resta attivo.
 `SeleneConfirmDialog` condivide l'ordine della `OortActionBar` con la navigazione:
