@@ -8,6 +8,11 @@ On PC, refreshing the library shows the result and announces it without taking f
 
 On iPhone and iPad, `OortRootView` opens Home, Library, Controllers and Settings over `ShellHostModel`. Adding a game opens the framework picker; the host checks the selection and refreshes the local catalog. On **Play**, the host resolves the game and its data, prepares an `EngineLaunchPlan` and passes it to the app launcher. A refusal stays in the library with its reason.
 
+On [Android](../../android/README.md), `MainActivity` refreshes the installed-game list on return. `AppState` keeps selection by package name when the library changes, filters the visible games for search and favourites, and restores the route and focus when Android recreates the activity. Play hands off to the installed app; that app keeps its own saves.
+
+With the same-key [synthetic cloud companion](phone-library.md), **Settings → Integrations** opens the test library, which starts off. Once a test code is entered, **On this device / Cloud** sits above the local header and its favourites, search and sort controls. Switching sides preserves the local query and focused package; a cloud title keeps its own focus when the remote list changes.
+The synthetic installer checks shared files before requesting an Android install. It completes the receipt only after the final files are read back; a conflict leaves the previous receipt and the downloaded source available.
+
 - [1. Avvio dell'app](#1-avvio-dellapp)
 - [2. Dal disco alla libreria](#2-dal-disco-alla-libreria)
 - [3. Play di un gioco Switch (nxnative)](#3-play-di-un-gioco-switch-nxnative)

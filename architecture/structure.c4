@@ -52,6 +52,20 @@ model {
       mobileScripts = folder "scripts/" { metadata { path "mobile/scripts" } }
     }
 
+    android = folder "android/" {
+      summary "Android launcher, build configuration and verification tools"
+      metadata {
+        path "android"
+        markdown "yes"
+      }
+      androidApp = folder "app/" { metadata { path "android/app" } }
+      androidShelf = folder "shelf/" { metadata { path "android/shelf" } }
+      androidDrive = folder "drive/" { metadata { path "android/drive" } }
+      androidCloud = folder "cloud/" { metadata { path "android/cloud" } }
+      androidGradle = folder "gradle/" { metadata { path "android/gradle" } }
+      androidTools = folder "tools/" { metadata { path "android/tools" } }
+    }
+
     screens = folder "screens/" {
       summary "Shared renderers by toolkit"
       metadata { path "screens" }

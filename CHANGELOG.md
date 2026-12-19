@@ -8,6 +8,8 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 - The iPhone and iPad alpha sources now share this repository's portable core. The macOS and PC downloads do not include the mobile app.
 - On Mac, the **Launch** filter in Console records Switch preparation, the save lock check, Nextendo and the wait for the game's window. The timing lines contain no name, account, token or path.
+- The Android alpha joins this source tree with its local library, favourites, accent-insensitive search, controller keyboard and credits.
+- Android includes the optional Oort Cloud companion sources and a synthetic build for checking the library and download flow.
 
 ### Changed
 
@@ -28,6 +30,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Fixed
 
+- The Android cloud check build keeps existing shared files, staging files and download sources when data placement cannot be verified.
 - On Windows and Linux, the confirmation for deleting online game information shows only its own shortcuts. The page shortcuts return when the confirmation closes.
 - On Windows and Linux, screen readers can identify sliders by name and value, follow preparation status, and hear the reason given in launch alerts.
 - On Windows and Linux, refreshing the library announces the result to screen readers. Going up one level in the folder picker returns focus to the folder you left.

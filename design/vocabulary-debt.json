@@ -1,22 +1,5 @@
 {
- "android": [
-  "shared|android|off",
-  "term|android|empty_rescan",
-  "term|android|game_page",
-  "term|android|launch_failed",
-  "term|android|select",
-  "term|android|settings_thanks",
-  "term|android|sort_last",
-  "voice|android|controllers_hold",
-  "voice|android|controllers_layout",
-  "voice|android|controllers_none",
-  "voice|android|controllers_press",
-  "voice|android|detail_uninstall_note",
-  "voice|android|detail_uninstall_warning",
-  "voice|android|empty_body",
-  "voice|android|settings_calm_note",
-  "voice|android|thanks_nx2android"
- ],
+  "android": [],
  "desktop": [
   "shared|desktop|Reopen the guided setup without resetting your library.",
   "shared|desktop|The game did not start. Check Steam, then try again."

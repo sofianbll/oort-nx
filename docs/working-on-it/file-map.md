@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 19 dicembre 2026. Il repository versiona **2161 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 19 dicembre 2026. Il repository versiona **2384 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -11,6 +11,7 @@ Le cartelle generate `.build/`, `work/` e `dist/` e i dati personali in Applicat
 - [Progetto e configurazione](#progetto-e-configurazione)
 - [Windows and Linux](#windows-and-linux)
 - [iPhone and iPad](#iphone-and-ipad)
+- [Android](#android)
 - [Ingresso e shell dell’app](#ingresso-e-shell-dellapp)
 - [Coordinamento applicativo](#coordinamento-applicativo)
 - [Modelli dello stato applicativo](#modelli-dello-stato-applicativo)
@@ -333,6 +334,45 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [scripts/oort_words.json](../../mobile/scripts/oort_words.json) | Holds Oort's translation overrides for the imported catalogs. |
 | [scripts/package_ipa.sh](../../mobile/scripts/package_ipa.sh) | Packages and checks the unsigned test IPA. |
 | [scripts/test_app.sh](../../mobile/scripts/test_app.sh) | Runs the selected simulator tests and keeps their results and captures. |
+
+## Android
+
+The [source and verification guide](../../android/README.md) lists the Gradle project, resources and tools. Paths in the first table are under `android/app/src/main/kotlin/io/github/sofianbll/oortnx/`.
+
+| File | Responsibility |
+|---|---|
+| `MainActivity.kt` | Activity lifecycle, restoration and Android input boundaries. |
+| `core/GameScanner.kt`, `GameLauncher.kt` | Find installed nx2android packages and hand off Play or app info to Android. |
+| `core/Prefs.kt`, `LastStart.kt`, `Search.kt` | Local preferences, recent games and accent-insensitive search. |
+| `core/InputRouter.kt`, `DirectionRepeat.kt`, `PadKeys.kt` | Translate keyboard and controller input with bounded repeat. |
+| `core/ConnectedPads.kt`, `PadFamily.kt`, `PadMonitor.kt`, `PadShape.kt` | Connected devices, button families and the controller test. |
+| `core/Credits.kt`, `Covers.kt` | Read shared credits and installed app icons. |
+| `core/CloudLayout.kt`, `OortCloud.kt`, `OortSynth.kt`, `SoundPlayer.kt` | Draw the decorative cloud and generate app cues. |
+| `ui/AppState.kt`, `Rows.kt`, `OortApp.kt` | Library and screen state, route restoration, row vocabulary and shell. |
+| `ui/HomeScreen.kt`, `LibraryScreen.kt`, `LibraryHeader.kt` | Spotlight, local library, sorting, favourites and search. |
+| `ui/GameScreen.kt`, `GameMenu.kt`, `PadKeyboard.kt`, `PadTestScreen.kt` | Game details and options, the search keyboard and controller test. |
+| `ui/ListScreen.kt`, `OortList.kt`, `Components.kt`, `Pointer.kt` | Shared lists, focus, touch targets, pointer and button hints. |
+| `ui/CloudBackdrop.kt`, `Glyphs.kt`, `OortTheme.kt`, `OortTokens.kt`, `CreditCards.kt` | Draw the background, icons, shared styles and credit cards. |
+| `core/CloudClient.kt`, `core/DownloadCloud.kt` | Read the matching companion via Android IPC and compute download progress graphics. |
+| `ui/CloudScreens.kt`, `ui/OortMeasure.kt` | Draw the Android cloud-library choice, status, details and code entry with shared controls. |
+
+| File | Responsibility |
+|---|---|
+| `android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml` | Launcher build, alpha package identity and permission-free package lookup. |
+| `android/app/src/main/res` and `assets` | English/French resources, launcher mark, generated colours, credits and licence texts. |
+| `android/app/src/test` | JVM cases and Swift golden values for the local library, input, sound and cloud backdrop. |
+| `android/tools/emulator_check.py`, `make_test_games.py` | Exercise the packaged launcher with synthetic entries and capture its screens. |
+| `android/tools/{make_goldens.swift,goldens_to_kotlin.py,verify_cloud.py,make_icon.py}` | Generate or verify the Android equivalents of shared visuals and sound. |
+| `scripts/tests/AndroidChecks/{test_android_project.py,test_android_tokens.py}` | Check launcher version, resources and licences, language parity, touch target reporting and tokens without the Android SDK. |
+| `scripts/generate_oort_android_tokens.py` | Generate Kotlin and Android XML from the shared design tokens. |
+| `android/shelf/` | Portable phone-library Kotlin contract, manifest validation, listing and resumable download. |
+| `android/drive/` | Optional read-only connector and JVM cases against the local stand-in. |
+| `android/cloud/` | Separate app with caller verification, connection, queue, installer and isolated check variant. |
+| `android/cloud/src/main/java/io/github/sofianbll/oortnx/cloud/CloudFilePlacement.java` | Stage and verify new shared files through a document boundary; refuse overwrites and unverified outcomes. |
+| `android/cloud/src/test/java/io/github/sofianbll/oortnx/cloud/CloudFilePlacementChecks.java` | In-memory interruption, integrity and rename checks; also runs without an Android SDK. |
+| `android/tools/cloud_check.py` | Drive the two APKs in an emulator against the local fake service. |
+| `scripts/tests/PhoneLibrary/{check.py,fake_drive.py,make_vectors.py,vectors,mac}` | Shared contract check, local fake Drive, synthetic vectors and a synthetic Mac archive inventory. |
+| [`docs/how-it-works/phone-library.md`](../how-it-works/phone-library.md) | Android phone-library contract and verification boundary. |
 
 ## Ingresso e shell dell’app
 

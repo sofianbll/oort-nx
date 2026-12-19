@@ -21,6 +21,7 @@ The guides in `how-it-works/` and `working-on-it/` are in Italian, except `devel
 | [flows.md](how-it-works/flows.md) | The main paths end to end: launch, library, Play, Add Game, saves, mods, settings, updates. |
 | [steam.md](how-it-works/steam.md) | The Steam integration in full. |
 | [pc-protocol.md](how-it-works/pc-protocol.md) | The Windows and Linux shell's contract with the Swift companion. |
+| [phone-library.md](how-it-works/phone-library.md) | Android cloud-library protocol, synthetic companion and checks. |
 | [achievements.md](how-it-works/achievements.md) | Local Switch achievements and how to add a title. |
 
 ## working-on-it/

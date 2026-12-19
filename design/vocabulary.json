@@ -165,7 +165,8 @@
     ]
   },
   "homonyms": [
-    "android|settings_cloud", "android|controllers_connected",
+    "android|settings_cloud", "android|controllers_connected", "android|key_done",
+    "android|cloud_installed", "android|cloud_not_installed", "android|cloud_off", "android|cloud_on",
     "ios|OortMobile:Connected", "ios|OortMobile:Changed", "ios|ShellModel:Changed",
     "ios|OortMobile:Never played", "ios|ShellModel:Unknown"
   ],
@@ -224,7 +225,7 @@
     {"id": "action.quit", "en": "Quit", "fr": "Quitter", "icon": "power", "keys": {"mac": ["Quit"], "ios": ["Quit"]}},
     {"id": "action.support_oort", "en": "Support Oort NX", "fr": "Soutenir Oort NX", "icon": "link", "keys": {"mac": ["Support Oort NX"]}},
     {"id": "screen.menu", "en": "Menu", "fr": "Menu", "icon": "tune", "keys": {"mac": ["Menu"]}},
-    {"id": "screen.home", "en": "Featured", "fr": "À la une", "icon": "star", "keys": {"mac": ["Spotlight", "Settings navigation: home"], "desktop": ["Spotlight"], "android": [{"key": "nav_home"}], "ios": ["Home"]}},
+    {"id": "screen.home", "en": "Featured", "fr": "À la une", "icon": "star", "keys": {"mac": ["Spotlight", "Settings navigation: home"], "desktop": ["Spotlight"], "android": [{"key": "nav_home", "en": "Spotlight"}], "ios": ["Home"]}},
     {"id": "screen.grid", "en": "Grid", "fr": "Grille", "icon": "collections", "keys": {"mac": ["Collection"], "desktop": ["Collection"]}},
     {"id": "screen.library", "en": "Library", "fr": "Bibliothèque", "icon": "collections", "keys": {"mac": ["Library"], "desktop": ["Library"], "android": ["nav_library"], "ios": ["Library"]}},
     {"id": "screen.controllers", "en": "Controllers", "fr": "Manettes", "icon": "gamepad", "keys": {"mac": ["Controllers"], "android": ["nav_controllers"], "ios": ["Controllers"]}},

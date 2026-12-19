@@ -310,6 +310,7 @@ Tools
 - XcodeGen, by Yonas Kolb. Used to make the app; not inside it. MIT. Used to make the app (iPhone and iPad). https://github.com/yonaskolb/XcodeGen
 - dmgbuild, by Alastair Houghton. Used to make the app; not inside it. MIT. Used to make the app (Mac). https://github.com/dmgbuild/dmgbuild
 - Tauri CLI, by Tauri Programme. Used to make the app; not inside it. Apache-2.0 OR MIT. Used to make the app (Windows, Linux). https://tauri.app
+- ZXing Core, by ZXing authors. Interface toolkit. Apache-2.0. In the app (Android). https://central.sonatype.com/artifact/com.google.zxing/core/3.5.4
 - Gradle and the Android Gradle plugin, by Gradle, Google. Used to make the app; not inside it. Apache-2.0. Used to make the app (Android). https://gradle.org
 - JUnit 4, by JUnit. Used to make the app; not inside it. EPL-1.0. Used to make the app (Android). https://junit.org/junit4/
 

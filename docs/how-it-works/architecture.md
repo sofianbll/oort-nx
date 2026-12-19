@@ -47,6 +47,10 @@ On PC, the shell keeps a live status region in the page before any transient car
 
 On iPhone and iPad, [`mobile/Package.swift`](../../mobile/Package.swift) depends on `OortCore`, keeping the desktop library, processes and Trash out of the app. `ShellModel` holds the mobile data types, `ShellControllers` maps input, `ShellHost` owns the catalog and prepares launches, and `OortMobile` draws the SwiftUI screens. The Xcode app and the capture app use separate targets. Shared Selene tokens, Moonlight shaders and sound synthesis live in `OortCore`.
 
+On [Android](../../android/README.md), the Kotlin launcher is independent of the Swift package. It uses Android's package manager to find installed nx2android apps. `Prefs` owns its local settings, favourites and last-played times; the launcher has no network or storage permission and does not touch the games' private data.
+
+The [phone library](phone-library.md) has its own cloud companion, available here in a synthetic check build only. `CloudClient` reads the companion's state through Android IPC (communication between apps); `AppState` keeps phone-library focus separate from the local search and grid. The launcher has no Gradle dependency on the network connector.
+
 [Package.swift](../../Package.swift) declares the core, its tests and the PC companion on all systems. Targets for the Mac app and its engine adapter are only declared on Mac. `OortLibrary` uses a pinned version of swift-crypto: CryptoKit on Mac, the same API on BoringSSL elsewhere. La toolchain dell'app Mac è quella di Xcode, con deployment minimo macOS 26 (`LSMinimumSystemVersion` 26.0 nell'app). *Perché:* è la versione più vecchia che il maintainer prova, e il porting chiede comunque macOS 26.6 per Xcode 27.2.
 
 | Target | Compito |

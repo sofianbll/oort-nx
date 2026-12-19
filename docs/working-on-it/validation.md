@@ -21,6 +21,9 @@ Come si aggiorna:
 
 - **iPhone and iPad source integration — pending.** With a synthetic library, check Home, Library, game options, Controllers and Settings in French and English. On iPad at the largest text size, open a tab through the sidebar when it is hidden in the top bar. Check VoiceOver, a physical controller, reopening with the saved sort, an offline launch of the library, and Back in landscape. A simulator audit and screenshots do not replace the device checks.
 
+- **Android alpha library — pending on the combined tree.** With synthetic packages, check touch, keyboard and a physical controller: search and its keyboard, favourites, game options, returning from Android's app info, focus after activity recreation and process death, Credits and licences. Check French and English in portrait, landscape and with larger text.
+- **Android cloud library — pending; synthetic companion only.** Check zero calls before consent, refusal of a companion signed with the wrong key, sign-in cancellation, local/cloud focus, pause and restart, damaged transfers, and a synthetic update with identical shared data. Placement failure checks use in-memory doubles. Regular builds must still refuse to produce the real cloud APK; replacing or removing shared data requires a recovery path.
+
 - **Library refresh unico (25 nov 2026)** — in attesa: Drive reale, rete assente a metà, pulsante ripetuto con tastiera e controller, lettura del messaggio e della riga nel centro attività. Annullare durante la scansione di una nuova app di prova: non compare e Drive non riparte; una scansione avviata a parte la ritrova.
 
 | Parte | Stato | Prove ancora da fare |
