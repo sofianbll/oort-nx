@@ -77,11 +77,19 @@ def served(site, path):
 
 
 def check(site):
-    """Problems of SITE: a sitemap address without its page, an internal link or file that leads nowhere."""
+    """Problems of SITE: a missing sitemap or address, or a link or address without its file."""
     site = Path(site)
     problems = []
     sitemap = site / "sitemap.xml"
-    for loc in re.findall(r"<loc>([^<]+)</loc>", sitemap.read_text(encoding="utf-8") if sitemap.is_file() else ""):
+    contents = sitemap.read_text(encoding="utf-8") if sitemap.is_file() else ""
+    addresses = re.findall(r"<loc\s*>([^<]*)</loc\s*>|<loc\s*/>", contents)
+    if not addresses:
+        problems.append("sitemap.xml is missing or empty: no address can be checked")
+    for loc in addresses:
+        loc = loc.strip()
+        if not loc:
+            problems.append("sitemap.xml: empty <loc>")
+            continue
         path = urllib.parse.urlsplit(loc).path or "/"
         if not served(site, path):
             problems.append(f"sitemap.xml: {loc} has no page")

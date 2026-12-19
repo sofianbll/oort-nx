@@ -1236,7 +1236,7 @@ Nel repository, `.build/` contiene gli output SwiftPM, `work/Runtime` il runtime
 - La documentazione è Astro con Starlight e legge le guide dove sono, in `docs/guides`: nessun testo è copiato. Gli indirizzi restano quelli di prima (`/guides/<sistema>/<argomento>/`, `/en/guides/…`); la pagina dei sistemi ha un nome per lingua e l'altro nome vi rimanda. *Perché:* una sola fonte per le guide, e nessun link esterno rotto.
 - Il titolo di una guida nei risultati di ricerca include il sistema. Le ancore dei passi sono sui titoli; quelle delle funzioni della matrice restano sulle righe, così i link portano al punto giusto.
 - La testata distingue la versione descritta dalla provenienza delle immagini. Il numero mostrato in un'immagine di una versione precedente o di sviluppo non indica quale release tratta la guida.
-- `site_docs.py check` rifiuta un indirizzo della sitemap senza pagina o un link interno senza file; gira in `docs-site.yml` su ogni PR che tocca guide, matrice o sito, e prima di ogni pubblicazione.
+- `site_docs.py check` rifiuta una sitemap assente o senza indirizzi, un elemento `<loc>` vuoto, un indirizzo senza pagina o un link interno senza file; gira in `docs-site.yml` su ogni PR che tocca guide, matrice o sito, e prima della pubblicazione delle guide.
 
 ## Verifica e manutenzione
 
