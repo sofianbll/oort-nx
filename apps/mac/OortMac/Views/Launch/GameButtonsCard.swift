@@ -77,16 +77,27 @@ struct GameButtonsCardView: View {
     }
 
     private var mode: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: canvas.u(SeleneTokens.Space.small)) { modePicker; modeReason }
+                .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.small)) { modePicker; modeReason }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(L10n.text("By place (as on Switch)"))
+    }
+
+    private var modePicker: some View {
         HStack(spacing: canvas.u(SeleneTokens.Space.small)) {
             Text(L10n.text("For this game:")).seleneFont(.text, .semibold).foregroundStyle(SeleneTheme.ink)
             SeleneSegmented(selection: .constant(0), options: [(0, L10n.text("By place (as on Switch)")), (1, L10n.text("By letter"))])
                 .disabled(true)
                 .accessibilityHidden(true)
-            Text(L10n.text("By letter: not available in this game yet."))
-                .seleneFont(.badge)
-                .foregroundStyle(SeleneTheme.ink60)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(L10n.text("By place (as on Switch)"))
+    }
+
+    private var modeReason: some View {
+        Text(L10n.text("By letter: not available in this game yet."))
+            .seleneFont(.badge)
+            .foregroundStyle(SeleneTheme.ink60)
     }
 }
