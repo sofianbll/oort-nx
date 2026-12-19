@@ -49,9 +49,12 @@ probe(async P => {
   await open('online'); await shot('online-off'); await P.press('a');
   await P.until(() => row('link.switch')?.getAttribute('aria-checked') === 'true', 5000, 'online switched on');
   await shot('online-on');
-  row('verify.clear').focus(); await P.press('a');
+  const clear = row('verify.clear');
+  clear.focus(); await P.press('a');
   const dialog = await P.until(() => document.querySelector('[role=alertdialog]'));
-  P.same(document.activeElement.textContent, 'Annuler', 'Cancel is first and focused');
+  P.alert(dialog, clear, 'Annuler', 'Integrations confirmation');
+  await P.key('x');
+  P.ok(dialog.contains(document.activeElement) && P.focus() === 'Annuler', 'a page shortcut leaves focus on Cancel');
   P.ok(shown(dialog, 'Tes images restent.'), 'the whole confirmation is visible');
   await shot('question', dialog.querySelector('.screen-dialog-hints'));
   P.same(document.querySelectorAll('#hints .hint').length, 0, 'only the confirmation shows hints');

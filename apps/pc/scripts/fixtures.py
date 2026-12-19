@@ -191,6 +191,11 @@ def main(root, fake=None):
     game("Series/v1", {"name": "Harbour Series", "repo": "example/harbour", "start": {"program": ["run"]}, "games": [{"id": "one", "name": "Harbour", "args": ["--game=one"]}, {"id": "two", "name": "Harbour II", "args": ["--game=two"]}]}, {"run": {"log": 1, "seconds": 1}})
     game("Placed", {"name": "Glass Forest", "inputs": [{"id": "game", "label": "Your copy", "formats": [{"type": "file"}], "into": "game"}], "start": {"program": ["run"]}}, {"run": {"log": 1}})
     game("Damaged", "{ not json", {}, art=False)
+    # A readable file passes the manifest check, but the OS refuses to start it.
+    game("ZeroLaunch", {"name": "Zero Launch", "start": {"program": ["run"]}}, {}, art=False)
+    blocked = games / "ZeroLaunch" / ("run.exe" if fake else "run")
+    blocked.write_text("not an executable")
+    blocked.chmod(0o644)
     names = ["Amber Station", "Brass Tide", "Cinder Vale", "Drift", "Ember Post", "Fathom", "Grey Meridian", "Hollow Sky", "Iron Orchard", "Juniper", "Kestrel", "Lantern Bay", "Mirror Lake", "North Passage", "Open Circuit", "Paper Moon", "Quiet Engine", "Red Horizon", "Salt and Light", "The Very Long Voyage of a Small Boat Across an Unreasonably Wide Sea"]
     for i, name in enumerate(names):
         game(f"Extra{i:02}", {"name": name, "repo": f"example/extra-{i}", "start": {"program": ["run"]}}, {"run": {"log": 1, "seconds": 1}}, art=i % 5 != 3, hero=i % 6 == 0)

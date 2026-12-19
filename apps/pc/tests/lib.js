@@ -39,6 +39,33 @@
     text: s => document.querySelector(s)?.textContent.trim() ?? null,
     focus: () => document.activeElement?.textContent.trim().replace(/\s+/g, ' ').slice(0, 60),
     id: () => document.activeElement?.dataset.id ?? null,
+    covered(control, what) {
+      P.ok(control?.isConnected && control.closest('.layer')?.inert, `${what}: the covered layer is inert`);
+      const focused = document.activeElement;
+      control?.focus();
+      P.ok(document.activeElement === focused && focused !== control, `${what}: covered control cannot take focus`);
+    },
+    alert(dialog, behind, first, what) {
+      P.same(dialog.getAttribute('aria-modal'), 'true', `${what}: modal alert`);
+      P.same(dialog.getAttribute('aria-label'), dialog.querySelector('h1')?.textContent, `${what}: titled alert`);
+      const reason = document.getElementById(dialog.getAttribute('aria-describedby'));
+      P.ok(dialog.contains(reason) && reason.textContent.trim(), `${what}: linked reason`);
+      P.ok(dialog.contains(document.activeElement), `${what}: focus is inside the alert`);
+      P.same(P.focus(), first, `${what}: safe action focused first`);
+      P.covered(behind, what);
+    },
+    statusRegion(status, what) {
+      P.ok(status === document.querySelector('#card-status') && status?.matches('[role=status][aria-atomic=true]') &&
+        status.getClientRects().length && getComputedStyle(status).visibility === 'visible' &&
+        !status.closest('[hidden],[inert],[aria-hidden=true]'), `${what}: persistent status is exposed`);
+    },
+    cardStatus(status, phrase) {
+      P.statusRegion(status, phrase);
+      const card = document.querySelector('#card.on');
+      P.ok(status?.textContent.includes(phrase), `${phrase}: status text`);
+      P.same(status?.textContent, [...(card?.children || [])].map(line => line.textContent).join(' '), `${phrase}: all card text announced`);
+      P.ok(card?.matches('[aria-hidden=true]:not([role=status],[aria-live])'), `${phrase}: visual card does not announce twice`);
+    },
     /* A program of the fixtures, by its path; a folder of the disk, through the app's own picker. */
     program: path => path + (window.SYSTEM === 'windows' ? '.exe' : ''),
     rows: () => [...document.querySelectorAll('.sheet .row')],

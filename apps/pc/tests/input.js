@@ -72,15 +72,10 @@ probe(async P => {
   const door = async (id, entry, what) => { await P.press('home'); await P.until(() => document.querySelector('.menu')); await P.wait(350); await host('click', ...P.at(`.orb[data-id=${id}]`)); if (entry) { await P.until(() => document.querySelector(`.pills [data-id=${entry}]`)); await P.wait(150); await host('click', ...P.at(`.pills [data-id=${entry}]`)); } await P.until(what, 5000, `${id} ${entry}`); };
   const title = x => () => [...document.querySelectorAll('.layer:not([hidden]) h1')].some(e => e.textContent === x);
   await door('settings', null, () => document.querySelector('.shell')); await home(); await door('profile', 'edit', title(word('Compte', 'Account'))); await home(); await door('profile', 'theme', title(word('Apparence', 'Appearance'))); await home(); await door('library', 'add', title(word('Ajouter un jeu', 'Add game'))); await home(); await door('library', 'sources', title(word('Accueil', 'Home')) ).catch(() => P.until(() => document.querySelector('[data-id=addfolder]'))); P.ok(document.querySelector('[data-id=addfolder]'), 'Manage sources: the folders'); await home();
-  const liveStatus = document.querySelector('body > [role=status]');
-  P.ok(liveStatus && getComputedStyle(liveStatus).display !== 'none' && !liveStatus.closest('[aria-hidden=true]'),
-    'status region is available before a message');
+  const liveStatus = document.querySelector('#card-status');
+  P.statusRegion(liveStatus, 'Before refreshing the library');
   await door('library', 'refresh', () => document.querySelector('#card.on'));
-  P.ok(liveStatus?.textContent.includes(word('Bibliothèque actualisée', 'Library refreshed')), 'library refresh updates the persistent status');
-  const refreshCard = document.querySelector('#card');
-  P.same(liveStatus?.textContent, [...refreshCard.children].map(line => line.textContent).join(' '),
-    'the persistent status also announces the game count');
-  P.ok(!refreshCard.matches('[role=status],[aria-live]'), 'only the persistent status announces the card');
+  P.cardStatus(liveStatus, word('Bibliothèque actualisée', 'Library refreshed'));
   await P.shot('79-library-refreshed');
   await home(); await door('activity', null, title(word('Centre d’activité', 'Activity center'))); await P.wait(200); await P.shot('79-activity'); await home();
   const full = power.includes('fullscreen');
@@ -91,7 +86,12 @@ probe(async P => {
 
   // WIN-02: full screen and Quit are in Settings too.
   await P.settings(); P.same(!!document.querySelector('[data-id=full][role=switch]'), full, 'Settings: Full screen, where it can be'); await did(); if (full) { document.querySelector('[data-id=full]').click(); await P.wait(window.HEADLESS ? 300 : 1500); P.same(document.querySelector('[data-id=full]').getAttribute('aria-checked'), 'true', 'it follows'); document.querySelector('[data-id=full]').click(); await P.wait(window.HEADLESS ? 200 : 1500); }
-  document.querySelector('.list [data-id=quit]').click(); await P.until(() => document.querySelector('[role=alertdialog]')); P.same(P.focus(), word('Annuler', 'Cancel'), 'Quit in Settings: Cancel chosen'); await P.press('b'); await P.shot('81-settings-general');
+  const quit = document.querySelector('.list [data-id=quit]');
+  quit.focus(); quit.click();
+  P.alert(await P.until(() => document.querySelector('[role=alertdialog]')), quit, word('Annuler', 'Cancel'), 'Quit in Settings');
+  await P.press('b');
+  P.same(P.id(), 'quit', 'cancelling Quit restores the Settings row');
+  await P.shot('81-settings-general');
    // WIN-06: a slider says ← →, a switch says Change, the pages say Open.
    document.querySelector('[data-id=c-appearance]').click(); await P.wait(200); document.querySelector('[data-id=interfaceZoom]').focus(); await P.key('ArrowDown'); document.querySelector('[data-id=interfaceZoom]').focus(); await P.wait(80); P.ok(bar().at(-1) === '← →' + word('Modifier', 'Change'), 'a slider: ' + bar().at(-1));
   const zoomSlider = () => document.querySelector('.list [data-id=interfaceZoom]');

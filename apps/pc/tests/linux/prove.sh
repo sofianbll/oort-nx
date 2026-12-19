@@ -31,12 +31,47 @@ env -i PATH=/usr/bin:/bin HOME="$run" $core --data "$run/core" --system linux <<
 check $? "the installed core answers with package version $candidate"
 
 # A library, as the app itself writes it.
-setup() { printf '%s\n' "{\"id\":1,\"method\":\"folders.add\",\"params\":{\"path\":\"$run/games\"}}" '{"id":2,"method":"settings.set","params":{"id":"librarySort","value":"name"}}' '{"id":3,"method":"settings.save"}' '{"id":4,"method":"guide","params":{"seen":true}}' | $core --data "$1" --system linux > /dev/null; }
+setup() { printf '%s\n' "{\"id\":1,\"method\":\"folders.add\",\"params\":{\"path\":\"$run/games\"}}" '{"id":2,"method":"settings.set","params":{"id":"librarySort","value":"name"}}' '{"id":3,"method":"settings.set","params":{"id":"interfaceSounds","value":false}}' '{"id":4,"method":"settings.save"}' '{"id":5,"method":"guide","params":{"seen":true}}' | $core --data "$1" --system linux > /dev/null; }
 export DISPLAY=:77
 Xvfb :77 -screen 0 1440x900x24 > /dev/null 2>&1 & xvfb=$!
 sleep 2; openbox > /dev/null 2>&1 & sleep 1
 shot() { import -window root "$out/$1.png"; colors=$(identify -format %k "$out/$1.png"); [ "$colors" -gt 200 ]; check $? "$1: $colors colours on screen"; }
 keys() { for k in "$@"; do xdotool key "$k"; sleep 0.4; done; sleep 0.8; }
+read_shot() {
+  local image=$1; shift
+  local text
+  text=$(convert "$image" -resize 160% png:- | tesseract stdin stdout -l fra --psm 11) || return
+  printf '%s\n' "$text" >"${image%.png}.ocr.txt"
+  for phrase do
+    grep -Fqi "$phrase" <<<"$text" || return 1
+  done
+}
+
+wait_shot() {
+  local image="$out/$1.png" deadline=$((SECONDS + 10)); shift
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    import -window root "$image" && read_shot "$image" "$@" && return 0
+    sleep 0.2
+  done
+  echo "$image: did not show $*"
+  return 1
+}
+
+# The shelf by name starts with Add game.
+choose_game() {
+  local at
+  at=$(python3 - "$1" "$2" <<'PY'
+import json, subprocess, sys
+r = subprocess.run(["/usr/bin/oort-core", "--data", sys.argv[1], "--system", "linux"],
+                   input='{"id":1,"method":"library","params":{"tab":"All games","sort":"name"}}\n',
+                   capture_output=True, text=True, check=True)
+print([g["name"] for g in json.loads(r.stdout)["result"]["games"]].index(sys.argv[2]) + 1)
+PY
+  ) || return
+  keys Home
+  for _ in $(seq "$at"); do xdotool key Right; sleep 0.1; done
+  sleep 0.8
+}
 
 # The lightest point at the top, in percent, where the home has its tabs. The clock and the controller are outside.
 top() { import -window root png:- | convert png:- -gravity North -crop 700x70+0+25 +repage -format '%[fx:round(100*maxima)]' info:-; }
@@ -149,6 +184,72 @@ moved deb "$app"
 chmod +x "$image"
 moved appimage "$image"
 
+prove_refusal() {
+  local name=$1 data=$2
+  if ! choose_game "$data" 'Zero Launch'; then
+    check 1 "$name: the launch-refusal fixture is on the shelf"
+    return
+  fi
+  cp "$data/sessions.json" "$run/$name-before-refusal.json"
+  xdotool key Return
+  if wait_shot "$name-refusal-open" 'Zero Launch' 'Vérifie ses autorisations' Fermer; then
+    check 0 "$name: the launch refusal appears before testing shelf shortcuts"
+    keys Home x
+    shot "$name-refused"
+    read_shot "$out/$name-refused.png" 'Zero Launch' 'Vérifie ses autorisations' Fermer
+    check $? "$name: the alert stays open after shelf shortcuts"
+    keys Return x
+    wait_shot "$name-refused-back" 'Zero Launch' 'Installé dans'
+    check $? "$name: closing the alert lets Details open for the same game"
+    keys Escape
+  else
+    check 1 "$name: the launch refusal appears before testing shelf shortcuts"
+  fi
+  cmp -s "$run/$name-before-refusal.json" "$data/sessions.json"
+  check $? "$name: the refusal leaves session history byte for byte unchanged"
+}
+
+prove_preparation() {
+  local name=$1 data=$2 built="$run/games/TidalWorks/recompdata/built.pak"
+  local deadline frame=0 image found=1
+  if ! choose_game "$data" 'Tidal Works' || [ -e "$built" ]; then
+    check 1 "$name: the preparation fixture is on the shelf and not built yet"
+    return
+  fi
+  # Details opens at the top; Ctrl+Return invokes its primary action directly.
+  xdotool key x
+  if ! wait_shot "$name-setup" 'Tidal Works' 'Installé dans' 'Préparer'; then
+    check 1 "$name: the Tidal Works detail offers preparation"
+    return
+  fi
+  check 0 "$name: the Tidal Works detail offers preparation"
+  xdotool key ctrl+Return
+  deadline=$((SECONDS + 10))
+  # Save frames while the fixture is building. Read them only after capturing the completion card.
+  while [ ! -s "$built" ] && [ "$SECONDS" -lt "$deadline" ]; do
+    frame=$((frame + 1))
+    import -window root "$run/$name-preparing-$frame.png" || break
+    sleep 0.1
+  done
+  if [ ! -s "$built" ]; then
+    check 1 "$name: the preparation action builds its output"
+    return
+  fi
+  check 0 "$name: the preparation action builds its output"
+  wait_shot "$name-prepared" 'Tidal Works' 'Prêt à jouer'
+  check $? "$name: the preparation completion card is visible"
+  for image in "$run/$name-preparing-"*.png; do
+    [ -s "$image" ] || continue
+    if read_shot "$image" 'Unpacking part'; then
+      cp "$image" "$out/$name-preparing.png" &&
+        cp "${image%.png}.ocr.txt" "$out/$name-preparing.ocr.txt"
+      found=$?
+      break
+    fi
+  done
+  check "$found" "$name: a preparation stage is visible"
+}
+
 try() { # name, program
   local name=$1; shift
   local data="$run/data-$name"; setup "$data"
@@ -170,21 +271,15 @@ try() { # name, program
   keys ctrl+comma Right; check "$([ "$(top)" -lt 40 ]; echo $?)" "$name: Settings are open"
   back "$window"; check "$([ "$(top)" -lt 40 ]; echo $?)" "$name: Back, with the mouse, goes to the list"
   back "$window"; shot "$name-mouse-back"; check "$([ "$(top)" -gt 80 ]; echo $?)" "$name: Back again leaves Settings"
-  # The shelf by name starts with Add game.
-  local at; at=$(python3 - "$data" "$run" <<'PY'
-import json, subprocess, sys
-r = subprocess.run(["/usr/bin/oort-core", "--data", sys.argv[1], "--system", "linux"], input='{"id":1,"method":"library","params":{"tab":"All games","sort":"name"}}\n', capture_output=True, text=True)
-print([g["name"] for g in json.loads(r.stdout)["result"]["games"]].index("Coast Runner") + 1)
-PY
-)
-  keys Home; for _ in $(seq "$at"); do xdotool key Right; sleep 0.1; done; sleep 0.8; shot "$name-game"
-  keys x; shot "$name-page"; keys Escape
-  xdotool key Return; sleep 1; shot "$name-launch"; sleep 8
-  xdotool search --onlyvisible --name '^Oort NX$' > /dev/null; check $? "$name: the window is back after the game"
-  xprop -id "$(xdotool search --name '^Oort NX$' | head -1)" WM_STATE | grep -q Normal; check $? "$name: it is not minimized"
-  echo "in front: $(xdotool getactivewindow getwindowname 2>/dev/null)"
-  shot "$name-back"
-  python3 - "$data" <<'PY'
+  if choose_game "$data" 'Coast Runner'; then
+    shot "$name-game"
+    keys x; shot "$name-page"; keys Escape
+    xdotool key Return; sleep 1; shot "$name-launch"; sleep 8
+    xdotool search --onlyvisible --name '^Oort NX$' > /dev/null; check $? "$name: the window is back after the game"
+    xprop -id "$(xdotool search --name '^Oort NX$' | head -1)" WM_STATE | grep -q Normal; check $? "$name: it is not minimized"
+    echo "in front: $(xdotool getactivewindow getwindowname 2>/dev/null)"
+    shot "$name-back"
+    python3 - "$data" <<'PY'
 import datetime, json, sys
 s = json.load(open(sys.argv[1] + "/sessions.json"))
 at = lambda k: datetime.datetime.fromisoformat(s[-1][k].replace("Z", "+00:00"))
@@ -192,7 +287,15 @@ length = (at("endedAt") - at("startedAt")).total_seconds()
 print("session", length, "s")
 assert 3 <= length <= 8, "the session lasts as long as the game its launcher started"
 PY
-  check $? "$name: a game is followed and its time kept"
+    check $? "$name: a game is followed and its time kept"
+  else
+    check 1 "$name: the play fixture is on the shelf"
+  fi
+  prove_refusal "$name" "$data"
+  # One preparation only: both packages share the fixture's generated game files.
+  if [ "$name" = deb ]; then
+    prove_preparation "$name" "$data"
+  fi
   xdotool windowclose "$window" 2>/dev/null; sleep 3
   kill $pid 2>/dev/null; wait $pid 2>/dev/null; pkill -x oort-desktop 2>/dev/null; sleep 1
   ! pgrep -x oort-core > /dev/null; check $? "$name: nothing is left running"
