@@ -254,11 +254,43 @@ struct FixtureAppLauncher: AppLaunching {
 }
 
 @MainActor func checkCloudFallback() throws {
+    try checkCloudPreferenceBatch()
     for locale in [AppLocale(language: .english, region: "US"), AppLocale(language: .french, region: "FR")] {
         L10n.setContext(locale)
         try checkCloudFallback(locale: locale, choice: .iCloudDrive)
         try checkCloudFallback(locale: locale, choice: .folder("unavailable"))
     }
+}
+
+@MainActor func checkCloudPreferenceBatch() throws {
+    enum FixtureFailure: Error { case write }
+    let home = AppData.supportRoot.appendingPathComponent("cloud-preference-batch")
+    let folder = home.appendingPathComponent("saves")
+    let targets = ["game.one", "game.two", "game.three", "game.one"]
+    var attempts: [String] = []
+    var stored: [String: String] = [:]
+    var fail = true
+    let preferences = CloudSavesPreferences(write: { value, domain in
+        attempts.append(domain)
+        if fail && attempts.count == 2 { throw FixtureFailure.write }
+        stored[domain] = value
+    }, home: home)
+
+    do {
+        try preferences.apply(.folder(folder.path), to: targets)
+        require(false, "A failed domain write must not report that the batch succeeded")
+    } catch FixtureFailure.write {
+        require(attempts.count == 2 && stored.count == 1 && stored[attempts[0]] == folder.path,
+                "The first write stays applied; no more domains are attempted after the failure")
+    }
+
+    fail = false
+    attempts.removeAll()
+    try preferences.apply(.folder(folder.path), to: targets)
+    require(attempts.count == 3 && Set(attempts) == Set(targets) && stored.values.allSatisfy { $0 == folder.path },
+            "Retry writes the chosen folder to each distinct domain once")
+    try preferences.apply(.off, to: targets)
+    require(stored.isEmpty, "Off clears each game's preference")
 }
 
 @main struct LaunchSaveCausesProbe {
