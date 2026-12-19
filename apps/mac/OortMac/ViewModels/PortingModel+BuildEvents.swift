@@ -225,7 +225,8 @@ extension PortingModel {
                     lastPortingFinishSeconds = seconds
                 }
                 self.progressFraction = 1
-                self.currentStageName = result.heldApp == nil ? "Build completed" : PendingInstall.stageName
+                self.currentStageName = result.heldForSave ? PendingInstall.saveStageName
+                    : result.heldApp == nil ? "Build completed" : PendingInstall.stageName
                 if result.installationFailed {
                     self.currentStageName = "Installation failed"
                     self.buildState = .failed
@@ -240,11 +241,17 @@ extension PortingModel {
                     self.buildSuccessPath = finalApp.path
                     self.buildError = nil
                     app.lastError = nil
-                    app.logs.append(LogEntry(level: .success, message: result.heldApp == nil
-                        ? L10n.format("Build succeeded: %@", [String(describing: finalApp.path)])
-                        : L10n.format("Build succeeded while %@ is open: it installs when the game quits.", [String(describing: game.name)])))
+                    let message: String
+                    if result.heldForSave {
+                        message = L10n.format("Build succeeded: %@", [game.name]) + " · " + L10n.text(PendingInstall.saveStageName)
+                    } else if result.heldApp != nil {
+                        message = L10n.format("Build succeeded while %@ is open: it installs when the game quits.", [game.name])
+                    } else {
+                        message = L10n.format("Build succeeded: %@", [finalApp.path])
+                    }
+                    app.logs.append(LogEntry(level: .success, message: message))
                     SoundEffectService.shared.play(.launch)
-                    notifyPortingEnded(game, success: true, held: result.heldApp != nil)
+                    notifyPortingEnded(game, success: true, held: result.heldApp != nil, heldForSave: result.heldForSave)
                 }
             } else if result.cancelled {
                 game.status = buildPreviousStatus

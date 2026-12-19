@@ -172,19 +172,25 @@ struct AddGameStepThreeView: View {
 
     // MARK: - Success
 
-    /// The game whose new app waits for it to quit, if this porting's did.
+    /// The game whose new app is waiting to install, if any.
     private var heldGameName: String? {
         porting.buildHeldGameID.flatMap { id in viewModel.libraryGames.first { $0.id == id }?.name }
     }
 
     private func successView(path: String) -> some View {
-        SelenePanel {
+        let waitsForSave = porting.buildHeldGameID != nil && porting.currentStageName == PendingInstall.saveStageName
+        let title = waitsForSave ? L10n.text("Ready to install")
+            : heldGameName == nil ? L10n.text("Ready to play") : PendingInstall.title
+        let message = waitsForSave ? L10n.text(PendingInstall.saveStageName)
+            : heldGameName.map(PendingInstall.message(gameName:))
+                ?? L10n.text("The app was installed atomically. Your library now points at the new build.")
+        return SelenePanel {
             HStack(spacing: SeleneTokens.Space.line) {
                 Image(systemName: "checkmark.circle.fill")
                     .seleneFont(.screen)
                     .foregroundColor(SeleneTheme.success)
                 VStack(alignment: .leading, spacing: SeleneTokens.Space.hairline) {
-                    Text(heldGameName == nil ? L10n.text("Ready to play") : PendingInstall.title)
+                    Text(title)
                         .seleneFont(.screen, .semibold)
                         .foregroundColor(SeleneTheme.ink)
                     Text(path)
@@ -196,8 +202,7 @@ struct AddGameStepThreeView: View {
                 Spacer()
             }
 
-            Text(heldGameName.map(PendingInstall.message(gameName:))
-                 ?? L10n.text("The app was installed atomically. Your library now points at the new build."))
+            Text(message)
                 .seleneFont(.text)
                 .foregroundColor(SeleneTheme.ink90)
 

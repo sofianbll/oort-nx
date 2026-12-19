@@ -88,7 +88,7 @@ public enum BuildStageCopy {
         case "Mac app", "app build", "IPA pack": key = "Building the app"
         case "prepare Xcode": key = "Preparing Xcode"
         case "Build completed": key = "Ready to play"
-        case "Installation failed", PendingInstall.stageName: key = stage
+        case "Installation failed", PendingInstall.stageName, PendingInstall.saveStageName: key = stage
         default:
             if stage.hasPrefix("extract ") || stage.hasPrefix("unpack ") { key = "Extracting game files" }
             else if stage.hasPrefix("pack ") { key = "Packing game files" }

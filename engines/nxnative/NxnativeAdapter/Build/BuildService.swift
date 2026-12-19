@@ -9,9 +9,9 @@ public struct BuildResult: Equatable {
     public var cancelled: Bool
     public var logURL: URL
     public var outputURL: URL?
-    /// A valid compiled app waiting for installation, either while its game is
-    /// running or after installation failed. The caller must keep its folder.
+    /// A valid compiled app waiting for installation. The caller must keep its folder.
     public var heldApp: URL?
+    public var heldForSave: Bool
     public var error: String?
     public var expectedDestination: BuildOutputInstaller.DestinationExpectation?
 
@@ -19,13 +19,14 @@ public struct BuildResult: Equatable {
 
     public init(success: Bool, exitCode: Int32, cancelled: Bool,
                 logURL: URL, outputURL: URL? = nil, heldApp: URL? = nil, error: String? = nil,
-                expectedDestination: BuildOutputInstaller.DestinationExpectation? = nil) {
+                expectedDestination: BuildOutputInstaller.DestinationExpectation? = nil, heldForSave: Bool = false) {
         self.success = success
         self.exitCode = exitCode
         self.cancelled = cancelled
         self.logURL = logURL
         self.outputURL = outputURL
         self.heldApp = heldApp
+        self.heldForSave = heldForSave
         self.error = error
         self.expectedDestination = expectedDestination
     }
@@ -313,6 +314,7 @@ public final class BuildService: @unchecked Sendable {
 
             var success = false
             var held: URL?
+            var heldForSave = false
             var error: String?
             if !wasCancelled && proc.terminationStatus == 0 {
                 do {
@@ -321,13 +323,17 @@ public final class BuildService: @unchecked Sendable {
                     }
                     onInstalling()
                     held = tempApp
-                    let release = try (holdInstall() ? nil : acquireInstall())
+                    let running = holdInstall()
+                    let release = try (running ? nil : acquireInstall())
                     defer { release?() }
                     if release != nil {
                         try BuildOutputInstaller.install(tempApp: tempApp, finalApp: finalApp,
                                                          fileManager: self.fm, requiresExistingParent: true,
                                                          expectedDestination: expectedDestination)
                         held = nil
+                    } else {
+                        // The lease also checks for a game that opened after the first check.
+                        heldForSave = !running && !holdInstall()
                     }
                     success = true
                 } catch let failure {
@@ -340,7 +346,7 @@ public final class BuildService: @unchecked Sendable {
                 success: success, exitCode: proc.terminationStatus,
                 cancelled: wasCancelled, logURL: logURL,
                 outputURL: success && held == nil ? finalApp : nil, heldApp: held, error: error,
-                expectedDestination: held == nil ? nil : expectedDestination
+                expectedDestination: held == nil ? nil : expectedDestination, heldForSave: heldForSave
             )
             done?(result)
         }

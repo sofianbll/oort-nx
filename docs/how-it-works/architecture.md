@@ -546,7 +546,7 @@ In Spotlight e Details `PortingPills.queued` sostituisce la sola azione primaria
    - Il worker rifiuta Annulla appena entra in installazione; wizard e centro attività mostrano allora Installazione senza azioni di annullamento.
    - `AddGameView` usa B/Esc per nascondere un porting attivo senza interromperlo. A fine porting torna a Review solo se c'è una selezione di sorgenti nel wizard; altrimenti chiude il pannello, chiedendo conferma solo se c'è una bozza da scartare.
 7. **Installazione.** `BuildOutputInstaller` valida il bundle temporaneo e pubblica il gioco con `renamex_np`: `RENAME_SWAP` scambia atomicamente due app esistenti, `RENAME_EXCL` installa la prima copia senza sovrascrivere una destinazione comparsa nel frattempo. Sullo stesso volume usa direttamente il bundle pronto; fra volumi diversi prepara prima una copia nascosta accanto alla destinazione, e l'app corrente resta disponibile fino allo scambio.
-8. **Installazione in attesa.** Se il gioco è aperto, o un'operazione sui salvataggi trattiene l'installazione, `PendingInstall` conserva il risultato temporaneo. `AppViewModel+PendingInstall` lo riprende quando può ottenere l'accesso.
+8. **Installazione in attesa.** Se il gioco è aperto, o un'operazione sui salvataggi trattiene l'installazione, `PendingInstall` conserva il risultato temporaneo. `BuildService` conserva la causa nel risultato della build: la schermata, il log e la notifica non chiedono di chiudere un gioco già chiuso. `AppViewModel+PendingInstall` riprende l'installazione quando può ottenere l'accesso.
 
 **Destinazione.**
 - `GameAppDestination` centralizza il percorso mostrato nella review, il volume controllato per lo spazio e la destinazione effettiva.

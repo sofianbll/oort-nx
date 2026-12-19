@@ -199,7 +199,7 @@ flowchart TD
     X --> H
     H -->|"Python non parte"| Y["Motivo del fallimento → Open Setup"]
     I --> J["BuildOutputInstaller: verifica la destinazione fissata prima del motore, poi pubblica atomicamente"]
-    J -->|"gioco aperto, profili illeggibili o installazione fallita"| K["PendingInstall: conserva il bundle e indica il motivo"]
+    J -->|"gioco aperto, salvataggi occupati, profili illeggibili o installazione fallita"| K["PendingInstall: conserva il bundle e indica il motivo"]
     J --> L["CatalogRepository: BuildRecord, toolchain"]
     L --> M["AppIconWriter (se c'è un'icona scelta) · notifica"]
 ```

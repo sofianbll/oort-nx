@@ -81036,49 +81036,49 @@
         }
       }
     },
-    "The new build of %@ that waited for the game to quit is gone. Port it again.": {
+    "The new build of %@ is gone. Port it again.": {
       "comment": "AppViewModel+PendingInstall.swift",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The new build of %@ that waited for the game to quit is gone. Port it again."
+            "value": "The new build of %@ is gone. Port it again."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La nuova compilazione di %@ in attesa della chiusura del gioco non è più disponibile. Crea di nuovo l’app per Mac."
+            "value": "La nuova compilazione di %@ non è più disponibile. Crea di nuovo l’app per Mac."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La nouvelle compilation de %@, en attente de la fermeture du jeu, a disparu. Compile-la de nouveau."
+            "value": "La nouvelle compilation de %@ a disparu. Compile-la de nouveau."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der neue Build von %@, dessen Installation auf das Beenden des Spiels wartete, ist nicht mehr vorhanden. Erstelle die App erneut."
+            "value": "Der neue Build von %@ ist nicht mehr vorhanden. Erstelle die App erneut."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ya no está la nueva compilación de %@ que esperaba a que se cerrara el juego. Vuelve a compilarlo."
+            "value": "Ya no está la nueva compilación de %@. Vuelve a compilarlo."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "A nova compilação de %@ que aguardava o encerramento do jogo não está mais disponível. Compile novamente."
+            "value": "A nova compilação de %@ não está mais disponível. Compile novamente."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "原本要在游戏退出后安装的 %@ 新版本已不存在。请重新编译。"
+            "value": "%@ 的新版本已不存在。请重新编译。"
           }
         }
       }
@@ -98429,6 +98429,17 @@
     "Update ready to install": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Update ready to install"}}, "it": {"stringUnit":{"state":"translated","value":"Aggiornamento pronto da installare"}}, "fr": {"stringUnit":{"state":"translated","value":"Mise à jour prête à installer"}}, "de": {"stringUnit":{"state":"translated","value":"Update zur Installation bereit"}}, "es": {"stringUnit":{"state":"translated","value":"Actualización lista para instalar"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Atualização pronta para instalar"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"更新已准备好安装"}}
     }},
+    "Installs after the save operation": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Installs after the save operation"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Si installa al termine dell’operazione sui salvataggi"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "S’installe après l’opération de sauvegarde"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Wird nach dem Spielstandvorgang installiert"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Se instala al terminar la operación con la partida guardada"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "A instalação ocorre após a operação com os dados salvos"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "存档操作完成后安装"}}
+      }
+    },
     "Ready to install": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Ready"}},
