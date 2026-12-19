@@ -25,7 +25,7 @@ extension PermissionsSources {
             isRemovable: { isRemovableVolume($0) },
             hasDriveConnection: { viewModel.cloudLibrary.preference.remote != nil },
             readDrivePassword: { await MacKeychainSecretStore.readPassword() },
-            open: { NSWorkspace.shared.open($0) })
+            open: { OutsideOort.open($0) })
     }
 
     /// Opens the folder, which is what makes macOS ask for a protected one or a removable volume. `opendir` can block (a

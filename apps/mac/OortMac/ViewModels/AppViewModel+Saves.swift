@@ -10,7 +10,7 @@ extension AppViewModel {
         }
         do {
             try FileManager.default.createDirectory(at: saveBackupRoot, withIntermediateDirectories: true)
-            NSWorkspace.shared.open(saveBackupRoot)
+            OutsideOort.open(saveBackupRoot)
         } catch {
             showSettingsNotice(title: L10n.text("Folder unavailable"), message: L10n.text("The backup folder could not be opened."))
         }
@@ -148,7 +148,7 @@ extension AppViewModel {
     /// The game's own backup folder, where recovery keeps the save from before the problem.
     func showSaveBackups(for game: PortedGame) {
         let opened: Bool
-        do { opened = NSWorkspace.shared.open(try SaveSnapshotStore(root: saveBackupRoot).backupFolder(titleID: game.titleId ?? "")) }
+        do { opened = OutsideOort.open(try SaveSnapshotStore(root: saveBackupRoot).backupFolder(titleID: game.titleId ?? "")) }
         catch { opened = false }
         if opened { return }
         showSettingsNotice(title: L10n.text("Folder unavailable"), message: L10n.text("The backup folder could not be opened."))

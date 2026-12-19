@@ -79,6 +79,7 @@ struct NXLibraryApp: App {
         let _ = localization.context
         Window(windowTitle, id: windowID) {
             startup
+                .environment(\.openURL, OpenURLAction { OutsideOort.open($0) ? .handled : .discarded })
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1440, height: 900)

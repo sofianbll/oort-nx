@@ -8,7 +8,7 @@ import NxnativeAdapter
     private static let preferredPort: NWEndpoint.Port = 47823
     private typealias Requests = AsyncThrowingStream<(NWConnection, URL), Error>
 
-    static func authorize(clientID: String, openBrowser: (URL) -> Bool = { NSWorkspace.shared.open($0) })
+    static func authorize(clientID: String, openBrowser: (URL) -> Bool = { OutsideOort.open($0) })
         async throws -> (NextendoAuthorization, String) {
         let binding: (NWListener, UInt16, Requests)
         do {

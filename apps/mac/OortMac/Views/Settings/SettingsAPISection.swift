@@ -245,7 +245,7 @@ struct SettingsAPISection: View {
     }
 
     private func openVPN() {
-        if let vpnAppURL { NSWorkspace.shared.open(vpnAppURL); return }
+        if let vpnAppURL { OutsideOort.open(vpnAppURL); return }
         let url: String
         switch vpn {
         case .none: return
@@ -421,7 +421,7 @@ struct SettingsAPISection: View {
         buttons.append(.init("Check status", action: checkNextendo))
         if nextendo.failure == .discordUnlinked || nextendo.failure == .emailUnverified {
             buttons.append(.init("Open Nextendo account") {
-                NSWorkspace.shared.open(URL(string: "https://nextendo.network/compte.html")!)
+                OutsideOort.open(URL(string: "https://nextendo.network/compte.html")!)
             })
         }
         buttons.append(.init("Sign out", action: nextendo.signOut))

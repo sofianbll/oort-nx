@@ -143,10 +143,10 @@ extension CloudSetupAssistant {
         #if DEBUG
         if let open = Self.oortProbeOpenGoogle { open(url); return }
         #endif
-        NSWorkspace.shared.open(url)
+        OutsideOort.open(url)
     }
 
-    func openGuide() { NSWorkspace.shared.open(URL(string: "https://rclone.org/drive/#making-your-own-client-id")!) }
+    func openGuide() { OutsideOort.open(URL(string: "https://rclone.org/drive/#making-your-own-client-id")!) }
 
     func inspect() {
         let found = model.resolvedDriveTool

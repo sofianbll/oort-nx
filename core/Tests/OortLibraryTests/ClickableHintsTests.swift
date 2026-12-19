@@ -64,7 +64,7 @@ final class ClickableHintsTests: XCTestCase {
         XCTAssertTrue(try Self.source("OortUI/OortWebPage.swift").contains("guard GameControllerService.shared.controllerInHand else"))
         for path in ["Theme/ThemePickerView.swift", "Theme/ThemePickerView+Input.swift", "Theme/ThemePickerView+Online.swift",
                      "GameOptions/ChangeArtworkView+Browse.swift"] {
-            XCTAssertFalse(try Self.source(path).contains("NSWorkspace.shared.open("), path)
+            XCTAssertFalse(try Self.source(path).contains("OutsideOort.open("), path)
         }
     }
 

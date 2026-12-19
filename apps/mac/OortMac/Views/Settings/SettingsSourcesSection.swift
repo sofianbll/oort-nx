@@ -138,7 +138,7 @@ struct SettingsSourcesSection: View {
     }
     private func reveal(_ game: CatalogGame) {
         guard let location = game.steamGame?.installations.first?.contentURL else { return }
-        NSWorkspace.shared.activateFileViewerSelecting([location])
+        OutsideOort.reveal([location])
     }
     private func publishActions() {
         var rows: [SettingsRowAction] = [
