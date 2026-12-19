@@ -142,18 +142,17 @@ const hints = () => {
   if (!layer) return bar.replaceChildren();
   // Turned off, the hints still leave a way back and the menu to a mouse, a finger or a keyboard.
   const keep = list => V.hints ? list : inPad() ? [] : list.filter(x => x && x[2] && (x[0] === 'b' || x[0] === 'home'));
-  const render = (target, owner, inactive = false) => {
-    const entries = (owner?.hints?.() ?? [[], []]).map(list => keep(list).filter(Boolean));
+  const render = target => {
+    const entries = (layer.hints?.() ?? [[], []]).map(list => keep(list).filter(Boolean));
     target.replaceChildren(...entries.map(list => h('div', {}, list.map(([b, label, run, sub]) =>
-      h(run && !inactive ? 'button' : 'span', { cls: 'hint', tabindex: run && !inactive ? '-1' : null, onclick: !inactive && run },
+      h(run ? 'button' : 'span', { cls: 'hint', tabindex: run ? '-1' : null, onclick: run },
         badge(b), h('span', {}, label, sub && h('small', {}, sub)))))));
   };
-  bar.classList.toggle('screen-hints', !!layer.integration || !!layer.dialogHints);
-  bar.classList.toggle('screen-hints-muted', !!layer.dialogHints);
+  bar.classList.toggle('screen-hints', !!layer.integration);
   if (layer.dialogHints) {
-    render(layer.dialogHints, layer);
-    render(bar, layers.at(-2), true);
-  } else render(bar, layer);
+    bar.replaceChildren();
+    render(layer.dialogHints);
+  } else render(bar);
 };
 
 /* A hint pressed with the mouse acts for where the player is: it never takes the focus, which says where Back goes. */

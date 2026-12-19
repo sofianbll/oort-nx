@@ -48,6 +48,5 @@
 .screen-dialog-hints{position:absolute;inset:auto var(--space-dialog-inset) var(--space-control);display:flex;justify-content:space-between;gap:var(--space-medium)}
 .screen-dialog-hints .hint{display:inline-flex;align-items:center;gap:var(--space-compact)}
 #hints.screen-hints{color:var(--ink)}
-#hints.screen-hints-muted{opacity:var(--alpha-muted);pointer-events:none}
 :is(#hints.screen-hints,.screen-dialog-hints) .badge{border-radius:var(--radius-cover);color:var(--scrim);background:var(--ink)}
 .screen-steam{display:inline-block;width:var(--space-panel);height:var(--space-panel);background:currentColor;mask:url(Steam.svg) center/contain no-repeat}

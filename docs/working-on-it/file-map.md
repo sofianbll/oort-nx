@@ -140,7 +140,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/src-tauri/src/steam.rs` | Launch Steam games and observe their processes. |
 | `apps/pc/src-tauri/tauri.conf.json` | Bundle identity, sidecar, assets and installer layouts. |
 | `apps/pc/ui/index.html` | Browser entry point. |
-| `apps/pc/ui/app.js` | Render the shell and route UI actions. |
+| `apps/pc/ui/app.js` | Render the shell and the active layer’s hints; route UI actions. |
 | `apps/pc/ui/app.css` | Shared-token style for the PC shell. |
 | `apps/pc/ui/cloud.js` | Draw the animated field. |
 | `apps/pc/ui/menu.js` | Control center structure. |
@@ -153,7 +153,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `screens/web/screen.js` | Render the shared screen tree, focus and gestures with the DOM controls. |
 | `screens/web/screen.css` | Selene spacing and line metrics for Web screen nodes and questions. |
 | `screens/web/words.js` | Match a game-setting name to the vocabulary. |
-| `apps/pc/tests/integration-screens.js` | Capture the French Integrations screens in WebView2 or Chromium and check consent, focus, return and its shared keyboard label. |
+| `apps/pc/tests/integration-screens.js` | Capture the French Integrations screens in WebView2 or Chromium; check consent, focus, return and hints at each layer. |
 | `apps/pc/tests/measure-integration-screens.swift` | Measure vertical landmarks in the French SwiftUI, WebView2 and WebKitGTK captures. |
 | `apps/pc/tests/integration_screens_fixture.py` | Prepare a silent synthetic library and stamp each expected installed-app screenshot with the CI SHA. |
 | `apps/pc/tests/screen-tree.js` | Compare the web renderer's DOM and forwarded gestures with every reviewed French reference tree. |
