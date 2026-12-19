@@ -122,6 +122,10 @@ struct SelenePillButton: View {
                         .accessibilityHidden(true)
                 }
             }
+            #if DEBUG
+            // Inside scaleEffect, the face's global frame includes the drawn transform.
+            .oortProbeFrame("focusedPillFace", when: self.focused && trace)
+            #endif
             .scaleEffect(scalesOnFocus && focused && !reduceMotion ? 1.06 : 1)
             // Focus eases across pills; the colour change is a fade, so it stays under reduce motion.
             .animation(SeleneTheme.cubicOut(0.26), value: focused)

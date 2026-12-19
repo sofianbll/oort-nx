@@ -37,12 +37,15 @@ import SwiftUI
         let output = home.appendingPathComponent("captures", isDirectory: true)
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: false)
         let dialog = SeleneConfirmDialog.discardSelectedSources(focus: .constant(.cancel), onCancel: {}, onConfirm: {})
-        let compactFR = try check(dialog, size: small, labels: french, name: "928x580", in: output)
-        let largeFR = try check(dialog, size: CGSize(width: 1440, height: 900), labels: french, name: "1440x900", in: output)
-        let row = try check(fixture(short), size: small, labels: short, name: "row", in: output)
+        let large = CGSize(width: 1440, height: 900)
+        let focusGeometry = try [true, false].flatMap { reduceMotion in
+            [try check(dialog, size: small, labels: french, name: "928x580", reduceMotion: reduceMotion, in: output),
+             try check(dialog, size: large, labels: french, name: "1440x900", reduceMotion: reduceMotion, in: output),
+             try check(fixture(short), size: small, labels: short, name: "row", reduceMotion: reduceMotion, in: output)]
+        }
         let wrapped = try check(fixture(long), size: small, labels: long, name: "long-labels", in: output)
         let other = try check(fixture(french, adaptive: false), size: small, labels: french, name: "other-dialog", in: output)
-        exit([compactFR, largeFR, row, wrapped, other].allSatisfy { $0 } ? 0 : 1)
+        exit((focusGeometry + [wrapped, other]).allSatisfy { $0 } ? 0 : 1)
     }
 
     private static let locale = AppLocale(language: .french, region: "FR")
@@ -54,7 +57,8 @@ import SwiftUI
     }
 
     @MainActor private static func check(_ dialog: some View, size: CGSize, labels: (String, String), name: String,
-                                         in output: URL) throws -> Bool {
+                                         reduceMotion: Bool = true, in output: URL) throws -> Bool {
+        let capture = reduceMotion ? name : "\(name)-motion"
         let trace = Trace()
         var frames: [AnyHashable: CGRect] = [:]
         OortProbeObserver.frame = { frames[$0] = $1 }
@@ -72,7 +76,7 @@ import SwiftUI
         .environment(\.nxAppLocale, locale)
         .environment(\.seleneCanvas, canvas)
         .environment(\.seleneShowButtonHints, true)
-        .environment(\.seleneReduceMotion, true)
+        .environment(\.seleneReduceMotion, reduceMotion)
 
         let view = NSHostingView(rootView: content)
         view.frame = CGRect(origin: .zero, size: size)
@@ -96,11 +100,12 @@ import SwiftUI
                                       bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                       colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
         view.cacheDisplay(in: view.bounds, to: bitmap)
-        try bitmap.representation(using: .png, properties: [:])!.write(to: output.appendingPathComponent(name + ".png"))
+        try bitmap.representation(using: .png, properties: [:])!.write(to: output.appendingPathComponent(capture + ".png"))
 
         guard let card = frames["card"], let back = frames[SeleneConfirmButton.cancel],
-              let discard = frames[SeleneConfirmButton.confirm], !back.isEmpty, !discard.isEmpty else {
-            print("\(name): missing buttons or card \(frames)")
+              let discard = frames[SeleneConfirmButton.confirm], let face = frames["focusedPillFace"],
+              !back.isEmpty, !discard.isEmpty, !face.isEmpty else {
+            print("\(capture): missing buttons, focused face or card \(frames)")
             return false
         }
         let pills = trace.pieces.filter { $0.kind == .pill }
@@ -109,6 +114,13 @@ import SwiftUI
             && pills.last?.focused == false && pills.last?.destructive == true
             && hints.map(\.text) == [labels.0, "Sélectionner"]
         let tolerance: CGFloat = 2
+        let leftGrowth = back.minX - face.minX
+        let rightGrowth = face.maxX - back.maxX
+        // The row with motion is a positive control: a layout-only measurement would miss this scale.
+        let grows = name == "row" && !reduceMotion
+        let focusGeometry = grows
+            ? leftGrowth > 0 && rightGrowth > 0 && leftGrowth + rightGrowth > tolerance
+            : abs(leftGrowth) <= tolerance && abs(rightGrowth) <= tolerance
         let sameRow = abs(back.midY - discard.midY) <= tolerance && back.maxX < discard.minX
         let usefulWidth = card.width - 2 * canvas.u(SeleneTokens.Space.dialogInset)
         let fullColumn = back.maxY < discard.minY && abs(back.minX - discard.minX) <= tolerance
@@ -124,8 +136,9 @@ import SwiftUI
         case "other-dialog": layout = back.maxY < discard.minY && back.minX + tolerance < discard.minX
         default: layout = fullColumn && separated
         }
-        let ok = layout && safe && fitsCard
-        print("\(name): \(ok ? "PASS" : "FAIL") card=\(card) back=\(back) discard=\(discard) hintGap=\(gap) safe=\(safe)")
+        let ok = layout && safe && fitsCard && focusGeometry
+        print("\(capture): \(ok ? "PASS" : "FAIL") card=\(card) back=\(back) discard=\(discard) " +
+              "focusFace=\(face) growth=(\(leftGrowth), \(rightGrowth)) hintGap=\(gap) safe=\(safe)")
         return ok
     }
 }

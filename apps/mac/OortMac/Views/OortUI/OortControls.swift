@@ -109,6 +109,7 @@ struct OortButton: View {
     var preset: Preset = .action
     var fillsWidth = false
     var wrapsTitle = false
+    var scalesOnFocus = true
     var tone: Tone = .normal
     let action: () -> Void
 
@@ -120,7 +121,7 @@ struct OortButton: View {
                          titleSize: preset == .compact ? .text : .row,
                          horizontalPadding: preset == .compact ? SeleneTokens.Space.medium
                              : preset == .card ? SeleneTokens.Space.large : SeleneTokens.Space.pillInset,
-                         focused: focused, scalesOnFocus: preset == .action,
+                         focused: focused, scalesOnFocus: preset == .action && scalesOnFocus,
                          enabled: state != .blocked, waveDots: state == .busy,
                          tint: tone == .destructive ? SeleneTheme.dangerText : nil) {
             guard state == .ready else { return }

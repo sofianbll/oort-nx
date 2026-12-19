@@ -69,7 +69,7 @@ struct OortActionBar: View {
             // Keep reading and navigation order if two groups need their own lines.
             if stackPairOnOverflow && sorted.count == 2 {
                 VStack(spacing: canvas.u(SeleneTokens.Space.small)) {
-                    ForEach(sorted) { key($0, fills: true, wrapsTitle: true) }
+                    ForEach(sorted) { key($0, adaptiveColumn: true) }
                 }
             } else {
                 VStack(spacing: canvas.u(SeleneTokens.Space.small)) {
@@ -86,14 +86,15 @@ struct OortActionBar: View {
         }
     }
 
-    private func key(_ action: Action, fills: Bool = false, wrapsTitle: Bool = false) -> some View {
+    private func key(_ action: Action, fills: Bool = false, adaptiveColumn: Bool = false) -> some View {
         #if DEBUG
         OortProbeObserver.actionKey?(action.title, focused == action.id, action.enabled)
         #endif
+        let fillsWidth = fills || adaptiveColumn
         return VStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
             OortButton(title: action.title, arguments: action.arguments, focused: focused == action.id,
-                       state: action.enabled ? .ready : .blocked, preset: preset, fillsWidth: fills,
-                       wrapsTitle: wrapsTitle,
+                       state: action.enabled ? .ready : .blocked, preset: preset, fillsWidth: fillsWidth,
+                       wrapsTitle: adaptiveColumn, scalesOnFocus: !adaptiveColumn,
                        tone: action.role == .destructive ? .destructive : .normal,
                        action: action.perform)
                 .disabled(!action.enabled)
@@ -105,7 +106,7 @@ struct OortActionBar: View {
             if let detail = action.detail {
                 Text(verbatim: detail).seleneFont(.text).foregroundStyle(SeleneTheme.ink60)
                     .multilineTextAlignment(.center)
-                    .frame(idealWidth: canvas.u(SeleneTokens.Space.pillWidth), maxWidth: fills ? nil : canvas.u(SeleneTokens.Space.keyDetailMeasure))
+                    .frame(idealWidth: canvas.u(SeleneTokens.Space.pillWidth), maxWidth: fillsWidth ? nil : canvas.u(SeleneTokens.Space.keyDetailMeasure))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityHidden(true)
             }
