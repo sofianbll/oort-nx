@@ -108,8 +108,11 @@ flowchart TD
     C -->|"icona in firma"| Y["Dialogo Preparing (IconLaunchWait)"]
     C -->|"sì"| V["Risolvi Play together e adattatore"]
     V -->|"VPN non disponibile"| W["Conferma o annulla il lancio sulla rete locale"]
-    W -->|"conferma"| D
-    V -->|"nessun avviso"| D["SaveOperationGate: lease del titolo"]
+    W -->|"conferma"| T
+    V -->|"nessun avviso"| T{"C'è una manetta da presentare?"}
+    T -->|"sì"| U["I tuoi pulsanti: Gioca o Indietro"]
+    U -->|"Gioca"| D
+    T -->|"no"| D["SaveOperationGate: lease del titolo"]
     D --> N{"La build offre Nextendo ed è la scelta effettiva?"}
     N -->|"sì"| P{"Client ID valido e sessione verificata entro 4 s?"}
     P -->|"no, errore o nessuna risposta"| Q["DM_NETWORK=offline e una riga in Attività"]
@@ -137,8 +140,10 @@ Play applica la scelta per gioco o il default globale. In Local usa l'adattatore
 
 Il registro della Console distingue la preparazione, il controllo dei lock del motore, la guardia dei salvataggi di Oort, Nextendo con ripiego offline, la consegna a macOS e l'attesa della finestra. Un lock di invio cloud è segnalato senza attribuire a Oort il tempo di attesa del motore; un lock di gioco concorrente chiude il tentativo prima della consegna. Riprendere un gioco già aperto non registra una nuova finestra. Il tempo della prima immagine e la cadenza non sono osservati da Oort.
 
-Dopo lo scambio dell’app, la firma dell’icona o la conferma VPN, Play continua solo se il profilo iniziale è ancora attivo e sbloccato. Controlla l’installazione attuale e restituisce l’esito all’osservatore iniziale.
+Dopo lo scambio dell’app, la firma dell’icona, la conferma VPN o la carta dei pulsanti, Play continua solo se il profilo iniziale è ancora attivo e sbloccato. Controlla l’installazione attuale e restituisce l’esito all’osservatore iniziale.
 Se l’installazione cloud fallisce, viene annullata o torna in coda, Play è rifiutato senza aprire l’app precedente.
+
+La carta **I tuoi pulsanti** viene dopo la conferma VPN e prima del lease dei salvataggi. Una manetta Xbox o PlayStation non ancora presentata per quel gioco apre la carta; una Switch Pro da sola non ne ha bisogno. Con più manette riconosciute, Y o le spalle passano tra i giocatori (Y, Q ed E sulla tastiera); Sinistra/Destra sceglie Gioca o Non mostrare più, A/Invio conferma e B/Esc torna senza avviare. Non mostrare più vale per quel modello in ogni gioco; se altri modelli devono ancora vedere la carta, il prossimo prende il focus. Un dialogo già visibile resta davanti; l'avviso del lancio attende la fine della carta e della schermata d'avvio.
 
 Se l’app non c’è più al momento di Play, la voce passa ad app mancante e l’avviso dice il passo successivo: con i file del gioco sul Mac, compilarla di nuovo; senza, rimetterla nella sua cartella o ritrovare i file in Options → All settings → Mac app. Da quel momento il pulsante principale è Build se i file sono qui, Download app se l’app è nel cloud, e Attach sources quando nulla permette di giocare. Lo stesso passo vale per A su Spotlight, Details e Collection; con il gate Metal che rifiuta le build, Build apre Settings → Engine.
 

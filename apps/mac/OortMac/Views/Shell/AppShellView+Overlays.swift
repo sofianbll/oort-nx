@@ -75,7 +75,7 @@ extension AppShellView {
     private var welcomeBlocked: Bool {
         viewModel.showSetupCheck || showsSettingsNotice || showsInstallFailure
             || showsUpdateOffer || viewModel.gameToClose != nil || viewModel.gameToRemove != nil
-            || viewModel.launchOverlay != nil || router.isScreenshotViewerOpen
+            || viewModel.launchOverlay != nil || viewModel.gameButtons != nil || router.isScreenshotViewerOpen
     }
 
     var welcomeTrigger: [Bool] {

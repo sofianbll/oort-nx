@@ -8,14 +8,14 @@ import NxnativeAdapter
 /// Launching a Switch game: the launch screen, its checks and watching the launch.
 extension AppViewModel {
     @MainActor func preparePortedPlay(_ target: PlayTarget, profile: PlayProfile, gesture: PlayGesture,
-                                      timing: LaunchTiming, acceptsLocalFallback: Bool = false) -> PlayResult {
+                                      timing: LaunchTiming, acceptsLocalFallback: Bool = false, buttonsSeen: Bool = false) -> PlayResult {
         // One launch at a time: the launch screen covers the library, and input reaching it changes nothing.
         guard !profile.blocksPlay else { return .refused(.profileLocked) }
         guard launchingGameId == nil, launchOverlay == nil else { return .refused(.launchInProgress) }
         guard target.installationAvailability != .unavailable(.sourceDisabled) else { return .refused(.sourceDisabled) }
         guard let requested = target.game.nxnativeGame else { return .refused(.invalidGame) }
         // Resume the same request after preparation, or report its refusal without trying to launch.
-        @MainActor func resume(acceptsLocalFallback: Bool) -> (PlayRefusal?) -> Void {
+        @MainActor func resume(acceptsLocalFallback: Bool, buttonsSeen: Bool) -> (PlayRefusal?) -> Void {
             { [weak self] refusal in
                 if let refusal {
                     timing.record(.launchRefused)
@@ -34,14 +34,15 @@ extension AppViewModel {
                     return
                 }
                 let result = self.preparePortedPlay(self.playTarget(for: .init(nxnative: current)), profile: profile,
-                                                    gesture: gesture, timing: timing, acceptsLocalFallback: acceptsLocalFallback)
+                                                     gesture: gesture, timing: timing, acceptsLocalFallback: acceptsLocalFallback,
+                                                     buttonsSeen: buttonsSeen)
                 if case .refused(let reason) = result, reason != .confirmationRequired { timing.record(.launchRefused) }
                 if result != .accepted(.pending) { gesture.emit(.result(result)) }
             }
         }
         if !target.resumeOnly, let title = requested.titleId, cloudLibrary.appInstall?.title == title.uppercased() {
             guard cloudLibrary.playAfterAppInstall == nil else { return .refused(.launchInProgress) }
-            cloudLibrary.playAfterAppInstall = resume(acceptsLocalFallback: acceptsLocalFallback)
+            cloudLibrary.playAfterAppInstall = resume(acceptsLocalFallback: acceptsLocalFallback, buttonsSeen: buttonsSeen)
             timing.record(.waitingForInstallation)
             return .accepted(.pending)
         }
@@ -91,7 +92,7 @@ extension AppViewModel {
         let game = installingPendingBuild(of: requested)
         // The app is being signed again with a new icon: starting it now could read a half-written bundle.
         guard !appIcon.appIconsInFlight.contains(game.id) else {
-            appIcon.waitForAppIconBeforeLaunching(game, play: resume(acceptsLocalFallback: acceptsLocalFallback))
+            appIcon.waitForAppIconBeforeLaunching(game, play: resume(acceptsLocalFallback: acceptsLocalFallback, buttonsSeen: buttonsSeen))
             timing.record(.waitingForIcon)
             return .accepted(.pending)
         }
@@ -128,10 +129,15 @@ extension AppViewModel {
         let isGuest = profile.isGuest
         let multiplayer = isGuest ? nil : gameSettings?.multiplayerLaunch(settings: appSettings, adapters: .current())
         if multiplayer?.warning != nil && !acceptsLocalFallback {
-            let playLocally = resume(acceptsLocalFallback: true)
+            let playLocally = resume(acceptsLocalFallback: true, buttonsSeen: buttonsSeen)
             timing.record(.waitingForConfirmation)
             showMultiplayerVPNFallback { playLocally(nil) }
             return .refused(.confirmationRequired)
+        }
+        if !buttonsSeen, showsGameButtons(before: .init(nxnative: game),
+                                         launch: resume(acceptsLocalFallback: acceptsLocalFallback, buttonsSeen: true)) {
+            timing.record(.waitingForConfirmation)
+            return .accepted(.pending)
         }
         guard let saveLaunchToken = saveGate.begin(titleID: titleId, recoveryLocation: try? defaultSaveLocation(for: game)) else {
             timing.record(.saveGateBlocked)
@@ -255,7 +261,7 @@ extension AppViewModel {
     /// The launch's notice, once the launch screen has gone. A notice already open is answered first: the shell asks
     /// again when it closes (`presentLegacyNotice`).
     func presentAfterLaunchNotice() {
-        guard launchOverlay == nil, settingsNotice == nil, let notice = afterLaunchNotice else { return }
+        guard launchOverlay == nil, gameButtons == nil, settingsNotice == nil, let notice = afterLaunchNotice else { return }
         afterLaunchNotice = nil
         notice()
     }

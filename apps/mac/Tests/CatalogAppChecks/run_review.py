@@ -121,6 +121,8 @@ struct SpotlightPageModel { var links = [1]; var more: [Int] = [] }
     var settingsNotice: Int?
     var gameToClose: Int?
     var gameToRemove: Int?
+    struct Buttons { let handle: (GamepadAction) -> Void }
+    var gameButtons: Buttons?
     var cloudLibraryGameID: UUID?
     var cloudQuitRequested = false
     struct Launch { var offersExit = false }
@@ -345,6 +347,7 @@ func withAnimation(_ animation: Int?, _ update: () -> Void) { update() }
     var profileFlow: ProfileFlow?
     var launcherIsFrontmost = true
     var showsSettingsNotice = false
+    var showsGameButtons: Bool { viewModel.gameButtons != nil && !showsSettingsNotice }
     var showsInstallFailure = false
     var showsUpdateOffer = false
     let filePicker = ClosedFilePicker()
@@ -681,9 +684,19 @@ func withAnimation(_ animation: Int?, _ update: () -> Void) { update() }
         require(input.dialogActions == [.navigateRight, .confirm, .cancel] && received.actions.isEmpty,
                 "A visible notice must keep the controller while another message waits behind it")
         require(!input.availability().general, "Native menu commands stay off under the visible notice")
+        let buttons = InputRecorder()
+        input.viewModel.gameButtons = ViewModel.Buttons(handle: { buttons.actions.append($0) })
+        input.dialogActions = []
+        GameControllerService.shared.onAction?(.confirm)
+        require(input.dialogActions == [.confirm] && buttons.actions.isEmpty,
+                "A visible notice owns A before the pending buttons card")
         input.viewModel.alertMessage = nil
         input.viewModel.settingsNotice = nil
         input.showsSettingsNotice = false
+        for action: GamepadAction in [.contextAction, .navigateRight, .confirm, .cancel] { GameControllerService.shared.onAction?(action) }
+        require(buttons.actions == [.contextAction, .navigateRight, .confirm, .cancel] && received.actions.isEmpty,
+                "After the notice, the buttons card owns its actions without reaching the library")
+        input.viewModel.gameButtons = nil
         input.isCloseGameOpen = false
         input.dialogActions = []
         input.showsUpdateOffer = true

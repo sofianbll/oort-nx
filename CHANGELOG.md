@@ -7,6 +7,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Added
 
 - The iPhone and iPad alpha sources now share this repository's portable core. The macOS and PC downloads do not include the mobile app.
+- On Mac, before a Switch game starts for the first time with a controller model, **Your buttons** shows where the game's buttons are on that controller. You can turn the card off for that model.
 - On Mac, the **Launch** filter in Console records Switch preparation, the save lock check, Nextendo and the wait for the game's window. The timing lines contain no name, account, token or path.
 - The Android alpha joins this source tree with its local library, favourites, accent-insensitive search, controller keyboard and credits.
 - Android includes the optional Oort Cloud companion sources and a synthetic build for checking the library and download flow.

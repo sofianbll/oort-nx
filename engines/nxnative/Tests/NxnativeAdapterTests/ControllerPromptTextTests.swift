@@ -50,7 +50,7 @@ final class ControllerPromptTextTests: XCTestCase {
 
     func testPersonalTextIsNotMaskedByADefault() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("NXSpokenEnv-\(UUID())")
-        defer { try? FileManager.default.removeItem(at: root) }
+        addTeardownBlock { try FileManager.default.removeItem(at: root) }
         let game = makeGame(in: root)
         let support = root.appendingPathComponent("Library/Application Support/nxnative")
         let file = support.appendingPathComponent(title).appendingPathComponent("env.txt")

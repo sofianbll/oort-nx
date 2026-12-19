@@ -3517,6 +3517,149 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "玩家：{joined} / {min}"}}
       }
     },
+    "Your buttons in %@": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Your buttons in %@"}},
+        "it": {"stringUnit": {"state": "translated", "value": "I tuoi pulsanti in %@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Tes boutons dans %@"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Deine Tasten in %@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tus botones en %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Seus botões em %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你在 %@ 中的按键"}}
+      }
+    },
+    "This game shows the buttons of a Switch controller. Here is where they are on %2$@’s %1$@ controller.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "This game shows the buttons of a Switch controller. Here is where they are on %2$@’s %1$@ controller."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Questo gioco mostra i pulsanti di un controller Switch. Ecco dove sono sul controller %1$@ di %2$@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ce jeu affiche les boutons d’une manette Switch. Voici leur place sur la manette %1$@ de %2$@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Dieses Spiel zeigt die Tasten eines Switch-Controllers. Hier findest du sie am %1$@-Controller von %2$@."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Este juego muestra los botones de un mando de Switch. Así se distribuyen en el mando %1$@ de %2$@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Este jogo mostra os botões de um controle de Switch. Veja onde ficam no controle %1$@ de %2$@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此游戏显示的是 Switch 手柄的按键。这些按键在 %2$@ 的 %1$@ 手柄上的位置如下。"}}
+      }
+    },
+    "This game shows the buttons of a Switch controller. Here is where they are on your %@ controller.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "This game shows the buttons of a Switch controller. Here is where they are on your %@ controller."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Questo gioco mostra i pulsanti di un controller Switch. Ecco dove sono sul tuo controller %@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ce jeu affiche les boutons d’une manette Switch. Voici leur place sur ta manette %@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Dieses Spiel zeigt die Tasten eines Switch-Controllers. Hier findest du sie an deinem %@-Controller."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Este juego muestra los botones de un mando de Switch. Así se distribuyen en tu mando %@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Este jogo mostra os botões de um controle de Switch. Veja onde ficam no seu controle %@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此游戏显示的是 Switch 手柄的按键。这些按键在你的 %@ 手柄上的位置如下。"}}
+      }
+    },
+    "For this game:": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "For this game:"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Per questo gioco:"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Pour ce jeu :"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Für dieses Spiel:"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Para este juego:"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Para este jogo:"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此游戏："}}
+      }
+    },
+    "By place (as on Switch)": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "By place (as on Switch)"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Per posizione (come su Switch)"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Par position (comme sur Switch)"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Nach Position (wie auf der Switch)"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Por posición (como en Switch)"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Por posição (como no Switch)"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "按位置（与 Switch 相同）"}}
+      }
+    },
+    "By letter": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "By letter"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Per lettera"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Par lettre"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Nach Buchstabe"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Por letra"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Por letra"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "按字母"}}
+      }
+    },
+    "By letter: not available in this game yet.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "By letter: not available in this game yet."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Per lettera: non ancora disponibile in questo gioco."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Par lettre : pas encore possible dans ce jeu."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Nach Buchstabe: in diesem Spiel noch nicht möglich."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Por letra: aún no disponible en este juego."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Por letra: ainda não disponível neste jogo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "按字母：此游戏暂不支持。"}}
+      }
+    },
+    "When the game says “A”, press the right button of the four (%@ on your controller). Same places as on a Switch.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "When the game says “A”, press the right button of the four (%@ on your controller). Same places as on a Switch."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Quando il gioco dice “A”, premi il pulsante destro dei quattro (%@ sul tuo controller). Le posizioni sono quelle di una Switch."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Quand le jeu dit « A », appuie sur le bouton de droite des quatre (%@ sur ta manette). Les places sont celles d’une Switch."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Wenn das Spiel „A“ sagt, drücke die rechte der vier Tasten (%@ an deinem Controller). Die Positionen sind wie auf der Switch."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cuando el juego dice «A», pulsa el botón derecho de los cuatro (%@ en tu mando). Las posiciones son las de una Switch."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Quando o jogo disser “A”, aperte o botão da direita dos quatro (%@ no seu controle). As posições são as de um Switch."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "当游戏提示“A”时，请按四个按键中右边的那个（在你的手柄上是 %@）。位置与 Switch 相同。"}}
+      }
+    },
+    "Don’t show again for this controller": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Don’t show again for this controller"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Non mostrare più per questo controller"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ne plus montrer pour cette manette"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Für diesen Controller nicht mehr anzeigen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "No volver a mostrar para este mando"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não mostrar mais para este controle"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "不再为此手柄显示"}}
+      }
+    },
+    "grey: the button on your controller": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "grey: the button on your controller"}},
+        "it": {"stringUnit": {"state": "translated", "value": "in grigio: il pulsante del tuo controller"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "en gris : le bouton de ta manette"}},
+        "de": {"stringUnit": {"state": "translated", "value": "grau: die Taste an deinem Controller"}},
+        "es": {"stringUnit": {"state": "translated", "value": "en gris: el botón de tu mando"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "em cinza: o botão do seu controle"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "灰色：你手柄上的按键"}}
+      }
+    },
+    "white: the letter the game shows": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "white: the letter the game shows"}},
+        "it": {"stringUnit": {"state": "translated", "value": "in bianco: la lettera che mostra il gioco"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "en blanc : la lettre que le jeu affiche"}},
+        "de": {"stringUnit": {"state": "translated", "value": "weiß: der Buchstabe, den das Spiel zeigt"}},
+        "es": {"stringUnit": {"state": "translated", "value": "en blanco: la letra que muestra el juego"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "em branco: a letra que o jogo mostra"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "白色：游戏中显示的字母"}}
+      }
+    },
+    "Nothing to translate: this controller’s buttons are the game’s.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Nothing to translate: this controller’s buttons are the game’s."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Niente da tradurre: i pulsanti di questo controller sono quelli del gioco."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Rien à traduire : les boutons de cette manette sont ceux du jeu."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Nichts zu übersetzen: Die Tasten dieses Controllers sind die des Spiels."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Nada que traducir: los botones de este mando son los del juego."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Nada a traduzir: os botões deste controle são os do jogo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无需转换：此手柄的按键就是游戏中的按键。"}}
+      }
+    },
+    "Next player": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Next player"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Giocatore successivo"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Joueur suivant"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Nächster Spieler"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Jugador siguiente"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Próximo jogador"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "下一位玩家"}}
+      }
+    },
     "Return to %@": {
       "comment": "HomeQuitText",
       "localizations": {

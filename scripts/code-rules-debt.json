@@ -434,7 +434,6 @@
    "engines/nxnative/NxnativeAdapter/GameSettings/NXNativeGameSettings.swift": 8,
    "engines/nxnative/NxnativeAdapter/Launch/AppIconProgress.swift": 1,
    "engines/nxnative/NxnativeAdapter/Launch/AppIconWriter.swift": 12,
-   "engines/nxnative/NxnativeAdapter/Launch/GameDisplay.swift": 1,
    "engines/nxnative/NxnativeAdapter/Launch/GameOverlayLaunch.swift": 3,
    "engines/nxnative/NxnativeAdapter/Launch/HomeMenu.swift": 1,
    "engines/nxnative/NxnativeAdapter/Launch/ImportService.swift": 11,

@@ -77,6 +77,7 @@ enum ScreenView { static func keyAction(_ code: UInt16) -> GamepadAction? { nil 
     var showsInstallFailure = false
     var showsUpdateOffer = false
     var showsSettingsNotice = false
+    var showsGameButtons = false
     var isCloseGameOpen = false
     var isHomeRoute = true
     var gestureKeyMonitor: Int?
