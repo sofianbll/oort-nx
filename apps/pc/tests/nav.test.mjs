@@ -187,6 +187,35 @@ test('French speaks to one player, as the rest of Oort', () => {
   for (const key of [...used, ...own]) for (const text of [STRINGS.fr[key]].flatMap(v => typeof v === 'object' ? Object.values(v) : [v])) assert.ok(!/\b(vous|votre|vos)\b|(^|[\s(])(?!assez\b|chez\b)[A-Za-zéèê]+ez\b/i.test(text ?? ''), `${key}: ${text}`);
 });
 
+// Without a message the player gets "That did not work" for a refusal the host named.
+test('every code the host answers has its sentence, in French too', () => {
+  const rust = f => readFileSync(new URL('../src-tauri/src/' + f, import.meta.url), 'utf8').split(/#\[cfg\((?:all\()?test\b/)[0];
+  const codes = new Set([...(rust('lib.rs') + rust('companion.rs')).matchAll(/"((?:core|already)-[a-z]+|start(?:-[a-z]+)?|program-missing)"/g)].map(m => m[1]));
+  for (const code of ['core-start', 'core-lost', 'core-reply', 'already-open', 'already-preparing', 'already-playing', 'start', 'start-denied', 'start-elevation', 'program-missing']) assert.ok(codes.has(code), `${code} is still sent by the host`);
+  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const table = app.slice(app.indexOf('const reasons = {'), app.indexOf('/* A code the page does not know'));
+  const says = new Map([...table.matchAll(/'?([a-z-]+)'?: \(\) => t\('((?:[^'\\]|\\.)*)'\)/g)].map(m => [m[1], m[2].replace(/\\'/g, "'")]));
+  for (const code of codes) {
+    assert.ok(says.has(code), `${code} has a sentence on the page`);
+    assert.ok(says.get(code) in STRINGS.fr, `${code} has its French`);
+  }
+});
+
+// The folder of the previous identifier is the only one the uninstaller may remove, never during an update.
+test('the Windows uninstaller deletes the previous data folders only when asked and never in an update', () => {
+  const hooks = readFileSync(new URL('../src-tauri/windows/hooks.nsh', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const body = /!macro NSIS_HOOK_POSTUNINSTALL\n([\s\S]*?)!macroend/.exec(hooks)[1];
+  const guarded = /\$\{If\} \$DeleteAppDataCheckboxState = 1\n\s*\$\{AndIf\} \$UpdateMode <> 1\n([\s\S]*?)\$\{EndIf\}/.exec(body);
+  assert.ok(guarded, 'the case is ticked and it is not an update');
+  const previous = /PREVIOUS_IDENTIFIER: &str = "([^"]+)"/.exec(readFileSync(new URL('../src-tauri/src/lib.rs', import.meta.url), 'utf8'))[1];
+  const current = JSON.parse(readFileSync(new URL('../src-tauri/tauri.conf.json', import.meta.url), 'utf8')).identifier;
+  assert.notEqual(previous, current);
+  const removed = [...guarded[1].matchAll(/RmDir \/r "([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(removed, [`$LOCALAPPDATA\\${previous}`, `$APPDATA\\${previous}`], 'both copies, nothing else');
+  assert.ok(guarded[1].indexOf('SetShellVarContext current') < guarded[1].indexOf('RmDir'), "the player's own folders, not the machine's");
+  assert.ok(!body.replace(guarded[0], '').includes('RmDir'), 'nothing is removed outside the guard');
+});
+
 test('a Steam session counts the game, to the look, and never the wait before it', () => {
   // steam.js's own check, read without a window (its probe does not run here).
   const page = { probe() {} };
