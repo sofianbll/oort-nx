@@ -4,6 +4,7 @@
   run_cloud_assistant.py [OUTPUT] [--full]
   run_cloud_assistant.py OUTPUT --focus-proof
   run_cloud_assistant.py OUTPUT --settings-accessibility
+  run_cloud_assistant.py OUTPUT --modal-accessibility
 """
 import os
 import sys
@@ -28,7 +29,8 @@ def main():
     run_host(host, save_model=True, capture=capture, unix_sockets=True, package_name=package_name(),
              resources=("apps/mac/Tests/CatalogAppChecks/fake_rclone.py",),
              environment={"OORT_HEADLESS_INPUT": "1", "RCLONE_PASSWORD_COMMAND": "/usr/bin/false"},
-             arguments=tuple(arg for arg in args if arg in {"--full", "--focus-proof", "--settings-accessibility"}))
+             arguments=tuple(arg for arg in args if arg in {"--full", "--focus-proof", "--settings-accessibility",
+                                                           "--modal-accessibility"}))
 
 
 if __name__ == "__main__":
