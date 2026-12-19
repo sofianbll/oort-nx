@@ -15,6 +15,8 @@ The Windows installer removes the obsolete bundled project list on update. It do
 
 `scripts/generate_pc.py` projects `Localizable.xcstrings` into `apps/pc/ui/gen/strings.js`. The PC interface ships English and French. The `PC: ` entries override shared keys; any other languages already present on those entries are not exported by the generator.
 
+Settings and game-option sliders expose their name, bounds and formatted value alongside the same visual row. Left and Right adjust it with keyboard or controller; Home and End reach its bounds on the keyboard. Up and Down still move between rows. A game's preparation exposes its progress and announces stage changes without moving focus. A modal alert associates its message with its title and keeps the background inert.
+
 ```
 python3 scripts/generate
 apps/pc/scripts/core.sh

@@ -17,5 +17,11 @@ export const dot = cls => h('i', { cls: 'dot ' + cls, 'aria-hidden': 'true' });
 
 export const controls = deny => ({
   key: (label, act, { ic, cls = '', off, id, aria, pressed } = {}) => h('button', { cls: 'key ' + cls, 'aria-disabled': off ? true : null, 'aria-pressed': pressed, 'data-id': id, 'aria-label': aria, onclick: e => off ? deny(e.currentTarget, off) : act(e) }, ic && icon(ic), label && h('span', {}, label)),
-  row: (what, value, act, o = {}) => h('button', { cls: 'row ' + (o.cls || ''), 'data-id': o.id, 'data-help': o.help, 'data-idle': !act && !o.slides, 'data-pick': o.pick, role: o.role, 'aria-checked': o.checked, 'aria-disabled': o.off ? true : null, 'aria-label': o.aria, onclick: e => o.off ? deny(e.currentTarget, o.off === true ? '' : o.off) : act && act(e.currentTarget) }, o.ic && icon(o.ic), h('span', { cls: 'what' }, what, o.sub && h('small', {}, o.sub)), value && h('span', { cls: 'value' }, value)),
+  row: (what, value, act, o = {}) => h(o.range ? 'div' : 'button', {
+    cls: 'row ' + (o.cls || ''), 'data-id': o.id, 'data-help': o.help, 'data-idle': !act && !o.range, 'data-pick': o.pick,
+    role: o.range ? 'slider' : o.role, tabindex: o.range ? '0' : null,
+    'aria-checked': o.checked, 'aria-disabled': o.off ? true : null, 'aria-label': o.range ? what : o.aria,
+    'aria-valuemin': o.range?.min, 'aria-valuemax': o.range?.max, 'aria-valuenow': o.range?.value, 'aria-valuetext': o.range?.text,
+    onclick: e => o.off ? deny(e.currentTarget, o.off === true ? '' : o.off) : act && act(e.currentTarget)
+  }, o.ic && icon(o.ic), h('span', { cls: 'what' }, what, o.sub && h('small', {}, o.sub)), value && h('span', { cls: 'value' }, value)),
 });
