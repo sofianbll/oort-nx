@@ -147,8 +147,13 @@ final class SoundEffectService {
         app.terminate(nil)
         guard guestPrompts == 3, !cloud.isQuitting, cloud.driveToolTask?.isCancelled == false else { exit(4) }
         AppDelegate.quitAfterGuestConfirmation()
-        for _ in 0..<100 where app.quits == 0 { try? await Task.sleep(for: .milliseconds(1)) }
-        guard cloud.isQuitting, cloud.driveToolTask?.isCancelled == true, app.quits == 1, guestPrompts == 3 else { exit(5) }
+        // The drain runs in a detached task: wait for the quit itself, up to 20 s on a slow runner.
+        let deadline = ContinuousClock.now + .seconds(20)
+        while app.quits == 0 && ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(5)) }
+        guard cloud.isQuitting, cloud.driveToolTask?.isCancelled == true, app.quits == 1, guestPrompts == 3 else {
+            print("FAIL: confirmed quit did not drain once:", cloud.isQuitting, cloud.driveToolTask?.isCancelled as Any, app.quits, guestPrompts)
+            exit(5)
+        }
         print("Guest quit: cancellation doesn't start shutdown; confirmation drains and quits once")
     }
 }

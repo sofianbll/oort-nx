@@ -23,7 +23,7 @@ import NxnativeAdapter
         try Data("bad profile data".utf8).write(to: data.appendingPathComponent("profiles.json"))
         let profiles = LocalProfileStore(directory: data, settings: settings.settings, name: "Fixture")
         precondition(profiles.failed && profiles.active == nil)
-        let game = PortedGame(name: "Save fixture", url: data.appendingPathComponent("Fixture.bundle"),
+        let game = PortedGame(name: "Save fixture", url: data.appendingPathComponent("Fixture.app"),
                               platform: .macApp, sizeBytes: 0, modificationDate: .now, titleId: "0100000000000001")
         let vm = AppViewModel(settingsStore: settings, catalog: .init(games: [.init(nxnative: game)]),
                               repository: .init(store: .init(directory: data)), localProfiles: profiles)
@@ -59,8 +59,8 @@ import NxnativeAdapter
 
         // Without the lease error stopping it, a waiting build replaces the app while no profile can be read to lease its saves.
         let waitingFolder = data.appendingPathComponent("pending-unreadable-profile")
-        let finalApp = waitingFolder.appendingPathComponent("Fixture.bundle")
-        let stagedApp = waitingFolder.appendingPathComponent("staging/New.bundle")
+        let finalApp = waitingFolder.appendingPathComponent("Fixture.app")
+        let stagedApp = waitingFolder.appendingPathComponent("staging/New.app")
         for (app, version) in [(finalApp, "1.0"), (stagedApp, "2.0")] {
             let info = app.appendingPathComponent("Contents/Info.plist")
             try fm.createDirectory(at: info.deletingLastPathComponent(), withIntermediateDirectories: true)
