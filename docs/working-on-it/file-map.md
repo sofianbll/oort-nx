@@ -375,7 +375,7 @@ The [source and verification guide](../../android/README.md) lists the Gradle pr
 | `android/cloud/src/test/java/io/github/sofianbll/oortnx/cloud/CloudFilePlacementChecks.java` | In-memory interruption, integrity and rename checks; also runs without an Android SDK. |
 | `android/tools/cloud_check.py` | Drive the two APKs in an emulator against the local fake service. |
 | `scripts/tests/PhoneLibrary/{check.py,fake_drive.py,make_vectors.py,vectors,mac}` | Shared contract check, local fake Drive, synthetic vectors and a synthetic Mac archive inventory. |
-| [`docs/how-it-works/phone-library.md`](../how-it-works/phone-library.md) | Android phone-library contract and verification boundary. |
+| [`docs/how-it-works/phone-library.md`](../how-it-works/phone-library.md) | Android phone-library fixtures, the Mac app/cache export and the boundary of the synthetic checks. |
 
 ## Ingresso e shell dell’app
 
