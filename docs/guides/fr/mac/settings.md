@@ -10,25 +10,25 @@ captures: settings-switch, settings-appearance, settings-sound, settings-home, s
 
 ## Trouve un réglage
 <!-- step find checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsView.swift -->
-Cherche en haut de la liste. **Réglages modifiés** montre ce que tu as changé.
+Utilise la recherche des réglages. **Réglages modifiés** montre ceux qui diffèrent des valeurs par défaut.
 
 ![Réglages › Switch](../../media/mac/settings-switch.fr.webp)
 
 ## Couleurs et taille
 <!-- step look checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py -->
-**Réglages › Apparence** : thème, fond et taille de l’interface, de 80 à 125 %.
+Dans **Réglages › Apparence**, choisis le thème, le fond et la taille de l’interface, de 80 à 125 %.
 
 ![Réglages › Apparence](../../media/mac/settings-appearance.fr.webp)
 
 ## Sons
 <!-- step sound checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py -->
-**Réglages › Son** : volume et pack de sons. Avec un pack synthétisé, **Compose** te laisse écrire tes propres notes.
+Dans **Réglages › Son**, règle le volume et choisis un pack de sons. Avec un pack synthétisé, **Compose** te laisse écrire tes propres notes.
 
 ![Réglages › Son](../../media/mac/settings-sound.fr.webp)
 
 ## L’accueil
 <!-- step home checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_settings_confirmations.py -->
-**Réglages › Accueil** choisit les cartes et les onglets.
+Dans **Réglages › Accueil**, choisis les cartes et les onglets à afficher.
 
 ![Réglages › Accueil](../../media/mac/settings-home.fr.webp)
 

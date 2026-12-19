@@ -16,6 +16,6 @@ Oort ne lit, ne copie et ne déplace aucune sauvegarde. Elles sont là où le je
 
 ## Fais ta copie
 <!-- step copy code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/src-tauri/src/lib.rs -->
-**Options › Ouvrir le dossier** ouvre le dossier du jeu. Copie toi-même ses sauvegardes ; certains jeux les gardent ailleurs.
+Choisis **Options › Général › Ouvrir le dossier** pour ouvrir le dossier du jeu. Copie toi-même ses sauvegardes ; certains jeux les gardent ailleurs.
 
 ![Les options d’un jeu inventé](../../media/windows/game-options.fr.webp)

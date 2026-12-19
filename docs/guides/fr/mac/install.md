@@ -16,13 +16,13 @@ Prends le `.dmg` de la dernière version sur la [page des versions](https://gith
 
 ## Glisse dans Applications
 <!-- step drag checked 7b5fad9f:scripts/build_dmg.sh 7b5fad9f:scripts/style_dmg.py -->
-Ouvre le DMG et dépose Oort NX sur Applications.
+Ouvre le DMG et dépose Oort NX sur **Applications**.
 
 ![La fenêtre du DMG, capture d’un essai précédent](../../media/mac/dmg.webp)
 
 ## Passe l’avertissement
 <!-- step warning elsewhere https://support.apple.com/102445 https://github.com/sofianbll/oort-nx/releases/tag/v0.5.0-beta.3 -->
-L’app n’est pas notariée par Apple : la première ouverture est refusée. Va dans **Réglages Système › Confidentialité et sécurité**, puis **Ouvrir quand même** ([Apple l’explique](https://support.apple.com/102445)). Ne coupe pas les protections de macOS.
+Oort NX n’est pas notarié par Apple. Essaie de l’ouvrir et, si macOS le bloque, choisis **Ouvrir quand même** dans **Réglages Système › Confidentialité et sécurité**, puis confirme avec **Ouvrir**. Ne coupe pas les protections de macOS ([Apple l’explique](https://support.apple.com/102445)).
 
 <!-- missing gatekeeper: Le refus de macOS, puis Ouvrir quand même. -->
 

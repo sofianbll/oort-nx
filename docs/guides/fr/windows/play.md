@@ -10,18 +10,18 @@ captures: launch, session-card, running
 
 ## Lance
 <!-- step play checked 7b5fad9f:apps/pc/src-tauri/src/lib.rs 7b5fad9f:apps/pc/tests/windows/prove.ps1 -->
-Choisis **Jouer**. L’écran montre le jeu, puis Oort se réduit. Si le jeu passe par Steam, Oort attend que Steam le lance.
+Choisis **Jouer**. Oort affiche le nom du jeu au lancement et se réduit si le jeu reste ouvert. Pour un jeu Steam, Oort attend que Steam le lance.
 
 ![L’écran de lancement](../../media/windows/launch.fr.webp)
 
 ## Reviens
 <!-- step back checked 7b5fad9f:apps/pc/src-tauri/src/lib.rs 7b5fad9f:apps/pc/tests/windows/prove.ps1 -->
-Quitte le jeu comme d’habitude : Oort revient devant. Quand **Fiche de session** est activée, il affiche **Session terminée** et le temps de ta partie ; si le jeu s’est arrêté sur une erreur, une fenêtre le dit à la place.
+Quitte le jeu pour revenir à Oort. Si **Fiche de session** est activée, Oort affiche **Session terminée** et le temps de jeu. Pour un lancement hors Steam, une erreur détectée remplace la fiche par un message.
 
-![La fiche de session, en haut à droite](../../media/windows/session-card.fr.webp)
+![La fiche de session](../../media/windows/session-card.fr.webp)
 
 ## Ferme un jeu bloqué
 <!-- step close checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/tests/play.js -->
-Reviens à la fenêtre d’Oort : **Fermer le jeu** apparaît au bout de quatre secondes, puis demande de confirmer ; ce qui n’est pas enregistré dans le jeu est perdu. Tant que Steam prépare le jeu, le bouton s’appelle **Annuler** et ne demande rien. Le bouton Home n’est pas encore pris en charge en jeu.
+Dans Oort, choisis **Fermer le jeu** après quatre secondes, puis confirme au risque de perdre ta progression non enregistrée. Si Oort attend encore le démarrage via Steam, choisis **Annuler** sans confirmation. Le bouton **Home** ne rouvre pas Oort depuis le jeu.
 
 ![Le bouton Fermer le jeu](../../media/windows/running.fr.webp)

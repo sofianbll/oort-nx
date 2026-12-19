@@ -16,12 +16,12 @@ Touche **Jouer**. Android ouvre l’app du jeu.
 
 ## Pendant la partie
 <!-- step in-game code 2db1c5ac:android/app/src/main/res/values/strings.xml 2db1c5ac:android/README.md -->
-Le geste Retour, ou le bouton Menu de la manette, ouvre le menu pause du jeu. C’est là que se trouvent ses réglages et ses sauvegardes.
+Le geste **Retour**, ou le bouton **Menu** de la manette, ouvre le menu pause du jeu. C’est là que se trouvent ses réglages et ses sauvegardes.
 
 ![Un jeu inventé](../../media/android/in-game.fr.webp)
 
 ## Reviens
 <!-- step back checked 2db1c5ac:android/tools/emulator_check.py 2db1c5ac:android/app/src/main/kotlin/io/github/sofianbll/oortnx/core/LastStart.kt -->
-Quitte le jeu ou repasse par les apps récentes. Oort note le jour du lancement, pas le temps de jeu.
+Quitte le jeu ou repasse par les apps récentes. Oort affiche la date du dernier lancement depuis Oort et ne mesure pas le temps de jeu.
 
 ![Le bas de la fiche d’un jeu](../../media/android/game-bottom.fr.webp)

@@ -10,24 +10,24 @@ captures: setup-games, steam-shelf, steam-waiting, steam-back
 
 ## Active Steam
 <!-- step on checked 7b5fad9f:apps/pc/tests/steam.js 7b5fad9f:apps/pc/tests/windows/prove.ps1 7b5fad9f:apps/pc/companion/SteamShelf.swift -->
-Dans les premiers pas, sur **Où sont tes jeux ?**, laisse **Steam** activé. Plus tard, choisis **Ajouter un jeu** (la tuile **+**), puis **Steam** s’il est proposé, ou ouvre **Réglages › Intégrations › Toutes les intégrations › Steam**. Oort lit les jeux installés, sur tous les disques, et n’écrit rien chez Steam.
+Dans les premiers pas, sur **Où sont tes jeux ?**, laisse **Steam** activé s’il a été détecté. Plus tard, ouvre **Ajouter un jeu** puis **Steam** s’il est proposé, ou **Réglages › Intégrations › Toutes les intégrations › Steam**. Oort lit les listes de jeux installés dans les bibliothèques déclarées par Steam sans y écrire.
 
 ![Steam, avec cinq jeux inventés](../../media/windows/setup-games.fr.webp)
 
 ## Retrouve-les
 <!-- step shelf checked 7b5fad9f:apps/pc/tests/steam.js 7b5fad9f:apps/pc/tests/windows/prove.ps1 -->
-Leurs images sont celles que Steam garde déjà sur ton ordinateur. Les outils et les bandes-son sont laissés de côté ; un jeu doit être entièrement téléchargé.
+Oort peut reprendre les images que Steam garde déjà sur ton ordinateur. Il écarte les outils, les bandes-son et les téléchargements incomplets qu’il reconnaît. Le dossier du jeu doit être présent.
 
 ![Un jeu Steam inventé dans la bibliothèque](../../media/windows/steam-shelf.fr.webp)
 
 ## Joue
 <!-- step play checked 7b5fad9f:apps/pc/tests/steam.js 7b5fad9f:apps/pc/tests/windows/prove.ps1 7b5fad9f:apps/pc/src-tauri/src/steam.rs -->
-**Jouer** demande le jeu à Steam, qui le lance. S’il le met d’abord à jour, Oort attend, et au bout de quelques secondes **Annuler** apparaît pour arrêter l’attente.
+Choisis **Jouer** pour demander à Steam de lancer le jeu. Oort attend son démarrage, même si Steam le met à jour. Si Oort attend encore après quatre secondes, choisis **Annuler** pour arrêter l’attente.
 
 ![L’attente du lancement par Steam](../../media/windows/steam-waiting.fr.webp)
 
 ## Reviens
 <!-- step back checked 7b5fad9f:apps/pc/tests/steam.js 7b5fad9f:apps/pc/tests/windows/prove.ps1 -->
-Quitte le jeu : Oort revient et compte le temps. Vérifié avec un faux Steam, jamais avec le vrai.
+Quitte le jeu. Oort revient et enregistre le temps joué. L’essai utilise un faux Steam.
 
 ![Oort après la partie](../../media/windows/steam-back.fr.webp)

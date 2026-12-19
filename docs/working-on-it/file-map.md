@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 19 dicembre 2026. Il repository versiona **1980 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 19 dicembre 2026. Il repository versiona **1982 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -1777,26 +1777,28 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 
 | File | Responsabilità |
 |---|---|
-| [docs/guides/README.md](../guides/README.md) | Formato delle guide per sistema in `docs/guides/<fr\|en>/<sistema>/`, immagini in `docs/guides/media/` e passi dopo una release. Le singole guide e immagini non hanno una riga propria: le verifica `check_guides.py`. |
+| [docs/guides/README.md](../guides/README.md) | Formato delle guide per sistema, provenienza e versione delle immagini e controlli dopo una release. Le singole guide e immagini non hanno una riga propria: le verifica `check_guides.py`. |
 | [site/docs/package.json](../../site/docs/package.json) | Astro 7 e Starlight, versioni esatte (con `package-lock.json`); `npm ci && npm run build` con Node 26 scrive `site/docs/dist`. |
 | [site/docs/package-lock.json](../../site/docs/package-lock.json) | Le versioni esatte di tutti i pacchetti della documentazione. |
 | [site/docs/astro.config.mjs](../../site/docs/astro.config.mjs) | La documentazione di oortnx.app: Starlight in francese (`/guides/`) e inglese (`/en/guides/`), Sätteri con il plugin delle guide, componenti sostituiti, script iniziale (palette, menu ripiegato, specchio GitHub Pages inviato a oortnx.app). |
-| [site/docs/src/content.config.ts](../../site/docs/src/content.config.ts) | Legge le guide da `docs/guides` senza copiarle, con la stessa regola d'intestazione di `check_guides.py`; `fr/mac/install.md` diventa `/guides/mac/install/`. |
-| [site/docs/src/guide-steps.mjs](../../site/docs/src/guide-steps.mjs) | Plugin Sätteri: passi in lista numerata con l'id del passo come àncora, «come lo sappiamo» e prove sotto il titolo, foto mancanti nascoste, link fra guide, tabelle scorrevoli raggiungibili da tastiera. |
+| [site/docs/src/content.config.ts](../../site/docs/src/content.config.ts) | Legge le guide da `docs/guides` senza copiarle, con la stessa regola d'intestazione di `check_guides.py`; carica le traduzioni di Starlight. |
+| [site/docs/src/guide-steps.mjs](../../site/docs/src/guide-steps.mjs) | Plugin Sätteri: passi in lista numerata con un'àncora sul titolo di ogni passo, «come lo sappiamo» e prove sotto il titolo, foto mancanti nascoste, link fra guide, tabelle scorrevoli raggiungibili da tastiera. |
 | [site/docs/src/data.ts](../../site/docs/src/data.ts) | Matrice, `VERSION`, versione di ogni guida, ordine dei sistemi e delle famiglie di guide, parole del sito in francese e inglese. |
-| [site/docs/src/route-data.ts](../../site/docs/src/route-data.ts) | Menu, precedente e successivo per sistema, link di modifica verso `docs/guides`. |
-| [site/docs/src/components/PageTitle.astro](../../site/docs/src/components/PageTitle.astro) | Titolo di una guida con sistema, versione, durata, ciò che è stato provato, avviso di versione superata e la stessa guida sugli altri sistemi. |
+| [site/docs/src/route-data.ts](../../site/docs/src/route-data.ts) | Menu, precedente e successivo per sistema, titolo e descrizione con il nome del sistema, link di modifica verso `docs/guides`. |
+| [site/docs/src/components/PageTitle.astro](../../site/docs/src/components/PageTitle.astro) | Titolo della guida, sistema, versione descritta, durata, prove, provenienza delle immagini e guide sugli altri sistemi. |
 | [site/docs/src/components/SiteTitle.astro](../../site/docs/src/components/SiteTitle.astro) | Pulsante che ripiega il menu su schermo largo, poi il titolo del sito. |
 | [site/docs/src/components/SocialIcons.astro](../../site/docs/src/components/SocialIcons.astro) | Pulsante Scarica verso la sezione download della home, poi GitHub. |
 | [site/docs/src/components/Footer.astro](../../site/docs/src/components/Footer.astro) | Piè di pagina di Starlight seguito dai link di tutte le pagine del sito pubblico. |
 | [site/docs/src/components/Hub.astro](../../site/docs/src/components/Hub.astro) | `/guides/`: un riquadro per sistema e la matrice. |
 | [site/docs/src/components/SystemPage.astro](../../site/docs/src/components/SystemPage.astro) | `/guides/<sistema>/`: i primi quattro passi, poi tutte le guide per famiglia. |
-| [site/docs/src/components/Matrix.astro](../../site/docs/src/components/Matrix.astro) | `/guides/systemes/` e `/en/guides/systems/`: `docs/features.json`, una tabella per famiglia, stato in parole e forma. |
+| [site/docs/src/components/Matrix.astro](../../site/docs/src/components/Matrix.astro) | `/guides/systemes/` e `/en/guides/systems/`: `docs/features.json`, una tabella per famiglia, stato in parole e forma, àncora per ogni funzione. |
 | [site/docs/src/pages/guides/index.astro](../../site/docs/src/pages/guides/index.astro) | Le pagine del sito che non vengono da una guida (hub, sistemi, matrice), una per lingua in `src/pages/guides/` e `src/pages/en/guides/`. |
 | [site/docs/src/styles/oort.css](../../site/docs/src/styles/oort.css) | Tema validato della documentazione, tutto dai token di `design/oort-tokens.css`; tema chiaro provvisorio; passi, prove, matrice, piè di pagina. |
 | [site/docs/src/styles/fonts.css](../../site/docs/src/styles/fonts.css) | Geist Sans, Mono e Pixel dal pacchetto npm `geist` (OFL-1.1). |
-| [site/docs/src/assets/glyphe.svg](../../site/docs/src/assets/glyphe.svg) | Il glifo del sito, logo dell'intestazione. |
-| [docs/features.json](../features.json) | Matrice delle funzioni per sistema, con versione e prova. |
+| [site/docs/src/assets/glyphe.svg](../../site/docs/src/assets/glyphe.svg) | Il glifo del sito, logo dell'intestazione nel tema scuro. |
+| [site/docs/src/assets/glyphe-clair.svg](../../site/docs/src/assets/glyphe-clair.svg) | Lo stesso glifo per il tema chiaro. |
+| [site/docs/src/content/i18n/fr.json](../../site/docs/src/content/i18n/fr.json) | Traduzioni francesi di Starlight per la ricerca e i controlli di tema e lingua. |
+| [docs/features.json](../features.json) | Matrice delle funzioni per sistema, con versione e tipo di prova; distingue le verifiche automatiche dalle funzioni lette nel codice, come la sincronizzazione dei salvataggi su Mac. |
 | [docs/media/README.md](../media/README.md) | Registra i media del README e la loro posizione. |
 | [docs/media/spotlight.webp](../media/spotlight.webp) | Presenta Spotlight e la libreria nell'apertura del README. |
 | [docs/media/game-details.webp](../media/game-details.webp) | Mostra dettagli, attività e informazioni di build di un gioco. |

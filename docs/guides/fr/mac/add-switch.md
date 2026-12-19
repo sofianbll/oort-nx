@@ -10,30 +10,30 @@ captures: tools, settings-engine, add-menu, missing:add-review, game-build
 
 ## Ce qu’il te faut
 <!-- step needs code 7b5fad9f:PLAYER-GUIDE.md 7b5fad9f:README.fr.md -->
-Tes propres fichiers de jeu, ton `prod.keys`, et le droit de t’en servir. Oort ne fournit ni jeu, ni clé, ni firmware. Compiler demande aussi Xcode 27.2 ou plus récent, le compilateur Metal attendu et macOS 26.6.
+Utilise tes propres fichiers de jeu avec le droit de t’en servir, et ton `prod.keys` si le format l’exige. Oort ne fournit ni jeu, ni clé, ni firmware. Pour compiler, il te faut nxnative, Xcode 27.2 ou plus récent, le compilateur Metal attendu et macOS 26.6 ou plus récent.
 
 ![Les outils de compilation ; les clés montrées sont un fichier inventé refusé](../../media/mac/tools.fr.webp)
 
 ## Prépare les outils
 <!-- step tools code 7b5fad9f:apps/mac/OortMac/Views/Setup/SetupCheckView.swift 7b5fad9f:PLAYER-GUIDE.md -->
-**Réglages › Switch › Moteur › Ouvrir la configuration** montre ce qui manque. Chaque installation demande ton accord et montre sa destination.
+Dans **Réglages › Switch › Moteur**, choisis **Ouvrir la configuration** pour voir ce qui manque. Oort indique le dossier concerné et demande ton accord avant de préparer nxnative ou de télécharger le compilateur Metal.
 
 ![Réglages › Switch › Moteur](../../media/mac/settings-engine.fr.webp)
 
 ## Choisis les fichiers
 <!-- step choose code 7b5fad9f:apps/mac/OortMac/Views/AddGame/AddGameView.swift 7b5fad9f:apps/mac/OortMac/Views/AddGame/AddGameRows.swift -->
-**Ajouter un jeu…**, ou ⌘N, puis tes fichiers NSP, XCI, NSZ, XCZ ou NUP. Ils restent à leur place.
+Ouvre **Ajouter un jeu** dans le centre de contrôle ou utilise ⌘N, puis choisis **Choisir les fichiers du jeu**. Sélectionne tes fichiers NSP, XCI, NSZ ou XCZ, ou un seul NUP Switch 2. Ils restent à leur place.
 
 ![Le menu Bibliothèque du centre de contrôle](../../media/mac/add-menu.fr.webp)
 
 ## Vérifie
 <!-- step review code 7b5fad9f:apps/mac/OortMac/Views/AddGame/AddGameView.swift 7b5fad9f:PLAYER-GUIDE.md -->
-Regarde le jeu, la mise à jour, les DLC, la destination et la place. **Ajouter uniquement à la bibliothèque** garde le jeu pour plus tard.
+Vérifie la mise à jour et les DLC dans la liste des fichiers. Vérifie le nom, la destination et tout avertissement d’espace disque avant de compiler. **Ajouter uniquement à la bibliothèque** garde le jeu pour plus tard.
 
 <!-- missing add-review: L’étape « Vérification » avec un jeu inventé. -->
 
 ## Compile
 <!-- step build code 7b5fad9f:apps/mac/OortMac/Views/AddGame/AddGameStepThreeView.swift 7b5fad9f:PLAYER-GUIDE.md -->
-**Ajouter et compiler** lance le moteur, ou rejoint la file pendant qu’un autre jeu se compile ; tu peux fermer l’écran, il continue. Le temps dépend du jeu et du Mac. Aucun vrai jeu n’a été compilé avec cette version.
+Choisis **Ajouter et compiler** pour lancer la compilation ou mettre le jeu en file d’attente. Tu peux revenir à la bibliothèque pendant la compilation, dont la durée dépend du jeu et du Mac. Aucun vrai jeu n’a été compilé pour vérifier ce guide.
 
 ![Un jeu inventé, bouton Compiler](../../media/mac/game-build.fr.webp)

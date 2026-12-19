@@ -10,24 +10,24 @@ captures: folder-picker, needs-files, file-chosen, prepare
 
 ## Choisis le dossier
 <!-- step folder checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/Manifest.swift -->
-Choisis la tuile **+**. Dans **Ajouter un jeu**, choisis **Un dossier de jeux**, puis le dossier. Chaque jeu y est un dossier avec son fichier `recomplauncher.json`.
+Ouvre **Ajouter un jeu**, la tuile au signe +. Choisis **Un dossier de jeux**, puis le dossier à parcourir. Oort y cherche les fichiers `recomplauncher.json`.
 
 ![Le choix d’un dossier](../../media/windows/folder-picker.fr.webp)
 
 ## Regarde ce qui manque
 <!-- step needs checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/tests/walk.js -->
-Si un jeu demande des fichiers, son bouton devient **Choisir des fichiers**.
+Si le jeu attend un fichier à sélectionner, son bouton affiche **Choisir des fichiers**. S’il attend un fichier à copier dans son dossier, choisis **Ouvrir le dossier**.
 
 ![Un jeu inventé qui demande un fichier](../../media/windows/needs-files.fr.webp)
 
 ## Donne ta copie
 <!-- step files checked 7b5fad9f:apps/pc/companion/Companion.swift 7b5fad9f:apps/pc/tests/play.js -->
-Sur sa page, choisis ton propre fichier. Oort retient seulement où il est, sans le copier.
+Sur la page du jeu, dans **Fichiers**, choisis ta copie. Oort retient seulement où elle est, sans la copier.
 
 ![La fiche, fichier choisi](../../media/windows/file-chosen.fr.webp)
 
 ## Prépare-le si besoin
 <!-- step prepare checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/tests/play.js -->
-**Préparer** lance l’étape que le projet a prévue. Si elle demande de copier ou de télécharger des fichiers, il faut la faire dans le projet.
+Dans la bibliothèque, **Préparer** ouvre la fiche du jeu. Sur la fiche, choisis **Préparer** pour lancer l’étape prévue par le projet. Si Oort te demande de copier un fichier dans le dossier du jeu, fais-le avant de préparer le jeu.
 
 ![L’étape Préparer](../../media/windows/prepare.fr.webp)

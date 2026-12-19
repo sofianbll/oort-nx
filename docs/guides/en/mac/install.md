@@ -4,25 +4,25 @@ system: mac
 topic: install
 order: 1
 minutes: 5
-tried: Checked automatically with invented games. No real game started, no real Drive transfer and no real controller with this version.
+tried: Automated checks used invented games. We did not launch a real game, transfer files on Google Drive or use a real controller with this version.
 captures: missing:release-page, dmg, missing:gatekeeper, tour-welcome
 ---
 
 ## Download
 <!-- step download code 7b5fad9f:README.fr.md 7b5fad9f:Package.swift https://github.com/sofianbll/oort-nx/releases/latest -->
-Take the `.dmg` of the latest version from the [release page](https://github.com/sofianbll/oort-nx/releases/latest). You need an Apple silicon Mac and macOS 26 or later.
+Download the latest `.dmg` from the [release page](https://github.com/sofianbll/oort-nx/releases/latest). You need an Apple silicon Mac and macOS 26 or later.
 
 <!-- missing release-page: The release page, DMG visible. -->
 
 ## Drag to Applications
 <!-- step drag checked 7b5fad9f:scripts/build_dmg.sh 7b5fad9f:scripts/style_dmg.py -->
-Open the DMG and drop Oort NX on Applications.
+Open the DMG and drop Oort NX on **Applications**.
 
-![The DMG window, captured on an earlier trial](../../media/mac/dmg.webp)
+![The DMG window from an earlier test](../../media/mac/dmg.webp)
 
 ## Go past the warning
 <!-- step warning elsewhere https://support.apple.com/102445 https://github.com/sofianbll/oort-nx/releases/tag/v0.5.0-beta.3 -->
-Apple has not notarised the app: the first opening is refused. Go to **System Settings › Privacy & Security**, then **Open Anyway** ([Apple explains](https://support.apple.com/102445)). Do not turn off macOS protections.
+Apple has not notarised Oort NX. Try opening it and, if macOS blocks it, choose **Open Anyway** in **System Settings › Privacy & Security**, then confirm with **Open**. Do not turn off macOS protections ([Apple explains](https://support.apple.com/102445)).
 
 <!-- missing gatekeeper: macOS refusing, then Open Anyway. -->
 

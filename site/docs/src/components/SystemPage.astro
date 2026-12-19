@@ -1,7 +1,7 @@
 ---
 // /guides/<system>/: where to start, then every guide of the system by family.
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
-import { GROUPS, firstSteps, guideHref, guides, href, matrix, systemName, systemVersion, words, type Lang, type System } from '../data';
+import { GROUPS, REPO, firstSteps, guideHref, guides, href, matrix, systemName, systemVersion, words, type Lang, type System } from '../data';
 
 const { lang, system } = Astro.props as { lang: Lang; system: System };
 const w = words[lang];
@@ -18,7 +18,7 @@ const headings = [{ depth: 2, slug: 'start', text: w.start }, ...families.map((f
 
 <StarlightPage frontmatter={{ title: systemName(lang, system), description: w.needs(matrix.systems[system].needs[lang]) }} headings={headings}>
 	<p class="etat">
-		<a href={matrix.systems[system].release}>{w.release} {systemVersion(system)}</a> · {w.guideCount(own.length)}
+		<a href={matrix.systems[system].version === 'release' ? `${REPO}/releases/tag/v${systemVersion(system)}` : matrix.systems[system].release}>{w.release} {systemVersion(system)}</a> · {w.guideCount(own.length)}
 	</p>
 	<h2 id="start">{w.start}</h2>
 	<p>{w.startLead}</p>

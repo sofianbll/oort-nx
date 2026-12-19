@@ -16,7 +16,7 @@ captures: missing:official-site, missing:alone-apps, missing:sideinstaller, miss
 
 ## Installe les apps gratuites
 <!-- step apps elsewhere https://sideinstaller.net/install.html https://altload.org/apple-id.html -->
-SideInstaller demande **LocalDevVPN** et **Open Minis** ; AltLoad ajoute **rootshell**. Elles sont sur l’App Store. Il faut aussi le Wi-Fi et le mode développeur.
+Chaque site donne la liste des apps gratuites qu’il demande, et elle change souvent. Installe-les avant de commencer. Il faut aussi le Wi-Fi et le mode développeur.
 
 <!-- missing alone-apps: Les apps sur l’écran d’accueil. -->
 

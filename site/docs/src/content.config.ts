@@ -6,7 +6,8 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import type { Loader } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { docsSchema } from '@astrojs/starlight/schema';
+import { i18nLoader } from '@astrojs/starlight/loaders';
+import { docsSchema, i18nSchema } from '@astrojs/starlight/schema';
 
 const NUMBERS = new Set(['order', 'minutes']);
 
@@ -49,6 +50,8 @@ function guidesLoader(): Loader {
 }
 
 export const collections = {
+	// The words of Starlight that have no French translation: the search window (src/content/i18n/fr.json).
+	i18n: defineCollection({ loader: i18nLoader(), schema: i18nSchema() }),
 	docs: defineCollection({
 		loader: guidesLoader(),
 		// The header of a guide is described in docs/guides/README.md; scripts/check_guides.py requires every field.
