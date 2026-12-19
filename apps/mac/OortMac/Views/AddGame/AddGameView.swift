@@ -69,13 +69,8 @@ struct AddGameView: View {
             if confirmDiscard {
                 ZStack {
                     SeleneTheme.scrim45.ignoresSafeArea()
-                    SeleneConfirmDialog(title: L10n.text("Discard selected sources?"),
-                                        message: L10n.text("The files on disk are not changed."),
-                                        confirmTitle: L10n.text("Discard"),
-                                        cancelTitle: L10n.text("Keep editing"),
-                                        destructive: true, focus: $confirmFocus,
-                                        onCancel: dismissDiscard,
-                                        onConfirm: discardAndClose)
+                    SeleneConfirmDialog.discardSelectedSources(focus: $confirmFocus, onCancel: dismissDiscard,
+                                                               onConfirm: discardAndClose)
                 }
                 .transition(.opacity)
             }

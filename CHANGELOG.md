@@ -26,6 +26,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Fixed
 
+- On Mac, when both buttons in the Add a game discard dialog cannot fit on one row, they stack at full width. **Keep editing** stays selected above the red discard action, clear of the keyboard hints.
 - On Mac, opening Storage or Cloud library settings from Activity reveals the settings page. The removal confirmation exposes just its own Remove from library action to accessibility.
 - On Mac, **Free up space** looks once more at game files, and at copies backed up as `.aar` archives, right before the Trash, and keeps them if they have changed.
 - On Mac, after a crash, Oort NX no longer restarts cloud requests already marked cancelled or successful, including **Free up space**.

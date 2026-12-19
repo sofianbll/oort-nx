@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 14 dicembre 2026. Il repository versiona **1978 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 19 dicembre 2026. Il repository versiona **1979 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -892,7 +892,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 
 | File | Responsabilità |
 |---|---|
-| [apps/mac/OortMac/Views/AddGame/AddGameView.swift](../../apps/mac/OortMac/Views/AddGame/AddGameView.swift) | Compone il wizard Choose/Review/Porting, gestisce il rilascio di file e i blocchi cloud; alla chiusura non sovrascrive una selezione Spotlight in attesa. |
+| [apps/mac/OortMac/Views/AddGame/AddGameView.swift](../../apps/mac/OortMac/Views/AddGame/AddGameView.swift) | Compone Choose/Review/Porting, gestisce il rilascio di file e i blocchi cloud; usa la conferma di abbandono delle fonti di OortUI. Alla chiusura non sovrascrive una selezione Spotlight in attesa. |
 | [apps/mac/OortMac/Views/AddGame/AddGameView+Rows.swift](../../apps/mac/OortMac/Views/AddGame/AddGameView+Rows.swift) | Righe e focus del wizard, spiegazione del blocco dell'adozione locale e stato della verifica della cache di compilazione cloud. |
 | [apps/mac/OortMac/Views/AddGame/AddGameRows.swift](../../apps/mac/OortMac/Views/AddGame/AddGameRows.swift) | Rende le righe riutilizzabili per sorgenti e azioni di Add Game. |
 | [apps/mac/OortMac/Views/AddGame/AddGameAction.swift](../../apps/mac/OortMac/Views/AddGame/AddGameAction.swift) | Identifica le azioni navigabili dei passaggi del wizard. |
@@ -1094,8 +1094,8 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/OortMac/Views/OortUI/OortCreditCard.swift](../../apps/mac/OortMac/Views/OortUI/OortCreditCard.swift) | Scheda di un credito e gruppo di schede: griglia piena, di altezza uguale, o lista. |
 | [core/Tests/OortLibraryTests/PaletteContrastTests.swift](../../core/Tests/OortLibraryTests/PaletteContrastTests.swift) | Contrasto di testo, focus e simboli in ogni palette. |
 | [apps/mac/OortMac/Views/OortUI/OortUIGallery.swift](../../apps/mac/OortMac/Views/OortUI/OortUIGallery.swift) | Esempi sintetici Debug delle primitive OortUI e catture senza finestre su tre palette. |
-| [apps/mac/OortMac/Views/OortUI/SeleneConfirmDialog.swift](../../apps/mac/OortMac/Views/OortUI/SeleneConfirmDialog.swift) | Card e aiuto condivisi, annullamento a sinistra e conferma a destra con `OortActionBar`, scelte multiple con testo breve, paragrafi e liste, note con indicatore di scorrimento opzionale, `SeleneSuccessNotice`. |
-| [apps/mac/OortMac/Views/OortUI/OortActionBar.swift](../../apps/mac/OortMac/Views/OortUI/OortActionBar.swift) | Barra e domanda con Annulla a sinistra, azione principale a destra e azione distruttiva su una riga separata. |
+| [apps/mac/OortMac/Views/OortUI/SeleneConfirmDialog.swift](../../apps/mac/OortMac/Views/OortUI/SeleneConfirmDialog.swift) | Conferme, scelte e avvisi con card e aiuto condivisi. La conferma di abbandono delle fonti dispone i suggerimenti sotto la coppia di azioni adattiva. |
+| [apps/mac/OortMac/Views/OortUI/OortActionBar.swift](../../apps/mac/OortMac/Views/OortUI/OortActionBar.swift) | Barra e domanda ordinate per ruolo. La coppia adattiva, se non entra in riga, mantiene l'ordine in una colonna a tutta larghezza. |
 | [core/OortLibrary/Selene/ActionBarOrder.swift](../../core/OortLibrary/Selene/ActionBarOrder.swift), [test](../../core/Tests/OortLibraryTests/ActionBarOrderTests.swift) | Ordine e focus iniziale delle azioni secondo il ruolo, in comune fra disegno e input. |
 | [apps/mac/OortMac/Views/Components/AppUpdateDialog.swift](../../apps/mac/OortMac/Views/Components/AppUpdateDialog.swift) | Mostra le versioni installata e proposta, i requisiti, le note scorrevoli e il motivo che rimanda l’installazione; presenta anche avanzamento, esito ed errori. |
 | [apps/mac/OortMac/Views/OortUI/SeleneHintsBar.swift](../../apps/mac/OortMac/Views/OortUI/SeleneHintsBar.swift) | Disegna i suggerimenti contestuali: ogni voce ha un glifo o un'etichetta di tasto; ⌘F appare senza manetta. |
@@ -1612,6 +1612,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [run_removal_undo.py](../../apps/mac/Tests/CatalogAppChecks/run_removal_undo.py) | Ritira giochi di prova con il tempo per annullare: nulla lascia il disco prima, Undo conserva tutto, una build o una voce cambiata trattengono il gioco, Aucun ritira subito, la pausa ferma il conto. |
 | [run_activity_navigation.py](../../apps/mac/Tests/CatalogAppChecks/run_activity_navigation.py) | Verifica che le azioni del Centro attività lascino visibili le destinazioni, senza aprire finestre. |
 | [run_add_game_back.py](../../apps/mac/Tests/CatalogAppChecks/run_add_game_back.py) | Esegue le regole di Back e verifica che poco spazio per compilare non blocchi l'aggiunta alla libreria. Nessuna finestra. |
+| [run_add_game_discard.py](../../apps/mac/Tests/CatalogAppChecks/run_add_game_discard.py) | Rende la conferma di abbandono in francese. Verifica colonna e riga, focus, ruolo distruttivo, distanza dai suggerimenti, titoli lunghi e disposizione di un altro dialogo. |
 | [run_build_cache_thread.py](../../apps/mac/Tests/CatalogAppChecks/run_build_cache_thread.py) | Verifica che l’adozione della cache a fine porting non venga eseguita sul thread dell’interfaccia. |
 | [run_build_gates.py](../../apps/mac/Tests/CatalogAppChecks/run_build_gates.py) | Verifica il cambio motore e i limiti di annullamento per installazione e spostamento nel centro attività. |
 | [run_controller_identity.py](../../apps/mac/Tests/CatalogAppChecks/run_controller_identity.py) | Compila la verifica dei pad con il servizio effettivo e senza periferiche fisiche. |

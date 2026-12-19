@@ -16,6 +16,7 @@ struct SelenePillButton: View {
     var minWidth: CGFloat = 180
     /// Takes the width its container offers: pills stacked in a fixed-size column all take the widest one's.
     var fillsWidth = false
+    var wrapsTitle = false
     var height: CGFloat = 60
     var titleSize: SeleneTokens.Text = .row
     /// Selene's Padding="36,0"; the round Favorite pill uses 0.
@@ -82,7 +83,7 @@ struct SelenePillButton: View {
                 MaterialIconView(icon, size: iconSize)
             }
             if let title {
-                // A pill's title stays on one line: the pill grows instead.
+                // Only an adaptive dialog pair lets its pill grow taller instead of wider.
                 ZStack {
                     if queuedBuild {
                         Text(L10n.text(cancelling ? "Queued" : "Cancel", context: localization))
@@ -92,8 +93,9 @@ struct SelenePillButton: View {
                          : L10n.format(title, titleArguments, context: localization))
                 }
                 .seleneFont(titleSize)
-                .lineLimit(1)
-                .fixedSize()
+                .lineLimit(wrapsTitle ? nil : 1)
+                .fixedSize(horizontal: !wrapsTitle, vertical: true)
+                .padding(.vertical, wrapsTitle ? canvas.u(SeleneTokens.Space.tight) : 0)
             }
             if waveDots {
                 WaveDots()
@@ -102,7 +104,7 @@ struct SelenePillButton: View {
         }
         .padding(.horizontal, canvas.u(horizontalPadding))
         .frame(minWidth: canvas.u(minWidth), maxWidth: fillsWidth ? .infinity : nil,
-               minHeight: canvas.u(height), maxHeight: canvas.u(height))
+               minHeight: canvas.u(height), maxHeight: wrapsTitle ? nil : canvas.u(height))
         let capsule = label
             .foregroundColor(downloadFill != nil ? .white : solid ? SeleneTheme.onFocus
                              : (enabled ? tint ?? SeleneTheme.ink : SeleneTheme.ink60))
