@@ -125,6 +125,19 @@ class ChangedAreasTests(unittest.TestCase):
                 sys.stdout = original
         self.assertEqual({line for line in output.getvalue().splitlines() if line.endswith("=true")}, {"windows=true"})
 
+    def test_phone_library_fixtures_select_both_available_mobile_ports(self):
+        cases = {
+            (): set(),
+            ("mobile",): {"mobile"},
+            ("android",): {"android"},
+            ("mobile", "android"): {"mobile", "android"},
+        }
+        for folders, mobile_areas in cases.items():
+            with self.subTest(folders=folders), checkout(*folders) as root:
+                paths = ["scripts/tests/PhoneLibrary/vectors/download-android.json"]
+                result = areas.decide(paths, root)
+                self.assertEqual({area for area, on in result.items() if on}, {"mac", "linux"} | mobile_areas)
+
 
 if __name__ == "__main__":
     unittest.main()

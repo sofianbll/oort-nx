@@ -113,7 +113,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      APK: Oort-NX-Android-0.1.0-alpha.1-unsigned.apk
+      APK: Oort-NX-Android-0.1.0-alpha.2-unsigned.apk
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -127,7 +127,7 @@ jobs:
         with:
           gradle-version: '9.9.2'
       - name: Unit tests (the cloud, the sounds and the pad against the Mac's output)
-        run: gradle -p android testDebugUnitTest
+        run: gradle -p android testDebugUnitTest :cloud:testCheckUnitTest
       - name: Debug APK (debug key, installable for a first look)
         run: gradle -p android assembleDebug
       - name: Release APK

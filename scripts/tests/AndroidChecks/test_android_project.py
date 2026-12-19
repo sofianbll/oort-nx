@@ -107,12 +107,16 @@ class AndroidProject(unittest.TestCase):
         self.assertTrue((ANDROID / "app/src/main/kotlin" / BASE / "MainActivity.kt").exists())
         self.assertIn('android:name=".MainActivity"', (MAIN / "AndroidManifest.xml").read_text())
 
-    def test_alpha_2_build_probe_and_readme_agree(self):
+    def test_alpha_2_build_workflow_probe_and_readme_agree(self):
         version = "0.1.0-alpha.2"
         build = (ANDROID / "app/build.gradle.kts").read_text()
         with self.subTest("APK metadata"):
             self.assertRegex(build, r"(?m)^\s*versionCode = 2\s*$")
             self.assertIn(f'versionName = "{version}"', build)
+        with self.subTest("CI test APK filename"):
+            workflow = (ROOT / ".github/workflows/ci-mobile.yml").read_text()
+            filenames = re.findall(r"(?m)^\s+APK:\s+(\S+)$", workflow)
+            self.assertEqual(filenames, [f"Oort-NX-Android-{version}-unsigned.apk"])
         with self.subTest("emulator check"):
             emulator = (ANDROID / "tools/emulator_check.py").read_text()
             self.assertIn(f'ALPHA_VERSION = "{version}"', emulator)
