@@ -109,20 +109,35 @@ def prepare(tree: Path, fixture: Path, *, manettes: bool = False, keyboard_diagn
         variant = 'ProcessInfo.processInfo.environment["OORT_AX_DIAGNOSTIC"]'
         changes["Views/Components/SeleneOverlay.swift"] = [
             (
-                "        allowsHitTesting(ownsInput)\n            .accessibilityHidden(true, isEnabled: !ownsInput)",
-                f'        let legacy = {variant} == "legacy-ownership"\n'
-                "        return allowsHitTesting(ownsInput)\n"
-                "            .accessibilityHidden(legacy ? !ownsInput : true, isEnabled: legacy || !ownsInput)",
-            ),
-            (
                 "        .accessibilityAddTraits(.isModal)",
                 f'        .accessibilityAddTraits(style == .search && {variant} == "no-search-modal" ? [] : .isModal)',
             ),
         ]
         changes["Views/Settings/SettingsView.swift"] += [
             (
-                "        .accessibilityHidden(showingControls)",
-                f'        .accessibilityHidden(showingControls, isEnabled: {variant} != "no-controls-mask")',
+                "        .seleneOverlayOwnership(router.settingsDecision == nil)\n        .overlay { decisionOverlay }",
+                "        .modifier(ParcoursDecisionBoundary(ownsInput: router.settingsDecision == nil,\n"
+                f'                                          separate: {variant} == "decision-sibling",\n'
+                "                                          decision: decisionOverlay))",
+            ),
+            (
+                "struct SettingsView: View {",
+                "private struct ParcoursDecisionBoundary<Decision: View>: ViewModifier {\n"
+                "    let ownsInput: Bool\n"
+                "    let separate: Bool\n"
+                "    let decision: Decision\n\n"
+                "    @ViewBuilder func body(content: Content) -> some View {\n"
+                "        if separate {\n"
+                "            ZStack {\n"
+                "                content.seleneOverlayOwnership(ownsInput)\n"
+                "                decision\n"
+                "            }\n"
+                "        } else {\n"
+                "            content.seleneOverlayOwnership(ownsInput).overlay { decision }\n"
+                "        }\n"
+                "    }\n"
+                "}\n\n"
+                "struct SettingsView: View {",
             ),
         ]
         changes["ParcoursFixture.swift"] = [
@@ -236,6 +251,36 @@ def prepare(tree: Path, fixture: Path, *, manettes: bool = False, keyboard_diagn
              "    private func triggerAction(_ action: GamepadAction) {\n"
              '        ParcoursFixture.trace("source mapped \\(action)")'),
         ]
+    if manettes:
+        keyboard = changes.setdefault("Views/OortUI/OortKeyboard.swift", [])
+        if not keyboard_diagnostic:
+            keyboard.append(("    private func close() {", "    private func close(caller: String = #function) {"))
+        keyboard += [
+            (
+                "    func handle(_ action: GamepadAction) -> Bool {",
+                "    func handle(_ action: GamepadAction) -> Bool {\n"
+                '        ParcoursFixture.traceAX("keyboard input=\\(action) key=\\(keyboard.focused) open=\\(isOpen) '
+                'ownsField=\\(field.map { $0.window?.firstResponder === $0 } ?? false)")',
+            ),
+            (
+                '        isOpen = false\n        text = ""',
+                '        ParcoursFixture.axClosed("keyboard closed by \\(caller)")\n'
+                '        isOpen = false\n        text = ""',
+            ),
+        ]
+        changes.setdefault("Views/Search/FindGameView.swift", []).extend([
+            (
+                "        .onChange(of: query) { focused = nil }",
+                '        .onDisappear { ParcoursFixture.axClosed("search disappeared") }\n'
+                "        .onChange(of: query) { focused = nil }",
+            ),
+            (
+                "        guard let game else { return }\n        SoundEffectService.shared.play(.click)",
+                "        guard let game else { return }\n"
+                '        ParcoursFixture.traceAX("search picked a result; query length=\\(query.count)")\n'
+                "        SoundEffectService.shared.play(.click)",
+            ),
+        ])
     for relative, replacements in changes.items():
         path = app / relative
         source = path.read_text()

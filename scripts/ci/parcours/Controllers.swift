@@ -175,6 +175,7 @@ final class ParcoursControllers {
             "keyboardLayout": OortKeyboardPresentation.shared.layout.title,
             "controllerBackground": String(gc.background),
         ]
+        if ParcoursFixture.tracesAX { state["axClosures"] = String(ParcoursFixture.axClosures) }
         for pad in pads {
             guard let name = pad.name else { continue }
             let live = service.live(for: pad.id)

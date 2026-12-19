@@ -2,6 +2,23 @@
 import AppKit
 
 extension ParcoursFixture {
+    private static let axMode = ProcessInfo.processInfo.environment["OORT_AX_DIAGNOSTIC"]
+    static var tracesAX: Bool { axMode == "keyboard-reference" || axMode == "no-search-modal" }
+    private static var axLines = 0
+    private(set) static var axClosures = 0
+
+    static func traceAX(_ event: @autoclosure () -> String) {
+        guard tracesAX, axLines < 24 else { return }
+        axLines += 1
+        trace(event())
+    }
+
+    static func axClosed(_ event: @autoclosure () -> String) {
+        guard tracesAX else { return }
+        axClosures += 1
+        traceAX(event())
+    }
+
     nonisolated static func trace(_ event: String) {
         let timestamp = ProcessInfo.processInfo.systemUptime
         FileHandle.standardOutput.write(Data("[keyboard \(timestamp)] \(event)\n".utf8))

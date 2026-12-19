@@ -83,7 +83,10 @@ class Scene:
             path = self.home / "state.json"
             return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
-        state = until(response, lambda value: value.get("request") == str(self.serial), f"Réponse à {scenario}")
+        try:
+            state = until(response, lambda value: value.get("request") == str(self.serial), f"Réponse à {scenario}")
+        except AssertionError as error:
+            raise FixtureUnavailable(str(error)) from error
         if scenario != "read":
             print(f"{self.folder.name}: fixture {scenario}", flush=True)
         return state
@@ -92,11 +95,13 @@ class Scene:
         return until(self.fixture, lambda state: all(state[key] == value for key, value in expected.items()),
                      f"État attendu : {expected}")
 
-    def keys(self, *keys):
+    def keys(self, *keys, observe=None):
         print(f"{self.folder.name}: {self.mode} {' '.join(keys)}", flush=True)
         if self.mode == "manette-injectee":
             for key in keys:
-                self.fixture(key)
+                state = self.fixture(key)
+                if observe is not None and not observe(key, state):
+                    return
                 time.sleep(0.08)
         else:
             self.drive("key", *keys)
@@ -118,7 +123,8 @@ class Scene:
                 raise AppUnavailable(ready)
         state = self.fixture()
         window_id = state["windowNumber"]
-        check(int(window_id) > 0, "La fenêtre Parcours n’a pas de numéro de capture")
+        if int(window_id) <= 0:
+            raise FixtureUnavailable("La fenêtre Parcours n’a pas de numéro de capture")
         command("/usr/sbin/screencapture", "-x", "-o", "-l", window_id, image)
         check(image.stat().st_size > 1024, "Capture de fenêtre vide")
         (self.folder / f"{name}.state.json").write_text(
@@ -730,6 +736,10 @@ class AppUnavailable(RuntimeError):
     """The app did not reach the requested display mode."""
 
 
+class FixtureUnavailable(AssertionError):
+    """The isolated fixture did not acknowledge a request or lost its window."""
+
+
 def fixture_environment(home):
     env = {
         "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": str(home), "CFFIXED_USER_HOME": str(home),
@@ -900,9 +910,16 @@ def ax_marks(nodes, stage, background):
     buttons = {label for node in nodes if node["role"] == "AXButton" for label in node["text"]}
     marks = {"fond_present": any(background in label for label in text)}
     if stage == "05":
+        answers = ("Abandonner", "Continuer à modifier", "Enregistrer")
+        action_nodes = [node for node in nodes if node["role"] == "AXButton"]
         marks.update(dialogue="Réglages non enregistrés" in text,
                      resume=any(label.startswith("Le clavier joue :") for label in text),
-                     boutons=sorted(buttons & {"Abandonner", "Continuer à modifier", "Enregistrer"}))
+                     boutons=sorted(buttons.intersection(answers)),
+                     actions={label: sum(label in node["text"] and "AXPress" in node["actions"]
+                                         and node.get("enabled") is not False for node in action_nodes)
+                              for label in answers},
+                     focus=sorted({label for node in action_nodes if node.get("selected") or node.get("focused")
+                                   for label in answers if label in node["text"]}))
     else:
         marks.update(azerty=any("AZERTY" in label for label in text),
                      touches=sorted({label.lower() for label in buttons} & {"a", "z"}),
@@ -910,35 +927,139 @@ def ax_marks(nodes, stage, background):
     return marks
 
 
-def observe_ax(scene, stage):
+def diagnostic_tree(scene, command, destination=None):
+    try:
+        data = scene.drive(command)
+    except subprocess.CalledProcessError as error:
+        if error_detail(error).startswith("Parcours window is foreground but AXWindows returned "):
+            raise AssertionError(error_detail(error)) from error
+        raise
+    if destination is not None:
+        destination.write_text(data, encoding="utf-8")
+    try:
+        return json.loads(data)
+    except json.JSONDecodeError as error:
+        raise AssertionError(f"Arbre AX illisible : {error.msg}") from error
+
+
+def keyboard_state(state):
+    return {key: state.get(key) for key in ("request", "uptime", "windowNumber", "searchOpen", "keyboardOpen",
+                                            "textFieldFocused", "controllerInHand", "keyboardLayout",
+                                            "keyboardText", "axClosures")}
+
+
+def trace_typing(scene, opened, result):
+    trace = result["saisie"] = [{"avant": keyboard_state(opened)}]
+
+    def still_open(state):
+        return (state["searchOpen"] == state["keyboardOpen"] == state["textFieldFocused"] == "true"
+                and all(state[key] == opened[key] for key in ("windowNumber", "keyboardLayout", "axClosures")))
+
+    def observe(key, state):
+        trace.append({"entree": key, "apres": keyboard_state(state)})
+        return still_open(state)
+
+    scene.keys("confirm", "right", "confirm", observe=observe)
+    final = scene.fixture()
+    trace.append({"final": keyboard_state(final)})
+    stayed_open = all(still_open(row["apres"]) for row in trace[1:-1]) and still_open(final)
+    result["saisie_az"] = len(trace) == 5 and stayed_open and final["keyboardText"] == "az"
+    if not stayed_open:
+        result["saisie_interrompue"] = "La Recherche, le clavier ou le focus a changé pendant la saisie."
+
+
+def sample_ax(scene, stage, result):
     if stage == "05":
         background = "Choix suivant pour Le clavier joue"
         draft_keyboard_player(scene)
-        before = json.loads(scene.drive("tree"))
+        before = diagnostic_tree(scene, "tree")
         scene.keys("save")
         scene.wait(settingsDecision="true")
     else:
         background = "Îlot de papier"
-        before = json.loads(scene.drive("tree"))
+        before = diagnostic_tree(scene, "tree")
         open_onscreen_keyboard(scene)
-        scene.wait(controllerInHand="true", keyboardOpen="true")
-        type_az(scene)
-        scene.wait(searchOpen="true", keyboardOpen="true", keyboardLayout="AZERTY")
+        scene.wait(controllerInHand="true", searchOpen="true", keyboardOpen="true",
+                   textFieldFocused="true", keyboardLayout="AZERTY", keyboardText="")
 
-    scene.capture("observation")
-    data = scene.drive("tree-diagnostic")
-    (scene.folder / "observation.ax-diagnostic.json").write_text(data, encoding="utf-8")
-    ax = json.loads(data)
+    image = scene.capture("observation")
+    opening = json.loads(image.with_suffix(".state.json").read_text(encoding="utf-8"))
+    ax = diagnostic_tree(scene, "tree-diagnostic", scene.folder / "observation.ax-diagnostic.json")
+    after = scene.fixture()
     background_witness = ax_marks(before, stage, background)["fond_present"]
     primary = ax_marks(ax["primary"], stage, background)
-    return {
+    result.update({
         "fond_temoin_avant": background_witness,
-        "fond_masque": not primary["fond_present"] if background_witness else None,
+        "fond_masque": None,
         "arbre_principal": primary,
         "branches_alternatives": ax_marks(ax["trace"]["alternate"], stage, background),
         "arbre_principal_plafonne": ax["trace"]["capped"],
         "parents_ax_echantillonnes": ax["trace"]["sampled"],
-    }
+    })
+    if stage == "05":
+        check(opening["settingsDecision"] == after["settingsDecision"] == "true"
+              and opening["windowNumber"] == after["windowNumber"], "Dialogue fermé pendant la lecture AX")
+        result["fond_masque"] = not primary["fond_present"] if background_witness else None
+        scene.keys("cancel")
+        returned = scene.wait(settingsDecision="false", controllerFocus="keyboardPlays",
+                              keyboardPlays="withPlayerOne", keyboardDraft="ownPlayer")
+        result["retour"] = {
+            "focus": returned["controllerFocus"],
+            "fond_present": ax_marks(diagnostic_tree(scene, "tree"), stage, background)["fond_present"],
+        }
+    else:
+        result["etats_ax"] = [keyboard_state(state) for state in (opening, after)]
+        for state in (opening, after):
+            check(state["searchOpen"] == state["keyboardOpen"] == state["textFieldFocused"] == state["controllerInHand"] == "true"
+                  and state["keyboardText"] == "" and state["keyboardLayout"] == "AZERTY"
+                  and state["windowNumber"] == opening["windowNumber"] and state["axClosures"] == "0",
+                  "État ouvert initial non conservé pendant la lecture AX")
+        result["fond_masque"] = not primary["fond_present"] if background_witness else None
+        trace_typing(scene, after, result)
+
+
+def observe_ax(scene, stage):
+    result = {}
+    try:
+        sample_ax(scene, stage, result)
+    except FixtureUnavailable:
+        raise
+    except AssertionError as error:
+        result["inconcluant"] = error_detail(error)
+    return result
+
+
+def ocr_witnesses(folder, driver, deadline):
+    folder.mkdir()
+    try:
+        command(driver, "ocr-witnesses", capture_output=True)
+    except subprocess.CalledProcessError as error:
+        if error_detail(error) not in {"OCR witness bitmap unavailable", "OCR witness PNG unavailable"}:
+            raise
+        return {"erreur": error_detail(error)}
+    outcomes = {}
+    for name, expected in (("positif", "AZERTY"), ("negatif", "QWERTY")):
+        if time.monotonic() >= deadline:
+            break
+        image = folder / f"{name}.png"
+        with image.open("rb") as png:
+            header = png.read(26)
+        outcome = outcomes[name] = {
+            # IHDR: 1100 × 732, 8-bit RGBA, like the archived runner captures.
+            "format_run": header[16:26] == b"\x00\x00\x04\x4c\x00\x00\x02\xdc\x08\x06",
+        }
+        try:
+            text = command(driver, "ocr", image, capture_output=True).strip()
+        except subprocess.CalledProcessError as error:
+            if not error_detail(error).startswith(("OCR read failed:", "OCR PNG decode failed",
+                                                   "OCR decoded PNG has no CGImage", "OCR Vision failed",
+                                                   "OCR Vision returned no results object")):
+                raise
+            outcome["erreur"] = error_detail(error)
+        else:
+            outcome.update(texte=text, attendu=expected in text.upper(),
+                           faux_positif=name == "negatif" and "AZERTY" in text.upper())
+    return outcomes
 
 
 def ax_diagnostics(proof, verdicts, app, driver, account_home, foundation_temp, started):
@@ -962,7 +1083,7 @@ def ax_diagnostics(proof, verdicts, app, driver, account_home, foundation_temp, 
             )
         else:
             summary["temoin_03_action_retrait"] = None
-        for stage, variant in (("05", "reference"), ("05", "legacy-ownership"), ("05", "no-controls-mask"),
+        for stage, variant in (("05", "reference"), ("05", "decision-sibling"),
                                ("07", "reference"), ("07", "no-search-modal")):
             if time.monotonic() >= deadline:
                 summary["arrete"] = "Budget de diagnostic atteint avant le prochain profil."
@@ -970,11 +1091,14 @@ def ax_diagnostics(proof, verdicts, app, driver, account_home, foundation_temp, 
             name = f"{stage}-{variant}"
             sample = folder / name
             sample.mkdir()
+            ax_variant = "keyboard-reference" if name == "07-reference" else variant
             observations[name] = play(lambda scene: observe_ax(scene, stage), sample, "manette-injectee",
-                                      app, driver, account_home, foundation_temp,
-                                      ax_variant=None if variant == "reference" else variant)
+                                      app, driver, account_home, foundation_temp, ax_variant=ax_variant)
+        if time.monotonic() < deadline:
+            summary["temoins_ocr"] = ocr_witnesses(folder / "ocr", driver, deadline)
     except Exception as error:
         summary["arrete"] = error_detail(error)
+        raise
     finally:
         summary["secondes"] = round(time.monotonic() - since, 1)
         (folder / "observations.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n",
@@ -1020,10 +1144,7 @@ def main():
             timing += f"Préparation du paquet: {built - started:.1f} s\nSéance: {finished - built:.1f} s\n"
         (proof / "duree.txt").write_text(timing, encoding="utf-8")
     if manettes and not diagnostic:
-        try:
-            ax_diagnostics(proof, verdicts, app, driver, account_home, foundation_temp, started)
-        except Exception as error:
-            print(f"Diagnostic AX indisponible : {error_detail(error)}", flush=True)
+        ax_diagnostics(proof, verdicts, app, driver, account_home, foundation_temp, started)
     return int(any(status not in {"OK", "AX SEUL"} for _, _, status, _ in verdicts))
 
 

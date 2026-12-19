@@ -98,6 +98,36 @@ if args == ["frontmost"] {
     print(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "")
     exit(0)
 }
+if args == ["ocr-witnesses"] {
+    guard let output = env["RUNNER_TEMP"] else { fail("Parcours OCR witness root missing") }
+    let root = URL(fileURLWithPath: output).resolvingSymlinksInPath()
+    let folder = root.appendingPathComponent("oort-parcours-proof/diagnostic-ax/ocr")
+    guard folder.resolvingSymlinksInPath().path == folder.path else { fail("Parcours OCR witness path redirected") }
+    for (name, word) in [("positif", "AZERTY"), ("negatif", "QWERTY")] {
+        let url = folder.appendingPathComponent("\(name).png")
+        guard url.resolvingSymlinksInPath().path == url.path, !FileManager.default.fileExists(atPath: url.path) else {
+            fail("Parcours OCR witness destination already used or redirected")
+        }
+        guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1100, pixelsHigh: 732,
+                                            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+              let context = NSGraphicsContext(bitmapImageRep: bitmap) else { fail("OCR witness bitmap unavailable") }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        let frame = CGRect(x: 0, y: 0, width: 1100, height: 732)
+        context.cgContext.clear(frame)
+        NSColor.white.setFill()
+        NSBezierPath(rect: frame.insetBy(dx: 1, dy: 1)).fill()
+        NSAttributedString(string: word, attributes: [.font: NSFont.systemFont(ofSize: 64), .foregroundColor: NSColor.black])
+            .draw(at: CGPoint(x: 405, y: 327))
+        NSGraphicsContext.restoreGraphicsState()
+        guard let png = bitmap.representation(using: .png, properties: [:]) else { fail("OCR witness PNG unavailable") }
+        do {
+            try png.write(to: url)
+        } catch { fail("OCR witness write failed: \(error)") }
+    }
+    exit(0)
+}
 if args.count == 2, args[0] == "ocr" {
     let url = URL(fileURLWithPath: args[1]).resolvingSymlinksInPath()
     guard let output = env["RUNNER_TEMP"],
