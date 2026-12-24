@@ -17,6 +17,9 @@ android {
         versionName = "0.1.0-alpha.2"
     }
 
+    // AGP 9 creates unit tests for this build type only, and `check` is the only one enabled below.
+    testBuildType = "check"
+
     buildTypes {
         release {
             isMinifyEnabled = true
