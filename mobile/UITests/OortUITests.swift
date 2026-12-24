@@ -206,9 +206,11 @@ final class OortUITests: OortCase {
         shot("44-options-large")
         back()
         tab("Library")
-        // Its title and its first cover: the Home's covers are buttons with the same names.
+        // Its title and one of its covers: the Home's covers are buttons with the same names. Which covers are built
+        // depends on the text size (one a screen on a phone) and on the sort an earlier test left.
         XCTAssertTrue(app.navigationBars[say("Library")].waitForExistence(timeout: 5), "the Library page opened")
-        XCTAssertTrue(app.buttons[CaptureGames.all[0].name].firstMatch.waitForExistence(timeout: 15), "the Library shows its games")
+        let cover = app.buttons.matching(NSPredicate(format: "label IN %@", CaptureGames.all.map(\.name))).firstMatch
+        XCTAssertTrue(cover.waitForExistence(timeout: 15), "the Library shows its games")
         shot("45-library-large")
         tab("Controllers")
         XCTAssertTrue(row("Try the buttons").waitForExistence(timeout: 15), "the Controllers page shows its rows")
