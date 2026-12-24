@@ -15,10 +15,21 @@ In **Settings › Integrations**, check the Steam folder, then choose **Refresh*
 ![Settings › Integrations](../../media/mac/settings-integrations.en.webp)
 
 ## Building is blocked
-<!-- step build checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_build_gates.py 7b5fad9f:PLAYER-GUIDE.md -->
+<!-- step build code 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_build_gates.py e00e161e:engines/nxnative/NxnativeAdapter/Setup/SetupCheck.swift e00e161e:apps/mac/OortMac/ViewModels/SetupCheckModel.swift 7b5fad9f:PLAYER-GUIDE.md https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components -->
 In **Settings › Switch › Engine**, check the engine and tool status. You can still play a game you have already built.
 
 ![Settings › Switch › Engine](../../media/mac/settings-engine.en.webp)
+
+If Xcode is still installing **Metal Toolchain** or Oort says **Downloading…**, wait for it to finish before checking the **Metal compiler** card.
+
+To check the installation, [follow the Xcode and Metal setup steps](add-switch.md#tools).
+
+If no installation is in progress and Oort offers the button:
+
+- for **Not installed**, choose **Install**
+- for **Not certified**, choose **Install** followed by the expected version
+
+If building is still blocked, do not start a new build. Note the Xcode and Metal versions Oort shows before reporting the problem.
 
 ## Game files not found
 <!-- step files code 7b5fad9f:PLAYER-GUIDE.md 7b5fad9f:apps/mac/OortMac/Views/GameOptions/GameOptionsView+Rows.swift -->
