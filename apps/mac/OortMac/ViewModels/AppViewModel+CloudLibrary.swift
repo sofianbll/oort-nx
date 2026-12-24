@@ -466,7 +466,9 @@ final class CloudLibraryModel: ObservableObject {
     private(set) var scopeTask: Task<Void, Never>?
     var reads: [UUID: (token: UUID, task: Task<Void, Never>)] = [:]
     var queue: [Request] = []
-    @Published var queuePause: CloudLibraryFailure?
+    @Published var queuePause: CloudLibraryFailure? { didSet { queuePauseReason = nil } }
+    /// Why the queue waits when it is not Google Drive: a folder or a disk that left.
+    @Published var queuePauseReason: String?
     var active: (request: Request, task: Task<Void, Never>)?
     // Progress reaches SwiftUI asynchronously; only the producer can close the pause window in time.
     var pauseWindow: OSAllocatedUnfairLock<Bool>?
@@ -493,8 +495,8 @@ final class CloudLibraryModel: ObservableObject {
     private(set) var hasQueueWrites = false
     var isWorking: Bool { active != nil || !queue.isEmpty || libraryMove != nil }
 
-    func interruption(of token: UUID) -> CloudLibraryFailure? {
-        queue.first?.token == token ? queuePause : nil
+    func interruption(of token: UUID, context: AppLocale = L10n.context) -> String? {
+        queue.first?.token == token ? queuePause.map { queuePauseReason ?? $0.message(context: context) } : nil
     }
 
     func canResume(_ token: UUID) -> Bool {
@@ -2742,13 +2744,19 @@ extension AppViewModel {
                     ? L10n.text("The update could not be verified again. The installed app was kept.")
                     : needsConsent ? L10n.text("Open Cloud library to confirm replacing the app on this Mac.")
                         : lost ?? failure?.transferDetail() ?? self.cloudMessage(for: error)
-                if lost == nil, request.personalAppUpdate == nil, !Task.isCancelled,
-                   CloudTransferQueue.waitsForConnection(after: failure.map { $0 as Error } ?? error) {
+                // A lost disk holds the queue too, so that the games behind it do not fail one after the other.
+                if request.personalAppUpdate == nil, !Task.isCancelled,
+                   lost != nil || CloudTransferQueue.waitsForConnection(after: failure.map { $0 as Error } ?? error) {
                     deferred = true
                     let pause = failure ?? .offline
                     self.cloudLibrary.queuePause = pause
-                    self.showCloudFailure(pause, title: L10n.text("Cloud library"), structured: true) { [weak self] in
-                        self?.retryCloudCheck()
+                    self.cloudLibrary.queuePauseReason = lost
+                    let retry: () -> Void = { [weak self] in self?.retryCloudCheck() }
+                    if let lost {
+                        self.showSettingsNotice(title: L10n.text("Cloud library"), message: lost,
+                                                actionTitle: "Retry", cancelTitle: "Close", retry: retry)
+                    } else {
+                        self.showCloudFailure(pause, title: L10n.text("Cloud library"), structured: true, retry: retry)
                     }
                     return
                 }

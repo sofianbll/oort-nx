@@ -83,6 +83,8 @@ final class AppViewModel: ObservableObject {
     @Published var cloudLibraryGameID: UUID?
     @Published var isCheckingCloudBuild = false
     let saveQueue = DispatchQueue(label: "io.github.sofianbll.oortnx.saves", qos: .userInitiated)
+    /// Library scans, one at a time, after whatever must be done to the folders they read.
+    static let libraryScanQueue = DispatchQueue(label: "io.github.sofianbll.oortnx.library-scan", qos: .userInitiated)
     let localAchievementStore = LocalAchievementStore(defaults: AppData.preferences)
     @Published var localAchievementRevision = 0
     let localAchievementUnlocks = PassthroughSubject<(profile: UUID, names: [String]), Never>()
@@ -503,12 +505,13 @@ final class AppViewModel: ObservableObject {
         // Assigning selectedGameFolder scans it; launch refresh only concerns installed apps.
 
         recoverSavesAtStartup()
-        // A replacement stopped between its two renames (exFAT, Mac OS Extended) is finished before the scan.
-        CloudGameArchive.recoverInterruptedReplacements(
-            in: [gameAppsFolder] + libraryGames.map(\.url).map { $0.deletingLastPathComponent() }
-                + libraryGames.flatMap(\.sources).map { $0.url.deletingLastPathComponent() })
         if !AppData.profile.isDevelopment {
             let games = libraryGames
+            // A replacement stopped between its two renames (exFAT, Mac OS Extended) is finished just before
+            // the scan, on its queue: a disk that is slow to answer never delays the window.
+            let folders = [gameAppsFolder] + games.map { $0.url.deletingLastPathComponent() }
+                + games.flatMap(\.sources).map { $0.url.deletingLastPathComponent() }
+            Self.libraryScanQueue.async { CloudGameArchive.recoverInterruptedReplacements(in: folders) }
             DispatchQueue.global(qos: .utility).async { [weak self] in
                 let manager = StorageManager()
                 for game in games {

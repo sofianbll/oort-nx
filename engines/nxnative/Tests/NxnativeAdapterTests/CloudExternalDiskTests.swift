@@ -114,6 +114,79 @@ final class CloudExternalDiskTests: XCTestCase {
         XCTAssertEqual(try hiddenDownloads(in: disk), [])
     }
 
+    func testAJournalThatCannotBeWrittenKeepsWhatWasReceived() async throws {
+        let f = try await fixture()
+        let disk = try disk("ExFAT", megabytes: 96)
+        let app = disk.appendingPathComponent("Fixture.app")
+        let game = CloudArchiveGame(titleID: title, locations: [.app: app])
+        let asked = OSAllocatedList()
+        let service = f.service(copy: { paths, result, _ in asked.append(paths); return result })
+        // A folder in the journal's place: it cannot be written, as on a disk that just filled up.
+        @Sendable func blockTheJournal() throws {
+            for name in try FileManager.default.contentsOfDirectory(atPath: disk.path)
+            where name.hasPrefix(".arcane-cloud-") && !name.hasPrefix(".arcane-cloud-files-") {
+                try FileManager.default.createDirectory(
+                    at: disk.appendingPathComponent("\(name)/replace-recovery.json"), withIntermediateDirectories: true)
+            }
+        }
+        for data in [f.data, Data(repeating: 7, count: 4096)] {
+            let replacing = data != f.data
+            if replacing { _ = try await f.publishUpdate() }
+            do {
+                try await service.restore(.app, for: game, onlyIfMissing: !replacing, beforeMutation: blockTheJournal)
+                XCTFail("The journal cannot be written")
+            } catch {}
+            if replacing { try assertIntact(app, data: f.data) } else { XCTAssertFalse(fm.fileExists(atPath: app.path)) }
+            let transfers = asked.count
+            try await service.restore(.app, for: game, onlyIfMissing: !replacing)
+            XCTAssertEqual(asked.count, transfers, "Nothing is downloaded again")
+            try assertIntact(app, data: data)
+        }
+    }
+
+    func testAGameFileThatAppearsOnAnExFATDiskIsNeverReplaced() async throws {
+        guard let rclone = RcloneStorageBackend.findExecutable() else { throw XCTSkip("rclone is not installed") }
+        let root = fm.temporaryDirectory.appendingPathComponent("OortSources-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        let folder = "Fixture [\(title)]"
+        let remote = root.appendingPathComponent("Sources/\(folder)")
+        try fm.createDirectory(at: remote, withIntermediateDirectories: true)
+        try Data().write(to: root.appendingPathComponent("rclone.conf"))
+        try Data("cloud".utf8).write(to: remote.appendingPathComponent("Game.nsp"))
+        let backend = RcloneStorageBackend(remote: ":local:", root: root.appendingPathComponent("Games").path,
+                                           executable: rclone, config: root.appendingPathComponent("rclone.conf"))
+        let service = CloudGameSources(backend: backend, root: root.appendingPathComponent("Sources").path,
+                                       allowsIndependentRoot: true) { _ in XCTFail("No trash") }
+        let disk = try disk("ExFAT", megabytes: 32)
+        let games = disk.appendingPathComponent(folder)
+        try fm.createDirectory(at: games, withIntermediateDirectories: false)
+        let file = games.appendingPathComponent("Game.nsp")
+
+        // It appears while the download is being checked.
+        do {
+            try await service.download(folderName: folder, files: [file], replacingBefore: nil, replacing: [],
+                                       progress: { value in
+                                           if value.isVerifying { try? Data("mine".utf8).write(to: file) }
+                                       })
+            XCTFail("A file that appeared meanwhile stops the download")
+        } catch {}
+        XCTAssertEqual(try Data(contentsOf: file), Data("mine".utf8))
+
+        // It appears after that last look: the publication itself refuses it, an empty file too.
+        let stage = games.appendingPathComponent(".arcane-sources-\(UUID().uuidString)")
+        try fm.createDirectory(at: stage, withIntermediateDirectories: false)
+        let candidate = stage.appendingPathComponent("file")
+        try Data("cloud".utf8).write(to: candidate)
+        for mine in ["mine", ""] {
+            try Data(mine.utf8).write(to: file)
+            XCTAssertThrowsError(try CloudPublication.publish(candidate, at: file, replacing: false, stage: stage)) {
+                XCTAssertEqual(($0 as? CloudPublication.Refused)?.code, EEXIST)
+            }
+            XCTAssertEqual(try Data(contentsOf: file), Data(mine.utf8))
+            XCTAssertEqual(try Data(contentsOf: candidate), Data("cloud".utf8))
+        }
+    }
+
     func testAnExistingAppIsReplacedOnDisksWithoutSwapAndItsPreviousCopyKept() async throws {
         for format in ["HFS+J", "ExFAT"] {
             let f = try await fixture()

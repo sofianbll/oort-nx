@@ -1142,8 +1142,10 @@ public actor CloudGameArchive {
         let replaced: URL?
         do {
             replaced = try CloudPublication.publish(incoming, at: destination, replacing: previous != nil, stage: stage)
-        } catch let refused as CloudPublication.Refused {
+        } catch {
+            // Whatever stopped it, a journal that cannot be written included, what arrived waits for the next try.
             if assembled != incoming { _ = rename(incoming.path, assembled.path) }
+            guard let refused = error as? CloudPublication.Refused else { throw error }
             if refused.code == ENOSPC { throw CloudLibraryFailure.diskFull(at: parent) }
             throw CloudArchiveError.installFailed
         }

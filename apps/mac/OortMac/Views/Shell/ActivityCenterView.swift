@@ -303,7 +303,7 @@ struct ActivityCenterView: View {
             }
             return (title(.cloud(request.entry), name: request.name),
                     request.isUserPaused ? text("The current file may restart from the beginning.")
-                        : cloudLibrary.interruption(of: token)?.message(context: localization), nil, false)
+                        : cloudLibrary.interruption(of: token, context: localization), nil, false)
         case .move:
             guard let move = cloudLibrary.libraryMove else { return (text("Move library"), nil, nil, true) }
             return (title(.move(move.request), name: move.request.destination),
