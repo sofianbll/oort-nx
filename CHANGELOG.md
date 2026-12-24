@@ -4,6 +4,8 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+## 0.6.4 — 2026-12-25
+
 ### Added
 
 - The iPhone and iPad alpha sources now share this repository's portable core. The macOS and PC downloads do not include the mobile app.
@@ -50,6 +52,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, a cloud transfer waiting for storage cleanup starts on its own when cleanup ends.
 - On Mac, if macOS refuses a Steam launch after you stop waiting, the next launch directly from Steam no longer credits the previous player's profile.
 - On Mac, if Oort NX cannot prepare the cloud saves folder, the game no longer falls back to the previous folder. Oort NX keeps your cloud setting and tries it again the next time you press Play in Oort NX.
+- On Mac, if macOS refuses to store the save setting, the game does not start and Oort NX offers to open the Saves settings.
 - On Mac, after an interrupted removal, a restart of the computer no longer leaves the library unavailable with “Removal could not be fully undone”, and neither does a Trash that Oort NX is not allowed to open once the files are back in place.
 - On Mac, removing a Switch game that has no app or build workspace to move changes only the library. It no longer creates a file recovery record. If the Trash cannot be opened at the start, removal stops before changing the library. If one file is blocked during recovery, Oort NX still restores the other files it can safely put back. **Retry recovery** resumes the existing recovery without removing the game again.
 - On Mac, several German, Spanish, Italian, Brazilian Portuguese and Simplified Chinese labels and messages now distinguish selecting a game, removing it from the library, saving the library and keeping game saves. The Italian cloud import list uses the correct word for one or more additional games.
