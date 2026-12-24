@@ -9,11 +9,11 @@ final class GameButtonsCardStoreTests: XCTestCase {
     private func defaults() throws -> UserDefaults {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("buttons-\(UUID())")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        addTeardownBlock { try FileManager.default.removeItem(at: root) }
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
         return try XCTUnwrap(UserDefaults(suiteName: root.appendingPathComponent("prefs").path))
     }
 
-    @MainActor func testWhatWasShownOrStoppedSurvivesReopening() throws {
+    @MainActor func testWhatWasShownOrStoppedSurvivesReopening() async throws {
         let suite = try defaults()
         let store = GameButtonsCardStore(defaults: suite)
         XCTAssertEqual(store.card.players(toShowIn: game, among: players), [1, 2])
@@ -24,7 +24,7 @@ final class GameButtonsCardStoreTests: XCTestCase {
         XCTAssertEqual(reopened.card.players(toShowIn: UUID(), among: players), [1])
     }
 
-    @MainActor func testUnreadableContentShowsTheCardThenIsReplaced() throws {
+    @MainActor func testUnreadableContentShowsTheCardThenIsReplaced() async throws {
         let suite = try defaults()
         let store = GameButtonsCardStore(defaults: suite)
         let broken: [Any] = ["broken", 3, Data("{".utf8), Data(#"{"shown":{"xbox":["no"]},"stopped":[]}"#.utf8)]
