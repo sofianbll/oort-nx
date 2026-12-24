@@ -39,11 +39,21 @@ shot() { import -window root "$out/$1.png"; colors=$(identify -format %k "$out/$
 keys() { for k in "$@"; do xdotool key "$k"; sleep 0.4; done; sleep 0.8; }
 read_shot() {
   local image=$1; shift
-  local text
+  local text seen phrase missing=
   text=$(convert "$image" -resize 160% png:- | tesseract stdin stdout -l fra --psm 11) || return
+  # A sentence the page wraps is read on two lines: it is looked for with the line breaks taken as spaces.
+  seen=$(tr -s '[:space:]' ' ' <<<"$text")
+  for phrase do grep -Fqi "$phrase" <<<"$seen" || missing=1; done
+  if [ -n "$missing" ]; then
+    # Tesseract loses the word on a selected button, dark on a dotted light fill. This pass cuts to black and white, then
+    # turns white the black that reaches the edge, so the dark text enclosed by a light button stands out.
+    text+=$'\n'$(convert "$image" -colorspace Gray -resize 160% -threshold 55% -bordercolor black -border 1 \
+      -fill white -floodfill +0+0 black -shave 1x1 png:- | tesseract stdin stdout -l fra --psm 11) || return
+    seen=$(tr -s '[:space:]' ' ' <<<"$text")
+  fi
   printf '%s\n' "$text" >"${image%.png}.ocr.txt"
   for phrase do
-    grep -Fqi "$phrase" <<<"$text" || return 1
+    grep -Fqi "$phrase" <<<"$seen" || return 1
   done
 }
 
