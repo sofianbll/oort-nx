@@ -297,6 +297,11 @@ in una coppia, Annulla a sinistra e l'azione a destra, anche se distruttiva;
 con tre risposte, il distruttivo è a sinistra, staccato da ritorno e azione principale.
 Da quattro risposte l'elenco va dall'azione principale al ritorno.
 Il chiamante conserva il focus iniziale sulla scelta sicura.
+La conferma di abbandono delle fonti in Aggiungi gioco usa `discardSelectedSources`:
+quando la coppia non entra in riga, il ritorno va sopra l'azione rossa in una colonna
+a tutta larghezza. In colonna il focus cambia colore senza allargare i pulsanti.
+I titoli lunghi vanno a capo; i suggerimenti occupano uno spazio
+proprio sotto i pulsanti, così non si sovrappongono alle azioni.
 `SeleneDialogCard` usa una superficie opaca sopra il velo e mostra i suggerimenti del
 dialogo attivo, anche per le scelte multiple e per l'assistente cloud. A indica
 la selezione del pulsante attivo, anche se è la scelta sicura. Nei dialoghi a

@@ -8,13 +8,13 @@ import SwiftUI
     static var actionKey: ((String, Bool, Bool) -> Void)?
     /// A status dot's text.
     static var statusText: ((String) -> Void)?
-    /// Screen-space hit targets for the assistant's synthetic pointer.
+    /// Screen-space frames for layout checks and the assistant's synthetic pointer.
     static var frame: ((AnyHashable, CGRect) -> Void)?
 }
 
 extension View {
-    @MainActor @ViewBuilder func oortProbeFrame(_ id: AnyHashable) -> some View {
-        if let record = OortProbeObserver.frame {
+    @MainActor @ViewBuilder func oortProbeFrame(_ id: AnyHashable, when enabled: Bool = true) -> some View {
+        if enabled, let record = OortProbeObserver.frame {
             onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { record(id, $0) }
         } else {
             self
