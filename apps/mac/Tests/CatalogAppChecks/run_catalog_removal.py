@@ -417,7 +417,7 @@ with tempfile.TemporaryDirectory(prefix="catalog-removal-") as temp:
         (removal, r"try CatalogPublication.atomic.publish\(stage, removalJournal, false\) \{\}", "intent-link"),
         (removal, r"catch \{ throw CatalogRemovalFailure\.trashUnavailable \}(?=\n +try CatalogPublication\.synchronize\(item\.trashRoot\))", "trash-mkdir"),
         (removal, r"try FileManager.default.removeItem\(at: removalJournal\)", "journal-unlink"),
-        (removal, r"catch \{ throw CatalogRemovalFailure\.trashUnavailable \}(?=\n +try CatalogPublication\.synchronize\(bucket\))", "file-renamed"),
+        (removal, r"catch \{ throw CatalogRemovalFailure\.trashUnavailable \}(?=\n +if to == source \{)", "file-renamed"),
         (core / "Catalog/CatalogPublication.swift", r"try handle.write\(contentsOf: data\)", "stage-write"),
         (core / "Catalog/CatalogPublication.swift", r"try handle.close\(\)\n            (?=return url)", "stage-sync"),
         (core / "Catalog/CatalogPublication.swift", r"try OortSystem\.synchronizeDirectory\(directory\)", "directory-sync"),
