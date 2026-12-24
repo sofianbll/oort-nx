@@ -916,7 +916,8 @@ final class OortTrialTests: OortCase {
         step("112-reouverture-tri-garde")
         tap(app.buttons[first].firstMatch, first)
         open("Options")
-        XCTAssertEqual(app.switches.firstMatch.value as? String, optionNow, "the game's option is kept")
+        // The game's page has a switch too (Favorite): the options page may not have taken its place yet.
+        eventually("the game's option is kept") { option.exists && option.value as? String == optionNow }
         step("113-reouverture-option-gardee")
         back()
         back()
@@ -936,7 +937,9 @@ final class OortTrialTests: OortCase {
         // The cut proves itself first: the library asks for a page and must get nothing.
         eventually("the cut is in place", 30) { (try? String(contentsOf: log, encoding: .utf8))?.contains("PROBE failed") == true }
         step("120-hors-ligne-accueil")
-        tap(button(say("Game page")), "the game page")
+        // Only the first game has code for the simulator, and the home screen may offer another: its page from the library.
+        tab("Library")
+        tap(app.buttons[first].firstMatch, first)
         step("121-hors-ligne-fiche")
         tap(button(say("Play")), "Play")
         appears(app.staticTexts["Invented game main, save ready"], "the game without network", 30)
