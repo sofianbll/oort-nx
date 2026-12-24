@@ -82,7 +82,8 @@ extension CatalogStore {
                 saved = try saveLocked(draft, expectedRevision: original.revision, revision: moveRevision)
                 for item in items {
                     try beforeTrash()
-                    try item.checkParents()
+                    var volumes = RemovalVolumes()
+                    try item.checkParents(&volumes)
                     guard try RemovalIdentity.read(item.source) == item.identity else {
                         throw CatalogStoreError.staleRevision
                     }
@@ -110,8 +111,9 @@ extension CatalogStore {
     }
 
     private func verifyTrashed(_ items: [RemovalIntent.Item]) throws {
+        var volumes = RemovalVolumes()
         for item in items {
-            try item.checkParents()
+            try item.checkParents(&volumes)
             guard try RemovalIdentity.read(item.target) == item.identity,
                   try RemovalIdentity.read(item.source) == nil else { throw CatalogStoreError.staleRevision }
         }
@@ -133,31 +135,37 @@ extension CatalogStore {
                   [intent.original, intent.moved, intent.restored].contains(catalog.revision)
             else { throw CatalogStoreError.staleRevision }
             let counts = Dictionary(grouping: intent.items, by: \.identity).mapValues(\.count)
+            var volumes = RemovalVolumes()
             func undo(_ item: RemovalIntent.Item, deferringAliases: Bool) throws -> Bool {
                 if try RemovalIdentity.read(item.source.deletingLastPathComponent()) == nil {
                     throw CatalogRemovalRecovery(journal: removalJournal, blocker: .originalFolderUnavailable)
                 }
-                try item.checkParents()
+                try item.checkParents(&volumes)
                 let source = try RemovalIdentity.read(item.source)
                 let target = try RemovalIdentity.read(item.target)
-                if let source, source != item.identity, target == item.identity {
+                let sourceIsItem = volumes.matches(source, item.identity)
+                let targetIsItem = volumes.matches(target, item.identity)
+                if source != nil, !sourceIsItem, targetIsItem {
                     throw CatalogRemovalRecovery(journal: removalJournal, blocker: .originalLocationOccupied)
                 }
-                if source == item.identity && target == nil {
+                // Once an item is home, a Trash that refuses to be opened must not keep the library closed.
+                if sourceIsItem && target == nil {
                     // A previous recovery may have stopped just after the rename.
                     try CatalogPublication.synchronize(item.source.deletingLastPathComponent())
-                    if try RemovalIdentity.read(item.bucket)?.isDirectory == true {
-                        try CatalogPublication.synchronize(item.bucket)
+                    if (try? RemovalIdentity.read(item.bucket))?.isDirectory == true {
+                        try? CatalogPublication.synchronize(item.bucket)
                     }
-                } else if catalog.revision == intent.moved, source == nil, target == item.identity {
+                } else if catalog.revision == intent.moved, source == nil, targetIsItem {
                     try item.rename(from: item.target, to: item.source)
-                    guard try RemovalIdentity.read(item.source) == item.identity else { throw CatalogStoreError.staleRevision }
+                    guard volumes.matches(try RemovalIdentity.read(item.source), item.identity) else {
+                        throw CatalogStoreError.staleRevision
+                    }
                 } else if deferringAliases, catalog.revision == intent.moved, source == nil, target == nil,
                           counts[item.identity, default: 0] > 1 {
                     // Old plans could put the only directory entry in another item's bucket.
                     return false
                 } else { throw CatalogStoreError.staleRevision }
-                if OortSystem.removeEmptyDirectory(item.bucket) { try CatalogPublication.synchronize(item.trashRoot) }
+                if OortSystem.removeEmptyDirectory(item.bucket) { try? CatalogPublication.synchronize(item.trashRoot) }
                 return true
             }
             var firstFailure: (any Error)?
@@ -216,20 +224,46 @@ private struct RemovalIntent: Codable {
         var bucket: URL { target.deletingLastPathComponent() }
         var trashRoot: URL { bucket.deletingLastPathComponent() }
 
-        func checkParents() throws {
-            guard try RemovalIdentity.read(source.deletingLastPathComponent()) == origin,
-                  try RemovalIdentity.read(trashRoot) == trash else { throw CatalogStoreError.staleRevision }
+        func checkParents(_ volumes: inout RemovalVolumes) throws {
+            let foundTrash = try RemovalIdentity.read(trashRoot)
+            guard volumes.matches(try RemovalIdentity.read(source.deletingLastPathComponent()), origin),
+                  volumes.matches(foundTrash, trash) else { throw CatalogStoreError.staleRevision }
             if let current = try RemovalIdentity.read(bucket) {
-                guard current.isDirectory, current.device == trash.device else { throw CatalogStoreError.staleRevision }
+                guard current.isDirectory, current.device == foundTrash?.device else { throw CatalogStoreError.staleRevision }
             }
         }
 
         func rename(from: URL, to: URL) throws {
             do { try OortSystem.renameEntry(from, to, mode: .noReplace) }
             catch { throw CatalogRemovalFailure.trashUnavailable }
-            try CatalogPublication.synchronize(bucket)
-            try CatalogPublication.synchronize(source.deletingLastPathComponent())
+            if to == source {
+                // Coming back: only the folder that receives the item has to be flushed.
+                try CatalogPublication.synchronize(source.deletingLastPathComponent())
+                try? CatalogPublication.synchronize(bucket)
+            } else {
+                try CatalogPublication.synchronize(bucket)
+                try CatalogPublication.synchronize(source.deletingLastPathComponent())
+            }
         }
+    }
+}
+
+/// A volume's device number can change at each start of the computer, and the record outlives a restart.
+/// An entry is recognised by its type, inode and creation date; entries recorded on one volume must still
+/// share one.
+private struct RemovalVolumes {
+    private var devices: [Int64: Int64] = [:] // recorded, then found
+
+    mutating func matches(_ found: OortSystem.PersistentEntryIdentity?,
+                          _ recorded: OortSystem.PersistentEntryIdentity) -> Bool {
+        guard let found, found.type == recorded.type, found.inode == recorded.inode,
+              found.birthSeconds == recorded.birthSeconds,
+              found.birthNanoseconds == recorded.birthNanoseconds else { return false }
+        // Without a creation date, an inode number alone could name another volume's entry.
+        if recorded.birthSeconds == 0 && recorded.birthNanoseconds == 0 { return found.device == recorded.device }
+        if let device = devices[recorded.device] { return found.device == device }
+        devices[recorded.device] = found.device
+        return true
     }
 }
 
