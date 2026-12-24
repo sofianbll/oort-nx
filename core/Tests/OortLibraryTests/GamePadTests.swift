@@ -2,7 +2,7 @@ import XCTest
 @testable import OortLibrary
 
 final class GamePadTests: XCTestCase {
-    @MainActor func testOnlyAnEngineThatDeclaresAPadHasOne() {
+    @MainActor func testOnlyAnEngineThatDeclaresAPadHasOne() async {
         let pad = GamePad(buttons: [.init(.east, "A")])
         let engine = PlayEngine([Silent(), Declaring(gamePad: pad)],
                                 directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
