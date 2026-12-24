@@ -2419,19 +2419,21 @@ extension AppViewModel {
                 }
                 return
             }
+            // The player chose another game apps folder while this download waited.
+            let folderChanged = request.importDestination.map { $0.deletingLastPathComponent().standardizedFileURL.path
+                != gameAppsFolder.standardizedFileURL.path } ?? false
             guard let game = libraryGames.first(where: { $0.id == id }),
                   (request.importDestination != nil) == (game.cloudImportPending == true && action == .restore(.app)),
-                  request.importDestination.map({ $0.deletingLastPathComponent().standardizedFileURL.path
-                      == gameAppsFolder.standardizedFileURL.path }) ?? true,
+                  !folderChanged,
                   (request.importDestination != nil || CloudWorkScope(game) == request.scope),
                   CloudSourceFiles(game) == request.sourceFiles else {
+                let destinationChanged = L10n.text("The download destination has changed. Review it in Cloud library.")
                 if request.isUserPaused {
-                    showSettingsNotice(title: L10n.text("Resume"),
-                        message: L10n.text("The download destination has changed. Review it in Cloud library."), cancelTitle: "Close")
+                    showSettingsNotice(title: L10n.text("Resume"), message: destinationChanged, cancelTitle: "Close")
                     return
                 }
                 cloudLibrary.queue.removeFirst()
-                let reason = cloudMessage(for: CloudArchiveError.busy)
+                let reason = folderChanged ? destinationChanged : cloudMessage(for: CloudArchiveError.busy)
                 cloudLibrary.update(id) {
                     $0.action = nil; $0.queued = false
                     $0.issue = (action.item(during: nil), reason, true)
