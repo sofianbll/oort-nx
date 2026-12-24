@@ -503,6 +503,10 @@ final class AppViewModel: ObservableObject {
         // Assigning selectedGameFolder scans it; launch refresh only concerns installed apps.
 
         recoverSavesAtStartup()
+        // A replacement stopped between its two renames (exFAT, Mac OS Extended) is finished before the scan.
+        CloudGameArchive.recoverInterruptedReplacements(
+            in: [gameAppsFolder] + libraryGames.map(\.url).map { $0.deletingLastPathComponent() }
+                + libraryGames.flatMap(\.sources).map { $0.url.deletingLastPathComponent() })
         if !AppData.profile.isDevelopment {
             let games = libraryGames
             DispatchQueue.global(qos: .utility).async { [weak self] in
@@ -511,6 +515,7 @@ final class AppViewModel: ObservableObject {
                     guard let cache = try? manager.cacheURL(for: game, protecting: games) else { continue }
                     let target = CloudArchiveGame(titleID: game.titleId ?? "", locations: [.cache: cache],
                                                   installedApp: game.cloudImportPending == true ? nil : game.url)
+                    CloudGameArchive.recoverInterruptedReplacements(in: [cache.deletingLastPathComponent()])
                     do { try CloudGameArchive.recoverInterruptedFree(at: cache, for: target) }
                     catch {
                         let message = error.localizedDescription

@@ -2551,6 +2551,10 @@ extension AppViewModel {
                 guard request.entry.permitsTool(approvedTool.flatMap(RcloneDownload.identity(of:))) else { throw CloudToolChanged() }
                 try gameClosed()
             }
+            // What the transfer finds there: one of these gone after a failure means its drive left.
+            let foldersAtStart = Set(([request.sourceFiles?.files.first, CloudGameSources.importedFolder(for: id)]
+                + target.locations.values.map { $0 }).compactMap { $0?.deletingLastPathComponent().path }
+                .filter { FileManager.default.fileExists(atPath: $0) })
             do {
                 try Task.checkCancellation()
                 guard request.entry.permitsTool(approvedTool.flatMap(RcloneDownload.identity(of:))) else { throw CloudToolChanged() }
@@ -2729,15 +2733,16 @@ extension AppViewModel {
                 let item = action.item(during: self.cloudLibrary.states[id]?.progress)
                 let destination = item.artifact.flatMap { target.locations[$0] }
                     ?? request.sourceFiles?.files.first ?? CloudGameSources.importedFolder(for: id)
-                let failure = self.cloudFailure(for: error, destination: destination)
+                let lost = self.lostFolderMessage(for: destination, presentAtStart: foldersAtStart)
+                let failure = lost == nil ? self.cloudFailure(for: error, destination: destination) : nil
                 let copyChanged = (error as? CloudArchiveError) == .localChanged
                 let needsConsent = action == .restore(.app) && ((error as? CloudArchiveError) == .confirmationRequired
                     || request.appReplacement != nil && copyChanged)
                 let reason = request.personalAppUpdate != nil && copyChanged
                     ? L10n.text("The update could not be verified again. The installed app was kept.")
                     : needsConsent ? L10n.text("Open Cloud library to confirm replacing the app on this Mac.")
-                        : failure?.transferDetail() ?? self.cloudMessage(for: error)
-                if request.personalAppUpdate == nil, !Task.isCancelled,
+                        : lost ?? failure?.transferDetail() ?? self.cloudMessage(for: error)
+                if lost == nil, request.personalAppUpdate == nil, !Task.isCancelled,
                    CloudTransferQueue.waitsForConnection(after: failure.map { $0 as Error } ?? error) {
                     deferred = true
                     let pause = failure ?? .offline
@@ -3057,6 +3062,19 @@ extension AppViewModel {
                                     sourceSelection: sourceSelection,
                                     installedApp: game.cloudImportPending == true ? nil : game.url)
         }.value
+    }
+
+    /// The folder or drive a transfer used is gone: say which, instead of blaming Google Drive.
+    private func lostFolderMessage(for file: URL, presentAtStart: Set<String>) -> String? {
+        let folder = file.deletingLastPathComponent()
+        let fm = FileManager.default
+        guard !fm.fileExists(atPath: folder.path) else { return nil }
+        let parts = folder.pathComponents
+        let unmounted = parts.count > 2 && parts[1] == "Volumes" && !fm.fileExists(atPath: "/Volumes/" + parts[2])
+        guard unmounted || presentAtStart.contains(folder.path) else { return nil }
+        if folder.resolvingSymlinksInPath().path == gameAppsFolder.resolvingSymlinksInPath().path,
+           let problem = GameAppDestination.folderProblem(at: folder) { return problem }
+        return L10n.format("Cannot read %@. Reconnect it or choose another.", [folder.path])
     }
 
     private func cloudMessage(for error: Error) -> String {
