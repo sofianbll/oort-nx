@@ -40,6 +40,8 @@ keys() { for k in "$@"; do xdotool key "$k"; sleep 0.4; done; sleep 0.8; }
 read_shot() {
   local image=$1; shift
   local text seen phrase missing=
+  # One thread: the app draws in software and already holds every core.
+  local -x OMP_THREAD_LIMIT=1
   text=$(convert "$image" -resize 160% png:- | tesseract stdin stdout -l fra --psm 11) || return
   # A sentence the page wraps is read on two lines: it is looked for with the line breaks taken as spaces.
   seen=$(tr -s '[:space:]' ' ' <<<"$text")
@@ -57,12 +59,18 @@ read_shot() {
   done
 }
 
+# On a busy machine one read takes as long as the whole wait, so reading never paces the captures: one a second for ten
+# seconds, read afterwards. The newest, the middle and an early one are read: a card that stays eight seconds is in one.
 wait_shot() {
-  local image="$out/$1.png" deadline=$((SECONDS + 10)); shift
+  local image="$out/$1.png" frames="$run/$1-frame" deadline=$((SECONDS + 10)) n=0 i; shift
   while [ "$SECONDS" -lt "$deadline" ]; do
-    import -window root "$image" && read_shot "$image" "$@" && return 0
-    sleep 0.2
+    sleep 1; n=$((n + 1))
+    import -window root "$frames-$n.png" || return 1
   done
+  for i in "$n" $(((n + 1) / 2)) $(((n + 3) / 4)); do
+    read_shot "$frames-$i.png" "$@" && cp "$frames-$i.png" "$image" && cp "$frames-$i.ocr.txt" "${image%.png}.ocr.txt" && return 0
+  done
+  cp "$frames-$n.png" "$image"; cp "$frames-$n.ocr.txt" "${image%.png}.ocr.txt"
   echo "$image: did not show $*"
   return 1
 }
@@ -248,7 +256,10 @@ prove_preparation() {
   check 0 "$name: the preparation action builds its output"
   wait_shot "$name-prepared" 'Tidal Works' 'Prêt à jouer'
   check $? "$name: the preparation completion card is visible"
-  for image in "$run/$name-preparing-"*.png; do
+  # Newest first, where the progress is drawn; a minute at most, so that a failure cannot hold the job.
+  deadline=$((SECONDS + 60))
+  while [ "$frame" -gt 0 ] && [ "$SECONDS" -lt "$deadline" ]; do
+    image="$run/$name-preparing-$frame.png"; frame=$((frame - 1))
     [ -s "$image" ] || continue
     if read_shot "$image" 'Unpacking part'; then
       cp "$image" "$out/$name-preparing.png" &&
