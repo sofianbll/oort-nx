@@ -39,9 +39,9 @@ extension Companion {
             toRead = Array(reading.files.prefix(Self.menuLinks))
             reading.files = reading.files.dropFirst(Self.menuLinks)
         } else {
-            let pause = Date.now.addingTimeInterval(Self.menuPart), languages = languages, folders = programFolders
+            let pause = Date.now.addingTimeInterval(Self.menuPart), languages = languages, folders = programFolders, isAway = networkCheck()
             while Date.now < pause, let path = reading.files.popFirst() {
-                guard let entry = DesktopEntry(path, languages: languages, folders: folders), entry.isShown, let program = entry.program else { continue }
+                guard let entry = DesktopEntry(path, languages: languages, folders: folders, isAway: isAway), entry.isShown, let program = entry.program else { continue }
                 reading.programs.append(MenuProgram(name: entry.name ?? ((path as NSString).lastPathComponent as NSString).deletingPathExtension, path: path,
                                                     start: Start(program: program, args: entry.args), link: ["kind": entry.isFlatpak ? "flatpak" : "app", "found": true]))
             }
@@ -82,9 +82,11 @@ extension Companion {
     /// Each program once, by name: not Oort NX, not what the library has, and nothing that only removes or shows something.
     private func offered(_ all: [MenuProgram]) -> [MenuProgram] {
         func letters(_ path: String) -> String { setup.system == "windows" ? path.lowercased() : path }
-        // Not the file a link leads to: several programs can be links to one.
+        // Not the file a link leads to: several programs can be links to one. The library can have that file itself, for
+        // the file picker follows links.
         func opens(_ program: String, _ args: [String]) -> [String] { [letters(program)] + args }
-        var seen = Set(shelf.programs.map { opens($0.program, $0.args) })
+        let known = Set(shelf.programs.map { opens($0.program, $0.args) })
+        var seen = known
         let own = setup.app.isEmpty ? nil : letters(Paths.real(setup.app))
         let folders = Set(games.compactMap { game -> String? in if case .program = game.source { nil } else { letters(Paths.real(game.folder)) } })
         func isOfAGame(_ program: String) -> Bool {
@@ -97,7 +99,7 @@ extension Companion {
         }
         return all.filter { one in
             let real = letters(Paths.real(one.start.program))
-            return real != own && !Self.isNoProgram(one) && !isOfAGame(real) && seen.insert(opens(one.start.program, one.start.args)).inserted
+            return real != own && !Self.isNoProgram(one) && !isOfAGame(real) && !known.contains(opens(real, one.start.args)) && seen.insert(opens(one.start.program, one.start.args)).inserted
         }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
@@ -107,10 +109,13 @@ extension Companion {
         let words = ([one.name, file] + one.start.args).map { $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
         // English and Inno Setup's, then the interface's other languages.
         let removes = ["uninst", "unins0", "desinstal", "deinstall", "disinstall", "卸载"]
-        let shows: Set = ["txt", "pdf", "htm", "html", "chm", "hlp", "rtf", "doc", "docx", "md", "url"]
-        return words[1] == "msiexec" || words.contains { word in removes.contains { word.contains($0) } }
-            || words.dropFirst(2).contains { word in
-                word == "-applaunch" || ["http://", "https://", "steam://"].contains { word.contains($0) } || shows.contains((word as NSString).pathExtension)
+        // Not "md": a Mega Drive game ends so too.
+        let shows: Set = ["txt", "pdf", "htm", "html", "chm", "hlp", "rtf", "doc", "docx", "url"]
+        return ["msiexec", "xdg-open"].contains(words[1]) || words.contains { word in removes.contains { word.contains($0) } }
+            || zip(words.dropFirst(1), words.dropFirst(2)).contains { before, word in
+                // After an option, or in one, a file is what the option needs, not what the program shows.
+                word == "-applaunch" || ["http://", "https://", "steam://"].contains { word.contains($0) }
+                    || !word.hasPrefix("-") && !before.hasPrefix("-") && shows.contains((word as NSString).pathExtension)
             }
     }
 }

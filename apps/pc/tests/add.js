@@ -66,7 +66,7 @@ probe(async P => {
   const what = id => [at(id).querySelector('.what').firstChild.textContent, at(id).querySelector('small')?.textContent], list = () => [...active().querySelectorAll('.list .row')].map(e => e.dataset.id.slice(folder.length + 1));
   const french = document.documentElement.lang === 'fr', say = (en, fr) => french ? fr : en;
   await oort.ask('steam.where', { path: RUN + '/Steam' });
-  const pick = async () => { at('browse').click(); await P.until(() => active().querySelector('.files .list :is(.row,.key)')); if (!at(folder + '/a.desktop')) { await P.press('b'); await P.until(() => at(folder)); at(folder).click(); await P.until(() => at(folder + '/a.desktop')); } };
+  const pick = async (from = 'browse') => { at(from).click(); await P.until(() => active().querySelector('.files .list :is(.row,.key)')); if (!at(folder + '/a.desktop')) { await P.press('b'); await P.until(() => at(folder)); at(folder).click(); await P.until(() => at(folder + '/a.desktop')); } };
   await addProgram(); await pick(); await P.shot('04-applications');
   P.same(list(), ['damaged.desktop', 'b.desktop', 'a.desktop', 'Quiet Harbour.url'], 'by the names shown; a link to a site is left out');
   P.same(what(folder + '/a.desktop'), ['Lantern Cove', say('Installed application', 'Application installée')], 'an application has its own name');
@@ -82,6 +82,14 @@ probe(async P => {
   at('add').click(); await P.until(() => oort.layers.length === 1); await P.until(() => oort.library.games.length === before + 1);
   const added = oort.library.games.find(g => g.name === 'Lantern Cove'), plan = await oort.ask('launch.plan', { id: added.id });
   P.same([plan.program, plan.args, plan.directory], [RUN + '/emulator', ['--wide', 'two words'], RUN + '/copies'], 'its program, its options, its folder');
+
+  // Another program chosen on the page: the options of the first leave wherever the player put them, the player's own stay.
+  const type = async text => { at('args').click(); await P.until(() => active().querySelector('input')); const i = active().querySelector('input'); i.value = text; i.dispatchEvent(new Event('input', { bubbles: true })); await P.key('Enter'); await P.until(() => at('add')); };
+  at('add').click(); await P.until(() => at('program')); await addProgram(); await P.until(() => offered().length);
+  offered().find(e => e.textContent.includes('Paper Kite')).click(); await P.until(() => at('add')); await type('--mine ' + at('args').querySelector('.value').textContent);
+  await pick('program'); at(folder + '/a.desktop').click(); await P.until(() => at('add') && /Lantern/.test(at('program').textContent));
+  P.same(value('args'), '--wide "two words" --mine', 'only the options of the program it starts, and the player’s');
+  await P.press('b'); await P.until(() => at('browse')); await P.press('b'); await P.press('b'); await P.until(() => oort.layers.length === 1);
 
   // Dropped on the window: the same rules, and the refusal is said at once.
   for (const [file, no] of [['b.desktop', say('The program was not found.', 'Programme introuvable.')], ['Site.url', say('This link does not open a game Steam installed on this computer.', 'Ce lien n’ouvre pas un jeu installé par Steam sur cet ordinateur.')],

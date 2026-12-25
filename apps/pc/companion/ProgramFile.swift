@@ -286,7 +286,8 @@ struct DesktopEntry {
     let steam: UInt32?
     var isFlatpak: Bool { (command as NSString).lastPathComponent == "flatpak" }
 
-    init?(_ path: String, languages: [String], folders: [String]) {
+    /// A program that `isAway` is as one that is not there: its disk is not asked.
+    init?(_ path: String, languages: [String], folders: [String], isAway: (String) -> Bool = { _ in false }) {
         guard let text = SmallFile.bytes(path, limit: 1 << 18).flatMap({ String(bytes: $0, encoding: .utf8) }) else { return nil }
         var values: [String: String] = [:], inside = false
         for line in text.split(whereSeparator: \.isNewline) {
@@ -304,7 +305,7 @@ struct DesktopEntry {
               var words = Self.words(exec, name: name ?? "", icon: icon, path: path), !words.isEmpty else { return nil }
         func there(_ name: String) -> String? {
             let places = name.hasPrefix("/") ? [name] : name.contains("/") ? [] : folders.map { Paths.join($0, name) }
-            return places.first { FileManager.default.isExecutableFile(atPath: $0) && !SteamShelf.folderExists($0) }
+            return places.first { !isAway($0) && FileManager.default.isExecutableFile(atPath: $0) && !SteamShelf.folderExists($0) }
         }
         command = words.removeFirst()
         args = words

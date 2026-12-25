@@ -50,21 +50,50 @@ extension Companion {
         #if os(Windows)
         let all = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".map { (name: "\($0):", path: "\($0):/") }.filter { isFolder($0.path) }
         #else
-        let table = FileHandle(forReadingAtPath: setup.mounts).flatMap { try? $0.readToEnd() } ?? Data()
         var seen: Set<String> = []
-        let all = String(decoding: table, as: UTF8.self).split(separator: "\n").compactMap { line -> (name: String, path: String)? in
-            let words = line.split(separator: " ")
-            guard words.count > 1 else { return nil }
-            // The table writes these four as octal numbers.
-            let path = [("\\040", " "), ("\\011", "\t"), ("\\012", "\n"), ("\\134", "\\")].reduce(String(words[1])) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
+        let all = mounted().compactMap { path, isNetwork -> (name: String, path: String)? in
             // A server that is off can hold whoever looks at its folder: it is listed as it is mounted, and only looked at once opened.
-            guard setup.driveFolders.contains(where: { Paths.isInside(path, $0) }), seen.insert(path).inserted,
-                  words.count > 2 && Self.networkKinds.contains(String(words[2])) || isFolder(path) else { return nil }
+            guard setup.driveFolders.contains(where: { Paths.isInside(path, $0) }), seen.insert(path).inserted, isNetwork || isFolder(path) else { return nil }
             return ((path as NSString).lastPathComponent, path)
         }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         #endif
         knownDrives.formUnion(all.map(\.path))
         return all
+    }
+
+    /// Linux: every folder something is mounted on, in the order it was.
+    private func mounted() -> [(path: String, isNetwork: Bool)] {
+        let table = FileHandle(forReadingAtPath: setup.mounts).flatMap { try? $0.readToEnd() } ?? Data()
+        return String(decoding: table, as: UTF8.self).split(separator: "\n").compactMap { line in
+            let words = line.split(separator: " ")
+            guard words.count > 1 else { return nil }
+            // The table writes these four as octal numbers.
+            let path = [("\\040", " "), ("\\011", "\t"), ("\\012", "\n"), ("\\134", "\\")].reduce(String(words[1])) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
+            return (path, words.count > 2 && Self.networkKinds.contains(String(words[2])))
+        }
+    }
+
+    /// Linux: says whether a path leads to a network drive, by the mounts and the links on its way. The drive itself is
+    /// never asked: one whose server is off can hold whoever does.
+    func networkCheck() -> (String) -> Bool {
+        // The last thing mounted on a folder is the one that is seen there.
+        let network = Set(Dictionary(mounted().map { ($0.path, $0.isNetwork) }) { $1 }.filter(\.value).keys)
+        if network.isEmpty { return { _ in false } }
+        return { path in
+            var at = "/", rest = path.split(separator: "/").map(String.init)[...], links = 0
+            while let next = rest.popFirst() {
+                if next == "." { continue }
+                if next == ".." { at = Paths.parent(at) ?? "/"; continue }
+                let here = Paths.join(at, next)
+                if network.contains(here) { return true }
+                guard let target = try? FileManager.default.destinationOfSymbolicLink(atPath: here) else { at = here; continue }
+                links += 1
+                if links > 40 { return false } // a loop, which starts nothing
+                if target.hasPrefix("/") { at = "/" }
+                rest = target.split(separator: "/").map(String.init) + rest
+            }
+            return false
+        }
     }
 
     private func isThere(_ drive: String) -> Bool {

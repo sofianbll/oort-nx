@@ -112,8 +112,8 @@ enum Library {
             var own = [Paths.join(data, "art/" + id)], steam: [String: String] = [:]
             switch game.source {
             case .program(let p):
-                // "Sunken City.png" beside "Sunken City.rom", for a file the player chose: a shortcut can name one on a server.
-                if let last = p.args.last, p.fromShortcut?.contains(last) != true, case let target = last.replacingOccurrences(of: "\\", with: "/"), Paths.isAbsolute(target) {
+                // "Sunken City.png" beside "Sunken City.rom", for the file the player chose: an option can name one on a server.
+                if let last = p.fromShortcut == nil ? p.args.last : p.file, case let target = last.replacingOccurrences(of: "\\", with: "/"), Paths.isAbsolute(target) {
                     let stem = (target as NSString).deletingPathExtension
                     beside = ["png", "jpg", "jpeg", "webp"].map { stem + "." + $0 }.first { Picture.check($0) != nil }
                 }
@@ -159,6 +159,22 @@ enum Arguments {
         }
         if open || !word.isEmpty { out.append(word) }
         return out
+    }
+
+    /// The player's own among `words`, once the ones a shortcut gave are taken out: as they were given if they still
+    /// follow each other, else one by one, in their order.
+    static func own(_ words: [String], without given: [String]) -> [String] {
+        var left = words, from = 0
+        if let run = (0...max(0, words.count - given.count)).first(where: { words[$0...].starts(with: given) }) {
+            left.removeSubrange(run..<(run + given.count))
+            return left
+        }
+        for word in given {
+            guard let at = left[from...].firstIndex(of: word) ?? left.firstIndex(of: word) else { continue }
+            left.remove(at: at)
+            from = at
+        }
+        return left
     }
 
     /// The same arguments as a text that `split` reads back: a double quote is held by single ones.

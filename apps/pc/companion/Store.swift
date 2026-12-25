@@ -96,6 +96,8 @@ struct Program: Codable, Equatable {
     /// The options a shortcut or a menu entry gave, as it gave them; the others in `args` are the player's. Nil in a
     /// library of 0.6.4, which did not say.
     var fromShortcut: [String]?
+    /// The game's file the player chose, the last of `args`: the only one a picture is looked for beside.
+    var file: String?
 
     /// What it is called before anyone knows better: its file's name.
     var stem: String { ((program as NSString).lastPathComponent as NSString).deletingPathExtension }

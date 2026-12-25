@@ -1120,12 +1120,11 @@ const openProgram = async (first, after) => {
 };
 const openProgramPage = async (first, after) => {
   const p = { program: '', target: '', args: '', given: '', name: '', about: null }, base = x => x.split(/[\\/]/).pop(), native = x => system === 'windows' ? x.replaceAll('/', '\\') : x;
-  // A shortcut that opens nothing Oort NX can start is refused here, with its reason. Its own options come before the ones typed.
+  // A shortcut that opens nothing Oort NX can start is refused here, with its reason. Its own options come before the ones typed, and leave when another is chosen.
   const choose = async path => {
     try {
-      p.about = await ask('programs.about', { path }); p.program = path;
-      const typed = p.args === p.given ? '' : p.args;
-      p.given = p.about?.args ?? ''; p.args = [p.given, typed].filter(Boolean).join(' ');
+      p.about = await ask('programs.about', { path, args: p.args, given: p.given }); p.program = path;
+      p.given = p.about?.args ?? ''; p.args = [p.given, p.about?.mine].filter(Boolean).join(' ');
     } catch (e) { return because(e); }
   };
   const from = top(), refused = await choose(first);

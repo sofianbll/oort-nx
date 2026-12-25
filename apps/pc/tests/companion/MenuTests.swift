@@ -29,7 +29,7 @@ final class MenuTests: XCTestCase {
     private func companion(_ system: String) throws -> Companion {
         var setup = Companion.Setup(data: root + "/data", system: system, home: root + "/home", config: root + "/player", languages: ["fr-FR"])
         (setup.shared, setup.app) = (root + "/everybody", Paths.native(root + "/oort/Oort NX.exe"))
-        (setup.shares, setup.flatpak) = ([root + "/local", root + "/usr"], root + "/flatpak")
+        (setup.shares, setup.flatpak, setup.mounts) = ([root + "/local", root + "/usr"], root + "/flatpak", root + "/mounts")
         return try Companion(setup)
     }
 
@@ -137,6 +137,52 @@ final class MenuTests: XCTestCase {
         XCTAssertEqual(all.map { $0["link"] }, [["kind": "flatpak", "found": true], ["kind": "app", "found": true], ["kind": "flatpak", "found": true], ["kind": "app", "found": true]])
         _ = try ask(c, "programs.add", ["program": try XCTUnwrap(all[0]["path"])])
         XCTAssertEqual(names(try found(c)), ["Lampe", "Récif", "Voile"], "one in the library is not offered again")
+    }
+
+    // Small on the disk, an entry that asks for its own name 20,000 times held the core for a minute.
+    func testAnEntryThatAsksForItsNameWithoutEndDoesNotHoldTheMenu() throws {
+        try put("home/.local/bin/sail", runs: true)
+        try entry("usr/applications/a", String(repeating: "x", count: 20_000), "sail " + String(repeating: "%c", count: 20_000))
+        try entry("usr/applications/b", "Voile", "sail")
+        XCTAssertEqual(names(try found(try companion("linux"))), ["Voile"])
+        XCTAssertLessThan(longest, 2)
+    }
+
+    func testAnEmulatorsGameIsNoDocument() throws {
+        for program in ["emu", "xdg-open"] { try put("home/.local/bin/" + program, runs: true) }
+        for (name, exec) in [("Mega Drive", "emu /copies/a.md"), ("Réglé", "emu --config /copies/a.txt"), ("Réglé aussi", "emu --config=/copies/a.txt /copies/a.iso"),
+                             ("Notice", "emu /copies/a.txt"), ("Notes", "xdg-open /copies/a.md")] { try entry("usr/applications/" + name, name, exec) }
+        XCTAssertEqual(names(try found(try companion("linux"))), ["Mega Drive", "Réglé", "Réglé aussi"])
+    }
+
+    // A server that is off can hold whoever asks. The folder stands for it: a program in it is not offered, so not asked for.
+    func testAProgramOnANetworkDriveIsLeftOut() throws {
+        for program in ["nas/box/sail", "nas/box/deep/lamp", "disk/sail", "over/sail", "home/.local/bin/here"] { try put(program, runs: true) }
+        for (link, to) in [("home/.local/bin/linked", root + "/nas/box/sail"), ("away", "nas/box"), ("home/.local/bin/near", "../../../disk/sail"), ("home/loop", "loop")] {
+            try FileManager.default.createSymbolicLink(atPath: root + "/" + link, withDestinationPath: to)
+        }
+        for (name, exec) in [("Serveur", "\(root)/nas/box/deep/lamp"), ("Lien", "linked"), ("Dossier lié", "\(root)/away/sail"), ("Détour", "\(root)/disk/../nas/box/sail"), ("Boucle", "\(root)/home/loop/sail"),
+                             ("Disque", "\(root)/disk/sail"), ("Lien proche", "near"), ("Dessus", "\(root)/over/sail"), ("Ici", "here")] { try entry("usr/applications/" + name, name, exec) }
+        try entry("usr/applications/essai", "Essai", "here --try", "TryExec=\(root)/nas/box/sail")
+        // A disk mounted over an automatic mount is the one that is seen.
+        try put("mounts", "/dev/a / ext4 rw 0 0\nnas:/box \(root)/nas/box nfs4 rw 0 0\nauto \(root)/over autofs rw 0 0\n/dev/b \(root)/over ext4 rw 0 0\n")
+        XCTAssertEqual(names(try found(try companion("linux"))), ["Dessus", "Disque", "Ici", "Lien proche"])
+        try put("mounts", "/dev/a / ext4 rw 0 0\n")
+        XCTAssertEqual(try found(try companion("linux")).count, 8, "none of them is, without that drive")
+    }
+
+    // The file picker follows links: what it added is the file itself.
+    func testAProgramAddedByTheFilePickerThroughALinkIsNotOfferedAgain() throws {
+        try put("opt/course/course", runs: true)
+        for name in ["course", "autre"] { try FileManager.default.createDirectory(atPath: root + "/home/.local/bin", withIntermediateDirectories: true)
+            try FileManager.default.createSymbolicLink(atPath: root + "/home/.local/bin/" + name, withDestinationPath: root + "/opt/course/course") }
+        try entry("usr/applications/course", "Course", "course")
+        try entry("usr/applications/fenetre", "Fenêtre", "course -w")
+        try entry("usr/applications/zautre", "Un autre nom", "autre -w")
+        let c = try companion("linux")
+        XCTAssertEqual(names(try found(c)), ["Course", "Fenêtre", "Un autre nom"], "links to one file can be several programs")
+        _ = try ask(c, "programs.add", ["program": .string(root + "/home/.local/bin/course")])
+        XCTAssertEqual(names(try found(c)), ["Fenêtre", "Un autre nom"], "with other options, it is another")
     }
 
     // The core answers the player in between, and stops at its time however long the menu is.

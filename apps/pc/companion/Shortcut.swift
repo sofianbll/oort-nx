@@ -84,9 +84,15 @@ extension Companion {
         return Set(SteamShelf(root: root).scan(&steamKnown).games.map(\.appID))
     }
 
-    /// What a program would be called and what it opens, before it is added.
+    /// What a program would be called and what it opens, before it is added. `args` are the options on the page and `given`
+    /// the ones the program chosen before gave: `mine` is what stays of them.
     func programAbout(_ p: CatalogJSON) throws -> CatalogJSON {
         guard let path = p["path"]?.stringValue else { return .null }
+        let words = { Arguments.split(p[$0]?.stringValue ?? "") }, mine = Arguments.own(words("args"), without: words("given"))
+        func about(_ file: ProgramFile?, name: String?, link: CatalogJSON, args: [String]? = nil) -> CatalogJSON {
+            ["name": .text(name ?? file?.name), "publisher": .text(file?.publisher), "version": .text(file?.version), "link": link,
+             "args": .text(args.map(Arguments.join)), "mine": .string(Arguments.join(mine))]
+        }
         var games: Set<UInt32>?
         let shown = describe(path, steam: &games)
         guard shown.link != .null || Self.ending(path) == "url" else { return about(ProgramFile(path), name: nil, link: .null) }
@@ -96,10 +102,6 @@ extension Companion {
             link = ["kind": "shortcut", "found": true, "opens": .string([Paths.native(start.program), Arguments.join(start.args)].filter { !$0.isEmpty }.joined(separator: " "))]
         }
         return about(start.flatMap { ProgramFile($0.program) }, name: start?.name ?? steam?.name, link: link, args: start?.args)
-    }
-
-    private func about(_ file: ProgramFile?, name: String?, link: CatalogJSON, args: [String]? = nil) -> CatalogJSON {
-        ["name": .text(name ?? file?.name), "publisher": .text(file?.publisher), "version": .text(file?.version), "link": link, "args": .text(args.map(Arguments.join))]
     }
 
     /// How the file picker shows a shortcut: its name, its kind and whether what it opens is there. A link to anything but

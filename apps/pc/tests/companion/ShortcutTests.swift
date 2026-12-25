@@ -115,6 +115,81 @@ final class ShortcutTests: XCTestCase {
         XCTAssertEqual(try game(added)["cover"], false, "chosen again")
     }
 
+    /// Two shortcuts, the first with a file of `\\server` that has a picture beside it, and what that would show.
+    private func twoShortcuts() throws -> (c: Companion, a: CatalogJSON, b: CatalogJSON, server: String) {
+        for file in ["A.lnk", "B.lnk", "jeu/a.exe", "jeu/b.exe", "copies/a.iso"] { try put(file) }
+        try picture("copies/a.png")
+        let server = #"\"# + (root + "/copies/a.iso").replacingOccurrences(of: "/", with: #"\"#)
+        return (try companion(), link("jeu/a.exe", ["-w", server]), link("jeu/b.exe", ["-x"]), server)
+    }
+
+    // The player changes the options of a shortcut on the page, adds the game, then chooses another shortcut for it.
+    func testOptionsChangedOnThePageLeaveWithTheirShortcut() throws {
+        let (c, a, b, server) = try twoShortcuts()
+        let own = try XCTUnwrap(try ask(c, "programs.about", ["path": path("A.lnk"), "link": a])["args"]?.stringValue)
+        for (typed, after) in [("--mine \(own)", ["-x", "--mine"]), ("-w --mine '\(server)' --last", ["-x", "--mine", "--last"]), ("--mine", ["-x", "--mine"]), ("", ["-x"])] {
+            let added = try ask(c, "programs.add", ["program": path("A.lnk"), "link": a, "args": .string(typed)])
+            func game() throws -> CatalogJSON { try ask(c, "game", ["id": added["added"]!]) }
+            XCTAssertEqual(try game()["cover"], false, "added: " + typed)
+            let key = try XCTUnwrap(try game()["key"])
+            _ = try ask(c, "programs.relink", ["key": key, "program": path("B.lnk"), "link": b])
+            XCTAssertEqual(try plan(try companion(), added)["args"].strings, after, typed)
+            XCTAssertEqual(try game()["cover"], false, "chosen again: " + typed)
+            _ = try ask(c, "programs.remove", ["key": key])
+        }
+    }
+
+    // The same, before the game is added: what the page asks when another program is chosen on it.
+    func testAnotherShortcutChosenOnThePageTakesThePlaceOfTheFirst() throws {
+        let (c, a, b, server) = try twoShortcuts()
+        let first = try ask(c, "programs.about", ["path": path("A.lnk"), "link": a, "args": "", "given": ""]), given = try XCTUnwrap(first["args"]?.stringValue)
+        XCTAssertEqual(first["mine"], "")
+        let second = try ask(c, "programs.about", ["path": path("B.lnk"), "link": b, "args": .string("--mine \(given) 'two words'"), "given": .string(given)])
+        XCTAssertEqual([second["args"], second["mine"]], ["-x", #"--mine "two words""#])
+        let plain = try ask(c, "programs.about", ["path": path("jeu/b.exe"), "args": .string("--mine " + given), "given": .string(given)])
+        XCTAssertEqual([plain["args"], plain["mine"]], [.null, "--mine"], "a program chosen itself gives no option")
+
+        // Whatever is sent, a file named in the options is not looked at.
+        let added = try ask(c, "programs.add", ["program": path("B.lnk"), "link": b, "args": .string("-x --mine -w '\(server)'")])
+        XCTAssertEqual(try plan(c, added)["args"].strings, ["-x", "--mine", "-w", server])
+        XCTAssertEqual(try ask(c, "game", ["id": added["added"]!])["cover"], false)
+    }
+
+    // The file the player chose is theirs, even when the old shortcut names the same one.
+    func testTheGamesFileStaysWithItsPictureWhateverTheOldShortcutNamed() throws {
+        for file in ["A.lnk", "B.lnk", "jeu/a.exe", "jeu/b.exe", "copies/a.rom"] { try put(file) }
+        try picture("copies/a.png")
+        let c = try companion(), rom = Paths.native(root + "/copies/a.rom")
+        let added = try ask(c, "programs.add", ["program": path("A.lnk"), "link": link("jeu/a.exe", ["-w", rom]), "args": "--mine", "target": path("copies/a.rom")])
+        for (file, more) in [("B", ["-x"]), ("A", ["-w", rom]), ("B", ["-x"])] {
+            _ = try ask(c, "programs.relink", ["key": try ask(c, "game", ["id": added["added"]!])["key"]!, "program": path(file + ".lnk"), "link": link("jeu/\(file.lowercased()).exe", more)])
+            XCTAssertEqual(try plan(try companion(), added)["args"].strings, more + ["--mine", rom])
+            XCTAssertEqual(try ask(c, "game.art", ["id": added["added"]!, "kind": "cover"]), path("copies/a.png"))
+        }
+    }
+
+    func testTheOptionsOfAShortcutAreTakenOutOfThePlayers() {
+        for (words, given, own) in [("--mine -w 1", "-w 1", "--mine"), ("--speed 1 --mine -w 1", "-w 1", "--speed 1 --mine"), ("--speed 1 -w --mine 1", "-w 1", "--speed 1 --mine"),
+                                    ("1 --mine -w", "-w 1", "--mine"), ("--mine", "-w 1", "--mine"), ("-w 1", "-w 1", ""), ("-w 1", "", "-w 1"), ("", "-w", "")] {
+            XCTAssertEqual(Arguments.own(Arguments.split(words), without: Arguments.split(given)), Arguments.split(own), "\(words) without \(given)")
+        }
+    }
+
+    // 0.6.4 did not say which file the player chose: the picture it showed stays once the game is chosen again.
+    func testAGameFrom064ChosenAgainKeepsItsPicture() throws {
+        for file in ["B.lnk", "jeu/b.exe", "copies/a.rom"] { try put(file) }
+        try picture("copies/a.png")
+        let rom = root + "/copies/a.rom"
+        try put("data/library.json", #"{"folders":[],"games":{},"shared":{},"programs":[{"key":"k1","name":"Sail","program":"\#(root)/gone/emu.exe","args":["\#(rom)"]}]}"#)
+        let c = try companion(), game = try XCTUnwrap(try ask(c, "library")["games"].items.first?["id"])
+        for _ in 0..<2 {
+            XCTAssertEqual(try ask(c, "game.art", ["id": game, "kind": "cover"]), path("copies/a.png"))
+            _ = try ask(c, "programs.relink", ["key": "k1", "program": path("B.lnk"), "link": link("jeu/b.exe", ["-x"])])
+            XCTAssertEqual(try ask(c, "launch.plan", ["id": game])["args"].strings, ["-x", rom])
+        }
+        XCTAssertEqual(try ask(c, "game.art", ["id": game, "kind": "cover"]), path("copies/a.png"))
+    }
+
     // A library of 0.6.4 has no working folder: it reads, starts and is written as it was.
     func testALibraryFromBeforeIsReadAndWrittenAsItWas() throws {
         try put("jeu/course.exe")

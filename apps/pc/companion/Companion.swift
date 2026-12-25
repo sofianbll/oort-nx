@@ -349,9 +349,16 @@ public final class Companion {
         // The same program at its new place, not through a shortcut, keeps every option. Else the options of the old
         // shortcut leave with it, and the player's own stay, the game's file last, whether its drive is there or not.
         if Paths.real(path) != start.program || file(start.program) != file(program.program) {
-            let old = program.fromShortcut ?? start.args
-            program.args = start.args + (program.args.starts(with: old) ? Array(program.args.dropFirst(old.count)) : program.args)
-            program.fromShortcut = start.args
+            var mine = program.args
+            if let old = program.fromShortcut {
+                let last = program.file != nil && mine.last == program.file ? [mine.removeLast()] : []
+                mine = Arguments.own(mine, without: old) + last
+            } else {
+                if mine.starts(with: start.args) { mine.removeFirst(start.args.count) }
+                // 0.6.4 looked beside its last option.
+                program.file = mine.last
+            }
+            (program.args, program.fromShortcut) = (start.args + mine, start.args)
         }
         (program.program, program.directory) = (start.program, start.directory)
         shelf.programs[index] = program
@@ -387,7 +394,7 @@ public final class Companion {
         let name = p["name"]?.stringValue?.trimmingCharacters(in: .whitespaces).nonEmpty ?? (target == nil ? start.name : nil) ?? ""
         let key = Paths.uuid(([start.program] + args).joined(separator: "\u{0}")).uuidString.lowercased()
         guard !shelf.programs.contains(where: { $0.key == key }) else { throw Manifest.Failure(code: "program-known") }
-        shelf.programs.append(Program(key: key, name: name.isEmpty ? (base as NSString).deletingPathExtension : name, program: start.program, args: args, directory: start.directory, fromShortcut: start.args))
+        shelf.programs.append(Program(key: key, name: name.isEmpty ? (base as NSString).deletingPathExtension : name, program: start.program, args: args, directory: start.directory, fromShortcut: start.args, file: target.map(Paths.native)))
         return added(Paths.uuid("program:" + key), try keepShelf())
     }
 
