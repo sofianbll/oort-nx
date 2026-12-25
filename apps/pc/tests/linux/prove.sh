@@ -37,6 +37,18 @@ Xvfb :77 -screen 0 1440x900x24 > /dev/null 2>&1 & xvfb=$!
 sleep 2; openbox > /dev/null 2>&1 & sleep 1
 shot() { import -window root "$out/$1.png"; colors=$(identify -format %k "$out/$1.png"); [ "$colors" -gt 200 ]; check $? "$1: $colors colours on screen"; }
 keys() { for k in "$@"; do xdotool key "$k"; sleep 0.4; done; sleep 0.8; }
+# xdotool walks every window of the screen, and one that closes meanwhile ends the search with BadWindow. Only that is tried
+# again, five times at most: a search that finds nothing is an answer.
+find_window() {
+  local errors="$run/find-window.err"
+  for _ in 1 2 3 4 5; do
+    xdotool search "$@" --name '^Oort NX$' 2> "$errors" && return
+    cat "$errors" >&2
+    grep -q BadWindow "$errors" || return 1
+    sleep 0.5
+  done
+  return 1
+}
 read_shot() {
   local image=$1; shift
   local text seen phrase missing=
@@ -109,6 +121,7 @@ import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import time
 
 run, log, name, binary = sys.argv[1:]
 with TemporaryDirectory(dir=run) as temporary:
@@ -147,6 +160,19 @@ with TemporaryDirectory(dir=run) as temporary:
     assert (game["id"], True, 120) in old[1] and old[2] == "nord", old
     old_files = {p: p.read_bytes() for p in previous.rglob("*") if p.is_file()}
 
+    # The same retry as find_window in the shell, within the 45 seconds a window has to open.
+    def find_window(command):
+        deadline = time.monotonic() + 45
+        for _ in range(5):
+            found = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                   timeout=max(0, deadline - time.monotonic()))
+            print(found.stderr, end="", file=sys.stderr)
+            if found.returncode == 0 or "BadWindow" not in found.stderr:
+                break
+            time.sleep(0.5)
+        found.check_returncode()
+        return found.stdout.strip()
+
     @contextmanager
     def open_host(output, where, data=None):
         variables = dict(env, HOME=str(where))
@@ -157,7 +183,7 @@ with TemporaryDirectory(dir=run) as temporary:
                 command = ["xdotool", "search", "--sync", "--onlyvisible", "--limit", "1"]
                 if name == "deb":
                     command.extend(["--all", "--pid", str(host.pid)])
-                window = subprocess.check_output(command + ["--name", "^Oort NX$"], text=True, timeout=45).strip()
+                window = find_window(command + ["--name", "^Oort NX$"])
                 try:
                     yield host
                 finally:
@@ -296,8 +322,8 @@ try() { # name, program
     shot "$name-game"
     keys x; shot "$name-page"; keys Escape
     xdotool key Return; sleep 1; shot "$name-launch"; sleep 8
-    xdotool search --onlyvisible --name '^Oort NX$' > /dev/null; check $? "$name: the window is back after the game"
-    xprop -id "$(xdotool search --name '^Oort NX$' | head -1)" WM_STATE | grep -q Normal; check $? "$name: it is not minimized"
+    find_window --onlyvisible > /dev/null; check $? "$name: the window is back after the game"
+    xprop -id "$(find_window | head -1)" WM_STATE | grep -q Normal; check $? "$name: it is not minimized"
     echo "in front: $(xdotool getactivewindow getwindowname 2>/dev/null)"
     shot "$name-back"
     python3 - "$data" <<'PY'
@@ -355,7 +381,7 @@ print("session", length, "s")
 assert len(s) == 1 and 3 <= length <= 9, "the session lasts as long as the game Steam started"
 PY
   check $? "first: a game started through Steam is followed"
-  xdotool search --onlyvisible --name '^Oort NX$' > /dev/null; check $? "first: the window is back"; shot first-9-back
+  find_window --onlyvisible > /dev/null; check $? "first: the window is back"; shot first-9-back
   xdotool windowclose "$window" 2>/dev/null; sleep 3; kill $pid 2>/dev/null; wait $pid 2>/dev/null; pkill -x oort-desktop 2>/dev/null; sleep 1
 }
 first
