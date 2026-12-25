@@ -370,6 +370,7 @@ final class CompanionTests: XCTestCase {
 
     // "No mods" is only said of a manifest that says so: one that cannot be read, or that declares mods whose folder is not known, says nothing.
     func testAGameWhoseModsAreNotKnownSaysNothingOfThem() throws {
+        try install("Quiet Harbour", "{}")
         let c = try companion()
         _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
         for manifest in ["{ not json", #"{"format":2}"#, #"{"format":1,"start":{"program":["run"]},"mods":{"loader":"any"}}"#,
