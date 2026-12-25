@@ -212,6 +212,7 @@ foreach ($one in @(
   Drive "$desktop\tests\$($one[0]).js" @("data=$env:RUNNER_TEMP\data-$tag", "tag=$tag", "size=$($one[1])", "language=$($one[2])", 'limit=420')
 }
 Drive "$here\windows.js" @("data=$env:RUNNER_TEMP\data-play-1440x900-fr-", 'tag=windows-', 'size=1440x900', 'language=fr')
+Write-Host '--- trace-play.txt (UTC)'; Get-Content "$run\trace-play.txt" -ErrorAction SilentlyContinue | Write-Host
 
 # --- The first steps, Steam and information online: an invented Steam, invented services on this computer
 $service = Start-Process $node -ArgumentList "`"$desktop\tests\online.mjs`"", '9555', "`"$run\online-log.txt`"" -PassThru -WindowStyle Hidden

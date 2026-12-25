@@ -26,6 +26,14 @@ if (o.language) env.OORT_LANGUAGE = o.language;
 
 const child = spawn(app, [], { env, cwd: path.dirname(app), stdio: ['ignore', 'inherit', 'inherit'] });
 let gone = null; child.on('exit', code => { gone = code ?? 'signal'; });
+// When Windows itself saw Lunar Observatory start and end, beside what the game and Oort say.
+const lunar = path.basename(script) === 'play.js' && o.data
+  ? spawn(o.desk, ['watch-exit', path.join(o.run, 'games', 'LunarObservatory', 'run.exe')], { stdio: 'inherit' })
+  : null;
+if (lunar) {
+  lunar.on('error', err => console.log('lunar watcher:', err.message));
+  process.on('exit', () => lunar.kill());
+}
 const fail = text => { console.log('FAIL ' + text); try { desk('shot', path.join(out, `${o.tag || ''}failed-desktop.png`)); } catch { } child.kill(); process.exit(1); };
 const limit = setTimeout(() => fail('the script took too long'), +(o.limit || 240) * 1000);
 
@@ -67,6 +75,12 @@ const commands = {
   key: code => desk('key', code, child.pid).split(/\r?\n/).forEach(line => commands.report(line)),
   count: folder => +desk('count', folder.replace(/\//g, '\\')),
   read: file => { try { return readFileSync(file, 'utf8'); } catch { return null; } },
+  lunar_timing: id => {
+    if (!o.data || !/^[\da-f-]+$/i.test(id)) return;
+    const sessions = JSON.parse(readFileSync(path.join(o.data, 'sessions.json'), 'utf8'));
+    const session = sessions.findLast(s => s.gameID.toLowerCase() === id.toLowerCase() && s.endedAt);
+    console.log('lunar session', JSON.stringify({ startedAt: session?.startedAt, endedAt: session?.endedAt }));
+  },
 };
 socket.onmessage = async e => {
   const m = JSON.parse(e.data);

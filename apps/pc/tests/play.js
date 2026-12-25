@@ -59,15 +59,19 @@ probe(async P => {
   await P.shot('22-launch');
   await refused(inv('launch', { id: find('Harbour').id, fullscreen: false }), 'already-playing', 'one game at a time');
   const sessionEnded = word('Session terminée', 'Session ended');
+  // Waited for longer than allowed, so that a late end is measured before it fails.
+  const running = performance.now();
   await P.until(() => {
     const restored = playButton();
     return status.textContent.includes(sessionEnded) && oort.layers.at(-1) === lunarPage &&
       restored && restored !== primary && restored === document.activeElement;
   }, 60000, 'session status and focus on Play in the redrawn Lunar Observatory page');
+  const back = (performance.now() - running) / 1000; P.ok(back <= 12, 'back on the page in ' + back.toFixed(1) + ' s, within 12');
   P.same(ends.length, 1, 'the end is announced once'); await P.played(asked, ends[0].seconds, 2, 6); P.same(ends[0].crashed, false, 'no crash');
   P.cardStatus(status, sessionEnded);
   await P.shot('23-session-card'); P.ok(document.querySelector('#card.on'), 'the session card shows');
   P.ok((await ask('game', { id: lunar.id })).seconds >= 2, 'the time is kept');
+  if (window.SYSTEM === 'windows' && window.oortHost) await P.host('lunar_timing', lunar.id);
   while (oort.layers.length > 1) await P.press('b');
   P.same(oort.library.games.find(g => g.id === lunar.id).last > 1e9, true, 'last played');
   // A stub that leaves at once: the session is the game's.

@@ -33,7 +33,8 @@
     life(trace, asked) {
       const marks = trace.split(/\r?\n/).map(l => /^(\S+) game pid=(\d+) (.*)$/.exec(l)).filter(Boolean);
       const created = marks.map(m => ({ pid: m[2], at: Date.parse(/created=(\S+)/.exec(m[3])?.[1]) })).find(c => c.at >= asked);
-      const left = created && marks.find(m => m[2] === created.pid && m[3] === 'leaving');
+      // Windows gives a number again once its process is gone: an end before this start is another game's.
+      const left = created && marks.find(m => m[2] === created.pid && m[3] === 'leaving' && Date.parse(m[1]) >= created.at);
       if (!left) return { why: created ? 'the game did not leave' : 'no game came after the request' };
       return { created: created.at, life: (Date.parse(left[1]) - created.at) / 1000, wait: (created.at - asked) / 1000 };
     },
@@ -44,11 +45,15 @@
       if (why) return { ok: false, why };
       return { ok: seconds >= life - 1 && seconds <= life + 2, seconds, life: Math.round(life * 10) / 10, wait: Math.round(wait * 10) / 10 };
     },
-    /* The same check in a script. Only the installed Windows proof has those times; elsewhere, fixed bounds. */
+    /* The bounds of a script, then the same check. Only the installed Windows proof has the game's own times: they tell
+       a wrong count from a game that lived too long, or came too late (6 s, as for Oort to step aside in windows.js). */
     async played(asked, seconds, least, most) {
-      if (window.SYSTEM !== 'windows' || !window.oortHost) return P.ok(seconds >= least && seconds <= most, 'played ' + seconds + ' s');
+      P.ok(seconds >= least && seconds <= most, `played ${seconds} s, within ${least} to ${most}`);
+      if (window.SYSTEM !== 'windows' || !window.oortHost) return;
       const time = P.counted(await host('read', RUN + '/trace-play.txt') || '', asked, seconds);
       P.ok(time.ok, 'played as long as the game lived: ' + JSON.stringify(time));
+      P.ok(time.life >= least && time.life <= most, `the game lived ${time.life} s, within ${least} to ${most}`);
+      P.ok(time.wait <= 6, `the game came ${time.wait} s after the request, within 6`);
     },
     /* The middle of something on the page; a real mouse or finger there (through the debugging port only). */
     at: (s, dx = 0) => { const e = typeof s === 'string' ? document.querySelector(s) : s, r = e.getBoundingClientRect(); return [r.left + r.width / 2 + dx, r.top + r.height / 2]; },

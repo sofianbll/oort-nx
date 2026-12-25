@@ -47,8 +47,9 @@ probe(async P => {
   // The game says itself when its window is shown: a slow machine takes seconds for it.
   await P.until(async () => (await host('read', RUN + '/trace-play.txt') || '').split(/\r?\n/).some(l => / shown$/.test(l) && Date.parse(l.split(' ')[0]) >= asked), 60000, 'the window of the game');
   await P.wait(300); const during = await host('state'); P.same(during.frontTitle, 'Invented game', 'the game is in front'); await host('desktop', '42-the-game');
-  await P.until(() => ends.length, 60000, 'the game ends'); await P.wait(900); const after = await host('state'); P.same([after.minimized, after.front], [false, true], 'Oort is back in front'); await host('desktop', '43-back'); await P.shot('43-back-page');
-  await P.played(asked, ends[0].seconds); P.ok(document.querySelector('#card.on')?.textContent.includes('Winter Lantern'), 'the session card names it');
+  // Waited for longer than allowed, so that a late end is measured before it fails.
+  const running = performance.now(); await P.until(() => ends.length, 60000, 'the game ends'); const over = (performance.now() - running) / 1000; P.ok(over <= 15, 'the game ends in ' + over.toFixed(1) + ' s, within 15'); await P.wait(900); const after = await host('state'); P.same([after.minimized, after.front], [false, true], 'Oort is back in front'); await host('desktop', '43-back'); await P.shot('43-back-page');
+  await P.played(asked, ends[0].seconds, 4, 8); P.ok(document.querySelector('#card.on')?.textContent.includes('Winter Lantern'), 'the session card names it');
   const run = (await host('read', RUN + '/games/Île d’Été (1)/recompdata/last-run.txt') || '').split(/\r?\n/);
   P.ok(run[0].endsWith('\\Île d’Été (1)\\run.exe'), 'a folder with accents: ' + run[0]); P.same(run.slice(1, 4), ['--name', 'Forêt & « neige »', '100%'], 'arguments arrive whole');
   P.ok(run.some(l => /^RECOMPLAUNCHER_DATA=[A-Z]:\\/.test(l)), 'the data folder is written the Windows way');

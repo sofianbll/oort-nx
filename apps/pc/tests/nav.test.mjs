@@ -237,6 +237,35 @@ test('a session Oort starts itself counts the life of its game, however slow the
   assert.equal(P.counted(slow, asked, 3).ok, false, 'time the game lived, lost');
   assert.equal(P.counted('', asked, 3).ok, false, 'no game, no time');
   assert.equal(P.counted(usual.split('\n')[0], asked, 3).ok, false, 'a game that did not leave');
+  // The tolerance itself: a second less, two more.
+  assert.deepEqual([2, 3, 5, 6].map(s => P.counted(usual, asked, s).ok), [false, true, true, false]);
+  // Windows gave the number of an earlier game again: its end is not this one's.
+  const earlier = game('2026-12-24T22:40:00.0000000Z', '2026-12-24T22:40:03.2000000Z');
+  assert.deepEqual({ ...P.counted(earlier + usual, asked, 3) }, { ok: true, seconds: 3, life: 3.2, wait: 0.1 });
+});
+
+test('a script keeps its fixed bounds beside the life of the game, and names the one that broke', async () => {
+  const at = Date.parse, asked = at('2026-12-24T22:55:09.300Z');
+  const broken = async (seconds, created, left) => {
+    const page = probePage(), said = [];
+    Object.assign(page, { SYSTEM: 'windows', RUN: 'run', setTimeout });
+    page.oortHost = payload => {
+      const { id, command, args } = JSON.parse(payload);
+      if (command === 'report') said.push(args[0]);
+      const trace = `${created} game pid=772 created=${created} main=${created}\n${left} game pid=772 leaving\n`;
+      setTimeout(() => page.hostReply(id, command === 'read' && args[0] === 'run/trace-play.txt' ? trace : null));
+    };
+    await page.P.played(asked, seconds, 2, 6);
+    assert.equal(page.P.fails, said.filter(l => l.startsWith('FAIL')).length);
+    return said.filter(l => l.startsWith('FAIL')).map(l => /played as long|played|lived|came/.exec(l)[0]);
+  };
+  assert.deepEqual(await broken(3, '2026-12-24T22:55:09.401Z', '2026-12-24T22:55:12.641Z'), []);
+  // Eleven seconds, as on 30 November: the game's own, or Oort's.
+  assert.deepEqual(await broken(11, '2026-12-24T22:55:09.401Z', '2026-12-24T22:55:20.401Z'), ['played', 'lived']);
+  assert.deepEqual(await broken(11, '2026-12-24T22:55:09.401Z', '2026-12-24T22:55:12.641Z'), ['played', 'played as long']);
+  // Within the bounds, and still not this game's time.
+  assert.deepEqual(await broken(6, '2026-12-24T22:55:09.401Z', '2026-12-24T22:55:12.641Z'), ['played as long']);
+  assert.deepEqual(await broken(3, '2026-12-24T22:55:49.401Z', '2026-12-24T22:55:52.641Z'), ['came']);
 });
 
 test('a controller button on a page that lost the front fails, and names who has it', async () => {

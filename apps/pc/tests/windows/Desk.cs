@@ -187,6 +187,25 @@ static class Desk {
                 Console.WriteLine("native key 0x{0:X2} at={1:O} app={2} foregroundBefore={3} foregroundAfter={4}", k, pressed, a[2], before, after);
                 return 0;
             }
+            case "watch-exit": {
+                for (int i = 0; i < 300; i++) {
+                    foreach (var p in Process.GetProcessesByName("run")) using (p) {
+                        try {
+                            if (!string.Equals(p.MainModule.FileName, a[1], StringComparison.OrdinalIgnoreCase)) continue;
+                            // Keep the kernel process object alive so its exit time is still available after the wait.
+                            if (p.Handle == IntPtr.Zero) continue;
+                            var started = p.StartTime.ToUniversalTime();
+                            if (!p.WaitForExit(30000)) break;
+                            Console.WriteLine("native lunar pid={0} started={1:O} exited={2:O} code={3}", p.Id, started, p.ExitTime.ToUniversalTime(), p.ExitCode);
+                            return 0;
+                        } catch (System.ComponentModel.Win32Exception) { }
+                        catch (InvalidOperationException) { }
+                    }
+                    Thread.Sleep(200);
+                }
+                Console.WriteLine("could not observe native lunar exit");
+                return 1;
+            }
             case "watch-wsl": {
                 // The hosted image opens its WSL prompt at any time during the job, behind Oort; it takes the front when
                 // Oort leaves full screen or a game exits. Closed whenever it appears, until the proof (a[1]) ends.
