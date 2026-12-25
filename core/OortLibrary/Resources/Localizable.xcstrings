@@ -98763,6 +98763,36 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "选择打开 Arcane 时由谁游玩。"}}
       }
     },
+    "New profile · controller %lld": {"comment":"Over the only screen of a profile created for a controller: the controller's player number.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "New profile · controller %lld"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Nouveau profil · manette %lld"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Nuovo profilo · controller %lld"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Neues Profil · Controller %lld"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Nuevo perfil · mando %lld"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Novo perfil · controle %lld"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "新建个人资料 · 手柄 %lld"}}
+      }
+    },
+    "Your name": {"comment":"Title of the only question when a profile is created for a controller.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Your name"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ton nom"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Il tuo nome"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Dein Name"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tu nombre"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Seu nome"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的名字"}}
+      }
+    },
+    "Avatar and colors can wait: change them later in your profile.": {"comment":"Under « Your name », when a profile is created for a controller.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Avatar and colors can wait: change them later in your profile."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "L’avatar et les couleurs peuvent attendre : tu les changeras dans ton profil."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Avatar e colori possono aspettare: li cambierai nel tuo profilo."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Avatar und Farben können warten: Du änderst sie später in deinem Profil."}},
+        "es": {"stringUnit": {"state": "translated", "value": "El avatar y los colores pueden esperar: los cambiarás en tu perfil."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O avatar e as cores podem esperar: você muda depois no seu perfil."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "头像和颜色可以稍后在个人资料中更改。"}}
+      }
+    },
     "What should we call you?": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "What should we call you?"}},

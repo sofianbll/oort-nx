@@ -330,6 +330,14 @@ final class LocalProfileStoreTests: XCTestCase {
         }
     }
 
+    func testAQuickProfileDrawsAPortraitThatIsNotTheGuests() {
+        let look = LocalProfile.Look(AppSettings())
+        let drawn = Set((0..<400).map { _ in LocalProfile.quick(look: look).avatar })
+        XCTAssertGreaterThan(drawn.count, 1)
+        XCTAssertTrue(drawn.allSatisfy { (0..<LocalProfile.avatarCount - 1).contains($0) })
+        XCTAssertEqual(LocalProfile.quick(look: look).name, "")
+    }
+
     func testHistoryMigratesWithoutChangingLegacyAndKeepsLaunchOwner() throws {
         try withDirectory { url in
             let file = url.appendingPathComponent("play-sessions.json")

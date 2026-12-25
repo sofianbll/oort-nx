@@ -15,10 +15,8 @@ struct ControllerQuestionView: View {
         let step = model.step
         ZStack {
             if case .create(let draft) = step {
-                SeleneOverlay(style: .deep) {
-                    ProfileEditorView(profile: draft, games: [], isNew: true, nameOnly: true,
-                                      onCancel: model.back, onSave: model.create)
-                }
+                ProfileEditorView(profile: draft, games: [], isNew: true, nameOnly: true, pad: editorPad,
+                                  onCancel: model.back, onSave: model.create)
             } else {
                 question.seleneOverlayOwnership(step == .choose)
                 if case .unlock(let profile) = step {
@@ -34,6 +32,11 @@ struct ControllerQuestionView: View {
         .onReceive(NotificationCenter.default.publisher(for: .nxProfileInput)) { note in
             if step == .choose, let action = note.object as? GamepadAction { model.handle(action) }
         }
+    }
+
+    private var editorPad: ProfileEditorView.Pad? {
+        guard let pad = model.pad, let number = model.number else { return nil }
+        return .init(number: number, kind: .init(brand: pad.kind, name: pad.name ?? ""), live: live(pad.id))
     }
 
     private var question: some View {

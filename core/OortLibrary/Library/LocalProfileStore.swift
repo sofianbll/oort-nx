@@ -43,6 +43,11 @@ public struct LocalProfile: Codable, Equatable, Identifiable, Sendable {
         self.createdAt = .now
     }
 
+    /// A profile that only needs its name: its portrait is drawn at random, never the guest's.
+    public static func quick(look: Look) -> Self {
+        .init(name: "", avatar: .random(in: 0..<avatarCount - 1), look: look)
+    }
+
     public static let pinLength = 4
 
     public mutating func rename(to name: String) {
