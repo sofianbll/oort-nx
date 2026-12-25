@@ -182,7 +182,6 @@ jobs:
     name: Windows ${{ matrix.arch }}, installed
     strategy: *windows_matrix
     runs-on: ${{ matrix.runner }}
-    continue-on-error: ${{ matrix.arch == 'arm64' }}
     timeout-minutes: 75
     defaults:
       run:
