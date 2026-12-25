@@ -148,6 +148,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/ui/menu.js` | Control center structure. |
 | `apps/pc/ui/pads.js` | Controller names, shapes and state. |
 | `apps/pc/ui/padview.js` | Controller help drawing. |
+| `apps/pc/ui/removal.js` | The notice of a removed program: its countdown, its pause and its way back. |
 | `apps/pc/ui/sound.js` | Play optional output from the companion. |
 | `screens/web/nav.js` | Browser focus and controller navigation. |
 | `screens/web/input.js` | Pointer, keyboard and controller input. |
