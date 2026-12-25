@@ -227,12 +227,82 @@ final class CloudExternalDiskTests: XCTestCase {
         }
     }
 
+    func testAStopAfterTheSecondRenameGivesThePreviousAppItsNameAtTheNextLaunch() async throws {
+        for format in ["HFS+J", "ExFAT"] {
+            let f = try await fixture()
+            let disk = try disk(format, megabytes: 96)
+            let app = disk.appendingPathComponent("Fixture.app")
+            let game = CloudArchiveGame(titleID: title, locations: [.app: app])
+            try await f.service.restore(.app, for: game, onlyIfMissing: true)
+            let second = try await f.publishUpdate()
+            // Stops once the new app is in its place, before the previous one has its final name.
+            CloudPublication.oortProbeBetweenRenames.withLock {
+                $0 = { _ in if FileManager.default.fileExists(atPath: app.path) { throw CancellationError() } }
+            }
+            defer { CloudPublication.oortProbeBetweenRenames.withLock { $0 = nil } }
+            do {
+                try await f.service.restore(.app, for: game, onlyIfMissing: false)
+                XCTFail("\(format): stopped")
+            } catch {}
+            CloudPublication.oortProbeBetweenRenames.withLock { $0 = nil }
+            try assertIntact(app, data: second)
+            let name = try XCTUnwrap(hiddenDownloads(in: disk).first { !$0.hasPrefix(".arcane-cloud-files-") }, format)
+            let stage = disk.appendingPathComponent(name)
+            let journal = stage.appendingPathComponent("replace-recovery.json")
+            let written = try Data(contentsOf: journal)
+            func assertRepaired() throws {
+                CloudGameArchive.recoverInterruptedReplacements(in: [disk])
+                try assertIntact(app, data: second)
+                try assertIntact(stage.appendingPathComponent("Fixture.app"), data: f.data)
+                XCTAssertEqual(try visibleNames(in: stage), ["Fixture.app"], format)
+            }
+            XCTAssertEqual(try visibleNames(in: stage), ["previous", "replace-recovery.json"], format)
+            try assertRepaired()
+            try assertRepaired()
+            // Stopped one step later: the name is given, the journal still there.
+            try written.write(to: journal)
+            try assertRepaired()
+        }
+    }
+
+    func testAStopAfterTheSecondRenameKeepsThePreviousGameFile() throws {
+        let disk = try disk("ExFAT", megabytes: 32)
+        let file = disk.appendingPathComponent("Game.nsp")
+        let stage = disk.appendingPathComponent(".arcane-sources-\(UUID().uuidString)")
+        try fm.createDirectory(at: stage, withIntermediateDirectories: false)
+        try Data("first".utf8).write(to: file)
+        let candidate = stage.appendingPathComponent("file")
+        try Data("second".utf8).write(to: candidate)
+        CloudPublication.oortProbeBetweenRenames.withLock {
+            $0 = { _ in if FileManager.default.fileExists(atPath: file.path) { throw CancellationError() } }
+        }
+        defer { CloudPublication.oortProbeBetweenRenames.withLock { $0 = nil } }
+        XCTAssertThrowsError(try CloudPublication.publish(candidate, at: file, replacing: true, stage: stage))
+        CloudGameArchive.recoverInterruptedReplacements(in: [disk])
+        XCTAssertEqual(try Data(contentsOf: file), Data("second".utf8))
+        XCTAssertEqual(try visibleNames(in: stage), ["file"], "The same name as after a finished replacement")
+        XCTAssertEqual(try Data(contentsOf: candidate), Data("first".utf8))
+    }
+
+    func testARepairNeverReplacesADownloadWithThePreviousCopy() throws {
+        // Stopped between the two renames, then the player put another file at its place.
+        let disk = try disk("ExFAT", megabytes: 32)
+        let file = disk.appendingPathComponent("Game.nsp")
+        let stage = disk.appendingPathComponent(".arcane-sources-\(UUID().uuidString)")
+        try fm.createDirectory(at: stage, withIntermediateDirectories: false)
+        try Data(#"{"name":"Game.nsp","incoming":"file"}"#.utf8).write(to: stage.appendingPathComponent("replace-recovery.json"))
+        let copies = [file: "mine", stage.appendingPathComponent("file"): "second", stage.appendingPathComponent("previous"): "first"]
+        for (url, text) in copies { try Data(text.utf8).write(to: url) }
+        CloudGameArchive.recoverInterruptedReplacements(in: [disk])
+        for (url, text) in copies { XCTAssertEqual(try Data(contentsOf: url), Data(text.utf8)) }
+    }
+
     func testAnEmptyNameTakenBeforeAStopIsFreedAtTheNextLaunch() async throws {
         let disk = try disk("ExFAT", megabytes: 32)
         let app = disk.appendingPathComponent("Fixture.app")
         let stage = disk.appendingPathComponent(".arcane-cloud-\(UUID().uuidString)")
         for folder in [app, stage] { try fm.createDirectory(at: folder, withIntermediateDirectories: false) }
-        try Data(#"{"name":"Fixture.app"}"#.utf8).write(to: stage.appendingPathComponent("replace-recovery.json"))
+        try Data(#"{"name":"Fixture.app","incoming":"Fixture.app"}"#.utf8).write(to: stage.appendingPathComponent("replace-recovery.json"))
         CloudGameArchive.recoverInterruptedReplacements(in: [disk])
         XCTAssertFalse(fm.fileExists(atPath: app.path), "The empty folder Oort had taken is not left as an app")
         XCTAssertEqual(try hiddenDownloads(in: disk), [])
@@ -473,6 +543,11 @@ final class CloudExternalDiskTests: XCTestCase {
 
     private func hiddenDownloads(in disk: URL) throws -> [String] {
         try fm.contentsOfDirectory(atPath: disk.path).filter { $0.hasPrefix(".arcane-cloud-") }
+    }
+
+    /// Without the `._` files that macOS adds on exFAT.
+    private func visibleNames(in folder: URL) throws -> [String] {
+        try fm.contentsOfDirectory(atPath: folder.path).filter { !$0.hasPrefix(".") }.sorted()
     }
 
     private func freeBytes(_ disk: URL) throws -> Int64 {
