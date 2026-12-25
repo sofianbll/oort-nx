@@ -40,8 +40,20 @@ import OortLibrary
     }
     private var keyboard: Bool { source?.keyboardOwnsPlayerOne() == true }
 
+    /// The place it had when its question opened. Player 1's controller may fall asleep meanwhile: a new player who
+    /// moved up would take player 1's place in the plan.
+    private var place: Int?
+
+    /// Its place, or the next one when the plan names another connected controller there.
     var number: Int? {
-        asked.flatMap { ControllerPlayerNumbers.assign(connected, plan: plan, keyboardOwnsPlayerOne: keyboard)[$0] }
+        guard let asked else { return nil }
+        guard let place else {
+            return ControllerPlayerNumbers.assign(connected, plan: plan, keyboardOwnsPlayerOne: keyboard)[asked]
+        }
+        let slots = plan?.resolveControllers(connected).slots ?? [:]
+        return (place...PlayerPlan.maximumPlayers).first {
+            if case .connected(let holder) = slots[$0] { holder == asked } else { true }
+        }
     }
 
     /// The players who already hold another controller, with their numbers.
@@ -90,6 +102,7 @@ import OortLibrary
         case .ask(let suggested):
             guard source.asks() else { return false }
             asked = id
+            place = number
             step = .choose
             message = nil
             focus = choices.first { $0 == suggested.map(Choice.profile) } ?? choices.first(where: isFree) ?? .guest
@@ -170,12 +183,13 @@ import OortLibrary
                     try await source.write(next)
                     plan = next
                 }
+                // Before the unlock: it counts only for the profile as it is then, and this changes the profile.
+                if let id {
+                    source.profiles()?.rememberController(pad, for: id, unlockedProfileIDs: pin == nil ? [] : [id])
+                }
                 if let id, let pin, let plan {
                     // ignored: refused, the profile stays locked and the game starts without its name.
                     _ = try? await source.unlock(id, pin, plan)
-                }
-                if let id {
-                    source.profiles()?.rememberController(pad, for: id, unlockedProfileIDs: pin == nil ? [] : [id])
                 }
                 close()
             } catch {
@@ -187,6 +201,7 @@ import OortLibrary
     /// Without an answer, whatever its step.
     func close() {
         asked = nil
+        place = nil
         step = .choose
         message = nil
     }

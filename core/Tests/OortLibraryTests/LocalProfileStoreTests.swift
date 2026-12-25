@@ -176,6 +176,10 @@ final class LocalProfileStoreTests: XCTestCase {
             XCTAssertTrue(store.update(jade))
             XCTAssertTrue(store.rememberController(pad("hid:one"), for: alex.id))
             XCTAssertTrue(store.rememberController(pad("hid:two"), for: alex.id))
+            // Jade has no PIN and chose nothing: the field stays absent from the file, not empty.
+            let unchosen = try XCTUnwrap(SavedProfiles(url).profiles.last)
+            XCTAssertEqual(unchosen["name"], .string("Jade"))
+            XCTAssertNil(unchosen["knownControllers"])
             let file = url.appendingPathComponent("profiles.json")
             let saved = try Data(contentsOf: file)
             XCTAssertTrue(store.rememberController(pad("hid:one"), for: alex.id))
