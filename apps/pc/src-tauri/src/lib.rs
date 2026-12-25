@@ -778,7 +778,7 @@ fn setup(app: &AppHandle) -> Result<Arc<Host>, Box<dyn std::error::Error>> {
         Held::Unknown => (Companion::new(program, args), None),
         Held::Elsewhere => (Companion::refused("already-open"), None),
     };
-    Ok(Arc::new(Host { core, data, playing: Mutex::default(), online: Arc::default(), pads: Mutex::default(), aside: AtomicBool::default(), lock: Mutex::new(lock) }))
+    Ok(Arc::new(Host { core, data, playing: Mutex::default(), online: Arc::default(), pads: Mutex::default(), aside: AtomicBool::default(), stay: AtomicBool::default(), lock: Mutex::new(lock) }))
 }
 
 enum Held {

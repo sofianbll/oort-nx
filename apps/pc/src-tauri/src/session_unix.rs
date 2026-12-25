@@ -215,7 +215,7 @@ mod tests {
         // 10 the session's, 11 its child in a group of its own, 12 its grandchild; 20 another program, 21 its child.
         let all = [(1, 0, 1), (10, 1, 10), (12, 11, 11), (11, 10, 11), (20, 1, 20), (21, 20, 20)];
         assert_eq!(with_children(vec![10], &all), [10, 11, 12]);
-        assert_eq!(with_children(vec![], &all), []);
+        assert!(with_children(vec![], &all).is_empty());
     }
 
     fn sh(script: &str) -> Tracked {
