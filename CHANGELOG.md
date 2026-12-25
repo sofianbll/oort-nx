@@ -12,6 +12,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Fixed
 
 - On Mac, the Mods row of an online game says **Code mods off** only when a code mod is on and built into the game. It used to say so with file mods, or none.
+- On Mac, a help sentence that takes two lines at the bottom of a game's Options no longer touches its frame.
 
 ## 0.6.4 — 2026-12-25
 
