@@ -85,7 +85,8 @@ import NxnativeAdapter
         }
     }
 
-    func chooseApp(relinking shortcut: MacShortcutRecord? = nil) {
+    /// `chosen` runs after every choice: the same app back at its old place changes nothing in the catalog.
+    func chooseApp(relinking shortcut: MacShortcutRecord? = nil, chosen: @escaping @MainActor () -> Void = {}) {
         guard canEdit else { return }
         let profile = app.playProfile
         OortFilePickerPresentation.open(.apps, title: L10n.text("Mac apps"),
@@ -95,6 +96,7 @@ import NxnativeAdapter
             MainActor.assumeIsolated {
                 guard let self, let url = urls.first, profile == self.app.playProfile else { return }
                 if let shortcut { self.relink(shortcut.id, at: url) } else { self.add(at: url) }
+                chosen()
             }
         }
     }

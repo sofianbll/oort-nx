@@ -27,6 +27,7 @@ final class SteamOptionsTests: XCTestCase {
         XCTAssertEqual(macApp.rows(.app, origin: .spotlight), [.locateApp, .showInFinder, .removeTile])
         XCTAssertEqual(macApp.title(.play), "Open")
         XCTAssertEqual(macApp.title(.changeArtwork), "Choose image…")
+        XCTAssertEqual(macApp.about(.changeArtwork), "Your own picture.")
         XCTAssertEqual(macApp.about(.play), "Open the app on this Mac.")
         XCTAssertEqual(macApp.about(.locateApp), "Choose the original app at its new location.")
         XCTAssertEqual(macApp.about(.removeTile), "The app stays installed. You can undo the removal.")
@@ -71,6 +72,11 @@ final class SteamOptionsTests: XCTestCase {
         XCTAssertTrue(missing.isDimmed(.showInFinder))
         XCTAssertFalse(missing.isDimmed(.favorite))
         XCTAssertFalse(steam.isDimmed(.play))
+        for row in [GameOptionsRow.play, .showInFinder] {
+            XCTAssertEqual(missing.about(row), "Refresh the Steam source or check the installation in Steam.", "A dim row says why")
+        }
+        XCTAssertEqual(steam.about(.play), "Start the game through Steam.")
+        XCTAssertEqual(steam.about(.showInFinder), "Reveal the app in Finder.")
     }
 
     func testSteamArtworkPutsTheExactAppFirstWithoutRepeats() throws {
