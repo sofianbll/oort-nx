@@ -223,11 +223,12 @@ final class CloudGameArchiveTests: XCTestCase {
         let cacheWriter = CloudGameArchive(backend: other)
         let sendingCache = Task { try await cacheWriter.upload(f.game, kinds: [.cache]) }
         defer { sendingCache.cancel(); try? FileManager.default.removeItem(at: flag) }
-        for _ in 0..<500 {
-            if FileManager.default.fileExists(atPath: started.path) { break }
+        let deadline = ContinuousClock.now + .seconds(30)
+        while !FileManager.default.fileExists(atPath: started.path), ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(20))
         }
-        _ = try XCTUnwrap(FileManager.default.fileExists(atPath: started.path) ? started : nil)
+        _ = try XCTUnwrap(FileManager.default.fileExists(atPath: started.path) ? started : nil,
+                          "The cache upload never reached its pause point")
         try Data("app A".utf8).write(to: f.app.appendingPathComponent("Contents/Resources/empty"))
         try command("/usr/bin/codesign", ["--force", "--sign", "-", f.app.path])
         let appA = try await f.service.upload(f.game, kinds: [.app])
@@ -390,11 +391,14 @@ final class CloudGameArchiveTests: XCTestCase {
         let service = f.service
         let task = Task { try await service.upload(f.game) }
         defer { task.cancel(); try? FileManager.default.removeItem(at: flag) }
-        for _ in 0..<500 {
-            if FileManager.default.fileExists(atPath: started.path) { break }
+        let deadline = ContinuousClock.now + .seconds(30)
+        while !FileManager.default.fileExists(atPath: started.path), ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(20))
         }
-        XCTAssertTrue(FileManager.default.fileExists(atPath: started.path))
+        // The fake tool writes this file when the cache upload reaches its pause: without it nothing below means anything.
+        guard FileManager.default.fileExists(atPath: started.path) else {
+            return XCTFail("The cache upload never reached its pause point")
+        }
         let backend = RcloneStorageBackend(remote: "fixture", root: "Games",
             executable: f.root.appendingPathComponent("fake-rclone"), config: f.root.appendingPathComponent("rclone.conf"))
         let reader = CloudGameArchive(backend: try XCTUnwrap(backend.reference(folderID: "1Reference")))

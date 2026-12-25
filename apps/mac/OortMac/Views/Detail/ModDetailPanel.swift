@@ -189,7 +189,9 @@ struct ModDetailPanel: View {
 
     /// Eight lines, or after Read more all of it.
     private var descriptionHeight: CGFloat {
-        TextScroll.windowHeight(text: textHeight, collapsed: lineHeight * Self.collapsedLines, expanded: expanded)
+        let units = SeleneTokens.Text.text.rawValue
+        let gap = SeleneCanvas.lineSpacing(units, points: canvas.textPoints(units))
+        return TextScroll.windowHeight(text: textHeight, collapsed: (lineHeight + gap) * Self.collapsedLines - gap, expanded: expanded)
     }
 
     private var description: some View {
@@ -413,7 +415,7 @@ struct ModDetailPanel: View {
             expanded.wrappedValue.toggle()
         case .openPage:
             SoundEffectService.shared.play(.click)
-            NSWorkspace.shared.open(mod.pageURL)
+            OutsideOort.open(mod.pageURL)
         case .file(let id):
             guard let file = mod.files.first(where: { $0.id == id }) else { return }
             switch model.installState(mod: mod.id, file: file.id) {

@@ -36,6 +36,15 @@ import OortLibrary
         OortProbeObserver.frame = { frames[$0] = $1 }
         // SwiftUI builds the tree VoiceOver reads only when an assistive client asks: the probe is that client.
         (NSApp as NSObject).perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true, with: "AXEnhancedUserInterface")
+        if CommandLine.arguments.contains("--settings-accessibility") {
+            L10n.setContext(french)
+            try checkSettingsAccessibility(output)
+            return
+        }
+        if CommandLine.arguments.contains("--modal-accessibility") {
+            try checkModalAccessibility(output)
+            return
+        }
         if CommandLine.arguments.contains("--focus-proof") {
             L10n.setContext(french)
             try captureMove(output)
@@ -53,6 +62,7 @@ import OortLibrary
             }
         }
         L10n.setContext(french)
+        try checkSettingsAccessibility(output)
         try await checkBar()
         try await checkSmallSecret(output)
         for driver in Driver.allCases {
@@ -61,6 +71,7 @@ import OortLibrary
         }
         try await checkReconnection()
         try await checkVoiceOver()
+        try checkModalAccessibility(output)
         print("Cloud assistant: \(Driver.allCases.map(\.rawValue).joined(separator: ", ")) each reach the games alone; folders kept, created and explained.")
     }
 
@@ -633,6 +644,35 @@ import OortLibrary
         }
     }
 
+    @MainActor static func checkSettingsAccessibility(_ output: URL) throws {
+        let canvas = SeleneCanvas(size: .init(width: 1920, height: 1080))
+        let updater = AppUpdater()
+        var announcements: [String] = []
+        updater.oortProbeState(.checking)
+        let dialog = Host(AppUpdateDialog(updater: updater, blockedReason: nil,
+                                         postAnnouncement: { announcements.append($0) }),
+                          size: small, canvas: canvas, locale: french)
+        dialog.settle(0.1)
+        updater.oortProbeState(.needsNewerMacOS(version: "9.0.0", minimum: "99", running: "26.1"))
+        try save("update-requires-newer-macos", output, dialog)
+        precondition(announcements.count == 1 && announcements[0].contains("macOS 99"),
+                     "Update accessibility: announce the newer macOS requirement once")
+        let host = Host(VStack {
+            SeleneToggleRow("Start in fullscreen", isOn: .constant(false))
+            SeleneToggleRow("Check for app updates", isOn: .constant(true))
+        }, size: small, canvas: canvas, locale: french)
+        try save("settings-switches", output, host)
+        let switches = Spoken(host.view).all.filter { $0.role == "AXCheckBox" || $0.role == "AXSwitch" }
+        for (key, enabled) in [("Start in fullscreen", false), ("Check for app updates", true)] {
+            let label = L10n.text(key, context: french)
+            let matching = switches.filter { $0.label == label }
+            precondition(matching.count == 1, "Settings accessibility: one named switch for «\(label)»")
+            let value = matching[0].object.value(forKey: "accessibilityValue") as? NSNumber
+            precondition(value?.boolValue == enabled, "Settings accessibility: «\(label)» exposes its state")
+        }
+        print("Settings accessibility: named switches with on/off values: PASS")
+    }
+
     /// Every control has a name, and the questions, folders and states are spoken.
     @MainActor static func checkVoiceOver() async throws {
         freshPreferences()
@@ -670,6 +710,53 @@ import OortLibrary
         try await session.wait("ready") { $0.draft.verified && $0.work == nil }
         check("ready", ["Bibliothèque de ROM", "Bibliothèque de jeux", "3 jeux à compiler", "Voir mes jeux"])
         session.end()
+    }
+
+    @MainActor static func checkModalAccessibility(_ output: URL) throws {
+        L10n.setContext(french)
+        let canvas = SeleneCanvas(size: .init(width: 1920, height: 1080))
+        let (vm, store) = try fixture(false)
+        vm.showSetupCheck = false
+        let router = AppRouter()
+        router.openSettings(.controllers)
+        // The shell gives the Settings layer the input, as it does in the app.
+        let settings = Host(SettingsView(initialSection: .controllers, viewModel: vm, settings: store,
+                                         router: router, artwork: ArtworkStore()).seleneOverlayOwnership(true),
+                            size: .init(width: 1440, height: 900), canvas: canvas, locale: french)
+        settings.settle(0.35)
+        // An empty text field is read by its placeholder; a page of the sidebar by its title.
+        let search = L10n.text("Search settings", context: french)
+        let general = L10n.text("General", context: french)
+        let readsSettings = {
+            Spoken(settings.view).all.contains { item in
+                if item.role == "AXButton" && item.label == general { return true }
+                guard item.role == "AXTextField",
+                      item.object.responds(to: NSSelectorFromString("accessibilityPlaceholderValue")) else { return false }
+                return item.object.value(forKey: "accessibilityPlaceholderValue") as? String == search
+            }
+        }
+        precondition(readsSettings(), "The settings search field and pages are accessible before opening Controls")
+        try save("settings-before-controls", output, settings)
+        router.openSettings(.controllers, rowID: SettingsView.controlsGuideRowID)
+        try save("controls", output, settings)
+        let detect = L10n.text("Detect", context: french)
+        let readsDetect = { Spoken(settings.view).all.contains { $0.role == "AXButton" && $0.label == detect } }
+        precondition(router.settingsOverlayOwnsInput && readsDetect(), "Controls owns the input and exposes Detect")
+        precondition(!readsSettings(), "The covered settings search field and pages must leave the accessibility tree")
+        NotificationCenter.default.post(name: .nxSettingsGamepadAction, object: GamepadAction.cancel)
+        try save("settings-return", output, settings)
+        precondition(!router.settingsOverlayOwnsInput && !readsDetect(), "Back closes Controls and releases its input")
+        precondition(readsSettings(), "Settings returns to the accessibility tree after Controls closes")
+        // A layer that owns the input must not show again what a view inside it hides.
+        let owned = Host(ZStack {
+            Button(general) {}.accessibilityHidden(true)
+            Button(detect) {}
+        }.seleneOverlayOwnership(true), size: small, canvas: canvas, locale: french)
+        owned.settle(0.1)
+        let spoken = Spoken(owned.view).all
+        precondition(spoken.contains { $0.label == detect } && !spoken.contains { $0.label == general },
+                     "An owning layer keeps what its content hides out of the accessibility tree")
+        print("Modal accessibility: Controls owns input while open; Back closes it and restores Settings: PASS")
     }
 }
 

@@ -49,7 +49,7 @@ struct WikipediaCredit: View {
 
     var body: some View {
         Button {
-            NSWorkspace.shared.open(pageURL)
+            OutsideOort.open(pageURL)
         } label: {
             HStack(spacing: canvas.u(SeleneTokens.Space.hairline)) {
                 Text(L10n.text("From Wikipedia, CC BY-SA."))

@@ -41,7 +41,7 @@ struct SteamGridDBKeyDialog: View {
                             .foregroundColor(message == nil ? SeleneTheme.ink60 : SeleneTheme.danger)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
-                        OortLink(title: "Get a key") { NSWorkspace.shared.open(SteamGridDBArt.keyPage) }
+                        OortLink(title: "Get a key") { OutsideOort.open(SteamGridDBArt.keyPage) }
                     }
                     .seleneFont(.text)
                 }

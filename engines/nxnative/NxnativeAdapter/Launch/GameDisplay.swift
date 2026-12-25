@@ -33,14 +33,6 @@ public struct GameDisplay: Equatable {
     public static func fileOverride(for game: PortedGame,
                                     support: URL = FileManager.default.homeDirectoryForCurrentUser
                                         .appendingPathComponent("Library/Application Support/nxnative")) -> String? {
-        let files = [game.titleId.map { support.appendingPathComponent($0).appendingPathComponent("env.txt") },
-                     game.url.appendingPathComponent("Contents/Resources/dm/env.txt")]
-        for file in files.compactMap({ $0 }) {
-            guard let data = try? Data(contentsOf: file) else { continue }
-            for line in String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline) {
-                if let (key, value) = NXNativeGameSettings.pair(String(line)), key == Self.key { return value }
-            }
-        }
-        return nil
+        LaunchService.envFileValue(Self.key, for: game, support: support)
     }
 }

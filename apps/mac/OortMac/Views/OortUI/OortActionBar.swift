@@ -21,6 +21,8 @@ struct OortActionBar: View {
     var spread = true
     /// One key a line: the way forward on top, what erases then the way back at the bottom.
     var stacked = false
+    /// Keep a pair's reading order in a full-width column when the row does not fit.
+    var stackPairOnOverflow = false
     let onFocus: (AnyHashable) -> Void
     @Environment(\.seleneCanvas) private var canvas
 
@@ -65,26 +67,34 @@ struct OortActionBar: View {
                 }
             }
             // Keep reading and navigation order if two groups need their own lines.
-            VStack(spacing: canvas.u(SeleneTokens.Space.small)) {
-                HStack(alignment: .top, spacing: canvas.u(SeleneTokens.Space.medium)) {
-                    ForEach(left) { key($0) }
-                    Spacer(minLength: 0)
+            if stackPairOnOverflow && sorted.count == 2 {
+                VStack(spacing: canvas.u(SeleneTokens.Space.small)) {
+                    ForEach(sorted) { key($0, adaptiveColumn: true) }
                 }
-                HStack(alignment: .top, spacing: canvas.u(SeleneTokens.Space.medium)) {
-                    Spacer(minLength: 0)
-                    ForEach(right) { key($0) }
+            } else {
+                VStack(spacing: canvas.u(SeleneTokens.Space.small)) {
+                    HStack(alignment: .top, spacing: canvas.u(SeleneTokens.Space.medium)) {
+                        ForEach(left) { key($0) }
+                        Spacer(minLength: 0)
+                    }
+                    HStack(alignment: .top, spacing: canvas.u(SeleneTokens.Space.medium)) {
+                        Spacer(minLength: 0)
+                        ForEach(right) { key($0) }
+                    }
                 }
             }
         }
     }
 
-    private func key(_ action: Action, fills: Bool = false) -> some View {
+    private func key(_ action: Action, fills: Bool = false, adaptiveColumn: Bool = false) -> some View {
         #if DEBUG
         OortProbeObserver.actionKey?(action.title, focused == action.id, action.enabled)
         #endif
+        let fillsWidth = fills || adaptiveColumn
         return VStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
             OortButton(title: action.title, arguments: action.arguments, focused: focused == action.id,
-                       state: action.enabled ? .ready : .blocked, preset: preset, fillsWidth: fills,
+                       state: action.enabled ? .ready : .blocked, preset: preset, fillsWidth: fillsWidth,
+                       wrapsTitle: adaptiveColumn, scalesOnFocus: !adaptiveColumn,
                        tone: action.role == .destructive ? .destructive : .normal,
                        action: action.perform)
                 .disabled(!action.enabled)
@@ -96,7 +106,7 @@ struct OortActionBar: View {
             if let detail = action.detail {
                 Text(verbatim: detail).seleneFont(.text).foregroundStyle(SeleneTheme.ink60)
                     .multilineTextAlignment(.center)
-                    .frame(idealWidth: canvas.u(SeleneTokens.Space.pillWidth), maxWidth: fills ? nil : canvas.u(SeleneTokens.Space.keyDetailMeasure))
+                    .frame(idealWidth: canvas.u(SeleneTokens.Space.pillWidth), maxWidth: fillsWidth ? nil : canvas.u(SeleneTokens.Space.keyDetailMeasure))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityHidden(true)
             }

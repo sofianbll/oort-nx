@@ -12,6 +12,7 @@ final class CloudDriveReadsTests: XCTestCase {
         private var nextCommand: XCTestExpectation?
         func set(delay: Duration) { self.delay = delay }
         func set(status: Int32) { self.status = status }
+        func announceNextCommand(_ started: XCTestExpectation) { nextCommand = started }
         func holdNextCommand(_ started: XCTestExpectation) {
             delay = .seconds(10)
             nextCommand = started
@@ -60,11 +61,15 @@ final class CloudDriveReadsTests: XCTestCase {
 
     func testReadsAtTheSameTimeShareOneProcessAndOnlyTheLastReaderStopsIt() async throws {
         let runner = Runner(), reads = CloudDriveReads()
-        await runner.set(delay: .milliseconds(150))
+        let begun = expectation(description: "The shared process started")
+        await runner.announceNextCommand(begun)
+        await runner.set(delay: .milliseconds(800))
         let service = drive(runner, reads)
         let first = Task { try await service.list("Games", ticket: UUID()) }
         let second = Task { try await service.list("Games", ticket: UUID()) }
-        try await Task.sleep(for: .milliseconds(40))
+        await fulfillment(of: [begun], timeout: 30)
+        // Reading has no signal for "both readers joined": allow 200 ms after the process start, while it runs for 800 ms.
+        try await Task.sleep(for: .milliseconds(200))
         first.cancel()
         let names = try await second.value.names
         XCTAssertEqual(names, ["Switch"])
@@ -74,7 +79,7 @@ final class CloudDriveReadsTests: XCTestCase {
         let started = expectation(description: "The last reader's command actually started")
         await runner.holdNextCommand(started)
         let alone = Task { try await service.list("Elsewhere", ticket: UUID()) }
-        await fulfillment(of: [started], timeout: 5)
+        await fulfillment(of: [started], timeout: 30)
         alone.cancel()
         do { _ = try await alone.value; XCTFail("Cancelled") } catch is CancellationError {}
         let stopped = await runner.cancelled

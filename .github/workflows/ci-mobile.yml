@@ -67,7 +67,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: iphone-fr-dark, device: iPhone 18 Pro, lang: fr, look: dark, still: '', only: '' }
+          # Keep the standard tour on all four simulators; add three trials on the French iPhone.
+          - { name: iphone-fr-dark, device: iPhone 18 Pro, lang: fr, look: dark, still: '', only: 'OortUITests,OortTrialTests/test11Reopening,OortTrialTests/test12NoNetwork,OortTrialTests/test17BackOnItsSide' }
           - { name: iphone-en-light-still, device: iPhone 18 Pro, lang: en, look: light, still: still, only: '' }
           - { name: ipad-fr-dark, device: iPad Pro 11-inch (M5), lang: fr, look: dark, still: '', only: '' }
           - { name: ipad-en-light-still, device: iPad Pro 11-inch (M5), lang: en, look: light, still: still, only: '' }
@@ -112,7 +113,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      APK: Oort-NX-Android-0.1.0-alpha.1-unsigned.apk
+      APK: Oort-NX-Android-0.1.0-alpha.2-unsigned.apk
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -126,7 +127,7 @@ jobs:
         with:
           gradle-version: '9.9.2'
       - name: Unit tests (the cloud, the sounds and the pad against the Mac's output)
-        run: gradle -p android testDebugUnitTest
+        run: gradle -p android testDebugUnitTest :cloud:testCheckUnitTest
       - name: Debug APK (debug key, installable for a first look)
         run: gradle -p android assembleDebug
       - name: Release APK
@@ -151,7 +152,7 @@ jobs:
           rm -f emulator/*.idsig "$RUNNER_TEMP/test.jks"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: oort-nx-android-unsigned
+          name: android-unsigned
           if-no-files-found: error
           path: dist/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -163,7 +164,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: oort-nx-android-debug-and-tests
+          name: android-debug-and-tests
           retention-days: 14
           path: |
             android/app/build/outputs/apk/debug/*.apk

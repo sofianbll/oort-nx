@@ -38,6 +38,23 @@ export const onRequest = defineRouteMiddleware(async (context) => {
 	}
 	route.sidebar = route.sidebar as never;
 
+	// The tab and the search engines name the system too: "Installer" exists five times.
+	const guide = all.find((g) => g.id === route.id);
+	if (guide) {
+		const name = systemName(lang, guide.data.system);
+		const title = `${guide.data.title} · ${name}`;
+		const description = w.description(guide.data.title, name);
+		route.head = route.head.filter((tag) => tag.attrs?.name !== 'description' && tag.attrs?.property !== 'og:description');
+		for (const tag of route.head) {
+			if (tag.tag === 'title') tag.content = `${title} | ${route.siteTitle}`;
+			if (tag.tag === 'meta' && tag.attrs?.property === 'og:title') tag.attrs.content = title;
+		}
+		route.head.push(
+			{ tag: 'meta', attrs: { name: 'description', content: description }, content: '' },
+			{ tag: 'meta', attrs: { property: 'og:description', content: description }, content: '' },
+		);
+	}
+
 	// A guide is edited in docs/guides, not in this folder.
 	const data = route.entry.data as { system?: string; topic?: string };
 	if (data.system && data.topic && route.entry.filePath?.includes('docs/guides/')) {

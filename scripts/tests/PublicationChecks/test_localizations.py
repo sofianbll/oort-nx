@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import plistlib
+from collections import Counter
 from pathlib import Path
 import tempfile
 import unittest
@@ -48,6 +49,24 @@ class LocalizationChecks(unittest.TestCase):
         rendered = label.replace('%1$@', '金级').replace('%2$d', '3').replace('%3$d', '12')
         self.assertEqual(rendered, '金级，已解锁 3 个，共 12 个')
 
+    def test_engine_tokens_stay_as_they_are_in_every_language(self):
+        module = self.module()
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / 'Localizable.xcstrings'
+            translations = {language: {'stringUnit': {'state': 'translated', 'value': 'Players: {joined} of {min}'}}
+                            for language in module.LANGUAGES}
+            catalog = {'sourceLanguage': 'en', 'strings': {'Players: {joined} of {min}': {'localizations': translations}}}
+            path.write_text(json.dumps(catalog))
+            self.assertEqual(module.check_catalog(path), [])
+            for language in module.LANGUAGES:
+                for broken in ('Joueurs : {joined} sur', 'Joueurs : {joint} sur {min}',
+                               'Joueurs : {joined} sur {min} {max}'):
+                    translations[language]['stringUnit']['value'] = broken
+                    path.write_text(json.dumps(catalog))
+                    self.assertTrue(any(f'{language}: engine token mismatch' in error
+                                        for error in module.check_catalog(path)))
+                translations[language]['stringUnit']['value'] = 'Players: {joined} of {min}'
+
     def test_symbol_names_never_go_through_translation(self):
         module = self.module()
         with tempfile.TemporaryDirectory() as root:
@@ -59,22 +78,74 @@ class LocalizationChecks(unittest.TestCase):
             self.assertEqual(len(errors), 1)
             self.assertIn('View.swift:1', errors[0])
 
-    def test_pc_only_entries_keep_placeholders_and_both_shipped_languages(self):
+    def test_pc_only_entries_require_all_languages_and_preserve_placeholders(self):
         module = self.module()
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / 'Localizable.xcstrings'
             translations = {language: {'stringUnit': {'state': 'translated', 'value': 'Game %@'}}
-                            for language in module.PC_LANGUAGES}
+                            for language in module.LANGUAGES}
             catalogue = {'sourceLanguage': 'en', 'strings': {'PC: Game %@': {'localizations': translations}}}
+            translations['de']['stringUnit']['state'] = 'needs_review'
             path.write_text(json.dumps(catalogue))
-            self.assertEqual(module.check_catalog(path), [])
+            counts = Counter()
+            self.assertEqual(module.check_catalog(path, counts), [])
+            self.assertEqual(counts, {'de': 1})
             translations['en']['stringUnit']['value'] = 'Game %lld'
+            translations['de']['stringUnit']['value'] = 'Spiel %lld'
+            translations['it']['stringUnit']['state'] = 'new'
+            translations['pt-BR']['stringUnit']['value'] = ' '
+            translations['ja'] = translations['zh-Hans']
             del translations['fr']
+            del translations['es']
             path.write_text(json.dumps(catalogue))
             errors = module.check_catalog(path)
-            self.assertEqual(len(errors), 2)
-            self.assertTrue(any('en: placeholder mismatch' in error for error in errors))
-            self.assertTrue(any('fr: missing translation' in error for error in errors))
+            self.assertEqual(len(errors), 8)
+            for expected in ('en: placeholder mismatch', 'fr: missing translation', 'es: missing translation',
+                             'de: placeholder mismatch', 'it: unfinished', 'pt-BR: unfinished',
+                             'pt-BR: placeholder mismatch', 'ja: not a language'):
+                self.assertTrue(any(error.startswith(expected) for error in errors), expected)
+
+    def test_only_pc_drafts_in_unshipped_languages_can_wait_for_review(self):
+        module = self.module()
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / 'Localizable.xcstrings'
+
+            def plural(state):
+                return {'variations': {'plural': {
+                    'one': {'stringUnit': {'state': state, 'value': '%lld game'}},
+                    'other': {'stringUnit': {'state': state, 'value': '%lld games'}}}}}
+
+            translations = {language: plural('translated') for language in module.LANGUAGES}
+            translations['de'] = plural('needs_review')
+
+            def write(key):
+                path.write_text(json.dumps({'sourceLanguage': 'en', 'strings': {key: {'localizations': translations}}}))
+
+            write('PC: %lld games')
+            counts = Counter()
+            self.assertEqual(module.check_catalog(path, counts), [])
+            self.assertEqual(counts, {'de': 1})
+            write('%lld games')
+            self.assertTrue(any(error.startswith('de: unfinished') for error in module.check_catalog(path)))
+            translations['fr'] = plural('needs_review')
+            del translations['de']['variations']['plural']['one']
+            translations['es']['stringUnit'] = {'state': 'translated', 'value': '%lld games'}
+            translations['it'] = {'stringUnit': {'state': 'translated', 'value': '%lld games'}}
+            write('PC: %lld games')
+            errors = module.check_catalog(path)
+            for expected in ('fr: unfinished', 'de: incomplete plurals', 'es: both a string and plural',
+                             'it: missing plural forms'):
+                self.assertTrue(any(error.startswith(expected) for error in errors), expected)
+            module.PC_LANGUAGES += ('de',)
+            self.assertTrue(any(error.startswith('de: unfinished') for error in module.check_catalog(path)))
+
+    def test_pc_projection_only_exports_english_and_french(self):
+        import generate_pc
+
+        projected = generate_pc.translations(['%lld games in your library'])
+        self.assertEqual(set(projected), {'en', 'fr'})
+        self.assertEqual(projected['en']['%lld games in your library']['one'], '%lld game in your library')
+        self.assertEqual(projected['fr']['%lld games in your library']['other'], '%lld jeux dans ta bibliothèque')
 
     def test_french_formal_address_is_rejected(self):
         module = self.module()

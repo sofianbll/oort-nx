@@ -226,7 +226,8 @@
   {"id": "xcodegen", "name": "XcodeGen", "author": "Yonas Kolb", "role": "build", "license": "MIT", "url": "https://github.com/yonaskolb/XcodeGen", "category": "tools", "systems": ["ios"], "use": "build", "covers": ["script:xcodegen"]},
   {"id": "dmgbuild", "name": "dmgbuild", "author": "Alastair Houghton", "role": "build", "license": "MIT", "url": "https://github.com/dmgbuild/dmgbuild", "category": "tools", "systems": ["mac"], "use": "build", "covers": ["pip:dmgbuild", "pip:ds-store", "pip:mac-alias"]},
   {"id": "tauri-cli", "name": "Tauri CLI", "author": "Tauri Programme", "role": "build", "license": "Apache-2.0 OR MIT", "url": "https://tauri.app", "category": "tools", "systems": ["windows", "linux"], "use": "build", "covers": ["npm:@tauri-apps/cli"]},
-  {"id": "gradle", "name": "Gradle and the Android Gradle plugin", "author": "Gradle, Google", "role": "build", "license": "Apache-2.0", "url": "https://gradle.org", "category": "tools", "systems": ["android"], "use": "build", "covers": ["gradle:com.android.application", "gradle:wrapper"]},
+  {"id": "zxing", "name": "ZXing Core", "author": "ZXing authors", "role": "toolkit", "license": "Apache-2.0", "url": "https://central.sonatype.com/artifact/com.google.zxing/core/3.5.4", "category": "tools", "systems": ["android"], "use": "shipped", "covers": ["gradle:com.google.zxing"], "noticeOnly": true},
+  {"id": "gradle", "name": "Gradle and the Android Gradle plugin", "author": "Gradle, Google", "role": "build", "license": "Apache-2.0", "url": "https://gradle.org", "category": "tools", "systems": ["android"], "use": "build", "covers": ["gradle:com.android.application", "gradle:com.android.library", "gradle:wrapper"]},
   {"id": "junit", "name": "JUnit 4", "author": "JUnit", "role": "build", "license": "EPL-1.0", "url": "https://junit.org/junit4/", "category": "tools", "systems": ["android"], "use": "build", "covers": ["gradle:junit"]}
 ]
 }

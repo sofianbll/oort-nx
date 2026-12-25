@@ -273,6 +273,24 @@ final class CompanionTests: XCTestCase {
         XCTAssertThrowsError(try store.write("library", Shelf()))
         XCTAssertEqual(try Data(contentsOf: target), original)
     }
+
+    // A save that cannot stage its new file must leave the saved file as it was, not cut to nothing.
+    func testStoreKeepsTheSavedFileWhenTheNewOneCannotBeStaged() throws {
+        let folder = root + "/data"
+        let store = try Store(folder: folder)
+        try store.write("settings", 42)
+        let path = URL(fileURLWithPath: folder + "/settings.json")
+        let saved = try Data(contentsOf: path)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder) } // ignored: lets tearDown remove the fixture
+        try XCTSkipIf(FileManager.default.isWritableFile(atPath: folder), "folder permissions do not bind this user")
+
+        XCTAssertThrowsError(try store.write("settings", 23))
+        XCTAssertEqual(try Data(contentsOf: path), saved)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder)
+        XCTAssertEqual(try store.read("settings", 0), 42)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder).filter { $0.hasPrefix(".catalog-stage-") }, [])
+    }
     #endif
 
     private func companion() throws -> Companion {

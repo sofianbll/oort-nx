@@ -3,12 +3,14 @@ import Foundation
 /// Platform adapters prepare a catalog target. Only the engine can give them a gesture to submit.
 @MainActor package protocol PlayAdapter {
     var source: CatalogIntegration { get }
+    var gamePad: GamePad? { get }
     func availability(of target: PlayTarget) -> PlayAvailability
     func artifact(of target: PlayTarget) -> String?
     func admit(_ target: PlayTarget, profile: PlayProfile, gesture: PlayGesture) -> PlayResult
 }
 
 extension PlayAdapter {
+    package var gamePad: GamePad? { nil }
     package func artifact(of target: PlayTarget) -> String? { target.installation?.id }
 }
 
@@ -39,6 +41,8 @@ extension PlayAdapter {
     }
 
     package func supports(_ source: CatalogIntegration) -> Bool { adapter(for: source) != nil }
+
+    package func gamePad(for source: CatalogIntegration) -> GamePad? { adapter(for: source)?.gamePad }
 
     package func availability(of target: PlayTarget?) -> PlayAvailability {
         guard let target else { return .unavailable(.missingTarget) }

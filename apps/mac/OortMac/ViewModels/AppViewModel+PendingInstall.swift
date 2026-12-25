@@ -2,8 +2,7 @@ import AppKit
 import OortLibrary
 import NxnativeAdapter
 
-/// Builds that finished while their game was running (`PendingInstall`): installed once the game is no longer
-/// running, when a game quits, at launch of Arcane and before the game is played again.
+/// Finished builds installed once the game and its saves are no longer in use.
 extension AppViewModel {
     @discardableResult
     func authorizeDevelopmentOperation(_ kind: DevelopmentOperationStore.Kind, game: PortedGame) -> Bool {
@@ -48,7 +47,7 @@ extension AppViewModel {
                         logs.append(LogEntry(level: .success, message: L10n.format("Installed the new build of %@.", [game.name])))
                         if let path = game.lastBuild?.logPath, !path.isEmpty { appIcon.appIconBuildLogs[id] = URL(fileURLWithPath: path) }
                     case .gone:
-                        logs.append(LogEntry(level: .warning, message: L10n.format("The new build of %@ that waited for the game to quit is gone. Port it again.", [game.name])))
+                        logs.append(LogEntry(level: .warning, message: L10n.format("The new build of %@ is gone. Port it again.", [game.name])))
                     case nil: return
                     }
                     outcome = game

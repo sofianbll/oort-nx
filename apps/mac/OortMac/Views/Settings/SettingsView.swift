@@ -142,7 +142,7 @@ struct SettingsView: View {
                                 searchFieldRequest: searchFieldRequest, onSelect: selectPage,
                                 onSearchFocus: focusSearch, onSubmit: enterRows)
             } detail: {
-                content
+                content.environment(\.oortRoomyRows, true)
             }
             SeleneHintsBar(left: [HintItem(.b, L10n.text("Back")) { handleBack() }] + helpHint, right: commandHints)
                 // Save remains visible even while previewing a change that hides the hints.
@@ -283,6 +283,7 @@ struct SettingsView: View {
         .overlay { nextendoRemovalOverlay }
         .opacity(showingControls ? 0.001 : 1)
         .allowsHitTesting(!showingControls)
+        .accessibilityHidden(showingControls)
         .overlay {
             if showingControls {
                 ControlsView(layout: GamepadLayout(editor.settings), inGame: controlsInGame, canHandleInput: {

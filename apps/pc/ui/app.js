@@ -91,12 +91,12 @@ const pop = () => {
   const now = top(); now.el.inert = false; now.el.hidden = false; now.back ? now.back() : restore(now); settle();
 };
 const first = layer => (focusable(layer.el)[0])?.focus({ preventScroll: true });
-const restore = layer => {
+const restore = (layer, reveal = layer.integration) => {
   const same = layer.keep && layer.el.querySelector(`[data-id="${CSS.escape(layer.keep)}"]`);
   const e = same || (layer.kept?.isConnected ? layer.kept : null);
   if (!e) return (layer.focus || first)(layer);
   e.focus({ preventScroll: true });
-  if (layer.integration) e.scrollIntoView({ block: 'nearest' });
+  if (reveal) e.scrollIntoView({ block: 'nearest' });
 };
 const settle = () => {
   const layer = top(), page = layers.some(l => l.page);
@@ -110,8 +110,17 @@ const settle = () => {
   requestAnimationFrame(() => layer.el.querySelectorAll('.tabs').forEach(pill));
   hints();
 };
-/* Draws a layer again without losing the place. */
-const again = (layer, draw) => { const keep = layer.el.contains(document.activeElement) ? document.activeElement.dataset.id : layer.keep, at = [...layer.el.querySelectorAll('.list,.detail,.scroll,.side')].map(e => e.scrollTop); fill(layer.el, draw()); [...layer.el.querySelectorAll('.list,.detail,.scroll,.side')].forEach((e, i) => { e.scrollTop = at[i] || 0; }); layer.keep = keep; if (layer === top()) restore(layer); hints(); };
+/* A redraw keeps the current row unless navigation names the next row. */
+const again = (layer, draw, requestedFocus) => {
+  const active = document.activeElement;
+  const current = layer.el.contains(active) ? active.dataset.id : layer.keep;
+  const at = [...layer.el.querySelectorAll('.list,.detail,.scroll,.side')].map(e => e.scrollTop);
+  fill(layer.el, draw());
+  [...layer.el.querySelectorAll('.list,.detail,.scroll,.side')].forEach((e, i) => { e.scrollTop = at[i] || 0; });
+  layer.keep = requestedFocus === undefined ? current : requestedFocus;
+  if (layer === top()) restore(layer, requestedFocus != null || layer.integration);
+  hints();
+};
 
 /* ---------- Hints: the buttons in hand, and only what works now ---------- */
 let pad = null, plugged = [], prompts = {}, version = '', system = '', abilities = [], homeSeen = false;
@@ -142,18 +151,17 @@ const hints = () => {
   if (!layer) return bar.replaceChildren();
   // Turned off, the hints still leave a way back and the menu to a mouse, a finger or a keyboard.
   const keep = list => V.hints ? list : inPad() ? [] : list.filter(x => x && x[2] && (x[0] === 'b' || x[0] === 'home'));
-  const render = (target, owner, inactive = false) => {
-    const entries = (owner?.hints?.() ?? [[], []]).map(list => keep(list).filter(Boolean));
+  const render = target => {
+    const entries = (layer.hints?.() ?? [[], []]).map(list => keep(list).filter(Boolean));
     target.replaceChildren(...entries.map(list => h('div', {}, list.map(([b, label, run, sub]) =>
-      h(run && !inactive ? 'button' : 'span', { cls: 'hint', tabindex: run && !inactive ? '-1' : null, onclick: !inactive && run },
+      h(run ? 'button' : 'span', { cls: 'hint', tabindex: run ? '-1' : null, onclick: run },
         badge(b), h('span', {}, label, sub && h('small', {}, sub)))))));
   };
-  bar.classList.toggle('screen-hints', !!layer.integration || !!layer.dialogHints);
-  bar.classList.toggle('screen-hints-muted', !!layer.dialogHints);
+  bar.classList.toggle('screen-hints', !!layer.integration);
   if (layer.dialogHints) {
-    render(layer.dialogHints, layer);
-    render(bar, layers.at(-2), true);
-  } else render(bar, layer);
+    bar.replaceChildren();
+    render(layer.dialogHints);
+  } else render(bar);
 };
 
 /* A hint pressed with the mouse acts for where the player is: it never takes the focus, which says where Back goes. */
@@ -207,6 +215,7 @@ addEventListener('keydown', e => {
     if (run && !e.repeat) { e.preventDefault(); if (isPage() || 'fk'.includes(e.key.toLowerCase())) run(); }
     return;
   }
+  if (e.target.rangeEnd && (e.key === 'Home' || e.key === 'End')) { e.preventDefault(); return e.target.rangeEnd(e.key === 'End'); }
   if (arrows[e.key]) { if (typing && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return; e.preventDefault(); return act(arrows[e.key]); }
   if (e.key === 'F11') { e.preventDefault(); return abilities.includes('fullscreen') && setFullscreen(!full); }
   if (others[e.key] && !(typing && others[e.key] !== 'b' && e.key !== 'F3')) { e.preventDefault(); return act(others[e.key]); }
@@ -216,7 +225,7 @@ addEventListener('keydown', e => {
 const PRESS = 120;
 /* The game chosen when a press began: a click chooses, a click on the chosen game opens it. */
 let chosen = null;
-addEventListener('pointerdown', e => { chosen = selected; const b = e.target.closest('button'); if (b) S.play('select', b); }, true);
+addEventListener('pointerdown', e => { chosen = selected; const b = e.target.closest('button,[role=slider]'); if (b) S.play('select', b); }, true);
 addEventListener('pointermove', e => { if (!e.buttons) hand.move(e); }, { passive: true });
 /* What is drawn for a mouse or a finger is drawn once the press is over: what is pressed stays where it is. */
 for (const kind of ['pointerup', 'pointercancel']) addEventListener(kind, e => hand.lifted(e, f => setTimeout(f, e.pointerType === 'touch' ? PRESS : 0)), true);
@@ -443,7 +452,9 @@ const openDetail = async (id, section) => {
       h('div', { cls: 'keys' }, main, d.state === 'unsupported' && d.repo && key(t('Open the project'), () => link('https://github.com/' + d.repo), { ic: 'link', id: 'project' }),
         key(t('Options'), () => openOptions(id), { id: 'options' }), key('', async () => { await favorite(d); refresh(); }, { ic: d.favorite ? 'favorite' : 'favoriteBorder', cls: 'round', id: 'heart', aria: d.favorite ? t('Remove from favorites') : t('Add to favorites') }),
         key('', () => openFolder(id), { ic: 'folder', cls: 'round', id: 'folder', aria: t('Open folder') })),
-      busy && h('div', { cls: 'wait' }, h('div', { cls: 'bar', role: 'progressbar', 'aria-label': t('Getting ready…'), style: `--at:${preparing.value}` }, h('i')), h('p', { cls: 'say' }, preparing.text || d.prepare?.label || ''), key(t('Cancel'), () => invoke('close_game'), { id: 'stop' })),
+      busy && h('div', { cls: 'wait' }, h('div', { cls: 'bar', role: 'progressbar', 'aria-label': t('Getting ready…'),
+        'aria-valuemin': 0, 'aria-valuemax': 1, 'aria-valuenow': preparing.value, style: `--at:${preparing.value}` }, h('i')),
+      h('p', { cls: 'say', role: 'status' }, preparing.text || d.prepare?.label || ''), key(t('Cancel'), () => invoke('close_game'), { id: 'stop' })),
       stats(d), genres(d), d.state !== 'ready' && !busy && h('p', { cls: 'say' }, stateText(d)),
       d.about && [h('h2', {}, t('About this game')), h('div', { cls: 'about', tabindex: '0', 'data-id': 'about' }, d.about.split(/\n+/).map(x => h('p', {}, x)), d.source && h('small', {}, t('Source: %@', d.source)))],
       [h('h2', {}, t('Details')), h('dl', { cls: 'facts' }, [[t('Publisher'), d.publisher], [t('Developer'), d.developer], [t('Release date'), d.year], [t('Version'), d.version], [t('Installed in'), d.folder], [t('Saves and mods'), t('In the game')]].filter(x => x[1]).map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b)))), h('div', { cls: 'rows' }, d.page && row(t('Open the page this comes from'), icon('link'), () => link(d.page), { id: 'page', sub: d.page.replace(/^https:\/\//, '').split('/')[0] }), row(t('Pictures and information'), icon('chevron'), () => openOptions(id, 'look'), { id: 'look', ic: 'image', sub: wording(d.information.pictures) }))],
@@ -631,10 +642,24 @@ const chooser = (label, options, value, set, o = {}) => {
   e.step = step; return e;
 };
 const stepper = (label, value, { min, max, step }, set, o = {}) => {
-  const move = d => { const n = Math.min(max, Math.max(min, Math.round((value + d * step) * 1e6) / 1e6)); if (n !== value) set(n); else S.play('deny', document.activeElement); };
-  const e = row(label, [o.mark && dot('mark'), h('span', { cls: 'track', style: `--at:${(value - min) / (max - min || 1)}` }), h('span', { cls: 'chip num' }, o.text ?? String(value))], null, { ...o, slides: true, aria: `${label}: ${o.text ?? value}` });
-  e.addEventListener('click', ev => { const r = $('.track', e).getBoundingClientRect(); if (ev.detail && ev.clientX >= r.left - 12 && ev.clientX <= r.right + 12) set(Math.min(max, Math.max(min, Math.round((min + (ev.clientX - r.left) / r.width * (max - min)) / step) * step))); });
-  e.step = move; e.slides = true; return e;
+  const text = o.text ?? String(value);
+  const track = h('span', { cls: 'track', style: `--at:${(value - min) / (max - min || 1)}` });
+  const e = row(label, [o.mark && dot('mark'), track, h('span', { cls: 'chip num' }, text)], null,
+    { ...o, range: { min, max, value, text } });
+  const adjust = next => {
+    const bounded = Math.min(max, Math.max(min, next));
+    if (!o.off && bounded !== value) set(bounded);
+    else S.play('deny', e);
+  };
+  e.addEventListener('click', ev => {
+    const r = track.getBoundingClientRect();
+    if (!o.off && ev.detail && r.width && ev.clientX >= r.left - 12 && ev.clientX <= r.right + 12)
+      adjust(Math.round((min + (ev.clientX - r.left) / r.width * (max - min)) / step) * step);
+  });
+  e.step = direction => adjust(Math.round((value + direction * step) * 1e6) / 1e6);
+  e.rangeEnd = end => adjust(end ? max : min);
+  e.slides = true;
+  return e;
 };
 
 /* ---------- The two-level page: a list at the side, its rows, one line of help ---------- */
@@ -886,9 +911,9 @@ const type = (title, value, done, digits) => {
 
 /* ---------- Dialog: precise, at most three keys, the safe one first ---------- */
 const dialog = (title, text, keys, screen) => {
-  const messageID = screen && text ? 'screen-question-message' : null;
+  const messageID = text ? `dialog-message-${layers.length}` : null;
   const layer = { el: h('section', { cls: screen ? 'veil dialog screen-question' : 'veil dialog', role: 'alertdialog',
-    'aria-label': title, 'aria-describedby': messageID }), over: true };
+    'aria-modal': true, 'aria-label': title, 'aria-describedby': messageID }), over: true };
   if (screen) layer.dialogHints = h('div', { cls: 'screen-dialog-hints', 'aria-hidden': 'true', onmousedown: e => e.preventDefault() });
   layer.el.append(h('div', {}, h('h1', {}, title), text && h('p', { id: messageID }, text), h('div', { cls: 'keys' }, keys.map(([label, run, cls]) => key(label, async () => { pop(); await run(); }, { cls: cls || '' }))), layer.dialogHints));
   if (screen) {
@@ -911,7 +936,12 @@ const confirm = (title, text, label, run) => dialog(title, text, [[t('Cancel'), 
 const pickFile = ({ title, extensions = [], folders = false, files = true, done }) => {
   let at = { path: '', entries: [], parent: null };
   const layer = { el: h('section'), page: true };
-  const openPath = async (path, from) => { try { at = await ask('files', { path, extensions, folders: folders && !files }); layer.keep = from || null; again(layer, draw); if (!from) first(layer); } catch (e) { deny(document.activeElement, because(e)); } };
+  const openPath = async (path, from) => {
+    try {
+      at = await ask('files', { path, extensions, folders: folders && !files });
+      again(layer, draw, from ?? null);
+    } catch (e) { deny(document.activeElement, because(e)); }
+  };
   const use = path => { S.play('confirm'); pop(); done(path); };
   const up = () => at.parent == null ? (S.play('back'), pop()) : (S.play('back'), openPath(at.parent, at.path));
   const draw = () => h('div', { cls: 'sheet' }, h('h1', {}, title), h('p', { cls: 'sub' }, at.shown || at.path || ''), h('div', { cls: 'list' }, h('div', { cls: 'rows' }, folders && at.path && row(t('Choose this folder'), at.games ? t('%lld games', at.games) : '', () => use(at.path), { id: 'this', ic: 'done' }), at.parent != null && row(t('Up one folder'), '', up, { id: 'up', ic: 'folder' }), at.entries.length ? at.entries.map(e => row(e.name, e.folder && icon('chevron'), () => e.folder ? (S.play('open'), openPath(e.path)) : use(e.path), { id: e.path, ic: e.folder ? 'folder' : 'save' })) : h('p', { cls: 'say' }, t('No matching files or folders.')))), h('p', { cls: 'help', 'aria-live': 'polite' }));
@@ -974,7 +1004,7 @@ const play = async id => {
   const g = game(id) || await ask('game', { id });
   if (playing) return openPlaying();
   S.play('play');
-  $('#card').classList.remove('on'); playing = g; g.phase = g.kind === 'steam' ? 'waiting' : null; openPlaying();
+  dismissCard(); playing = g; g.phase = g.kind === 'steam' ? 'waiting' : null; openPlaying();
   try { await invoke('launch', { id, fullscreen: full }); } catch (e) { playing = null; const l = top(); if (l?.launch) pop(); dialog(t('%@ did not start', g.name), because(e), [[t('Close'), () => {}], [t('Details'), () => openDetail(id)]]); }
 };
 /* Black, the game's name, its art: what the Mac app shows while a game starts. Coming back to Oort finds it here. */
@@ -999,11 +1029,34 @@ const ended = async end => {
   else if (V.sessionCard) card(h('strong', {}, end.name || ''), t('Session ended'), t('This session: %@', duration(end.seconds)), t('In total: %@', duration(end.total)));
 };
 let carded = 0;
-const card = (...lines) => { const c = $('#card'); clearTimeout(carded); c.replaceChildren(...lines.map(l => typeof l === 'string' ? h('span', {}, l) : l)); c.classList.add('on'); carded = setTimeout(() => c.classList.remove('on'), 8000); };
+const dismissCard = () => {
+  clearTimeout(carded);
+  $('#card').classList.remove('on');
+  $('#card-status').textContent = '';
+};
+const card = (...lines) => {
+  const c = $('#card');
+  clearTimeout(carded);
+  c.replaceChildren(...lines.map(l => typeof l === 'string' ? h('span', {}, l) : l));
+  $('#card-status').textContent = [...c.children].map(line => line.textContent).join(' ');
+  c.classList.add('on');
+  carded = setTimeout(dismissCard, 8000);
+};
 const prepare = async id => { try { await invoke('prepare', { id }); preparing = { id, value: 0, text: '' }; S.play('play'); top().refresh?.(); } catch (e) { deny(document.activeElement, because(e)); dialog(t('This game could not get ready'), because(e), [[t('Close'), () => {}]]); } };
 const prepared = async p => {
   const layer = layers.find(l => l.id === p.id);
-  if (p.progress) { preparing = { id: p.id, ...p.progress }; const bar = layer && $('.bar', layer.el); if (bar) { bar.style.setProperty('--at', p.progress.value); $('.wait .say', layer.el).textContent = p.progress.text; } layers.find(l => l.activity)?.refresh(); return; }
+  if (p.progress) {
+    preparing = { id: p.id, ...p.progress };
+    const bar = layer && $('.bar', layer.el);
+    if (bar) {
+      bar.style.setProperty('--at', p.progress.value);
+      bar.setAttribute('aria-valuenow', p.progress.value);
+      const stage = $('.wait .say', layer.el);
+      if (stage.textContent !== p.progress.text) stage.textContent = p.progress.text;
+    }
+    layers.find(l => l.activity)?.refresh();
+    return;
+  }
   preparing = null; await reload(); layer?.refresh?.(); if (!layer) homeLayer.redraw(); layers.find(l => l.activity)?.refresh();
   if (p.end.done) { S.play('success'); card(h('strong', {}, game(p.id)?.name || ''), t('Ready to play')); return; }
   // Cancelled by the player: nothing failed.

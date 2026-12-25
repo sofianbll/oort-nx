@@ -31,45 +31,245 @@ env -i PATH=/usr/bin:/bin HOME="$run" $core --data "$run/core" --system linux <<
 check $? "the installed core answers with package version $candidate"
 
 # A library, as the app itself writes it.
-setup() { printf '%s\n' "{\"id\":1,\"method\":\"folders.add\",\"params\":{\"path\":\"$run/games\"}}" '{"id":2,"method":"settings.set","params":{"id":"librarySort","value":"name"}}' '{"id":3,"method":"settings.save"}' '{"id":4,"method":"guide","params":{"seen":true}}' | $core --data "$1" --system linux > /dev/null; }
+setup() { printf '%s\n' "{\"id\":1,\"method\":\"folders.add\",\"params\":{\"path\":\"$run/games\"}}" '{"id":2,"method":"settings.set","params":{"id":"librarySort","value":"name"}}' '{"id":3,"method":"settings.set","params":{"id":"interfaceSounds","value":false}}' '{"id":4,"method":"settings.save"}' '{"id":5,"method":"guide","params":{"seen":true}}' | $core --data "$1" --system linux > /dev/null; }
 export DISPLAY=:77
 Xvfb :77 -screen 0 1440x900x24 > /dev/null 2>&1 & xvfb=$!
 sleep 2; openbox > /dev/null 2>&1 & sleep 1
 shot() { import -window root "$out/$1.png"; colors=$(identify -format %k "$out/$1.png"); [ "$colors" -gt 200 ]; check $? "$1: $colors colours on screen"; }
 keys() { for k in "$@"; do xdotool key "$k"; sleep 0.4; done; sleep 0.8; }
+read_shot() {
+  local image=$1; shift
+  local text seen phrase missing=
+  # One thread: the app draws in software and already holds every core.
+  local -x OMP_THREAD_LIMIT=1
+  text=$(convert "$image" -resize 160% png:- | tesseract stdin stdout -l fra --psm 11) || return
+  # A sentence the page wraps is read on two lines: it is looked for with the line breaks taken as spaces.
+  seen=$(tr -s '[:space:]' ' ' <<<"$text")
+  for phrase do grep -Fqi "$phrase" <<<"$seen" || missing=1; done
+  if [ -n "$missing" ]; then
+    # Tesseract loses the word on a selected button, dark on a dotted light fill. This pass cuts to black and white, then
+    # turns white the black that reaches the edge, so the dark text enclosed by a light button stands out.
+    text+=$'\n'$(convert "$image" -colorspace Gray -resize 160% -threshold 55% -bordercolor black -border 1 \
+      -fill white -floodfill +0+0 black -shave 1x1 png:- | tesseract stdin stdout -l fra --psm 11) || return
+    seen=$(tr -s '[:space:]' ' ' <<<"$text")
+  fi
+  printf '%s\n' "$text" >"${image%.png}.ocr.txt"
+  for phrase do
+    grep -Fqi "$phrase" <<<"$seen" || return 1
+  done
+}
+
+# On a busy machine one read takes as long as the whole wait, so reading never paces the captures: one a second for ten
+# seconds, read afterwards. The newest, the middle and an early one are read: a card that stays eight seconds is in one.
+wait_shot() {
+  local image="$out/$1.png" frames="$run/$1-frame" deadline=$((SECONDS + 10)) n=0 i; shift
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    sleep 1; n=$((n + 1))
+    import -window root "$frames-$n.png" || return 1
+  done
+  for i in "$n" $(((n + 1) / 2)) $(((n + 3) / 4)); do
+    read_shot "$frames-$i.png" "$@" && cp "$frames-$i.png" "$image" && cp "$frames-$i.ocr.txt" "${image%.png}.ocr.txt" && return 0
+  done
+  cp "$frames-$n.png" "$image"; cp "$frames-$n.ocr.txt" "${image%.png}.ocr.txt"
+  echo "$image: did not show $*"
+  return 1
+}
+
+# The shelf by name starts with Add game.
+choose_game() {
+  local at
+  at=$(python3 - "$1" "$2" <<'PY'
+import json, subprocess, sys
+r = subprocess.run(["/usr/bin/oort-core", "--data", sys.argv[1], "--system", "linux"],
+                   input='{"id":1,"method":"library","params":{"tab":"All games","sort":"name"}}\n',
+                   capture_output=True, text=True, check=True)
+print([g["name"] for g in json.loads(r.stdout)["result"]["games"]].index(sys.argv[2]) + 1)
+PY
+  ) || return
+  keys Home
+  for _ in $(seq "$at"); do xdotool key Right; sleep 0.1; done
+  sleep 0.8
+}
 
 # The lightest point at the top, in percent, where the home has its tabs. The clock and the controller are outside.
 top() { import -window root png:- | convert png:- -gravity North -crop 700x70+0+25 +repage -format '%[fx:round(100*maxima)]' info:-; }
 # The first hint, where the page draws it (app.css): in from the left, up from the bottom, by the canvas unit.
 back() { local WIDTH HEIGHT; eval "$(xdotool getwindowgeometry --shell "$1" | grep -E '^(WIDTH|HEIGHT)=')"; xdotool mousemove --window "$1" $(python3 -c "u=min($WIDTH/1920,$HEIGHT/1080); print(round(82*u+60), round($HEIGHT-28*u-11))") click 1; sleep 1.2; }
 
-# Up to 0.6.2 the app's folder was named after the previous identifier: the first start of this version copies it
-# into ~/.local/share/app.oortnx.desktop and leaves it as it was.
+# A player with play time must get the new data folder too, without changing the previous library.
 moved() {
-  local home="$run/home-moved" window=""
-  local before="$home/.local/share/io.github.sofianbll.oort-nx.desktop" after="$home/.local/share/app.oortnx.desktop"
-  setup "$before"
-  local digests; digests=$(cd "$before" && find . -type f ! -name oort.lock -print0 | sort -z | xargs -0 sha256sum)
-  env -i PATH=/usr/bin:/bin HOME="$home" DISPLAY=$DISPLAY OORT_LANGUAGE=fr dbus-run-session -- $app > "$out/moved.txt" 2>&1 & local pid=$!
-  for _ in $(seq 60); do window=$(xdotool search --onlyvisible --name '^Oort NX$' 2>/dev/null | head -1); [ -n "$window" ] && break; sleep 0.5; done
-  [ -n "$window" ]; check $? "moved: the window opens"
-  sleep 3; xdotool windowclose "$window" 2>/dev/null; sleep 3
-  kill $pid 2>/dev/null; wait $pid 2>/dev/null; pkill -x oort-desktop 2>/dev/null; sleep 1
-  (cd "$before" && printf '%s\n' "$digests" | sha256sum -c --quiet); check $? "moved: the previous folder is left as it was"
-  python3 - "$before" "$after" "$home" <<'PY'
-import json, subprocess, sys
-def read(folder):
-    asks = ['{"id":1,"method":"folders"}', '{"id":2,"method":"library","params":{"tab":"All games"}}', '{"id":3,"method":"hello"}']
-    out = subprocess.run(["/usr/bin/oort-core", "--data", folder, "--system", "linux", "--home", sys.argv[3]],
-                         input="\n".join(asks) + "\n", capture_output=True, text=True, check=True).stdout.splitlines()
-    folders, library, hello = (json.loads(line)["result"] for line in out[:3])
-    return folders["folders"], sorted(g["id"] for g in library["games"]), hello["guide"]
-before, after = read(sys.argv[1]), read(sys.argv[2])
-assert before == after and before[1], (before, after)
+  local name=$1 binary=$2
+  env -i PATH=/usr/bin:/bin HOME="$run" DISPLAY="$DISPLAY" OORT_LANGUAGE=fr APPIMAGE_EXTRACT_AND_RUN=1 dbus-run-session -- \
+    python3 - "$run" "$out/moved-$name.txt" "$name" "$binary" <<'PY'
+from contextlib import contextmanager
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+run, log, name, binary = sys.argv[1:]
+with TemporaryDirectory(dir=run) as temporary:
+    home = Path(temporary)
+    env = dict(os.environ, HOME=temporary, TMPDIR=temporary)
+    previous = home / ".local/share/io.github.sofianbll.oort-nx.desktop"
+    current = home / ".local/share/app.oortnx.desktop"
+
+    def ask(folder, *requests):
+        lines = [json.dumps({"id": i, "method": method, "params": params})
+                 for i, (method, params) in enumerate(requests)]
+        out = subprocess.run(["/usr/bin/oort-core", "--data", str(folder), "--system", "linux", "--home", temporary],
+                             input="\n".join(lines) + "\n", capture_output=True, text=True, check=True, env=env, timeout=30)
+        replies = [json.loads(line) for line in out.stdout.splitlines()]
+        assert [reply["id"] for reply in replies] == list(range(len(lines))), replies
+        return [reply["result"] for reply in replies]
+
+    _, library = ask(previous, ("folders.add", {"path": run + "/games"}), ("library", {"tab": "All games"}))
+    game = next(game for game in library["games"] if game["name"] == "Coast Runner")
+    _, profiles, *_ = ask(previous, ("game.favorite", {"id": game["id"], "on": True}), ("profiles", {}),
+                          ("settings.set", {"id": "colorThemeID", "value": "nord"}),
+                          ("settings.set", {"id": "interfaceSounds", "value": False}),
+                          ("settings.save", {}), ("guide", {"seen": True}))
+    (previous / "sessions.json").write_text(json.dumps([{
+        "id": "B245C9C1-F826-4FB3-9A2E-D14640EFF978", "gameID": game["id"], "titleID": "fixture",
+        "profileID": profiles["active"], "startedAt": "2025-01-01T12:00:00Z",
+        "endedAt": "2025-01-01T12:02:00Z", "lastHeartbeatAt": "2025-01-01T12:02:00Z",
+    }]), encoding="utf-8")
+
+    def snapshot(folder):
+        folders, library, hello = ask(folder, ("folders", {}), ("library", {"tab": "All games"}), ("hello", {}))
+        games = sorted((g["id"], g["favorite"], g["seconds"]) for g in library["games"])
+        return folders["folders"], games, hello["view"]["palette"], hello["guide"]
+
+    old = snapshot(previous)
+    assert (game["id"], True, 120) in old[1] and old[2] == "nord", old
+    old_files = {p: p.read_bytes() for p in previous.rglob("*") if p.is_file()}
+
+    @contextmanager
+    def open_host(output, where, data=None):
+        variables = dict(env, HOME=str(where))
+        if data is not None:
+            variables["OORT_DATA"] = str(data)
+        with subprocess.Popen([binary], env=variables, stdout=output, stderr=subprocess.STDOUT, start_new_session=True) as host:
+            try:
+                command = ["xdotool", "search", "--sync", "--onlyvisible", "--limit", "1"]
+                if name == "deb":
+                    command.extend(["--all", "--pid", str(host.pid)])
+                window = subprocess.check_output(command + ["--name", "^Oort NX$"], text=True, timeout=45).strip()
+                try:
+                    yield host
+                finally:
+                    subprocess.run(["xdotool", "windowunmap", "--sync", window], check=True, timeout=10)
+            finally:
+                try:
+                    os.killpg(host.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+
+    def cores(host):
+        children = subprocess.run(["ps", "-o", "comm=", "--ppid", str(host.pid)], capture_output=True, text=True)
+        return children.stdout.split().count("oort-core")
+
+    # A second Oort must not start another catalog writer while the player's first window has it open.
+    def second_instance_refuses_same_library(output, first):
+        assert cores(first) == 1, "the first host owns a companion"
+        other = home / "second"
+        other.mkdir()
+        held = {p: p.read_bytes() for p in current.glob("*.json")}
+        with open_host(output, other, current) as second:
+            assert cores(second) == 0, "the second host started another companion"
+        assert {p: p.read_bytes() for p in current.glob("*.json")} == held
+
+    with open(log, "w", encoding="utf-8") as output:
+        with open_host(output, home) as host:
+            assert current.is_dir(), "the host did not move to app.oortnx.desktop"
+            if name == "deb":
+                second_instance_refuses_same_library(output, host)
+        if name == "deb":
+            with open_host(output, home / "second", current) as retry:
+                assert cores(retry) == 1, "the next start can open the same library"
+            print("ok a competing host never starts a companion and can open after the lock is free")
+
+    new = snapshot(current)
+    assert new == old, (old, new)
+    assert {p: p.read_bytes() for p in previous.rglob("*") if p.is_file()} == old_files
 PY
-  check $? "moved: the folders, games and first steps are read from app.oortnx.desktop"
+  check $? "$name moved: the games, favorite, play time, theme and first steps survive the identifier change"
 }
-moved
+moved deb "$app"
+chmod +x "$image"
+moved appimage "$image"
+
+prove_refusal() {
+  local name=$1 data=$2
+  if ! choose_game "$data" 'Zero Launch'; then
+    check 1 "$name: the launch-refusal fixture is on the shelf"
+    return
+  fi
+  cp "$data/sessions.json" "$run/$name-before-refusal.json"
+  xdotool key Return
+  if wait_shot "$name-refusal-open" 'Zero Launch' 'Vérifie ses autorisations' Fermer; then
+    check 0 "$name: the launch refusal appears before testing shelf shortcuts"
+    keys Home x
+    shot "$name-refused"
+    read_shot "$out/$name-refused.png" 'Zero Launch' 'Vérifie ses autorisations' Fermer
+    check $? "$name: the alert stays open after shelf shortcuts"
+    keys Return x
+    wait_shot "$name-refused-back" 'Zero Launch' 'Installé dans'
+    check $? "$name: closing the alert lets Details open for the same game"
+    keys Escape
+  else
+    check 1 "$name: the launch refusal appears before testing shelf shortcuts"
+  fi
+  cmp -s "$run/$name-before-refusal.json" "$data/sessions.json"
+  check $? "$name: the refusal leaves session history byte for byte unchanged"
+}
+
+prove_preparation() {
+  local name=$1 data=$2 built="$run/games/TidalWorks/recompdata/built.pak"
+  local deadline frame=0 image found=1
+  if ! choose_game "$data" 'Tidal Works' || [ -e "$built" ]; then
+    check 1 "$name: the preparation fixture is on the shelf and not built yet"
+    return
+  fi
+  # Details opens at the top; Ctrl+Return invokes its primary action directly.
+  xdotool key x
+  if ! wait_shot "$name-setup" 'Tidal Works' 'Installé dans' 'Préparer'; then
+    check 1 "$name: the Tidal Works detail offers preparation"
+    return
+  fi
+  check 0 "$name: the Tidal Works detail offers preparation"
+  xdotool key ctrl+Return
+  deadline=$((SECONDS + 10))
+  # Save frames while the fixture is building. Read them only after capturing the completion card.
+  while [ ! -s "$built" ] && [ "$SECONDS" -lt "$deadline" ]; do
+    frame=$((frame + 1))
+    import -window root "$run/$name-preparing-$frame.png" || break
+    sleep 0.1
+  done
+  if [ ! -s "$built" ]; then
+    check 1 "$name: the preparation action builds its output"
+    return
+  fi
+  check 0 "$name: the preparation action builds its output"
+  wait_shot "$name-prepared" 'Tidal Works' 'Prêt à jouer'
+  check $? "$name: the preparation completion card is visible"
+  # Newest first, where the progress is drawn; a minute at most, so that a failure cannot hold the job.
+  deadline=$((SECONDS + 60))
+  while [ "$frame" -gt 0 ] && [ "$SECONDS" -lt "$deadline" ]; do
+    image="$run/$name-preparing-$frame.png"; frame=$((frame - 1))
+    [ -s "$image" ] || continue
+    if read_shot "$image" 'Unpacking part'; then
+      cp "$image" "$out/$name-preparing.png" &&
+        cp "${image%.png}.ocr.txt" "$out/$name-preparing.ocr.txt"
+      found=$?
+      break
+    fi
+  done
+  check "$found" "$name: a preparation stage is visible"
+}
 
 try() { # name, program
   local name=$1; shift
@@ -92,21 +292,15 @@ try() { # name, program
   keys ctrl+comma Right; check "$([ "$(top)" -lt 40 ]; echo $?)" "$name: Settings are open"
   back "$window"; check "$([ "$(top)" -lt 40 ]; echo $?)" "$name: Back, with the mouse, goes to the list"
   back "$window"; shot "$name-mouse-back"; check "$([ "$(top)" -gt 80 ]; echo $?)" "$name: Back again leaves Settings"
-  # The shelf by name starts with Add game.
-  local at; at=$(python3 - "$data" "$run" <<'PY'
-import json, subprocess, sys
-r = subprocess.run(["/usr/bin/oort-core", "--data", sys.argv[1], "--system", "linux"], input='{"id":1,"method":"library","params":{"tab":"All games","sort":"name"}}\n', capture_output=True, text=True)
-print([g["name"] for g in json.loads(r.stdout)["result"]["games"]].index("Coast Runner") + 1)
-PY
-)
-  keys Home; for _ in $(seq "$at"); do xdotool key Right; sleep 0.1; done; sleep 0.8; shot "$name-game"
-  keys x; shot "$name-page"; keys Escape
-  xdotool key Return; sleep 1; shot "$name-launch"; sleep 8
-  xdotool search --onlyvisible --name '^Oort NX$' > /dev/null; check $? "$name: the window is back after the game"
-  xprop -id "$(xdotool search --name '^Oort NX$' | head -1)" WM_STATE | grep -q Normal; check $? "$name: it is not minimized"
-  echo "in front: $(xdotool getactivewindow getwindowname 2>/dev/null)"
-  shot "$name-back"
-  python3 - "$data" <<'PY'
+  if choose_game "$data" 'Coast Runner'; then
+    shot "$name-game"
+    keys x; shot "$name-page"; keys Escape
+    xdotool key Return; sleep 1; shot "$name-launch"; sleep 8
+    xdotool search --onlyvisible --name '^Oort NX$' > /dev/null; check $? "$name: the window is back after the game"
+    xprop -id "$(xdotool search --name '^Oort NX$' | head -1)" WM_STATE | grep -q Normal; check $? "$name: it is not minimized"
+    echo "in front: $(xdotool getactivewindow getwindowname 2>/dev/null)"
+    shot "$name-back"
+    python3 - "$data" <<'PY'
 import datetime, json, sys
 s = json.load(open(sys.argv[1] + "/sessions.json"))
 at = lambda k: datetime.datetime.fromisoformat(s[-1][k].replace("Z", "+00:00"))
@@ -114,7 +308,15 @@ length = (at("endedAt") - at("startedAt")).total_seconds()
 print("session", length, "s")
 assert 3 <= length <= 8, "the session lasts as long as the game its launcher started"
 PY
-  check $? "$name: a game is followed and its time kept"
+    check $? "$name: a game is followed and its time kept"
+  else
+    check 1 "$name: the play fixture is on the shelf"
+  fi
+  prove_refusal "$name" "$data"
+  # One preparation only: both packages share the fixture's generated game files.
+  if [ "$name" = deb ]; then
+    prove_preparation "$name" "$data"
+  fi
   xdotool windowclose "$window" 2>/dev/null; sleep 3
   kill $pid 2>/dev/null; wait $pid 2>/dev/null; pkill -x oort-desktop 2>/dev/null; sleep 1
   ! pgrep -x oort-core > /dev/null; check $? "$name: nothing is left running"
@@ -224,7 +426,7 @@ for palette in oort catppuccin-latte; do
   integrations "$palette"; check $? "$palette Integrations screenshots in the installed .deb"
 done
 try deb $app
-chmod +x "$image"; try appimage "$image"
+try appimage "$image"
 sudo apt-get remove -y oort-nx > /dev/null; test ! -e $app; check $? "the .deb is removed"
 test -f "$run/data-deb/library.json"; check $? "the player's library is left"
 kill $xvfb

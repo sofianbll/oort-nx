@@ -125,17 +125,26 @@ final class SteamMetadataTests: XCTestCase {
         let count = await calls.count; XCTAssertEqual(count, 1)
     }
     func testCancelledSharedWaiterPreservesInterestedReader() async {
-        let started = expectation(description: "started"), body = payload()
+        let started = expectation(description: "started"), body = payload(), release = Latch()
+        started.assertForOverFulfill = false
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
+        // The download ends only when the test releases it, so the cancelled reader cannot be the one that completes it.
+        defer { release.open() }
         let service = SteamMetadataService(directory: root, transport: { _ in
-            started.fulfill(); try await Task.sleep(nanoseconds: 150_000_000); return body
+            started.fulfill()
+            while !release.isOpen { try await Task.sleep(nanoseconds: 5_000_000) }
+            return body
         })
         let a = Task { await service.metadata(appID: 10, language: "english") }
-        await fulfillment(of: [started], timeout: 1)
+        await fulfillment(of: [started], timeout: 20)
         let b = Task { await service.metadata(appID: 10, language: "english") }
-        try? await Task.sleep(nanoseconds: 30_000_000)
+        // Best effort: the service gives no signal when the second reader joins the download or when the cancel reaches it.
+        // A slow runner can only make this check weaker (it passes unproved), never fail it.
+        try? await Task.sleep(nanoseconds: 100_000_000) // ignored: only a grace period, nothing depends on its error
         a.cancel()
+        try? await Task.sleep(nanoseconds: 100_000_000) // ignored: only a grace period, nothing depends on its error
+        release.open()
         let result = await b.value; XCTAssertNotNil(result)
         let cancelled = await a.value; XCTAssertNil(cancelled)
     }

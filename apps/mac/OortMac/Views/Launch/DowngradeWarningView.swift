@@ -134,7 +134,7 @@ struct DowngradeWarningView: View {
         switch choice {
         case .retry: focused = .retry; retry()
         case .proceed: proceed()
-        case .folder: NSWorkspace.shared.open(AppData.supportRoot)
+        case .folder: OutsideOort.open(AppData.supportRoot)
         case .quit: NSApplication.shared.terminate(nil)
         }
     }

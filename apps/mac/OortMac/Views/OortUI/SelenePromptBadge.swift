@@ -28,7 +28,7 @@ struct SelenePromptBadge: View {
         } else {
             let label = ButtonPrompts.label(button, style: style, connected: pad)
             Text(label)
-                .font(.system(size: canvas.u(height * 0.43), weight: .bold))
+                .font(.system(size: max(SeleneTokens.Space.badgeFloorPoints, canvas.u(height * 0.43)), weight: .bold))
                 .foregroundColor(SeleneTheme.scrim)
                 .padding(.horizontal, canvas.u(height * 0.27))
                 .frame(minWidth: canvas.u(height), minHeight: canvas.u(height))
@@ -73,7 +73,7 @@ struct SelenePromptBadge: View {
                     .font(.system(size: canvas.u(height * 0.5), weight: .bold))
             case .text(let text):
                 Text(text)
-                    .font(.system(size: canvas.u(height * (text.count > 2 ? 0.4 : 0.47)), weight: .semibold))
+                    .font(.system(size: max(SeleneTokens.Space.badgeFloorPoints, canvas.u(height * (text.count > 2 ? 0.4 : 0.47))), weight: .semibold))
             }
         }
         .foregroundColor(SeleneTheme.scrim)

@@ -121,9 +121,13 @@ extension AppShellView {
             if let id = viewModel.cloudLibraryGameID,
                let game = viewModel.libraryGames.first(where: { $0.id == id }) {
                 CloudLibraryPanel(viewModel: viewModel, model: viewModel.cloudLibrary, game: game)
-                    .seleneOverlayOwnership(!showsSettingsNotice && !showsUpdateOffer && !showsInstallFailure
+                    .seleneOverlayOwnership(!showsSettingsNotice && !showsUpdateOffer && !showsInstallFailure && !showsGameButtons
                                             && viewModel.gameToClose == nil && viewModel.gameToRemove == nil && !viewModel.cloudQuitRequested)
                     .zIndex(showsUpdateOffer || showsInstallFailure || viewModel.gameToClose != nil || viewModel.gameToRemove != nil ? 2.9 : 3.1)
+            }
+            if showsGameButtons, let buttons = viewModel.gameButtons {
+                SeleneOverlay(style: .dialog, onOutside: { buttons.handle(.cancel) }) { GameButtonsCardView(model: buttons) }
+                    .zIndex(3.5)
             }
             if showsSettingsNotice, let notice = viewModel.settingsNotice {
                 settingsNoticeOverlay(notice)

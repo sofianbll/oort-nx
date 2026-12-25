@@ -15,7 +15,12 @@ final class LaunchExitTests: XCTestCase {
         func source(_ path: String) throws -> String {
             try String(contentsOf: root.appendingPathComponent("apps/mac/OortMac/" + path), encoding: .utf8)
         }
-        XCTAssertTrue(try source("ViewModels/AppViewModel.swift").contains("|| launchOverlay != nil }"))
+        let model = try source("ViewModels/AppViewModel.swift")
+        let start = try XCTUnwrap(model.range(of: "var shellDialogOwnsInput: Bool {"))
+        let end = try XCTUnwrap(model[start.upperBound...].firstIndex(of: "}"))
+        let ownership = model[start.upperBound..<end]
+        XCTAssertTrue(ownership.contains("|| launchOverlay != nil"))
+        XCTAssertTrue(ownership.contains("|| gameButtons != nil"))
         let routing = try source("Views/Shell/AppShellView+Startup.swift")
         let launch = try XCTUnwrap(routing.range(of: "if launch.offersExit, action == .cancel {"))
         let screens = try XCTUnwrap(routing.range(of: "if viewModel.cloudQuitRequested {"))

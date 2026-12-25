@@ -26,18 +26,23 @@ final class HomeMenuTests: XCTestCase {
         let executable = URL(fileURLWithPath: "/bin/sleep")
         let wrapper = Process()
         wrapper.executableURL = URL(fileURLWithPath: "/bin/sh")
-        wrapper.arguments = ["-c", "/usr/bin/tail -f /dev/null & helper=$!; \"$1\" 5 & wait $!; kill $helper; wait $helper",
+        // The host child outlives any slow runner: the test ends it (or the cleanup below does).
+        wrapper.arguments = ["-c", "/usr/bin/tail -f /dev/null & helper=$!; \"$1\" 60 & wait $!; kill $helper; wait $helper",
                              "wrapper", executable.path]
         wrapper.standardError = FileHandle.nullDevice
         try wrapper.run()
-        defer { wrapper.waitUntilExit() }
-        let deadline = Date().addingTimeInterval(2)
         var found: HomeMenu.Host?
+        defer {
+            // Ends the child if an assertion stopped the test before `terminate`; the wrapper then exits by itself.
+            if wrapper.isRunning { _ = found?.terminate() }
+            wrapper.waitUntilExit()
+        }
+        let deadline = Date().addingTimeInterval(30)
         while found == nil, wrapper.isRunning, Date() < deadline {
             found = HomeMenu.Host.find(appPID: wrapper.processIdentifier, executable: executable)
             if found == nil { Thread.sleep(forTimeInterval: 0.02) }
         }
-        let host = try XCTUnwrap(found)
+        let host = try XCTUnwrap(found, "The host child was not found while the wrapper was running")
         XCTAssertNotEqual(host.pid, wrapper.processIdentifier)
         XCTAssertEqual(HomeMenu.Host.find(appPID: host.pid, executable: executable), host)
         XCTAssertTrue(host.terminate())

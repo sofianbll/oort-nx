@@ -111,7 +111,7 @@ struct AppShellView: View {
     var isCloseGameOpen: Bool {
         viewModel.gameToClose != nil || viewModel.gameToRemove != nil || showsUpdateOffer || showsInstallFailure
             || showsSettingsNotice || viewModel.cloudLibraryGameID != nil || viewModel.cloudQuitRequested
-            || router.settingsDecision != nil
+            || router.settingsDecision != nil || viewModel.gameButtons != nil
     }
     var showsInstallFailure: Bool {
         viewModel.gameWithInstallFailure != nil && !viewModel.showSetupCheck
@@ -129,6 +129,13 @@ struct AppShellView: View {
             && !router.isScreenshotViewerOpen && viewModel.launchOverlay == nil
             && viewModel.gameToClose == nil && viewModel.gameToRemove == nil
             && !showsInstallFailure && !showsUpdateOffer
+    }
+
+    var showsGameButtons: Bool {
+        viewModel.gameButtons != nil && viewModel.launchOverlay == nil && !viewModel.cloudQuitRequested
+            && !showsSettingsNotice && !viewModel.showSetupCheck && router.settingsDecision == nil && !showsWelcome
+            && !showsInstallFailure && !showsUpdateOffer && viewModel.gameToClose == nil && viewModel.gameToRemove == nil
+            && !router.isScreenshotViewerOpen
     }
 
     var reduceMotion: Bool {
@@ -298,6 +305,8 @@ struct AppShellView: View {
                 viewModel.dismissRemoveGame()
             } else if showsUpdateOffer {
                 updater.later()
+            } else if showsGameButtons {
+                viewModel.gameButtons?.handle(.cancel)
             } else if viewModel.cloudLibraryGameID != nil {
                 viewModel.cloudLibraryGameID = nil
             } else if profileFlow != nil {

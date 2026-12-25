@@ -260,7 +260,7 @@ final class SavePanelModel: ObservableObject {
     func showFolder() {
         guard canOpenFolder(), let context else { return }
         let url = context.location.directory(.account)
-        NSWorkspace.shared.activateFileViewerSelecting([FileManager.default.fileExists(atPath: url.path) ? url : context.location.root])
+        OutsideOort.reveal([FileManager.default.fileExists(atPath: url.path) ? url : context.location.root])
     }
     func showBackups() {
         guard canOpenFolder() else { return }
@@ -268,7 +268,7 @@ final class SavePanelModel: ObservableObject {
             do {
                 let folder = try self.store.backupFolder(titleID: self.game.titleId ?? "")
                 DispatchQueue.main.async {
-                    if !NSWorkspace.shared.open(folder) {
+                    if !OutsideOort.open(folder) {
                         self.report(SaveFailure.io("Finder could not open the backup folder."), during: .openFolder)
                     }
                 }

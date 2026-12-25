@@ -21,6 +21,7 @@ class SiteDocsTests(unittest.TestCase):
         self.site, self.dist = Path(self.tmp.name, "site"), Path(self.tmp.name, "dist")
         write(self.site, "index.html", '<a href="guides/">Guides</a> <a href="aide/">Aide</a>')
         write(self.site, "aide/index.html", '<a href="../guides/mac/install/">Installer</a>')
+        write(self.site, "guides/index.html")
         write(self.site, "guides/mac/install/index.html", "old")
         write(self.site, "guides/media/mac/dmg.webp", "old picture")
         write(self.site, "guides.css", "old")
@@ -60,6 +61,27 @@ class SiteDocsTests(unittest.TestCase):
         self.assertIn("aide/index.html: ../guides/nowhere/ leads nowhere", problems)
         self.assertIn("aide/index.html: /missing.png leads nowhere", problems)
         self.assertIn("aide/index.html: /guides/gone/ leads nowhere", problems)
+
+    def test_check_accepts_existing_addresses(self):
+        self.assertEqual(site_docs.check(self.site), [])
+
+    def test_check_refuses_an_absent_or_empty_sitemap(self):
+        message = "sitemap.xml is missing or empty: no address can be checked"
+        without_sitemap = self.site.with_name("without-sitemap")
+        write(without_sitemap, "index.html")
+        with self.subTest(contents="missing"):
+            self.assertEqual(site_docs.check(without_sitemap), [message])
+        for contents in ("", "<urlset></urlset>"):
+            with self.subTest(contents=contents):
+                write(self.site, "sitemap.xml", contents)
+                self.assertEqual(site_docs.check(self.site), [message])
+
+    def test_check_refuses_empty_locations_even_alongside_valid_ones(self):
+        for location in ("<loc></loc>", "<loc> \t\n </loc>", "<loc/>"):
+            for other in ("", "<url><loc>https://oortnx.app/</loc></url>"):
+                with self.subTest(location=location, other=other):
+                    write(self.site, "sitemap.xml", f"<urlset>{other}<url>{location}</url></urlset>")
+                    self.assertEqual(site_docs.check(self.site), ["sitemap.xml: empty <loc>"])
 
 
 if __name__ == "__main__":

@@ -108,18 +108,20 @@ struct OortButton: View {
     var state: State = .ready
     var preset: Preset = .action
     var fillsWidth = false
+    var wrapsTitle = false
+    var scalesOnFocus = true
     var tone: Tone = .normal
     let action: () -> Void
 
     var body: some View {
         SelenePillButton(title: title, titleArguments: arguments, minWidth: preset == .action ? SeleneTokens.Space.pillWidth : 0,
-                         fillsWidth: fillsWidth,
+                         fillsWidth: fillsWidth, wrapsTitle: wrapsTitle,
                          height: preset == .compact ? SeleneTokens.Space.compactPillHeight
                              : preset == .card ? SeleneTokens.Space.actionPillHeight : SeleneTokens.Space.pillHeight,
                          titleSize: preset == .compact ? .text : .row,
                          horizontalPadding: preset == .compact ? SeleneTokens.Space.medium
                              : preset == .card ? SeleneTokens.Space.large : SeleneTokens.Space.pillInset,
-                         focused: focused, scalesOnFocus: preset == .action,
+                         focused: focused, scalesOnFocus: preset == .action && scalesOnFocus,
                          enabled: state != .blocked, waveDots: state == .busy,
                          tint: tone == .destructive ? SeleneTheme.dangerText : nil) {
             guard state == .ready else { return }

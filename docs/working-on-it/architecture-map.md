@@ -57,7 +57,7 @@ When unsure, put the code in the lowest layer that does not need a higher one. M
 
 - **Windows and Linux (`apps/pc/`).** The web shell uses shared browser pieces in `screens/web/`; `scripts/generate` stages them alongside the texts, design tokens and font.
 - **Android (`android/`).** Put core code under `core/` and screens under `ui/`. Its numbers for the cloud, sounds and pad must match the Mac's own output. `scripts/tests/AndroidChecks` (once the alpha branch joins main) and `android/tools/verify_cloud.py` hold that check.
-- **iPhone and iPad (`mobile/`).** The app target and the capture target are separate.
+- **iPhone and iPad (`mobile/`).** Its own Swift package, `mobile/Package.swift`, takes the portable core only: the library needs macOS (processes, the Trash). What the iPhone shares with the Mac (Selene tokens, the Moonlight, the interface sounds) lives in the portable core; what only the iPhone reads (a game's manifest and launcher profile, its focus grid, its pad drawing) stays in `mobile/`. The app target and the capture target are separate.
 
 The portable rules are the reason for `OortCore`. Before a shared rule is added there, check that every system needs it, and that the fixture in its tests is synthetic.
 

@@ -5,7 +5,7 @@ import Default from '@astrojs/starlight/components/SiteTitle.astro';
 import { langOf } from '../data';
 
 const lang = langOf(Astro.locals.starlightRoute.locale);
-const fold = lang === 'fr' ? ['Replier le menu', 'Déplier le menu'] : ['Fold the menu', 'Unfold the menu'];
+const fold = lang === 'fr' ? ['Replier le menu', 'Déplier le menu'] : ['Collapse the menu', 'Expand the menu'];
 ---
 
 {Astro.locals.starlightRoute.hasSidebar && (

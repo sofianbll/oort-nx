@@ -30,11 +30,17 @@ AREAS = {
     "linux": SWIFT,
     "linux_desktop": PC,
     "windows": PC,
-    "mobile": ("mobile/", "core/OortCore/", "Package.swift"),
+    "mobile": ("mobile/", "core/OortCore/", "Package.swift",
+               # What mobile/App/project.yml puts in the app.
+               "design/Icons/AppIcon.icon/", "design/Selene/NOTICE.txt", "LICENSE", "NOTICE"),
     "android": ("android/", "scripts/tests/AndroidChecks/", "scripts/generate_oort_android_tokens.py",
                 # The tokens and the app mark Android is drawn from.
                 "design/*", "design/Icons/AppIcon.icon/"),
 }
+# Both mobile ports use the same test fixtures.
+for mobile_area in ("mobile", "android"):
+    AREAS[mobile_area] += ("scripts/tests/PhoneLibrary/",)
+
 # An area needs its folder in the checkout; without it the area stays off.
 FOLDER = {"linux_desktop": "apps/pc", "windows": "apps/pc", "mobile": "mobile", "android": "android"}
 EXCLUDE = {"mac": WINDOWS_ONLY, "linux": WINDOWS_ONLY, "linux_desktop": WINDOWS_ONLY, "windows": LINUX_ONLY}

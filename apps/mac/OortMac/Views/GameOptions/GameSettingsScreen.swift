@@ -119,7 +119,6 @@ struct GameSettingsScreen<Pane: View>: View {
             }
         }
         .background(SeleneBackdrop(still: true))
-        .environment(\.seleneMinimumFont, SeleneTokens.Space.pageMinimumFont)
         .onReceive(NotificationCenter.default.publisher(for: .nxGameOptionsGamepadAction)) { note in
             if let action = note.object as? GamepadAction { handle(action) }
         }

@@ -57,6 +57,90 @@ func require(_ condition: Bool, _ message: String) {
     while !done() && turns < 400 { try? await Task.sleep(nanoseconds: 25_000_000); turns += 1 }
 }
 
+/// Import in the real Saves panel offers Settings only for the library's choice.
+@MainActor func checkSavesSettings(locale: AppLocale, advanced: Bool) async throws {
+    let name = "saves-\(locale.language.rawValue)-\(advanced)"
+    let (vm, settings, root) = try makeModel(name)
+    let url = root.appendingPathComponent("Harbor.bundle")
+    let contents = url.appendingPathComponent("Contents")
+    try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+    try (["DMTitleID": "0100000000004000"] as NSDictionary).write(to: contents.appendingPathComponent("Info.plist"))
+    let game = PortedGame(name: "Still Harbor", url: url,
+                          platform: .macApp, sizeBytes: 1_000, modificationDate: .now,
+                          titleId: "0100000000004000")
+    let router = AppRouter(settings: settings)
+    vm.router = router
+    vm.gameForSettingsSheet = game
+    settings.settings.cloudSaves = .folder(root.path)
+    if advanced {
+        let location = try vm.defaultSaveLocation(for: game)
+        try FileManager.default.createDirectory(at: location.root, withIntermediateDirectories: true)
+        try Data("DM_SAVE_SYNC=1\n".utf8).write(to: location.root.appendingPathComponent("env.txt"))
+    }
+    let reason = try vm.saveContext(for: game).cloudReason
+    guard reason == (advanced ? "the game's env.txt" : "Settings → Saves") else {
+        require(false, "Import fixture: unexpected cloud source \(reason ?? "none")")
+        return
+    }
+
+    let size = CGSize(width: 1070, height: 720)
+    let host = NSHostingView(rootView: SavesPanel(viewModel: vm, game: game, onClose: {})
+        .environment(\.nxAppLocale, locale)
+        .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: size.width, height: size.height)))
+        .environment(\.colorScheme, .dark).background(Color.black))
+    host.frame.size = size
+    let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+    window.contentView = host
+    defer { window.contentView = nil }
+    window.layoutIfNeeded()
+    await settle()
+    await wait { !vm.saveGate.hasActiveOperations }
+    func send(_ action: GamepadAction) {
+        NotificationCenter.default.post(name: .nxGameOptionsGamepadAction, object: action)
+    }
+    for _ in 0..<3 { send(.navigateDown); await settle(0.05) }
+    send(.confirm)
+    await settle()
+    if CommandLine.arguments.contains("--capture") {
+        precondition(!window.isVisible)
+        let output = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("captures")
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        try bitmap.representation(using: .png, properties: [:])!
+            .write(to: output.appendingPathComponent("\(name).png"))
+    }
+    if advanced {
+        // Never open Finder in the probe. Cancel must leave the panel and route alone.
+        let route = router.route
+        send(.cancel)
+        require(router.route == route && vm.gameForSettingsSheet?.id == game.id,
+                "Cancel on a file override keeps the Saves panel open")
+    } else {
+        send(.confirm)
+        require(router.route == .settings(.cloudSaves) && vm.gameForSettingsSheet == nil,
+                "The primary action in Import save must open Saves settings, got \(router.route)")
+        if router.route == .settings(.cloudSaves), CommandLine.arguments.contains("--capture") {
+            let settingsView = SettingsView(initialSection: .cloudSaves, viewModel: vm, settings: settings,
+                                            router: router, artwork: ArtworkStore())
+                .environment(\.nxAppLocale, locale)
+                .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: size.width, height: size.height)))
+                .environment(\.colorScheme, .dark).background(Color.black)
+            let destination = NSHostingView(rootView: settingsView)
+            destination.frame.size = size
+            window.contentView = destination
+            window.layoutIfNeeded()
+            await settle()
+            precondition(!window.isVisible)
+            let bitmap = destination.bitmapImageRepForCachingDisplay(in: destination.bounds)!
+            destination.cacheDisplay(in: destination.bounds, to: bitmap)
+            try bitmap.representation(using: .png, properties: [:])!.write(to:
+                URL(fileURLWithPath: NSHomeDirectory())
+                    .appendingPathComponent("captures/settings-\(locale.language.rawValue).png"))
+        }
+    }
+}
+
 /// Returns a synthetic open result without opening anything.
 struct FixtureAppLauncher: AppLaunching {
     let result: AppOpenResult
@@ -68,13 +152,171 @@ struct FixtureAppLauncher: AppLaunching {
     }
 }
 
+@MainActor func checkCloudFallback(locale: AppLocale, choice: CloudSaves) throws {
+    let scenario = choice == .iCloudDrive ? "icloud-off" : "folder-unavailable"
+    let (vm, settings, root) = try makeModel("\(scenario)-\(locale.language.rawValue)")
+    let fm = FileManager.default
+    let title = "0100000000004200"
+    let domain = "org.example.oort.cloud-fallback"
+    let game = PortedGame(name: "Still Harbor", url: root.appendingPathComponent("Harbor.bundle"),
+                          platform: .macApp, sizeBytes: 0, modificationDate: .now, bundleId: domain, titleId: title)
+    let home = root.appendingPathComponent("home")
+    let local = try SaveLocation.defaultLocation(titleID: title, home: home).directory(.account)
+    try fm.createDirectory(at: local, withIntermediateDirectories: true)
+    let localFile = local.appendingPathComponent("progress")
+    let localBytes = Data("current local progress".utf8)
+    try localBytes.write(to: localFile)
+    let oldFolder = root.appendingPathComponent("old-cloud")
+    try fm.createDirectory(at: oldFolder, withIntermediateDirectories: true)
+    let oldFile = oldFolder.appendingPathComponent("progress")
+    let oldBytes = Data("older cloud progress".utf8)
+    try oldBytes.write(to: oldFile)
+    let blocked = root.appendingPathComponent("file")
+    try Data("fixture".utf8).write(to: blocked)
+    settings.settings.cloudSaves = choice == .iCloudDrive ? .iCloudDrive : .folder(blocked.appendingPathComponent("Saves").path)
+    let selected = settings.settings.cloudSaves
+    let router = AppRouter(settings: settings)
+    vm.router = router
+    // Absolute fixture domains stay in the sandbox, away from the account's preferences.
+    let preference = home.appendingPathComponent("save-preferences").path
+    let unrelated = home.appendingPathComponent("other-game-preferences").path
+    func storedFolder(_ fixture: String) -> String? {
+        CFPreferencesCopyAppValue(CloudSaves.preferenceKey as CFString, fixture as CFString) as? String
+    }
+    try CloudSavesPreferences.systemWrite(oldFolder.path, preference)
+    try CloudSavesPreferences.systemWrite(oldFolder.path, unrelated)
+    require(storedFolder(preference) == oldFolder.path, "\(scenario): the fixture must start with a stored old folder")
+    vm.cloudSavesPreferences = .init(write: { path, target in
+        precondition(target == domain)
+        try CloudSavesPreferences.systemWrite(path, preference)
+    }, home: home)
+
+    vm.launchOverlay = LaunchOverlayState(game: .nxnative(game))
+    require(vm.prepareCloudSaves(for: game, domain: domain, environment: [:]), "\(scenario): local saves still allow launch")
+    // The pinned launcher falls back to this key when no explicit DM_SAVE_SYNC is present.
+    let context = try SaveLocation.inspect(titleID: title, appURL: game.url, home: home, environment: [:],
+                                           gameCloudFolder: storedFolder(preference), libraryCloudFolder: nil)
+    require(context.cloudReason == nil && context.location.directory(.account).path == local.path,
+            "\(scenario): the old cloud folder must be absent before handoff; found \(context.cloudReason ?? "local")")
+    require(storedFolder(unrelated) == oldFolder.path && settings.settings.cloudSaves == selected,
+            "\(scenario): another game's domain or the library choice changed")
+    let override = try SaveLocation.inspect(titleID: title, appURL: game.url, home: home,
+                                           environment: ["DM_SAVE_SYNC": "1"], gameCloudFolder: storedFolder(preference),
+                                           libraryCloudFolder: nil)
+    require(override.cloudReason == "the launch environment", "\(scenario): explicit overrides retain precedence")
+
+    require(vm.settingsNotice == nil, "\(scenario): no notice under the launch screen")
+    vm.showSettingsNotice(title: "Open question", message: "Fixture")
+    vm.launchOverlay = nil
+    vm.presentAfterLaunchNotice()
+    require(vm.settingsNotice?.title == "Open question", "\(scenario): the open notice must keep its place")
+    vm.settingsNotice = nil
+    vm.presentAfterLaunchNotice()
+    if let notice = vm.settingsNotice {
+        if CommandLine.arguments.contains("--capture") { try capture(notice, locale: locale, name: scenario) }
+        require(notice.defaultAnswer == .retry, "\(scenario): Saves settings is the first focus")
+        notice.runAnswer(.retry)
+        require(router.route == .settings(.cloudSaves), "\(scenario): the action opens Saves settings")
+    } else {
+        require(false, "\(scenario): the notice was not presented")
+    }
+    vm.settingsNotice = nil
+    vm.presentAfterLaunchNotice()
+    require(vm.settingsNotice == nil, "\(scenario): the notice must not repeat")
+
+    if choice == .iCloudDrive {
+        try fm.createDirectory(at: CloudSaves.iCloudDriveRoot(home: home), withIntermediateDirectories: true)
+        require(vm.prepareCloudSaves(for: game, domain: domain, environment: [:]), "Play can retry when the folder becomes available")
+        require(storedFolder(preference) == selected.folderURL(home: home)?.path, "the next Play takes the recovered folder")
+        require(vm.settingsNotice == nil && vm.afterLaunchNotice == nil, "no warning when the folder is available")
+    }
+    try CloudSavesPreferences.systemWrite(oldFolder.path, preference)
+    require(vm.prepareCloudSaves(for: game, domain: domain, environment: ["DM_SAVE": local.path])
+            && storedFolder(preference) == oldFolder.path,
+            "a separately scoped save must not change the game's shared preference")
+    // A write failure must not hand the old preference to the launcher or claim a local start.
+    vm.cloudSavesPreferences.write = { _, _ in throw CloudSavesPreferences.Failure.preferencesUnavailable }
+    vm.showSettingsNotice(title: "Open question", message: "Fixture")
+    require(!vm.prepareCloudSaves(for: game, domain: domain, environment: [:]),
+            "\(scenario): an unconfirmed preference change must refuse launch")
+    vm.presentAfterLaunchNotice()
+    require(vm.settingsNotice?.title == "Open question", "\(scenario): the refusal must not displace an open notice")
+    vm.settingsNotice = nil
+    vm.presentAfterLaunchNotice()
+    require(vm.settingsNotice?.title == L10n.format("%@ did not start", [game.name]) && vm.afterLaunchNotice == nil,
+            "\(scenario): only the refusal is shown")
+    if choice == .iCloudDrive, let notice = vm.settingsNotice, CommandLine.arguments.contains("--capture") {
+        try capture(notice, locale: locale, name: "preferences-unavailable")
+    }
+    let readLocal = try Data(contentsOf: localFile)
+    let readCloud = try Data(contentsOf: oldFile)
+    require(readLocal == localBytes && readCloud == oldBytes, "\(scenario): saves changed")
+}
+
+@MainActor func checkCloudFallback() throws {
+    try checkCloudPreferenceBatch()
+    for locale in [AppLocale(language: .english, region: "US"), AppLocale(language: .french, region: "FR")] {
+        L10n.setContext(locale)
+        try checkCloudFallback(locale: locale, choice: .iCloudDrive)
+        try checkCloudFallback(locale: locale, choice: .folder("unavailable"))
+    }
+}
+
+@MainActor func checkCloudPreferenceBatch() throws {
+    enum FixtureFailure: Error { case write }
+    let home = AppData.supportRoot.appendingPathComponent("cloud-preference-batch")
+    let folder = home.appendingPathComponent("saves")
+    let targets = ["game.one", "game.two", "game.three", "game.one"]
+    var attempts: [String] = []
+    var stored: [String: String] = [:]
+    var fail = true
+    let preferences = CloudSavesPreferences(write: { value, domain in
+        attempts.append(domain)
+        if fail && attempts.count == 2 { throw FixtureFailure.write }
+        stored[domain] = value
+    }, home: home)
+
+    do {
+        try preferences.apply(.folder(folder.path), to: targets)
+        require(false, "A failed domain write must not report that the batch succeeded")
+    } catch FixtureFailure.write {
+        require(attempts.count == 2 && stored.count == 1 && stored[attempts[0]] == folder.path,
+                "The first write stays applied; no more domains are attempted after the failure")
+    }
+
+    fail = false
+    attempts.removeAll()
+    try preferences.apply(.folder(folder.path), to: targets)
+    require(attempts.count == 3 && Set(attempts) == Set(targets) && stored.values.allSatisfy { $0 == folder.path },
+            "Retry writes the chosen folder to each distinct domain once")
+    try preferences.apply(.off, to: targets)
+    require(stored.isEmpty, "Off clears each game's preference")
+}
+
 @main struct LaunchSaveCausesProbe {
     @MainActor static func main() async throws {
         suppressProbeNotifications()
         assertFixtureHome()
+        if CommandLine.arguments.contains("--cloud-fallback") {
+            try checkCloudFallback()
+            if failures > 0 { exit(1) }
+            print("Cloud saves fallback: PASS")
+            return
+        }
         let (vm, settings, root) = try makeModel()
         try readyEngine(vm, root)
         try? await Task.sleep(nanoseconds: 300_000_000)
+
+        for locale in [AppLocale(language: .english, region: "US"), AppLocale(language: .french, region: "FR")] {
+            L10n.setContext(locale)
+            try await checkSavesSettings(locale: locale, advanced: false)
+        }
+        try await checkSavesSettings(locale: .init(language: .french, region: "FR"), advanced: true)
+        if CommandLine.arguments.contains("--saves-panel") {
+            if failures > 0 { exit(1) }
+            print("Saves settings action: PASS")
+            return
+        }
 
         // A built game: its app is on disk, so Play reaches the launch lock.
         let app = root.appendingPathComponent("Applications/Lunar Observatory.app")
@@ -335,6 +577,7 @@ struct FixtureAppLauncher: AppLaunching {
             !entry.message.contains(built.name) && !entry.message.contains(title)
             && !entry.message.contains(root.path)
         }, "Launch timing excludes the title, its ID and the synthetic home path")
+        try checkCloudFallback()
         if failures > 0 { exit(1) }
         print("Launch and save causes: every refusal says its cause and offers the action that works: PASS")
     }
@@ -342,5 +585,7 @@ struct FixtureAppLauncher: AppLaunching {
 '''
 
 capture_folder = os.environ.get("OORT_SAVE_LOCK_CAPTURES")
+focus = os.environ.get("OORT_SAVE_PROBE")
 run_host(HOST + FIXTURE, save_model=True, environment={"OORT_HEADLESS_INPUT": "1"}, package_name=package_name(),
-         capture=Path(capture_folder) if capture_folder else None, arguments=("--capture",) if capture_folder else ())
+         capture=Path(capture_folder) if capture_folder else None,
+         arguments=(*(("--capture",) if capture_folder else ()), *((focus,) if focus else ())))

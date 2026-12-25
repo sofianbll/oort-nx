@@ -78,6 +78,8 @@ protocol ControllerSource: AnyObject {
     func identify(_ id: ObjectIdentifier) -> Bool
     /// The player number on the controller's lights; nil turns them off. Only players 1 to 4 have lights.
     func showPlayer(_ id: ObjectIdentifier, _ number: Int?)
+    /// Whether the presses made while another app is in front are delivered.
+    func listenInBackground(_ on: Bool)
 }
 
 extension ControllerSource {
@@ -89,4 +91,5 @@ extension ControllerSource {
     func status(_ id: ObjectIdentifier) -> ControllerStatus { .init() }
     func identify(_ id: ObjectIdentifier) -> Bool { false }
     func showPlayer(_ id: ObjectIdentifier, _ number: Int?) {}
+    func listenInBackground(_ on: Bool) {}
 }

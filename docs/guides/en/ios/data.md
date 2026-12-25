@@ -10,18 +10,18 @@ captures: picker, settings, settings
 
 ## Reads
 <!-- step reads code beb81a9b:mobile/Sources/OortMobile/FrameworkImport.swift beb81a9b:mobile/PROVENANCE.md -->
-The games you add, and the folders in Files you choose.
+Oort reads the games you add and the folders you choose in Files.
 
 ![Apple’s Files](../../media/ios/picker.en.webp)
 
 ## Writes
 <!-- step writes code beb81a9b:mobile/Sources/OortMobile/FrameworkImport.swift beb81a9b:mobile/Sources/ShellHost/PlayHistoryStore.swift -->
-Its own folder, visible in Files: games, saves, settings and play time. In **Settings**, **Data and saves**, you can choose a **Folder for every game’s data** and a **Folder the saves follow**.
+Oort writes games, saves and play time to its folder in Files. App settings are stored separately. In **Settings › Data and saves**, choose **Folder for every game's data** or **Folder the saves follow**.
 
 ![The Settings page](../../media/ios/settings.en.webp)
 
 ## Sends
 <!-- step sends code beb81a9b:mobile/PROVENANCE.md beb81a9b:mobile/Sources/OortMobile/Resources/Localizable.xcstrings -->
-Nothing: no network request, no account. The tool that signs the app does talk to Apple with your account.
+Oort has no account and sends no data directly. If you choose a shared folder, Oort can copy saves there. The signing tool contacts Apple using your account.
 
 ![The Settings page](../../media/ios/settings.en.webp)

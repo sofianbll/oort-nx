@@ -149,6 +149,8 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}button{background
 .launch .mid{position:relative;display:grid;justify-items:center;gap:var(--space-large);text-align:center;padding:0 calc(120*var(--u))}.launch h1{font-size:var(--s-screen);font-weight:600;text-wrap:balance}.launch .logo{max-width:calc(960*var(--u));max-height:calc(410*var(--u));object-position:50%}.launch .keys{justify-content:center}.launch p{color:rgb(255 255 255/.82)}.launch .mark{width:auto;max-width:calc(256*var(--u));min-width:64px}
 #card{position:fixed;top:var(--space-toast-top);right:var(--edge);width:min(calc(100% - 2*var(--edge)),calc(640*var(--u)));min-height:calc(128*var(--u));padding:var(--space-medium) var(--space-large);display:none;align-content:center;gap:var(--space-seam);border-radius:var(--radius-badge);color:var(--ink);background:color-mix(in srgb,var(--glass) 96%,transparent);box-shadow:0 0 0 1px var(--line-2),0 calc(12*var(--u)) calc(30*var(--u)) color-mix(in srgb,var(--scrim) 55%,transparent)}#card.on{display:grid;animation:drop var(--t-slow) var(--out)}@keyframes drop{from{opacity:0;transform:translateY(calc(-16*var(--u)))}}#card strong{font-size:var(--s-row);font-weight:600}#card span{color:var(--quiet)}
 
+#card-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
 /* The first steps: one column, the Mac's (OnboardingScreen). */
 .guide{display:grid;place-items:center}
 .steps{display:flex;flex-direction:column;align-items:center;gap:var(--space-medium);width:min(100% - 2*var(--edge),calc(940*var(--u)));max-height:100%;padding:var(--space-group) 0 calc(100*var(--u));text-align:center}

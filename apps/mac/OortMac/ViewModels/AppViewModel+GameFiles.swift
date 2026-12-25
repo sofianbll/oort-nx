@@ -294,7 +294,7 @@ extension AppViewModel {
         showSettingsNotice(title: L10n.text("Recovery details"),
                            message: L10n.text("The recovery log helps identify the files still to restore. Keep it where it is."),
                            actionTitle: "Show recovery log", cancelTitle: "Close") {
-            NSWorkspace.shared.activateFileViewerSelecting([recovery.journal])
+            OutsideOort.reveal([recovery.journal])
         }
     }
 

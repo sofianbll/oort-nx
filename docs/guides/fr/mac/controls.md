@@ -10,32 +10,32 @@ captures: hints-keyboard, settings-controllers, settings-controllers, settings-c
 
 ## Les touches utiles
 <!-- step keys checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_keymap_screens.py 7b5fad9f:docs/how-it-works/keymap.md -->
-Les rappels sont en bas de l’écran.
+Les rappels apparaissent dans la bibliothèque.
 
 | Action | Xbox | Switch | PlayStation | Clavier |
 |---|---|---|---|---|
-| Jouer, choisir | A | A | Croix | Entrée |
-| Retour | B | B | Rond | Échap |
-| Détails | X | X | Carré | X |
-| Rechercher | Y | Y | Triangle | ⌘F |
-| Options du jeu | Menu | + | Options | Y |
-| Changer de vue (grille ou à la une) | View | − | Pavé tactile | V |
-| Onglet précédent, suivant | LB / RB | L / R | L1 / R1 | Q / E |
-| Trier | Stick droit | Stick droit | R3 | F3 |
-| Centre de contrôle | Maintenir Menu | Maintenir + | Maintenir Options | ⇧⌘K |
-| Réglages | Maintenir Guide | Maintenir Home | Maintenir PS | ⌘, |
+| Jouer, choisir | **A** | **A** | **Croix** | **Entrée** |
+| Retour | **B** | **B** | **Rond** | **Échap** |
+| Détails | **X** | **X** | **Carré** | **X** |
+| Rechercher | **Y** | **Y** | **Triangle** | **⌘F** |
+| Options du jeu | **Menu** | **+** | **Options** | **Y** |
+| Changer de vue (grille ou à la une) | **View** | **−** | **Pavé tactile** | **V** |
+| Onglet précédent, suivant | **LB** / **RB** | **L** / **R** | **L1** / **R1** | **Q** / **E** |
+| Ouvrir le menu de tri | Appui sur le stick droit | Appui sur le stick droit | **R3** | **S**, ou **F3** si macOS le permet |
+| Centre de contrôle | Maintenir **Menu** | Maintenir **+** | Maintenir **Options** | **⇧⌘K** |
+| Réglages | Maintenir **Xbox** | Maintenir **Home** | Maintenir **PS** | **⌘,** |
 
-![Les rappels du clavier, en bas de l’écran](../../media/mac/hints-keyboard.fr.webp)
+![Les rappels du clavier dans la bibliothèque](../../media/mac/hints-keyboard.fr.webp)
 
 ## Deux dispositions
 <!-- step layout code 7b5fad9f:docs/how-it-works/keymap.md 7b5fad9f:core/OortLibrary/Settings/SettingsCatalog.swift -->
-Ce tableau est la disposition **Oort**. Un profil d’avant garde **Arcane**, où les réglages sont sur Menu maintenu : **Réglages › Manettes › Disposition**.
+Ce tableau est la disposition **Oort**. Un ancien profil sans choix de disposition utilise **Arcane**, où tu maintiens **Menu** pour ouvrir les réglages. Change de disposition dans **Réglages › Manettes › Disposition**.
 
 ![Réglages › Manettes](../../media/mac/settings-controllers.fr.webp)
 
 ## Le bouton Home
 <!-- step home code 7b5fad9f:docs/how-it-works/keymap.md 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift -->
-Si macOS le garde pour lui, Oort le dit une fois. Dans **Réglages › Manettes**, la ligne **Substitutions du bouton principal** a **Ouvrir Réglages Système** pour ce réglage de macOS. Ce bouton n’apparaît que si macOS garde Home.
+Si macOS réserve **Home**, Oort t’en informe une fois. Dans **Réglages › Manettes**, repère **Substitutions du bouton principal**. Sur macOS 27 ou plus récent, la ligne propose **Ouvrir Réglages Système** si la manette active a un bouton **Home**.
 
 ![Réglages › Manettes](../../media/mac/settings-controllers.fr.webp)
 

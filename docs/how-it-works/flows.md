@@ -4,6 +4,15 @@ Ogni flusso segue un'azione dall'input all'effetto, nominando i tipi che se ne o
 
 These flows describe the Mac. On PC, the [companion protocol](pc-protocol.md) follows the steps from the Tauri window through library queries and launch plans. The Rust host, not the companion, starts and observes the game.
 
+On PC, refreshing the library shows the result and announces it without taking focus. In a file or folder picker, **Up one folder** shows the parent and focuses the folder you left if it is still listed.
+
+On iPhone and iPad, `OortRootView` opens Home, Library, Controllers and Settings over `ShellHostModel`. Adding a game opens the framework picker; the host checks the selection and refreshes the local catalog. On **Play**, the host resolves the game and its data, prepares an `EngineLaunchPlan` and passes it to the app launcher. A refusal stays in the library with its reason.
+
+On [Android](../../android/README.md), `MainActivity` refreshes the installed-game list on return. `AppState` keeps selection by package name when the library changes, filters the visible games for search and favourites, and restores the route and focus when Android recreates the activity. Play hands off to the installed app; that app keeps its own saves.
+
+With the same-key [synthetic cloud companion](phone-library.md), **Settings → Integrations** opens the test library, which starts off. Once a test code is entered, **On this device / Cloud** sits above the local header and its favourites, search and sort controls. Switching sides preserves the local query and focused package; a cloud title keeps its own focus when the remote list changes.
+The synthetic installer checks shared files before requesting an Android install. It completes the receipt only after the final files are read back; a conflict leaves the previous receipt and the downloaded source available.
+
 - [1. Avvio dell'app](#1-avvio-dellapp)
 - [2. Dal disco alla libreria](#2-dal-disco-alla-libreria)
 - [3. Play di un gioco Switch (nxnative)](#3-play-di-un-gioco-switch-nxnative)
@@ -99,16 +108,20 @@ flowchart TD
     C -->|"icona in firma"| Y["Dialogo Preparing (IconLaunchWait)"]
     C -->|"sì"| V["Risolvi Play together e adattatore"]
     V -->|"VPN non disponibile"| W["Conferma o annulla il lancio sulla rete locale"]
-    W -->|"conferma"| D
-    V -->|"nessun avviso"| D["SaveOperationGate: lease del titolo"]
+    W -->|"conferma"| T
+    V -->|"nessun avviso"| T{"C'è una manetta da presentare?"}
+    T -->|"sì"| U["I tuoi pulsanti: Gioca o Indietro"]
+    U -->|"Gioca"| D
+    T -->|"no"| D["SaveOperationGate: lease del titolo"]
     D --> N{"La build offre Nextendo ed è la scelta effettiva?"}
     N -->|"sì"| P{"Client ID valido e sessione verificata entro 4 s?"}
     P -->|"no, errore o nessuna risposta"| Q["DM_NETWORK=offline e una riga in Attività"]
     Q --> E
     P -->|"sì: aggiunge solo il client ID pubblico"| E
     N -->|"no"| E["LauncherSettings migra launcher.json<br/>oppure LaunchService aggiorna env.txt"]
-    E --> F["CloudSavesPreferences applica la scelta cloud"]
+    E --> F["CloudSavesPreferences applica la scelta cloud<br/>se la cartella non è disponibile, toglie quella vecchia"]
     F --> M["ModStore riconcilia le cartelle prima di Play"]
+    F -->|"preferenza non salvata"| X
     M --> O["GameOverlayLaunch: palette e dati locali<br/>snapshot temporaneo del profilo se il dmhost lo dichiara"]
     O --> G["Riserva prima della consegna → LaunchService"]
     G -->|"apertura attribuita"| H["LaunchCoverWindow + LaunchMotion<br/>finché LaunchReadinessProbe vede una finestra"]
@@ -127,14 +140,20 @@ Play applica la scelta per gioco o il default globale. In Local usa l'adattatore
 
 Il registro della Console distingue la preparazione, il controllo dei lock del motore, la guardia dei salvataggi di Oort, Nextendo con ripiego offline, la consegna a macOS e l'attesa della finestra. Un lock di invio cloud è segnalato senza attribuire a Oort il tempo di attesa del motore; un lock di gioco concorrente chiude il tentativo prima della consegna. Riprendere un gioco già aperto non registra una nuova finestra. Il tempo della prima immagine e la cadenza non sono osservati da Oort.
 
-Dopo lo scambio dell’app, la firma dell’icona o la conferma VPN, Play continua solo se il profilo iniziale è ancora attivo e sbloccato. Controlla l’installazione attuale e restituisce l’esito all’osservatore iniziale.
+Dopo lo scambio dell’app, la firma dell’icona, la conferma VPN o la carta dei pulsanti, Play continua solo se il profilo iniziale è ancora attivo e sbloccato. Controlla l’installazione attuale e restituisce l’esito all’osservatore iniziale.
 Se l’installazione cloud fallisce, viene annullata o torna in coda, Play è rifiutato senza aprire l’app precedente.
+
+La carta **I tuoi pulsanti** viene dopo la conferma VPN e prima del lease dei salvataggi. Una manetta Xbox o PlayStation non ancora presentata per quel gioco apre la carta; una Switch Pro da sola non ne ha bisogno. Con più manette riconosciute, Y o le spalle passano tra i giocatori (Y, Q ed E sulla tastiera); Sinistra/Destra sceglie Gioca o Non mostrare più, A/Invio conferma e B/Esc torna senza avviare. Non mostrare più vale per quel modello in ogni gioco; se altri modelli devono ancora vedere la carta, il prossimo prende il focus. Un dialogo già visibile resta davanti; l'avviso del lancio attende la fine della carta e della schermata d'avvio.
+
+Se il testo non entra, Su/Giù o il gesto di scorrimento muovono la parte da leggere. Le azioni della carta e le indicazioni in basso restano visibili.
 
 Se l’app non c’è più al momento di Play, la voce passa ad app mancante e l’avviso dice il passo successivo: con i file del gioco sul Mac, compilarla di nuovo; senza, rimetterla nella sua cartella o ritrovare i file in Options → All settings → Mac app. Da quel momento il pulsante principale è Build se i file sono qui, Download app se l’app è nel cloud, e Attach sources quando nulla permette di giocare. Lo stesso passo vale per A su Spotlight, Details e Collection; con il gate Metal che rifiuta le build, Build apre Settings → Engine.
 
 Per Switch e Steam, un errore di lettura dello storico o dei suoi totali non impedisce di giocare. Le sessioni nuove restano in memoria, senza sostituire i file su disco. Il salvataggio pubblica insieme le sessioni recenti e i totali archiviati; i vecchi file separati restano intatti.
 
 Prima di aprire il bundle, Oort NX risolve lo schermo soltanto se il `dmhost` installato legge `DM_SCREEN`. Una scelta esplicita non collegata usa lo schermo della finestra di Oort NX. Se `env.txt` dichiara `DM_SCREEN`, il lanciatore non imposta la variabile. Il lancio unisce le scelte esplicite ai soli valori di ambiente autorizzati; il pannello dei salvataggi usa lo stesso filtro.
+
+Su un host compatibile, se il gioco chiede più giocatori di quelli presenti, la scheda sopra il gioco usa la lingua di Oort NX. Un testo corrispondente in `env.txt` prevale. Un tasto sulla seconda manetta la aggiunge; quando il gioco chiede esattamente due giocatori, la scheda si chiude appena entra il secondo. B o Esc annulla se la scheda è ancora aperta.
 
 ## 4. Play di un gioco Steam
 
@@ -197,7 +216,7 @@ flowchart TD
     X --> H
     H -->|"Python non parte"| Y["Motivo del fallimento → Open Setup"]
     I --> J["BuildOutputInstaller: verifica la destinazione fissata prima del motore, poi pubblica atomicamente"]
-    J -->|"gioco aperto, profili illeggibili o installazione fallita"| K["PendingInstall: conserva il bundle e indica il motivo"]
+    J -->|"gioco aperto, salvataggi occupati, profili illeggibili o installazione fallita"| K["PendingInstall: conserva il bundle e indica il motivo"]
     J --> L["CatalogRepository: BuildRecord, toolchain"]
     L --> M["AppIconWriter (se c'è un'icona scelta) · notifica"]
 ```
@@ -275,6 +294,8 @@ Il download di rclone rifiuta una dimensione dichiarata diversa da quella previs
 
 **Settings → Permissions.** Ogni stato ha un nome e un’icona. Ask for everything missing passa alla richiesta successiva solo dopo una risposta, anche se è un rifiuto. Se la lettura di una cartella non risponde entro 10 s, la riga lo indica e la serie si ferma. Se macOS non ha ancora chiuso la richiesta, Oort NX non ne apre un'altra, neanche riaprendo la pagina. Poi un'altra pressione può riprovare. La riga Google Drive verifica il portachiavi con Check, senza verificare Drive.
 
+**Tornare dal browser o dal Finder.** Apri la pagina o la cartella da Oort NX con il controller. Nell’app che si apre, tieni Menu per un secondo per tornare alla schermata di partenza. Una pressione breve, un cambio d’app o un controller scollegato non fanno tornare Oort NX. Dopo un accesso riuscito a Google o Nextendo, Oort NX chiede di tornare davanti se il browser aperto per l’accesso è ancora in primo piano e il collegamento è partito dal controller.
+
 **Game Options → All settings.** La pagina completa resta separata dalle azioni rapide. I controlli disponibili sono raggruppati per argomento; le chiavi sconosciute e le righe non modificabili di `env.txt` sono in Other. Mods, Cheats e Saves si aprono nel dettaglio, con le stesse conferme. B/Esc torna alla barra, poi al pannello rapido sulla riga All settings. Le modifiche per il gioco si applicano come prima, senza toccare la bozza di Settings.
 
 **Settings → Controllers o Game Options → Players.** Gli otto posti e le tre modalità restano visibili. Una pressione su una manetta libera occupa il primo posto senza controller, senza azionare il comando a fuoco. Sul posto, scegliere un profilo o un ospite nella fascia sotto la griglia; Move sceglie la destinazione nella stessa griglia e scambia i due posti se occupati. Remove libera il posto senza cancellare il profilo né scollegare il controller. Per confermare manualmente una manetta simile, il comando di assegnazione aspetta al massimo 12 secondi; B sul controller che naviga, Esc o Annulla chiudono l'attesa. In fusione il destinatario riceve tutti i controller; il gioco propone altri numeri solo con un host compatibile. I nomi valgono per Offline e Local, non sostituiscono il nome Nextendo. Le modifiche sono salvate subito. Indietro ritorna alle impostazioni o alle opzioni senza avviare il gioco.
@@ -311,6 +332,7 @@ pannello Saves, **Copy saves from another profile** copia il gioco corrente solo
 Un recupero fallito blocca soltanto il percorso del profilo interessato; un'operazione ancora attiva resta esclusiva per l'intero gioco.
 Un errore di lettura dei profili rifiuta la gestione dei salvataggi e il recupero automatico invece di scegliere il profilo originale.
 Un rollback ripete una copia parziale a partire dal backup verificato prima di riabilitare Play.
+Se la scelta cloud della libreria blocca **Import save**, **Settings** chiude il pannello e apre **Settings → Saves**.
 
 ```mermaid
 flowchart TD

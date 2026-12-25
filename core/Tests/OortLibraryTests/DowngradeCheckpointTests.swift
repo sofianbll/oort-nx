@@ -170,6 +170,39 @@ final class DowngradeCheckpointTests: XCTestCase {
         XCTAssertEqual(try DowngradeCheckpoint.prepare(in: root, acceptingWarning: true, preferences: preferences), .ready)
     }
 
+    // A process killed while staging could leave a file that blocks every later rollback copy.
+    func testLeftoverStagingFileDoesNotBlockTheCheckpoint() throws {
+        try write("old settings", to: "settings.json")
+        try write("partial", to: "DowngradeProtection/.staging")
+        XCTAssertEqual(try DowngradeCheckpoint.prepare(in: root, preferences: { [:] }), .warning([]))
+        let files = try XCTUnwrap(plist(Data(contentsOf: checkpoint))["files"] as? [String: [String: Data]])
+        XCTAssertEqual(files["settings.json"]?["data"], Data("old settings".utf8))
+        XCTAssertFalse(fm.fileExists(atPath: root.appendingPathComponent("DowngradeProtection/.staging").path))
+    }
+
+    // A pending rotation copy from another checkpoint could be promoted over the player's rollback copy.
+    func testPendingCopyOfAnotherCheckpointIsRefusedBeforeRotating() throws {
+        try write("old settings", to: "settings.json")
+        _ = try DowngradeCheckpoint.prepare(in: root, preferences: { [:] })
+        let other = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: other, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: other) } // ignored: the fixture folder is disposable
+        try Data("foreign settings".utf8).write(to: other.appendingPathComponent("settings.json"))
+        _ = try DowngradeCheckpoint.prepare(in: other, preferences: { [:] })
+        let folder = checkpoint.deletingLastPathComponent()
+        let pending = folder.appendingPathComponent(".previous-pending")
+        let previous = folder.appendingPathComponent("previous.plist")
+        try fm.copyItem(at: other.appendingPathComponent("DowngradeProtection/checkpoint.plist"), to: pending)
+        let original = try Data(contentsOf: checkpoint)
+        try write("new settings", to: "settings.json")
+        XCTAssertThrowsError(try DowngradeCheckpoint.prepare(in: root, generation: 2, preferences: { [:] }))
+        XCTAssertEqual(try Data(contentsOf: checkpoint), original)
+        XCTAssertFalse(fm.fileExists(atPath: previous.path))
+        try fm.removeItem(at: pending)
+        XCTAssertEqual(try DowngradeCheckpoint.prepare(in: root, generation: 2, preferences: { [:] }), .warning([]))
+        XCTAssertEqual(try Data(contentsOf: previous), original)
+    }
+
     func testOversizedArtworkKeepsTheEssentialFilesAndReportsOmission() throws {
         for name in ["play-sessions.json", "catalog.json", "settings.json", "profiles.json", "cloud-transfer-queue.json"] {
             try write(name, to: name)

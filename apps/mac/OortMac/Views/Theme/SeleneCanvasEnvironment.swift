@@ -34,17 +34,17 @@ private struct SeleneFontModifier: ViewModifier {
     var design: Font.Design = .default
 
     func body(content: Content) -> some View {
-        // The default is the reference canvas. Accessibility text size is not
-        // shrunk with narrow windows; actual glyph height must be measured.
-        let scale: CGFloat = switch dynamicType {
+        // Actual glyph height must be measured.
+        let larger: CGFloat = switch dynamicType {
         case .accessibility1: 1.25
         case .accessibility2: 1.5
         case .accessibility3: 1.75
         case .accessibility4, .accessibility5: 2
         default: 1
         }
-        let base = scale == 1 ? canvas.u(size) : size * scale
-        return content.font(.system(size: max(minimum, base), weight: weight, design: design))
+        let points = max(minimum, canvas.textPoints(size, larger: larger))
+        return content.font(.system(size: points, weight: weight, design: design))
+            .lineSpacing(SeleneCanvas.lineSpacing(size, points: points))
     }
 }
 

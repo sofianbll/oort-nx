@@ -16,12 +16,12 @@ L’app ne contient aucun jeu, et le dit. **Ajouter un jeu** ouvre Fichiers.
 
 ## À la une
 <!-- step home checked beb81a9b:mobile/UITests/OortUITests.swift -->
-Glisse la grande image. **Jouer** est dessous, la fiche et les options à côté.
+Glisse la grande image pour changer de jeu. Tu peux aussi ouvrir sa fiche et ses options, ou toucher **Jouer**.
 
 ![À la une, un autre jeu inventé](../../media/ios/home-swiped.fr.webp)
 
 ## La bibliothèque
 <!-- step tabs checked beb81a9b:mobile/UITests/OortUITests.swift beb81a9b:mobile/Sources/OortMobile/LibraryView.swift -->
-Cherche en haut, trie par dernière partie ou par nom, et ajoute avec **+**.
+Recherche un jeu par son nom. Dans **Trier**, choisis **Dernière partie** ou **Nom**. Touche **+** pour ajouter un jeu.
 
 ![La bibliothèque avec des jeux inventés](../../media/ios/library.fr.webp)

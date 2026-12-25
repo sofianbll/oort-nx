@@ -43,6 +43,16 @@ Su un Mac GitHub usa e getta, la prova Parcours avvia la finestra reale con prof
 
 Il [modello LikeC4](../../architecture/model.c4) descrive i sistemi, i confini di dominio e i livelli di importazione verificati in CI. Qui sono descritti i dettagli dell’app Mac. On Windows and Linux, the Tauri shell launches the Swift companion and exchanges [JSON lines](pc-protocol.md); its library queries, settings and other shared rules come from the root Swift package. The shell owns input, the window and launching games. `screens/web/pieces.js` holds the shared DOM controls; generation stages them with the other assets served by Tauri.
 
+On PC, the shell keeps a live status region in the page before any transient card appears. The card supplies the same text to that region once; showing or hiding the visual card does not move focus. The folder picker passes the path of the folder being left when it redraws its parent, so that navigation can override the ordinary redraw rule of keeping the current row.
+
+On iPhone and iPad, [`mobile/Package.swift`](../../mobile/Package.swift) depends on `OortCore`, keeping the desktop library, processes and Trash out of the app. `ShellModel` holds the mobile data types, `ShellControllers` maps input, `ShellHost` owns the catalog and prepares launches, and `OortMobile` draws the SwiftUI screens. The Xcode app and the capture app use separate targets. Shared Selene tokens, Moonlight shaders and sound synthesis live in `OortCore`.
+
+The portable [`Shelf`](../../core/OortCore/Shelf) code reads library metadata through an injected source. It checks consent, paths, manifest size and signatures before offering a compatible build. A Mac app/cache archive supplies display metadata only; without a phone target it cannot be offered as a phone build. The apps do not register a provider for this Swift reader.
+
+On [Android](../../android/README.md), the Kotlin launcher is independent of the Swift package. It uses Android's package manager to find installed nx2android apps. `Prefs` owns its local settings, favourites and last-played times; the launcher has no network or storage permission and does not touch the games' private data.
+
+The [phone library](phone-library.md) has its own cloud companion, available here in a synthetic check build only. `CloudClient` reads the companion's state through Android IPC (communication between apps); `AppState` keeps phone-library focus separate from the local search and grid. The launcher has no Gradle dependency on the network connector.
+
 [Package.swift](../../Package.swift) declares the core, its tests and the PC companion on all systems. Targets for the Mac app and its engine adapter are only declared on Mac. `OortLibrary` uses a pinned version of swift-crypto: CryptoKit on Mac, the same API on BoringSSL elsewhere. La toolchain dell'app Mac è quella di Xcode, con deployment minimo macOS 26 (`LSMinimumSystemVersion` 26.0 nell'app). *Perché:* è la versione più vecchia che il maintainer prova, e il porting chiede comunque macOS 26.6 per Xcode 27.2.
 
 | Target | Compito |
@@ -262,15 +272,24 @@ canvas, gli effetti e le durate condivise. Il fallback e la prima voce del
 catalogo usano gli stessi ruoli colore Oort; le altre palette non sono generate.
 I sei ruoli di testo crescono fino al doppio con le taglie di accessibilità del
 sistema; la lettura a tre metri si verifica in pixel sul testo disegnato.
+`SeleneCanvas.textPoints` dà la dimensione in punti dei ruoli Selene, con un minimo di
+12 punti (11 per un badge) in qualunque finestra; `SeleneCanvas.lineSpacing` dà
+l'interlinea fino al ruolo `row`. *Perché:* nella finestra più piccola un badge
+scendeva sotto i 10 punti, il minimo di macOS.
 `SeleneTheme` applica la palette corrente. `Motion` (nell'app: sono animazioni SwiftUI) definisce le curve per ruolo dai tempi di `SeleneTokens.Motion`.
 Il rail di Spotlight e Collection ripunta la molla critica alla nuova selezione;
 con Riduci movimento la posizione e gli interruttori cambiano direttamente.
 
+`SeleneToggleStyle` conserva il disegno Selene e rappresenta ogni interruttore
+delle impostazioni con un `Toggle` nativo per VoiceOver, con lo stesso nome e la stessa scelta.
+
 `SeleneOverlay` fornisce il velo e il clic esterno per menu, ricerca, profili,
 conferme e Cloud. Le Opzioni di gioco (anche Steam), l'editor del nome e Giocatori usano invece
 lo sfondo opaco della palette: nomi e comandi della pagina coperta non si leggono.
+Quando Settings apre Controlli, la pagina coperta resta a opacità 0,001 e esce anche dall’albero di VoiceOver.
 La shell applica il blur associato allo stile e
 nasconde input del puntatore, VoiceOver e suggerimenti dei livelli coperti.
+Il livello che possiede l’input non riespone a VoiceOver ciò che il suo contenuto nasconde.
 Router e pannelli continuano a gestire gli stessi comandi e identità di focus;
 `ProfileLayers` decide quale strato dei profili resta attivo.
 `SeleneConfirmDialog` condivide l'ordine della `OortActionBar` con la navigazione:
@@ -278,6 +297,11 @@ in una coppia, Annulla a sinistra e l'azione a destra, anche se distruttiva;
 con tre risposte, il distruttivo è a sinistra, staccato da ritorno e azione principale.
 Da quattro risposte l'elenco va dall'azione principale al ritorno.
 Il chiamante conserva il focus iniziale sulla scelta sicura.
+La conferma di abbandono delle fonti in Aggiungi gioco usa `discardSelectedSources`:
+quando la coppia non entra in riga, il ritorno va sopra l'azione rossa in una colonna
+a tutta larghezza. In colonna il focus cambia colore senza allargare i pulsanti.
+I titoli lunghi vanno a capo; i suggerimenti occupano uno spazio
+proprio sotto i pulsanti, così non si sovrappongono alle azioni.
 `SeleneDialogCard` usa una superficie opaca sopra il velo e mostra i suggerimenti del
 dialogo attivo, anche per le scelte multiple e per l'assistente cloud. A indica
 la selezione del pulsante attivo, anche se è la scelta sicura. Nei dialoghi a
@@ -317,7 +341,7 @@ contenere anche i titoli e i messaggi su più righe.
 
 `SettingsCategory` associa ogni sezione apribile a una rubrica breve. `SettingsSection` mantiene le identità delle rotte, delle righe e dei reset; la ricerca accetta i nomi delle rubriche e quelli delle sezioni storiche.
 
-**Integrations.** `IntegrationScreen` describes the list, details, words, focus and gestures. The Mac supplies observations through `IntegrationSurface`, draws the nodes with `ScreenView`, and handles intents in `IntegrationsPage`. Windows and Linux supply observations through the companion, draw the same nodes with `screens/web/screen.js`, and handle intents in their shell. The companion publishes the screens, ordered hints and a separate token per request. The Mac library bar uses the same rows. Each detail shows Link, Verify and Continue and describes what it reads, writes and sends.
+**Integrations.** `IntegrationScreen` describes the list, details, words, focus and gestures. The Mac supplies observations through `IntegrationSurface`, draws the nodes with `ScreenView`, and handles intents in `IntegrationsPage`. Windows and Linux supply observations through the companion, draw the same nodes with `screens/web/screen.js`, and handle intents in their shell. The companion publishes the screens, ordered hints and a separate token per request. Only the active layer shows its hints: while a confirmation is open, its own hints replace the page footer. The Mac library bar uses the same rows. Each detail shows Link, Verify and Continue and describes what it reads, writes and sends.
 
 The web renderer uses Selene's spacing and line metrics without changing its font face. In Settings, the shared Games heading precedes All integrations. The keyboard's Back hint uses the same catalog key (`esc`) as SwiftUI; the input binding remains Escape.
 
@@ -539,7 +563,7 @@ In Spotlight e Details `PortingPills.queued` sostituisce la sola azione primaria
    - Il worker rifiuta Annulla appena entra in installazione; wizard e centro attività mostrano allora Installazione senza azioni di annullamento.
    - `AddGameView` usa B/Esc per nascondere un porting attivo senza interromperlo. A fine porting torna a Review solo se c'è una selezione di sorgenti nel wizard; altrimenti chiude il pannello, chiedendo conferma solo se c'è una bozza da scartare.
 7. **Installazione.** `BuildOutputInstaller` valida il bundle temporaneo e pubblica il gioco con `renamex_np`: `RENAME_SWAP` scambia atomicamente due app esistenti, `RENAME_EXCL` installa la prima copia senza sovrascrivere una destinazione comparsa nel frattempo. Sullo stesso volume usa direttamente il bundle pronto; fra volumi diversi prepara prima una copia nascosta accanto alla destinazione, e l'app corrente resta disponibile fino allo scambio.
-8. **Installazione in attesa.** Se il gioco è aperto, o un'operazione sui salvataggi trattiene l'installazione, `PendingInstall` conserva il risultato temporaneo. `AppViewModel+PendingInstall` lo riprende quando può ottenere l'accesso.
+8. **Installazione in attesa.** Se il gioco è aperto, o un'operazione sui salvataggi trattiene l'installazione, `PendingInstall` conserva il risultato temporaneo. `BuildService` conserva la causa nel risultato della build: la schermata, il log e la notifica non chiedono di chiudere un gioco già chiuso. `AppViewModel+PendingInstall` riprende l'installazione quando può ottenere l'accesso.
 
 **Destinazione.**
 - `GameAppDestination` centralizza il percorso mostrato nella review, il volume controllato per lo spazio e la destinazione effettiva.
@@ -595,6 +619,7 @@ Resume nello Spotlight o nella scheda Switch non avvia una nuova partita se il p
 
 **Preparazione.**
 - Il flusso Play controlla operazioni sui salvataggi, recuperi e installazioni in attesa.
+- `PlayAdapter.gamePad` dichiara le lettere e le posizioni del controller visto dal gioco; l'adapter nxnative dichiara quello Switch. Il Core calcola le posizioni sulle manette riconosciute senza rimappare gli ingressi. `GameButtonsCardStore` ricorda gioco e modello nelle preferenze del Mac; l'uscita senza giocare non segna la carta come vista. Il modello della carta riceve il piano dei giocatori solo se è ancora la stessa carta.
 - Prima di recuperi, sostituzioni o scritture, Play osserva con `F_GETLK` il lock locale del motore senza prenderlo. Un lock occupato mostra la causa con Indietro e Riprova, dopo un eventuale avviso già aperto. Un percorso personalizzato, un esito incerto o l'invio cloud lasciano decidere al motore; una partita già aperta viene ripresa come prima.
 - `GameRuntimeConfig` traduce le impostazioni in variabili `DM_*`. `LauncherSettingsReader` legge il contratto `launcher.json` del gioco e decide i controlli supportati, con un ripiego per le app più vecchie.
 - Game Options e Settings → Controllers aprono lo stesso `PlayersScreen`. La griglia Selene tiene visibili gli otto posti e le tre modalità; profilo, destinazione dello spostamento e comandi del posto restano sulla stessa pagina. `PlayersScreenModel` legge e salva il piano comune tramite `AppViewModel+PlayersScreen` e il writer del lancio. I numeri restano stabili fra aggiunte e rimozioni, salvo spostamento o scambio esplicito; i profili protetti usano `ProfilePINDialog`. Non si avvia il gioco. Le omissioni del prossimo avvio appaiono per il giocatore o la modalità a fuoco.
@@ -603,6 +628,7 @@ Resume nello Spotlight o nella scheda Switch non avvia una nuova partita se il p
 - La revisione del catalogo prepara l'ascendenza Git per checkout e commit fuori dal thread principale; il registro prepara le impronte HID in memoria a ogni cambio di connessioni e deduplica le due esposizioni dello stesso dispositivo tramite l'ID di registro. Play non aspetta questi rilevamenti: usa solo le prove già disponibili e l'istantanea corrente. I nomi sono limitati a 32 byte su caratteri interi. L'anteprima non decodifica o esporta ritratti; `LaunchService` trattiene i JPEG fino all'uscita o all'errore di apertura.
 - `NXNativeGameSettings.effectiveLaunchValue` legge un'impostazione dichiarata senza scriverla, nell'ordine del launcher del gioco: ambiente, `env.txt` del titolo, `env.txt` incluso, scelta salvata e default della build.
 - `LaunchService` scrive `env.txt`, conserva le variabili non gestite tramite il merge del modello runtime e avvia il bundle con `NSWorkspace.OpenConfiguration`, passando anche `DM_LAUNCHER=0`.
+- `LaunchService.spoken` passa la domanda di uscita (`DM_HOME_QUIT_TEXT`) e la scheda che invita altri giocatori a collegarsi (`DM_CTRL_PROMPT_TEXT`) nella lingua di Oort NX. La scheda ha cinque righe — titolo, istruzione, conteggio, Done, Cancel — e il motore inserisce i numeri nei segnaposto `{min}`, `{max}` e `{joined}`. I testi espliciti restano; se li imposta l'`env.txt` del titolo o del bundle, Oort non li manda per evitare che l'ambiente nasconda il testo personalizzato. La lettura è condivisa con `GameDisplay.fileOverride`.
 - `NativePlayTarget` risolve gli alias dal volume e dall'identità del bundle su disco e non consente a LaunchServices di sostituirlo con un'altra copia. L'apertura nxnative viene attribuita al gesto solo per il suo unico nuovo PID, nato dopo il gesto, che porta il marcatore effimero della consegna. Il marcatore non identifica un profilo, non viene salvato e non viene stampato. Un'app raggiunta senza questa prova viene attivata senza attribuzione, storico o durata.
 - Al riavvio, lo storico chiude una partita rimasta aperta all'ultimo heartbeat, senza estenderla da un bundle ID in esecuzione. Durante la partita il monitor aggiorna il tempo solo per l'incarnazione attribuita o il suo `dmhost`.
 - `NSWorkspaceLauncher` eredita solo le chiavi nominate per locale, Metal HUD, controller, rete e salvataggi personalizzati, oltre a `HOME`, `TMPDIR` e un `PATH` di sistema. Proxy con credenziali, agent socket, variabili di iniezione e dati di sessione del lanciatore non passano. Le scelte esplicite hanno precedenza; le altre scelte del titolo restano in `env.txt` o nel dominio delle preferenze. I lettori dei salvataggi, delle opzioni di lancio e di TRPFD usano lo stesso filtro.
@@ -610,7 +636,7 @@ Resume nello Spotlight o nella scheda Switch non avvia una nuova partita se il p
 - `NXNativeGameSettings` legge la scelta Play together dalla preferenza del gioco, dalle vecchie scelte di rete o dal default globale, nell'ordine. Per `DM_NETWORK`, un `env.txt` esplicito mantiene la precedenza e l'ambiente di Oort non la sostituisce. Offline passa `offline`, Online passa `nextendo` soltanto su una build che lo dichiara, e Local passa `auto` o il modo avanzato. Su una build Nextendo, Local automatico usa `ldn`: in quel motore `auto` carica anche il profilo online. Play verifica la sessione e passa `DM_NEXTENDO_CLIENT_ID` solo con `nextendo` o `auto`. `NextendoLaunch.check` aspetta al massimo `checkDeadline` (4 s): qualsiasi errore (rete assente, server muto, token bloccato da un altro gioco, conto scaduto o disconnesso, host precedente) avvia il gioco con `DM_NETWORK=offline` e una sola riga in Attività, senza dialogo. *Perché:* Nextendo non è mai necessario per giocare. Una rotazione del token già inviata termina in background.
 - `RemotePlayAdapters` legge via `getifaddrs` le interfacce attive con IPv4 non link-local. ZeroTier usa `feth*`/`zt*`; Tailscale cerca `utun*` in `100.64.0.0/10`; NetBird cerca `utun*`/`wt*` su quel blocco o su IPv4 privati. Per `utun*`, Arcane richiede che System Configuration associ l’interfaccia al fornitore VPN: il solo nome e indirizzo non distinguono Tailscale, NetBird e altri tunnel. Se il sistema non espone l'associazione o ci sono più candidati, si sceglie l'adattatore in Advanced.
 - Per Local con VPN, Play aggiunge `DM_NET_VPN=1` e `DM_NETWORK_INTERFACE` se l'adattatore è disponibile; altrimenti chiede conferma per usare la rete locale con `DM_NET_VPN=0`. Come Rebuild, il dialogo dispone le scelte su una riga: Cancel a sinistra, azione principale a destra e in focus. Un vecchio `DM_NET_VPN` salvato non impedisce l'iniezione. L'automatismo non scrive `env.txt` né sostituisce `DM_NET_DISCOVERY_PEER`.
-- `CloudSavesPreferences` applica la preferenza cloud al dominio del gioco prima del lancio. Se non può, il gioco parte con il salvataggio del Mac e `showCloudSavesNotUpdated` dà la causa con Open Saves settings, dopo la schermata di lancio (`afterLaunchNotice`), che altrimenti lo coprirebbe, e dopo la risposta a un avviso già aperto (`presentAfterLaunchNotice`); se il gioco non parte, resta solo l'errore. Off rimuove anche all'avvio la preferenza cloud salvata dal launcher del gioco. Gli override avanzati `DM_SAVE_SYNC`, nei file o nell'ambiente, mantengono la precedenza del motore: `SaveLocation.inspect` ne segnala l'origine e blocca le operazioni incompatibili con la sincronizzazione attiva.
+- Senza `DM_SAVE` del profilo, `CloudSavesPreferences` applica la scelta cloud al dominio del gioco prima del lancio. Se la cartella non si può preparare, rimuove la vecchia preferenza come per Off: senza override il gioco usa il salvataggio del Mac. La scelta della libreria resta invariata e viene riprovata al prossimo Play da Oort NX. Se neppure la scrittura della preferenza riesce, Play si ferma prima della consegna. L'avviso di ripiego dà la causa e apre i Saves settings dopo la schermata di lancio e dopo un avviso già aperto; se il gioco non parte, resta solo l'errore. Gli override avanzati `DM_SAVE_SYNC`, nei file o nell'ambiente, mantengono la precedenza del motore: `SaveLocation.inspect` ne segnala l'origine e blocca le operazioni incompatibili con la sincronizzazione attiva.
 
 **Firma dell'icona in corso.**
 - Play durante la firma dell'icona apre il dialogo Selene **Preparing** con **Cancel**. `IconLaunchWait` lega la richiesta all'identità del gioco e del dialogo; `AppIconModel` riprende Play con il profilo e l'osservatore iniziali dopo l'ultima firma riuscita. Errore, chiusura o sostituzione del dialogo rifiutano la richiesta.
@@ -809,6 +835,7 @@ Il percorso completo è in [flows.md](flows.md#6-importare-o-ripristinare-un-sal
 
 **Pannello e backup.**
 - `SavesPanel` offre: apertura della cartella, backup manuale, destinazione, importazione, refresh e cartella dei backup con la data dell'ultima copia. L'anteprima From → To è in `SaveImportDetails`.
+- Se l'importazione è bloccata dalla scelta cloud della libreria, il suo avviso apre Settings → Saves. Gli override del gioco o dell'ambiente indicano la loro origine.
 - Dopo ogni importazione riuscita, `SavePanelModel` pubblica un evento e la vista mostra `SeleneSuccessNotice`, che si chiude dopo tre secondi; il timer si annulla quando il pannello scompare.
 - I backup sono copie locali conservate finché l'utente non li gestisce. Sono automatici prima di importazione e ripristino, oppure manuali con Back up now.
 - Il backup manuale fissa il profilo, il percorso del salvataggio e la cartella di backup prima di entrare in coda. Un cambio di profilo non può mescolare i dati.
@@ -1020,7 +1047,7 @@ Prove e misure di queste scelte: [docs/history/reviews/2026-11-16-ratings-metada
 
 ## Interfaccia Selene e input
 
-- La Console tiene i filtri e le azioni su una riga quando entrano; altrimenti le azioni passano sotto. L’ordine dei comandi non cambia.
+- La Console tiene i filtri e le azioni su una riga quando entrano; altrimenti le azioni passano sotto. L’ordine dei comandi non cambia. Il filtro scelto, in grassetto, e «Copiato» tengono la larghezza del testo più largo, così nessun comando si sposta.
 - Nel selettore degli sfondi, l’anteprima si riduce quando la griglia, l’anteprima e i margini non entrano nella finestra. Le tessere del tema e senza sfondo usano la stessa traduzione del loro nome accessibile.
 - Collection vuota mantiene il focus sulle due azioni disponibili, con un suggerimento A che nomina quella selezionata.
 - A ogni composizione, Collection riusa la stessa lista ordinata per copertine, selezione, suggerimenti e identità dell’immagine Steam. Dopo un’attesa, il caricamento verifica la selezione corrente.
@@ -1095,6 +1122,8 @@ Prove e misure di queste scelte: [docs/history/reviews/2026-11-16-ratings-metada
 - Le lettere della tastiera a schermo seguono la disposizione del Mac (`MacKeyboardLayout`, `KeyboardLayoutFamily`: AZERTY, QWERTZ o QWERTY secondo ciò che scrivono i tasti di Q, W e Y), salvo una scelta in Settings › Controllers › On-screen keyboard; una riga sotto i tasti dice quale e dove cambiarla. La guida «In game» nomina i tasti dell'engine come li stampa il Mac: l'engine legge il tasto per posizione (`keyCode`), quindi un Mac AZERTY gioca con Z Q S D. *Perché:* il giocatore legge il proprio tasto, non quello di una tastiera americana.
 - Il monitor di input scarta la ripetizione di Invio e Spazio quando confermano; le frecce continuano a ripetersi e la scrittura nei campi resta disponibile.
 - Le scelte di file, cartelle, app e immagini passano da `OortFilePickerPresentation`; le domande da `confirmSetting`. *Perché:* una finestra di macOS non riceve il controller.
+- Pagine, cartelle e altre app si aprono da `OutsideOort`, anche quando SwiftUI chiama `openURL`; lo tiene la regola `way-out` di `check_ui_rules.py`. L'avvio dei giochi resta nel suo percorso. Le richieste di autorizzazione restano gestite da macOS.
+- `OutsideReturn` chiede di riportare Oort NX davanti dopo un secondo su Menu (≡, + o Options), solo dall'app aperta con la manetta, oppure dopo un accesso riuscito nel browser (Google, Nextendo). `ControllerReturn` chiude il percorso appena un'altra app prende il primo piano, e nessun avvio di gioco lo arma. Solo nella destinazione `GCController.shouldMonitorBackgroundEvents` è acceso; in sottofondo `GameControllerService` non inoltra comandi alla shell, alle schede o all'assegnazione. macOS può lasciare davanti l'altra app: ripremere Menu permette di riprovare.
 - Ogni controller collegato ha il proprio `ControllerLive` (`GameControllerService.live(for:)`), creato quando una vista lo disegna: GameController legge tutti i pad con profilo esteso e `HIDControllerSource` passa le transizioni dei pad HID osservati, senza che questi guidino i menu. I grilletti GameController danno anche il loro valore da 0 a 1 (`.trigger`), solo per il disegno. Il collegamento USB o Bluetooth viene da `kIOHIDTransportKey`; un pad GameController lo prende dal suo gemello HID nascosto quando il roster li accoppia con certezza, altrimenti non lo dice.
 - Settings › Controller (`SettingsControllersSection`) dà una scheda `OortControllerCard` per manetta collegata, ordinata per giocatore: disegno vivo (`live(for:)`), batteria o «?», collegamento, giocatore del piano (in bozza se cambiato, poi quello salvato; senza posto, il giocatore 1 è il profilo attivo e gli altri sono ospiti). La griglia segue il numero di schede (1 larga, 2, 2×2, 4 colonne compatte; il posto libero di un 2×2 dispari va ad «Aggiungi una manetta»). Ogni riga di schede è una riga di focus: A apre Giocatori su quel posto, X identifica (vibrazione media di 0,2 s e due lampeggi delle luci; la scheda si accende comunque). La tastiera del Mac è una fascia quando gioca col giocatore 1, una scheda quando è il giocatore 1 da sola (`KeyboardPlays`, `DM_KBD_PLAYER=own` al lancio se il gioco non lo fissa) o senza manette.
 - `ControllerPlayerLights` mostra sulle luci il numero di `ControllerPlayerNumbers` (piano salvato, poi ordine di connessione, dal 2 se la tastiera è il giocatore 1 da sola) con `GCController.playerIndex`, solo mentre Oort è in primo piano: in gioco le accende l'engine (`pad_apple.h`). I giocatori 5–8, i pad solo HID e quelli senza luci non mostrano nulla sul pad. *Perché:* come su console, ognuno sa quale manetta tiene prima di giocare.
@@ -1169,6 +1198,7 @@ Nel repository, `.build/` contiene gli output SwiftPM, `work/Runtime` il runtime
 - Il controllo manuale (menu macOS e About) presenta `AppUpdateDialog` durante la richiesta e al suo esito. Nell'offerta si leggono nell'ordine versione installata e proposta, una novità, eventuali requisiti Xcode e del motore, note e azione. Se un'operazione Cloud sta bloccando l'installazione, il motivo è sopra i pulsanti e Update rimane attenuato; al termine non parte da solo.
 - Il dialogo distingue assenza di rete, errore di GitHub, spazio insufficiente riconosciuto e macOS troppo vecchio. Un errore non riutilizza le note di un'offerta precedente.
 - Il dialogo ha priorità sull'input sottostante: frecce e controller scorrono le note e scelgono le azioni, Escape chiude. Chiuderlo durante il download lascia il trasferimento in corso.
+- Se un dialogo già aperto rileva che serve un macOS più recente, annuncia il motivo a VoiceOver senza spostarne il cursore.
 - Una richiesta manuale durante un controllo automatico impedisce una seconda offerta automatica per la stessa risposta. Le note mostrano la propria versione anche quando la candidata è più recente dell'ultima release pubblica.
 
 **Regole di installazione.**
@@ -1213,7 +1243,9 @@ Nel repository, `.build/` contiene gli output SwiftPM, `work/Runtime` il runtime
 **Sito pubblico e documentazione.**
 - oortnx.app è il ramo `gh-pages`, pubblicato da Firebase Hosting (e in copia da GitHub Pages). Solo `site.yml` lo scrive: `site_release.py` porta home, versioni, feed e sitemap a una release; `site_docs.py` vi mette la documentazione costruita da `site/docs`.
 - La documentazione è Astro con Starlight e legge le guide dove sono, in `docs/guides`: nessun testo è copiato. Gli indirizzi restano quelli di prima (`/guides/<sistema>/<argomento>/`, `/en/guides/…`); la pagina dei sistemi ha un nome per lingua e l'altro nome vi rimanda. *Perché:* una sola fonte per le guide, e nessun link esterno rotto.
-- `site_docs.py check` rifiuta un indirizzo della sitemap senza pagina o un link interno senza file; gira in `docs-site.yml` su ogni PR che tocca guide, matrice o sito, e prima di ogni pubblicazione.
+- Il titolo di una guida nei risultati di ricerca include il sistema. Le ancore dei passi sono sui titoli; quelle delle funzioni della matrice restano sulle righe, così i link portano al punto giusto.
+- La testata distingue la versione descritta dalla provenienza delle immagini. Il numero mostrato in un'immagine di una versione precedente o di sviluppo non indica quale release tratta la guida.
+- `site_docs.py check` rifiuta una sitemap assente o senza indirizzi, un elemento `<loc>` vuoto, un indirizzo senza pagina o un link interno senza file; gira in `docs-site.yml` su ogni PR che tocca guide, matrice o sito, e prima della pubblicazione delle guide.
 
 ## Verifica e manutenzione
 

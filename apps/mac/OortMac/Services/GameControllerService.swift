@@ -47,6 +47,9 @@ final class GameControllerService: ObservableObject {
 
     var onAction: ((GamepadAction) -> Void)?
     var onPadUse: (() -> Bool)?
+    /// Menu pressed or released while another app is in front (`OutsideReturn`).
+    var onAwayMenu: ((Bool) -> Void)?
+    private var awayMenuPad: ObjectIdentifier?
     var layout = GamepadLayout.arcane {
         didSet { if layout != oldValue { resetInput() } }
     }
@@ -129,16 +132,11 @@ final class GameControllerService: ObservableObject {
             useDeadzone(nil)
             isAppActive = NSApplication.shared.isActive
             observe(NotificationCenter.default, NSApplication.didBecomeActiveNotification) { service in
+                service.awayMenuPad = nil
                 service.isAppActive = true
                 service.refreshControllers()
             }
-            observe(NotificationCenter.default, NSApplication.didResignActiveNotification) { service in
-                service.isAppActive = false
-                service.finishAssignment(event: .cancelled)
-                service.resetInput()
-                let lives = Array(service.lives.values)
-                service.onMain { lives.forEach { $0.reset() } }
-            }
+            observe(NotificationCenter.default, NSApplication.didResignActiveNotification) { $0.lostFront() }
             let workspace = NSWorkspace.shared.notificationCenter
             observe(workspace, NSWorkspace.willSleepNotification) { $0.suspendControllers() }
             observe(workspace, NSWorkspace.didWakeNotification) { $0.resumeControllers() }
@@ -161,6 +159,31 @@ final class GameControllerService: ObservableObject {
             if let self { action(self) }
         }
         observers.append((center, token))
+    }
+
+    func lostFront() {
+        isAppActive = false
+        finishAssignment(event: .cancelled)
+        resetInput()
+        let lives = Array(lives.values)
+        onMain { lives.forEach { $0.reset() } }
+    }
+
+    func listenInBackground(_ on: Bool) {
+        if !on { awayMenuPad = nil }
+        gcSource.listenInBackground(on)
+    }
+
+    private func awayMenu(_ pressed: Bool, from id: ObjectIdentifier) {
+        // A release from a different controller cannot end this hold.
+        if pressed {
+            guard onAwayMenu != nil, awayMenuPad == nil, activePad?.id == id else { return }
+            awayMenuPad = id
+        } else {
+            guard awayMenuPad == id else { return }
+            awayMenuPad = nil
+        }
+        onAwayMenu?(pressed)
     }
 
     /// Installed before the screen monitors so they share device tracking and confirmation repeat filtering.
@@ -259,6 +282,7 @@ final class GameControllerService: ObservableObject {
     func suspendControllers() {
         guard !sleeping else { return }
         sleeping = true
+        if let awayMenuPad { awayMenu(false, from: awayMenuPad) }
         finishAssignment(event: .cancelled)
         roster.suspend()
         drawnOn.removeAll()
@@ -304,6 +328,7 @@ final class GameControllerService: ObservableObject {
             }
         case let .disconnected(id):
             lastPress = nil
+            if !isAppActive { awayMenu(false, from: id) }
             roster.disconnect(id)
             if lastUsed == id { lastUsed = nil }
             if fromHID {
@@ -316,6 +341,10 @@ final class GameControllerService: ObservableObject {
             if activePad?.id == id, isAppActive { onLive { $0.pull(button, value) } }
             return
         case let .input(id, input):
+            guard isAppActive else {
+                if case let .button(.menu, pressed) = input { awayMenu(pressed, from: id) }
+                return
+            }
             if !fromHID, case .button(_, true) = input { pairForDrawing(id, fromHID: false) }
             draw(id, fromHID: fromHID) { $0.receive(input) }
             if let waiting = assignment {
@@ -337,6 +366,7 @@ final class GameControllerService: ObservableObject {
             if activePad?.id == id { handleInput(input) }
             return
         case let .buttonPressed(id):
+            guard isAppActive else { return }
             if fromHID { pairForDrawing(id, fromHID: true) }
             if assignment != nil { queueAssignment(id, fromHID: fromHID) }
             else {

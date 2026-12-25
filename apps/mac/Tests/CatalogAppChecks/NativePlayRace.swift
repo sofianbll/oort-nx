@@ -57,7 +57,7 @@ extension NSWorkspace {
         var saveWrites = 0
         model.cloudSavesPreferences.write = { path, domain in
             precondition(domain == bundleID)
-            CloudSavesPreferences.systemWrite(path, savesDomain)
+            try CloudSavesPreferences.systemWrite(path, savesDomain)
             saveWrites += 1
         }
         let history = PlaySessionStore()

@@ -46,19 +46,21 @@ Invented games only: no real cover, name, account, key or personal path. WebP, a
 
 | Pictures | From |
 |---|---|
-| `mac/` | The probes of `apps/mac/Tests/CatalogAppChecks` at `bf0c3410`, in a throwaway home. In the copies that drew them, the probe's test gradient was replaced by the app's own night colours, and the tour and the save question were drawn a second time in English. `dmg` is a Finder picture of an earlier trial of the same window. |
-| `windows/`, `linux/` | The proofs of `desktop/tests` at `f18e2119`. Linux steps without a picture of their own use the Windows one, and say so. |
-| `android/` | `android/tools/emulator_check.py` at `1aaff5c0`, Android 16. |
+| `mac/` | The probes of `apps/mac/Tests/CatalogAppChecks` at `v0.6.2` (`d3a0758f`: the tour, the save question, Settings › Appearance, Cloud library and About, Home in French); the others at `bf0c3410`, in a throwaway home. In the copies that drew them, the probe's test gradient was replaced by the app's own night colours, and the tour and the save question were drawn a second time in English. `dmg` is a Finder picture of an earlier trial of the same window. |
+| `windows/`, `linux/` | The proofs that CI keeps of `apps/pc/tests` (artifacts `proof-windows-x64` and `proof-linux-x64`), at `a030c930`, whose PC interface is the one of 0.6.2. The ones that had not changed are still those of `desktop/tests` at `f18e2119`. Linux steps without a picture of their own use the Windows one, and say so. |
+| `android/` | `android/tools/emulator_check.py` at `4dcee186` (0.1.0-alpha.2), Android 16. The ones that had not changed are still those of `1aaff5c0`. |
 | `ios/` | `mobile/UITests` at `e3cd6df1`, simulator. |
+
+The version a guide describes is separate from the version in its screenshots. The Mac About pictures show **Version ?**, the engine reference `a8251bb` and manual checks only: they come from a development probe and do not show the release’s version, engine pin, Permissions entry or update states. The Windows About pictures, also used in Linux guides, display **0.6.2**. The Android Settings pictures display **0.1.0-alpha.2**.
 
 ## The site
 
-[site/docs](../../site/docs) builds these pages with Astro and Starlight, from these files. To see them: `npm ci && npm run dev` in that folder (Node 26), or `npm run build` for `site/docs/dist`. The workflow `site.yml` puts the build on the public site at each stable release, or alone with `docs_only`. Each `<!-- step -->` line becomes a folded line under its step title: how the step is known, and its proofs. A `<!-- missing -->` picture is not shown.
+[site/docs](../../site/docs) builds these pages with Astro and Starlight, from these files. To see them: `npm ci && npm run dev` in that folder (Node 26), or `npm run build` for `site/docs/dist`. Only a separate, manual `site.yml` run with `docs_only` replaces the guides on the public site. Each `<!-- step -->` line becomes a folded line under its step title: how the step is known, and its proofs. A `<!-- missing -->` picture is not shown.
 
 ## After a release
 
 A guide has no version of its own: it shows its system's version in `features.json`, and so does each cell of the matrix. Mac, Windows and Linux are set to `"release"` and follow the `VERSION` file. Android and iPhone keep a version written by hand, as their releases are separate.
 
 1. Android or iPhone: change the version, commit and release address of the system in `features.json`. Mac, Windows and Linux follow `VERSION`.
-2. Look at the guides of the system again. A cell that needs a different version than its system's says so with its own `version`.
+2. Look at the guides of the system again. When you replace screenshots, update their provenance here and the note in [`site/docs/src/data.ts`](../../site/docs/src/data.ts). The guide version alone does not date a screenshot.
 3. Run `python3 scripts/check_guides.py --strict`. `--json <file>` writes everything the site needs.

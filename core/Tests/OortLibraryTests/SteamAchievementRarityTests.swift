@@ -47,23 +47,36 @@ final class SteamAchievementRarityTests: XCTestCase {
     /// A file that failed a moment ago fails at once, without waiting for a free download behind six others.
     func testARecentFailureDoesNotWaitForASlot() async throws {
         let png = try Self.png()
-        let failing = Calls()
+        let failing = Calls(), entered = Calls(), release = Latch(), answered = Latch()
         let service = SteamMetadataService(directory: root, transport: { url in
             if url.lastPathComponent == "bad.jpg" { await failing.bump(); throw URLError(.badServerResponse) }
-            try await Task.sleep(nanoseconds: 400_000_000)
+            await entered.bump()
+            // The six downloads keep their slots until the test lets them go, so only the early refusal can answer.
+            while !release.isOpen { try await Task.sleep(nanoseconds: 5_000_000) }
             return png
         })
         let first = await service.achievementIcon(appID: 7, file: "bad.jpg")
         XCTAssertNil(first)
         let busy = (0..<6).map { index in Task { await service.achievementIcon(appID: 7, file: "busy\(index).jpg") } }
-        try await Task.sleep(nanoseconds: 50_000_000)
-        let started = Date()
-        let again = await service.achievementIcon(appID: 7, file: "bad.jpg")
-        XCTAssertNil(again)
-        XCTAssertLessThan(Date().timeIntervalSince(started), 0.2)
+        var limit = ContinuousClock.now + .seconds(20)
+        while await entered.count < 6, ContinuousClock.now < limit { try await Task.sleep(nanoseconds: 5_000_000) }
+        let occupied = await entered.count
+        let again = Task { () -> URL? in
+            let icon = await service.achievementIcon(appID: 7, file: "bad.jpg")
+            answered.open()
+            return icon
+        }
+        limit = ContinuousClock.now + .seconds(20)
+        while !answered.isOpen, ContinuousClock.now < limit { try await Task.sleep(nanoseconds: 5_000_000) }
+        let answeredWhileFull = answered.isOpen
+        release.open()
+        let icon = await again.value
+        for task in busy { _ = await task.value }
+        XCTAssertEqual(occupied, 6, "the six downloads never all started")
+        XCTAssertTrue(answeredWhileFull, "a recent failure waited for a free download")
+        XCTAssertNil(icon)
         let count = await failing.count
         XCTAssertEqual(count, 1)
-        for task in busy { _ = await task.value }
     }
 
     func testMalformedThrows() {
@@ -145,20 +158,34 @@ final class SteamAchievementRarityTests: XCTestCase {
     /// A request still waiting for its turn ends when its row goes away.
     func testAWaitingIconRequestCanBeCancelled() async throws {
         let png = try Self.png()
+        let entered = Calls(), release = Latch(), answered = Latch()
         let service = SteamMetadataService(directory: root, transport: { _ in
-            try await Task.sleep(nanoseconds: 300_000_000)
+            await entered.bump()
+            // The six downloads keep their slots until the test lets them go, so only the cancellation can end the wait.
+            while !release.isOpen { try await Task.sleep(nanoseconds: 5_000_000) }
             return png
         })
         let busy = (0..<6).map { index in Task { await service.achievementIcon(appID: 7, file: "busy\(index).jpg") } }
-        try await Task.sleep(nanoseconds: 50_000_000)
-        let waiting = Task { await service.achievementIcon(appID: 7, file: "late.jpg") }
-        try await Task.sleep(nanoseconds: 50_000_000)
-        let started = Date()
+        var limit = ContinuousClock.now + .seconds(20)
+        while await entered.count < 6, ContinuousClock.now < limit { try await Task.sleep(nanoseconds: 5_000_000) }
+        let occupied = await entered.count
+        let waiting = Task { () -> URL? in
+            let icon = await service.achievementIcon(appID: 7, file: "late.jpg")
+            answered.open()
+            return icon
+        }
+        // Best effort: a late start of the request only weakens this check (it is cancelled before it waits), it never fails it.
+        try await Task.sleep(nanoseconds: 100_000_000)
         waiting.cancel()
+        limit = ContinuousClock.now + .seconds(20)
+        while !answered.isOpen, ContinuousClock.now < limit { try await Task.sleep(nanoseconds: 5_000_000) }
+        let answeredWhileFull = answered.isOpen
+        release.open()
         let late = await waiting.value
-        XCTAssertNil(late)
-        XCTAssertLessThan(Date().timeIntervalSince(started), 0.2)
         for task in busy { _ = await task.value }
+        XCTAssertEqual(occupied, 6, "the six downloads never all started")
+        XCTAssertTrue(answeredWhileFull, "a cancelled request kept waiting for a free download")
+        XCTAssertNil(late)
     }
 
     private actor Gauge {

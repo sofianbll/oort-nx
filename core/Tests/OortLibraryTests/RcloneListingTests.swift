@@ -180,13 +180,16 @@ final class RcloneListingTests: XCTestCase {
         await drive.forget()
         await drive.hold()
         let task = Task { try await reading.confirm() }
-        while await drive.running < 1 { await Task.yield() }
-        try await Task.sleep(for: .milliseconds(30))
+        // Both requests must be held in the drive together: no short timer decides whether the second one left.
+        let guardLimit = ContinuousClock.now + .seconds(20)
+        while await drive.running < 2, ContinuousClock.now < guardLimit { await Task.yield() }
         let together = await drive.count()
-        XCTAssertEqual(together, 2, "both parents are asked at once")
+        let held = await drive.running
         await drive.release()
         task.cancel()
         _ = try? await task.value
+        XCTAssertEqual(held, 2, "both parents are asked at once")
+        XCTAssertEqual(together, 2, "both parents are asked at once")
         flag.set()
         _ = try await reading.entries(in: "Game 2", under: "LibraryID")
         do { try await reading.confirm(); XCTFail("An incomplete search was accepted") }

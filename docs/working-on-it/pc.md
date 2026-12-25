@@ -13,7 +13,11 @@ The Windows installer removes the obsolete bundled project list on update. It do
 | Interface | `apps/pc/ui`, `screens/web` (no framework) | The shell and reusable browser pieces |
 | Generated | `apps/pc/ui/gen` | Shared tokens, fonts, palette, texts and game-setting vocabulary, staged by `scripts/generate` |
 
-`scripts/generate_pc.py` projects `Localizable.xcstrings` into `apps/pc/ui/gen/strings.js`. The PC interface ships English and French. The `PC: ` entries override shared keys; any other languages already present on those entries are not exported by the generator.
+`scripts/generate_pc.py` projects `Localizable.xcstrings` into `apps/pc/ui/gen/strings.js`. The PC interface ships English and French. The `PC: ` entries override shared keys. They have seven languages in the source catalogue; German, Spanish, Italian, Brazilian Portuguese and Simplified Chinese drafts carry `needs_review` and stay out of the web bundle pending fluent review. The language setting offers Automatic, English and French. The page uses English if the companion returns a language without a web dictionary.
+
+See the [catalogue checks and locale gaps](../history/reviews/2026-12-19-pc-localizations.md) and the [validation list](validation.md).
+
+Settings and game-option sliders expose their name, bounds and formatted value alongside the same visual row. Left and Right adjust it with keyboard or controller; Home and End reach its bounds on the keyboard. Up and Down still move between rows. A game's preparation exposes its progress and announces stage changes without moving focus. A modal alert associates its message with its title and keeps the background inert.
 
 ```
 python3 scripts/generate
@@ -47,6 +51,10 @@ The Windows proof checks the first launch before reloading the page: the news di
 `tests/headless.mjs` runs the same scripts, and `input.js` (mouse, keyboard, controller, finger, the menu, the controls), without any window: Chromium's headless shell, the real `oort-core`, and a stand-in for the host. What the host itself does (games, the window, the network) stays with the proofs above.
 
 Both installed proofs capture the French Integrations catalog, details and delete confirmation in dark and light palettes. The fixture has three invented Steam games, two synthetic metadata records, no sound and no external service. Windows checks the DOM and focus against the frozen trees, whose Mac-only words are injected by `generate_pc.py --screen-bank` instead of shipped in the app. Linux checks the text of each native WebKitGTK capture before stamping it. The PNG sidecars record the exact CI commit and each image's SHA-256.
+
+The shared page probes check that an alert keeps its covered controls inert, puts focus on the safe action and restores it on dismissal. The play probe checks that a refused start emits no session event or history entry. It also checks the preparation fraction and stage, focus during stage changes and the status region used to announce the result. The preparation panel is inline: its start action is disabled while it runs, and its Cancel action remains available.
+
+The installed Linux proof confirms the refusal on screen before sending library shortcuts, checks that the alert stays visible and that Details opens for the same game after dismissal, and compares `sessions.json` before and after the refusal on both packages. On the `.deb`, `X` opens the preparation game's detail and `Ctrl+Enter` invokes its main action. The proof saves frames until the synthetic output file appears, captures the completion message, then reads the progress frames. The progress check requires at least one readable frame before the output appears. These observations do not expose WebKitGTK's DOM focus, inert state or accessibility tree, and do not establish what Orca announces.
 
 On macOS, `swift apps/pc/tests/measure-integration-screens.swift <Mac> <WebView2 pictures> <WebKitGTK> [max error in px]` compares the top and height of the text ink in ten French views at 1440×900, in both palettes. In Settings it measures the shared heading and shortcut, outside the platform-specific navigation rail.
 

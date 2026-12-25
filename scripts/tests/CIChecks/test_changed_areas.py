@@ -71,7 +71,8 @@ class ChangedAreasTests(unittest.TestCase):
             "design/oort.tokens.json": {"linux_desktop", "windows", "android"},
             "design/Selene/palettes.json": {"mac", "linux_desktop", "windows"},
             "scripts/generate_oort_tokens.py": {"mac", "linux", "linux_desktop", "windows"},
-            "design/Icons/AppIcon.icon/Assets/glyph.svg": {"mac", "android"},
+            "design/Icons/AppIcon.icon/Assets/glyph.svg": {"mac", "android", "mobile"},
+            "design/Selene/NOTICE.txt": {"mac", "mobile"},
             "design/Selene/Fonts/MaterialIcons-Regular.ttf": {"mac", "linux_desktop", "windows"},
             "design/SoundPacks/oort.oortsound/back.wav": {"mac"},
             "design/Brands/Credits/arcane.png": {"mac", "linux_desktop", "windows"},
@@ -123,6 +124,19 @@ class ChangedAreasTests(unittest.TestCase):
             finally:
                 sys.stdout = original
         self.assertEqual({line for line in output.getvalue().splitlines() if line.endswith("=true")}, {"windows=true"})
+
+    def test_phone_library_fixtures_select_both_available_mobile_ports(self):
+        cases = {
+            (): set(),
+            ("mobile",): {"mobile"},
+            ("android",): {"android"},
+            ("mobile", "android"): {"mobile", "android"},
+        }
+        for folders, mobile_areas in cases.items():
+            with self.subTest(folders=folders), checkout(*folders) as root:
+                paths = ["scripts/tests/PhoneLibrary/vectors/download-android.json"]
+                result = areas.decide(paths, root)
+                self.assertEqual({area for area, on in result.items() if on}, {"mac", "linux"} | mobile_areas)
 
 
 if __name__ == "__main__":

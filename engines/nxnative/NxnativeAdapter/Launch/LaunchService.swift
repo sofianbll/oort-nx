@@ -175,6 +175,41 @@ public final class LaunchService {
             .map { $0.components(separatedBy: .newlines).joined(separator: " ") }
             .joined(separator: "\n")
     }
+
+    public static let controllerPromptTextKey = "DM_CTRL_PROMPT_TEXT"
+
+    /// The engine substitutes its counts in five lines: title, hint, count, Done and Cancel.
+    public static var controllerPromptText: String {
+        [L10n.text("{min} players wanted"), L10n.text("Press a button on each controller to join."),
+         L10n.text("Players: {joined} of {min}"), L10n.text("Done"), L10n.text("Cancel")]
+            .map { $0.components(separatedBy: .newlines).joined(separator: " ") }
+            .joined(separator: "\n")
+    }
+
+    /// The launcher reads the data folder before the bundle and keeps the first value it sees.
+    static func envFileValue(_ key: String, for game: PortedGame, support: URL) -> String? {
+        let files = [game.titleId.map { support.appendingPathComponent($0).appendingPathComponent("env.txt") },
+                     game.url.appendingPathComponent("Contents/Resources/dm/env.txt")]
+        for file in files.compactMap({ $0 }) {
+            guard let data = try? Data(contentsOf: file) else { continue } // ignored: a missing file provides no override
+            for line in String(decoding: data, as: UTF8.self).split(whereSeparator: \.isNewline) {
+                if let (name, value) = NXNativeGameSettings.pair(String(line)), name == key { return value }
+            }
+        }
+        return nil
+    }
+
+    /// Leave custom values to the caller or the game's launcher, whose environment would otherwise mask its files.
+    public static func spoken(_ environment: [String: String], for game: PortedGame,
+                              support: URL? = nil) -> [String: String] {
+        let home = environment["HOME"] ?? NSWorkspaceLauncher.inheritedGameEnvironment()["HOME"]
+        let support = support ?? URL(fileURLWithPath: home ?? FileManager.default.homeDirectoryForCurrentUser.path)
+            .appendingPathComponent("Library/Application Support/nxnative")
+        let texts = [quitTextKey: quitText(gameName: game.name), controllerPromptTextKey: controllerPromptText]
+            .filter { environment[$0.key] == nil && envFileValue($0.key, for: game, support: support) == nil }
+        return environment.merging(texts) { own, _ in own }
+    }
+
     static let overlayHomeSwapKey = "DM_OVERLAY_HOME_SWAP"
 
     package func launch(appURL: URL, environment: [String: String] = [:], beganAt: Date = .now,

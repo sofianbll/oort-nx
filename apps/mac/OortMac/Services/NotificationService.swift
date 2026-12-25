@@ -50,8 +50,8 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func sendPortingEnded(gameID: UUID, gameName: String, success: Bool, reason: PortingFailureReason?,
-                                 held: Bool = false) {
-        let text = PortingNotice.text(game: gameName, success: success, reason: reason, held: held)
+                                 held: Bool = false, heldForSave: Bool = false) {
+        let text = PortingNotice.text(game: gameName, success: success, reason: reason, held: held, heldForSave: heldForSave)
         let content = UNMutableNotificationContent()
         content.title = text.title
         content.body = text.body

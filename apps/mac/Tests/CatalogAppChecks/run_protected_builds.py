@@ -6,13 +6,16 @@ The real view models and app delegate, a synthetic library, a synthetic engine f
 process, in the shared probe home: no window on screen, no sound, no network, no game. Needs a debug build of the app
 (`scripts/check swift`).
 """
+import os
+from pathlib import Path
+
 from audit_probe_host import ROOT, run_host
 from screen_host import package_name
 
 # Shared with the capture scripts: a library with one game being built and a second one chosen in Add game.
 FIXTURE = r'''
-@MainActor func makeModel() throws -> (AppViewModel, AppSettingsStore, URL) {
-    let root = AppData.supportRoot.appendingPathComponent("protected-builds")
+@MainActor func makeModel(_ fixture: String = "protected-builds") throws -> (AppViewModel, AppSettingsStore, URL) {
+    let root = AppData.supportRoot.appendingPathComponent(fixture)
     try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     let settings = AppSettingsStore(fileURL: root.appendingPathComponent("settings.json"))
     settings.settings.interfaceSounds = false
@@ -108,12 +111,128 @@ func require(_ condition: Bool, _ message: String) {
         suppressProbeNotifications()
         assertFixtureHome()
         L10n.setContext(.init(language: .english, region: "US"))
+        try await buildHeldBySavesDoesNotSayGameIsOpen(running: false)
+        try await buildHeldBySavesDoesNotSayGameIsOpen(running: true)
+        if CommandLine.arguments.contains("--held") {
+            if failures > 0 { exit(1) }
+            print("Held builds: PASS")
+            return
+        }
         try await secondGameDuringABuild()
         try await addGameDuringABuildKeepsItsPlace()
         try await cancellingAsks()
         try await quittingAsks()
         if failures > 0 { exit(1) }
         print("Protected builds: PASS")
+    }
+
+    @MainActor static func buildHeldBySavesDoesNotSayGameIsOpen(running: Bool) async throws {
+        let (vm, settings, root) = try makeModel("held-\(running)")
+        let fm = FileManager.default
+        let apps = root.appendingPathComponent("Applications")
+        vm.libraryFolder = apps
+        let finalApp = apps.appendingPathComponent("Still Harbor.bundle")
+        let output = root.appendingPathComponent("EngineOutput.bundle")
+        let tempDir = root.appendingPathComponent("stage")
+        let tempApp = tempDir.appendingPathComponent(finalApp.lastPathComponent)
+        let title = "0100000000004100"
+        let bundleID = "org.example.oort.save-hold.\(UUID().uuidString)"
+        for (fixture, version) in [(finalApp, "1.0"), (output, "2.0")] {
+            let contents = fixture.appendingPathComponent("Contents")
+            try fm.createDirectory(at: contents, withIntermediateDirectories: true)
+            let plist = try PropertyListSerialization.data(fromPropertyList: [
+                "CFBundleIdentifier": bundleID, "CFBundleShortVersionString": version
+            ], format: .xml, options: 0)
+            try plist.write(to: contents.appendingPathComponent("Info.plist"))
+        }
+        try fm.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        var fixture = PortedGame(name: "Still Harbor", url: finalApp, platform: .macApp,
+                                 sizeBytes: 1_000, modificationDate: .now, bundleId: bundleID, titleId: title)
+        fixture.status = .built
+        let game = fixture
+        vm.applyCatalog(try vm.catalogRepository.updateNXNativeGames { $0 = [game] })
+        guard RunningGameMonitor.runningApplication(for: game) == nil,
+              let lease = vm.saveGate.begin(titleID: title) else {
+            require(false, "no real process may match the fixture, and its save lease must be available")
+            return
+        }
+        defer { vm.saveGate.end(titleID: title, token: lease) }
+
+        let service = BuildService()
+        let porting = vm.porting
+        porting.buildService = service
+        vm.isBuilding = true
+        let result: BuildResult = await withCheckedContinuation { done in
+            service.start(command: .init(executable: URL(fileURLWithPath: "/bin/cp"),
+                                         arguments: ["-R", output.path, tempApp.path],
+                                         environment: [:], workingDirectory: root),
+                          logURL: root.appendingPathComponent("fake.log"), tempApp: tempApp, finalApp: finalApp,
+                          holdInstall: { running },
+                          acquireInstall: {
+                              precondition(!running, "a running game must not reach the installation lease")
+                              return try vm.requireSaveInstallLease(for: game)
+                          },
+                          eventHandler: { _ in }, completion: { done.resume(returning: $0) })
+        }
+        guard result.success, result.heldApp == tempApp else {
+            require(false, "the synthetic build must succeed and stay in staging: \(result)")
+            return
+        }
+        await porting.finishBuild(result, gameID: game.id, finalApp: finalApp, tempDir: tempDir,
+                                  nextendoRequested: false, stagedCodeMods: nil)
+
+        let pending = try vm.catalogRepository.load().nxnativeGames.first { $0.id == game.id }?.pendingInstall
+        require(pending?.tempApp == tempApp && pending?.finalApp == finalApp, "the build is saved for later installation")
+        require(BuildOutputInstaller.version(of: tempApp) == "2.0", "the new build stays in staging")
+        require(BuildOutputInstaller.version(of: finalApp) == "1.0", "the installed build is untouched")
+        require((porting.currentStageName == PendingInstall.stageName) == running,
+                "only a running game should show the quit-game stage: \(porting.currentStageName)")
+        require(vm.logs.contains { $0.message.contains("\(game.name) is open") } == running,
+                "only a running game should be named as open in the log")
+        require(result.heldForSave == !running, "the service must return the actual reason it held the build")
+        let notice = PortingNotice.text(game: game.name, success: true, reason: nil, held: true,
+                                       heldForSave: result.heldForSave)
+        require(notice.body == (running ? "It installs when you quit the game." : "Installs after the save operation"),
+                "the optional notification must use the same reason")
+        require(vm.logs.contains { $0.message.contains("Installs after the save operation") } == !running,
+                "the log must say when the build can install")
+        if CommandLine.arguments.contains("--capture") {
+            for locale in [AppLocale(language: .english, region: "US"), AppLocale(language: .french, region: "FR")] {
+                L10n.setContext(locale)
+                let size = CGSize(width: 1070, height: 520)
+                let view = AddGameStepThreeView(viewModel: vm, porting: porting, router: AppRouter(settings: settings),
+                                                onActions: { _ in })
+                    .environment(\.nxAppLocale, locale)
+                    .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: size.width, height: size.height)))
+                    .frame(width: size.width, height: size.height).background(Color.black)
+                    .environment(\.colorScheme, .dark)
+                let image = ImageRenderer(content: view).cgImage!
+                let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])!
+                let captures = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("captures")
+                try fm.createDirectory(at: captures, withIntermediateDirectories: true)
+                try png.write(to: captures.appendingPathComponent("held-\(running)-\(locale.language.rawValue).png"))
+            }
+            L10n.setContext(.init(language: .english, region: "US"))
+            if !running {
+                let size = CGSize(width: 1070, height: 660)
+                let view = ConsoleView(viewModel: vm, router: AppRouter(settings: settings), showsHints: false)
+                    .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: size.width, height: size.height)))
+                    .frame(width: size.width, height: size.height).background(Color.black)
+                    .environment(\.colorScheme, .dark)
+                let host = NSHostingView(rootView: view)
+                host.frame.size = size
+                let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+                window.contentView = host
+                defer { window.contentView = nil }
+                window.layoutIfNeeded()
+                await settle()
+                precondition(!window.isVisible)
+                let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
+                host.cacheDisplay(in: host.bounds, to: bitmap)
+                let captures = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("captures")
+                try bitmap.representation(using: .png, properties: [:])!.write(to: captures.appendingPathComponent("console-en.png"))
+            }
+        }
     }
 
     /// Screen 12, the risk of the lot: Add game shares its state with the running build.
@@ -339,4 +458,6 @@ def check_every_cancel_asks():
 
 if __name__ == "__main__":
     check_every_cancel_asks()
-    run_host(HOST + FIXTURE, save_model=True, environment={"OORT_HEADLESS_INPUT": "1"}, package_name=package_name())
+    captures = os.environ.get("OORT_HELD_BUILD_CAPTURES")
+    run_host(HOST + FIXTURE, save_model=True, environment={"OORT_HEADLESS_INPUT": "1"}, package_name=package_name(),
+             capture=Path(captures) if captures else None, arguments=("--held", "--capture") if captures else ())
