@@ -47,7 +47,7 @@ fn room(window: isize) -> i64 {
 #[cfg(target_os = "linux")]
 pub fn bring(oort: &gtk::gdk::Window, pids: &[u32]) -> bool {
     use gtk::{gdk, prelude::*};
-    let Some(oort) = oort.downcast_ref::<gdkx11::X11Window>() else { return false };
+    let Some(clock) = oort.downcast_ref::<gdkx11::X11Window>() else { return false };
     // Given back to front.
     let windows = oort.screen().window_stack();
     let of_game: Vec<(&gdk::Window, i64)> = windows
@@ -57,7 +57,7 @@ pub fn bring(oort: &gtk::gdk::Window, pids: &[u32]) -> bool {
         .map(|w| (w, i64::from(w.width()) * i64::from(w.height())))
         .collect();
     let Some(game) = choose(&of_game) else { return false };
-    game.focus(gdkx11::x11_get_server_time(oort));
+    game.focus(gdkx11::x11_get_server_time(clock));
     true
 }
 
