@@ -124,6 +124,7 @@ probe(async P => {
   for (const [what, more, sentence] of [['crash-uncounted', { error: 'session', uncounted: 'disk' }, uncounted], ['crash-disk', { error: 'disk' }, partly]]) {
     await start($game.name); hear('session', { id: $game.id, name: $game.name, crashed: true, message: null, ...more }); const d = await P.until(() => $('.dialog'), 3000, what);
     P.same([d.querySelector('h1').textContent.includes($game.name), d.textContent.includes(word('s’est fermé', 'closed with an error')) || d.textContent.includes(word('erreur', 'error')), d.textContent.includes(sentence), !![...d.querySelectorAll('.key')].at(-1).textContent.match(/^(Log|Journal)/)], [true, true, true, true], what + ': the crash, the time, the log');
+    const ideas = [...d.querySelectorAll('p')]; P.same([ideas.length, d.getAttribute('aria-describedby')], [3, ideas.map(p => p.id).join(' ')], what + ': one paragraph for each idea, all read aloud');
     await P.shot('n1-' + what); await P.press('b'); await P.until(() => !$('.dialog'));
   }
 
@@ -140,6 +141,17 @@ probe(async P => {
   session = await ask('session.start', { id: $game.id }); hear('steam', { id: $game.id, phase: 'playing' }); await P.settings(); await home(); there('played since, with Settings open meanwhile');
   await tab(unplayed); P.same([chosen(), marks()], [unplayed, []], 'the player may still look at the other tab'); await tab(all);
   await ask('session.end', { session, code: 0 }); await end();
+  // Started from its page, which reads the library again as it closes, together with Back: the same game is shown, and A resumes it.
+  for (const [name, view, steam] of [['Harbour II', 'spotlight'], ['Coast Runner', 'collection'], ['Glass Orchard', 'spotlight', true]]) {
+    const what = `played for the first time from its page, ${steam ? 'Steam' : view}`, grid = view === 'collection';
+    $game = find(name); await tab(unplayed); await goTo(name); if (grid) { await P.press('view'); await P.wait(300); }
+    await P.press('x'); await P.until(() => $('.detail'), 3000, 'the page of ' + name); await P.press('a'); await P.until(() => onTop().launch, 3000, 'the launch screen of ' + name);
+    session = await ask('session.start', { id: $game.id }); if (steam) { hear('steam', { id: $game.id, phase: 'playing' }); await P.wait(200); }
+    await P.host('did'); await P.press('b'); await P.until(() => depth() === 1, 3000, 'Back'); await P.wait(900);
+    P.same([chosen(), $('.info h1, .gridinfo h1')?.textContent || $('.info h1 img, .gridinfo h1 img')?.alt, P.id()], [all, name, grid ? $game.id : 'primary'], what); await P.shot('n1-from-page-' + (steam ? 'steam' : view));
+    await P.press('a'); P.same([await asked('resume_game'), $('#card.on.note')], [1, null], what + ': A resumes it');
+    await ask('session.end', { session, code: 0 }); await end(); if (grid) { await P.press('view'); await P.wait(300); }
+  }
   // It ends before anything was read again: still there, on Play.
   $game = find('Twice Awake'); await tab(unplayed); await start($game.name); await P.press('b'); await P.until(() => P.id() === 'primary');
   session = await ask('session.start', { id: $game.id }); hear('steam', { id: $game.id, phase: 'playing' }); await P.wait(200); await ask('session.end', { session, code: 0 }); await end();

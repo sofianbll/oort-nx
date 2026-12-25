@@ -279,12 +279,13 @@ const openLogs = () => invoke('open_logs').catch(e => deny(document.activeElemen
 /* ---------- The library ---------- */
 let L = { games: [], total: 0, folders: 0 }, tab = 'All games', selected = null, home = 'spotlight', TABS = ['All games'], steamOnly = false, listed = '';
 /* `follow`: a game that must stay in sight, by default the one that runs if this very tab showed it. A game counts as played
-   as soon as it starts, so it leaves Not played yet: All games is shown then. */
+   as soon as it starts, so it leaves Not played yet: All games is shown then. `shown` is the tab the answer is about: a page
+   that closes reads the library too, and may have changed `tab` before this answer comes. */
 const reload = async (rescan = false, follow = playing && listed === tab + steamOnly && game(playing.id)) => {
-  const list = async method => { L = await ask(method, { tab, sort: V.sort, source: steamOnly ? 'steam' : undefined }); };
+  let shown; const list = async method => { shown = tab + steamOnly; L = await ask(method, { tab, sort: V.sort, source: steamOnly ? 'steam' : undefined }); };
   await list(rescan ? 'library.rescan' : 'library');
-  if (follow && !game(follow.id) && (steamOnly || tab !== TABS[0])) { steamOnly = false; tab = TABS[0]; await list('library'); }
-  listed = tab + steamOnly;
+  if (follow && !game(follow.id) && shown !== TABS[0] + false) { steamOnly = false; tab = TABS[0]; await list('library'); }
+  listed = shown;
   if (L.online) { const ids = L.games.filter(g => g.look).map(g => g.id); if (ids.length) invoke('online_look', { ids, front: false }).catch(() => {}); }
   // A large library's icons are read in parts, while the rest is there to play.
   clearTimeout(reload.more);
@@ -949,13 +950,13 @@ const type = (title, value, done, digits) => {
   push(layer);
 };
 
-/* ---------- Dialog: precise, at most three keys, the safe one first ---------- */
+/* ---------- Dialog: precise, at most three keys, the safe one first. A list of texts makes one paragraph each ---------- */
 const dialog = (title, text, keys, screen) => {
-  const messageID = text ? `dialog-message-${layers.length}` : null;
+  const texts = [text].flat().filter(Boolean).map((x, i) => h('p', { id: `dialog-message-${layers.length}${i ? '-' + i : ''}` }, x));
   const layer = { el: h('section', { cls: screen ? 'veil dialog screen-question' : 'veil dialog', role: 'alertdialog',
-    'aria-modal': true, 'aria-label': title, 'aria-describedby': messageID }), over: true };
+    'aria-modal': true, 'aria-label': title, 'aria-describedby': texts.map(p => p.id).join(' ') || null }), over: true };
   if (screen) layer.dialogHints = h('div', { cls: 'screen-dialog-hints', 'aria-hidden': 'true', onmousedown: e => e.preventDefault() });
-  layer.el.append(h('div', {}, h('h1', {}, title), text && h('p', { id: messageID }, text), h('div', { cls: 'keys' }, keys.map(([label, run, cls]) => key(label, async () => { pop(); await run(); }, { cls: cls || '' }))), layer.dialogHints));
+  layer.el.append(h('div', {}, h('h1', {}, title), texts, h('div', { cls: 'keys' }, keys.map(([label, run, cls]) => key(label, async () => { pop(); await run(); }, { cls: cls || '' }))), layer.dialogHints));
   if (screen) {
     const buttons = [...layer.el.querySelectorAll('.keys button')];
     layer.focus = () => buttons[screen.focus]?.focus({ preventScroll: true });
@@ -1078,13 +1079,13 @@ const ended = async end => {
   letGo(g); await reload(false, shown); played();
   // The game ran, but its time could not be kept, or only up to its last sign of life: that is said, and no time.
   const code = end.uncounted || end.error === 'disk' && 'disk';
-  const lost = code && [end.uncounted ? t('This session of %@ is not counted.', name) : t('The end of this session of %@ may not be counted.', name), code === 'disk' && because(code)].filter(Boolean).join(' ');
+  const lost = code && [end.uncounted ? t('This session of %@ is not counted.', name) : t('The end of this session of %@ may not be counted.', name), code === 'disk' && because(code)];
   if (lost && !end.crashed) return dialog(t('Play time not saved'), lost, [[t('Close'), () => {}]]);
   if (end.cancelled) return S.play('back');
   S.play('resume');
   if (end.error === 'steam-not-started') return dialog(t('%@ did not start', name), because(end.error), [[t('Close'), () => {}], [t('Details'), () => openDetail(end.id)]]);
   // A game's own words for its exit code are its own: said as such, in its language.
-  if (end.crashed || end.error) dialog(t('%@ stopped', name), [end.message ? t('The game says: “%@”', end.message) : end.error && !lost ? because(end.error) : t('It closed with an error. Its last messages are kept with Oort NX’s logs.'), lost].filter(Boolean).join(' '), [[t('Close'), () => {}], [t('Details'), () => openDetail(end.id, 'inputs')], [t('Log'), openLogs]]);
+  if (end.crashed || end.error) dialog(t('%@ stopped', name), [end.message ? t('The game says: “%@”', end.message) : end.error && !lost ? because(end.error) : t('It closed with an error. Its last messages are kept with Oort NX’s logs.'), lost].flat(), [[t('Close'), () => {}], [t('Details'), () => openDetail(end.id, 'inputs')], [t('Log'), openLogs]]);
   else if (V.sessionCard) card(h('strong', {}, end.name || ''), t('Session ended'), t('This session: %@', duration(end.seconds)), t('In total: %@', duration(end.total)));
 };
 let carded = 0;
