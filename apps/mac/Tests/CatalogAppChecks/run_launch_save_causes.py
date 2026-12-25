@@ -307,7 +307,7 @@ struct FixtureAppLauncher: AppLaunching {
     func play() -> Bool { vm.prepareCloudSaves(for: game, domain: domain, environment: [:]) }
 
     // Y then Save in the real Settings screen, as the player does.
-    func save(_ choice: CloudSaves) async {
+    func save(_ change: (inout AppSettings) -> Void) async {
         router.openSettings(.cloudSaves)
         let size = CGSize(width: 1070, height: 720)
         let host = NSHostingView(rootView: SettingsView(initialSection: .cloudSaves, viewModel: vm, settings: settings,
@@ -319,21 +319,24 @@ struct FixtureAppLauncher: AppLaunching {
         window.contentView = host
         window.layoutIfNeeded()
         await settle()
-        settings.editingSettings.cloudSaves = choice
+        change(&settings.editingSettings)
+        let edited = settings.editingSettings
         NotificationCenter.default.post(name: .nxSettingsGamepadAction, object: GamepadAction.contextAction)
         await settle()
         NotificationCenter.default.post(name: .nxSettingsDecisionInput, object: GamepadAction.confirm)
         await settle()
-        require(!window.isVisible && settings.settings.cloudSaves == choice && settings.draft?.hasChanges != true,
-                "icloud-missing: the choice was not saved from Settings")
+        require(!window.isVisible && settings.settings == edited && settings.draft?.hasChanges != true,
+                "icloud-missing: the change was not saved from Settings")
         window.contentView = nil
         settings.endDraft()
     }
 
-    await save(.iCloudDrive)
+    await save { $0.cloudSaves = .iCloudDrive }
     require(play() && stored == folder.path && fm.fileExists(atPath: folder.path),
             "icloud-missing: the first Play creates nxnative Saves")
     guard fm.fileExists(atPath: folder.path) else { return }
+    // Any other setting saved in between leaves the trace alone: the folder below is still refused.
+    await save { $0.refreshLibraryAtLaunch.toggle() }
     try fm.moveItem(at: folder, to: renamed)
     require(play(), "icloud-missing: the game still starts")
     require(!fm.fileExists(atPath: folder.path), "icloud-missing: Play recreated the folder")
@@ -353,8 +356,8 @@ struct FixtureAppLauncher: AppLaunching {
             "icloud-missing: the next Play takes the folder that is back, without a notice")
 
     try? fm.removeItem(at: folder)
-    await save(.off)
-    await save(.iCloudDrive)
+    await save { $0.cloudSaves = .off }
+    await save { $0.cloudSaves = .iCloudDrive }
     require(play() && stored == folder.path && fm.fileExists(atPath: folder.path) && vm.settingsNotice == nil,
             "icloud-missing: the choice saved again must create a new folder")
 }

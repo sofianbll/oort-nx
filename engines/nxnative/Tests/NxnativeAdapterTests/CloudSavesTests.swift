@@ -139,12 +139,15 @@ final class CloudSavesTests: XCTestCase {
 
         // Another game, after Oort NX restarted: the folder is the library's, not one game's.
         let later = CloudSavesPreferences(write: { path, domain in writes[domain] = .some(path) }, home: home, preferences: preferences)
-        writes["org.nxnative.b"] = .some(folder.path)
-        XCTAssertThrowsError(try later.applyBeforeLaunch(.iCloudDrive, domain: "org.nxnative.b")) {
-            XCTAssertEqual($0 as? CloudSavesPreferences.Failure, .folderUnavailable(folder.path))
+        // Twice: a refusal must not make the next launch count as the first one.
+        for attempt in 1...2 {
+            writes["org.nxnative.b"] = .some(folder.path)
+            XCTAssertThrowsError(try later.applyBeforeLaunch(.iCloudDrive, domain: "org.nxnative.b"), "launch \(attempt)") {
+                XCTAssertEqual($0 as? CloudSavesPreferences.Failure, .folderUnavailable(folder.path))
+            }
+            XCTAssertFalse(fm.fileExists(atPath: folder.path), "launch \(attempt)")
+            XCTAssertEqual(writes["org.nxnative.b"], .some(nil), "launch \(attempt)")
         }
-        XCTAssertFalse(fm.fileExists(atPath: folder.path))
-        XCTAssertEqual(writes["org.nxnative.b"], .some(nil))
 
         // Back in place, the next launch takes it again.
         if fm.fileExists(atPath: folder.path) { try fm.removeItem(at: folder) }
