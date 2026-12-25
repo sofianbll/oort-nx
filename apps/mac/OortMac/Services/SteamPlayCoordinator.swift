@@ -284,6 +284,7 @@ final class SteamPlayCoordinator: ObservableObject, PlayAdapter {
                     let reserved = await gesture.reserve(native.scope)
                     guard self.states[id]?.generation == generation, case .starting = self.states[id]?.phase else {
                         if self.playGestures[id] === gesture { self.playGestures[id] = nil }
+                        self.abandonStaleStart(id)
                         gesture.finish(.refused(.notStarted))
                         return
                     }
@@ -370,15 +371,21 @@ final class SteamPlayCoordinator: ObservableObject, PlayAdapter {
         followBackground()
     }
 
+    /// Steam did not get this outdated request: its player does not own the next launch. The owner stays when a
+    /// newer Play waits or the game runs.
+    private func abandonStaleStart(_ id: UUID) {
+        switch phase(ofID: id) {
+        case .starting, .running: break
+        case .idle, .failed: sessions?.abandonStart(gameID: id)
+        }
+    }
+
     private func finishHandOff(_ id: UUID, accepted: Bool, generation: Int, refusal: PlayRefusal = .handoffRejected,
                                gesture: PlayGesture? = nil) {
         let result: PlayResult = accepted ? .accepted(.handedOff) : .refused(refusal)
         guard var state = states[id], state.generation == generation else {
             if !accepted {
-                switch phase(ofID: id) {
-                case .starting, .running: break
-                case .idle, .failed: sessions?.abandonStart(gameID: id)
-                }
+                abandonStaleStart(id)
                 gesture?.finish(result)
             }
             return

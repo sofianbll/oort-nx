@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Fixed
+
+- On Mac, cancelling Play for a Steam game just as Oort NX was about to ask Steam no longer gives your profile the playtime of the next launch from Steam, whoever plays.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added
