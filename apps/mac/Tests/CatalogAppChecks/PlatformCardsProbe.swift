@@ -411,10 +411,15 @@ import NxnativeAdapter
         let window: NSWindow
         private let root: URL
         private let view: () -> AnyView
+        private static var played: NSHostingView<AnyView>?
+        /// The app's models live as long as the process, as in the app: their tasks can outlast a screen.
+        private static var apps: [AppViewModel] = []
 
         init(_ games: [CatalogGame], root: URL, wallpaper: URL, name: String, size: CGSize, reduced: Bool = false,
              saved: CatalogIntegration? = nil, steam: Bool = true, opens: CatalogIntegration? = nil,
              collection: Bool = false, zoom: Double = 1) throws {
+            // Every mounted screen hears the presses: only the newest is played.
+            Self.played?.rootView = AnyView(EmptyView())
             self.collection = collection
             self.root = root.appendingPathComponent(name, isDirectory: true)
             self.size = size
@@ -468,6 +473,8 @@ import NxnativeAdapter
                     .id(UUID()))
             }
             host = NSHostingView(rootView: view())
+            Self.played = host
+            Self.apps.append(app)
             host.frame.size = size
             window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
             window.contentView = host
@@ -510,6 +517,7 @@ import NxnativeAdapter
         func answer(_ answer: Answer) {
             desk.answer(answer)
             advance(0.5)
+            precondition(ScanDesk.unanswered == 0, "\(ScanDesk.unanswered) readings wait on a screen that is no longer played")
         }
 
         static func document(_ games: [CatalogGame], root: URL, steam: Bool = true) -> CatalogDocument {
@@ -646,8 +654,15 @@ final class ScanDesk: @unchecked Sendable { // allowed: the lock guards its only
         waiting.signal()
     }
 
+    private static let count = NSLock()
+    nonisolated(unsafe) private static var open = 0   // allowed: read and written under `count`
+    /// Readings that still wait, on every screen: each one holds a thread the next readings need.
+    static var unanswered: Int { count.withLock { open } }
+
     func scan(_ root: URL) throws -> SteamLibrarySnapshot {
+        Self.count.withLock { Self.open += 1 }
         waiting.wait()
+        Self.count.withLock { Self.open -= 1 }
         switch lock.withLock({ next }) {
         case .games(let count): return snapshot(root, count)
         case .partial: return snapshot(root, 0, partial: true)
