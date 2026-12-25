@@ -286,6 +286,10 @@ public final class Companion {
             let launcher = launcher(game)
             out["repo"] = .text(m.repo)
             out["unsupported"] = .list(launcher.unsupported)
+            // ignored: no mods folder declared, or one outside the game; without `mods`, the page says there is none
+            if let mods = try? folder(game, "mods") {
+                out["mods"] = ["folder": .string(Paths.native(mods)), "found": .bool(isFolder(mods))]
+            }
             out["inputs"] = .array(launcher.inputs.map { input in
                 var row: [String: CatalogJSON] = [
                     "id": .string(input.id), "label": .string(input.label), "role": .string(input.role), "optional": .bool(input.optional),
@@ -449,7 +453,7 @@ public final class Companion {
             while !isFolder(path), path != game.folder, let up = Paths.parent(path) { path = up }
             return path
         }
-        guard let places = game.manifest?.folders[name], let path = try launcher(game).places.place(places) else { throw Manifest.Failure(code: "folder-missing") }
+        guard let places = game.manifest?.folders[name], let path = try launcher(game).places.folder(places) else { throw Manifest.Failure(code: "folder-missing") }
         return path
     }
 
