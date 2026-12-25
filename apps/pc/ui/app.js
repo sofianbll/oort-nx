@@ -1138,18 +1138,45 @@ const dropped = async paths => {
 /* ---------- Adding ---------- */
 const sheet = (title, draw, more = {}) => { const layer = { el: h('section'), page: true, ...more }; const body = () => h('div', { cls: 'sheet' }, h('h1', {}, title), h('div', { cls: 'list' }, draw(layer)), h('p', { cls: 'help', 'aria-live': 'polite' })); layer.refresh = () => again(layer, body); layer.redraw = layer.refresh; layer.move = layer.move || ((dir, a) => a.step && (dir === 'left' || dir === 'right') ? (a.step(dir === 'left' ? -1 : 1), true) : false); layer.el.append(body()); layer.hints = layer.hints || (() => [[['b', t('Back'), () => act('b')]], [aHint()]]); S.play('open'); return push(layer); };
 const openAdd = async () => { addable = (await ask('integrations', { at: 'add' }).catch(() => ({ entries: [] }))).entries; return sheet(t('Add game'), () => h('div', { cls: 'rows' }, addRows())); };
+/* The programs of this computer's menu, read a part at a time: what the player asks meanwhile goes in between. */
+let reading = null;
+const findPrograms = () => reading ??= (async () => { let r = {}; do r = await ask('programs.found', { more: !!r.more }); while (r.more); return r.programs; })().catch(() => []).finally(() => { reading = null; });
+/* Adding a program: the ones found on this computer, then the file picker. A file dropped on the window goes straight to its page. */
 const openProgram = async (first, after) => {
-  if (typeof first !== 'string') first = '';
-  const p = { program: '', target: '', args: '', name: '', about: null }, base = x => x.split(/[\\/]/).pop(), native = x => system === 'windows' ? x.replaceAll('/', '\\') : x;
-  // A shortcut that opens nothing Oort NX can start is refused here, with its reason.
-  const choose = async path => { try { p.about = await ask('programs.about', { path }); p.program = path; } catch (e) { return because(e); } };
-  const refused = first && await choose(first);
+  if (first) return openProgramPage(first, after);
+  const from = top(), look = findPrograms(); let found = [];
+  // A short menu is there at once. A long one comes in above, and the focus stays where it is.
+  await Promise.race([look.then(all => { found = all; }), new Promise(r => setTimeout(r, 300))]);
+  if (top() !== from) return;
+  const end = which => () => go(focusable(list.el).at(which));
+  const list = sheet(t('Add a program'), () => [
+    found.length > 0 && h('div', {}, h('h2', {}, t('Found on this computer')), h('div', { cls: 'rows' }, found.map(p => row(p.name, icon('chevron'), () => openProgramPage(p.path, after), { id: p.path, ic: 'rocket', sub: p.link.opens || linkText(p.link) })))),
+    h('div', {}, found.length > 0 && h('h2', {}, t('Not in the list?')), h('div', { cls: 'rows' }, row(t('Browse the computer'), icon('chevron'), () => pickFile({ title: t('Choose the program'), programs: true, extensions: programKinds(), done: path => openProgramPage(path, after) }), { id: 'browse', ic: 'folder' }))),
+  ], { adding: true, actions: { lt: end(0), rt: end(-1) }, back: () => restore(list, true) });
+  if (found.length) return;
+  found = await look;
+  if (!found.length || !layers.includes(list)) return;
+  list.refresh();
+  if (top() === list) document.activeElement.scrollIntoView({ block: 'nearest' });
+};
+const openProgramPage = async (first, after) => {
+  const p = { program: '', target: '', args: '', given: '', name: '', about: null }, base = x => x.split(/[\\/]/).pop(), native = x => system === 'windows' ? x.replaceAll('/', '\\') : x;
+  // A shortcut that opens nothing Oort NX can start is refused here, with its reason. Its own options come before the ones typed.
+  const choose = async path => {
+    try {
+      p.about = await ask('programs.about', { path }); p.program = path;
+      const typed = p.args === p.given ? '' : p.args;
+      p.given = p.about?.args ?? ''; p.args = [p.given, typed].filter(Boolean).join(' ');
+    } catch (e) { return because(e); }
+  };
+  const from = top(), refused = await choose(first);
+  if (top() !== from) return;
   const add = async () => {
     try {
       const r = await ask('programs.add', { program: p.program, target: p.target || null, args: p.args, name: p.name });
       S.play('success'); steamOnly = false; await reload(); selected = r.added; tab = TABS[0];
       if (after) {
-        if (top() === program) pop();
+        while (top().adding) pop();
         homeLayer.redraw();
         return await after();
       }
@@ -1157,13 +1184,13 @@ const openProgram = async (first, after) => {
       if (top().guide) top().refresh(); else homeLayer.redraw();
     } catch (e) { deny(document.activeElement, because(e)); }
   };
-  const program = sheet(t('Add a program'), layer => h('div', { cls: 'rows' },
+  sheet(t('Add a program'), layer => h('div', { cls: 'rows' },
     row(t('Program'), p.program ? (p.about?.link && p.about.name) || base(p.program) : t('Choose'), () => pickFile({ title: t('Choose the program'), programs: true, extensions: programKinds(), done: async x => { const no = await choose(x); layer.refresh(); if (no) deny(document.activeElement, no); } }), { id: 'program', ic: 'terminal', sub: p.program && [p.about?.link ? linkText(p.about.link) : native(p.program), p.about?.publisher, p.about?.version && t('Version %@', p.about.version)].filter(Boolean).join(', ') }),
     // A game of Steam's keeps its own name and options.
     ...ofSteam(p.about?.link) ? [] : [row(t('Game file'), p.target ? base(p.target) : t('Optional'), () => pickFile({ title: t('Game file'), done: x => { p.target = x; layer.refresh(); } }), { id: 'target', ic: 'save', sub: p.target && native(p.target), help: t('For an emulator: the game it opens. Passed to the program as its last argument.') }),
     row(t('Arguments'), p.args || t('Optional'), () => type(t('Arguments'), p.args, x => { p.args = x; layer.refresh(); }), { id: 'args', ic: 'tune', help: t('Put quotes around an argument with spaces.') }),
     row(t('Name'), p.name || (!p.target && p.about?.name) || base(p.target || p.program).replace(/\.[^.]+$/, '') || t('Automatic'), () => type(t('Name'), p.name || p.about?.name || '', x => { p.name = x; layer.refresh(); }), { id: 'name', ic: 'edit' })],
-    row(t('Add to the library'), icon('add'), add, { id: 'add', off: !p.program && t('Choose the program first.') })));
+    row(t('Add to the library'), icon('add'), add, { id: 'add', off: !p.program && t('Choose the program first.') })), { adding: true });
   if (refused) deny(document.activeElement, refused);
 };
 /* ---------- Playing ---------- */

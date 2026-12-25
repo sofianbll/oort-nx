@@ -6,6 +6,8 @@ These flows describe the Mac. On PC, the [companion protocol](pc-protocol.md) fo
 
 On PC, refreshing the library shows the result and announces it without taking focus. In the file picker, **Up one folder** shows the parent and focuses the folder you left if it is still listed. **Open in Explorer…** or **Open in Files…** asks the host (`show_folder`) for the system's own window; back in Oort NX, the picker reads the places and the same folder again and keeps the focused line.
 
+On PC, **Add a program** (from Add game, the first steps, Settings or Integrations) shows the programs found on the computer, then **Browse the computer**. Choosing either opens the page to add it, with the program, its options and its name filled in; **Add to the library** is the only step that writes. Back returns to the list, on the same line. With nothing found, only **Browse the computer** is there, focused. A file dropped on the window opens that page directly.
+
 On iPhone and iPad, `OortRootView` opens Home, Library, Controllers and Settings over `ShellHostModel`. Adding a game opens the framework picker; the host checks the selection and refreshes the local catalog. On **Play**, the host resolves the game and its data, prepares an `EngineLaunchPlan` and passes it to the app launcher. A refusal stays in the library with its reason.
 
 On [Android](../../android/README.md), `MainActivity` refreshes the installed-game list on return. `AppState` keeps selection by package name when the library changes, filters the visible games for search and favourites, and restores the route and focus when Android recreates the activity. Play hands off to the installed app; that app keeps its own saves.

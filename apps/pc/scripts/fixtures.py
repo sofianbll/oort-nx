@@ -232,6 +232,13 @@ def menu(root):
     (shortcuts / "damaged.desktop").write_text("{ not an entry")
     for name, address in (("Quiet Harbour", "steam://rungameid/990000010"), ("Site", "https://example.com/")):
         (shortcuts / f"{name}.url").write_text(f"[InternetShortcut]\r\nURL={address}\r\n", newline="")
+    # The player's own menu, as Add a program reads it: three programs, and entries it leaves out.
+    menu = root / "home/.local/share/applications"
+    menu.mkdir(parents=True, exist_ok=True)
+    for name, more in (("Paper Kite", f'Path={root}/copies\nExec="{root}/emulator" --kite "two words" %U'), ("Amber Rally", f"Exec={root}/emulator --rally"), ("Quiet Meadow", f"Exec={root}/emulator --meadow"),
+                       ("Spare Kite", f'Exec="{root}/emulator" --kite "two words"'), ("Uninstall Amber Rally", f"Exec={root}/emulator --remove"),
+                       ("Lost Beacon", "Exec=/nowhere/beacon"), ("Put Away", f"Exec={root}/emulator --away\nNoDisplay=true")):
+        (menu / f"{name.replace(' ', '-').lower()}.desktop").write_text(f"[Desktop Entry]\nType=Application\nName={name}\n{more}\n")
 
 
 def windows_only(game, games):

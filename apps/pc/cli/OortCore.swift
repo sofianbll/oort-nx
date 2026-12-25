@@ -2,7 +2,7 @@ import Foundation
 import OortCompanion
 
 /// oort-core --data <folder> --system windows|linux|macos [--home …] [--documents …] [--local …]
-/// [--config …] [--desktop …] [--downloads …] [--shared …] [--languages fr,en]. Reads one JSON request per line, writes one JSON reply per line, ends with its input.
+/// [--config …] [--desktop …] [--downloads …] [--shared …] [--app …] [--languages fr,en]. Reads one JSON request per line, writes one JSON reply per line, ends with its input.
 @main struct OortCoreProgram {
     static func main() {
         var options: [String: String] = [:]
@@ -15,7 +15,7 @@ import OortCompanion
                 data: folder("data"), system: options["system"] ?? "linux", home: folder("home"),
                 documents: folder("documents"), local: folder("local"), config: folder("config"),
                 languages: (options["languages"] ?? "").split(separator: ",").map(String.init))
-            (setup.desktop, setup.downloads, setup.shared) = (folder("desktop"), folder("downloads"), folder("shared"))
+            (setup.desktop, setup.downloads, setup.shared, setup.app) = (folder("desktop"), folder("downloads"), folder("shared"), folder("app"))
             let companion = try Companion(setup)
             while let line = readLine(strippingNewline: true) {
                 if line.isEmpty { continue }

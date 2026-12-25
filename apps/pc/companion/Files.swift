@@ -25,13 +25,13 @@ extension Companion {
     }
 
     /// Menus of programs: the player's own folder and the one for everybody, shown as one.
-    private func menus() -> [(kind: String, folders: [String])] {
+    func menus() -> [(kind: String, folders: [String])] {
         if setup.system == "windows" {
             return [("start", [setup.config, setup.shared].filter { !$0.isEmpty }.map { Paths.join($0, "Microsoft/Windows/Start Menu/Programs") })]
         }
         let own = Paths.join(setup.home, ".local/share")
-        return [("applications", [own, "/usr/local/share", "/usr/share"].map { Paths.join($0, "applications") }),
-                ("flatpak", [Paths.join(own, "flatpak"), "/var/lib/flatpak"].map { Paths.join($0, "exports/share/applications") })]
+        return [("applications", ([own] + setup.shares).map { Paths.join($0, "applications") }),
+                ("flatpak", [Paths.join(own, "flatpak"), setup.flatpak].map { Paths.join($0, "exports/share/applications") })]
     }
 
     /// The menu `path` is in, where in it, and every folder that makes up this part of it.

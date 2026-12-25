@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 25 dicembre 2026. Il repository versiona **2414 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 25 dicembre 2026. Il repository versiona **2416 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -126,6 +126,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/companion/Launch.swift` | Launch and preparation plans, and the files a game needs on the disk; never starts the game. |
 | `apps/pc/companion/Library.swift` | Discover manifests and programs and project them into the library. |
 | `apps/pc/companion/Manifest.swift` | Decode and validate `recomplauncher.json`. |
+| `apps/pc/companion/Menu.swift` | List the programs of the Start menu or the Linux applications, in parts, without keeping them. |
 | `apps/pc/companion/Online.swift` | Describe bounded lookups after consent. |
 | `apps/pc/companion/Places.swift` | Resolve manifest placeholders and constrain config and program paths to the allowed folders. |
 | `apps/pc/companion/ProgramFile.swift` | Read a program's name and icon without running it. |

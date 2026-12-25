@@ -14,8 +14,12 @@ public final class Companion {
         public var languages: [String]
         /// Where the system keeps these, for the file picker; `shared` is Windows' ProgramData.
         public var desktop = "", downloads = "", shared = ""
+        /// Oort NX's own program, which is not offered as a game.
+        public var app = ""
         /// Linux: the table of what is mounted, and the folders drives are mounted in.
         var mounts = "/proc/self/mounts", driveFolders = ["/media", "/run/media", "/mnt"]
+        /// Linux: where the system and Flatpak keep the applications installed for everybody.
+        var shares = ["/usr/local/share", "/usr/share"], flatpak = "/var/lib/flatpak"
 
         public init(data: String, system: String, home: String = "", documents: String = "", local: String = "",
                     config: String = "", languages: [String] = []) {
@@ -45,6 +49,9 @@ public final class Companion {
     /// Drives the file picker showed: a folder of one that left is said to be on a drive that is gone.
     var knownDrives: Set<String> = []
     var pickedNow = false
+    /// The menu while it is read (Menu.swift), and how long that may take.
+    var menuReading: MenuReading?
+    var menuSeconds = 3.0
     /// The rows about integrations (Companion+Integrations): requests done since the start, wherever the page shows them;
     /// a row shown before the last one done is not done again.
     var integrationTurn = 0
@@ -121,6 +128,7 @@ public final class Companion {
             shelf.programs.removeAll { $0.key == p["key"]?.stringValue }
             return try keepShelf()
         case "programs.relink": return try relinkProgram(p)
+        case "programs.found": return menuPrograms(p)
         case "game": return try details(try game(p))
         case "game.favorite": return try setFavorite(try game(p), p["on"]?.boolValue ?? false)
         case "game.input": return try setInput(p)
@@ -373,7 +381,8 @@ public final class Companion {
     private func addProgram(_ p: CatalogJSON) throws -> CatalogJSON {
         let (start, steam) = try start(try text(p, "program"), link: p["link"])
         guard let start else { return added(steam?.id, folders()) }
-        var args = start.args + Arguments.split(p["args"]?.stringValue ?? "")
+        // The page shows a shortcut's own options, to be changed or taken away: what it sends is all of them.
+        var args = p["args"]?.stringValue.map(Arguments.split) ?? start.args
         // The game's file goes last, as one argument whatever its name holds.
         let target = p["target"]?.stringValue.map(Paths.real)
         if let target {

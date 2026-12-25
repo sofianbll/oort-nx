@@ -60,7 +60,7 @@ final class ShortcutTests: XCTestCase {
         try put("jeu/course.exe")
         try put("travail/notes.txt")
         let c = try companion()
-        let added = try ask(c, "programs.add", ["program": path("menu/Course solaire.lnk"), "args": "--extra",
+        let added = try ask(c, "programs.add", ["program": path("menu/Course solaire.lnk"), "args": #"-w "deux mots" "" --extra"#,
                                                 "link": link("jeu/course.exe", ["-w", "deux mots", ""], in: "travail")])
         XCTAssertEqual(try ask(c, "game", ["id": added["added"]!])["name"], "Course solaire", "the name the player reads in the menu")
         var starts = try plan(c, added)
