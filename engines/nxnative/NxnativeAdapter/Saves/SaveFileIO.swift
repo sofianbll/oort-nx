@@ -30,6 +30,11 @@ extension SaveFiles {
         guard data.count <= limit else { throw SaveFailure.invalidSnapshot }
         return data
     }
+    static func copyDirectoryMetadata(_ from: URL, _ to: URL) throws {
+        guard copyfile(from.path, to.path, nil, copyfile_flags_t(COPYFILE_METADATA | COPYFILE_NOFOLLOW)) == 0 else {
+            throw SaveFailure.copy(errno: errno)
+        }
+    }
     static func checkSpace(at directory: URL, bytes: Int64) throws {
         guard bytes >= 0 else { throw SaveFailure.invalidSnapshot }
         if let capacity = VolumeSpace.free(at: directory), capacity < bytes { throw SaveFailure.noSpace }

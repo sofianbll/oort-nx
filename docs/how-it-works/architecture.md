@@ -821,16 +821,19 @@ Il percorso completo è in [flows.md](flows.md#6-importare-o-ripristinare-un-sal
 **Integrità e recupero.**
 - `SaveFileIO` centralizza copie, hash, metadati, controlli dei percorsi, scritture durevoli e punti di errore sostituibili nei test.
 - La verifica normalizza provenienza e label di accesso gestite da macOS, più il campo agente della quarantena. Confronta i metadati guest e il contenuto dei file. Manifest e journal precedenti passano dalla stessa normalizzazione.
+- La verifica di un backup ignora un `.DS_Store` assente dal manifest, perché il Finder può crearlo quando si apre la cartella; ogni altro file aggiunto rifiuta il backup. `SaveSnapshotStore.copySlot` copia allora solo ciò che il manifest registra: il file resta nel backup e non entra né nel salvataggio ripristinato né nel rollback.
 - Prima e dopo ogni scambio si verificano contenuto live e originale spostato in staging; una modifica
   inattesa conserva journal e artefatti. La pulizia registra l’intenzione e l’inventario verificato nel journal prima di eliminare i residui, un elemento alla volta; si riprende anche dopo una cancellazione parziale e rifiuta dati nuovi o cambiati.
 - All’avvio o al refresh, un journal incompleto porta al rollback al salvataggio precedente verificato.
   Il journal 1 osserva solo account/device, conservando eventuali utenti comparsi dopo l’interruzione;
   il journal 2 osserva il gruppo completo. `mutatedSlots` manca nei journal storici, che conservano
   l’ambito dei due slot originali. Un journal committed verifica il risultato prima della pulizia.
+  Se il suo backup di sicurezza manca o non si verifica, la recovery chiude il journal senza pulizia: la cartella
+  della transazione resta com'è, perché può contenere l'unica copia del salvataggio precedente.
   La recovery può a sua volta interrompersi e riprendere. Il gioco deve restare chiuso anche per lanci esterni.
 - Una copia di rollback incompleta resta in una cartella di lavoro dichiarata dal journal, fuori
   dagli slot di transazione. Il prossimo tentativo può eliminarla e ricrearla dal backup verificato.
-- Dati modificati da fuori o copie non verificabili tengono il recupero bloccato e conservano gli artefatti per l'intervento. Play aspetta la risoluzione: durante il recupero chiede di attendere; dopo un recupero fallito (`failedSaveRecoveries`, per cartella di salvataggio e quindi per profilo) apre un avviso con Try again, Open copies (la cartella dei backup del gioco) e Open log.
+- Dati modificati da fuori, o copie non verificabili prima del commit, tengono il recupero bloccato e conservano gli artefatti per l'intervento. Play aspetta la risoluzione: durante il recupero chiede di attendere; dopo un recupero fallito (`failedSaveRecoveries`, per cartella di salvataggio e quindi per profilo) apre un avviso con Try again, Open copies (la cartella dei backup del gioco) e Open log.
 - Una copia rifiutata per spazio è `SaveFailure.noSpace`: il pannello offre Open Storage (Settings → Storage). Le altre copie fallite (`copyFailed`) citano il testo di macOS.
 
 **Pannello e backup.**

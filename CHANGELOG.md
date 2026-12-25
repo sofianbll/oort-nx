@@ -4,6 +4,11 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Fixed
+
+- On Mac, a save backup still restores after the Finder added a `.DS_Store` to it. The file stays in the backup and out of your save. Any other added file still refuses the backup.
+- On Mac, when a restore or an import was cut short after your new save was in place, **Play** comes back even if the safety backup is gone. Oort NX then leaves the previous save in its hidden work folder, next to the game's save.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added

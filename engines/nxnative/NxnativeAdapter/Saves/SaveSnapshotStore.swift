@@ -87,7 +87,7 @@ public final class SaveSnapshotStore {
         let url = try directory(snapshotID: snapshotID, titleID: titleID)
         let snapshot = try readManifest(url, titleID: titleID)
         guard snapshot.id == snapshotID else { throw SaveFailure.invalidSnapshot }
-        try verifyContents(snapshot, directory: url)
+        try verifyContents(snapshot, directory: url, ignoringFinderFiles: true)
         return snapshot
     }
     private func readManifest(_ directory: URL, titleID: String) throws -> SaveSnapshot {
@@ -102,12 +102,43 @@ public final class SaveSnapshotStore {
         portable.entries = snapshot.entries.map(\.portable)
         return portable
     }
-    internal func verifyContents(_ snapshot: SaveSnapshot, directory: URL) throws {
+    /// A backup the player opened may hold a `.DS_Store` the Finder added; the copies Oort NX makes of it must match exactly.
+    internal func verifyContents(_ snapshot: SaveSnapshot, directory: URL, ignoringFinderFiles: Bool = false) throws {
         var actual: [SaveInventoryEntry] = []
         for slot in SaveSlot.allCases {
-            actual += try SaveFiles.inventory(directory.appendingPathComponent(slot.fileName), slot: slot)
+            var entries = try SaveFiles.inventory(directory.appendingPathComponent(slot.fileName), slot: slot)
+            if ignoringFinderFiles {
+                let recorded = Set(snapshot.entries.filter { $0.slot == slot }.map(\.path))
+                entries.removeAll { !$0.isDirectory && !recorded.contains($0.path) && ($0.path as NSString).lastPathComponent == ".DS_Store" }
+            }
+            actual += entries
         }
         guard actual == snapshot.entries, Set(actual.map(\.slot)) == snapshot.presentSlots else { throw SaveFailure.invalidSnapshot }
+    }
+    /// Copies one slot of a verified backup as its manifest records it, leaving the backup and any added file as they are.
+    internal func copySlot(_ slot: SaveSlot, of snapshot: SaveSnapshot, from backup: URL, to destination: URL,
+                           using io: SaveFileIO) throws {
+        let source = backup.appendingPathComponent(slot.fileName)
+        let entries = snapshot.entries.filter { $0.slot == slot }
+        let recorded = Set(entries.map(\.path))
+        guard slot.isDirectory,
+              try FileManager.default.subpathsOfDirectory(atPath: source.path).contains(where: { !recorded.contains($0) }) else {
+            return try io.copy(source, destination)
+        }
+        func pair(_ entry: SaveInventoryEntry) -> (URL, URL) {
+            entry.path.isEmpty ? (source, destination)
+                : (source.appendingPathComponent(entry.path), destination.appendingPathComponent(entry.path))
+        }
+        for entry in entries {
+            let (from, to) = pair(entry)
+            if entry.isDirectory { try FileManager.default.createDirectory(at: to, withIntermediateDirectories: false) }
+            else { try io.copy(from, to) }
+        }
+        // Children first: a folder may be read-only, and filling it would change its dates.
+        for entry in entries.reversed() where entry.isDirectory {
+            let (from, to) = pair(entry)
+            try SaveFiles.copyDirectoryMetadata(from, to)
+        }
     }
     public func currentInventory(location: SaveLocation) throws -> [SaveInventoryEntry] { try SaveFiles.inventory(location) }
     public func stageImport(source: URL, slot: SaveSlot, location: SaveLocation) throws -> SaveImportPreview {
