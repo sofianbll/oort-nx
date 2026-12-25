@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 24 dicembre 2026. Il repository versiona **2407 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 24 dicembre 2026. Il repository versiona **2409 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -1523,6 +1523,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [engines/nxnative/Tests/NxnativeAdapterTests/BoxArtServiceTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/BoxArtServiceTests.swift) | Matching GameTDB, regioni e durata delle ricerche senza risultato. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/BuildCommandBuilderTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/BuildCommandBuilderTests.swift) | Contratto CLI, override Metal, flag e ambiente Nextendo e compatibilità dei record precedenti. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/BuildEventParserTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/BuildEventParserTests.swift) | Eventi JSON, fasi, percentuali e righe ordinarie di log. |
+| [engines/nxnative/Tests/NxnativeAdapterTests/BuildInstallExternalDiskTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/BuildInstallExternalDiskTests.swift) | Prima build e rebuild verso immagini disco APFS, Mac OS esteso ed exFAT, con l'installatore reale. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/BuildOutputInstallerTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/BuildOutputInstallerTests.swift) | Pubblicazione atomica, interruzioni, tentativi ripetuti, copie fra volumi e conservazione dei bundle in caso di errore. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/BuildScratchTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/BuildScratchTests.swift) | Posto dei file di build per Mac, disco esterno, exFAT e workspaces spostati; workspace gestiti e cartelle temporanee. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/BuildServiceTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/BuildServiceTests.swift) | Processi, eventi, cancellazione con verifica della fine dei figli, lease e conservazione della build dopo un errore d’installazione o profili illeggibili, con retry senza nuova esecuzione del motore. |
