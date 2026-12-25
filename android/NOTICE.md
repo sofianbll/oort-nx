@@ -127,6 +127,7 @@ Tools
 - ureq, by Martin Algesten, Jacob Hoffman-Andrews. Web requests. MIT OR Apache-2.0. In the app (Windows, Linux). https://github.com/algesten/ureq
 - windows-rs, by Microsoft. Access to the system. MIT OR Apache-2.0. In the app (Windows). https://github.com/microsoft/windows-rs
 - libc, by The Rust Project. Access to the system. MIT OR Apache-2.0. In the app (Linux). https://github.com/rust-lang/libc
+- gtk3-rs, by The gtk-rs Project Developers. App window and packages. MIT. In the app (Linux). https://github.com/gtk-rs/gtk3-rs
 - objc2, by Mads Marquart. Used to make the app; not inside it. MIT. Used to make the app (Windows, Linux). https://github.com/madsmtm/objc2
 - Rust libraries, by Their authors. Every other Rust library in the app, listed with its licence. MIT AND Apache-2.0 AND MPL-2.0 AND Unicode-3.0. In the app (Windows, Linux). https://github.com/sofianbll/oort-nx/blob/main/apps/pc/licenses-rust.txt
 - WebView2, by Microsoft. Shows the window’s content. LicenseRef-Microsoft-WebView2. In the app (Windows). https://developer.microsoft.com/microsoft-edge/webview2/
