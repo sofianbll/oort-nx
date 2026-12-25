@@ -106,6 +106,11 @@ probe(async P => {
   if (document.activeElement === key()) key().blur();
   await home(); await goTo(near); await P.key('Tab'); await P.press('a'); await P.until(() => !notice()); P.same(chosen(), [other, near], 'Undo goes back to the other game');
 
+  // Undo chosen on the page of another game, which is drawn again when the window comes back: still on Undo, and Enter undoes.
+  await remove('Solar Garden'); await goTo(near); await P.press('x'); await P.until(() => $('.detail')); await P.wait(300); await P.key('Tab'); P.ok(document.activeElement === key(), 'its page: on Undo');
+  const drawn = $('.detail [data-id=primary]'); await again(); await pass(1); P.same(drawn.isConnected, false, 'the window comes back: the page is drawn again'); P.same([document.activeElement === key(), digits()], [true, '10 s'], 'still on Undo, still paused');
+  calls.length = 0; refuse = ['launch', 'start']; await P.host('key', 13); await P.wait(400); refuse = null; P.same([calls.includes('launch'), !!notice()], [false, false], 'Enter undoes, and starts nothing'); P.same(P.id(), 'primary', 'and goes back to the key of that page'); await home();
+
   // Undone while its options are open: Play comes back there too.
   await remove('Solar Garden'); await P.press('menu'); const play = await P.until(() => $('.aside [data-id=play]')); P.same([play.getAttribute('aria-disabled'), !!notice()], ['true', false], 'Play is off in its options');
   await P.key('z', { ctrlKey: true }); await P.wait(500); P.same($('.aside [data-id=play]').getAttribute('aria-disabled'), null, 'Ctrl+Z: Play is back in its options'); await home();

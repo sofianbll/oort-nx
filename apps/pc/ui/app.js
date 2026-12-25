@@ -128,7 +128,7 @@ const again = (layer, draw, requestedFocus) => {
   [...layer.el.querySelectorAll('.list,.detail,.scroll,.side')].forEach((e, i) => { e.scrollTop = at[i] || 0; });
   layer.keep = requestedFocus === undefined ? current : requestedFocus;
   // A panel can be drawn again while its list still slides: the row chosen is brought back into view.
-  if (layer === top()) restore(layer, requestedFocus != null || layer.integration || layer.aside);
+  if (layer === top() && !removing.focused()) restore(layer, requestedFocus != null || layer.integration || layer.aside);
   hints();
 };
 
@@ -421,7 +421,7 @@ const homeLayer = (() => {
       if (keep && layer === top()) $(`[data-id="${keep}"]`, box)?.focus();
     }, { ic: x.favorite ? 'favorite' : 'favoriteBorder', cls: 'round', id: 'heart', aria: x.favorite ? t('Remove from favorites') : t('Add to favorites') })), x.state !== 'ready' && h('p', { cls: 'say' }, stateText(x)), stats(x), genres(x));
   };
-  layer.redraw = () => { el.replaceChildren(...draw()); layer.info(); if (layer === top()) { layer.focus(); settle(); } };
+  layer.redraw = () => { el.replaceChildren(...draw()); layer.info(); if (layer === top()) { if (!removing.focused()) layer.focus(); settle(); } };
   layer.focus = () => { if (row) row.focus(); else if (grid) { const b = grid.querySelector(`[data-id="${selected}"]`); b && (b.focus({ preventScroll: true }), b.scrollIntoView({ block: 'nearest' })); } else first(layer); };
   layer.back = () => { if (!row && !grid) return restore(layer); if (layer.keep && ['primary', 'options', 'heart'].includes(layer.keep)) restore(layer); else layer.focus(); };
   layer.art = () => { const x = current(); return x && !x.run && x.hero ? artURL(x, 'hero') : null; };
