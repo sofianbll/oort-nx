@@ -5,6 +5,7 @@ Only profile selection/preparation and shell construction are substituted. The
 catalog, conflict candidates, archives and recovery operations are real Core I/O.
 """
 from pathlib import Path
+import fcntl
 import os
 import re
 import subprocess
@@ -18,7 +19,7 @@ import probe_start  # noqa: E402  every probe that links the core starts in Prob
 BIN = ROOT / '.build/debug'
 source = (ROOT / 'apps/mac/OortMac/Views/Launch/DevelopmentStartupView.swift').read_text()
 start = source.index('@MainActor\nfinal class DevelopmentStartup:')
-end = source.index('\nprivate enum DevelopmentStartupFailure:', start)
+end = source.index('\n/// Bootstrap has no app stores', start)
 coordinator = source[start:end]
 
 host = r'''
@@ -63,7 +64,6 @@ final class AppShellState {
         self.catalog = catalog
     }
 }
-enum DevelopmentStartupFailure: Error { case otherCopyRunning }
 // ACTUAL_COORDINATOR
 
 @main struct Check {
@@ -122,6 +122,14 @@ enum DevelopmentStartupFailure: Error { case otherCopyRunning }
             await third.prepare()
             expect(third.failure != nil && third.shell == nil, "the lease outlives checkpoint publication", third)
             print("Profile lease holds through the notice and after opening the shell.")
+            return
+        case "other-copy":
+            let startup = DevelopmentStartup()
+            await startup.prepare()
+            let message = L10n.text("Close the other Arcane copy, then try again. Your original library has not been changed.",
+                                    context: AppLocale(language: .automatic, region: nil))
+            expect(startup.shell == nil && startup.failure == message, "another process that holds the profile is named", startup)
+            print("A profile held by another process asks to close that copy.")
             return
         case "disk-full":
             let startup = DevelopmentStartup { _, _ in
@@ -263,5 +271,15 @@ with tempfile.TemporaryDirectory(prefix='catalog-startup-recovery-') as folder:
                     '-o', str(executable)], cwd=ROOT, check=True)
     home = scratch / 'home'
     home.mkdir()
-    subprocess.run([str(executable), str(scratch / 'profile'), *sys.argv[1:]], check=True,
-                   env=dict(os.environ, HOME=str(home), CFFIXED_USER_HOME=str(home), PACKAGE_RESOURCE_BUNDLE_PATH=str(BIN)))
+    env = dict(os.environ, HOME=str(home), CFFIXED_USER_HOME=str(home), PACKAGE_RESOURCE_BUNDLE_PATH=str(BIN))
+    mode = sys.argv[1:]
+    if mode != ['other-copy']:
+        subprocess.run([str(executable), str(scratch / 'profile'), *mode], check=True, env=env)
+    if mode in ([], ['other-copy']):
+        # This process is the other copy: it holds the same lease while the coordinator starts.
+        held = scratch / 'held'
+        held.mkdir()
+        lease = os.open(held, os.O_RDONLY)
+        fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        subprocess.run([str(executable), str(held), 'other-copy'], check=True, env=env)
+        os.close(lease)

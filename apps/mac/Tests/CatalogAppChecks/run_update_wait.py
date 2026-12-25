@@ -20,6 +20,7 @@ import AppKit
 import Combine
 import CryptoKit
 import OortLibrary
+import os
 
 enum SeleneConfirmButton { case confirm, cancel }
 enum AppDelegate { @MainActor static var relaunchScheduled = false }
@@ -31,18 +32,17 @@ enum AppDelegate { @MainActor static var relaunchScheduled = false }
     static var minimum = "9999"
     static var version = "9.0.0"
     static var offline = false
+    static var moved = false
+    static let latest = URL(string: "https://api.github.com/repos/sofianbll/oort-nx/releases/latest")!
+    static let movedLatest = URL(string: "https://api.github.com/repositories/1/releases/latest")!
 
-    static func response(for request: URLRequest) async throws -> (Data, URLResponse) {
-        let url = request.url!
-        precondition(url.absoluteString == "https://api.github.com/repos/sofianbll/oort-nx/releases/latest")
-        if offline { throw URLError(.notConnectedToInternet) }
-        let body = Data("""
+    static func body() -> Data {
+        Data("""
         {"tag_name":"v\(version)","body":"Test notes.\\n<!-- nxlibrary-requires macos=\(minimum) -->",
          "assets":[{"name":"Oort-NX-\(version).zip","size":16,
           "browser_download_url":"https://github.com/sofianbll/oort-nx/releases/download/v\(version)/Oort-NX-\(version).zip",
           "digest":"sha256:0000000000000000000000000000000000000000000000000000000000000000"}]}
         """.utf8)
-        return (body, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
     }
 
     static func awaitResult(_ updater: AppUpdater) async {
@@ -52,8 +52,60 @@ enum AppDelegate { @MainActor static var relaunchScheduled = false }
     }
 }
 
+/// Answers the shared session as GitHub would, with no network.
+final class GitHubFixture: URLProtocol, @unchecked Sendable {
+    /// Set: the answer goes on for `endlessChunks` unless the reader stops it.
+    nonisolated(unsafe) static var endless = false
+    static let chunk = Data(repeating: 0x20, count: 256 * 1024), endlessChunks = 64
+    static let sent = OSAllocatedUnfairLock(initialState: 0)
+    private let stopped = OSAllocatedUnfairLock(initialState: false)
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() { stopped.withLock { $0 = true } }
+
+    private func answer(_ url: URL, _ status: Int, _ headers: [String: String] = [:]) -> HTTPURLResponse {
+        HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers)!
+    }
+
+    override func startLoading() {
+        let url = request.url!
+        if Self.endless {
+            client?.urlProtocol(self, didReceive: answer(url, 200), cacheStoragePolicy: .notAllowed)
+            DispatchQueue.global().async { [self] in
+                for _ in 0..<Self.endlessChunks where !stopped.withLock({ $0 }) {
+                    Self.sent.withLock { $0 += Self.chunk.count }
+                    client?.urlProtocol(self, didLoad: Self.chunk)
+                    Thread.sleep(forTimeInterval: 0.005)
+                }
+                if !stopped.withLock({ $0 }) { client?.urlProtocolDidFinishLoading(self) }
+            }
+            return
+        }
+        Task { @MainActor in
+            if ReleaseFixture.offline {
+                client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+                return
+            }
+            if ReleaseFixture.moved, url == ReleaseFixture.latest {
+                let redirect = answer(url, 301, ["Location": ReleaseFixture.movedLatest.absoluteString])
+                client?.urlProtocol(self, wasRedirectedTo: URLRequest(url: ReleaseFixture.movedLatest), redirectResponse: redirect)
+                // A session that does not follow the redirect gets this answer instead.
+                client?.urlProtocol(self, didReceive: redirect, cacheStoragePolicy: .notAllowed)
+                client?.urlProtocolDidFinishLoading(self)
+                return
+            }
+            precondition(url == (ReleaseFixture.moved ? ReleaseFixture.movedLatest : ReleaseFixture.latest), "\(url)")
+            client?.urlProtocol(self, didReceive: answer(url, 200), cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: ReleaseFixture.body())
+            client?.urlProtocolDidFinishLoading(self)
+        }
+    }
+}
+
 @main struct UpdateWaitProbe {
     @MainActor static func main() async throws {
+        URLProtocol.registerClass(GitHubFixture.self)
         let scratch = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
         let folder = scratch.appendingPathComponent("Update")
         let staged = folder.appendingPathComponent("unpacked/Oort NX.app")
@@ -315,8 +367,27 @@ enum AppDelegate { @MainActor static var relaunchScheduled = false }
             await ReleaseFixture.awaitResult(offline)
             require(offline.release?.version == "9.0.1", "Retry returns to the available release when the connection recovers")
         }
+
+        // A repository that moved answers with a redirect inside GitHub's API: the check follows it.
+        ReleaseFixture.moved = true
+        let moved = AppUpdater()
+        moved.checkNow()
+        await ReleaseFixture.awaitResult(moved)
+        require(moved.release?.version == "9.0.1", "a repository that moved still gives its release: \(moved.state)")
+        ReleaseFixture.moved = false
+
+        // An answer that goes on past the limit is dropped there, not kept in memory.
+        GitHubFixture.endless = true
+        let huge = AppUpdater()
+        huge.checkNow()
+        await ReleaseFixture.awaitResult(huge)
+        require(huge.state == .failed(L10n.text("The update could not be verified. Try again later.")),
+                "an oversized answer cannot be verified: \(huge.state)")
+        let whole = GitHubFixture.chunk.count * GitHubFixture.endlessChunks, read = GitHubFixture.sent.withLock { $0 }
+        require(read < whole / 2, "an oversized answer was read past its limit: \(read) of \(whole) bytes")
         if failures > 0 { exit(1) }
-        print("Incompatible at launch and the next day; compatible offer and Later; offline and Retry: PASS")
+        print("Incompatible at launch and the next day; compatible offer and Later; offline and Retry; "
+              + "a moved repository; an oversized answer: PASS")
     }
 }
 '''
@@ -335,7 +406,7 @@ with tempfile.TemporaryDirectory(prefix="oort-update-wait-") as path:
     main = scratch / "Probe.swift"
     main.write_text(HOST)
     updater = scratch / "AppUpdater.swift"
-    # Use the same coordinator with a disposable bundle, preferences, clock and release response.
+    # Use the same coordinator with a disposable bundle, preferences and clock; GitHubFixture answers its requests.
     source = (ROOT / "apps/mac/OortMac/Services/AppUpdater.swift").read_text()
     for original, fixture in {
         "private func install(staged:": "func install(staged:",
@@ -346,7 +417,6 @@ with tempfile.TemporaryDirectory(prefix="oort-update-wait-") as path:
             'URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("Update")',
         "AppUpdate.repository()": "AppUpdate.repository(defaults: ReleaseFixture.preferences)",
         "private let defaults = AppData.preferences": "private let defaults = ReleaseFixture.preferences",
-        "URLSession.shared.data(for: request)": "ReleaseFixture.response(for: request)",
         "Date()": "ReleaseFixture.now",
     }.items():
         if original not in source:

@@ -281,7 +281,7 @@ Il rail di Spotlight e Collection ripunta la molla critica alla nuova selezione;
 con Riduci movimento la posizione e gli interruttori cambiano direttamente.
 
 `SeleneToggleStyle` conserva il disegno Selene e rappresenta ogni interruttore
-delle impostazioni con un `Toggle` nativo per VoiceOver, con lo stesso nome e la stessa scelta.
+delle impostazioni e di Add Game con un `Toggle` nativo per VoiceOver, con lo stesso nome e la stessa scelta.
 
 `SeleneOverlay` fornisce il velo e il clic esterno per menu, ricerca, profili,
 conferme e Cloud. Le Opzioni di gioco (anche Steam), l'editor del nome e Giocatori usano invece
@@ -389,6 +389,7 @@ Steam e informazioni online mostrano l’interruttore sulla riga e in Link. A ap
 | Controllers | Navigazione della libreria e tasto Home nei giochi nxnative compatibili. |
 
 - Options e Play passano da `RuntimeSettingsModel`. Un build con le scelte salvate usa `NXNativeGameSettings`; uno più vecchio ripiega su `GameRuntimeConfig.load`: prima le preferenze per titolo in UserDefaults, poi `env.txt` del titolo, poi quello nel bundle, infine i valori del modello.
+- `NXNativeGameSettings.migrate` sposta le righe gestite di `env.txt` nelle scelte salvate. Di una chiave ripetuta decide la prima riga, *perché* è la sola che il motore legge; le altre la seguono.
 - Il rebuild ricava `languageForBuild` dalla configurazione del titolo e non tiene una lingua separata dal wizard. I default globali cambiati non aggiornano da soli i giochi già aggiunti. Search e Changed attribuiscono la vibrazione a Porting · New games.
 - Settings → Switch → Defaults salva lo schermo globale; non lo copia nei giochi. In Next launch, Game Options offre le frecce Selene quando si può scegliere il valore globale, la finestra di Oort NX o un display. L'UUID di Core Graphics resta salvato quando il display si scollega. `InstalledEngineCapabilities` cerca il valore esatto `DM_SCREEN` nel `dmhost` installato: senza il marcatore la riga per gioco è nascosta e il lanciatore non passa la variabile. `env.txt` ha la precedenza.
 
@@ -1209,7 +1210,7 @@ Nel repository, `.build/` contiene gli output SwiftPM, `work/Runtime` il runtime
 - `ReleaseNotesLayout` legge il Markdown della release nell'offerta e dopo l'installazione. I titoli di lingua delimitano i blocchi: quello della lingua dell'app, poi l'inglese. Senza titoli riconosciuti, mantiene il testo già pubblicato. Un blocco vuoto o duplicato non maschera un ripiego valido. La prima voce del sommario precede i dettagli scorrevoli, senza ripetere il sommario quando ci sono dettagli. Il riquadro è alto quanto le note, fino a 260u. L'aiuto Su/Giù e l'indicatore della posizione appaiono solo se le note scorrono.
 
 **Download e verifica.**
-- `AppUpdater` interroga `sofianbll/oort-nx` senza autenticazione, seguendo il normale reindirizzamento GitHub. Le regole di versione, requisiti, digest, identità del bundle e installazione sono in `AppUpdate`.
+- `AppUpdater` interroga `sofianbll/oort-nx` senza autenticazione. `AppUpdate.releasesAnswer` ferma la lettura a 1 MiB e segue il reindirizzamento di un repository spostato solo dentro `api.github.com`. Le regole di versione, requisiti, digest, identità del bundle e installazione sono in `AppUpdate`.
 - Una prerelease consulta una pagina di 100 versioni perché il repository è condiviso; `AppUpdate` ignora le versioni degli altri sistemi e mantiene il limite JSON di 1 MiB. Una versione stabile usa ancora `releases/latest`.
 - Lo zip è `Oort-NX-<versione>.zip`. Il suo percorso accetta il nome esatto `sofianbll/oort-nx` o il successore `oortnx/oortnx-app`; non accetta altri proprietari, nomi vicini né varianti di maiuscole. L'app contenuta deve avere uno degli `AppDataProfile.releaseIdentifiers` (`io.github.sofianbll.oortnx` o `app.oortnx.mac`). *Perché:* è la copia installata a giudicare l'aggiornamento, quindi deve conoscere i nuovi nomi prima del cambio.
 - Le note di una release dichiarano in `nxlibrary-requires` il macOS minimo (`macos=`): `release_metadata.py` lo prende da `MIN_MACOS` di `build_app.sh`, che scrive anche `LSMinimumSystemVersion`. `AppUpdater` confronta il minimo con il macOS in uso prima di proporre la release o scaricarla. Se il requisito non è soddisfatto, lo stato `needsNewerMacOS` alimenta la riga in Settings → About; solo una richiesta manuale presenta il dialogo. Il controllo sull'app estratta resta per le release che non lo dichiarano.

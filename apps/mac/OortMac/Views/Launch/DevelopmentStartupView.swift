@@ -64,7 +64,7 @@ final class DevelopmentStartup: ObservableObject {
             if !AppData.profile.isDevelopment && profileLease == nil {
                 do {
                     profileLease = try await Task.detached { try DowngradeCheckpoint.ProfileLease(in: AppData.supportRoot) }.value
-                } catch let error as POSIXError where error.code == .EWOULDBLOCK {
+                } catch is OortSystem.FileLockBusy {
                     throw DevelopmentStartupFailure.otherCopyRunning
                 }
             }
