@@ -14,14 +14,16 @@ import SwiftUI
 
         var title: String { [player, controller].compactMap { $0 }.joined(separator: " · ") }
         var needsTranslation: Bool { matches.contains { $0.held != $0.game } }
-        var rightButton: String? { matches.first { $0.place == .east }?.held }
+        /// The letters are at a Switch's places, until the player moves one.
+        var byPlace: Bool { !matches.contains(where: \.moved) }
+        var rightButton: String? { byPlace ? matches.first { $0.place == .east }?.held : nil }
 
         var entries: [OortControllerMap.Entry] {
             matches.compactMap { match in
                 switch match.place {
                 case .up, .down, .left, .right: nil
-                case .leftStick: .init(button: match.button, name: match.held, title: L10n.text("Left stick"))
-                case .rightStick: .init(button: match.button, name: match.held, title: L10n.text("Right stick"))
+                case .leftStick where !match.moved: .init(button: match.button, name: match.held, title: L10n.text("Left stick"))
+                case .rightStick where !match.moved: .init(button: match.button, name: match.held, title: L10n.text("Right stick"))
                 default: .init(button: match.button, name: match.held, title: match.game)
                 }
             }
@@ -54,13 +56,14 @@ import SwiftUI
     var canStop: Bool { tab?.model != nil }
 
     /// An unknown layout or a single Joy-Con (which nxnative turns) has no reliable positional diagram.
-    static func tabs(_ controllers: [ConnectedController], pad: GamePad) -> [Tab] {
+    /// `controls` is what the game takes of the player's own buttons (`PlayersLaunch.received`).
+    static func tabs(_ controllers: [ConnectedController], pad: GamePad, controls: GameControls = .init()) -> [Tab] {
         controllers.compactMap { controller in
             let kind = ControllerShape.Kind(brand: controller.kind, name: controller.name ?? "")
             guard controller.kind != .generic, kind != .joyConLeft, kind != .joyConRight else { return nil }
             let name = kind == .playstation && controller.name?.contains("DualSense") == true ? "DualSense" : kind.title
             return Tab(id: controller.id, controller: name, model: controller.modelKey, kind: kind,
-                       matches: pad.matches(on: ConnectedPad(connected: true, brand: controller.kind)))
+                       matches: pad.matches(on: ConnectedPad(connected: true, brand: controller.kind), controls: controls))
         }
     }
 

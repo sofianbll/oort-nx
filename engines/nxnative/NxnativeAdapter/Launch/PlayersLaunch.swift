@@ -108,6 +108,30 @@ public struct PlayersLaunch: Sendable {
         self.portraitFiles = portraitFiles
     }
 
+    /// What this game takes of the player's keys and buttons: nothing its engine cannot read or its own options set.
+    /// For what is said before Play. It reads the installed app only when the player changed something.
+    public static func received(_ controls: GameControls, app: URL, titleID: String, explicit: [String: String] = [:],
+                                savedChoices: SavedChoicesStore = SystemSavedChoices()) -> GameControls {
+        let environment = NSWorkspaceLauncher.gameEnvironment(
+            inheriting: ProcessInfo.processInfo.environment, explicit: explicit, suppressInheritedPlayerMode: true)
+        let sent = values(of: controls, app: app, titleID: titleID, environment: environment, savedChoices: savedChoices)
+        var received = controls
+        if sent[GameControls.keyMapKey] == nil { received.resetKeys() }
+        if sent[GameControls.padMapKey] == nil { received.resetButtons() }
+        return received
+    }
+
+    /// The player's keys and buttons apply to every game, with a plan or without.
+    private static func values(of controls: GameControls, app: URL, titleID: String, environment: [String: String],
+                               savedChoices: SavedChoicesStore) -> [String: String] {
+        guard controls != .init(), let home = environment["HOME"], home.hasPrefix("/"),
+              let sources = OptionSources(app: app, titleID: titleID, home: URL(fileURLWithPath: home, isDirectory: true),
+                                          environment: environment, savedChoices: savedChoices) else { return [:] }
+        return PlayerLaunchEnvironment.values(plan: nil, capabilities: capabilities(in: app), networkMode: .automatic,
+                                              envFileKeys: controlKeys.filter { sources.blocked($0) != nil },
+                                              controls: controls)
+    }
+
     public static func prepare(library: PlayerPlanLibrary, app: URL, titleID: String, explicit: [String: String],
                                profiles: [LocalProfile], ancestry: EngineAncestry? = nil, mergePlayer: Int = 1,
                                liveControllers: LiveControllers? = nil, avatarSymbols: [String] = [],
@@ -118,14 +142,8 @@ public struct PlayersLaunch: Sendable {
             inheriting: ProcessInfo.processInfo.environment, explicit: explicit, suppressInheritedPlayerMode: true)
         // Use the child's HOME; nxnative derives the per-title env.txt from it, not from the save path.
         let home = environment["HOME"] ?? ""
-        /// The player's keys and buttons apply to every game, with a plan or without.
         func controlsAlone() -> [String: String] {
-            guard controls != .init(), home.hasPrefix("/"),
-                  let sources = OptionSources(app: app, titleID: titleID, home: URL(fileURLWithPath: home, isDirectory: true),
-                                              environment: environment, savedChoices: savedChoices) else { return [:] }
-            return PlayerLaunchEnvironment.values(plan: nil, capabilities: capabilities(in: app), networkMode: .automatic,
-                                                  envFileKeys: controlKeys.filter { sources.blocked($0) != nil },
-                                                  controls: controls)
+            values(of: controls, app: app, titleID: titleID, environment: environment, savedChoices: savedChoices)
         }
         let snapshot: (plan: PlayerPlan?, unlocked: Set<UUID>)
         do { snapshot = try await library.launchPlan(profiles: profiles, committed: committedPlan) }

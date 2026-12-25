@@ -15,7 +15,7 @@ import SwiftUI
     }
 
     /// Reads the next button of one controller; the answer is nil when it gave up. Returns how to stop, or nil when it cannot.
-    typealias ButtonWait = (_ pad: String, _ answer: @escaping @MainActor (ControllerButton?) -> Void) -> (() -> Void)?
+    typealias ButtonWait = (_ pad: Pad, _ answer: @escaping @MainActor (ControllerButton?) -> Void) -> (() -> Void)?
 
     @Published private(set) var pads: [Pad]
     @Published private(set) var device: Device
@@ -68,17 +68,20 @@ import SwiftUI
         case .l3: .leftPress
         case .r3: .rightPress
         case .menu: .plus
-        case .view: .minus
+        // On a PlayStation controller the game reads Create; the touchpad is only Oort's View.
+        case .view where kind != .playstation, .capture where kind == .playstation: .minus
         case .up: .up
         case .down: .down
         case .left: .left
         case .right: .right
-        case .home, .capture: nil
+        case .home, .capture, .view: nil
         }
     }
 
     /// The buttons the drawing lets a player change: the cross is one thing there, so its four directions stay.
-    static let changeable: Set<ControllerButton> = [.a, .b, .x, .y, .l, .r, .zl, .zr, .l3, .r3, .menu, .view]
+    static func changeable(on kind: ControllerShape.Kind) -> Set<ControllerButton> {
+        Set(ControllerButton.allCases.filter { input(of: $0, on: kind) != nil }).subtracting([.up, .down, .left, .right])
+    }
 
     /// Where a function sits on a Switch controller.
     static func button(of input: GameInput) -> ControllerButton? {
@@ -92,6 +95,7 @@ import SwiftUI
         cancel()
         releaseKeys()
         self.device = device
+        keepButton()
     }
 
     func update(_ pads: [Pad]) {
@@ -100,6 +104,13 @@ import SwiftUI
         guard !devices.contains(device) else { return }
         cancel()
         device = devices[0]
+        keepButton()
+    }
+
+    /// − is Create on a PlayStation controller and View on the others: the choice follows it.
+    private func keepButton() {
+        guard let pad, Self.input(of: button, on: pad.kind) == nil else { return }
+        button = pad.kind == .playstation ? .capture : .view
     }
 
     func step(_ step: Int) {
@@ -110,7 +121,7 @@ import SwiftUI
     // MARK: Choosing
 
     func select(_ button: ControllerButton) {
-        guard !waiting, Self.changeable.contains(button) else { return }
+        guard !waiting, let pad, Self.changeable(on: pad.kind).contains(button) else { return }
         self.button = button
         focus = .drawing
     }
@@ -137,7 +148,7 @@ import SwiftUI
             return
         }
         waiting = true
-        stop = wait(pad.id) { [weak self] pressed in self?.took(pressed, on: pad) }
+        stop = wait(pad) { [weak self] pressed in self?.took(pressed, on: pad) }
         if stop == nil { waiting = false }
     }
 

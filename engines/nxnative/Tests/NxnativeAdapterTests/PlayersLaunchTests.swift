@@ -129,6 +129,37 @@ final class PlayersLaunchTests: XCTestCase {
         XCTAssertEqual(sent, ["A=40,B=38", nil], "Its env.txt keeps the map it sets")
     }
 
+    /// What Oort says of the buttons before Play is what the launch then sends, nothing more.
+    func testTheControlsAnnouncedBeforePlayAreTheOnesTheGameReceives() async throws {
+        let f = try fixture()
+        let keys = GameControls.keyMapKey, pads = GameControls.padMapKey
+        let library = PlayerPlanLibrary(url: f.plan)
+        var controls = GameControls()
+        controls.setKey(40, for: .a)
+        controls.move(.a, to: .b)
+        func announced(_ options: [String: String] = [:], file: StaticString = #filePath, line: UInt = #line) async -> [String?] {
+            let explicit = ["HOME": f.home.path].merging(options) { _, new in new }
+            let received = PlayersLaunch.received(controls, app: f.app, titleID: f.id, explicit: explicit,
+                                                  savedChoices: MemorySavedChoices())
+            let players = await PlayersLaunch.prepare(library: library, app: f.app, titleID: f.id, explicit: explicit,
+                                                      profiles: [], controls: controls, savedChoices: MemorySavedChoices())
+            XCTAssertEqual([received.keyMapValue, received.padMapValue], [players.additions[keys], players.additions[pads]],
+                           file: file, line: line)
+            return [received.keyMapValue, received.padMapValue]
+        }
+        try f.write("\0\(join)\0\(merge)\0", to: f.host)
+        var said = await announced()
+        XCTAssertEqual(said, [nil, nil], "An older engine reads neither")
+        try f.write("\0\(keys)\0\(pads)\0", to: f.host)
+        said = await announced()
+        XCTAssertEqual(said, ["A=40,B=38", "A=B,B=A"])
+        said = await announced([pads: "X=Y,Y=X"])
+        XCTAssertEqual(said, ["A=40,B=38", nil], "The game's own option wins")
+        try f.write("\(keys)=A=4\n", to: f.titleEnv)
+        said = await announced()
+        XCTAssertEqual(said, [nil, "A=B,B=A"])
+    }
+
     func testEveryStartReadsTheSavedPlanAndOnlyExactInstalledEngineKeysEnableIt() async throws {
         let f = try fixture()
         let library = PlayerPlanLibrary(url: f.plan)

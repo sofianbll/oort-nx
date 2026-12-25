@@ -21,20 +21,20 @@ final class FakeSource: ControllerSource {
     func select(_ id: ObjectIdentifier?) -> Bool { true }
 }
 
-/// The settings draft the screen writes to.
+/// The settings draft the screen writes to, and the controllers connected while it is open.
 @MainActor final class Draft: ObservableObject {
     @Published var controls = GameControls()
+    @Published var pads: [KeysAndButtonsView.Pad] = []
 }
 
 struct Screen: View {
     @ObservedObject var draft: Draft
-    let pads: [KeysAndButtonsView.Pad]
     let onKeyboard: Bool
     let controller: GameControllerService
     let onClose: () -> Void
 
     var body: some View {
-        KeysAndButtonsView(pads: pads, onKeyboard: onKeyboard, controls: $draft.controls, mac: azerty, iso: true,
+        KeysAndButtonsView(pads: draft.pads, onKeyboard: onKeyboard, controls: $draft.controls, mac: azerty, iso: true,
                            controller: controller, canHandleInput: { true }, onClose: onClose)
     }
 }
@@ -75,9 +75,10 @@ struct Screen: View {
 
         let source = FakeSource()
         let controller = GameControllerService(gcSource: source, hidSource: FakeSource())
-        let handles = [NSObject(), NSObject(), NSObject()]
+        let handles = [NSObject(), NSObject(), NSObject(), NSObject()]
         let names: [(String, GamepadBrand)] = [("Pro Controller", .nintendoSwitch), ("Xbox Wireless Controller", .xbox),
-                                               ("PowerA Wired Controller", .nintendoSwitch)]
+                                               ("PowerA Wired Controller", .nintendoSwitch),
+                                               ("DualSense Wireless Controller", .playstation)]
         for (handle, name) in zip(handles, names) {
             source.onEvent?(.connected(ControllerIdentity(id: ObjectIdentifier(handle), name: name.0, brand: name.1)))
         }
@@ -85,14 +86,14 @@ struct Screen: View {
         let pads = KeysAndButtonsView.Pad.connected(controller.connectedControllers, plan: nil, keyboardOwnsPlayerOne: false) {
             $0.flatMap { owners[$0] }
         }
-        precondition(pads.map(\.name) == ["Pro Controller", "Xbox", "PowerA"] && pads.map(\.number) == [1, 2, 3], "\(pads)")
+        precondition(pads.map(\.name) == ["Pro Controller", "Xbox", "PowerA", "PlayStation"] && pads.map(\.number) == [1, 2, 3, 4], "\(pads)")
         controller.onAction = { NotificationCenter.default.post(name: .nxControlsGamepadAction, object: $0) }
 
         for language in [AppLanguage.french, .english, .german, .chineseSimplified] {
             let locale = AppLocale(language: language, region: nil)
             L10n.setContext(locale)
             for (label, size) in [("large", CGSize(width: 1440, height: 1000)), ("etroit", CGSize(width: 800, height: 640))] {
-                try walk(controller, source, ObjectIdentifier(handles[1]), pads, locale: locale, size: size) { name, host in
+                try walk(controller, source, handles.map(ObjectIdentifier.init), pads, locale: locale, size: size) { name, host in
                     let image = picture(host)
                     if let output {
                         try image.representation(using: .png, properties: [:])!
@@ -103,18 +104,20 @@ struct Screen: View {
             }
         }
         withExtendedLifetime(handles) {}
-        print("Keys and buttons: a key and a button changed on the real screen, given back by Reset, and drawn both ways.")
+        print("Keys and buttons: a key and a button changed on the real screen and given back by its own Reset button, "
+              + "a controller connected while the page is open, and Create for −.")
     }
 
-    /// The controller's page, a button changed and given back; then the keyboard's, a key changed and given back.
-    @MainActor static func walk(_ controller: GameControllerService, _ source: FakeSource, _ xbox: ObjectIdentifier,
+    /// The controller's page, a button changed and given back; then the keyboard's, a key changed and given back; then
+    /// a controller connected while the page is open, and a PlayStation controller's Create.
+    @MainActor static func walk(_ controller: GameControllerService, _ source: FakeSource, _ handles: [ObjectIdentifier],
                                 _ pads: [KeysAndButtonsView.Pad], locale: AppLocale, size: CGSize,
                                 _ shot: (String, NSView) throws -> Data) throws {
-        let draft = Draft()
+        let draft = Draft(), xbox = handles[1], dualSense = handles[3]
         var closed = 0
-        func press(_ button: ControllerButton) {
+        func press(_ button: ControllerButton, on pad: ObjectIdentifier) {
             for down in [true, false] {
-                source.onEvent?(.input(xbox, .button(button, down)))
+                source.onEvent?(.input(pad, .button(button, down)))
                 RunLoop.main.run(until: Date().addingTimeInterval(0.03))
             }
         }
@@ -124,9 +127,20 @@ struct Screen: View {
                 RunLoop.main.run(until: Date().addingTimeInterval(0.03))
             }
         }
-        func show(_ onKeyboard: Bool, _ steps: @MainActor (NSView, NSWindow) throws -> Void) throws {
+        /// Down past the drawing and its two buttons to the last of the four lines below, back up to Change, then Reset.
+        let toReset = [GamepadAction](repeating: .navigateDown, count: 14) + [GamepadAction](repeating: .navigateUp, count: 4)
+            + [.navigateRight, .confirm]
+        /// The screen's own Reset gives everything back: nothing here touches the draft.
+        func reset(_ press: (GamepadAction) -> Void) {
+            precondition(draft.controls != GameControls(), "Nothing to give back")
+            toReset.forEach(press)
+            precondition(draft.controls == GameControls(), "Reset kept \(draft.controls)")
+        }
+        func show(_ onKeyboard: Bool, _ connected: [KeysAndButtonsView.Pad],
+                  _ steps: @MainActor (NSView, NSWindow) throws -> Void) throws {
+            draft.pads = connected
             let host = NSHostingView(rootView: AnyView(
-                Screen(draft: draft, pads: pads, onKeyboard: onKeyboard, controller: controller) { closed += 1 }
+                Screen(draft: draft, onKeyboard: onKeyboard, controller: controller) { closed += 1 }
                     .environment(\.nxAppLocale, locale).environment(\.seleneReduceMotion, true).seleneCanvasRoot()))
             host.frame.size = size
             let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
@@ -140,7 +154,7 @@ struct Screen: View {
             spin(host)
         }
 
-        try show(false) { host, _ in
+        try show(false, pads) { host, _ in
             act(.tabNext)
             source.onEvent?(.input(xbox, .button(.a, true)))
             _ = try shot("manette", host)
@@ -150,36 +164,55 @@ struct Screen: View {
             act(.navigateDown, .confirm)
             _ = try shot("manette-attend", host)
             // B is the new button here, never Back.
-            press(.b)
+            press(.b, on: xbox)
             precondition(closed == 0 && draft.controls.padMapValue == "A=B,B=A", draft.controls.padMapValue ?? "nothing changed")
             let after = try shot("manette-changee", host)
             precondition(after != before, "The new button does not show")
+            reset { act($0) }
         }
-        draft.controls.resetButtons()
-        precondition(draft.controls == GameControls())
 
-        try show(true) { host, window in
-            @MainActor func key(_ code: UInt16, down: Bool = true) {
-                let event = NSEvent.keyEvent(with: down ? .keyDown : .keyUp, location: .zero, modifierFlags: [], timestamp: 0,
-                                             windowNumber: window.windowNumber, context: nil, characters: "",
-                                             charactersIgnoringModifiers: "", isARepeat: false, keyCode: code)!
-                NSApplication.shared.sendEvent(event)
-                RunLoop.main.run(until: Date().addingTimeInterval(0.03))
-            }
-            key(38)
+        @MainActor func key(_ code: UInt16, down: Bool = true, in window: NSWindow) {
+            let event = NSEvent.keyEvent(with: down ? .keyDown : .keyUp, location: .zero, modifierFlags: [], timestamp: 0,
+                                         windowNumber: window.windowNumber, context: nil, characters: "",
+                                         charactersIgnoringModifiers: "", isARepeat: false, keyCode: code)!
+            NSApplication.shared.sendEvent(event)
+            RunLoop.main.run(until: Date().addingTimeInterval(0.03))
+        }
+        try show(true, pads) { host, window in
+            key(38, in: window)
             _ = try shot("clavier", host)
-            key(38, down: false)
+            key(38, down: false, in: window)
             // Down chooses A, the first of the buttons; the press waits for its key.
             act(.navigateDown, .confirm)
             _ = try shot("clavier-attend", host)
-            key(4)
-            key(4, down: false)
+            key(4, in: window)
+            key(4, down: false, in: window)
             precondition(draft.controls.keyMapValue == "A=4", draft.controls.keyMapValue ?? "nothing changed")
             _ = try shot("clavier-changee", host)
+            reset { act($0) }
+        }
+
+        // The Mac's arrows reach every button of a controller connected after the page opened.
+        draft.controls.move(.a, to: .b)
+        try show(false, [pads[0]]) { host, window in
+            draft.pads = [pads[0], pads[1]]
+            spin(host)
+            let codes: [GamepadAction: UInt16] = [.navigateDown: 125, .navigateUp: 126, .navigateRight: 124, .confirm: 36]
+            key(14, in: window)
+            reset { key(codes[$0]!, in: window) }
+        }
+
+        // The game reads − on Create. The touchpad is Oort's own shortcut: it answers nothing here.
+        try show(false, [pads[3]]) { host, _ in
+            act(.navigateDown, .confirm)
+            press(.view, on: dualSense)
+            precondition(draft.controls == GameControls(), "The touchpad took a button: \(draft.controls)")
+            press(.capture, on: dualSense)
+            precondition(draft.controls.padMapValue == "B=Minus,Minus=B", draft.controls.padMapValue ?? "Create answered nothing")
+            _ = try shot("manette-create", host)
+            reset { act($0) }
         }
         precondition(closed == 0)
-        draft.controls.resetKeys()
-        precondition(draft.controls == GameControls())
     }
 }
 '''

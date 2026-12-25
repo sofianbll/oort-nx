@@ -56,9 +56,6 @@ public enum GameKeys {
     public static let a: UInt16 = 38, b: UInt16 = 40, x: UInt16 = 32, y: UInt16 = 34
     public static let leftPress: UInt16 = 3, rightPress: UInt16 = 5
 
-    /// Every key that plays, for a drawn keyboard.
-    public static let all: Set<UInt16> = Set(leftStick + [zl, l, r, zr, a, b, x, y, leftPress, rightPress])
-
     /// The letter keys of a Mac keyboard, row by row, by place: what the small drawings show.
     public static let rows: [[UInt16]] = [
         [12, 13, 14, 15, 17, 16, 32, 34, 31, 35],

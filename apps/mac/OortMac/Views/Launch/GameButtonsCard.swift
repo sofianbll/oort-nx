@@ -72,7 +72,7 @@ struct GameButtonsCardView: View {
                 OortControllerMap(kind: tab.kind, entries: tab.entries, live: live(tab.id))
                     .frame(maxWidth: .infinity)
                 legend
-                mode
+                if tab.byPlace { mode }
                 if tab.needsTranslation, let button = tab.rightButton {
                     Text(L10n.format("When the game says “A”, press the right button of the four (%@ on your controller). Same places as on a Switch.", [button]))
                         .seleneFont(.text)

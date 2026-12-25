@@ -270,7 +270,7 @@ final class GameControllerService: ObservableObject {
               visibleControllers.contains(where: { $0.connectionID == connectionID }) else { return nil }
         let token = UUID()
         resetInput()
-        let timer = Timer(timeInterval: timeout, repeats: false) { [weak self] _ in self?.finishButtonWait(token, answer: nil) }
+        let timer = Timer(timeInterval: timeout, repeats: false) { [weak self] _ in self?.finishButtonWait(token, answer: .some(nil)) }
         RunLoop.main.add(timer, forMode: .common)
         buttonWait = .init(token: token, connectionID: connectionID, buttons: buttons, timer: timer, receive: receive)
         return { [weak self] in self?.finishButtonWait(token) }

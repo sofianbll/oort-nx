@@ -154,9 +154,9 @@ struct OortControllerPicker: View {
         var id: ControllerButton { button }
     }
 
-    /// The cross is drawn as one part and pressed as four.
+    /// The buttons a game reads. The cross is drawn as one part and pressed as four.
     private var targets: [Target] {
-        ControllerShape.of(kind).anchors.filter { ![.home, .capture].contains($0.key) }.flatMap { button, place -> [Target] in
+        ControllerShape.of(kind).anchors.filter { KeysAndButtonsModel.input(of: $0.key, on: kind) != nil }.flatMap { button, place -> [Target] in
             guard button == .up, kind != .joyConPair else { return [.init(button: button, middle: place.middle, radius: max(place.radius, 0.07))] }
             let arm = place.radius * 0.6
             return [(ControllerButton.up, 0.0, -1.0), (.down, 0, 1), (.left, -1, 0), (.right, 1, 0)].map {

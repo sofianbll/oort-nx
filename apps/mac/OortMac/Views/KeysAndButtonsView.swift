@@ -40,8 +40,8 @@ struct KeysAndButtonsView: View {
         _controls = controls
         _model = StateObject(wrappedValue: KeysAndButtonsModel(
             pads: pads.map { .init(id: $0.id, kind: $0.kind) }, device: onKeyboard ? .keyboard : nil, controls: controls,
-            iso: iso, aboutRows: Self.about(L10n.context).count) { id, answer in
-                controller.waitForButton(on: id, among: KeysAndButtonsModel.changeable) { button in
+            iso: iso, aboutRows: Self.about(controls.wrappedValue, mac: mac, context: L10n.context).count) { pad, answer in
+                controller.waitForButton(on: pad.id, among: KeysAndButtonsModel.changeable(on: pad.kind)) { button in
                     MainActor.assumeIsolated { answer(button) }
                 }
             })
@@ -65,7 +65,7 @@ struct KeysAndButtonsView: View {
                         if let pad { padPage(pad) } else { keyboardPage }
                         footer
                         VStack(spacing: canvas.u(SeleneTokens.Space.small)) {
-                            let rows = Self.about(localization)
+                            let rows = Self.about(controls, mac: mac, context: localization)
                             ForEach(rows.indices, id: \.self) { index in
                                 SeleneOptionRow(icon: nil, title: rows[index].0, about: rows[index].1,
                                                 focused: model.focus == .about(index)) { EmptyView() }
@@ -130,7 +130,7 @@ struct KeysAndButtonsView: View {
     }
 
     private func entries(_ kind: ControllerShape.Kind) -> [OortControllerMap.Entry] {
-        let buttons: [ControllerButton] = [.a, .b, .x, .y, .l, .r, .zl, .zr, .l3, .r3, .menu, .view]
+        let buttons: [ControllerButton] = [.a, .b, .x, .y, .l, .r, .zl, .zr, .l3, .r3, .menu, .view, .capture]
         return [.init(button: .up, name: "✚", title: text("Controls: D-pad"))] + buttons.compactMap { button in
             guard let input = KeysAndButtonsModel.input(of: button, on: kind) else { return nil }
             return .init(button: button, name: Self.printed(button, on: kind), title: sent(controls.sent(by: input), by: button))
@@ -147,7 +147,7 @@ struct KeysAndButtonsView: View {
         }
         let prompts: [ControllerButton: PromptButton] = [.l: .lb, .r: .rb, .zl: .lt, .zr: .rt, .menu: .menu, .view: .view]
         if let prompt = prompts[button] { return ButtonPrompts.label(prompt, style: kind.names, connected: .other) }
-        return button == .l3 ? "L3" : button == .r3 ? "R3" : ""
+        return button == .l3 ? "L3" : button == .r3 ? "R3" : button == .capture ? GamePad.create : ""
     }
 
     private func sent(_ input: GameInput, by button: ControllerButton) -> String {
@@ -185,9 +185,12 @@ struct KeysAndButtonsView: View {
         }
     }
 
-    private func keyName(_ code: UInt16) -> String {
-        code == OortMacKeyboard.space ? text("Key: Space")
-            : OortMacKeyboard.rows(iso: iso).joined().first { $0.code == code }?.mark ?? mac.printed(code)
+    private func keyName(_ code: UInt16) -> String { Self.keyName(code, mac: mac, context: localization) }
+
+    /// A key as the drawing names it: its mark when it prints no letter.
+    static func keyName(_ code: UInt16, mac: MacKeyboardLayout, context: AppLocale) -> String {
+        code == OortMacKeyboard.space ? L10n.text("Key: Space", context: context)
+            : OortMacKeyboard.rows(iso: true).joined().first { $0.code == code }?.mark ?? mac.printed(code)
     }
 
     private func keyNames(_ inputs: [GameInput]) -> String { inputs.map { keyName(controls.key(for: $0)) }.joined(separator: " ") }
@@ -254,10 +257,19 @@ struct KeysAndButtonsView: View {
 
     // MARK: What no drawing says
 
+    /// The engine takes Shift with the D-pad's keys, wherever the player put them.
+    static func rightStick(_ controls: GameControls, mac: MacKeyboardLayout, context: AppLocale) -> String {
+        let cross: [GameInput] = [.up, .left, .down, .right]
+        guard cross.contains(where: { controls.key(for: $0) != $0.defaultKey }) else {
+            return L10n.text("Shift + Arrow keys · Controller", context: context)
+        }
+        return "⇧ + " + cross.map { keyName(controls.key(for: $0), mac: mac, context: context) }.joined(separator: " ")
+            + " · " + L10n.text("Controller", context: context)
+    }
+
     /// nxnative dm/host/front_mac.m (on_key, push) and 48888df5 (home_quit.h).
-    private static func about(_ context: AppLocale) -> [(String, String)] {
-        [
-            ("Right stick", "Shift + Arrow keys · Controller"),
+    private static func about(_ controls: GameControls, mac: MacKeyboardLayout, context: AppLocale) -> [(String, String)] {
+        [(L10n.text("Right stick", context: context), rightStick(controls, mac: mac, context: context))] + [
             ("Touchscreen", "Click and drag · Handheld mode"),
             ("Rumble", "Depends on the game, build and controller"),
             ("Quit the game", "⌘Q · Hold Home for 2 s, then A, in games built with the current engine"),
@@ -296,7 +308,8 @@ struct KeysAndButtonsView: View {
     }
 
     private func move(_ direction: ControllerDirection) {
-        model.move(direction, columns: pad.map { OortControllerMap.columns(entries($0.kind), $0.kind) } ?? [])
+        // From the model: the key monitor keeps the view it was installed by, with the controllers of that moment.
+        model.move(direction, columns: model.pad.map { OortControllerMap.columns(entries($0.kind), $0.kind) } ?? [])
     }
 
     private func installKeyMonitor() {

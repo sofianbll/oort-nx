@@ -1,5 +1,7 @@
+import GameController
 import SwiftUI
 import XCTest
+import NxnativeAdapter
 import OortLibrary
 @testable import OortMac
 
@@ -31,6 +33,7 @@ import OortLibrary
 
     private let xbox = KeysAndButtonsModel.Pad(id: "xbox", kind: .xbox)
     private let pro = KeysAndButtonsModel.Pad(id: "pro", kind: .switchPro)
+    private let playstation = KeysAndButtonsModel.Pad(id: "playstation", kind: .playstation)
     /// J, K and H by place.
     private let j: UInt16 = 38, k: UInt16 = 40, h: UInt16 = 4
 
@@ -158,6 +161,38 @@ import OortLibrary
         XCTAssertEqual(model.device, .pad("xbox"))
     }
 
+    /// The engine reads Create (`buttonOptions`) as −; the touchpad is View in Oort's own menus only.
+    func testAPlayStationsMinusIsCreateAndNeverItsTouchpad() {
+        XCTAssertEqual(KeysAndButtonsModel.input(of: .capture, on: .playstation), .minus)
+        XCTAssertNil(KeysAndButtonsModel.input(of: .view, on: .playstation))
+        XCTAssertEqual(KeysAndButtonsModel.input(of: .view, on: .xbox), .minus)
+        XCTAssertNil(KeysAndButtonsModel.input(of: .capture, on: .switchPro))
+
+        let desk = Desk(), model = desk.model([playstation])
+        model.select(ControllerButton.b)
+        model.select(ControllerButton.view)
+        XCTAssertEqual(model.button, .b, "The touchpad cannot be chosen")
+        model.change()
+        desk.answer?(.capture)
+        XCTAssertEqual(desk.controls.padMapValue, "A=Minus,Minus=A")
+        XCTAssertEqual(model.button, .capture)
+    }
+
+    /// What macOS hands over, on its own simulated pad.
+    func testOnlyAPlayStationsOptionsButtonIsReadAsCreate() throws {
+        let pad = try XCTUnwrap(GCController.withExtendedGamepad().extendedGamepad)
+        let options = try XCTUnwrap(pad.buttonOptions)
+        XCTAssertTrue(GCControllerSource.createButton(pad, brand: .playstation) === options)
+        for brand in [GamepadBrand.xbox, .nintendoSwitch, .generic] { XCTAssertNil(GCControllerSource.createButton(pad, brand: brand)) }
+    }
+
+    func testTheChosenButtonIsAlwaysOneOfTheControllerShown() {
+        let model = Desk().model([xbox, playstation])
+        model.select(ControllerButton.view)
+        model.step(1)
+        XCTAssertNotNil(KeysAndButtonsModel.input(of: model.button, on: .playstation))
+    }
+
     func testKeysAndButtonsResetApart() {
         let desk = Desk(), model = desk.model([xbox])
         desk.controls.setKey(h, for: .a)
@@ -217,7 +252,7 @@ import OortLibrary
         let pads = service.connectedControllers
         var actions: [GamepadAction] = [], answers: [ControllerButton?] = []
         service.onAction = { actions.append($0) }
-        let stop = service.waitForButton(on: pads[1].id, among: KeysAndButtonsModel.changeable) { answers.append($0) }
+        let stop = service.waitForButton(on: pads[1].id, among: KeysAndButtonsModel.changeable(on: .switchPro)) { answers.append($0) }
         XCTAssertNotNil(stop)
         XCTAssertNil(service.waitForButton(on: pads[0].id, among: [.a]) { _ in }, "One wait at a time")
 
@@ -241,6 +276,127 @@ import OortLibrary
         await drained()
         XCTAssertEqual(answers, [nil])
         withExtendedLifetime(only) {}
+    }
+
+    /// The service's own timer, not an answer the test gives: the screen must hear that it gave up.
+    func testAWaitThatLastsTooLongEndsOnTheScreenToo() async throws {
+        let gc = FakeSource()
+        let service = GameControllerService(gcSource: gc, hidSource: FakeSource())
+        let only = Handle()
+        gc.onEvent?(.connected(ControllerIdentity(id: ObjectIdentifier(only), name: "Pro Controller", brand: .nintendoSwitch)))
+        let id = service.connectedControllers[0].id
+        let desk = Desk(), gaveUp = expectation(description: "The screen hears that the wait gave up")
+        var answers: [ControllerButton?] = []
+        let model = KeysAndButtonsModel(pads: [.init(id: id, kind: .switchPro)], controls: desk.binding, iso: true) { _, answer in
+            service.waitForButton(on: id, among: [.a, .b], timeout: 0.05) { button in
+                answers.append(button)
+                MainActor.assumeIsolated { answer(button) }
+                gaveUp.fulfill()
+            }
+        }
+        model.change()
+        XCTAssertTrue(model.waiting)
+        await fulfillment(of: [gaveUp], timeout: 3)
+        XCTAssertEqual(answers, [nil])
+        XCTAssertFalse(model.waiting, "The screen would wait for a button nobody listens to")
+        XCTAssertFalse(desk.controls.hasOwnButtons)
+        withExtendedLifetime(only) {}
+    }
+
+    /// Create reaches the screens as a button of its own: it answers a wait, and no menu does anything with it.
+    func testCreateAnswersAWaitAndMovesNoMenu() async throws {
+        let gc = FakeSource()
+        let service = GameControllerService(gcSource: gc, hidSource: FakeSource())
+        let only = Handle()
+        let id = ObjectIdentifier(only)
+        gc.onEvent?(.connected(ControllerIdentity(id: id, name: "DualSense Wireless Controller", brand: .playstation)))
+        var actions: [GamepadAction] = [], answers: [ControllerButton?] = []
+        service.onAction = { actions.append($0) }
+        for pressed in [true, false] { gc.onEvent?(.input(id, .button(.capture, pressed))) }
+        await drained()
+        XCTAssertTrue(actions.isEmpty, "\(actions)")
+        for layout in GamepadLayout.allCases {
+            for browsing in [true, false] { XCTAssertNil(layout.binding(.capture, browsing: browsing)) }
+        }
+
+        XCTAssertNotNil(service.waitForButton(on: service.connectedControllers[0].id, among: [.a, .capture]) { answers.append($0) })
+        gc.onEvent?(.input(id, .button(.view, true)))
+        gc.onEvent?(.input(id, .button(.capture, true)))
+        await drained()
+        XCTAssertEqual(answers, [.capture])
+        XCTAssertTrue(actions.isEmpty, "\(actions)")
+        withExtendedLifetime(only) {}
+    }
+
+    // MARK: What the rest of Oort says after a change
+
+    private func connected(_ name: String, _ kind: GamepadBrand) -> ConnectedController {
+        .init(id: name, name: name, kind: kind, modelKey: name, identity: .sameModelCannotTellApart, status: .init())
+    }
+
+    func testTheCardBeforePlayNamesTheButtonThatSendsEachLetter() {
+        let pads = [connected("Xbox", .xbox), connected("Pro Controller", .nintendoSwitch), connected("DualSense", .playstation)]
+        func holding(_ letter: String, _ tab: GameButtonsModel.Tab) -> String? { tab.matches.first { $0.game == letter }?.held }
+        var controls = GameControls()
+        var tabs = GameButtonsModel.tabs(pads, pad: .nxnative, controls: controls)
+        XCTAssertEqual(tabs.map { holding("A", $0) }, ["B", "A", "○"])
+        XCTAssertEqual(tabs.map(\.needsTranslation), [true, false, true])
+        XCTAssertEqual(tabs.map(\.rightButton), ["B", "A", "○"])
+
+        controls.move(.a, to: .b)
+        tabs = GameButtonsModel.tabs(pads, pad: .nxnative, controls: controls)
+        XCTAssertEqual(tabs.map { holding("A", $0) }, ["A", "B", "✕"])
+        XCTAssertEqual(tabs.map { holding("B", $0) }, ["B", "A", "○"])
+        XCTAssertEqual(tabs.map(\.needsTranslation), [true, true, true], "A Pro Controller's own letters are no longer the game's")
+        XCTAssertEqual(tabs.map(\.rightButton), [nil, nil, nil], "A is no longer the right button, nor the places a Switch's")
+    }
+
+    func testAStickPressThatTradedPlacesSaysWhatItSends() {
+        var controls = GameControls()
+        controls.move(.a, to: .leftPress)
+        let tab = GameButtonsModel.tabs([connected("Xbox", .xbox)], pad: .nxnative, controls: controls)[0]
+        func title(_ button: ControllerButton) -> String? { tab.entries.first { $0.button == button }?.title }
+        XCTAssertEqual(title(.l3), "A")
+        XCTAssertEqual(title(.b), "L3")
+        XCTAssertEqual(title(.r3), L10n.text("Right stick"))
+    }
+
+    /// The card before Play and Keys and buttons name the same buttons of each controller.
+    func testBothScreensReadTheSameButtons() {
+        for (kind, pad) in [(ControllerShape.Kind.xbox, ConnectedPad.xbox), (.playstation, .playstation), (.switchPro, .nintendo)] {
+            for match in GamePad.nxnative.matches(on: pad) {
+                XCTAssertNotNil(KeysAndButtonsModel.input(of: match.button, on: kind), "\(kind) \(match.held)")
+            }
+        }
+    }
+
+    func testTheKeyboardBandFollowsThePlayersKeys() throws {
+        let mac = try XCTUnwrap(MacKeyboardLayout(id: "com.apple.keylayout.French"))
+        let french = AppLocale(language: .french, region: nil)
+        var controls = GameControls()
+        func line() -> String { SettingsControllersSection.keyboardLine(player: "Alex", controls, mac: mac, context: french) }
+        func lit() -> Set<String> { Set(SettingsControllersSection.keyRows(controls, mac: mac).joined().filter(\.plays).map(\.name)) }
+        XCTAssertEqual(line(), "Joue avec le joueur 1 (Alex). Z Q S D déplacent, J K font A et B.")
+        XCTAssertTrue(lit().contains("J") && !lit().contains("H"))
+
+        controls.setKey(h, for: .a)
+        XCTAssertEqual(line(), "Joue avec le joueur 1 (Alex). Z Q S D déplacent, H K font A et B.")
+        XCTAssertTrue(lit().contains("H") && !lit().contains("J"))
+
+        // Return prints no letter: it is named as on the drawing of Keys and buttons.
+        controls.setKey(36, for: .a)
+        XCTAssertEqual(line(), "Joue avec le joueur 1 (Alex). Z Q S D déplacent, ↩ K font A et B.")
+    }
+
+    /// The engine takes Shift with the D-pad's keys, wherever they are (`front_mac.m`, `on_key`).
+    func testTheRightStickFollowsTheKeysOfTheCross() throws {
+        let mac = try XCTUnwrap(MacKeyboardLayout(id: "com.apple.keylayout.French"))
+        let french = AppLocale(language: .french, region: nil)
+        var controls = GameControls()
+        controls.setKey(h, for: .a)
+        XCTAssertEqual(KeysAndButtonsView.rightStick(controls, mac: mac, context: french), "Maj + touches fléchées · Manette")
+        controls.setKey(17, for: .up)
+        XCTAssertEqual(KeysAndButtonsView.rightStick(controls, mac: mac, context: french), "⇧ + T ◀ ▼ ▶ · Manette")
     }
 
     /// The service answers on the main queue: a block queued after it runs after it.

@@ -17,6 +17,21 @@ final class GamePadTests: XCTestCase {
         XCTAssertEqual(pad.matches(on: .xbox).map(\.game), ["A", "B"])
         XCTAssertFalse(pad.matches(on: .nintendo).filter { $0.held != $0.game }.isEmpty)
     }
+
+    /// The letter goes to the button that sends it now; every button and every letter is still there once.
+    func testTheLettersFollowThePlayersOwnButtons() {
+        let pad = GamePad(buttons: [.init(.east, "A"), .init(.south, "B"), .init(.view, "−")])
+        var controls = GameControls()
+        controls.move(.a, to: .b)
+        controls.move(.b, to: .minus)
+        for connected in [ConnectedPad.xbox, .playstation, .nintendo] {
+            let own = pad.matches(on: connected), matches = pad.matches(on: connected, controls: controls)
+            XCTAssertEqual(matches.map(\.held), own.map(\.held))
+            XCTAssertEqual(matches.map(\.game), ["B", "−", "A"])
+        }
+        controls.resetButtons()
+        XCTAssertEqual(pad.matches(on: .xbox, controls: controls), pad.matches(on: .xbox))
+    }
 }
 
 @MainActor private struct Silent: PlayAdapter {

@@ -151,7 +151,7 @@ final class GCControllerSource: ControllerSource {
             if let pad {
                 let face = Self.faceButtons(pad, nintendo: brand == .nintendoSwitch)
                 let view = Self.viewButton(pad, brand: brand)
-                if unbind[id] == nil { bind(item, pad: pad, face: face, view: view) }
+                if unbind[id] == nil { bind(item, pad: pad, face: face, view: view, create: Self.createButton(pad, brand: brand)) }
                 symbols = Self.symbols(pad, face: face, view: view)
             } else if unbindActivity[id] == nil {
                 bindActivity(item, excluding: [])
@@ -271,7 +271,7 @@ final class GCControllerSource: ControllerSource {
     }
 
     private func bind(_ controller: GCController, pad: GCExtendedGamepad, face: FaceButtons,
-                      view: GCControllerButtonInput?) {
+                      view: GCControllerButtonInput?, create: GCControllerButtonInput?) {
         let id = ObjectIdentifier(controller)
         let generation = generation
         let emit: (ControllerInputChange) -> Void = { [weak self, weak controller] input in
@@ -291,6 +291,8 @@ final class GCControllerSource: ControllerSource {
         ]
         let gestures = [pad.buttonMenu] + (view.map { [$0] } ?? [])
         if let view { buttons.append((view, .view)) }
+        // No menu uses it: macOS keeps its own gestures on it.
+        if let create { buttons.append((create, .capture)) }
         var unbindHome: (() -> Void)?
         if let home = pad.buttonHome, !buttons.contains(where: { $0.0 === home }) {
             buttons.append((home, .home))
@@ -354,6 +356,11 @@ final class GCControllerSource: ControllerSource {
             ? (pad as? GCDualSenseGamepad)?.touchpadButton ?? (pad as? GCDualShockGamepad)?.touchpadButton
             : pad.buttonOptions
         return button === pad.buttonMenu ? nil : button
+    }
+
+    /// A game reads − on a PlayStation controller's Create (nxnative `front_mac.m`, `pad_read`); Oort's View is its touchpad.
+    static func createButton(_ pad: GCExtendedGamepad, brand: GamepadBrand) -> GCControllerButtonInput? {
+        brand == .playstation && pad.buttonOptions !== pad.buttonMenu ? pad.buttonOptions : nil
     }
 
     static func brand(vendor: String, category: String) -> GamepadBrand {

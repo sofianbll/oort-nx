@@ -27,6 +27,14 @@ func exercise() throws {
     let tabs = GameButtonsModel.tabs(controllers, pad: .nxnative)
     precondition(tabs.map(\.needsTranslation) == [false, true, true])
     precondition(tabs.map(\.rightButton) == ["A", "B", "○"])
+    // A and B traded: each letter on the button that sends it, and nothing said of a Switch's places.
+    var controls = GameControls()
+    controls.move(.a, to: .b)
+    let traded = GameButtonsModel(gameName: "Solar Garden", tabs: GameButtonsModel.tabs(controllers, pad: .nxnative, controls: controls),
+                                  unseen: ["xbox"], stop: { _ in }, answer: { _ in })
+    precondition(traded.tabs.map { tab in tab.matches.first { $0.game == "A" }?.held } == ["B", "A", "✕"])
+    precondition(traded.tabs.map(\.needsTranslation) == [true, true, true])
+    precondition(traded.tabs.map(\.rightButton) == [nil, nil, nil])
     var stopped: [String] = []
     var answers: [GameButtonsModel.Answer] = []
     let model = GameButtonsModel(gameName: "Solar Garden", tabs: tabs, unseen: ["xbox", "ps"],
@@ -51,7 +59,8 @@ func exercise() throws {
         for language in [AppLanguage.french, .english, .german] {
             let locale = AppLocale(language: language, region: nil)
             L10n.setContext(locale)
-            for (id, width, scheme) in [("xbox", 1070.0, ColorScheme.dark), ("ps", 780.0, ColorScheme.light)] {
+            for (model, id, width, scheme) in [(model, "xbox", 1070.0, ColorScheme.dark), (model, "ps", 780.0, ColorScheme.light),
+                                               (traded, "xbox", 1070.0, ColorScheme.dark), (traded, "pro", 780.0, ColorScheme.light)] {
                 model.select(id)
                 let size = CGSize(width: width, height: width * 9 / 16)
                 let view = SeleneOverlay(style: .dialog) { GameButtonsCardView(model: model, live: { _ in live }) }
@@ -62,7 +71,7 @@ func exercise() throws {
                     .environment(\.dynamicTypeSize, largeText ? .accessibility4 : .large)
                     .frame(width: size.width, height: size.height)
                     .background(scheme == .dark ? Color.black : Color.white)
-                let name = "buttons-\(language.rawValue)-\(id)-\(Int(width))"
+                let name = "buttons-\(language.rawValue)-\(id)-\(Int(width))" + (model === traded ? "-traded" : "")
                 try capture(view, size: size, output: output, name: name,
                             scroll: largeText && language == .german ? { model.handle(.navigateDown) } : nil)
             }
@@ -83,7 +92,7 @@ func exercise() throws {
     play.handle(.confirm)
     play.handle(.confirm)
     precondition(answers == [.back, .play], "A launches once, without a hold")
-    print("Buttons card: Xbox, DualSense, Switch Pro, focus, player tabs, opt-out, Back and single Play passed.")
+    print("Buttons card: Xbox, DualSense, Switch Pro, focus, player tabs, opt-out, Back, single Play and traded buttons passed.")
 }
 
 @MainActor

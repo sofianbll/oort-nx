@@ -81,6 +81,13 @@ extension AppViewModel {
         return await preparePlayers(for: game, titleID: titleID, environment: explicit, preview: true).status
     }
 
+    /// The player's keys and buttons as this game will get them, for what is said before Play.
+    @MainActor func controlsReceived(by game: CatalogGame) -> GameControls {
+        guard let game = game.nxnativeGame, let title = game.titleId, let controls = settingsStore?.settings.gameControls
+        else { return .init() }
+        return PlayersLaunch.received(controls, app: game.url, titleID: title)
+    }
+
     @MainActor func preparePlayers(for game: PortedGame, titleID: String, environment: [String: String],
                                    mergePlayer: Int = 1, preview: Bool = false) async -> PlayersLaunch {
         let path = setup.nxnativePath

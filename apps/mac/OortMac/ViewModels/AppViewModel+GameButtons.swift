@@ -6,7 +6,7 @@ extension AppViewModel {
     @MainActor func showsGameButtons(before game: CatalogGame, launch: @escaping (PlayRefusal?) -> Void) -> Bool {
         guard let pad = engine.gamePad(for: game.integration) else { return false }
         let controllers = connectedControllers()
-        let tabs = GameButtonsModel.tabs(controllers, pad: pad)
+        let tabs = GameButtonsModel.tabs(controllers, pad: pad, controls: controlsReceived(by: game))
         let store = GameButtonsCardStore(defaults: AppData.preferences)
         let unseen = store.card.players(toShowIn: game.id, among: tabs.enumerated().map { index, tab in
             .init(number: index, model: tab.model, needsTranslation: tab.needsTranslation)

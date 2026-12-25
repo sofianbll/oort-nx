@@ -196,20 +196,30 @@ struct SettingsControllersSection: View {
     }
 
     private var keyboardBand: some View {
-        let name = playerName(1).name
-        return OortKeyboardBand(rows: keyRows, title: keyboardTitle,
-                                detail: L10n.format("Plays with player 1 (%@). %@ move, %@ are A and B.",
-                                                    [name, mac.names(GameKeys.leftStick), mac.names([GameKeys.a, GameKeys.b])],
-                                                    context: localization),
-                                tool: L10n.text("Keyboard: Keys", context: localization), focused: focusedRowID == Self.keyboardRow,
-                                onTool: onViewKeys)
+        OortKeyboardBand(rows: keyRows, title: keyboardTitle,
+                         detail: Self.keyboardLine(player: playerName(1).name, settings.settings.gameControls, mac: mac,
+                                                   context: localization),
+                         tool: L10n.text("Keyboard: Keys", context: localization), focused: focusedRowID == Self.keyboardRow,
+                         onTool: onViewKeys)
             .id("selene-row-\(Self.keyboardRow)")
     }
 
     private var keyboardTitle: String { L10n.format("Mac keyboard · %@", [mac.family.title], context: localization) }
 
-    private var keyRows: [[(name: String, plays: Bool)]] {
-        GameKeys.rows.map { row in row.map { (mac.name($0), GameKeys.all.contains($0)) } }
+    private var keyRows: [[(name: String, plays: Bool)]] { Self.keyRows(settings.settings.gameControls, mac: mac) }
+
+    /// The small keyboard and its line follow the player's own keys, as Keys and buttons shows them.
+    static func keyRows(_ controls: GameControls, mac: MacKeyboardLayout) -> [[(name: String, plays: Bool)]] {
+        let playing = Set(GameInput.allCases.map(controls.key(for:)))
+        return GameKeys.rows.map { row in row.map { (mac.name($0), playing.contains($0)) } }
+    }
+
+    static func keyboardLine(player: String, _ controls: GameControls, mac: MacKeyboardLayout, context: AppLocale) -> String {
+        func names(_ inputs: [GameInput]) -> String {
+            inputs.map { KeysAndButtonsView.keyName(controls.key(for: $0), mac: mac, context: context) }.joined(separator: " ")
+        }
+        return L10n.format("Plays with player 1 (%@). %@ move, %@ are A and B.",
+                           [player, names([.stickUp, .stickLeft, .stickDown, .stickRight]), names([.a, .b])], context: context)
     }
 
     private func power(_ pad: ConnectedController) -> OortControllerPower {
