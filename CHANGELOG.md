@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Fixed
+
+- On Windows and Linux, what you played before your first profile stays with that profile, even when the computer turned off while the profile was being created.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added

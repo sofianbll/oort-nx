@@ -165,7 +165,7 @@ fn launch(app: AppHandle, host: State<'_, Arc<Host>>, id: String, fullscreen: bo
     let closed = Arc::new(AtomicBool::new(false));
     playing.game = Some((tracked.clone(), closed.clone()));
     drop(playing);
-    let session = host.core.ask("session.start", json!({ "id": id })).unwrap_or(Value::Null);
+    let (session, uncounted) = started_session(host.core.ask("session.start", json!({ "id": id })));
     let ended = Arc::new(AtomicBool::new(false));
 
     let (beat_host, beat_session, beat_ended) = (host.clone(), session.clone(), ended.clone());
@@ -174,7 +174,10 @@ fn launch(app: AppHandle, host: State<'_, Arc<Host>>, id: String, fullscreen: bo
         if beat_ended.load(Ordering::Relaxed) {
             break;
         }
-        let _ = beat_host.core.ask("session.beat", json!({ "session": beat_session }));
+        // One that fails loses nothing by itself: `session.end` saves the whole time, or gives its own code.
+        if beat_session.is_string() {
+            let _ = beat_host.core.ask("session.beat", json!({ "session": beat_session }));
+        }
     });
 
     let (aside_app, aside_ended) = (app.clone(), ended.clone());
@@ -193,9 +196,28 @@ fn launch(app: AppHandle, host: State<'_, Arc<Host>>, id: String, fullscreen: bo
             .core
             .ask("session.end", json!({ "session": session, "code": code, "closed": closed.load(Ordering::Relaxed) }))
             .unwrap_or_else(|e| json!({ "id": id, "error": e }));
-        come_back(&app, &host, end);
+        come_back(&app, &host, ended_session(end, uncounted));
     });
     Ok(Value::Null)
+}
+
+/// The session a game is counted in, or the code of why there is none: the game runs all the same.
+fn started_session(answer: Result<Value, String>) -> (Value, Option<String>) {
+    match answer {
+        Ok(session) => (session, None),
+        Err(code) => {
+            eprintln!("oort: session.start: {code}");
+            (Value::Null, Some(code))
+        }
+    }
+}
+
+/// `uncounted`: this play time was not kept, and why. The page does not say it yet.
+fn ended_session(mut end: Value, uncounted: Option<String>) -> Value {
+    if let Some(code) = uncounted {
+        end["uncounted"] = json!(code);
+    }
+    end
 }
 
 fn come_back(app: &AppHandle, host: &Host, end: Value) {
@@ -227,6 +249,7 @@ fn step_aside(app: &AppHandle) {
 fn follow_steam(app: AppHandle, host: Arc<Host>, id: String, tracked: Arc<Tracked>, closed: Arc<AtomicBool>) {
     let from = Instant::now();
     let (mut game, mut session, mut beat, mut aside, mut said) = (steam::Session::default(), Value::Null, Instant::now(), None, "");
+    let mut uncounted = None;
     let updating = || host.core.ask("steam.updating", json!({ "id": id })).unwrap_or(Value::Null) == json!(true);
     loop {
         let seen = tracked.is_running();
@@ -239,7 +262,7 @@ fn follow_steam(app: AppHandle, host: Arc<Host>, id: String, tracked: Arc<Tracke
         }
         match game.look(from.elapsed(), seen, update) {
             Some(steam::Event::Started) => {
-                session = host.core.ask("session.start", json!({ "id": id })).unwrap_or(Value::Null);
+                (session, uncounted) = started_session(host.core.ask("session.start", json!({ "id": id })));
                 (beat, aside) = (Instant::now(), Some(Instant::now() + STEP_ASIDE));
             }
             Some(steam::Event::Ended(_)) => break,
@@ -271,7 +294,7 @@ fn follow_steam(app: AppHandle, host: Arc<Host>, id: String, tracked: Arc<Tracke
     } else {
         json!({ "id": id, "cancelled": true })
     };
-    come_back(&app, &host, end);
+    come_back(&app, &host, ended_session(end, uncounted));
 }
 
 #[tauri::command(async)]
@@ -822,6 +845,18 @@ mod tests {
         assert_eq!(start_code("job: Access is denied. (0x80070005)".into()), "start");
         let err = Command::new("/nowhere/at/all").spawn().map_err(not_started).unwrap_err();
         assert_eq!(err, "program-missing");
+    }
+
+    // The game ran and its time is lost: the page must be able to tell that from a game that ended well.
+    #[test]
+    fn a_session_that_did_not_start_gives_its_code_when_the_game_ends() {
+        let (session, uncounted) = started_session(Err("disk".into()));
+        assert_eq!(session, Value::Null, "no session to beat or to end");
+        assert_eq!(ended_session(json!({ "id": "a", "error": "session" }), uncounted.clone()), json!({ "id": "a", "error": "session", "uncounted": "disk" }));
+        assert_eq!(ended_session(json!({ "id": "a", "cancelled": true }), uncounted)["uncounted"], json!("disk"), "a game of Steam's too");
+        let (session, uncounted) = started_session(Ok(json!("one")));
+        assert_eq!((session, &uncounted), (json!("one"), &None));
+        assert_eq!(ended_session(json!({ "seconds": 3 }), uncounted), json!({ "seconds": 3 }), "a counted game says nothing of it");
     }
 
     #[test]

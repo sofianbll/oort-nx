@@ -67,6 +67,8 @@ public final class Companion {
         artStamp = Int(now().timeIntervalSince1970)
         // A session cut short (power, crash) counts until its last sign of life.
         for index in sessions.indices where sessions[index].isActive { sessions[index].endedAt = sessions[index].lastHeartbeatAt }
+        // The first profile and its sessions are two files: a cut between them left these without one.
+        if profile != nil, let first = profiles.list.first { sessions = Self.sessions(sessions, joining: first.id) }
         // A library from before the first steps existed is not sent back to them.
         if choices == Choices(), shelf != Shelf() || !sessions.isEmpty { choices.guideDone = true }
         records = readRecords()
@@ -458,8 +460,10 @@ public final class Companion {
     private func startSession(_ game: Game) throws -> CatalogJSON {
         let date = now()
         let session = PlaySession(gameID: game.id, titleID: game.key, bundleID: nil, startedAt: date, lastHeartbeatAt: date, profileID: profiles.active)
-        sessions.append(session)
-        try store.write("sessions", sessions)
+        // Kept only once saved: a session the file does not have would never end.
+        let updated = sessions + [session]
+        try store.write("sessions", updated)
+        sessions = updated
         return .string(session.id.uuidString)
     }
 
@@ -574,15 +578,19 @@ public final class Companion {
         let first = LocalProfile(name: "Oort", look: .init(settings))
         var updated = profiles
         updated.list.append(first)
-        // What was played before anyone had a profile belongs to the first one.
-        let reassigned = sessions.map { s in
-            s.profileID != nil ? s : PlaySession(id: s.id, gameID: s.gameID, titleID: s.titleID, bundleID: s.bundleID, startedAt: s.startedAt,
-                                                 endedAt: s.endedAt, lastHeartbeatAt: s.lastHeartbeatAt, profileID: first.id)
-        }
+        let reassigned = Self.sessions(sessions, joining: first.id)
         updated.active = first.id
         try store.write(("profiles", updated), ("sessions", reassigned))
         (profiles, sessions) = (updated, reassigned)
         return first
+    }
+
+    /// What was played before anyone had a profile belongs to the first one.
+    private static func sessions(_ sessions: [PlaySession], joining first: UUID) -> [PlaySession] {
+        sessions.map { s in
+            s.profileID != nil ? s : PlaySession(id: s.id, gameID: s.gameID, titleID: s.titleID, bundleID: s.bundleID, startedAt: s.startedAt,
+                                                 endedAt: s.endedAt, lastHeartbeatAt: s.lastHeartbeatAt, profileID: first)
+        }
     }
 
     private func keepProfile(_ profile: LocalProfile) throws {
