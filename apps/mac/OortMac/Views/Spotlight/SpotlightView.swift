@@ -40,6 +40,7 @@ struct SpotlightView: View {
     @Environment(\.seleneReduceMotion) var reduceMotion
     @Environment(\.nxAppLocale) var localization
     @Environment(\.integrationBar) var integrationBar
+    @Environment(CatalogSourcesModel.self) var steamSource: CatalogSourcesModel?
 
     @StateObject var art = SeleneHeroArt()
     /// Art the player picks redraws the hero and logo (their task keys carry its revision).
@@ -147,7 +148,15 @@ struct SpotlightView: View {
 
     var played: LibraryPlayed { viewModel.librarySelection.query.played }
 
-    private var rowQuery: LibraryQuery { LibraryQuery(filter: filter, sort: settings.settings.librarySort, played: played) }
+    /// The Steam filter belongs to All: the preview of a platform's card shows that platform.
+    var source: CatalogIntegration? { activePlatform == nil ? viewModel.librarySelection.query.source : nil }
+
+    /// What the Steam filter in force says; it takes the games' place while none is listed.
+    var steamShelf: SteamShelf? { source == nil ? nil : viewModel.steamShelf(steamSource) }
+
+    var rowQuery: LibraryQuery {
+        LibraryQuery(filter: filter, sort: settings.settings.librarySort, played: played, source: source)
+    }
 
     var rowGames: [CatalogGame] {
         let visible = viewModel.visibleCatalogGames
@@ -167,8 +176,9 @@ struct SpotlightView: View {
 
     private func rowItems(for games: [CatalogGame]) -> [SpotlightItem] {
         let ids = games.map(\.id)
+        // Narrowed to Steam, the row is All and its games: the cards come back with the other games.
         return [.platform] + SpotlightRow.build(gameIDs: ids,
-                                  enabledCards: settings.settings.visibleSpotlightCards.filter { $0 != .inbox }
+                                  enabledCards: source != nil ? [] : settings.settings.visibleSpotlightCards.filter { $0 != .inbox }
                                     + (settings.settings.gameInboxEnabled && gameInbox.hasWaitingFiles ? [.inbox] : []),
                                   order: viewModel.spotlight.lift?.order ?? settings.settings.spotlightOrder,
                                   front: SpotlightRow.leaders(porting: viewModel.frontGameID,
@@ -254,14 +264,14 @@ struct SpotlightView: View {
         // A chosen picture changes what every card shows: redraw on each pick (ArtworkPicks.revision).
         let _ = picks.revision
         let model = snapshot()
-        tasks(model, on: events(on: libraryChanges(on: lifecycle(on: chrome(model, state: viewModel.spotlight)))))
+        tasks(model, on: events(on: libraryChanges(on: steamChanges(on: lifecycle(on: chrome(model, state: viewModel.spotlight))))))
     }
 
     private func chrome(_ model: Snapshot, state: SpotlightState) -> some View {
         let barFocused = router.integrationBarFocused
         let hints = contextHints(model, state)
         return SeleneHomeChrome(
-            leftHints: platformPicker != nil || state.isLifted || cardMenu != nil || state.focus != .row
+            leftHints: platformPicker != nil || state.isLifted || cardMenu != nil || ![.row, .steamReading].contains(state.focus)
                 ? [] : HintItem.homeGlobals(other: "Collection",
                                              onOther: settings.settings.viewButtonSwitches ? { handle(.view) } : nil,
                                              onMenu: { router.isMenuPresented = true },
@@ -270,7 +280,7 @@ struct SpotlightView: View {
                                              layout: GamepadLayout(settings.settings), hasHome: controllerHomeAvailable,
                                              showsOptions: !barFocused && hints.contains { $0.button == .menu }),
             rightHints: barFocused ? [HintItem(.a, L10n.text("Open")) { handle(.confirm) }]
-                : hints + (platformPicker == nil && state.focus == .row && !state.isLifted && cardMenu == nil
+                : hints + (platformPicker == nil && [.row, .steamReading].contains(state.focus) && !state.isLifted && cardMenu == nil
                     ? [LibrarySortMenu.hint(settings.settings.librarySort, action: openSort)] : []),
             rightReserve: hintReserve(state),
             hintsHidden: router.overlayHasHints(viewModel) || router.sortMenu != nil || achievementsScreen != nil
@@ -305,7 +315,8 @@ struct SpotlightView: View {
         .accessibilityHidden(router.sortMenu != nil)
         .overlay {
             if let sortMenu = router.sortMenu {
-                LibrarySortMenu(sort: settings.settings.librarySort, played: played, focused: sortMenu, choose: choose) {
+                LibrarySortMenu(query: rowQuery, offersSteam: viewModel.showsSteamFilter, shelf: steamShelf,
+                                focused: sortMenu, choose: choose) {
                     router.sortMenu = nil
                 }
             }
@@ -320,7 +331,11 @@ struct SpotlightView: View {
         .onChange(of: isCovered) { _, covered in if !covered { uncoverEntrance() } }
         .onChange(of: viewModel.playProfile) { old, new in
             platformPicker = nil
-            if old.id != new.id { platformChoice = viewModel.localProfiles?.active?.spotlightPlatform }
+            if old.id != new.id {
+                platformChoice = viewModel.localProfiles?.active?.spotlightPlatform
+                viewModel.librarySelection.query.source = nil
+                openSavedSteam()
+            }
             reconcile()
         }
         .onChange(of: router.overlayHasHints(viewModel)) { _, covered in
@@ -367,6 +382,13 @@ struct SpotlightView: View {
             storeHost.close()
             mutate { $0.cancelLift() }
         }
+    }
+
+    /// The Steam filter and its reading.
+    private func steamChanges(on content: some View) -> some View {
+        content
+        .onChange(of: source) { reconcile() }
+        .onChange(of: steamShelf?.isEmpty) { reconcile() }
     }
 
     /// The library, the filter, the selection and the page.

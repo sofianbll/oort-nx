@@ -16,9 +16,14 @@ public enum SpotlightFocusArea: Hashable {
     case topGames
     /// The Mods card's store, below the card; `ModStoreFocus` moves inside it.
     case store
+    /// What Steam's reading offers, beside the row it left without a game.
+    case steamReading
     /// A Steam game's achievements card, at the top of the column right of About this game, above the
     /// source's panel.
     case achievements
+
+    /// The row and what stands with it: the page has not risen.
+    public var isOnRow: Bool { self == .row || self == .topGames || self == .steamReading }
 }
 
 /// A tile lifted off the row to be moved. `order` is the working order (item
@@ -201,7 +206,7 @@ public struct SpotlightState: Equatable {
                 return true
             }
             return enterMore(moreCount: moreCount)
-        case .more, .topGames, .store:
+        case .more, .topGames, .store, .steamReading:
             return false
         }
     }
@@ -244,7 +249,7 @@ public struct SpotlightState: Equatable {
         let aboveActions: SpotlightFocusArea = hasAchievements ? .achievements : aboveTiles
         switch focus {
         case .row: return false
-        case .pills, .topGames, .store: focus = .row
+        case .pills, .topGames, .store, .steamReading: focus = .row
         case .strip: focus = .pills
         case .achievements: focus = aboveTiles
         case .about:
@@ -327,6 +332,10 @@ public struct SpotlightState: Equatable {
             return next != moreIndex
         case .row, .store:
             return false
+        case .steamReading:
+            guard delta < 0 else { return false }
+            focus = .row
+            return true
         case .pills:
             let next = min(max(pillIndex + delta, 0), pillLimit - 1)
             defer { pillIndex = next }

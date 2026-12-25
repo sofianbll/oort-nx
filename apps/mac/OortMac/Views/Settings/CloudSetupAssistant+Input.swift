@@ -253,6 +253,7 @@ extension CloudSetupAssistant {
         onClose()
         viewModel.spotlight.startingTabApplied = true
         viewModel.librarySelection.query.filter = .cloud
+        viewModel.librarySelection.query.source = nil
         viewModel.router?.openCollection()
     }
 

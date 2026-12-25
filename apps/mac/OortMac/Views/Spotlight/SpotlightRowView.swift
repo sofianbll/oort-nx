@@ -25,6 +25,9 @@ struct SpotlightRowView: View {
     var platformInfo: PlatformCardInfo = .nameAndCount
     /// The tile lifted for moving: raised 12u, its ring stays.
     var liftedKey: String? = nil
+    /// Narrowed to Steam without a game: what stands beside the row, and whether its button has the focus.
+    var steamShelf: SteamShelf? = nil
+    var steamFocused = false
     let isEmptyFilter: LibraryFilter?
     var isPlatformScoped = false
     let artwork: ArtworkStore
@@ -39,6 +42,7 @@ struct SpotlightRowView: View {
     var entrance: SpotlightEntrance.Phase = .landed
     /// The flight is over: everything is in.
     var onEntranceEnd: () -> Void = {}
+    var onSteam: () -> Void = {}
     var onPlatformMove: (Int) -> Void = { _ in }
     var onPlatformPick: (SpotlightPlatforms.Card) -> Void = { _ in }
     let onSelect: (SpotlightItem) -> Void
@@ -90,7 +94,7 @@ struct SpotlightRowView: View {
                 SeleneTileRing(cornerRadius: canvas.u(SeleneTokens.Radius.spotlightFocus), active: true)
                     .frame(width: canvas.u(Self.host), height: canvas.u(Self.host))
                     .modifier(RingGlide(position: position, rise: liftedKey != nil ? 3 - 12 : 3, unit: canvas.u(1)))
-                    .opacity(entrance == .landed ? 1 : 0)
+                    .opacity(entrance == .landed && !steamFocused ? 1 : 0)
                     .animation(reduceMotion ? nil : SeleneTheme.arrival, value: entrance)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
@@ -107,6 +111,18 @@ struct SpotlightRowView: View {
                     .opacity(titleVisible ? 1 : 0)
                     .allowsHitTesting(false)
                     .zIndex(11)
+            }
+            if let steamShelf {
+                // Past the selected card's name, so neither moves for the other.
+                let start = SpotlightRowGeometry.place(of: items.count, selected: selected) + SeleneTokens.Space.metadataList
+                SteamShelfView(shelf: steamShelf, focused: steamFocused,
+                               room: canvas.size.width / canvas.scale - start - SeleneTokens.Space.chromeGutter, press: onSteam)
+                    .entrance(entrance == .landed ? nil : SpotlightEntrance.message(after: flights),
+                              launched: launched, unit: canvas.scale)
+                    .offset(x: canvas.u(start), y: canvas.u(SeleneTokens.Space.large))
+                    .allowsHitTesting(!platformOpen)
+                    .accessibilityHidden(platformOpen)
+                    .transition(.opacity)
             }
             if let isEmptyFilter {
                 // Beside the last card, whatever the card count and selection, never over them.
@@ -128,6 +144,7 @@ struct SpotlightRowView: View {
         .animation(Motion.rail(reduceMotion, .spotlight), value: items.map(\.key))
         .animation(Motion.rail(reduceMotion, .spotlight), value: liftedKey)
         .animation(Motion.rowMessage(reduceMotion), value: isEmptyFilter)
+        .animation(Motion.rowMessage(reduceMotion), value: steamShelf == nil)
         .onAppear { scheduleTitle(delay: 0) }
         .onChange(of: selectedKey) { _, key in
             if key != lastLifted { lastLifted = nil }

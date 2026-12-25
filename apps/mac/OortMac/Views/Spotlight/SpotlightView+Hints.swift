@@ -15,7 +15,7 @@ extension SpotlightView {
     func hintReserve(_ state: SpotlightState) -> [[String]] {
         if platformPicker != nil || state.isLifted || cardMenu != nil { return [] }
         switch state.focus {
-        case .row: return [[], ["Play", "Resume", "Download", "Build", "Pick", "Open", "Show"]]
+        case .row, .steamReading: return [[], ["Play", "Resume", "Download", "Build", "Pick", "Open", "Show"]]
         case .pills, .strip, .mods, .about, .actions, .more, .achievements: return [[], ["Select", "View", "Show", "Open", "Cancel"]]
         case .store: return [[], ["Sort", "View"]]
         case .topGames: return []
@@ -49,6 +49,8 @@ extension SpotlightView {
             return [HintItem(.b, L10n.text("Back")), HintItem(.a, L10n.text("Show"))]
         case .achievements:
             return [HintItem(.b, L10n.text("Back")), HintItem(.a, L10n.text("Open"))]
+        case .steamReading:
+            return [HintItem(.a, "Select") { handle(.confirm) }]
         case .topGames:
             return [buildHistoryHint, HintItem(.a, L10n.text("Show"))]
         case .store:

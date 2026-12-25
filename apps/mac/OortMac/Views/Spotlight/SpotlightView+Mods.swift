@@ -18,7 +18,7 @@ extension SpotlightView {
 
     /// GameBanana is asked once the game's page is open, not while the row is browsed.
     func startModsOnline(_ focus: SpotlightFocusArea) {
-        guard focus != .row, focus != .topGames, let game = selectedGame else { return }
+        guard !focus.isOnRow, let game = selectedGame else { return }
         modsHost.startOnline(game, viewModel: viewModel)
     }
 

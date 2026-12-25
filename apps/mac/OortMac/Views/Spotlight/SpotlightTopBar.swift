@@ -15,6 +15,8 @@ struct SpotlightTopBar: View {
     let sort: LibrarySort
     var tabs = LibraryFilter.defaultTabs
     var played = LibraryPlayed.any
+    /// The Steam filter in force, in Steam's words.
+    var steam: IntegrationWords? = nil
     /// Opens Sort and filter; its button is always there, the hint is not.
     var onFilters: (() -> Void)?
     var showClock: Bool = true
@@ -82,8 +84,8 @@ struct SpotlightTopBar: View {
         Button(action: open) {
             HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
                 MaterialIconView(.tune, size: 20)
-                if played != .any {
-                    Text(L10n.text(played.rawValue, context: locale)).seleneFont(.text, .medium)
+                if steam != nil || played != .any {
+                    Text(L10n.text(shown, context: locale)).seleneFont(.text, .medium)
                 }
             }
             .foregroundStyle(SeleneTheme.ink)
@@ -94,8 +96,10 @@ struct SpotlightTopBar: View {
         .buttonStyle(OortPressStyle())
         .padding(.leading, canvas.u(SeleneTokens.Space.small))
         .accessibilityLabel(L10n.text("Sort and filter", context: locale))
-        .accessibilityValue(L10n.text(played.rawValue, context: locale))
+        .accessibilityValue(L10n.text(shown, context: locale))
     }
+
+    private var shown: String { steam?.key ?? played.rawValue }
 
     private func badge(_ button: PromptButton) -> some View {
         SelenePromptBadge(button: button, height: 26)
@@ -121,8 +125,12 @@ private struct OnlineDot: View {
 
 /// Sort and filter, beside the games they change. A choice applies at once and the panel stays open.
 struct LibrarySortMenu: View {
-    let sort: LibrarySort
-    let played: LibraryPlayed
+    /// The sort and the choice of Games shown.
+    let query: LibraryQuery
+    /// Steam's source is on.
+    let offersSteam: Bool
+    /// What Steam's reading says and offers, once Steam is chosen.
+    let shelf: SteamShelf?
     let focused: LibraryMenuItem
     let choose: (LibraryMenuItem) -> Void
     let close: () -> Void
@@ -133,9 +141,9 @@ struct LibrarySortMenu: View {
             SeleneTheme.scrim45.contentShape(Rectangle()).onTapGesture(perform: close)
             OortSidePanel(title: L10n.text("Sort and filter")) {
                 SettingsSubheading(L10n.text("Sort games"))
-                ForEach(LibrarySort.allCases, id: \.self) { row(.sort($0), chosen: $0 == sort) }
+                ForEach(LibrarySort.allCases, id: \.self) { row(.sort($0)) }
                 SettingsSubheading(L10n.text("Games shown"))
-                ForEach(LibraryPlayed.allCases, id: \.self) { row(.played($0), chosen: $0 == played) }
+                ForEach(LibraryMenuItem.gamesShown(steam: offersSteam, in: query), id: \.self) { row($0) }
             }
             .accessibilityAction(named: Text(L10n.text("Back")), close)
             VStack {
@@ -146,9 +154,12 @@ struct LibrarySortMenu: View {
         }
     }
 
-    private func row(_ item: LibraryMenuItem, chosen: Bool) -> some View {
-        Button { choose(item) } label: {
-            SeleneOptionRow(icon: nil, title: L10n.text(item.title), about: nil, focused: item == focused) {
+    private func row(_ item: LibraryMenuItem) -> some View {
+        let chosen = item.isChosen(in: query)
+        // Its identity holds while its words follow the reading: the focus stays on it.
+        let reading = item == .steamReading ? shelf : nil
+        return Button { choose(item) } label: {
+            SeleneOptionRow(icon: nil, title: L10n.text(reading?.button.key ?? item.title), about: reading?.title.text(), focused: item == focused) {
                 if chosen { MaterialIconView(.check, size: 24).foregroundStyle(SeleneTheme.ink) }
             }
         }
@@ -157,11 +168,11 @@ struct LibrarySortMenu: View {
         .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
     }
 
-    static func handle(_ action: GamepadAction, focused: inout LibraryMenuItem?, choose: (LibraryMenuItem) -> Void) {
+    static func handle(_ action: GamepadAction, in options: [LibraryMenuItem], focused: inout LibraryMenuItem?,
+                       choose: (LibraryMenuItem) -> Void) {
         guard let item = focused else { return }
         switch action {
         case .navigateUp, .navigateDown:
-            let options = LibraryMenuItem.all
             var position = FocusIndex(index: options.firstIndex(of: item) ?? 0)
             position.move(by: action == .navigateUp ? -1 : 1, count: options.count)
             focused = options[position.index]

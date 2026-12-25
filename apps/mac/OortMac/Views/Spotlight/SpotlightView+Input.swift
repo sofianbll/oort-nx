@@ -18,7 +18,8 @@ extension SpotlightView {
         if storeHost.isPanelOpen { return storeHost.panel.handlePanel(action) }
         if router.sortMenu != nil {
             var next = router.sortMenu
-            LibrarySortMenu.handle(action, focused: &next, choose: choose)
+            LibrarySortMenu.handle(action, in: LibraryMenuItem.all(steam: viewModel.showsSteamFilter, in: rowQuery),
+                                   focused: &next, choose: choose)
             router.sortMenu = next
             return
         }
@@ -39,6 +40,10 @@ extension SpotlightView {
             if handleStore(action) { return }
             // Y (the card's menu), X and the row's jumps belong to the row, not the store.
             if [.contextAction, .secondaryAction, .jumpToStart, .jumpToEnd].contains(action) { return }
+        }
+        if action == .navigateRight || action == .navigateDown, focusSteamReading() {
+            SoundEffectService.shared.play(.focus)
+            return
         }
         if handleRowGlide(action) { return }
         let shots = screenshotCount
@@ -181,6 +186,8 @@ extension SpotlightView {
             selectGame(more[state.moreIndex].id)
         case .mods:
             modsHost.activate(state.modsIndex, viewModel: viewModel, openMods: openMods)
+        case .steamReading:
+            viewModel.pressSteamShelf(steamSource)
         case .topGames:
             let ids = visibleTopGameIDs
             if state.topGameIndex < ids.count { selectGame(ids[state.topGameIndex]) }
@@ -613,7 +620,7 @@ extension SpotlightView {
         }
         guard !isGliding else { return nil }
         let focus = viewModel.spotlight.focus
-        let onRow = focus == .row || focus == .topGames
+        let onRow = focus.isOnRow
         let first = offset(for: .pills)
         let step = event.hasPreciseScrollingDeltas ? dy : dy * canvas.u(48)
 

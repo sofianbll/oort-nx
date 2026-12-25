@@ -44,13 +44,42 @@ public enum LibraryPlayed: String, CaseIterable, Sendable {
 /// A row of the Sort and filter panel.
 public enum LibraryMenuItem: Hashable, Sendable {
     case sort(LibrarySort), played(LibraryPlayed)
+    /// Steam's games, instead of a play history; then what its reading offers, Refresh Steam or Cancel.
+    case steam, steamReading
 
-    public static let all = LibrarySort.allCases.map(Self.sort) + LibraryPlayed.allCases.map(Self.played)
+    /// Every row of Games shown: one choice at a time, and Steam's reading once Steam is the choice.
+    static let gamesShown: [Self] = [.played(.any), .played(.notPlayed), .played(.played), .steam, .steamReading]
+
+    /// The rows in their order. `steam`: its source is on.
+    public static func all(steam: Bool, in query: LibraryQuery) -> [Self] {
+        LibrarySort.allCases.map(Self.sort) + gamesShown(steam: steam, in: query)
+    }
+
+    public static func gamesShown(steam: Bool, in query: LibraryQuery) -> [Self] {
+        gamesShown.filter { item in
+            switch item {
+            case .steam: steam
+            case .steamReading: steam && query.source == .steam
+            default: true
+            }
+        }
+    }
+
+    public func isChosen(in query: LibraryQuery) -> Bool {
+        switch self {
+        case .sort(let sort): query.sort == sort
+        case .played(let played): query.source == nil && query.played == played
+        case .steam: query.source == .steam
+        case .steamReading: false
+        }
+    }
 
     public var title: String {
         switch self {
         case .sort(let sort): sort.title
         case .played(let played): played.rawValue
+        case .steam: "Steam"
+        case .steamReading: "Refresh Steam"
         }
     }
 }
@@ -73,17 +102,30 @@ public struct LibraryQuery: Equatable {
     public var searchText: String
     public var sort: LibrarySort
     public var played: LibraryPlayed
+    /// The games of one source. Apart from `played`: only the menu makes them one choice.
+    public var source: CatalogIntegration?
 
     public init(filter: LibraryFilter = .all, searchText: String = "", sort: LibrarySort = .recent,
-                played: LibraryPlayed = .any) {
+                played: LibraryPlayed = .any, source: CatalogIntegration? = nil) {
         self.filter = filter
         self.searchText = searchText
         self.sort = sort
         self.played = played
+        self.source = source
+    }
+
+    /// A choice of Games shown.
+    public mutating func show(_ item: LibraryMenuItem) {
+        switch item {
+        case .played(let choice): (played, source) = (choice, nil)
+        case .steam: (filter, played, source) = (.all, .any, .steam)
+        case .sort, .steamReading: break
+        }
     }
 
     public func applyCatalog(to games: [CatalogGame], history: PlayHistory, cloudOnly: Set<UUID> = []) -> [CatalogGame] {
-        applyRecords(games, history: history, cloudOnly: cloudOnly)
+        applyRecords(source.map { source in games.filter { $0.integration == source } } ?? games,
+                     history: history, cloudOnly: cloudOnly)
     }
 
     package func applyRecords<Game: LibraryQueryRecord>(_ games: [Game], history: PlayHistory,

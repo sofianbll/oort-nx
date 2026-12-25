@@ -24,6 +24,19 @@ final class CatalogLibraryQueryTests: XCTestCase {
         XCTAssertEqual(LibraryQuery(filter: .favorites).applyCatalog(to: records, history: NoPlayHistory()).map(\.integration), [.steam])
         XCTAssertEqual(LibraryQuery(searchText: "10").applyCatalog(to: records, history: NoPlayHistory()).map(\.integration), [.steam, .nxnative]) // both external IDs contain 10
     }
+    func testOneSourceCombinesWithTheTabTheSearchAndTheHistory() {
+        var records = games()
+        var hidden = SteamCatalogGame(appID: 30, name: "Hidden"); hidden.hasBeenRecognized = true; hidden.isHidden = true
+        records.append(.init(steam: hidden))
+        func found(_ query: LibraryQuery) -> [UUID] { query.applyCatalog(to: records, history: NoPlayHistory()).map(\.id) }
+        XCTAssertEqual(found(LibraryQuery(source: .steam)), [records[1].id], "a Steam game without a known platform is there")
+        XCTAssertEqual(found(LibraryQuery(source: .nxnative)), [records[0].id])
+        XCTAssertEqual(Set(found(LibraryQuery())), [records[0].id, records[1].id])
+        XCTAssertEqual(found(LibraryQuery(filter: .favorites, source: .nxnative)), [])
+        XCTAssertEqual(found(LibraryQuery(searchText: "arena", source: .steam)), [records[1].id])
+        XCTAssertEqual(found(LibraryQuery(played: .notPlayed, source: .steam)), [records[1].id])
+        XCTAssertEqual(found(LibraryQuery(played: .played, source: .steam)), [])
+    }
     func testCatalogSelectionAndSpotlightOrderKeepSteamIdentity() {
         let records = games()
         var selection = LibrarySelectionState(selectedGameID: records[1].id)

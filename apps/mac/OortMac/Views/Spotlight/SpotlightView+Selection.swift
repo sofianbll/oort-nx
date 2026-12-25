@@ -24,9 +24,13 @@ extension SpotlightView {
             mutate { $0.startingTabApplied = true }
             viewModel.librarySelection.query.filter = LibraryFilter(startingTab: settings.settings.startingTab)
         }
+        openSavedSteam()
         if let platform = router.takeIntegrationLibraryPlatform() {
-            platformChoice = platform
-            viewModel.librarySelection.query.filter = .all
+            if platform == .steam { showSteam() } else {
+                platformChoice = platform
+                viewModel.librarySelection.query.filter = .all
+                viewModel.librarySelection.query.source = nil
+            }
         }
         hadGames = !viewModel.visibleCatalogGames.isEmpty
         reconcile()
@@ -42,8 +46,9 @@ extension SpotlightView {
         if key.hasPrefix("game:"), let id = UUID(uuidString: String(key.dropFirst("game:".count))) {
             showPlatformContaining(id)
         }
-        if !items.contains(where: { $0.key == key }), filter != .all {
-            viewModel.librarySelection.query.filter = .all
+        if !items.contains(where: { $0.key == key }) {
+            viewModel.librarySelection.query.source = nil   // The cards are not in Steam's row.
+            if filter != .all { viewModel.librarySelection.query.filter = .all }
         }
         let items = self.items
         guard let item = items.first(where: { $0.key == key }) else { return }
@@ -77,6 +82,8 @@ extension SpotlightView {
         if let lifted = viewModel.spotlight.lift?.key, !items.contains(where: { $0.key == lifted }) {
             mutate { $0.cancelLift() }
         }
+        // The games are in, or the filter has left: the focus steps back to the row it stood beside.
+        if viewModel.spotlight.focus == .steamReading, steamShelf?.isEmpty != true { mutate { $0.focus = .row } }
         let preferred = settings.settings.restoreLastGame ? settings.lastSelectedGameID : nil
         let items = self.items
         mutate { $0.reconcile(with: items, preferredGameID: preferred) }
@@ -91,7 +98,7 @@ extension SpotlightView {
     }
 
     func openSort() {
-        guard platformPicker == nil, viewModel.spotlight.focus == .row, !viewModel.spotlight.isLifted,
+        guard platformPicker == nil, [.row, .steamReading].contains(viewModel.spotlight.focus), !viewModel.spotlight.isLifted,
               cardMenu == nil, viewer == nil, achievementsScreen == nil,
               !router.overlayHasHints(viewModel) else { return }
         router.sortMenu = .sort(settings.settings.librarySort)
@@ -101,11 +108,39 @@ extension SpotlightView {
         router.sortMenu = item
         switch item {
         case .sort(let sort): settings.settings.librarySort = sort
-        case .played(let played):
-            viewModel.librarySelection.query.played = played
+        case .played:
+            viewModel.showGames(item)
             reconcile() // Same frame: the selection is never missing from the row.
+        case .steam: showSteam()
+        case .steamReading: viewModel.pressSteamReading(steamSource)
         }
         SoundEffectService.shared.play(.tabSwitch)
+    }
+
+    /// Steam's games are a filter of All: on the first one, or on what the reading says.
+    private func showSteam() {
+        guard viewModel.showsSteamFilter, source != .steam else { return }
+        platformChoice = nil
+        viewModel.showGames(.steam)
+        mutate { $0.selectedKey = nil }
+        reconcile()
+        focusSteamReading()
+    }
+
+    /// The button beside the row, while it stands there.
+    @discardableResult
+    func focusSteamReading() -> Bool {
+        guard steamShelf?.isEmpty == true, selectedItem == .platform, viewModel.spotlight.focus == .row else { return false }
+        mutate { $0.focus = .steamReading }
+        return true
+    }
+
+    /// A profile saved on the Steam card of an earlier version opens All with the filter. Steam off: All, and the saved
+    /// view waits.
+    func openSavedSteam() {
+        guard platformChoice == .steam, viewModel.showsSteamFilter else { return }
+        platformChoice = nil
+        if viewModel.librarySelection.query.source != .steam { viewModel.showGames(.steam) }
     }
 
     func selectionChanged() {

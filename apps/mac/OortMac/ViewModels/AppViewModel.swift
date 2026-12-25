@@ -696,6 +696,8 @@ final class AppViewModel: ObservableObject {
         var downloads = sessionDownloads
         if downloads.note(document.games) { sessionDownloads = downloads }
         catalogSourceConfigurations = document.sources
+        // A source turned off takes its filter with it.
+        if let source = librarySelection.query.source, document.source(source)?.isEnabled != true { librarySelection.query.source = nil }
         personalizations = CatalogPersonalizations(document: document)
         if !buildQueue.isEmpty { porting.scheduleNextBuild() }
     }

@@ -112,6 +112,10 @@ final class LibraryQueryTests: XCTestCase {
             XCTAssertTrue(new.isDisjoint(with: played))
         }
         XCTAssertEqual(Set(names(LibraryQuery(played: .played))), Set(names(LibraryQuery(filter: .recentlyPlayed))))
+        var query = LibraryQuery(played: .played)
+        query.show(.steam)
+        query.show(.played(.notPlayed))
+        XCTAssertEqual(names(query), names(LibraryQuery(played: .notPlayed)), "leaving Steam leaves nothing of it behind")
     }
 
     func testHiddenExcludedEverywhere() {

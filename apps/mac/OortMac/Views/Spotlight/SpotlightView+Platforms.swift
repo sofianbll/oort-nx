@@ -23,9 +23,12 @@ extension SpotlightView {
         if let picker = platformPicker {
             let choices = platforms(in: viewModel.visibleCatalogGames)
             let requested = choices.card(for: picker.cursor).integration
-            // Closing an untouched preview must not overwrite an unavailable saved choice.
-            if keeping, picker.wantsCommit {
+            // Closing an untouched preview must not overwrite an unavailable saved choice. The Steam view of an earlier
+            // version has no card left to come back to: confirming All replaces it.
+            let replacesSteam = requested == nil && viewModel.localProfiles?.active?.spotlightPlatform == .steam
+            if keeping, picker.wantsCommit || replacesSteam {
                 platformChoice = requested
+                if requested != nil { viewModel.librarySelection.query.source = nil }
                 viewModel.localProfiles?.rememberSpotlightPlatform(requested, for: owner)
             }
             platformPicker = nil
@@ -78,5 +81,6 @@ extension SpotlightView {
         let games = viewModel.visibleCatalogGames
         guard let game = games.first(where: { $0.id == id && !$0.isHidden }) else { return }
         if platforms(in: games).games([game], on: activePlatform).isEmpty { platformChoice = nil }
+        if game.integration != source { viewModel.librarySelection.query.source = nil }
     }
 }

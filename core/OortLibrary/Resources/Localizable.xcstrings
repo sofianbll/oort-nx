@@ -100593,6 +100593,54 @@
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Seus controles e os jogadores deles, o teclado e os controles da biblioteca."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的手柄及其玩家、键盘，以及游戏库控制。"}}
       }
+    },
+    "%lld Steam games detected": {
+      "comment": "How many Steam games a complete reading lists. Zero included.",
+      "localizations": {
+        "en": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld Steam game detected"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld Steam games detected"}}}}},
+        "fr": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld jeu Steam détecté"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld jeux Steam détectés"}}}}},
+        "it": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld gioco Steam rilevato"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld giochi Steam rilevati"}}}}},
+        "de": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld Steam-Spiel erkannt"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld Steam-Spiele erkannt"}}}}},
+        "es": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld juego de Steam detectado"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld juegos de Steam detectados"}}}}},
+        "pt-BR": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "%lld jogo do Steam detectado"}}, "other": {"stringUnit": {"state": "translated", "value": "%lld jogos do Steam detectados"}}}}},
+        "zh-Hans": {"variations": {"plural": {"one": {"stringUnit": {"state": "translated", "value": "检测到 %lld 款 Steam 游戏"}}, "other": {"stringUnit": {"state": "translated", "value": "检测到 %lld 款 Steam 游戏"}}}}}
+      }
+    },
+    "Check finished.": {
+      "comment": "Steam's libraries were read in full.",
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Check finished."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Vérification terminée."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Controllo completato."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Prüfung abgeschlossen."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Comprobación terminada."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Verificação concluída."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "检查完成。"}}
+      }
+    },
+    "Only games installed in their Mac version show here, not Windows versions or games still to install.": {
+      "comment": "Under a count of zero Steam games.",
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Only games installed in their Mac version show here, not Windows versions or games still to install."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Seuls les jeux installés en version Mac apparaissent ici, pas les versions Windows ni les jeux à installer."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Qui compaiono solo i giochi installati in versione Mac, non le versioni Windows né i giochi da installare."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Hier erscheinen nur Spiele, die als Mac-Version installiert sind, keine Windows-Versionen und keine noch nicht installierten Spiele."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Aquí solo aparecen los juegos instalados en su versión para Mac, no las versiones para Windows ni los juegos por instalar."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Aqui aparecem só os jogos instalados na versão para Mac, não as versões para Windows nem os jogos ainda por instalar."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "这里只显示已安装的 Mac 版游戏，不包括 Windows 版或尚未安装的游戏。"}}
+      }
+    },
+    "No visible games": {
+      "comment": "Every Steam game is hidden: neither their number nor their names.",
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "No visible games"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Aucun jeu visible"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Nessun gioco visibile"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Keine sichtbaren Spiele"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Ningún juego visible"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Nenhum jogo visível"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "没有可见的游戏"}}
+      }
     }
   },
   "version": "1.0"

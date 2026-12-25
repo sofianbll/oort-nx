@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import OortLibrary
+@testable import OortLibrary
 import NxnativeAdapter
 @testable import OortMac
 
@@ -99,16 +99,77 @@ import NxnativeAdapter
             precondition(fixture.profiles.active?.spotlightPlatform == .nxnative, "The fallback does not overwrite the preference")
         }
 
-        // A profile saved on Steam by 0.6.4 opens on All, and looking without choosing keeps its value on disk.
+        for (code, language) in [("fr", locale), ("en", AppLocale(language: .english, region: "US"))] {
+            locale = language
+            L10n.setContext(language)
+            try steamFilter(code, samples, root: root, wallpaper: wallpaper, output: output)
+        }
+        // The longest words in the smallest window, at two zooms.
+        locale = AppLocale(language: .german, region: "DE")
+        L10n.setContext(locale)
+        for collection in [false, true] {
+            for zoom in [1, 1.25] {
+                let name = "steam-de-étroit-\(collection ? "collection" : "spotlight")-\(Int(zoom * 100))"
+                let narrow = try Screen(samples.filter { $0.integration != .steam }, root: root, wallpaper: wallpaper, name: name,
+                                        size: .init(width: 780, height: 650), collection: collection, zoom: zoom)
+                narrow.choose(.steam)
+                narrow.press(.confirm)
+                narrow.answer(.games(0))
+                precondition(narrow.sources.status == .ready)
+                try narrow.save(name, to: output)
+            }
+        }
+        locale = AppLocale(language: .french, region: "FR")
+        L10n.setContext(locale)
+
+        // A profile saved on Steam by 0.6.4 opens on All with the filter; its value stays on disk until the player chooses.
         let earlier = try Screen(samples, root: root, wallpaper: wallpaper, name: "ancien-choix", size: .init(width: 780, height: 650),
                                  saved: .steam)
         earlier.press(.jumpToEnd)
         precondition(earlier.app.spotlight.selectedGameID == id("Station Boréale"), "A saved Steam choice must open on All")
+        precondition(earlier.shown == .steam, "with Steam's games alone")
         try earlier.save("ancien-choix-steam", to: output)
         earlier.press(.jumpToStart)
         earlier.press(.confirm)
-        earlier.press(.confirm)
-        precondition(earlier.savedPlatform() == .steam, "An untouched ribbon must not rewrite the saved choice")
+        earlier.press(.cancel)
+        precondition(earlier.shown == .steam && earlier.savedPlatform() == .steam, "B must not rewrite the saved choice")
+        earlier.choose(.played(.any))
+        precondition(earlier.shown == nil && earlier.savedPlatform() == nil, "Leaving Steam must not come back at the next launch")
+        for steam in [true, false] {
+            let confirmed = try Screen(samples, root: root, wallpaper: wallpaper, name: "tout-confirmé-\(steam)", size: .init(width: 780, height: 650),
+                                       saved: .steam, steam: steam)
+            precondition(confirmed.savedPlatform() == .steam)
+            confirmed.press(.confirm)
+            confirmed.press(.confirm)
+            precondition(confirmed.savedPlatform() == nil, "Confirming All replaces a Steam view saved by 0.6.4")
+        }
+        // Steam off: All without the filter, and the saved view waits for Steam.
+        let without = try Screen(samples, root: root, wallpaper: wallpaper, name: "steam-éteint", size: .init(width: 780, height: 650),
+                                 saved: .steam, steam: false)
+        precondition(without.shown == nil && !without.app.showsSteamFilter)
+        without.choose(.played(.notPlayed))
+        without.choose(.played(.any))
+        precondition(without.savedPlatform() == .steam, "Steam off must not erase the saved view")
+        // Integrations › Steam › Open Steam games.
+        let opened = try Screen(samples, root: root, wallpaper: wallpaper, name: "ouvrir-steam", size: .init(width: 780, height: 650),
+                                saved: .nxnative, opens: .steam)
+        opened.press(.jumpToEnd)
+        precondition(opened.shown == .steam && opened.app.spotlight.selectedGameID == id("Station Boréale"), "Open Steam games shows them alone")
+        // The ribbon previews a platform without the filter, B gives it back, and a chosen platform replaces it.
+        opened.press(.jumpToStart)
+        opened.press(.confirm)
+        opened.press(.navigateDown)
+        opened.press(.cancel)
+        precondition(opened.shown == .steam, "B keeps the filter")
+        opened.press(.confirm)
+        opened.press(.navigateDown)
+        opened.press(.confirm)
+        precondition(opened.shown == nil && opened.savedPlatform() == .nxnative)
+        // A search result outside Steam leaves the filter.
+        opened.choose(.steam)
+        opened.router.requestSpotlightSelect(id("Aurore")!)
+        opened.advance()
+        precondition(opened.shown == nil && opened.app.spotlight.selectedGameID == id("Aurore"))
 
         // A search result stays in Mac when it belongs there, and leaves for All when it has no card.
         let search = try Screen(samples, root: root, wallpaper: wallpaper, name: "recherche", size: .init(width: 780, height: 650),
@@ -152,10 +213,141 @@ import NxnativeAdapter
                      "An intermediate cursor must not replace the covers")
         precondition(endOfRail(4) != endOfRail(24), "The settled choice must replace the covers")
         precondition(ButtonPrompts.keyboardKey(.vertical) == .text("↑ ↓"))
-        print("Spotlight: mixed/empty/single source, modal input, separate filters, debounce then immediate close, removal fallback, saved Steam choice, search scope; French PNGs and video frames.")
+        print("Spotlight: mixed/empty/single source, modal input, separate filters, debounce then immediate close, removal fallback, saved Steam choice, search scope, Steam filter; French PNGs and video frames.")
+    }
+
+    /// Sort and filter › Steam, from its row in the panel to each state of the reading, in Spotlight then Collection.
+    static func steamFilter(_ code: String, _ samples: [CatalogGame], root: URL, wallpaper: URL, output: URL) throws {
+        let size = CGSize(width: 1440, height: 810)
+        let others = try switchGames((1...16).map { String(format: "Orbite %02d", $0) }, in: root)
+            + samples.filter { $0.integration == .macShortcut }
+        let signal = samples.first { $0.name == "Signal Boréal" }!
+        var hidden = signal
+        hidden.setHidden(true)
+        let screen = try Screen(others, root: root, wallpaper: wallpaper, name: "steam-\(code)", size: size)
+        func save(_ name: String) throws { try screen.save("steam-\(code)-\(name)", to: output) }
+        func shelf() -> SteamShelf { screen.app.steamShelf(screen.sources)! }
+
+        // Steam is there without a game; the arrows reach it, one choice is checked.
+        screen.press(.rightStickPress)
+        for _ in 0..<12 { screen.press(.navigateDown, settle: 0.02) }
+        precondition(screen.router.sortMenu == .steam, "Steam is the last row")
+        screen.advance()
+        try save("1-panneau")
+        screen.press(.confirm)
+        precondition(screen.shown == .steam && screen.router.sortMenu == .steam, "the panel stays open on the choice")
+        screen.press(.navigateDown)
+        precondition(screen.router.sortMenu == .steamReading)
+        try save("2-panneau-choisi")
+        screen.press(.confirm)
+        precondition(screen.sources.status == .scanning && screen.router.sortMenu == .steamReading, "the row becomes Cancel under the focus")
+        try save("3-panneau-lecture")
+        screen.press(.cancel)
+        precondition(screen.app.spotlight.focus == .steamReading, "the focus waits on the button beside the row")
+        try save("4-lecture")
+
+        // Cancel, then the late answer: nothing changes.
+        screen.press(.confirm)
+        precondition(screen.sources.status == .cancelled)
+        screen.answer(.games(3))
+        precondition(screen.sources.status == .cancelled && screen.sources.observedGameCount == 0 && screen.commits == 0,
+                     "a late result must be ignored")
+        precondition(screen.app.spotlight.focus == .steamReading)
+        try save("5-annule")
+        let answers: [(Screen.Answer, CatalogSourceStatus, String)] = [
+            (.games(0), .ready, "6-zero"), (.partial, .partial, "7-partiel"), (.failure, .failed, "8-echec")]
+        for (answer, status, name) in answers {
+            screen.press(.confirm)
+            precondition(screen.sources.status == .scanning && shelf().title.count == nil)
+            screen.answer(answer)
+            precondition(screen.sources.status == status, "\(screen.sources.status) after \(name)")
+            precondition((shelf().title.count == 0) == (status == .ready), "only a complete reading says zero")
+            precondition(screen.app.spotlight.focus == .steamReading, "a state must not take the focus")
+            try save(name)
+        }
+        // Left goes back to the card, Right and Down return to the button.
+        screen.press(.navigateLeft)
+        precondition(screen.app.spotlight.focus == .row && screen.app.spotlight.selectedKey == SpotlightItem.platform.key)
+        screen.press(.navigateRight)
+        precondition(screen.app.spotlight.focus == .steamReading)
+        screen.press(.navigateUp)
+        screen.press(.navigateDown)
+        precondition(screen.app.spotlight.focus == .steamReading)
+
+        // The game found replaces the button; the focus stays on the card beside it.
+        screen.press(.confirm)
+        screen.afterScan = others + [signal]
+        screen.answer(.games(1))
+        precondition(screen.app.spotlight.focus == .row && screen.app.spotlight.selectedKey == SpotlightItem.platform.key)
+        screen.press(.jumpToEnd)
+        precondition(screen.app.spotlight.selectedGameID == signal.id, "Steam's row holds its games alone")
+        screen.advance(1)   // The page lands before the still image.
+        try save("9-resultat")
+        screen.press(.rightStickPress)
+        screen.router.sortMenu = .steamReading
+        screen.advance()
+        try save("9-resultat-panneau")
+        screen.press(.cancel)
+        precondition(screen.app.spotlight.selectedGameID == signal.id, "closing the panel keeps the game")
+        screen.sources.refresh()
+        screen.advance()
+        precondition(screen.app.spotlight.selectedGameID == signal.id && shelf().pill.key != "Steam")
+        try save("10-resultat-lecture")
+        screen.answer(.partial)
+        precondition(screen.app.spotlight.selectedGameID == signal.id)
+        try save("11-resultat-partiel")
+
+        // Hidden: neither a number nor a title, and the way to the library's settings.
+        screen.sources.refresh()
+        screen.afterScan = others + [hidden]
+        screen.answer(.games(1))
+        precondition(shelf().opensSettings && shelf().title.count == nil)
+        screen.press(.jumpToStart)
+        screen.press(.navigateRight)
+        try save("12-masque")
+        screen.press(.confirm)
+        precondition(screen.router.route == .settings(.sources), "Open settings leads to the hidden Steam games")
+
+        // Collection shares the filter, its states and its button.
+        let collection = try Screen(others, root: root, wallpaper: wallpaper, name: "steam-collection-\(code)", size: size, collection: true)
+        collection.press(.rightStickPress)
+        for _ in 0..<12 { collection.press(.navigateDown, settle: 0.02) }
+        precondition(collection.router.sortMenu == .steam)
+        collection.press(.confirm)
+        collection.press(.cancel)
+        precondition(collection.shown == .steam)
+        collection.press(.confirm)
+        precondition(collection.sources.status == .scanning)
+        collection.answer(.games(0))
+        precondition(collection.sources.status == .ready)
+        try collection.save("steam-\(code)-13-collection-zero", to: output)
+        collection.afterScan = others + [signal]
+        collection.press(.confirm)
+        collection.answer(.games(1))
+        precondition(collection.app.librarySelection.selectedGameID == signal.id)
+        try collection.save("steam-\(code)-14-collection-resultat", to: output)
+
+        // The source off: its filter, its game and its row leave at once.
+        collection.app.applyCatalog(Screen.document(others + [signal], root: root, steam: false))
+        collection.advance()
+        precondition(collection.shown == nil && !collection.app.visibleCatalogGames.contains { $0.integration == .steam })
+        collection.press(.rightStickPress)
+        for _ in 0..<12 { collection.press(.navigateDown, settle: 0.02) }
+        precondition(collection.router.sortMenu == .played(.played), "Steam off is not offered")
     }
 
     @MainActor final class Screen {
+        /// What the next reading of Steam finds; it waits for `answer`.
+        enum Answer: Sendable { case games(Int), partial, failure }
+
+        let sources: CatalogSourcesModel
+        private let desk = ScanDesk()
+        private let collection: Bool
+        /// The library once a reading is committed; nil leaves it as it is.
+        var afterScan: [CatalogGame]?
+        private(set) var commits = 0
+        var shown: CatalogIntegration? { app.librarySelection.query.source }
+
         let app: AppViewModel
         let router: AppRouter
         let profiles: LocalProfileStore
@@ -166,7 +358,9 @@ import NxnativeAdapter
         private let root: URL
 
         init(_ games: [CatalogGame], root: URL, wallpaper: URL, name: String, size: CGSize, reduced: Bool = false,
-             saved: CatalogIntegration? = nil) throws {
+             saved: CatalogIntegration? = nil, steam: Bool = true, opens: CatalogIntegration? = nil,
+             collection: Bool = false, zoom: Double = 1) throws {
+            self.collection = collection
             self.root = root.appendingPathComponent(name, isDirectory: true)
             self.size = size
             settings = AppSettingsStore(fileURL: self.root.appendingPathComponent("settings.json"))
@@ -179,16 +373,33 @@ import NxnativeAdapter
             settings.settings.librarySort = .name
             SoundEffectService.shared.bind(to: settings)
             profiles = LocalProfileStore(directory: self.root, settings: settings.settings, name: "Pilote")
-            app = AppViewModel(settingsStore: settings, catalog: Self.document(games, root: root),
+            app = AppViewModel(settingsStore: settings, catalog: Self.document(games, root: root, steam: steam),
                                repository: .init(store: .init(directory: self.root)), localProfiles: profiles)
+            // The source reads its own fixture: its commits only bring the games the scenario gives.
+            let steamRoot = self.root.appendingPathComponent("Steam", isDirectory: true)
+            let repository = CatalogRepository(store: .init(directory: self.root.appendingPathComponent("source", isDirectory: true)))
+            let configuration = try repository.configureSource(.steam, enabled: steam, root: steamRoot).source(.steam)!
+            let landed = Landing()
+            sources = CatalogSourcesModel(repository: repository, initialConfiguration: configuration,
+                                          scanner: { [desk] root, _ in try desk.scan(root) }) { _ in landed.commit?() }
             if let saved { precondition(profiles.rememberSpotlightPlatform(saved, for: app.playProfile)) }
             app.homeSeen = true
             app.showSetupCheck = false
             app.spotlight.select(.platform)
             router = AppRouter(settings: settings)
-            router.setInitialRoute(.library)
-            let view = SpotlightView(viewModel: app, router: router, settings: settings, playSessions: PlaySessionStore(),
-                                     runningGames: RunningGameMonitor(), artwork: ArtworkStore(), storeHost: ModStoreHost())
+            router.setInitialRoute(collection ? .collection : .library)
+            app.router = router
+            if let opens {
+                router.openIntegrations()
+                router.browseIntegrationLibrary(opens)
+            }
+            let screen = collection
+                ? AnyView(CollectionView(viewModel: app, router: router, settings: settings, playSessions: PlaySessionStore(),
+                                         artwork: ArtworkStore()))
+                : AnyView(SpotlightView(viewModel: app, router: router, settings: settings, playSessions: PlaySessionStore(),
+                                        runningGames: RunningGameMonitor(), artwork: ArtworkStore(), storeHost: ModStoreHost()))
+            let view = screen
+                .environment(sources)
                 .environment(\.nxAppLocale, locale)
                 .environment(\.seleneBackdropStyle, .init(palette: ThemeStore.shared.palette, wallpaperURL: wallpaper,
                                                           animated: false, brightness: .bright))
@@ -196,19 +407,38 @@ import NxnativeAdapter
                 .environment(\.seleneShowButtonHints, true)
                 .environment(\.seleneButtonNames, name == "grand" || name == "motion" ? .nintendo : .automatic)
                 .environment(\.colorScheme, .dark)
-                .seleneCanvasRoot(zoom: CGFloat(Double(ProcessInfo.processInfo.environment["OORT_ZOOM"] ?? "") ?? 1))
+                .seleneCanvasRoot(zoom: CGFloat(Double(ProcessInfo.processInfo.environment["OORT_ZOOM"] ?? "") ?? zoom))
                 .frame(width: size.width, height: size.height)
             host = NSHostingView(rootView: AnyView(view))
             host.frame.size = size
             window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
             window.contentView = host
             window.layoutIfNeeded()
+            landed.commit = { [weak self] in
+                guard let self else { return }
+                commits += 1
+                if let afterScan { app.applyCatalog(document(afterScan)) }
+            }
             advance()
         }
 
-        static func document(_ games: [CatalogGame], root: URL) -> CatalogDocument {
+        /// Opens Sort and filter, chooses a row and closes the panel.
+        func choose(_ item: LibraryMenuItem) {
+            press(.rightStickPress)
+            router.sortMenu = item
+            press(.confirm)
+            press(.cancel)
+        }
+
+        /// Ends the reading that waits and lets its result land.
+        func answer(_ answer: Answer) {
+            desk.answer(answer)
+            advance(0.5)
+        }
+
+        static func document(_ games: [CatalogGame], root: URL, steam: Bool = true) -> CatalogDocument {
             .init(sources: [.init(integration: .nxnative, isEnabled: true),
-                            .init(integration: .steam, isEnabled: true, rootURL: root),
+                            .init(integration: .steam, isEnabled: steam, rootURL: root),
                             .init(integration: .macShortcut, isEnabled: true)], games: games)
         }
 
@@ -220,7 +450,7 @@ import NxnativeAdapter
         }
 
         func press(_ action: GamepadAction, settle: TimeInterval = 0.38) {
-            NotificationCenter.default.post(name: .nxSpotlightGamepadAction, object: action)
+            NotificationCenter.default.post(name: collection ? .nxCollectionGamepadAction : .nxSpotlightGamepadAction, object: action)
             if settle > 0 { advance(settle) }
         }
 
@@ -324,6 +554,43 @@ import NxnativeAdapter
     static func png(_ image: NSBitmapImageRep) throws -> Data {
         guard let data = image.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
         return data
+    }
+}
+
+@MainActor final class Landing { var commit: (() -> Void)? }
+
+/// Steam's reader as the probe drives it: each reading waits off the main thread for one answer.
+final class ScanDesk: @unchecked Sendable { // allowed: the lock guards its only mutable value
+    // allowed: the source's scanner is synchronous, off the main thread
+    private let lock = NSLock(), waiting = DispatchSemaphore(value: 0)
+    private var next: PlatformCardsProbe.Screen.Answer?
+
+    func answer(_ answer: PlatformCardsProbe.Screen.Answer) {
+        lock.withLock { next = answer }
+        waiting.signal()
+    }
+
+    func scan(_ root: URL) throws -> SteamLibrarySnapshot {
+        waiting.wait()
+        switch lock.withLock({ next }) {
+        case .games(let count): return snapshot(root, count)
+        case .partial: return snapshot(root, 0, partial: true)
+        case .failure, nil: throw CocoaError(.fileReadUnknown)
+        }
+    }
+
+    private func snapshot(_ root: URL, _ count: Int, partial: Bool = false) -> SteamLibrarySnapshot {
+        let games = (0..<count).map { index in
+            let content = root.appendingPathComponent("steamapps/common/Jeu \(index)")
+            let app = content.appendingPathComponent("Jeu.app")
+            let native = NativeMacApplication(url: app, executableURL: app.appendingPathComponent("Contents/MacOS/Jeu"),
+                                              bundleIdentifier: "local.synthetic.jeu\(index)", name: "Jeu \(index)",
+                                              architectures: [.arm64], isDeclaredGame: true, fileObservations: [])
+            return SteamGameObservation(appID: UInt32(4_300_000 + index), name: "Jeu \(index)", installationURL: content, libraryURL: root,
+                                        reportedSizeBytes: 1, buildID: nil, nativeApps: [native], state: .nativeReady)
+        }
+        return .init(libraries: [.init(root: root, isReadable: true, isComplete: !partial)], games: games,
+                     issues: partial ? [.init(url: root, appID: nil, reason: .invalidManifest)] : [])
     }
 }
 

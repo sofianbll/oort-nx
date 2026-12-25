@@ -59,9 +59,10 @@ extension SpotlightView {
 
     func stage(_ model: Snapshot, state: SpotlightState) -> some View {
         let items = model.items
+        let shelf = steamShelf
         return ZStack(alignment: .topLeading) {
             SpotlightTopBar(filter: filter, sort: settings.settings.librarySort, tabs: settings.settings.libraryTabs,
-                            played: played, onFilters: openSort, showClock: settings.settings.showClock,
+                            played: played, steam: shelf?.pill, onFilters: openSort, showClock: settings.settings.showClock,
                             profileFocused: profileFocused, nextendo: viewModel.profileNextendo,
                             onSelect: { if !state.isLifted { setFilter($0) } })
                 // Comes in last with the hints (`finishEntrance`).
@@ -81,10 +82,12 @@ extension SpotlightView {
                     platformPress: platformPress,
                     platformInfo: settings.settings.platformCardInfo,
                     liftedKey: state.lift?.key,
-                    isEmptyFilter: LibraryEmptyState.showsMessage(
+                    steamShelf: shelf?.isEmpty == true ? shelf : nil,
+                    steamFocused: state.focus == .steamReading,
+                    isEmptyFilter: shelf?.isEmpty != true && LibraryEmptyState.showsMessage(
                         hasGames: items.contains { if case .game = $0 { return true } else { return false } },
                         isReadingLibrary: viewModel.isScanningLibrary) ? filter : nil,
-                    isPlatformScoped: played != .any || model.platforms.card(for: activePlatform).integration != nil,
+                    isPlatformScoped: played != .any || source != nil || model.platforms.card(for: activePlatform).integration != nil,
                     artwork: artwork,
                     tileLook: viewModel.portingTileLook,
                     cloud: viewModel.cloudLibrary,
@@ -93,6 +96,10 @@ extension SpotlightView {
                     modsCover: storeHost.cover,
                     entrance: entrance,
                     onEntranceEnd: { finishEntrance() },
+                    onSteam: {
+                        mutate { $0.select(.platform); $0.focus = .steamReading }
+                        viewModel.pressSteamShelf(steamSource)
+                    },
                     onPlatformMove: { handlePlatformPicker($0 < 0 ? .navigateUp : .navigateDown) },
                     onPlatformPick: pickPlatform,
                     onSelect: { item in

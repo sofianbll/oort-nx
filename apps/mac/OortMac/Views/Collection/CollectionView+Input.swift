@@ -8,7 +8,8 @@ extension CollectionView {
     func handle(_ action: GamepadAction) {
         if router.sortMenu != nil {
             var next = router.sortMenu
-            LibrarySortMenu.handle(action, focused: &next, choose: choose)
+            LibrarySortMenu.handle(action, in: LibraryMenuItem.all(steam: viewModel.showsSteamFilter, in: sortedQuery),
+                                   focused: &next, choose: choose)
             router.sortMenu = next
             return
         }
@@ -53,6 +54,8 @@ extension CollectionView {
         case .confirm:
             if let record = selectedCatalogGame {
                 activateCatalog(record)
+            } else if showsSteamShelf {
+                viewModel.pressSteamShelf(steamSource)
             } else if showsEmptyActions {
                 SoundEffectService.shared.play(.click)
                 if importFocused { viewModel.importExistingBuilds() }

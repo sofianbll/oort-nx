@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 24 dicembre 2026. Il repository versiona **2407 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 25 dicembre 2026. Il repository versiona **2411 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -648,7 +648,7 @@ Cartella `core/OortLibrary/Library/`.
 
 | File | Responsabilità |
 |---|---|
-| [core/OortLibrary/Library/LibraryFilter.swift](../../core/OortLibrary/Library/LibraryFilter.swift) | Definisce filtri, storico e query condivisa del catalogo misto; Cloud riceve gli ID solo remoti dal chiamante. `LibraryQueryRecord` è il contratto comune con ricerca e Surprise. |
+| [core/OortLibrary/Library/LibraryFilter.swift](../../core/OortLibrary/Library/LibraryFilter.swift) | Definisce filtri, storico, fonte, righe del pannello Sort and filter e query condivisa del catalogo misto; Cloud riceve gli ID solo remoti dal chiamante. `LibraryQueryRecord` è il contratto comune con ricerca e Surprise. |
 | [core/OortLibrary/Library/RecentSearches.swift](../../core/OortLibrary/Library/RecentSearches.swift) | Le ultime quattro ricerche che hanno portato a un gioco, per profilo e solo su questo Mac; si cancellano. |
 | [core/OortLibrary/Library/LibrarySelectionState.swift](../../core/OortLibrary/Library/LibrarySelectionState.swift) | Mantiene selezione e spostamento nel risultato filtrato della Collection. |
 | [core/OortLibrary/Library/LibraryPresentation.swift](../../core/OortLibrary/Library/LibraryPresentation.swift) | Formatta metadati e statistiche temporali per le schermate della libreria: i valori pronti e la strada Steam; quella Switch sta in `NxnativeAdapter/Library/LibraryPresentation+Porting.swift`. |
@@ -848,6 +848,7 @@ Cartella `core/OortLibrary/Steam/`.
 | [core/OortLibrary/Steam/SteamPersonalizationStore.swift](../../core/OortLibrary/Steam/SteamPersonalizationStore.swift) | Pubblicazione unica di metadati e riferimenti artwork; fallimenti e Automatic conservano le scelte coerenti. |
 | [core/OortLibrary/Steam/SteamArtworkRequest.swift](../../core/OortLibrary/Steam/SteamArtworkRequest.swift) | Cosa chiede la tile di un gioco Steam per ogni ruolo: prima la scelta personale, poi per il quadrato l’icona dell’app installata, mai la copertina; gli altri ruoli vanno all’arte dello store. |
 | [core/OortLibrary/Steam/SteamSourceEntries.swift](../../core/OortLibrary/Steam/SteamSourceEntries.swift) | Righe Steam del Mac decise una volta: uno stato per Settings → Sources e per la panoramica Integrations, le tre righe della fonte (anche per Search e Changed), l’identità dell’interruttore per la bozza e la panoramica, la destinazione del tour e la riga di found nel primo avvio. |
+| [core/OortLibrary/Steam/SteamShelf.swift](../../core/OortLibrary/Steam/SteamShelf.swift) | Libreria limitata a Steam: titolo, righe, pulsante e pillola decisi una volta dallo stato della lettura, per Spotlight, Collection e Sort and filter; un numero solo dopo una lettura completa. |
 | [core/OortLibrary/Steam/SteamBackdropChoice.swift](../../core/OortLibrary/Steam/SteamBackdropChoice.swift) | Sfondo automatico di un gioco Steam: arte 16:9 pulita (Xbox, GOG, TheGamesDB, fan art LaunchBox), poi il primo screenshot, per ultimo il banner della libreria ritagliato. |
 
 ## Porting · gioco Switch e libreria nxnative
@@ -1136,7 +1137,8 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/OortMac/Views/Spotlight/SpotlightView+Input.swift](../../apps/mac/OortMac/Views/Spotlight/SpotlightView+Input.swift) | Traduce input, card, azioni cloud, screenshot e ordinamento. X sulla carta Attività cambia la visibilità delle compilazioni. Le frecce orizzontali nella riga usano solo le tessere. |
 | [apps/mac/OortMac/Views/Spotlight/SpotlightView+Entrance.swift](../../apps/mac/OortMac/Views/Spotlight/SpotlightView+Entrance.swift) | Coordina l’entrata su moonlight condiviso: coperture e fullscreen, pausa, attesa dell’arte, effetti di volo e dissolvenza, barra in alto e hint per ultimi, atterraggio di sicurezza; nessun input salta l’entrata. |
 | [apps/mac/OortMac/Views/Spotlight/SpotlightRowView.swift](../../apps/mac/OortMac/Views/Spotlight/SpotlightRowView.swift) | Disegna la riga, il focus e i cue Cloud; mostra le facce scorrevoli della piattaforma e quella della carta Mods (`ModsCardCover`). |
-| [apps/mac/OortMac/Views/Spotlight/SpotlightTopBar.swift](../../apps/mac/OortMac/Views/Spotlight/SpotlightTopBar.swift) | Disegna Integrations a sinistra, filtri al centro, ritratto e orologio a destra; il menu di ordinamento parte dal prompt in fondo. |
+| [apps/mac/OortMac/Views/Spotlight/SpotlightTopBar.swift](../../apps/mac/OortMac/Views/Spotlight/SpotlightTopBar.swift) | Disegna Integrations a sinistra, filtri al centro, ritratto e orologio a destra; il menu di ordinamento parte dal prompt in fondo e contiene la scelta Steam con la sua lettura. |
+| [apps/mac/OortMac/Views/Spotlight/SteamShelfView.swift](../../apps/mac/OortMac/Views/Spotlight/SteamShelfView.swift) | Disegna `SteamShelf` senza giochi da mostrare, accanto alla riga di Spotlight e al centro di Collection; annuncia ogni nuovo stato a VoiceOver. |
 | [apps/mac/OortMac/Views/Spotlight/SpotlightInfoView.swift](../../apps/mac/OortMac/Views/Spotlight/SpotlightInfoView.swift) | Mostra logo, Play o Download con fase e byte, Cloud, statistiche e stato di porting. |
 | [apps/mac/OortMac/Views/Spotlight/SpotlightCardInfoView.swift](../../apps/mac/OortMac/Views/Spotlight/SpotlightCardInfoView.swift) | Mostra informazioni e azioni delle card Spotlight, incluse Inbox e le tessere quadrate con date di compilazione su Attività. |
 | [apps/mac/OortMac/Views/Spotlight/SpotlightPageSections.swift](../../apps/mac/OortMac/Views/Spotlight/SpotlightPageSections.swift) | Modello della pagina inferiore con dettagli, link e giochi correlati del catalogo; generi e descrizione; la descrizione può venire da Wikipedia (`WikipediaAbout`). |
@@ -1375,7 +1377,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 |---|---|
 | [AppViewModel+Catalog.swift](../../apps/mac/OortMac/ViewModels/AppViewModel+Catalog.swift) | Salvataggio e retry del risultato di build senza libreria di ripiego; aggiorna il confronto cloud per l’app installata. |
 | [CatalogPersonalizationsEnvironment.swift](../../apps/mac/OortMac/Views/Theme/CatalogPersonalizationsEnvironment.swift) | Dipendenza SwiftUI esplicita per le chiavi personali stabili. |
-| [AppViewModel+Sources.swift](../../apps/mac/OortMac/ViewModels/AppViewModel+Sources.swift) | Proiezione visibile, selezione comune e modifiche personali tipizzate. |
+| [AppViewModel+Sources.swift](../../apps/mac/OortMac/ViewModels/AppViewModel+Sources.swift) | Proiezione visibile, selezione comune, filtro Steam con la sua lettura e modifiche personali tipizzate. |
 | [SettingsSourcesSection.swift](../../apps/mac/OortMac/Views/Settings/SettingsSourcesSection.swift) | Aggiunta manuale di un’app Mac; disegna e pubblica le righe Steam decise da `SteamSourceEntries` e passa ogni richiesta al suo proprietario (bozza, fonte, selettore). |
 | [CatalogNativeArtwork.swift](../../apps/mac/OortMac/Views/Catalog/CatalogNativeArtwork.swift) | Icona nativa in sola lettura; testata dei collegamenti Mac e immagine scelta localmente. |
 | [MacShortcutAdapter.swift](../../apps/mac/OortMac/Services/MacShortcutAdapter.swift) | Selettore, esito del trascinamento, ricollegamento e opzioni della tessera; Play consegna a macOS senza osservare sessioni. |
@@ -1704,6 +1706,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [core/Tests/OortLibraryTests/SpotlightPageTests.swift](../../core/Tests/OortLibraryTests/SpotlightPageTests.swift) | Estratti, precedenza e crediti del testo nella lingua del giocatore, e stati dello scorrimento. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/SpotlightRowTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SpotlightRowTests.swift) | Ordine, card, riordino delle tile, gioco avviato primo nell’ordine salvato e selezione Surprise. |
 | [core/Tests/OortLibraryTests/SpotlightStateTests.swift](../../core/Tests/OortLibraryTests/SpotlightStateTests.swift) | Focus, selezione, filtri, azioni e spostamento delle tile Spotlight. |
+| [core/Tests/OortLibraryTests/SteamShelfTests.swift](../../core/Tests/OortLibraryTests/SteamShelfTests.swift) | Riga Steam solo con la fonte attiva, una scelta alla volta, numero solo dopo una lettura completa, giochi nascosti, Cancel e Refresh, focus del pulsante e chiavi in sette lingue. |
 | [core/Tests/OortLibraryTests/SpotlightPlatformsTests.swift](../../core/Tests/OortLibraryTests/SpotlightPlatformsTests.swift) | Conteggi, versioni Mac di Steam, vecchia scelta Steam, filtri, ordine, rimozione di piattaforme e cursore dell’anteprima. |
 | [core/Tests/OortLibraryTests/SpotlightEntranceTests.swift](../../core/Tests/OortLibraryTests/SpotlightEntranceTests.swift) | Partenze, tempi di volo e dissolvenza, bordi, durata, messaggio vuoto, avanzamento degli effetti e fasi dell’entrata; interruttore e Riduci movimento. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/StorageManagerTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/StorageManagerTests.swift) | Misure per gioco, cache condivise e nascoste, pulizia selettiva, protezione di app/sorgenti/symlink, file incoerenti e volumi/cartelle non disponibili. |
@@ -1793,7 +1796,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [run_platform_cards.py](../../apps/mac/Tests/CatalogAppChecks/run_platform_cards.py) | Lancia Spotlight isolato e conserva i PNG e, con ffmpeg, lo scorrimento video. |
 | [run_credits.py](../../apps/mac/Tests/CatalogAppChecks/run_credits.py) | Apre About isolata, conserva i PNG e prova i crediti con il controller. |
 | [CreditsProbe.swift](../../apps/mac/Tests/CatalogAppChecks/CreditsProbe.swift) | Host della prova di About: tre lingue, tutte le schede, ordine delle righe e destinazione localizzata del finanziamento con browser simulato. |
-| [PlatformCardsProbe.swift](../../apps/mac/Tests/CatalogAppChecks/PlatformCardsProbe.swift) | Verifica input, filtro, chiusura, vecchia scelta Steam, ricerca e recupero su tre fonti, una fonte e libreria vuota; rende Spotlight in francese con sfondo chiaro, e le carte anche in inglese. |
+| [PlatformCardsProbe.swift](../../apps/mac/Tests/CatalogAppChecks/PlatformCardsProbe.swift) | Verifica input, filtro, chiusura, vecchia scelta Steam, ricerca e recupero su tre fonti, una fonte e libreria vuota, e il filtro Steam con ogni esito della lettura in Spotlight e Collection; rende Spotlight in francese con sfondo chiaro, le carte e il filtro anche in inglese. |
 | [run_steam_disabled_tracking.py](../../apps/mac/Tests/CatalogAppChecks/run_steam_disabled_tracking.py) | Disattiva una fonte Steam sintetica, chiude una sessione già aperta e verifica l'attribuzione dopo un rifiuto tardivo di macOS. |
 | [run_steam_scoped_playtime.py](../../apps/mac/Tests/CatalogAppChecks/run_steam_scoped_playtime.py) | Aggiorna le ore Steam dopo sessioni Switch secondarie, anche archiviate, e congela dopo una sessione Steam secondaria. |
 | [run_keymap_screens.py](../../apps/mac/Tests/CatalogAppChecks/run_keymap_screens.py) | Verifica tabelle Oort e Arcane, suggerimenti e glifi; rende le barre Selene senza aprire finestre. |

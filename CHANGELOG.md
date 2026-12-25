@@ -4,9 +4,13 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Added
+
+- On Mac, **Sort and filter** has a **Steam** choice under **Games shown** as soon as Steam is on, even before a game is found. Spotlight and Collection then show your Steam games alone. With none to show, they say whether Steam is being read, was read in full, or could not be read, with **Refresh Steam** or **Cancel**. A number appears only after a complete reading. If you hid all your Steam games, a button opens the settings that list them.
+
 ### Changed
 
-- On Mac, the platform ribbon in Spotlight has one **Mac** card for your local Mac apps and the Steam games whose Mac version was found on this Mac, even if their disk is unplugged. Steam no longer has its own card: its other games stay under **All** and in search. If you had chosen Steam, Spotlight opens on **All**.
+- On Mac, the platform ribbon in Spotlight has one **Mac** card for your local Mac apps and the Steam games whose Mac version was found on this Mac, even if their disk is unplugged. Steam no longer has its own card: its other games stay under **All** and in search. If you had chosen Steam, Spotlight opens on **All** with the Steam filter until you choose something else. **Open Steam games** in Integrations opens the same view.
 
 ## 0.6.4 — 2026-12-25
 

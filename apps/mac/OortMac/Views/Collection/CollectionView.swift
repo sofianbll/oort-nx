@@ -23,6 +23,7 @@ struct CollectionView: View {
     @Environment(\.controllerHomeAvailable) private var controllerHomeAvailable
     @Environment(\.nxAppLocale) private var localization
     @Environment(\.integrationBar) var integrationBar
+    @Environment(CatalogSourcesModel.self) var steamSource: CatalogSourcesModel?
 
     @StateObject var art = SeleneHeroArt()
     /// Art the player picks redraws the hero and logo (their task keys carry its revision).
@@ -58,6 +59,13 @@ struct CollectionView: View {
 
     var games: [CatalogGame] { games(using: viewModel.librarySelection.query) }
 
+    /// The query as it is drawn: the sort is a setting.
+    var sortedQuery: LibraryQuery {
+        var query = viewModel.librarySelection.query
+        query.sort = settings.settings.librarySort
+        return query
+    }
+
     private func games(using query: LibraryQuery) -> [CatalogGame] {
         let games = viewModel.visibleCatalogGames
         guard let card = profileCard else {
@@ -69,9 +77,13 @@ struct CollectionView: View {
                                                  topLimit: games.count), now: now)
     }
 
+    /// The Steam filter in force, shared with Spotlight; a profile's page has none.
+    var steamShelf: SteamShelf? { profileCard == nil ? viewModel.steamShelf(steamSource) : nil }
+    var showsSteamShelf: Bool { steamShelf?.isEmpty == true }
+
     var hasAnyGame: Bool { !viewModel.visibleCatalogGames.isEmpty }
     private var usesCloudShelf: Bool { profileCard == nil && filter == .cloud }
-    var showsEmptyActions: Bool { profileCard == nil && !usesCloudShelf && !hasAnyGame && !viewModel.isScanningLibrary }
+    var showsEmptyActions: Bool { profileCard == nil && !usesCloudShelf && !showsSteamShelf && !hasAnyGame && !viewModel.isScanningLibrary }
 
     private func selectedCatalogGame(in games: [CatalogGame]) -> CatalogGame? {
         guard let id = viewModel.librarySelection.selectedGameID else { return nil }
@@ -125,7 +137,7 @@ struct CollectionView: View {
         .accessibilityHidden(router.sortMenu != nil)
         .overlay {
             if let sortMenu = router.sortMenu {
-                LibrarySortMenu(sort: settings.settings.librarySort, played: viewModel.librarySelection.query.played,
+                LibrarySortMenu(query: sortedQuery, offersSteam: viewModel.showsSteamFilter, shelf: steamShelf,
                                 focused: sortMenu, choose: choose) {
                     router.sortMenu = nil
                 }
@@ -164,7 +176,10 @@ struct CollectionView: View {
         .onReceive(NotificationCenter.default.publisher(for: .nxFindGameSelect)) { note in
             guard profileCard == nil, let id = note.object as? UUID else { return }
             // Find a game lands on Collection; a tab without the game gives way to All games.
-            if !games.contains(where: { $0.id == id }) { setFilter(.all) }
+            if !games.contains(where: { $0.id == id }) {
+                viewModel.librarySelection.query.source = nil
+                setFilter(.all)
+            }
             select(id)
         }
         .onChange(of: playSessions.sessions.count) { reconcile() }
@@ -191,7 +206,7 @@ struct CollectionView: View {
                     .frame(height: canvas.u(SeleneTokens.Space.stageHeader))
             } else {
                 SpotlightTopBar(filter: filter, sort: settings.settings.librarySort, tabs: settings.settings.libraryTabs,
-                                played: viewModel.librarySelection.query.played, onFilters: openSort, showClock: settings.settings.showClock,
+                                played: viewModel.librarySelection.query.played, steam: steamShelf?.pill, onFilters: openSort, showClock: settings.settings.showClock,
                                 profileFocused: profileFocused, nextendo: viewModel.profileNextendo, onSelect: { setFilter($0) })
             }
 
@@ -272,7 +287,10 @@ struct CollectionView: View {
 
     @ViewBuilder
     private var emptyState: some View {
-        if usesCloudShelf {
+        if let shelf = steamShelf, shelf.isEmpty {
+            SteamShelfView(shelf: shelf, focused: !profileFocused) { viewModel.pressSteamShelf(steamSource) }
+                .oortShadow(.text)
+        } else if usesCloudShelf {
             Text(L10n.text(cloudEmptyKey, context: localization))
                 .seleneFont(.screen)
                 .foregroundColor(SeleneTheme.ink)
@@ -291,7 +309,7 @@ struct CollectionView: View {
                 Text(L10n.format("No games in %@", [L10n.text(filter.rawValue)]))
                     .seleneFont(.screen)
                     .foregroundColor(SeleneTheme.ink)
-                Text(L10n.text(filter.emptyCopy.hint, context: localization))
+                Text(L10n.text(steamShelf == nil ? filter.emptyCopy.hint : "No games match this filter.", context: localization))
                     .seleneFont(.text)
                     .foregroundColor(SeleneTheme.ink75)
             }
@@ -330,6 +348,7 @@ struct CollectionView: View {
                 + (viewModel.macShortcuts.canEdit ? [options("Options") { self.viewModel.macShortcuts.showTileOptions(record) }] : [])
         }
         guard let game else {
+            if showsSteamShelf { return [HintItem(.a, "Select") { handle(.confirm) }] }
             guard showsEmptyActions else { return [] }
             return [HintItem(.a, importFocused ? L10n.text("Import existing builds") : L10n.text("Add game"))]
         }
@@ -382,7 +401,8 @@ struct CollectionView: View {
         router.sortMenu = item
         switch item {
         case .sort(let sort): settings.settings.librarySort = sort
-        case .played(let played): viewModel.librarySelection.query.played = played
+        case .played, .steam: viewModel.showGames(item)
+        case .steamReading: viewModel.pressSteamReading(steamSource)
         }
         reconcile()
         SoundEffectService.shared.play(.tabSwitch)

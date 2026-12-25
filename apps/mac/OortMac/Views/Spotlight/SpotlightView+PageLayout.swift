@@ -34,7 +34,7 @@ extension SpotlightView {
         let modsTop = stripBottom + h(.description) + canvas.u(Self.moreGap)
         let moreTop = stripBottom + h(.description) + h(.mods) + canvas.u(Self.moreGap)
         switch area {
-        case .row, .topGames:
+        case .row, .topGames, .steamReading:
             return 0
         case .store:
             return storeOffset()
@@ -142,7 +142,7 @@ extension SpotlightView {
     func syncPage(glide: Animation = Self.glide) {
         let state = viewModel.spotlight
         let target = pageOffset(state)
-        let onRow = state.focus == .row || state.focus == .topGames
+        let onRow = state.focus.isOnRow
         if holdScroll {
             // The focus followed a wheel scroll: the page stays where the user left it.
             holdScroll = false
