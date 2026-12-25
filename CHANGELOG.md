@@ -9,6 +9,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, downloading from the Cloud library to an external disk formatted exFAT or Mac OS Extended now works, for game files, apps and updates. An update stopped halfway on such a disk is put right the next time Oort NX opens.
 - On Mac, when a disk is unplugged during a transfer, Oort NX names the missing folder instead of saying that Google Drive did not answer.
 - On Mac, a download cut off on a nearly full disk can start again, and a very large file is no longer stopped while it is being checked.
+- On Mac, after a restart, Oort NX can again install a build that was waiting for its game to close, and finish an interrupted installation or **Free up space**. macOS can give a disk another number at each start, and Oort NX no longer relies on it.
 
 ## 0.6.4 — 2026-12-25
 

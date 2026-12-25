@@ -580,6 +580,8 @@ La verifica e la copia della cache prodotta girano fuori dal thread dell'interfa
 **Ricevuta di installazione.**
 - Prima della pubblicazione l'installer scrive accanto all'app una piccola ricevuta, con il percorso di staging e l'identità filesystem dei bundle. Ne resta una per destinazione, aggiornata al porting successivo.
 - Se il processo termina prima del salvataggio del catalogo, il tentativo successivo riconosce l'app già pubblicata e completa il record, anche dopo la pulizia dello staging. *Perché:* evita un secondo scambio che rimetterebbe la vecchia app al suo posto.
+- `OortSystem.RecordedVolumes` riconosce i bundle da tipo, inode e data di creazione; ciò che era su un volume deve essere ancora su uno solo. *Perché:* il numero di un disco può cambiare a ogni avvio del Mac. Una ricevuta o un'attesa senza date, scritta da una versione precedente, richiede ancora lo stesso numero.
+- Al percorso riservato `.nxlibrary-incoming-…` si elimina solo la copia preparata da Oort; ogni altra app va nel Cestino.
 - Una destinazione modificata da fuori durante lo stesso tentativo causa un errore prudente. La vecchia app e l'eventuale sorgente copiata si eliminano solo dopo la pubblicazione.
 - Il porting fissa prima di avviare il motore se la destinazione è libera o quale identità filesystem ha il bundle autorizzato. Le nuove installazioni differite conservano la stessa attesa. Per una vecchia installazione senza identità, serve una destinazione libera o una ricevuta corrispondente: non si adotta l'app presente al momento del retry.
 
@@ -867,7 +869,8 @@ Il percorso completo è in [flows.md](flows.md#6-importare-o-ripristinare-un-sal
 **Oggetti remoti (Core).**
 - Durante un ripristino le radici esclusivamente locali sono clonate o copiate prima dello scambio,
   non spostate. Free up space registra le identità prima di svuotare parzialmente una cache: al
-  riavvio Arcane ripristina le radici rimaste nello staging senza collegarsi al cloud.
+  riavvio Arcane ripristina le radici rimaste nello staging senza collegarsi al cloud, anche se il
+  numero del disco è cambiato (`OortSystem.RecordedVolumes`).
   Prima del Cestino Arcane ricontrolla i metadati locali di app e cache, anche con una copia `.aar`, e dei sorgenti.
 - La coda cloud conserva la testa quando manca un lease o la connessione. La chiusura di un gioco risveglia anche i trasferimenti in attesa, non solo le installazioni già in corso. Al termine della pulizia dello spazio, la coda ricontrolla la richiesta in testa. Il motivo di una pausa di rete e Resume restano sulla richiesta in testa nel pannello e nel centro attività anche dopo la chiusura dell'avviso. Un errore di salvataggio della coda delle compilazioni avvisa il giocatore.
 - Un limite di frequenza di Google Drive (403 `userRateLimitExceeded` o `rateLimitExceeded`, 429) è `CloudLibraryFailure.rateLimited`, distinto da una quota piena. `RcloneStorageBackend` ripete la lettura dopo circa 2, 4, 8 e 16 s; non ripete una scrittura, che Google può avere già applicato, né le verifiche interne di un comando. Finiti i tentativi, la coda si ferma come senza rete; un aggiornamento personale dell'app invece fallisce. Nel registro di sistema va solo il codice di Google, perché l'uscita di rclone può contenere segreti.
