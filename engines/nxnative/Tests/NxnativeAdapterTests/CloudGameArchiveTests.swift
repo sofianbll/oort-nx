@@ -523,11 +523,24 @@ final class CloudGameArchiveTests: XCTestCase {
         try fm.copyItem(at: kept, to: f.root.appendingPathComponent("other.app"))
         let other = try stage(".arcane-cloud-\(UUID())")
         try fm.moveItem(at: f.root.appendingPathComponent("other.app"), to: other.appendingPathComponent("Other.app"))
-        let foreign = try stage(".arcane-cloud-files-abc")
+        // Copied before its folder exists, as a kept app is: only the folder's name rules it out.
         try fm.copyItem(at: kept, to: f.root.appendingPathComponent("foreign.app"))
+        let foreign = try stage(".arcane-cloud-files-abc")
         try fm.moveItem(at: f.root.appendingPathComponent("foreign.app"), to: foreign.appendingPathComponent(name))
+        // The previous app of another game that had the same file name.
+        let otherTitle = "0100000000001111", namesake = f.root.appendingPathComponent("namesake.app", isDirectory: true)
+        try fm.copyItem(at: kept, to: namesake)
+        let plist = namesake.appendingPathComponent("Contents/Info.plist")
+        var info = try XCTUnwrap(PropertyListSerialization.propertyList(from: Data(contentsOf: plist), format: nil) as? [String: Any])
+        info["DMTitleID"] = otherTitle
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: plist)
+        let replaced = try stage(".arcane-cloud-\(UUID())").appendingPathComponent(name, isDirectory: true)
+        try fm.moveItem(at: namesake, to: replaced)
         let before = try fm.subpathsOfDirectory(atPath: f.root.path).sorted()
         XCTAssertNil(CloudGameArchive.previousApp(for: f.game))
+        let otherGame = CloudArchiveGame(titleID: otherTitle, locations: f.game.locations)
+        XCTAssertEqual(CloudGameArchive.previousApp(for: otherGame)?.resolvingSymlinksInPath(), replaced.resolvingSymlinksInPath(),
+                       "Its own game still finds it")
         XCTAssertEqual(try fm.subpathsOfDirectory(atPath: f.root.path).sorted(), before)
     }
 

@@ -1328,7 +1328,9 @@ public actor CloudGameArchive {
             guard let created = node(stage), created.st_mode & S_IFMT == S_IFDIR,
                   contents(stage, .skipsHiddenFiles) == [name],
                   let changed = node(kept.appendingPathComponent("Contents")), changed.st_mode & S_IFMT == S_IFDIR,
-                  isBefore(changed.st_ctimespec, created.st_birthtimespec) else { return nil }
+                  isBefore(changed.st_ctimespec, created.st_birthtimespec),
+                  // Two games can follow each other under one file name.
+                  ImportService.info(at: kept).flatMap(ImportService.titleID(in:)) == game.titleID else { return nil }
             return (kept, created.st_birthtimespec)
         }.max { isBefore($0.stage, $1.stage) }?.app
     }
