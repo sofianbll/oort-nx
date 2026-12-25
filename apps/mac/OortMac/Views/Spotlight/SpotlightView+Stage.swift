@@ -293,7 +293,8 @@ extension SpotlightView {
                     .id(game.id)
                     .spotlightBlock(.head)
                 if !page.screenshots.isEmpty {
-                    screenshotStrip(id: game.id, titleID: game.personalizationKey, urls: page.screenshots, known: true, state: state)
+                    screenshotStrip(id: game.id, titleID: game.personalizationKey, urls: page.screenshots, known: true,
+                                    title: "Screenshots", state: state)
                 }
             }
         } else if model.selectedItem == .card(.mods) {

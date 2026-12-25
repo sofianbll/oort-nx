@@ -102,14 +102,10 @@ struct MacShortcutInfo: View {
     var body: some View {
         CatalogPageHead(game: game, stats: SeleneStatsRow(items: page.facts.map { .text($0.label, $0.value) }),
                         collection: collection) {
-            HStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
-                pill(0, SelenePillButton(title: actionTitle, icon: isMissing ? nil : .play, height: 52,
-                                         focused: focused == 0) { onAction(0) })
-                if canEdit {
-                    pill(1, SelenePillButton(title: "Options", height: 52, focused: focused == 1) { onAction(1) })
-                }
-            }
-            .padding(.leading, canvas.u(collection ? 0 : SeleneTokens.Space.seam)).padding(.top, canvas.u(SeleneTokens.Space.control))
+            GamePrimaryActions(primaryTitle: actionTitle, primaryIcon: isMissing ? nil : .play,
+                               secondaryTitle: canEdit ? "Options" : nil, focused: focused,
+                               onAction: onAction, onHover: onHover)
+                .padding(.leading, canvas.u(collection ? 0 : SeleneTokens.Space.seam)).padding(.top, canvas.u(SeleneTokens.Space.control))
         } below: {
             if let description = page.description {
                 Text(verbatim: description)
@@ -121,9 +117,5 @@ struct MacShortcutInfo: View {
                     .padding(.leading, canvas.u(collection ? 0 : SeleneTokens.Space.seam)).padding(.top, canvas.u(SeleneTokens.Space.control))
             }
         }
-    }
-
-    private func pill(_ index: Int, _ button: SelenePillButton) -> some View {
-        button.frame(height: canvas.u(60)).seleneHover { onHover(index) }
     }
 }
