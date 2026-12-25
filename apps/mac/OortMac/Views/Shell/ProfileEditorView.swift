@@ -7,6 +7,12 @@ import NxnativeAdapter
 
 struct ProfileEditorView: View {
     enum Step: Int, CaseIterable { case name, avatar, theme, background }
+    /// The controller a new profile is for: with it, the name is the only question.
+    struct Pad {
+        let number: Int
+        let kind: ControllerShape.Kind
+        let live: ControllerLive
+    }
     private let original: LocalProfile
     @State var profile: LocalProfile
     let games: [PortedGame]
@@ -14,6 +20,8 @@ struct ProfileEditorView: View {
     var artwork: ArtworkStore? = nil
     let isNew: Bool
     let nameOnly: Bool
+    /// The one it opened with: the card stays when that controller falls asleep while its player types.
+    @State private var pad: Pad?
     let onCancel: () -> Void
     let onSave: (LocalProfile) -> Bool
     @State var step: Step = .name
@@ -43,7 +51,7 @@ struct ProfileEditorView: View {
     private var itemCount: Int { [1, ownAvatar + 1, palettes.count, wallpapers.count + 1][step.rawValue] }
 
     init(profile: LocalProfile, games: [PortedGame], avatarGames: [CatalogGame] = [], artwork: ArtworkStore? = nil,
-         isNew: Bool, nameOnly: Bool = false, onCancel: @escaping () -> Void, onSave: @escaping (LocalProfile) -> Bool,
+         isNew: Bool, nameOnly: Bool = false, pad: Pad? = nil, onCancel: @escaping () -> Void, onSave: @escaping (LocalProfile) -> Bool,
          step: Step = .name, cachedPortraits: [CachedAvatar] = []) {
         original = profile
         _profile = State(initialValue: profile)
@@ -52,6 +60,7 @@ struct ProfileEditorView: View {
         self.artwork = artwork
         self.isNew = isNew
         self.nameOnly = nameOnly
+        _pad = State(initialValue: pad)
         self.onCancel = onCancel
         self.onSave = onSave
         _step = State(initialValue: step)
@@ -59,6 +68,36 @@ struct ProfileEditorView: View {
     }
 
     var body: some View {
+        Group {
+            if let pad { quickCard(pad) } else { wizard }
+        }
+        .foregroundStyle(SeleneTheme.ink)
+        .seleneOverlayOwnership(discardFocus == nil)
+        .overlay {
+            if discardFocus != nil { discardDialog }
+        }
+        .onAppear {
+            indexes[Step.avatar.rawValue] = profile.portrait == nil ? profile.avatar : presetCount
+            indexes[Step.theme.rawValue] = palettes.firstIndex { $0.id == profile.look.theme } ?? 0
+            indexes[Step.background.rawValue] = wallpapers.firstIndex(of: profile.look.wallpaper) ?? 0
+        }
+        .task(id: step) {
+            guard step == .avatar, cachedPortraits.isEmpty, let artwork else { return }
+            let games = avatarGames
+            let task = Task.detached(priority: .utility) { Self.loadAvatars(games, artwork: artwork) }
+            let found = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
+            guard !Task.isCancelled, !found.isEmpty else { return }
+            let current = indexes[Step.avatar.rawValue]
+            cachedPortraits = found
+            indexes[Step.avatar.rawValue] = isNew && profile.portrait == nil && current == 0 ? 0 : current + found.count
+        }
+        .onDisappear { cropTask?.cancel() }
+        .onReceive(NotificationCenter.default.publisher(for: .nxProfileInput)) { note in
+            if let action = note.object as? GamepadAction { handle(action) }
+        }
+    }
+
+    private var wizard: some View {
         ZStack(alignment: .top) {
             SeleneTheme.scrim.opacity(SeleneTokens.Alpha.half).ignoresSafeArea()
             VStack(spacing: canvas.u(SeleneTokens.Space.small)) {
@@ -99,29 +138,45 @@ struct ProfileEditorView: View {
                 .seleneOverlayOwnership(cropDraft == nil)
             if let cropDraft { cropPanel(cropDraft) }
         }
-        .foregroundStyle(SeleneTheme.ink)
-        .seleneOverlayOwnership(discardFocus == nil)
-        .overlay {
-            if discardFocus != nil { discardDialog }
+    }
+
+    /// A profile in one screen: its name, then Done. The rest waits for the profile's own settings.
+    private func quickCard(_ pad: Pad) -> some View {
+        SeleneOverlay(style: .dialog, onOutside: requestCancel) {
+            VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.large)) {
+                HStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
+                    OortControllerView(live: pad.live, kind: pad.kind, width: SeleneTokens.Space.controllerDrawingLine)
+                    Text(L10n.format("New profile · controller %lld", [pad.number]))
+                        .seleneFont(.text, .semibold).foregroundStyle(SeleneTheme.ink75)
+                }
+                HStack(spacing: canvas.u(SeleneTokens.Space.titleGap)) {
+                    ProfilePortrait(profile: profile, size: 96)
+                    VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.compact)) {
+                        Text(L10n.text("Your name")).seleneFont(.heading, .semibold).accessibilityAddTraits(.isHeader)
+                        Text(L10n.text(error ?? "Avatar and colors can wait: change them later in your profile."))
+                            .seleneFont(.text)
+                            .foregroundStyle(error == nil ? SeleneTheme.ink75 : SeleneTheme.dangerText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                nameField.overlay(alignment: .leading) {
+                    if !nameFocused { OortTypingCaret(after: profile.name).padding(.leading, canvas.u(SeleneTokens.Space.feature)) }
+                }
+                nameKeys.frame(maxWidth: .infinity)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .modifier(SeleneDialogCard(width: SeleneTokens.Space.questionMeasure))
+            .accessibilityElement(children: .contain)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .bottom) {
+                SeleneHintsBar(left: [HintItem(.b, "Back", action: back)],
+                               right: [HintItem(.menu, "Done", keyboard: .text("+")) { handle(.menu) }])
+            }
         }
-        .onAppear {
-            indexes[Step.avatar.rawValue] = profile.portrait == nil ? profile.avatar : presetCount
-            indexes[Step.theme.rawValue] = palettes.firstIndex { $0.id == profile.look.theme } ?? 0
-            indexes[Step.background.rawValue] = wallpapers.firstIndex(of: profile.look.wallpaper) ?? 0
-        }
-        .task(id: step) {
-            guard step == .avatar, cachedPortraits.isEmpty, let artwork else { return }
-            let games = avatarGames
-            let task = Task.detached(priority: .utility) { Self.loadAvatars(games, artwork: artwork) }
-            let found = await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
-            guard !Task.isCancelled, !found.isEmpty else { return }
-            let current = indexes[Step.avatar.rawValue]
-            cachedPortraits = found
-            indexes[Step.avatar.rawValue] = isNew && profile.portrait == nil && current == 0 ? 0 : current + found.count
-        }
-        .onDisappear { cropTask?.cancel() }
-        .onReceive(NotificationCenter.default.publisher(for: .nxProfileInput)) { note in
-            if let action = note.object as? GamepadAction { handle(action) }
+        .onChange(of: profile.name) { error = nil }
+        .onChange(of: error) { _, error in
+            if let error { AccessibilityNotification.Announcement(L10n.text(error)).post() }
         }
     }
 
@@ -170,21 +225,29 @@ struct ProfileEditorView: View {
 
     private var nameStep: some View {
         VStack(spacing: canvas.u(SeleneTokens.Space.dialogInset)) {
-            TextField(L10n.text("Name"), text: $profile.name)
-                .textFieldStyle(.plain)
-                .seleneFont(.heading)
-                .padding(.horizontal, canvas.u(SeleneTokens.Space.feature))
-                .frame(width: canvas.u(560), height: canvas.u(68))
-                .oortWell(radius: canvas.u(SeleneTokens.Radius.field))
-                .seleneRowFocus(nameFocused, radius: canvas.u(SeleneTokens.Radius.field))
-                .focused($nameFocused)
-                .onSubmit { advance() }
-            OortKeyboard(keyboard: $keyboard, lit: !nameFocused, press: press)
+            nameField.frame(width: canvas.u(560))
+            nameKeys
             OortKeyboardLayoutLine(text: OortKeyboardPresentation.shared.layoutLine)
         }
-        // Its keys are always on screen: the shared keyboard stays away.
-        .onAppear { OortKeyboardPresentation.shared.ownKeys += 1 }
-        .onDisappear { OortKeyboardPresentation.shared.ownKeys -= 1 }
+    }
+
+    private var nameField: some View {
+        TextField(L10n.text("Name"), text: $profile.name)
+            .textFieldStyle(.plain)
+            .seleneFont(.heading)
+            .padding(.horizontal, canvas.u(SeleneTokens.Space.feature))
+            .frame(height: canvas.u(68))
+            .oortWell(radius: canvas.u(SeleneTokens.Radius.field))
+            .seleneRowFocus(nameFocused, radius: canvas.u(SeleneTokens.Radius.field))
+            .focused($nameFocused)
+            .onSubmit { advance() }
+    }
+
+    private var nameKeys: some View {
+        OortKeyboard(keyboard: $keyboard, lit: !nameFocused, press: press)
+            // Always on screen: the shared keyboard stays away.
+            .onAppear { OortKeyboardPresentation.shared.ownKeys += 1 }
+            .onDisappear { OortKeyboardPresentation.shared.ownKeys -= 1 }
     }
 
     private static let avatarSpacing: CGFloat = 210
@@ -390,7 +453,7 @@ struct ProfileEditorView: View {
             guard !name.isEmpty && name.count <= 32 else { error = "Enter a name of 1 to 32 characters."; return }
             profile.name = name
             nameFocused = false
-            if nameOnly || saveOnName { save(); return }
+            if nameOnly || pad != nil || saveOnName { save(); return }
         case .avatar:
             if index < cachedPortraits.count {
                 profile.portrait = cachedPortraits[index].image

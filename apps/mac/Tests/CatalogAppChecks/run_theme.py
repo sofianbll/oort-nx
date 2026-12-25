@@ -118,8 +118,6 @@ final class BackdropViewModel {
     var showsWelcome = false
     struct ProfileFlow { enum Page { case picker, controller }; var page: Page; var atStartup = false }
     var profileFlow: ProfileFlow?
-    struct ControllerQuestion { var isCreating = false }
-    var controllerQuestion = ControllerQuestion()
     static let profileOverlayBlur: CGFloat = 40
     // ACTUAL_COVER_POLICY
     // ACTUAL_COVER_PRIORITY
@@ -164,8 +162,6 @@ final class BackdropViewModel {
         backdropHost.profileFlow = .init(page: .picker, atStartup: true); precondition(backdropHost.blur == 0)
         backdropHost.profileFlow = .init(page: .controller)
         precondition(backdropHost.blur == 0, "a dialog over the launcher, not a page")
-        backdropHost.controllerQuestion.isCreating = true; precondition(backdropHost.blur == 40)
-        backdropHost.controllerQuestion.isCreating = false
         backdropHost.profileFlow = nil; precondition(backdropHost.blur == 0)
         backdropHost.profileFlow = nil
         let originalBackdrop = backdropHost.snapshot

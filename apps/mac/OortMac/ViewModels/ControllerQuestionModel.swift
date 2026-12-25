@@ -33,7 +33,6 @@ import OortLibrary
 
     var pad: ConnectedController? { pads.first { $0.id == asked } }
     var isUnlocking: Bool { if case .unlock = step { true } else { false } }
-    var isCreating: Bool { if case .create = step { true } else { false } }
     var profiles: [LocalProfile] { source?.profiles()?.profiles ?? [] }
     var choices: [Choice] { profiles.map { .profile($0.id) } + [.newProfile, .guest] }
     private var connected: [ConnectedPlayerController] {
@@ -131,7 +130,7 @@ import OortLibrary
         case .profile(let id):
             guard let profile = profiles.first(where: { $0.id == id }) else { return }
             if profile.isLocked { step = .unlock(profile) } else { answer(id) }
-        case .newProfile: step = .create(LocalProfile(name: "", look: .init(AppSettings())))
+        case .newProfile: step = .create(.quick(look: .init(AppSettings())))
         case .guest: answer(nil)
         }
     }

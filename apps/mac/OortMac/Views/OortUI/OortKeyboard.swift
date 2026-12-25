@@ -315,6 +315,24 @@ struct OortKeyboardPanel: View {
     }
 }
 
+/// Where the next letter goes in a field typed with a controller: macOS draws no caret there.
+struct OortTypingCaret: View {
+    let after: String
+    @Environment(\.seleneCanvas) private var canvas
+
+    var body: some View {
+        HStack(spacing: canvas.u(SeleneTokens.Space.seam)) {
+            Text(verbatim: after).seleneFont(.heading).lineLimit(1).hidden()
+            Rectangle().fill(SeleneTheme.focus)
+                .frame(width: canvas.u(SeleneTokens.Space.seam), height: canvas.u(SeleneTokens.Space.section))
+        }
+        // Before the placeholder, not on it.
+        .offset(x: after.isEmpty ? -canvas.u(SeleneTokens.Space.tight) : 0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// The keyboard's family and where to change it, under the keys.
 struct OortKeyboardLayoutLine: View {
     let text: String

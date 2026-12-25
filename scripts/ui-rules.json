@@ -1227,6 +1227,7 @@
   },
   "apps/mac/OortMac/Views/Shell/ProfileEditorView.swift": {
    "menu menuLabel": "a click on a tile, or the keyboard's Done key",
+   "menu Done": "the keyboard's Done key",
    "nil Cancel": "Back, which stays shown with the hints off",
    "lb Zoom out": "the Zoom slider",
    "rb Zoom in": "the Zoom slider"

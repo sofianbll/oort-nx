@@ -205,9 +205,7 @@ struct AppShellView: View {
     static let profileOverlayBlur = SeleneOverlayStyle.deep.backdropBlur
 
     var contentBlur: CGFloat {
-        if let flow = profileFlow, !flow.atStartup, flow.page == .picker || controllerQuestion.isCreating {
-            return Self.profileOverlayBlur
-        }
+        if let flow = profileFlow, !flow.atStartup, flow.page == .picker { return Self.profileOverlayBlur }
         // A card or the Power pills open over the control center: the page behind must not read through them.
         if router.isMenuPresented, router.menuSelection.isSubmenuOpen { return Self.profileOverlayBlur }
         return !viewModel.isGameOptionsOpen && !router.route.isOverlay ? 0 : SeleneOverlayStyle.options.backdropBlur

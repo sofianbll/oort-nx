@@ -424,6 +424,35 @@ struct ShellView: View {
         try await until("Nour's answer") { !state.isAsking }
         precondition(state.plan?.slot(2)?.profileID == draft.id && state.profiles.active?.name == "Alex")
 
+        // The same with nothing but the new player's controller: New profile, two letters, Done.
+        OortKeyboardPresentation.shared.layoutChoice = .azerty
+        state = try shell()
+        try await ask(state)
+        for button in [ControllerButton.right, .right, .a] { try await press(state, two, button) }
+        guard case .create(let shown) = state.question.step else { fatalError("The controller reaches New profile") }
+        for button in [ControllerButton.menu, .a, .right, .a] { try await press(state, two, button) }
+        precondition(state.isAsking && state.profiles.profiles.count == 3, "A profile needs a name, and Done")
+        for button in [ControllerButton.down, .down, .down, .right, .right, .right, .right, .a] { try await press(state, two, button) }
+        try await until("the new player's answer") { !state.isAsking }
+        let created = state.profiles.profiles.last!
+        precondition(created.id == shown.id && created.name == "az" && created.avatar == shown.avatar, "Created \(created.name)")
+        precondition(state.plan?.slot(2)?.profileID == created.id && created.knownControllers?.count == 1)
+
+        // A controller that falls asleep leaves its card, and the name typed on it.
+        state = try shell()
+        try await ask(state)
+        state.question.choose(.newProfile)
+        try await pass(0.1)
+        func buttons() -> [String] { Spoken(object: window.contentView!).all.filter(\.isButton).map(\.label) }
+        precondition(buttons().contains("Done") && !buttons().contains("Cancel"), "The card is one screen: \(buttons())")
+        try await press(state, two, .a)
+        state.disconnect(two)
+        try await pass(0.1)
+        precondition(buttons().contains("Done") && !buttons().contains("Cancel"), "The card must stay: \(buttons())")
+        NotificationCenter.default.post(name: .nxProfileInput, object: GamepadAction.menu)
+        try await until("the profile of the controller that left") { !state.isAsking }
+        precondition(state.profiles.profiles.last?.name == "a" && state.plan == nil)
+
         // Not saved: the question stays, and says so.
         state = try shell(locked: nil)
         try await ask(state)
