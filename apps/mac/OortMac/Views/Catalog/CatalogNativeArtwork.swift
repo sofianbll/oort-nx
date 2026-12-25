@@ -40,8 +40,8 @@ private struct MacShortcutArtwork: View {
         if let icon = TileArtMemo.shared.object(forKey: key) { return icon }
         guard let url = shortcut.verifiedURL() else { return nil }
         let icon = NSWorkspace.shared.icon(forFile: url.path)
-        // macOS hands it over at 32 points, whose small picture a tile would enlarge.
-        icon.size = NSSize(width: 512, height: 512)
+        // macOS hands it over at 32 points, whose small picture a tile would enlarge: take its largest.
+        if let largest = icon.representations.map(\.size).max(by: { $0.width < $1.width }) { icon.size = largest }
         TileArtMemo.store(icon, for: key)
         return icon
     }
