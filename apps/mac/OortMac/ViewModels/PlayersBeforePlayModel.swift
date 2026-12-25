@@ -80,7 +80,7 @@ extension GameButtonsModel: LaunchCard {}
         seating.seats.compactMap { seat in
             pads.first { $0.id == seat.controllerID }.map { pad in
                 Line(number: seat.number, profile: seat.number.flatMap {
-                    PlayerPlan.profile(at: $0, in: seating.source, profiles: profiles, active: active)
+                    PlayerPlan.profile(at: $0, in: seating.followed, profiles: profiles, active: active)
                 }, pad: pad)
             }
         }

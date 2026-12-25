@@ -82,6 +82,25 @@ import OortLibrary
         XCTAssertEqual(sent(model), [1: "– nano"])
     }
 
+    /// The saved plan keeps places 2 and 3, and player 1's controller is off: as at launch, both take the first places
+    /// and leave their names, until that controller is back.
+    func testWithoutPlayerOneTheOthersTakeTheFirstPlacesWithoutTheirNames() throws {
+        var plan = PlayerPlan(mode: .inOrder)
+        try plan.set(.init(profileID: camille.id, controller: .init(stableID: second.stableID)), at: 2)
+        try plan.set(.init(controller: .init(stableID: third.stableID)), at: 3)
+        saved = plan
+        XCTAssertEqual(shown(card([second, third])), ["1 Alex second", "2 Guest third"], "Camille's name is not for the third controller")
+        XCTAssertEqual(sent(card([second, third])), [1: "– second", 2: "– third"])
+
+        try plan.set(.init(profileID: alex.id, controller: .init(stableID: nano.stableID)), at: 1)
+        saved = plan
+        let model = card([second, third])
+        XCTAssertEqual(sent(model), [1: "Alex second", 2: "– third"])
+        model.update([second, third, nano])
+        XCTAssertEqual(shown(model), ["1 Alex nano", "2 Camille second", "3 Guest third"])
+        XCTAssertEqual(sent(model), [1: "Alex nano", 2: "Camille second", 3: "– third"])
+    }
+
     /// A third controller joins and the scan starts again: Play before it ends sends the places on screen, not the ones
     /// the scan has just found.
     func testPlaySendsTheOrderOnScreenWhenTheScanEndsBehindIt() throws {
