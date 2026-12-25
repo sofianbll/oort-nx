@@ -782,7 +782,8 @@ final class CompanionTests: XCTestCase {
             }
         }
         let german = try Companion(.init(data: "\(self.root)/german", system: "windows", home: self.root + "/home"))
-        XCTAssertNotNil(try ask(german, "hello", ["languages": ["de-AT"]])["view"]?["reportTranslation"]?.stringValue, "Automatic, in German")
+        let automatic = try ask(german, "hello", ["languages": ["de-AT"]])["view"]?["reportTranslation"]?.stringValue
+        XCTAssertEqual(automatic == nil, states["de"] == "reviewed", "Automatic, in German")
     }
 
     func testTheGuideSavesItsOwnSettingAndLeavesTheOthersToSave() throws {

@@ -22,6 +22,9 @@ import UniformTypeIdentifiers
 import OortLibrary
 import NxnativeAdapter
 
+/// What the pieces of a screen say as they are drawn (ScreenTrace).
+@MainActor final class DrawnPieces { var pieces: [ScreenTracePiece] = [] }
+
 @main struct ProfileScreenProbe {
     @MainActor static var regressions: [String] = []
 

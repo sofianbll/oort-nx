@@ -3,10 +3,9 @@ import XCTest
 
 /// Which languages a person has read, and what the player is told of the others.
 final class TranslationReviewTests: XCTestCase {
-    func testEnglishAndFrenchAreReviewedAndTheOthersAreNot() {
-        for language in AppLanguage.allCases where language != .automatic {
-            XCTAssertEqual(TranslationReview.of(language), [.english, .french].contains(language) ? .reviewed : .ai, language.rawValue)
-        }
+    /// The languages the maintainer reads. The others are the file's to say: a review changes it, not this test.
+    func testEnglishAndFrenchAreReviewed() {
+        for language in [AppLanguage.english, .french] { XCTAssertEqual(TranslationReview.of(language), .reviewed, language.rawValue) }
     }
 
     func testTheFileNamesEveryLanguageOfTheAppAndNoOther() throws {
@@ -34,17 +33,18 @@ final class TranslationReviewTests: XCTestCase {
 
     func testAutomaticFollowsTheLanguageShown() {
         func page(_ preferred: String) -> URL? {
-            TranslationReview.reportPage(for: AppLocale(language: .automatic, region: nil, preferredLanguages: [preferred]).language)
+            TranslationReview.reportPage(for: AppLocale(language: .automatic, region: nil, preferredLanguages: [preferred]).language,
+                                         in: ["fr": .reviewed, "de": .ai])
         }
-        XCTAssertNotNil(page("de-AT"))
-        XCTAssertEqual(page("pt-PT"), TranslationReview.reportPage(for: .portugueseBrazil))
+        XCTAssertEqual(page("de-AT"), TranslationReview.reportPage(for: .german, in: [:]))
+        XCTAssertEqual(page("pt-PT"), TranslationReview.reportPage(for: .portugueseBrazil, in: [:]))
         XCTAssertNil(page("fr-CA"))
     }
 
     /// The repository, its form, a title and the language: nothing about the player or the computer.
     func testTheReportHoldsOnlyATitleAndTheLanguage() throws {
-        for language in AppLanguage.allCases where TranslationReview.of(language) == .ai && language != .automatic {
-            let page = try XCTUnwrap(TranslationReview.reportPage(for: language))
+        for language in AppLanguage.allCases where language != .automatic {
+            let page = try XCTUnwrap(TranslationReview.reportPage(for: language, in: [:]))
             XCTAssertEqual(page.absoluteString, "https://github.com/sofianbll/oort-nx/issues/new"
                 + "?template=translation.yml&title=Translation%20error%20-%20\(language.rawValue)")
         }
