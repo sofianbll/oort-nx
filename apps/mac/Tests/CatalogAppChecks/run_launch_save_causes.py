@@ -253,12 +253,47 @@ struct FixtureAppLauncher: AppLaunching {
     require(readLocal == localBytes && readCloud == oldBytes, "\(scenario): saves changed")
 }
 
+/// A picked folder that is gone (moved, renamed, its Drive disconnected) stays gone: the notice names it, and the next
+/// Play takes it once it is back.
+@MainActor func checkMissingCloudFolder(locale: AppLocale) throws {
+    let (vm, settings, root) = try makeModel("folder-missing-\(locale.language.rawValue)")
+    let fm = FileManager.default
+    let domain = "org.example.oort.cloud-missing"
+    let game = PortedGame(name: "Still Harbor", url: root.appendingPathComponent("Harbor.bundle"),
+                          platform: .macApp, sizeBytes: 0, modificationDate: .now, bundleId: domain,
+                          titleId: "0100000000004300")
+    let drive = root.appendingPathComponent("Drive")
+    let folder = drive.appendingPathComponent("Saves")
+    settings.settings.cloudSaves = .folder(folder.path)
+    var stored: String? = folder.path
+    vm.cloudSavesPreferences = .init(write: { path, _ in stored = path }, home: root)
+
+    require(vm.prepareCloudSaves(for: game, domain: domain, environment: [:]), "folder-missing: the game still starts")
+    require(!fm.fileExists(atPath: drive.path), "folder-missing: Play recreated the folder")
+    require(stored == nil, "folder-missing: the game must start with this Mac's save, found \(stored ?? "-")")
+    let french = locale.language == .french
+    let notice = shown(vm)
+    require(notice?.title == (french ? "Sauvegardes cloud non mises à jour" : "Cloud saves not updated"),
+            "folder-missing title: \(notice?.title ?? "no notice")")
+    require(notice?.message.contains(folder.path) == true, "folder-missing message: \(notice?.message ?? "-")")
+    if let open = vm.settingsNotice, CommandLine.arguments.contains("--capture") {
+        try capture(open, locale: locale, name: "folder-missing")
+    }
+
+    vm.settingsNotice = nil
+    try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+    require(vm.prepareCloudSaves(for: game, domain: domain, environment: [:]) && stored == folder.path,
+            "folder-missing: the next Play takes the folder that is back")
+    require(vm.settingsNotice == nil && vm.afterLaunchNotice == nil, "folder-missing: no notice once the folder is back")
+}
+
 @MainActor func checkCloudFallback() throws {
     try checkCloudPreferenceBatch()
     for locale in [AppLocale(language: .english, region: "US"), AppLocale(language: .french, region: "FR")] {
         L10n.setContext(locale)
         try checkCloudFallback(locale: locale, choice: .iCloudDrive)
         try checkCloudFallback(locale: locale, choice: .folder("unavailable"))
+        try checkMissingCloudFolder(locale: locale)
     }
 }
 
