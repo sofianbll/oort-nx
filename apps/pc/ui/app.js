@@ -150,7 +150,7 @@ const menuHint = () => hasHome() ? ['home', t('Control center'), openMenu, inPad
 const aHint = () => {
   const e = document.activeElement;
   if (!e || !top()?.el.contains(e) || e.getAttribute('aria-disabled') === 'true' || e.hasAttribute('data-idle') || e.matches('input,.about,.box')) return null;
-  return e.slides ? ['move', t('Change')] : e.step || e.getAttribute('role') === 'switch' ? ['a', t('Change')] : e.matches('.key,[data-pick]') ? ['a', t('Select')] : ['a', t('Open')];
+  return e.slides ? ['move', t('Change')] : e.step || e.getAttribute('role') === 'switch' ? ['a', t('Change')] : e.matches('.key,[data-pick]') ? ['a', t('Select')] : e.dataset.id === 'leaving' ? ['a', t('Undo')] : ['a', t('Open')];
 };
 const hints = () => {
   const bar = $('#hints'), layer = top();

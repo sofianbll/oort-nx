@@ -75,7 +75,7 @@ probe(async P => {
   };
   await back('Ctrl+Z', () => P.key('z', { ctrlKey: true }));
   await back('a click', async () => key().click());
-  await back('the activity center', async () => { await P.press('home'); (await P.until(() => $('.orb[data-id=activity]'))).click(); const line = await P.until(() => $('.sheet [data-id=leaving]')); P.ok(line.textContent.includes('Solar Garden'), 'a line of its own in the activity center'); await P.shot('82-activity'); line.click(); await P.until(() => !$('.sheet [data-id=leaving]')); await home(); });
+  await back('the activity center', async () => { await P.press('home'); (await P.until(() => $('.orb[data-id=activity]'))).click(); const line = await P.until(() => $('.sheet [data-id=leaving]')); P.ok(line.textContent.includes('Solar Garden'), 'a line of its own in the activity center'); await P.until(() => document.activeElement === line); await P.wait(150); P.ok(P.text('#hints').includes(word('Annuler', 'Undo')), 'and the hint says what it does: ' + P.text('#hints')); await P.shot('82-activity'); line.click(); await P.until(() => !$('.sheet [data-id=leaving]')); await home(); });
   // The first press may only make the controller known.
   P.pad(); await P.foreground(); await P.until(async () => { await P.button(15); return document.documentElement.dataset.hand === 'pad'; }, 8000, 'the controller is in use');
   await back('X held', async () => {
