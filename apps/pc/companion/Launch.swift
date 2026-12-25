@@ -57,11 +57,17 @@ struct Launcher {
     }
 
     /// The input is in the game's folder: every name the manifest gives is there, or, without names, the folder holds
-    /// something. The format's own launcher counts the files the player put there as picked too.
+    /// something. The format's own launcher counts the files the player put there as picked too. What a link leads to
+    /// outside the game's folder does not count, as for its program (`Places.program`).
     func isPlaced(_ input: Manifest.Input) -> Bool {
         guard let place = placement(input) else { return false }
-        if !place.names.isEmpty { return place.names.allSatisfy { FileManager.default.fileExists(atPath: Paths.join(place.folder, $0)) } }
-        return Library.names(place.folder).contains { !$0.hasPrefix(".") }
+        let root = Paths.real(game.folder)
+        func isHere(_ name: String) -> Bool {
+            let path = Paths.join(place.folder, name)
+            return FileManager.default.fileExists(atPath: path) && Paths.isInside(Paths.real(path), root)
+        }
+        if !place.names.isEmpty { return place.names.allSatisfy(isHere) }
+        return Library.names(place.folder).contains { !$0.hasPrefix(".") && isHere($0) }
     }
 
     private func inside(_ relative: String) -> String? {

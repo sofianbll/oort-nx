@@ -86,11 +86,11 @@ impl Companion {
             *slot = None;
             return Err("core-lost".into());
         };
-        let reply: Value = serde_json::from_str(&reply).map_err(|_| "core-reply".to_string())?;
-        if reply["id"] != json!(*id) {
+        // Not JSON, or the answer to something else: this companion lost its place.
+        let Some(reply) = serde_json::from_str::<Value>(&reply).ok().filter(|r| r["id"] == json!(*id)) else {
             *slot = None;
             return Err("core-reply".into());
-        }
+        };
         match reply.get("error").and_then(Value::as_str) {
             Some(code) => Err(code.to_string()),
             None => Ok(reply.get("result").cloned().unwrap_or(Value::Null)),
@@ -161,14 +161,15 @@ printf '{"id":2,"result":"%s"}\n' "$result""#,
         assert_eq!(c.ask("retry", json!({})), Ok(json!("fresh")));
     }
 
-    // A line that is not JSON must reach the page as an error, never take the host down or leave the next request unanswered.
+    // A line that is not JSON must reach the page as an error, never take the host down. The page says Oort started
+    // again: a fresh core answers the next request, not the one that sent the line.
     #[test]
-    fn a_garbled_line_is_an_error_and_the_next_request_is_answered() {
+    fn a_garbled_line_is_an_error_and_the_next_request_gets_a_fresh_core() {
         let c = fake(
-            r#"while read l; do id=$(echo "$l" | sed 's/.*"id":\([0-9]*\).*/\1/'); case "$l" in *garble*) echo 'not json';; *) echo "{\"id\":$id,\"result\":\"next\"}";; esac; done"#,
+            r#"said=fresh; while read l; do id=$(echo "$l" | sed 's/.*"id":\([0-9]*\).*/\1/'); case "$l" in *garble*) said=stale; echo 'not json';; *) echo "{\"id\":$id,\"result\":\"$said\"}";; esac; done"#,
         );
         assert_eq!(c.ask("garble", json!({})), Err("core-reply".into()));
-        assert_eq!(c.ask("again", json!({})), Ok(json!("next")));
+        assert_eq!(c.ask("again", json!({})), Ok(json!("fresh")));
     }
 
     #[test]

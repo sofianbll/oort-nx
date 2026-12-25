@@ -548,6 +548,45 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(game["state"], "unsupported")
     }
 
+    // A link in the game's folder to a file elsewhere must not make the game look ready; one to its own files does.
+    func testALinkOutOfTheGamesFolderDoesNotCountAsPlaced() throws {
+        let folder = try install("Links", #"""
+        {"format":1,"inputs":[{"id":"named","label":"Disc","formats":[{"type":"file"}],"into":"disc","name":"game.iso"},
+        {"id":"loose","label":"Files","formats":[{"type":"file"}],"into":"files"},
+        {"id":"under","label":"Keys","formats":[{"type":"file"}],"destination":"keys/prod.keys"}],"start":{"program":["run"]}}
+        """#)
+        let files = FileManager.default, outside = root + "/outside", own = folder + "/own"
+        for path in [outside, own, folder + "/disc", folder + "/files"] {
+            try files.createDirectory(atPath: path, withIntermediateDirectories: true)
+        }
+        for path in [outside, own] { files.createFile(atPath: path + "/prod.keys", contents: Data("x".utf8)) }
+        let links = [(folder + "/disc/game.iso", "/prod.keys"), (folder + "/files/any.bin", "/prod.keys"), (folder + "/keys", "")]
+        func link(to target: String) throws {
+            for (path, tail) in links {
+                if (try? files.destinationOfSymbolicLink(atPath: path)) != nil { try files.removeItem(atPath: path) }
+                do { try files.createSymbolicLink(atPath: path, withDestinationPath: target + tail) } catch {
+                    throw XCTSkip("this user may not make links: \(error)")
+                }
+                XCTAssertTrue(files.fileExists(atPath: path), "the link leads to something: \(path)")
+            }
+        }
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        let id = try only(c)
+
+        try link(to: outside)
+        var game = try ask(c, "game", id)
+        XCTAssertEqual(game["inputs"].items.map { $0["place"]?["found"] }, [false, false, false])
+        XCTAssertEqual(game["inputs"].items.map { $0["path"] }, [.null, .null, .null])
+        XCTAssertEqual(game["state"], "unsupported")
+        XCTAssertEqual(code(c, "launch.plan", id), "unsupported-placing")
+
+        try link(to: own)
+        game = try ask(c, "game", id)
+        XCTAssertEqual(game["inputs"].items.map { $0["place"]?["found"] }, [true, true, true])
+        XCTAssertEqual(game["state"], "ready")
+    }
+
     // The game folder itself must not make a required input look present by looking in its parent.
     func testTheGameRootIsNotAnInputDestination() throws {
         try install("Root destination", #"""
