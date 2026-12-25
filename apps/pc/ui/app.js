@@ -456,7 +456,8 @@ const removing = removal({
   gave: () => restore(top()),
   marked: g => {
     for (const e of document.querySelectorAll(`.tile[data-id="${g.id}"] .face`)) e.classList.toggle('leaving', removing.is(g.id));
-    homeLayer.refreshed(g.id); layers.find(l => l.id === g.id)?.refresh();
+    if (top() === homeLayer) homeLayer.refreshed(g.id); else homeLayer.info(true);
+    layers.find(l => l.id === g.id)?.refresh();
   },
   gone: async (g, done) => {
     const at = L.games.findIndex(x => x.id === g.id), key = document.activeElement?.dataset?.id, was = selected;
@@ -880,7 +881,7 @@ const openSettings = async (start = 'general') => {
     finally { updating--; }
   };
   const set = (id, value) => take(ask('settings.set', { id, value })).catch(e => deny(document.activeElement, because(e)));
-  const label = (r, v) => r.id === 'removeUndoDelay' ? v === '0' ? t('None') : v === '60' ? t('%@ min', 1) : t('%@ s', v) : r.id === 'colorThemeID' ? (PALETTES.find(p => p[0] === v) || [, v])[1] : t((r.options.find(o => o.value === v) || { label: String(v) }).label);
+  const label = (r, v) => r.id === 'removeUndoDelay' ? v === '0' ? t('Undo time: None') : v === '60' ? t('%@ min', 1) : t('%@ s', v) : r.id === 'colorThemeID' ? (PALETTES.find(p => p[0] === v) || [, v])[1] : t((r.options.find(o => o.value === v) || { label: String(v) }).label);
   const draft = r => {
     const o = { id: r.id, help: [r.about && t(r.about), r.pending && t('Was: %@', r.kind === 'toggle' ? t(r.saved ? 'On' : 'Off') : r.kind === 'choice' ? label(r, r.saved) : show(r, r.saved))].filter(Boolean).join(' '), mark: r.pending };
     if (r.kind === 'toggle') return row(t(r.title), [r.pending && dot('mark'), h('span', { cls: 'sw' })], () => { S.play('confirm', document.activeElement); set(r.id, !r.value); }, { ...o, role: 'switch', checked: r.value });
