@@ -155,6 +155,37 @@ final class ModTrialsTests: XCTestCase {
         await expect("Skin (copy)", .verified, otherModsChanged: true)
     }
 
+    func testAChangedVersionNamesTheTrialOfTheContentThatIsThere() async throws {
+        try add("Skin", files: ["a.bfres": "one"])
+        try await answer("Skin", works: true)
+        try add("Skin", files: ["a.bfres": "two"])
+        try await answer("Skin", works: false)
+        try add("Skin", files: ["a.bfres": "one"])
+        try install(version: "1.3.0", engine: engineA)
+        await expect("Skin", .recheck([.gameVersion]))
+        let state = await trials.state(of: "Skin", in: store, app: app, build: nil)
+        XCTAssertEqual(state.trial?.works, true, "the other content's answer is not this mod's")
+    }
+
+    func testAModRemovedAfterATrialIsStillKnownByItsNumber() async throws {
+        try download("Pack", modID: 7, content: "seven")
+        try await answer("Pack", works: false)
+        var removed = await trials.removedMods(in: store, app: app, build: nil)
+        XCTAssertEqual(removed, [:], "an installed mod is told from its own content")
+        try store.remove(folderName: "Pack")
+        try add("By hand", files: ["a.bfres": "one"])
+        try await answer("By hand", works: true)
+        try store.remove(folderName: "By hand")
+        removed = await trials.removedMods(in: store, app: app, build: nil)
+        XCTAssertEqual(removed.mapValues(Word.init), [7: .notWorking])
+        try install(version: "1.3.0", engine: engineA)
+        removed = await trials.removedMods(in: store, app: app, build: nil)
+        XCTAssertEqual(removed.mapValues(Word.init), [7: .recheck([.gameVersion])])
+        try install(version: nil, engine: engineA)
+        removed = await trials.removedMods(in: store, app: app, build: nil)
+        XCTAssertEqual(removed, [:], "without a version nothing is said")
+    }
+
     func testAnotherModInTheSameFolderNameIsNotTheModThatWasTried() async throws {
         try download("Pack", modID: 7, content: "seven")
         try await answer("Pack", works: true)
@@ -337,7 +368,7 @@ final class ModTrialsTests: XCTestCase {
             switch state {
             case .verified: self = .verified
             case .notWorking: self = .notWorking
-            case .needsRecheck(_, let changes, _): self = .recheck(changes)
+            case .needsRecheck(_, let changes, _, _): self = .recheck(changes)
             case .untried(let reason): self = .untried(reason)
             }
         }
@@ -348,7 +379,7 @@ final class ModTrialsTests: XCTestCase {
         XCTAssertEqual(Word(state), word, name, line: line)
         guard let otherModsChanged else { return }
         switch state {
-        case .verified(_, let changed), .notWorking(_, let changed), .needsRecheck(_, _, let changed):
+        case .verified(_, let changed), .notWorking(_, let changed), .needsRecheck(_, _, _, let changed):
             XCTAssertEqual(changed, otherModsChanged, name, line: line)
         case .untried: XCTFail("\(name) has no trial", line: line)
         }

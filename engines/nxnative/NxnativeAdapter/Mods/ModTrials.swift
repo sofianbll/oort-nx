@@ -34,12 +34,20 @@ public struct ModTrial: Codable, Equatable, Sendable {
 /// What is known of a mod for the installed game, with the trial that says so.
 public enum ModTrialState: Equatable, Sendable {
     case verified(ModTrial, otherModsChanged: Bool)
-    /// Tried before, whatever the answer was; the game or the mod changed since.
-    case needsRecheck(ModTrial, Set<Change>, otherModsChanged: Bool)
+    /// Tried before, whatever the answer was; the game, now at `gameVersion`, or the mod changed since.
+    case needsRecheck(ModTrial, Set<Change>, gameVersion: String, otherModsChanged: Bool)
     case notWorking(ModTrial, otherModsChanged: Bool)
     case untried(Reason)
 
     public enum Change: Hashable, Sendable { case gameVersion, content, engine }
+
+    /// The trial the state comes from.
+    public var trial: ModTrial? {
+        switch self {
+        case .verified(let trial, _), .notWorking(let trial, _), .needsRecheck(let trial, _, _, _), .untried(.filesOnly(let trial)): trial
+        case .untried: nil
+        }
+    }
 
     public enum Reason: Equatable, Sendable {
         case never
@@ -81,6 +89,35 @@ public actor ModTrials {
             let trials = try load(for: store)
             return try subject(folderName, in: store, app: app, build: build).state(from: trials)
         } catch { return .untried(error.reason) }
+    }
+
+    /// GameBanana mods the player tried, then removed, by mod id. Their folder is gone, so each is told from its last
+    /// trial on this version of the game, or its last one: `ModTrialState.against(updated:)` compares it with the page.
+    public func removedMods(in store: ModStore, app: URL, build: BuildRecord?) -> [Int: ModTrialState] {
+        do throws(Obstacle) {
+            let trials = try load(for: store), installed = store.gameBananaRecords()
+            let removed = Dictionary(grouping: trials.filter { $0.gameBananaModID != nil }) { $0.gameBananaModID ?? 0 }
+                .filter { installed[$0.key] == nil }
+            guard !removed.isEmpty else { return [:] }
+            let version = try gameVersion(of: app), engine = engine(of: app, build: build), on = store.mods().filter(\.isOn)
+            return removed.compactMapValues { kept in
+                guard let trial = kept.last(where: { $0.gameVersion == version }) ?? kept.last else { return nil }
+                return Subject(folderName: trial.folderName, gameBananaModID: trial.gameBananaModID, content: trial.content,
+                               gameVersion: version, engine: engine, others: on).state(from: kept)
+            }
+        } catch { return [:] }
+    }
+
+    /// Everything the Mods band and Options › Mods show of a game's trials; nil once the caller is gone.
+    public func read(_ store: ModStore, app: URL, build: BuildRecord?) -> ModsBandTrials? {
+        var found = ModsBandTrials()
+        for mod in store.mods() where mod.isMod {
+            guard !Task.isCancelled else { return nil }
+            found.installed[mod.folderName] = state(of: mod.folderName, in: store, app: app, build: build)
+        }
+        found.removed = removedMods(in: store, app: app, build: build)
+        found.isRead = true
+        return Task.isCancelled ? nil : found
     }
 
     /// Keeps the player's answer about the mod as it is now, on the installed game as it is now.
@@ -160,9 +197,7 @@ public actor ModTrials {
     }
 
     private func subject(_ folderName: String, in store: ModStore, app: URL, build: BuildRecord?) throws(Obstacle) -> Subject {
-        // The app itself, not the library, which can still name the version before an update.
-        guard let version = BuildOutputInstaller.version(of: app)?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !version.isEmpty else { throw .gameVersion }
+        let version = try gameVersion(of: app)
         let mods = store.mods()
         guard let mod = mods.first(where: { $0.folderName == folderName }) else { throw .mod }
         let content: ModFingerprint
@@ -170,8 +205,22 @@ public actor ModTrials {
         return Subject(folderName: folderName,
                        gameBananaModID: store.gameBananaRecords().first { $0.value.folderName == folderName }?.key,
                        content: content, gameVersion: version,
-                       engine: MacNXNative.embeddedStamp(in: app) ?? (build?.outputPath == app.path ? build?.engineCommit : nil),
-                       others: mods.filter { $0.isOn && $0.folderName != folderName })
+                       engine: engine(of: app, build: build), others: mods.filter { $0.isOn && $0.folderName != folderName })
+    }
+
+    private func gameVersion(of app: URL) throws(Obstacle) -> String {
+        guard let version = Self.gameVersion(of: app) else { throw .gameVersion }
+        return version
+    }
+
+    /// The app itself, not the library, which can still name the version before an update.
+    public static func gameVersion(of app: URL) -> String? {
+        let version = BuildOutputInstaller.version(of: app)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return version.isEmpty ? nil : version
+    }
+
+    private func engine(of app: URL, build: BuildRecord?) -> String? {
+        MacNXNative.embeddedStamp(in: app) ?? (build?.outputPath == app.path ? build?.engineCommit : nil)
     }
 
     /// A mod and the installed game, as they are now.
@@ -197,8 +246,9 @@ public actor ModTrials {
                 let changed = otherModsChanged(since: trial)
                 return trial.works ? .verified(trial, otherModsChanged: changed) : .notWorking(trial, otherModsChanged: changed)
             }
-            if let trial = whole.last {
-                return .needsRecheck(trial, changes(since: trial), otherModsChanged: otherModsChanged(since: trial))
+            // A trial of the content that is there says more than a later one of another content.
+            if let trial = whole.last(where: { $0.covered == content }) ?? whole.last {
+                return .needsRecheck(trial, changes(since: trial), gameVersion: gameVersion, otherModsChanged: otherModsChanged(since: trial))
             }
             let files = related.last { $0.gameVersion == gameVersion && $0.covered == content.filesOnly }
             return .untried(files.map { .filesOnly($0) } ?? .never)

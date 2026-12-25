@@ -100590,6 +100590,336 @@
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Seus controles e os jogadores deles, o teclado e os controles da biblioteca."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的手柄及其玩家、键盘，以及游戏库控制。"}}
       }
+    },
+    "Verified": {"comment":"The badge of a mod the player saw work with the installed version.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Verified"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Vérifié"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Verificata"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Geprüft"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Verificado"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Verificado"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "已验证"}}
+      }
+    },
+    "Check again": {"comment":"The badge of a mod tried before the game or the mod changed.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Check again"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "À revérifier"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Da riverificare"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Erneut prüfen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Por revisar"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Verificar de novo"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "需重新验证"}}
+      }
+    },
+    "Does not work": {"comment":"The badge of a mod the player saw fail with the installed version.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Does not work"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ne marche pas"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Non funziona"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Geht nicht"}},
+        "es": {"stringUnit": {"state": "translated", "value": "No funciona"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não funciona"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无效"}}
+      }
+    },
+    "Not tried": {"comment":"The badge of a mod nobody tried on this computer.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Not tried"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Pas essayé"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Non provata"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Nicht getestet"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Sin probar"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não testado"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "未试用"}}
+      }
+    },
+    "Verified with your version": {"comment":"A mod's page: the Verified badge, in full.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Verified with your version"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Vérifié avec ta version"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Verificata con la tua versione"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Mit deiner Version geprüft"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Verificado con tu versión"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Verificado com sua versão"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "已在你的版本上验证"}}
+      }
+    },
+    "Verified for your version": {"comment":"The Mods band's filter.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Verified for your version"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Vérifiés pour ta version"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Verificate per la tua versione"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Für deine Version geprüft"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Verificados para tu versión"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Verificados para sua versão"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "适用于你的版本"}}
+      }
+    },
+    "Mods: All": {"comment":"The Mods band's filter, off: every mod.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "All"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Tous"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Tutte"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Alle"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Todos"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Todos"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "全部"}}
+      }
+    },
+    "All mods": {"comment":"The tile that leaves an empty filter.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "All mods"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Tous les mods"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Tutte le mod"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Alle Mods"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Todos los mods"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Todos os mods"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "所有模组"}}
+      }
+    },
+    "No mod is verified for your version yet.": {"comment":"The Mods band, its filter on with nothing to show.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "No mod is verified for your version yet."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Aucun mod n’est encore vérifié pour ta version."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Nessuna mod è ancora verificata per la tua versione."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Noch ist kein Mod für deine Version geprüft."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Aún no hay ningún mod verificado para tu versión."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Nenhum mod foi verificado para sua versão ainda."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "还没有适用于你的版本的已验证模组。"}}
+      }
+    },
+    "You saw it work on %1$@, with %2$@ %3$@.": {"comment":"A mod's page: date, game, game version.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "You saw it work on %1$@, with %2$@ %3$@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Tu l’as vu marcher le %1$@, avec %2$@ %3$@."}},
+        "it": {"stringUnit": {"state": "translated", "value": "L’hai vista funzionare in data %1$@, con %2$@ %3$@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Du hast ihn am %1$@ mit %2$@ %3$@ funktionieren sehen."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Lo viste funcionar el %1$@, con %2$@ %3$@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Você o viu funcionar em %1$@, com %2$@ %3$@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你在%1$@看到它在 %2$@ %3$@ 中有效。"}}
+      }
+    },
+    "It did not work on %1$@, with %2$@ %3$@.": {"comment":"A mod's page: date, game, game version.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "It did not work on %1$@, with %2$@ %3$@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Il ne marchait pas le %1$@, avec %2$@ %3$@."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Non funzionava in data %1$@, con %2$@ %3$@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Am %1$@ hat er mit %2$@ %3$@ nicht funktioniert."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No funcionaba el %1$@, con %2$@ %3$@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Ele não funcionava em %1$@, com %2$@ %3$@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "它在%1$@未能在 %2$@ %3$@ 中生效。"}}
+      }
+    },
+    "These other mods were on: %@.": {"comment":"A mod's page: the other mods that were on during the trial.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "These other mods were on: %@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ces autres mods étaient actifs : %@."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Erano attive anche queste mod: %@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Diese anderen Mods waren aktiv: %@."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Estos otros mods estaban activos: %@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Estes outros mods estavam ativos: %@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "当时还启用了这些模组：%@。"}}
+      }
+    },
+    "The mods you have on have changed since.": {"comment":"A mod's page: other mods are on now than during the trial.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The mods you have on have changed since."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Tes mods actifs ont changé depuis."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Da allora le mod attive sono cambiate."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Deine aktiven Mods haben sich seitdem geändert."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tus mods activos han cambiado desde entonces."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Seus mods ativos mudaram desde então."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此后你启用的模组有所变化。"}}
+      }
+    },
+    "The author made it for %@.": {"comment":"A mod's page: the game version its author writes.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The author made it for %@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "L’auteur le prévoit pour la %@."}},
+        "it": {"stringUnit": {"state": "translated", "value": "L’autore l’ha pensata per la %@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Der Autor hat ihn für %@ gemacht."}},
+        "es": {"stringUnit": {"state": "translated", "value": "El autor lo hizo para la %@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O autor o fez para a %@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "作者为 %@ 版本制作。"}}
+      }
+    },
+    "The author made it for %1$@ to %2$@.": {"comment":"A mod's page: the game versions its author writes.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The author made it for %1$@ to %2$@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "L’auteur le prévoit pour les versions %1$@ à %2$@."}},
+        "it": {"stringUnit": {"state": "translated", "value": "L’autore l’ha pensata per le versioni da %1$@ a %2$@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Der Autor hat ihn für %1$@ bis %2$@ gemacht."}},
+        "es": {"stringUnit": {"state": "translated", "value": "El autor lo hizo para las versiones %1$@ a %2$@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O autor o fez para as versões %1$@ a %2$@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "作者为 %1$@ 至 %2$@ 版本制作。"}}
+      }
+    },
+    "Tried on %@": {"comment":"Options › Mods, under a verified mod: a date.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Tried on %@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Essayé le %@"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Provata in data %@"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Am %@ getestet"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Probado el %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Testado em %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "试用于%@"}}
+      }
+    },
+    "Tried on %@, no effect": {"comment":"Options › Mods, under a mod that does not work: a date.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Tried on %@, no effect"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Essayé le %@, sans effet"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Provata in data %@, senza effetto"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Am %@ getestet, ohne Wirkung"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Probado el %@, sin efecto"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Testado em %@, sem efeito"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "试用于%@，没有效果"}}
+      }
+    },
+    "The game went from %1$@ to %2$@ since you tried it": {"comment":"Why a mod is to check again: two game versions.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The game went from %1$@ to %2$@ since you tried it"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le jeu est passé de %1$@ à %2$@ depuis ton essai"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Dalla tua prova il gioco è passato da %1$@ a %2$@"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Das Spiel ging seit deinem Test von %1$@ auf %2$@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "El juego pasó de %1$@ a %2$@ desde tu prueba"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O jogo passou de %1$@ para %2$@ desde o seu teste"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你试用后，游戏已从 %1$@ 变为 %2$@"}}
+      }
+    },
+    "The mod changed since you tried it": {"comment":"Why a mod is to check again.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The mod changed since you tried it"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le mod a changé depuis ton essai"}},
+        "it": {"stringUnit": {"state": "translated", "value": "La mod è cambiata dalla tua prova"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Der Mod hat sich seit deinem Test geändert"}},
+        "es": {"stringUnit": {"state": "translated", "value": "El mod cambió desde tu prueba"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O mod mudou desde o seu teste"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你试用后，模组有变化"}}
+      }
+    },
+    "The game was rebuilt since you tried it": {"comment":"Why a code mod is to check again.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The game was rebuilt since you tried it"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le jeu a été recompilé depuis ton essai"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Il gioco è stato ricompilato dalla tua prova"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Das Spiel wurde seit deinem Test neu kompiliert"}},
+        "es": {"stringUnit": {"state": "translated", "value": "El juego se recompiló desde tu prueba"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O jogo foi recompilado desde o seu teste"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你试用后，游戏已重新编译"}}
+      }
+    },
+    "Does it work?": {"comment":"Options › Mods: the question, and its button.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Does it work?"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ça marche ?"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Funziona?"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Funktioniert er?"}},
+        "es": {"stringUnit": {"state": "translated", "value": "¿Funciona?"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Funciona?"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "有效吗？"}}
+      }
+    },
+    "It works": {"comment":"An answer to Does it work?","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "It works"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ça marche"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Funziona"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Funktioniert"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Funciona"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Funciona"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "有效"}}
+      }
+    },
+    "It does not work": {"comment":"An answer to Does it work?","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "It does not work"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ça ne marche pas"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Non funziona"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Funktioniert nicht"}},
+        "es": {"stringUnit": {"state": "translated", "value": "No funciona"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não funciona"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无效"}}
+      }
+    },
+    "%1$@, with %2$@ %3$@.": {"comment":"Does it work?: the mod, the game and its version.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "%1$@, with %2$@ %3$@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%1$@, avec %2$@ %3$@."}},
+        "it": {"stringUnit": {"state": "translated", "value": "%1$@, con %2$@ %3$@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "%1$@, mit %2$@ %3$@."}},
+        "es": {"stringUnit": {"state": "translated", "value": "%1$@, con %2$@ %3$@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%1$@, com %2$@ %3$@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "%1$@，用于 %2$@ %3$@。"}}
+      }
+    },
+    "Your answer stays on this computer.": {"comment":"Under Does it work?","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Your answer stays on this computer."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ta réponse reste sur cet ordinateur."}},
+        "it": {"stringUnit": {"state": "translated", "value": "La tua risposta resta su questo computer."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Deine Antwort bleibt auf diesem Computer."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tu respuesta se queda en este equipo."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Sua resposta fica neste computador."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的回答只保存在这台电脑上。"}}
+      }
+    },
+    "The version of this game is unknown, so a trial can't be kept.": {"comment":"Options › Mods: why Does it work? does not open.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The version of this game is unknown, so a trial can't be kept."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "La version de ce jeu est inconnue, donc un essai ne peut pas être gardé."}},
+        "it": {"stringUnit": {"state": "translated", "value": "La versione di questo gioco è sconosciuta, quindi una prova non può essere salvata."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die Version dieses Spiels ist unbekannt, daher lässt sich kein Test speichern."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se conoce la versión de este juego, así que no se puede guardar una prueba."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "A versão deste jogo é desconhecida, então um teste não pode ser guardado."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法得知此游戏的版本，因此不能保存试用结果。"}}
+      }
+    },
+    "The files of this mod can't be read.": {"comment":"Options › Mods, under a mod.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The files of this mod can't be read."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Les fichiers de ce mod sont illisibles."}},
+        "it": {"stringUnit": {"state": "translated", "value": "I file di questa mod non sono leggibili."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die Dateien dieses Mods sind nicht lesbar."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se pueden leer los archivos de este mod."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Os arquivos deste mod não podem ser lidos."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法读取此模组的文件。"}}
+      }
+    },
+    "Your past answers for this game can't be read. The file stays as it is.": {"comment":"Options › Mods: the file of trials is damaged or newer.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Your past answers for this game can't be read. The file stays as it is."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Tes réponses pour ce jeu sont illisibles. Leur fichier reste tel quel."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Le tue risposte per questo gioco non sono leggibili. Il file resta com’è."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Deine Antworten zu diesem Spiel sind nicht lesbar. Die Datei bleibt, wie sie ist."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se pueden leer tus respuestas para este juego. El archivo queda como está."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Suas respostas para este jogo não podem ser lidas. O arquivo fica como está."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法读取你对此游戏的回答。文件保持原样。"}}
+      }
+    },
+    "Tried online, without its code.": {"comment":"Options › Mods, under a mod with files and code.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Tried online, without its code."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Essayé en ligne, sans son code."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Provata online, senza il suo codice."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Online getestet, ohne seinen Code."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Probado en línea, sin su código."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Testado online, sem o código dele."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "仅在线试用过，未包含其代码。"}}
+      }
+    },
+    "Turn this mod on and play before you answer.": {"comment":"Options › Mods: Does it work? on a mod that is off.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Turn this mod on and play before you answer."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Active ce mod et joue avant de répondre."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Attiva questa mod e gioca prima di rispondere."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Aktiviere diesen Mod und spiele, bevor du antwortest."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Activa este mod y juega antes de responder."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Ative este mod e jogue antes de responder."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请先启用此模组并游玩，再回答。"}}
+      }
+    },
+    "Rebuild the game and play before you answer.": {"comment":"Options › Mods: Does it work? on a code mod that waits for a rebuild.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Rebuild the game and play before you answer."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Recompile le jeu et joue avant de répondre."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Ricompila il gioco e gioca prima di rispondere."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Kompiliere das Spiel neu und spiele, bevor du antwortest."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Recompila el juego y juega antes de responder."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Recompile o jogo e jogue antes de responder."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请先重新编译游戏并游玩，再回答。"}}
+      }
+    },
+    "Code mods are off online. Play offline before you answer.": {"comment":"Options › Mods: Does it work? on a code mod, the game set to online.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Code mods are off online. Play offline before you answer."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Les mods de code sont coupés en ligne. Joue hors ligne avant de répondre."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Le mod di codice sono disattivate online. Gioca offline prima di rispondere."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Code-Mods sind online deaktiviert. Spiele offline, bevor du antwortest."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Los mods de código están desactivados en línea. Juega sin conexión antes de responder."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Os mods de código ficam desativados online. Jogue offline antes de responder."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "联机时代码模组不生效。请先离线游玩，再回答。"}}
+      }
+    },
+    "Your answer couldn't be saved. Try again.": {"comment":"Options › Mods, after Does it work?","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Your answer couldn't be saved. Try again."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ta réponse n’a pas pu être gardée. Réessaie."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Non è stato possibile salvare la tua risposta. Riprova."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Deine Antwort konnte nicht gespeichert werden. Versuche es erneut."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se pudo guardar tu respuesta. Inténtalo de nuevo."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não foi possível guardar sua resposta. Tente de novo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法保存你的回答。请重试。"}}
+      }
     }
   },
   "version": "1.0"

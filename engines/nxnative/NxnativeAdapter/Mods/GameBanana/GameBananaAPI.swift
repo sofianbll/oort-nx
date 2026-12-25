@@ -329,7 +329,7 @@ private struct RequirementEntry: Decodable {
 }
 
 /// The game version an author writes on a mod's page. It is their word, not a trial: it never changes a mod's state.
-public enum GameBananaGameVersion: Equatable, Sendable {
+public enum GameBananaGameVersion: Codable, Equatable, Sendable {
     case one(String)
     case range(String, String)
 
