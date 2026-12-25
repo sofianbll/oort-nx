@@ -14,7 +14,7 @@ Existing labels on the repository are kept as they are, with their colours.
 | `question` (exists) | `#d876e3` | More information requested | Triage |
 | `game` (new) | `#5319e7` | Compatibility report for one game | Form |
 | `controller` (new) | `#1d76db` | Controller or input | Form |
-| `translation` (new) | `#0e8a16` | Wording in one of the interface languages | Triage |
+| `translation` (new) | `#0e8a16` | Wording in one of the interface languages | Form, triage |
 | `dependencies` (new) | `#0366d6` | Dependabot update | Dependabot |
 | `duplicate` (exists) | `#cfd3d7` | Already reported; link the original | Triage |
 | `invalid` (exists) | `#e4e669` | Does not match the project | Triage |

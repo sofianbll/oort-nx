@@ -1,0 +1,19 @@
+name: Translation
+description: A text of the app that is wrong or unclear in your language. Français ou English.
+title: "Translation error - "
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep the language code in the title. Do not attach personal information.
+  - type: textarea
+    id: text
+    attributes:
+      label: The text as Oort NX shows it, and the screen where you saw it / Le texte affiché par Oort NX, et l’écran où tu l’as vu
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What it should say / Ce qu’il devrait dire

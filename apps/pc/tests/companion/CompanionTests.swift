@@ -929,6 +929,30 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(code(c, "settings.set", ["id": "appLanguage", "value": "pt"]), "value")
     }
 
+    /// The file of the repository says which languages a person has read: the note follows it, Automatic included.
+    func testALanguageTranslatedByAISaysSoAndCanBeReported() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let file = root.appendingPathComponent("core/OortLibrary/Resources/TranslationReview.json")
+        let states = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: file))
+        let c = try companion()
+        XCTAssertEqual(try ask(c, "view")["reportTranslation"], .null, "Automatic, in French")
+        for language in ["en", "fr", "de", "es", "it", "pt-BR", "zh-Hans"] {
+            let page = try ask(c, "settings.set", ["id": "appLanguage", "value": .string(language)])
+            let report = page["view"]?["reportTranslation"]?.stringValue
+            XCTAssertEqual(report == nil, states[language] == "reviewed", language)
+            guard let report else { continue }
+            XCTAssertTrue(report.hasSuffix(language), "names the language")
+            XCTAssertEqual(try ask(c, "game.link", ["url": .string(report)]), true)
+            for other in [report + "&body=x", report.replacingOccurrences(of: "sofianbll", with: "other"),
+                          "https://github.com/sofianbll/oort-nx/issues/new"] {
+                XCTAssertEqual(try ask(c, "game.link", ["url": .string(other)]), false, other)
+            }
+        }
+        let german = try Companion(.init(data: "\(self.root)/german", system: "windows", home: self.root + "/home"))
+        XCTAssertNotNil(try ask(german, "hello", ["languages": ["de-AT"]])["view"]?["reportTranslation"]?.stringValue, "Automatic, in German")
+    }
+
     func testTheGuideSavesItsOwnSettingAndLeavesTheOthersToSave() throws {
         let c = try companion()
         _ = try ask(c, "settings.set", ["id": "interfaceZoom", "value": .number(1.1)])

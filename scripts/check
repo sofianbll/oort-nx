@@ -51,7 +51,7 @@ RULES = [
      "scripts/tests/PublicationChecks/test_oort_tokens.py, test_credits.py; scripts/tests/RepoChecks/test_check.py"),
     ("strings", "R5", "Translations are complete and every system keeps the shared vocabulary",
      lambda base: [script("check_localizations.py"), script("check_vocabulary.py")],
-     "scripts/tests/PublicationChecks/test_localizations.py, test_vocabulary.py"),
+     "scripts/tests/PublicationChecks/test_localizations.py, test_risky_texts.py, test_vocabulary.py"),
     ("interface", "", "Measurable interface rules and Selene tokens; their debt lists only shrink",
      lambda base: [script("check_ui_rules.py"), script("check_selene_tokens.py")]
      + ([script("check_ui_rules.py", "--base", base), script("check_selene_tokens.py", "--base", base)] if base else []),

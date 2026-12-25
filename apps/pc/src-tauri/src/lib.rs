@@ -490,6 +490,11 @@ fn is_folder(path: &str) -> bool {
 }
 
 fn open(target: &str) -> Result<(), String> {
+    // Explorer opens Documents instead of an address that holds a query (?title=…).
+    #[cfg(windows)]
+    if target.starts_with("https://") {
+        return if steam::shell_open(target) { Ok(()) } else { Err("link".into()) };
+    }
     #[cfg(windows)]
     let mut cmd = Command::new("explorer.exe");
     #[cfg(target_os = "macos")]

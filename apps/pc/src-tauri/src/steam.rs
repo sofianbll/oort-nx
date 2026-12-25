@@ -95,13 +95,20 @@ pub fn folder() -> Option<String> {
 /// Hands the game's number to Steam.
 #[cfg(windows)]
 pub fn start(app: u32) -> Result<(), String> {
-    use windows::core::{w, HSTRING, PCWSTR};
+    use windows::core::{w, PCWSTR};
     use windows::Win32::System::Registry::HKEY_CLASSES_ROOT;
-    use windows::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
     // Without Steam, Windows would ask for an app to open the link with.
     text(HKEY_CLASSES_ROOT, w!("steam\\shell\\open\\command"), PCWSTR::null()).ok_or("steam-missing")?;
-    let done = unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(link(app)), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
-    if done.0 as isize > 32 { Ok(()) } else { Err("steam-refused".into()) }
+    if shell_open(&link(app)) { Ok(()) } else { Err("steam-refused".into()) }
+}
+
+/// Opens an address with the program Windows has for it.
+#[cfg(windows)]
+pub fn shell_open(address: &str) -> bool {
+    use windows::core::{w, HSTRING, PCWSTR};
+    use windows::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+    let done = unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(address), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
+    done.0 as isize > 32
 }
 
 #[cfg(not(windows))]

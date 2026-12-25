@@ -77,6 +77,8 @@ struct SeleneRow<Trailing: View>: View {
     let title: String
     let subtitle: String?
     let info: String?
+    /// A state that stays under the title: the subtitle of a grouped row is its help, shown below the page.
+    private let note: String?
     let verbatimTitle: Bool
     let verbatimSubtitle: Bool
     private let truncateSubtitleInMiddle: Bool
@@ -88,7 +90,7 @@ struct SeleneRow<Trailing: View>: View {
 
     @Environment(\.seleneFocusedRowID) private var focusedRowID
 
-    init(_ title: String, id: String? = nil, subtitle: String? = nil, info: String? = nil,
+    init(_ title: String, id: String? = nil, subtitle: String? = nil, info: String? = nil, note: String? = nil,
          verbatimTitle: Bool = false, verbatimSubtitle: Bool = false,
           truncateSubtitleInMiddle: Bool = false, platform: PlatformKind? = nil, formatBadges: [String] = [],
           icon: MaterialIcon? = nil, status: OortTag? = nil,
@@ -97,6 +99,7 @@ struct SeleneRow<Trailing: View>: View {
         self.title = title
         self.subtitle = subtitle
         self.info = info
+        self.note = note
         self.verbatimTitle = verbatimTitle
         self.verbatimSubtitle = verbatimSubtitle
         self.truncateSubtitleInMiddle = truncateSubtitleInMiddle
@@ -119,7 +122,7 @@ struct SeleneRow<Trailing: View>: View {
                         about: about.isEmpty ? nil : about, focused: isFocused,
                          titleAccessory: accessory,
                         truncateAboutInMiddle: truncateSubtitleInMiddle && change == nil, platform: platform,
-                        aboutIsHelp: !verbatimSubtitle, formatBadges: formatBadges) {
+                        aboutIsHelp: !verbatimSubtitle, note: note.map { L10n.text($0, context: localization) }, formatBadges: formatBadges) {
             HStack(spacing: SeleneTokens.Space.gap) {
                 if let info {
                     SeleneInfoTip(info, row: rowID, focused: isFocused)
@@ -206,6 +209,7 @@ struct SeleneButtonRow: View {
     let title: String
     let subtitle: String?
     let info: String?
+    private let note: String?
     let buttonTitle: String
     let verbatimTitle: Bool
     let verbatimSubtitle: Bool
@@ -217,7 +221,7 @@ struct SeleneButtonRow: View {
     let dimmed: Bool
     let action: () -> Void
 
-    init(_ title: String, id: String? = nil, subtitle: String? = nil, info: String? = nil,
+    init(_ title: String, id: String? = nil, subtitle: String? = nil, info: String? = nil, note: String? = nil,
          verbatimTitle: Bool = false, verbatimSubtitle: Bool = false,
           truncateSubtitleInMiddle: Bool = false, platform: PlatformKind? = nil, icon: MaterialIcon? = nil, status: OortTag? = nil,
                 buttonTitle: String, dimmed: Bool = false, action: @escaping () -> Void) {
@@ -226,6 +230,7 @@ struct SeleneButtonRow: View {
         self.title = title
         self.subtitle = subtitle
         self.info = info
+        self.note = note
         self.verbatimTitle = verbatimTitle
         self.verbatimSubtitle = verbatimSubtitle
         self.truncateSubtitleInMiddle = truncateSubtitleInMiddle
@@ -237,7 +242,7 @@ struct SeleneButtonRow: View {
     }
 
     var body: some View {
-        SeleneRow(title, id: rowID, subtitle: subtitle, info: info, verbatimTitle: verbatimTitle, verbatimSubtitle: verbatimSubtitle,
+        SeleneRow(title, id: rowID, subtitle: subtitle, info: info, note: note, verbatimTitle: verbatimTitle, verbatimSubtitle: verbatimSubtitle,
                    truncateSubtitleInMiddle: truncateSubtitleInMiddle, platform: platform, icon: icon, status: status) {
             Button(L10n.text(buttonTitle, context: localization), action: action)
                 .buttonStyle(.plain)

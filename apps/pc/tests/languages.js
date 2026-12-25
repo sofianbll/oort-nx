@@ -25,7 +25,16 @@ probe(async P => {
     P.ok(document.querySelector('.layer[hidden] .tabs')?.textContent.includes(say('All games')), language + ': and the library');
     P.same((await ask('settings')).changes.map(c => c.id).sort(), ['appLanguage', 'startInFullscreen'], language + ': nothing is saved, nothing is lost');
     await P.shot('22-list-' + language);
-    await P.press('b'); P.same(P.id(), 'appLanguage', 'B comes back to its row'); await P.shot('23-settings-' + language); await P.press('a'); await P.until(() => P.id() === 'language-' + language, 4000, 'and in again');
+    await P.press('b'); P.same(P.id(), 'appLanguage', 'B comes back to its row'); await P.shot('23-settings-' + language);
+    // Under the row: a note and the report, as long as no person has read the language (TranslationReview.json, by the core).
+    const report = (await ask('view')).reportTranslation, note = row('appLanguage').querySelector('small')?.textContent;
+    P.same([note, row('reportTranslation')?.querySelector('.what').textContent], report ? [say('Translated by AI, review in progress'), say('Report a translation error')] : [undefined, undefined], language + (report ? ': says it was translated by AI' : ': says nothing, a person has read it'));
+    if (report) {
+      P.ok(report.endsWith('-%20' + language), language + ': the report names it'); await P.press('down'); P.same(P.id(), 'reportTranslation', 'down, to the report');
+      if (window.HEADLESS) { await P.host('did'); await P.press('a'); P.same(await P.host('did'), [['open_link', { url: report }]], language + ': A asks the host for that page, and nothing else'); }
+      await P.press('up');
+    }
+    await P.press('a'); await P.until(() => P.id() === 'language-' + language, 4000, 'and in again');
   }
   // Leaving without saving puts everything back; the page under Settings is where it was.
   await P.press('b'); await P.press('b'); await P.press('b'); (await P.until(() => document.querySelector('[role=alertdialog] .danger'))).click();

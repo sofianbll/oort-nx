@@ -450,6 +450,24 @@ import NxnativeAdapter
             SeleneBackdrop().still(true)
             SettingsView(initialSection: .startUp, viewModel: vm, settings: settings, router: AppRouter(), artwork: art)
         }.environment(\.nxAppLocale, french), in: out, refs, "screenshots/game-options.png")
+        // Under App language: a note and the report, only while the language shown is translated by AI alone.
+        for (name, language) in [("fr", AppLanguage.french), ("en", .english), ("de", .german)] {
+            let locale = AppLocale(language: .automatic, region: "FR", preferredLanguages: [language.rawValue])
+            L10n.setContext(locale)
+            var rows: [String] = []
+            _ = try hostedBitmap(SettingsStartUpSection(settings: editor, onActions: { rows = $0.map(\.id) }, onChooseLanguage: {},
+                                                        onChooseRegion: {}, onOpenOnboarding: {}, profiles: profiles)
+                .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: screenSize.width, height: screenSize.height)))
+                .environment(\.nxAppLocale, locale), size: screenSize)
+            let reported = TranslationReview.of(language) == .ai
+            expect(Array(rows.prefix(3)) == ["appLanguage"] + (reported ? ["reportTranslation", "appRegion"] : ["appRegion", "startOn"]),
+                   "\(name): rows under App language: \(rows)")
+            try render("19-app-language-\(name)", ZStack {
+                SeleneBackdrop().still(true)
+                SettingsView(initialSection: .startUp, viewModel: vm, settings: settings, router: AppRouter(), artwork: art)
+            }.environment(\.nxAppLocale, locale), in: out, refs, "none")
+        }
+        L10n.setContext(french)
         settings.endDraft()
         let appsFolder = data.appendingPathComponent("Fixture game apps", isDirectory: true)
         let sourcesFolder = data.appendingPathComponent("Fixture game files", isDirectory: true)

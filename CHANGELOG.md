@@ -10,6 +10,8 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Windows and Linux, a game's page has a **Mods** row. It opens the mods folder the game declares, says when that folder does not exist yet, or says that the source does not support mods.
 - On Windows and Linux, Oort NX is now also in German, Spanish, Italian, Brazilian Portuguese and Simplified Chinese. It opens in your computer's language when it has it. **Settings → General → App language** lists them all.
 - On a Linux computer without a Chinese font, Oort NX draws its own Simplified Chinese texts with a font it carries. Game names still need one: the `.deb` recommends it.
+- When no person has read the translation you are using, **App language** says it was translated by AI, on Mac, Windows and Linux. **Report a translation error** opens a form on GitHub with only the language filled in; Oort NX sends nothing by itself.
+- The Windows installer speaks the seven languages and follows Windows. On Linux, the app menu describes Oort NX in your language.
 
 ### Changed
 

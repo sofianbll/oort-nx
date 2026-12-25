@@ -9,6 +9,10 @@ struct SettingsStartUpSection: View {
     let onOpenOnboarding: () -> Void
     var profiles: LocalProfileStore
     @Environment(\.seleneCanvas) private var canvas
+    @Environment(\.nxAppLocale) private var localization
+
+    /// Set while the language shown, Automatic's included, has not been read by a person.
+    private var reportPage: URL? { TranslationReview.reportPage(for: localization.language) }
 
     private var startOnTitle: String {
         switch settings.settings.startOn {
@@ -23,7 +27,14 @@ struct SettingsStartUpSection: View {
             SettingsSubheading(L10n.text("Language & region"))
             SeleneButtonRow("App language",
                             subtitle: "Menus, genres and available game descriptions. The games’ own language stays separate.",
+                            note: reportPage == nil ? nil : "Translated by AI, review in progress",
                             buttonTitle: settings.settings.appLanguage.nativeName, action: onChooseLanguage)
+            if let reportPage {
+                OortSettingsLink(id: "reportTranslation", title: L10n.text("Report a translation error", context: localization),
+                                 subtitle: "Opens a page on GitHub, in your browser. Oort NX sends nothing by itself.") {
+                    OutsideOort.open(reportPage)
+                }
+            }
             SeleneButtonRow("Regional formats", id: "Region",
                             subtitle: "Dates, numbers and sizes only. Game descriptions follow the app language.",
                             buttonTitle: settings.settings.appRegion.flatMap {
@@ -57,11 +68,12 @@ struct SettingsStartUpSection: View {
         }
         .onAppear(perform: publishActions)
         .onChange(of: settings.settings.appLanguage) { publishActions() }
+        .onChange(of: localization.language) { publishActions() }
         .onChange(of: settings.settings.appRegion) { publishActions() }
     }
 
     private func publishActions() {
-        onActions([
+        var actions: [SettingsRowAction] = [
             .init(id: "appLanguage", title: "App language", activate: onChooseLanguage),
             .init(id: "appRegion", title: L10n.text("Regional formats"), rowID: "Region", activate: onChooseRegion),
             .value("startOn", "Start on") { step in
@@ -81,7 +93,13 @@ struct SettingsStartUpSection: View {
                 settings.settings.introAnimation.toggle()
             },
             .init(id: "onboarding", title: "Welcome setup", activate: onOpenOnboarding)
-        ])
+        ]
+        if let reportPage {
+            actions.insert(.init(id: "reportTranslation", title: "Report a translation error", rowID: "reportTranslation") {
+                OutsideOort.open(reportPage)
+            }, at: 1)
+        }
+        onActions(actions)
     }
 
     private var profileValue: String {
