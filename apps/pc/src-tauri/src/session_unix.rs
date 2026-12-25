@@ -217,6 +217,68 @@ mod tests {
         assert!(Tracked::of_folder("/".into(), 9).is_err());
     }
 
+    /// A program the test starts itself, the way Steam or the player would. Ended with the test.
+    struct Other(Child);
+
+    impl Other {
+        /// A script run by its interpreter, or words given to a shell.
+        fn start(words: &[&str]) -> Other {
+            Other(Command::new("/bin/sh").args(words).spawn().unwrap())
+        }
+        fn runs(&mut self) -> bool {
+            matches!(self.0.try_wait(), Ok(None))
+        }
+    }
+
+    impl Drop for Other {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    const STAYS: &str = "while :; do sleep 0.2; done";
+
+    /// The folder of an invented game beside the test program, with a script that stays open, and that script's path.
+    fn game_folder(name: &str) -> (PathBuf, String) {
+        let here = std::env::current_exe().unwrap();
+        let folder = here.parent().unwrap().join(format!("oort-session-{}-{name}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let folder = std::fs::canonicalize(folder).unwrap();
+        let script = folder.join("game");
+        std::fs::write(&script, STAYS).unwrap();
+        (folder, script.to_string_lossy().into_owned())
+    }
+
+    // The same program twice, from the same folder: one the player had open, one Steam starts after Play.
+    #[test]
+    fn closing_a_steam_game_leaves_a_program_that_was_already_open() {
+        let (folder, script) = game_folder("close");
+        let mut open = Other::start(&[&script]);
+        let t = Tracked::of_folder(folder, 990000101).unwrap();
+        let mut game = Other::start(&[&script]);
+        // What Steam runs from elsewhere for this game, as for a Windows game.
+        let mut helper = Other::start(&["-c", STAYS, "reaper", "SteamLaunch", "AppId=990000101"]);
+        assert!(t.is_running());
+
+        t.close(Duration::from_secs(5));
+        std::thread::sleep(LOOK);
+        assert!(!game.runs(), "the game is closed");
+        assert!(!helper.runs(), "and what Steam started for it by its number");
+        assert!(open.runs(), "the program that was already open stays open");
+        assert!(!t.is_running(), "the session is over");
+    }
+
+    #[test]
+    fn a_program_that_was_already_open_is_not_the_game_steam_starts() {
+        let (folder, script) = game_folder("wait");
+        let _open = Other::start(&[&script]);
+        let t = Tracked::of_folder(folder, 990000102).unwrap();
+        assert!(!t.is_running(), "nothing has started since Play");
+        let _game = Other::start(&[&script]);
+        assert!(t.is_running(), "the game Steam started is seen");
+    }
+
     #[test]
     fn a_state_is_read_whatever_the_name() {
         assert_eq!(state_and_group("12 (a) b (c) Z 1 77 12 0"), Some(('Z', 77)));
