@@ -420,9 +420,16 @@ fn named(app: &AppHandle, names: Vec<String>) {
     let _ = app.emit("pads", names);
 }
 
+/// Never while a game runs or gets ready, like `restart`.
 #[tauri::command]
-fn quit(app: AppHandle) {
-    app.exit(0);
+fn quit(app: AppHandle, host: State<'_, Arc<Host>>) -> Result<(), String> {
+    leave(&host.playing(), || app.exit(0))
+}
+
+fn leave(playing: &Playing, exit: impl FnOnce()) -> Result<(), String> {
+    busy(playing)?;
+    exit();
+    Ok(())
 }
 
 /// What the Power card may offer, in its order. Steam Deck's own game mode keeps every window full screen and in front:
@@ -867,6 +874,24 @@ mod tests {
         assert_eq!(ended_setup(json!({ "done": false, "code": null }), true)["cancelled"], json!(true));
         assert_eq!(ended_setup(json!({ "done": false, "code": 2 }), false).get("cancelled"), None);
         assert_eq!(ended_setup(json!({ "done": true }), true).get("cancelled"), None, "done before the cancel came");
+    }
+
+    // Oort counts the play time: once it is gone, the rest of the game is not counted.
+    #[test]
+    fn quit_waits_for_a_game_and_for_a_setup_step_as_restart_does() {
+        let root = scratch("quit");
+        let folder = root.join("game");
+        std::fs::create_dir_all(&folder).unwrap();
+        let running = || Some((Arc::new(Tracked::of_folder(folder.clone(), 1).unwrap()), Arc::new(AtomicBool::new(false))));
+        let asked = |playing: Playing| {
+            let mut left = false;
+            let answer = leave(&playing, || left = true);
+            (answer, left)
+        };
+        assert_eq!(asked(Playing { game: running(), preparing: None }), (Err("already-playing".into()), false));
+        assert_eq!(asked(Playing { game: None, preparing: running() }), (Err("already-preparing".into()), false));
+        assert_eq!(asked(Playing::default()), (Ok(()), true), "nothing runs: it quits");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

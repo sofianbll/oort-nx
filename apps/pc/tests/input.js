@@ -91,6 +91,16 @@ probe(async P => {
   P.alert(await P.until(() => document.querySelector('[role=alertdialog]')), quit, word('Annuler', 'Cancel'), 'Quit in Settings');
   await P.press('b');
   P.same(P.id(), 'quit', 'cancelling Quit restores the Settings row');
+  // Refused by the host while a game runs or gets ready: the reason shows, Oort stays.
+  if (window.HEADLESS) {
+    try { for (const [code, why] of [['already-preparing', word('Un jeu se prépare. Attends la fin ou annule-la.', 'A game is getting ready. Wait until it is done, or cancel it.')], ['already-playing', word('Un jeu est déjà lancé.', 'A game is already running.')]]) {
+      await did(); await host('busy', code); const again = document.querySelector('.list [data-id=quit]'); again.focus(); again.click();
+      await P.until(() => document.querySelector('[role=alertdialog]')); await P.press('right'); await P.press('a');
+      await P.until(() => liveStatus.textContent === why, 3000, `${code}: its reason`); P.ok(!(await did()).includes('quit'), `${code}: Quit is refused`);
+      // Settings has drawn itself again by now.
+      await P.wait(400); P.cardStatus(liveStatus, why); P.same(P.id(), 'quit', 'and the focus is back on Quit'); await P.shot('81-quit-' + code);
+    } } finally { await host('busy', null); }
+  }
   await P.shot('81-settings-general');
    // WIN-06: a slider says ← →, a switch says Change, the pages say Open.
    document.querySelector('[data-id=c-appearance]').click(); await P.wait(200); document.querySelector('[data-id=interfaceZoom]').focus(); await P.key('ArrowDown'); document.querySelector('[data-id=interfaceZoom]').focus(); await P.wait(80); P.ok(bar().at(-1) === '← →' + word('Modifier', 'Change'), 'a slider: ' + bar().at(-1));
