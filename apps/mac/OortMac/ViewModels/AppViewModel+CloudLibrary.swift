@@ -1468,7 +1468,7 @@ extension AppViewModel {
     }
 
     @MainActor func pauseCloudTransfer(_ token: UUID) {
-        guard cloudLibrary.canPause(token), let window = cloudLibrary.pauseWindow,
+        guard cloudLibrary.canPause(token), !isCloudCancelled(token), let window = cloudLibrary.pauseWindow,
               window.withLock({ open in
                   guard open else { return false }
                   open = false
@@ -2497,7 +2497,9 @@ extension AppViewModel {
                         self.cloudLibrary.persistQueue()
                         self.porting.scheduleNextBuild()
                     } else {
-                        self.recordActivity(request.token, job: .cloud(request.entry), name: request.name, outcome: outcome)
+                        if outcome != .cancelled || !self.isCloudCancelled(request.token) {
+                            self.recordActivity(request.token, job: .cloud(request.entry), name: request.name, outcome: outcome)
+                        }
                         if outcome == .succeeded { request.onSuccess?() }
                         self.startNextCloudOperation()
                     }
@@ -2980,8 +2982,15 @@ extension AppViewModel {
     }
 
     @MainActor func cancelActiveCloudLibrary(_ token: UUID) {
-        guard cloudLibrary.canCancelCloud(token), let active = cloudLibrary.active, active.request.token == token else { return }
+        guard cloudLibrary.canCancelCloud(token), let active = cloudLibrary.active, active.request.token == token,
+              !isCloudCancelled(token) else { return }
+        // Quit can close the app before the task ends; the restored queue skips a request that has this result.
+        recordActivity(token, job: .cloud(active.request.entry), name: active.request.name, outcome: .cancelled)
         active.task.cancel()
+    }
+
+    @MainActor private func isCloudCancelled(_ token: UUID) -> Bool {
+        activityResults.entries.first { $0.id == token }?.outcome == .cancelled
     }
 
     @MainActor func cancelQueuedCloudLibrary(_ token: UUID) {

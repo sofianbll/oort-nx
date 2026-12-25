@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Fixed
+
+- On Mac, a cloud transfer or a **Free up space** you cancel just before quitting no longer starts again the next time you open Oort NX.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added
