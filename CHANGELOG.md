@@ -7,7 +7,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Fixed
 
 - On Windows and Linux, one play session that cannot be read no longer resets the play time of every game: the other sessions stay, and the file as it was is kept beside them in the app's data folder.
-- On Windows and Linux, one profile that cannot be read no longer removes every profile and its favorites. If it was the open one and had no code, its play time stays; with a code, nothing of it shows and no other profile opens in its place.
+- On Windows and Linux, one profile that cannot be read no longer removes every profile and its favorites. If it was the open one, its play time stays and no other profile opens in its place.
 
 ## 0.6.4 — 2026-12-25
 

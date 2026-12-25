@@ -804,13 +804,13 @@ final class CompanionTests: XCTestCase {
         return (game, ids)
     }
 
-    /// Give each of these profiles a value from a later version. The file as it is now.
+    /// Give each of these profiles a value from a later version, or these values. The file as it is now.
     @discardableResult
-    private func spoil(_ ids: [CatalogJSON]) throws -> Data {
+    private func spoil(_ ids: [CatalogJSON], with values: CatalogJSON? = nil) throws -> Data {
         let path = URL(fileURLWithPath: root + "/data/profiles.json")
         var saved = try JSONDecoder().decode(CatalogJSON.self, from: Data(contentsOf: path))
         saved = merged(saved, ["list": .array(saved["list"].items.map { one in
-            ids.contains(one["id"] ?? .null) ? merged(one, ["look": merged(one["look"] ?? [:], ["sizing": "from a later version"])]) : one
+            ids.contains(one["id"] ?? .null) ? merged(one, values ?? ["look": merged(one["look"] ?? [:], ["sizing": "from a later version"])]) : one
         })])
         let written = try JSONEncoder().encode(saved)
         try written.write(to: path)
@@ -868,6 +868,26 @@ final class CompanionTests: XCTestCase {
         }
     }
 
+    // Changing profile before anything else must not leave it out of reach.
+    func testAnActiveProfileThatDoesNotReadCanBeChosenAgain() throws {
+        let (_, ids) = try threeProfiles()
+        try spoil([ids[0]])
+        var c = try companion()
+        _ = try ask(c, "profiles.select", ["profile": ids[1]])
+        XCTAssertEqual(try seen(c), [30, true])
+
+        c = try companion()
+        _ = try ask(c, "profiles.select", ["profile": ids[0]])
+        XCTAssertEqual(try seen(c), [60, false])
+
+        // Leo never played: there is nothing to come back to, and no profile is made.
+        _ = try ask(c, "profiles.select", ["profile": ids[2]])
+        try spoil([ids[2]])
+        c = try companion()
+        _ = try ask(c, "profiles.select", ["profile": ids[1]])
+        XCTAssertEqual(try ask(c, "profiles")["list"].items.compactMap { $0["id"] }, [ids[1], ids[0]])
+    }
+
     // Without its code to ask for, nothing of it may show, now or once another profile is made.
     func testAnActiveProfileWithACodeThatDoesNotReadStaysClosed() throws {
         let (game, ids) = try threeProfiles()
@@ -881,6 +901,7 @@ final class CompanionTests: XCTestCase {
             XCTAssertEqual(try seen(c), [0, false])
             let people = try ask(c, "profiles")
             XCTAssertFalse(ids.contains(people["active"] ?? .null), "no other profile opens in its place")
+            if lost.count < ids.count { XCTAssertNotNil(people["active"]?.stringValue, "what is played next is somebody's") }
             XCTAssertEqual(people["list"].items.compactMap { $0["id"] }, ids.filter { !lost.contains($0) })
 
             let session = try ask(c, "session.start", game)
@@ -891,6 +912,10 @@ final class CompanionTests: XCTestCase {
             XCTAssertEqual(try seen(c), [5, true], "a new profile, with only what was played since")
             XCTAssertEqual(try ask(c, "profiles")["list"].items.filter { ids.contains($0["id"] ?? .null) }.count, ids.count - lost.count)
         }
+        // Its number does not read either: nothing says whether it had a code.
+        try locked.write(to: URL(fileURLWithPath: root + "/data/profiles.json"))
+        try spoil([ids[0]], with: ["id": "not a number"])
+        XCTAssertEqual(try seen(try companion()), [0, false])
     }
 
     func testEachFileSetAsideIsAnnouncedUnderItsOwnName() throws {

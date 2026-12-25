@@ -612,6 +612,8 @@ public final class Companion {
     private func selectProfile(_ p: CatalogJSON) throws -> CatalogJSON {
         guard let id = p["profile"]?.stringValue.flatMap(UUID.init), let next = profiles.list.first(where: { $0.id == id }) else { throw Manifest.Failure(code: "profile-missing") }
         if next.isLocked, !next.matchesPIN(p["pin"]?.stringValue ?? "") { throw Manifest.Failure(code: "pin") }
+        // The open profile did not read and has play time: made again first, so that it can be chosen again.
+        if profile == nil, sessions.contains(where: { $0.profileID == profiles.active }) { _ = try activeProfile() }
         var updatedProfiles = profiles
         var updatedSettings = settings
         if let current = updatedProfiles.list.firstIndex(where: { $0.id == profiles.active }) {
