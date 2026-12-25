@@ -3517,6 +3517,72 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "玩家：{joined} / {min}"}}
       }
     },
+    "Your code mods are off online": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Your code mods are off online"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Le tue mod di codice sono disattivate online"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Tes mods de code sont coupés en ligne"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Deine Code-Mods sind online deaktiviert"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tus mods de código están desactivados en línea"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Seus mods de código ficam desativados online"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "联机时你的代码模组会关闭"}}
+      }
+    },
+    "“%@” does not work with Nextendo.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "“%@” does not work with Nextendo."}},
+        "it": {"stringUnit": {"state": "translated", "value": "«%@» non funziona con Nextendo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "« %@ » ne marche pas avec Nextendo."}},
+        "de": {"stringUnit": {"state": "translated", "value": "„%@“ funktioniert nicht mit Nextendo."}},
+        "es": {"stringUnit": {"state": "translated", "value": "«%@» no funciona con Nextendo."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "“%@” não funciona com o Nextendo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "“%@”无法与 Nextendo 一起使用。"}}
+      }
+    },
+    "%lld code mods do not work with Nextendo.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "%lld code mods do not work with Nextendo."}},
+        "it": {"stringUnit": {"state": "translated", "value": "%lld mod di codice non funzionano con Nextendo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%lld mods de code ne marchent pas avec Nextendo."}},
+        "de": {"stringUnit": {"state": "translated", "value": "%lld Code-Mods funktionieren nicht mit Nextendo."}},
+        "es": {"stringUnit": {"state": "translated", "value": "%lld mods de código no funcionan con Nextendo."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%lld mods de código não funcionam com o Nextendo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "%lld 个代码模组无法与 Nextendo 一起使用。"}}
+      }
+    },
+    "Your other mods stay on.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Your other mods stay on."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Le altre mod restano attive."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Tes autres mods restent actifs."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Deine anderen Mods bleiben aktiv."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tus otros mods siguen activos."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Seus outros mods continuam ativos."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的其他模组保持启用。"}}
+      }
+    },
+    "Play offline with my mods": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Play offline with my mods"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Gioca offline con le mie mod"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Jouer hors ligne avec mes mods"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Offline mit meinen Mods spielen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Jugar sin conexión con mis mods"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Jogar offline com meus mods"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "使用我的模组离线游玩"}}
+      }
+    },
+    "Play online": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Play online"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Gioca online"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Jouer en ligne"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Online spielen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Jugar en línea"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Jogar online"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "联机游玩"}}
+      }
+    },
     "Who plays %@?": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Who plays %@?"}},

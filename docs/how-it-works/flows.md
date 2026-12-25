@@ -109,7 +109,11 @@ flowchart TD
     C -->|"sì"| V["Risolvi Play together e adattatore"]
     V -->|"VPN non disponibile"| W["Conferma o annulla il lancio sulla rete locale"]
     W -->|"conferma"| E5
-    V -->|"nessun avviso"| E5{"Due manette o più, non fuse?"}
+    V -->|"nessun avviso"| E3{"Online, con mod di codice accese e compilate, insieme non ancora chiesto?"}
+    E3 -->|"no"| E5{"Due manette o più, non fuse?"}
+    E3 -->|"sì: Nextendo non risponde"| E5
+    E3 -->|"sì: Nextendo risponde"| E4["Mod di codice disattivate online: Gioca online, Gioca offline o Annulla"]
+    E4 -->|"Gioca online, oppure Offline salvato"| E5
     E5 -->|"sì"| E6["Chi gioca a…?: Gioca, Cambia l'ordine o Indietro"]
     E6 -->|"Gioca"| T
     E5 -->|"no"| T{"C'è una manetta da presentare?"}
@@ -143,8 +147,10 @@ Play applica la scelta per gioco o il default globale. In Local usa l'adattatore
 
 Il registro della Console distingue la preparazione, il controllo dei lock del motore, la guardia dei salvataggi di Oort, Nextendo con ripiego offline, la consegna a macOS e l'attesa della finestra. Un lock di invio cloud è segnalato senza attribuire a Oort il tempo di attesa del motore; un lock di gioco concorrente chiude il tentativo prima della consegna. Riprendere un gioco già aperto non registra una nuova finestra. Il tempo della prima immagine e la cadenza non sono osservati da Oort.
 
-Dopo lo scambio dell’app, la firma dell’icona, la conferma VPN, l'ordine dei giocatori o la carta dei pulsanti, Play continua solo se il profilo iniziale è ancora attivo e sbloccato. Controlla l’installazione attuale e restituisce l’esito all’osservatore iniziale.
+Dopo lo scambio dell’app, la firma dell’icona, la conferma VPN, la domanda sulle mod di codice, l'ordine dei giocatori o la carta dei pulsanti, Play continua solo se il profilo iniziale è ancora attivo e sbloccato. Controlla l’installazione attuale e restituisce l’esito all’osservatore iniziale.
 Se l’installazione cloud fallisce, viene annullata o torna in coda, Play è rifiutato senza aprire l’app precedente.
+
+La domanda **Le tue mod di codice sono disattivate online** viene dopo la conferma VPN e prima delle carte, senza tenere il lease dei salvataggi. Play controlla Nextendo prima di chiedere: se non risponde, il gioco parte offline con le mod, senza domanda e senza una seconda attesa. **Gioca online** ricorda la risposta per quel gioco e quell'insieme di mod; un insieme diverso la richiede di nuovo. **Gioca offline con le mie mod** salva Play together → Offline, poi avvia; se la scelta non si salva, il gioco non parte. Con la rete fissata in `env.txt` o nell'ambiente, questa risposta non è proposta. Annulla non scrive e non avvia.
 
 La carta **Chi gioca a…?** viene dopo i rifiuti dei salvataggi e la conferma VPN, a ogni Play con almeno due manette. Una riga per manetta, nell'ordine del gioco: A prende la riga, A su un'altra riga scambia i due posti, ciascuno con la sua manetta; B lascia lo scambio, poi torna senza avviare. Menu (+ o = sulla tastiera) gioca da qualsiasi riga. Lo scambio si salva nel piano comune di Giocatori; Gioca senza scambi vale solo per quel lancio. Se il gioco non può tenere l'ordine, la carta lo dice e non salva nulla. Con una sola manetta, tutte le manette su un giocatore o un piano illeggibile, la carta non appare.
 

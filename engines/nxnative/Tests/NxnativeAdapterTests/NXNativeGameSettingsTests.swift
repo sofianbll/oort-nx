@@ -343,6 +343,24 @@ final class NXNativeGameSettingsTests: XCTestCase {
     }
 
     /// An app built while Nextendo did not answer has no Online mode: a game left on Online plays offline, with no check.
+    func testPlayingOnlineWithoutCodeModsIsKeptForTheGameAndOfflineNeedsAFreeChoice() throws {
+        let f = try fixture(vpn: true)
+        let s = try XCTUnwrap(NXNativeGameSettings.forGame(f.game, store: f.store, supportDirectory: f.support, preferences: f.preferences))
+        XCTAssertNil(s.codeModsAnswer)
+        try s.keepCodeModsAnswer("one")
+        XCTAssertEqual(s.codeModsAnswer, "one")
+        try s.setMultiplayerMode(.online)
+        XCTAssertTrue(s.canPlayOffline(environment: [:]))
+        XCTAssertFalse(s.canPlayOffline(environment: ["DM_NETWORK": "nextendo"]))
+        try s.resetAll()
+        XCTAssertEqual(s.codeModsAnswer, "one", "New game defaults change the options, not an answer")
+
+        let fixed = try fixture(env: "DM_NETWORK=nextendo\n", vpn: true)
+        let file = try XCTUnwrap(NXNativeGameSettings.forGame(fixed.game, store: fixed.store, supportDirectory: fixed.support,
+                                                              preferences: fixed.preferences))
+        XCTAssertFalse(file.canPlayOffline(environment: [:]), "env.txt keeps the game online whatever Oort saves")
+    }
+
     func testAppWithoutNextendoModePlaysOfflineWithoutACheck() async throws {
         let f = try fixture(vpn: true, online: false)
         let s = try settings(f)

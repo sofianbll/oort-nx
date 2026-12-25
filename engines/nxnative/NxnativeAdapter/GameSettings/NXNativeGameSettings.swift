@@ -46,6 +46,7 @@ public struct NXNativeGameSettings {
     public static let remotePlayKey = "DM_NET_VPN"
     private static let interfaceKey = "DM_NETWORK_INTERFACE"
     private static let multiplayerKey = "arcaneMultiplayerMode"
+    private static let codeModsAnswerKey = "arcaneOnlineWithoutCodeMods"
     /// The keys NX Library wrote into every game's env.txt up to 0.1.2.
     public static let managedKeys: Set<String> = [
         "DM_FPS_TARGET", "DM_METAL_HUD", "DM_OPMODE", "DM_RENDER_SCALE", "DM_PRESENT_UPSCALE",
@@ -173,6 +174,20 @@ public struct NXNativeGameSettings {
             throw GameSettingsError.refused(NextendoLaunch.networkKey, mode.rawValue)
         }
         try store.set(mode.rawValue, Self.multiplayerKey, domain: domain)
+    }
+
+    /// False when env.txt or the environment sets the network: a saved choice would change nothing.
+    public func canPlayOffline(environment: [String: String] = NSWorkspaceLauncher.inheritedGameEnvironment()) -> Bool {
+        Self.multiplayerModes(in: settings).contains(.offline)
+            && explicitLaunchValue(NextendoLaunch.networkKey, environment: environment, includeSavedChoices: false) == nil
+    }
+
+    /// The set of code mods (`CodeModsOffOnline.set`) this game was last played online without. An answer, not an
+    /// option: restoring or copying the game's options leaves it alone.
+    public var codeModsAnswer: String? { store.value(Self.codeModsAnswerKey, domain: domain) }
+
+    public func keepCodeModsAnswer(_ set: String) throws {
+        try store.set(set, Self.codeModsAnswerKey, domain: domain)
     }
 
     private func savedMultiplayerMode() -> MultiplayerMode? {

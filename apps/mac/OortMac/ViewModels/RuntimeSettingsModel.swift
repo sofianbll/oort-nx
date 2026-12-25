@@ -9,6 +9,7 @@ import NxnativeAdapter
 final class RuntimeSettingsModel {
     /// The coordinator: log, notices and the player's settings.
     unowned let app: AppViewModel
+    var savedChoices: SavedChoicesStore = SystemSavedChoices()
 
     init(app: AppViewModel) {
         self.app = app
@@ -20,7 +21,7 @@ final class RuntimeSettingsModel {
 
     /// The game's saved-choices store, or nil for a build from before saved choices (env.txt).
     func gameSettings(for game: PortedGame) -> NXNativeGameSettings? {
-        NXNativeGameSettings.forGame(game)
+        NXNativeGameSettings.forGame(game, store: savedChoices)
     }
 
     func settingsSnapshot(for game: PortedGame) -> GameSettingsSnapshot? {
@@ -112,9 +113,29 @@ final class RuntimeSettingsModel {
         }
     }
 
-    private func settingsNotSaved(_ game: PortedGame, _ error: Error) {
+    /// Play asked for this game offline; false, with a notice, when that is not saved: the game then does not start.
+    func playOffline(_ game: PortedGame) -> Bool {
+        do { try gameSettings(for: game)?.setMultiplayerMode(.offline) }
+        catch {
+            settingsNotSaved(game, error, title: L10n.format("%@ did not start", [game.name]))
+            return false
+        }
+        return true
+    }
+
+    /// Played online without this set of code mods. If it is not saved, the next Play asks again: only the log says it.
+    func keepCodeModsAnswer(_ set: String, for game: PortedGame) {
+        do { try gameSettings(for: game)?.keepCodeModsAnswer(set) }
+        catch { logNotSaved(game, error) }
+    }
+
+    private func logNotSaved(_ game: PortedGame, _ error: Error) {
         app.logs.append(LogEntry(level: .error, message: L10n.format("Could not save settings for %@: %@", [String(describing: game.name), String(describing: error.localizedDescription)])))
-        app.showSettingsNotice(title: L10n.text("Options not saved"), message: L10n.text("Your game options could not be saved. Try again."))
+    }
+
+    private func settingsNotSaved(_ game: PortedGame, _ error: Error, title: String = L10n.text("Options not saved")) {
+        logNotSaved(game, error)
+        app.showSettingsNotice(title: title, message: L10n.text("Your game options could not be saved. Try again."))
     }
 
     func supportsSetting(_ env: String, for game: PortedGame) -> Bool {

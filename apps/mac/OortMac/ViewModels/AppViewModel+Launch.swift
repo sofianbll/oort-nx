@@ -8,6 +8,9 @@ import NxnativeAdapter
 /// What this Play gesture already asked: resuming it does not ask again.
 struct LaunchAnswers {
     var acceptsLocalFallback = false
+    var codeModsSeen = false
+    /// Why this Play is offline, when Nextendo was already checked for the code mods question.
+    var nextendoProblem: NextendoError?
     var playersSeen = false
     var buttonsSeen = false
     /// The order shown before Play: the plan for the game, the lines for the buttons card.
@@ -145,6 +148,46 @@ extension AppViewModel {
             showMultiplayerVPNFallback { playLocally(nil) }
             return .refused(.confirmationRequired)
         }
+        let network = isGuest ? NextendoLaunch.guestEnvironment() : multiplayer?.environment ?? [:]
+        let setting = gameSettings.flatMap { NextendoLaunch.networkSetting(in: $0.settings) }
+        let mode = network[NextendoLaunch.networkKey] ?? gameSettings?.effectiveLaunchValue(NextendoLaunch.networkKey)
+        let tokenStore = NextendoLaunch.tokenStore(profileID: profile.id, originalID: localProfiles?.originalID)
+        let clientID = settingsStore?.settings.nextendoClientID ?? NextendoLaunch.buildClientID
+        let goesOnline = NextendoLaunch.requiresSignIn(setting: setting, mode: mode)
+        let (localProfile, scoped) = (localProfiles?.active, !usesSharedNextendo)
+        let checkNextendo = { [nextendoOAuth] () async -> Result<(environment: [String: String], account: String?), NextendoError> in
+            if let problem = answers.nextendoProblem { return .failure(problem) }
+            return await NextendoLaunch.check(profile: localProfile, app: game.url, scoped: scoped, setting: setting, mode: mode,
+                                              clientID: clientID, tokenStore: tokenStore, oauth: nextendoOAuth)
+        }
+        if !answers.codeModsSeen, let gameSettings,
+           let off = modStore(for: game)?.codeModsOffOnline(app: game.url, build: game.lastBuild),
+           off.asks(isGuest: isGuest, goesOnline: goesOnline, answered: gameSettings.codeModsAnswer) {
+            launchingGameId = game.id
+            timing.record(.nextendoBegan)
+            Task { @MainActor [weak self] in
+                // Without Nextendo the game starts offline with its mods: nothing to ask, and no second wait for it.
+                let checked = await checkNextendo()
+                guard let self else { return }
+                launchingGameId = nil
+                var seen = answers
+                seen.codeModsSeen = true
+                if case .failure(let problem) = checked { seen.nextendoProblem = problem }
+                let play = resume(seen)
+                if seen.nextendoProblem != nil || playProfile != profile {
+                    play(nil)
+                } else {
+                    timing.record(.nextendoOnline)
+                    timing.record(.waitingForConfirmation)
+                    gesture.emit(.result(.refused(.confirmationRequired)))
+                    afterLaunchNotice = { [weak self] in
+                        self?.showCodeModsOff(off, before: game, settings: gameSettings) { play(nil) }
+                    }
+                }
+                if launchingGameId == nil { presentAfterLaunchNotice() }
+            }
+            return .accepted(.pending)
+        }
         if !answers.playersSeen, showsPlayers(before: game, launch: { refusal, plan, lines in
             var seated = answers
             seated.playersSeen = true
@@ -186,21 +229,12 @@ extension AppViewModel {
         }
         launchingGameId = game.id
         playSessionStore?.expectStart(gameID: game.id)
-        let setting = gameSettings.flatMap { NextendoLaunch.networkSetting(in: $0.settings) }
-        let multiplayerEnvironment = (isGuest ? NextendoLaunch.guestEnvironment() : multiplayer?.environment ?? [:])
-            .merging(saveEnvironment) { _, save in save }
-        let mode = multiplayerEnvironment[NextendoLaunch.networkKey] ?? gameSettings?.effectiveLaunchValue(NextendoLaunch.networkKey)
-        if NextendoLaunch.requiresSignIn(setting: setting, mode: mode) {
-            let scoped = !usesSharedNextendo
-            let tokenStore = NextendoLaunch.tokenStore(profileID: profile.id, originalID: localProfiles?.originalID)
-            let localProfile = localProfiles?.active
-            let clientID = settingsStore?.settings.nextendoClientID ?? NextendoLaunch.buildClientID
-            let appURL = game.url
-            timing.record(.nextendoBegan)
+        let multiplayerEnvironment = network.merging(saveEnvironment) { _, save in save }
+        if goesOnline {
+            if answers.nextendoProblem == nil { timing.record(.nextendoBegan) }
             Task { @MainActor [weak self] in
                 // Nextendo is never needed to play: a failed or late check starts the game offline, with one line in Activity.
-                let checked = await NextendoLaunch.check(profile: localProfile, app: appURL, scoped: scoped, setting: setting,
-                                                         mode: mode, clientID: clientID, tokenStore: tokenStore)
+                let checked = await checkNextendo()
                 guard let self else { return }
                 var checkedOverlay = overlayData
                 let network: [String: String]

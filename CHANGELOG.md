@@ -7,6 +7,11 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Added
 
 - On Mac, with two controllers or more, **Who plays…?** opens before a Switch game: one line per controller, with its player and its battery. Press A on a line, then on its new place, to trade two players. The game starts in that order when its build can keep it, and **Your buttons** follows it. A build that can't keep the order says so, and with one controller nothing changes.
+- On Mac, before a Switch game goes online with Nextendo, Oort NX says when that turns your code mods off, and names the mod. **Play offline with my mods** keeps them and sets Play together to Offline for that game; **Play online** starts without them and won't ask again until your code mods change.
+
+### Fixed
+
+- On Mac, the Mods row of an online game says **Code mods off** only when a code mod is on and built into the game. It used to say so with file mods, or none.
 
 ## 0.6.4 — 2026-12-25
 

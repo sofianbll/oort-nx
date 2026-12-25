@@ -101,6 +101,7 @@ struct GameOptionsView: View {
     @State var modsOpen: Bool
     @State var multiplayerAdapters = RemotePlayAdapters()
     @State var onlineRiskMods: [String: ModFolderScanner.OnlineContent] = [:]
+    @State private var codeModsOff = false
     @State var modsRevision = UUID()
     var appNetworkSettings: AppSettings { viewModel.settingsStore?.settings ?? AppSettings() }
     var multiplayerMode: MultiplayerMode {
@@ -187,6 +188,7 @@ struct GameOptionsView: View {
             modsValue: modsValue,
             settings: snapshot,
             onlineRiskMods: multiplayerMode == .online && !onlineRiskMods.isEmpty,
+            codeModsOff: multiplayerMode == .online && codeModsOff,
             supportsGameDisplay: supportsGameDisplay,
             appMissing: game.status == .appMissing,
             hasBuildLog: files.hasBuildLog,
@@ -338,10 +340,16 @@ struct GameOptionsView: View {
         .task(id: OnlineModsRequest(online: multiplayerMode == .online, revision: modsRevision)) {
             guard multiplayerMode == .online, let store = viewModel.modStore(for: current) else {
                 onlineRiskMods = [:]
+                codeModsOff = false
                 return
             }
-            let result = await Task.detached(priority: .userInitiated) { store.onlineRiskMods() }.value
-            if !Task.isCancelled { onlineRiskMods = result }
+            let (app, build) = (current.url, current.lastBuild)
+            let result = await Task.detached(priority: .userInitiated) {
+                (risk: store.onlineRiskMods(), off: store.codeModsOffOnline(app: app, build: build) != nil)
+            }.value
+            guard !Task.isCancelled else { return }
+            onlineRiskMods = result.risk
+            codeModsOff = result.off
         }
         .onDisappear(perform: removeKeyMonitor)
         .task(id: current.url) {

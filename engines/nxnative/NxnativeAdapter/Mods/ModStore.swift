@@ -37,6 +37,21 @@ public struct ModConflict: Equatable, Sendable {
     public var message: String { L10n.format("%1$@ and %2$@ change the same files: %1$@ takes priority.", [upper, lower]) }
 }
 
+/// The code mods that are on and built into a game's app: playing online with Nextendo turns them off.
+public struct CodeModsOffOnline: Equatable, Sendable {
+    /// Folder names, in list order.
+    public let names: [String]
+    /// This set of mods, whatever its order: the player's answer is kept for it.
+    public let set: String
+    /// Some file mods are on too, and stay on.
+    public let leavesOthersOn: Bool
+
+    /// Play asks before it turns them off, once for each set.
+    public func asks(isGuest: Bool, goesOnline: Bool, answered: String?) -> Bool {
+        !isGuest && goesOnline && answered != set
+    }
+}
+
 public enum ModStoreError: Error, Equatable {
     /// The game is running: its launcher read the overlay at start and the mods stay as they are until it quits.
     case notAllowed
@@ -467,6 +482,24 @@ public struct ModStore: Sendable {
         return ["DM_MODS_OFF": off]
     }
 
+    /// What `codeModsLaunchEnvironment(online: true)` takes away from this app; nil when it changes nothing.
+    public func codeModsOffOnline(app: URL, build: BuildRecord? = nil) -> CodeModsOffOnline? {
+        guard let built = Self.bundledCodeMods(in: app) else { return nil }
+        let local: [LocalMod], identities: [Substring]
+        do {
+            local = try localCodeMods()
+            let on = local.filter(\.isOn)
+            identities = try zip(on, codeMods(on, stage: nil)).map { Self.codeModIdentity($1) }
+        } catch { return nil } // ignored: unreadable mods are already off offline, and Rebuild says so
+        let inApp = Set(built.map(Self.codeModIdentity))
+        var active = zip(local.filter(\.isOn).map(\.folderName), identities).filter { inApp.contains($1) }
+        // An app from another Mac brings its code mods, on, without their folders.
+        if local.isEmpty && build == nil { active = built.map { (Self.codeModLabel($0), Self.codeModIdentity($0)) } }
+        guard !active.isEmpty else { return nil }
+        return .init(names: active.map(\.0), set: active.map { String($1) }.sorted().joined(separator: "\n"),
+                     leavesOthersOn: mods().contains { $0.isOn && $0.exefs == nil })
+    }
+
     private func codeModState(app: URL, build: BuildRecord?) -> (needsRebuild: Bool, off: String?) {
         // Don't reuse a record for a moved app or an external replacement without a patched copy.
         let built = Self.bundledCodeMods(in: app) ?? (
@@ -489,6 +522,14 @@ public struct ModStore: Sendable {
         guard position.utf8.count == 8, position.utf8.allSatisfy({ (48...57).contains($0) }),
               name.dropFirst(8).first == "-" else { return name[...] }
         return name.dropFirst(9)
+    }
+
+    /// The mod's name in the name `codeMods` gave its copy, after the position and the fingerprint.
+    private static func codeModLabel(_ name: String) -> String {
+        let identity = codeModIdentity(name)
+        guard identity.startIndex != name.startIndex, identity.count > 25,
+              identity.dropFirst(24).first == "-" else { return name }
+        return String(identity.dropFirst(25))
     }
 
     func enabledCodeMods() throws -> [LocalMod] {

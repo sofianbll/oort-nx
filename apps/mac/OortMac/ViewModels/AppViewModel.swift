@@ -438,6 +438,8 @@ final class AppViewModel: ObservableObject {
     /// Sizes of built apps are remembered between launches, so a scan walks only new or rebuilt apps.
     lazy var importService = ImportService(sizeCache: AppSizeCache(file: core.appendingPathComponent("app-sizes.json")))
     var launchService = LaunchService()
+    /// The service Play checks before a game goes online; nil for the player's own. The probes answer in its place.
+    var nextendoOAuth: NextendoOAuth?
     weak var runningGameMonitor: RunningGameMonitor?
     let developmentOperations = DevelopmentOperationStore()
     lazy var storageManager = StorageManager()

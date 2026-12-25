@@ -112,12 +112,75 @@ final class CodeModStoreTests: XCTestCase {
         XCTAssertFalse(store.codeModsNeedRebuild(app: app))
         XCTAssertEqual(store.codeModsLaunchEnvironment(app: app), [:])
         XCTAssertEqual(store.codeModsLaunchEnvironment(app: app, online: true), ["DM_MODS_OFF": "First"])
+        XCTAssertEqual(store.codeModsOffOnline(app: app)?.names, names, "They came with the app, and online play turns them off")
         let build = BuildRecord(outputPath: app.path, builtCodeMods: names)
         XCTAssertEqual(store.codeModsLaunchEnvironment(app: app, build: build), ["DM_MODS_OFF": "First"])
+        XCTAssertNil(store.codeModsOffOnline(app: app, build: build), "Built here, then removed: already off")
         try fm.createDirectory(at: store.codeModsFolder.appendingPathComponent("First/exefs"), withIntermediateDirectories: true)
         try store.setOn(false, folderName: "First")
         XCTAssertFalse(store.codeModsNeedRebuild(app: app))
         XCTAssertEqual(store.codeModsLaunchEnvironment(app: app), ["DM_MODS_OFF": "First"])
+    }
+
+    /// Online play is asked about only for a code mod that is on and in this app, and again only for another set.
+    func testOnlinePlayAsksOnlyAboutCodeModsThatAreOnAndBuiltIn() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("CodeModStore-\(UUID())")
+        defer { try? fm.removeItem(at: root) }
+        let store = ModStore(supportFolder: root.appendingPathComponent("game"), recordsFile: root.appendingPathComponent("mods.json"),
+                             titleID: "0100000000010000", canWrite: { true }, trash: { _ in XCTFail() })
+        let app = root.appendingPathComponent("Game.app")
+        func patch(_ name: String, _ text: String) throws {
+            let file = store.codeModsFolder.appendingPathComponent("\(name)/exefs/version.pchtxt")
+            try fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: file)
+        }
+        func build() throws {
+            let metadata = app.appendingPathComponent("Contents/Resources/dm/mods")
+            if fm.fileExists(atPath: metadata.path) { try fm.removeItem(at: metadata) }
+            for name in try store.codeMods(store.enabledCodeMods(), stage: nil) {
+                let marker = metadata.appendingPathComponent("\(name)/dm_code.tsv")
+                try fm.createDirectory(at: marker.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try Data().write(to: marker)
+            }
+        }
+        try fm.createDirectory(at: store.modsFolder.appendingPathComponent("Colors/romfs"), withIntermediateDirectories: true)
+        try store.setOn(true, folderName: "Colors")
+        XCTAssertNil(store.codeModsOffOnline(app: app), "File mods alone ask nothing")
+        try patch("Faster", "one")
+        XCTAssertNil(store.codeModsOffOnline(app: app), "Off")
+        try store.setOn(true, folderName: "Faster")
+        XCTAssertNil(store.codeModsOffOnline(app: app), "On, but not in the app yet: Rebuild says it")
+        try build()
+        let one = try XCTUnwrap(store.codeModsOffOnline(app: app))
+        XCTAssertEqual(one.names, ["Faster"])
+        XCTAssertTrue(one.leavesOthersOn)
+        try store.setOn(false, folderName: "Colors")
+        XCTAssertEqual(store.codeModsOffOnline(app: app)?.leavesOthersOn, false)
+
+        XCTAssertTrue(one.asks(isGuest: false, goesOnline: true, answered: nil))
+        XCTAssertFalse(one.asks(isGuest: true, goesOnline: true, answered: nil), "A guest plays offline")
+        XCTAssertFalse(one.asks(isGuest: false, goesOnline: false, answered: nil), "Offline and local keep the mods")
+        XCTAssertFalse(one.asks(isGuest: false, goesOnline: true, answered: one.set), "Answered for this set")
+
+        try patch("Camera", "two")
+        try store.setOn(true, folderName: "Camera")
+        XCTAssertEqual(store.codeModsOffOnline(app: app), .init(names: ["Faster"], set: one.set, leavesOthersOn: false),
+                       "Only what the app holds is turned off")
+        try build()
+        let two = try XCTUnwrap(store.codeModsOffOnline(app: app))
+        XCTAssertEqual(two.names, ["Faster", "Camera"])
+        XCTAssertTrue(two.asks(isGuest: false, goesOnline: true, answered: one.set), "Another set asks again")
+        try store.move(folderName: "Camera", by: -1)
+        XCTAssertEqual(store.codeModsOffOnline(app: app)?.set, two.set, "The order is not another set")
+        try store.setOn(false, folderName: "Camera")
+        XCTAssertEqual(store.codeModsOffOnline(app: app)?.set, one.set)
+        try patch("Faster", "changed")
+        XCTAssertNil(store.codeModsOffOnline(app: app), "The app holds the patch from before")
+        try build()
+        XCTAssertNotEqual(store.codeModsOffOnline(app: app)?.set, one.set, "A changed patch is another set")
+        try store.setOn(false, folderName: "Faster")
+        XCTAssertNil(store.codeModsOffOnline(app: app))
     }
 
     func testMovesStayInTheirSectionAndTogglesAreIndependent() throws {
