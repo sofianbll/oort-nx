@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Changed
+
+- On Windows and Linux, choosing a program, a folder of games, a game's file or a picture now opens one page in two columns: the places of your computer on the left (Start menu, Desktop, Downloads, applications, each drive), the folder on the right. You can search the folder, show hidden files, open it in Explorer or Files and come back to the same place. An empty folder, a refused one and a drive that was unplugged each say so, with a way out. Past 4,000 names the page says that some are missing, and a search finds them.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added

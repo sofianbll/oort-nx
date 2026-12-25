@@ -759,10 +759,130 @@ final class CompanionTests: XCTestCase {
         FileManager.default.createFile(atPath: root + "/games/a.ISO", contents: Data())
         FileManager.default.createFile(atPath: root + "/games/.hidden", contents: Data())
         let page = try ask(c, "files", ["path": .string(root + "/games"), "extensions": ["iso"]])
-        XCTAssertEqual(page["entries"].items.compactMap { $0["name"]?.stringValue }, ["a.ISO", "One"])
-        XCTAssertEqual(page["games"]?.int, 1)
-        XCTAssertEqual(try ask(c, "files", ["path": .string(root + "/games"), "folders": true])["entries"].items.count, 1)
-        XCTAssertEqual(code(c, "files", ["path": .string(root + "/none")]), "folder-missing")
+        XCTAssertEqual(page["entries"].items.compactMap { $0["name"]?.stringValue }, ["One", "a.ISO"])
+        XCTAssertNil(page["games"], "games are only read for the choice of their folder")
+        let folder = try ask(c, "files", ["path": .string(root + "/games"), "folders": true])
+        XCTAssertEqual([folder["entries"].items.count, folder["games"]?.int], [1, 1])
+    }
+
+    /// What the file picker shows of a folder.
+    private func files(_ c: Companion, _ path: String, _ more: [String: CatalogJSON] = [:]) throws -> (page: CatalogJSON, names: [String]) {
+        let page = try ask(c, "files", .object(more.merging(["path": .string(path)]) { $1 }))
+        return (page, page["entries"].items.compactMap { $0["name"]?.stringValue })
+    }
+
+    private func make(_ folders: String...) throws {
+        for folder in folders { try FileManager.default.createDirectory(atPath: root + "/" + folder, withIntermediateDirectories: true) }
+    }
+
+    func testHiddenNamesShowOnRequestAndSayWhatTheyAre() throws {
+        let c = try companion()
+        try make("pick/.kept/inside", "pick/Games")
+        FileManager.default.createFile(atPath: root + "/pick/.rc", contents: Data("ab".utf8))
+        FileManager.default.createFile(atPath: root + "/pick/a.iso", contents: Data("abc".utf8))
+        XCTAssertEqual(try files(c, root + "/pick").names, ["Games", "a.iso"], "folders first, nothing hidden")
+        let all = try files(c, root + "/pick", ["hidden": true])
+        XCTAssertEqual(all.names, ["Games", ".kept", "a.iso", ".rc"], "the hidden ones after the others")
+        XCTAssertEqual(all.page["entries"].items.map { $0["hidden"] }, [false, true, false, true])
+        XCTAssertEqual(all.page["entries"].items.last?["size"]?.int, 2)
+        XCTAssertEqual(try files(c, root + "/pick/.kept").names, ["inside"], "a hidden folder opens like another")
+    }
+
+    func testAFolderSaysWhyItShowsNothing() throws {
+        let c = try companion()
+        try make("pick/empty", "pick/other")
+        FileManager.default.createFile(atPath: root + "/pick/other/a.txt", contents: Data())
+        let empty = try files(c, root + "/pick/empty").page
+        XCTAssertEqual([empty["empty"], empty["problem"], empty["parent"]], [true, nil, .string(root + "/pick")])
+        XCTAssertEqual(try files(c, root + "/pick/other", ["extensions": ["iso"]]).page["empty"], false, "it has files, of another kind")
+        let gone = try files(c, root + "/pick/gone/deeper").page
+        XCTAssertEqual([gone["problem"], gone["parent"]], ["folder-missing", .string(root + "/pick")], "the way out is a folder that is there")
+        XCTAssertEqual(try files(c, root + "/pick/other/a.txt").page["problem"], "folder-missing", "a file is not a folder")
+    }
+
+    #if !os(Windows)
+    func testARefusedFolderIsSaidRefused() throws {
+        let folder = root + "/pick/closed"
+        try make("pick/closed")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: folder)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder) } // ignored: lets tearDown remove the fixture
+        try XCTSkipIf(FileManager.default.isReadableFile(atPath: folder), "folder permissions do not bind this user")
+        let page = try files(try companion(), folder).page
+        XCTAssertEqual([page["problem"], page["parent"]], ["folder-closed", .string(root + "/pick")])
+    }
+    #endif
+
+    func testASearchTakesNoAccentOrCaseAndStaysInTheFolder() throws {
+        let c = try companion()
+        try make("pick/Récolte/Récolte cachée", "pick/Phare", "pick/.recolte")
+        FileManager.default.createFile(atPath: root + "/pick/La RÉCOLTE.iso", contents: Data())
+        XCTAssertEqual(try files(c, root + "/pick", ["search": " recolte "]).names, ["Récolte", "La RÉCOLTE.iso"])
+        XCTAssertEqual(try files(c, root + "/pick", ["search": "PHARÉ"]).names, ["Phare"])
+        XCTAssertEqual(try files(c, root + "/pick", ["search": "nothing"]).page["empty"], false)
+    }
+
+    func testPastFourThousandNamesFoldersStayAndASearchFindsTheLast() throws {
+        let c = try companion()
+        try make("pick/zz last folder")
+        for n in 1...4000 { FileManager.default.createFile(atPath: root + "/pick/" + String(format: "%04d.iso", n), contents: nil) }
+        let (page, names) = try files(c, root + "/pick")
+        XCTAssertEqual([names.count, page["limit"]?.int], [4000, 4000])
+        XCTAssertEqual([names.first, names.last], ["zz last folder", "3999.iso"])
+        let last = try files(c, root + "/pick", ["search": "4000"])
+        XCTAssertEqual([last.names, last.page["limit"].map { _ in ["limit"] } ?? []], [["4000.iso"], []])
+        XCTAssertNil(try files(c, root + "/pick", ["folders": true]).page["limit"], "one folder is not too many")
+    }
+
+    /// Places come from the system; one that is not on this computer is not offered.
+    func testPlacesAreTheOnesOfThisComputer() throws {
+        var setup = Companion.Setup(data: root + "/data", system: "linux", home: root + "/home", documents: root + "/home/Documents")
+        (setup.downloads, setup.mounts, setup.driveFolders) = (root + "/home/Téléchargements", root + "/mounts", [root + "/media"])
+        func kinds(_ c: Companion) throws -> [String] { try ask(c, "files.places")["places"].items.compactMap { $0["kind"]?.stringValue }.filter { !["applications", "flatpak"].contains($0) } }
+        try make("home")
+        XCTAssertEqual(try kinds(try Companion(setup)), ["home", "computer"])
+
+        try make("home/Téléchargements", "home/.local/share/applications", "home/.local/share/flatpak/exports/share/applications", "media/My games", "media/empty")
+        try Data("/dev/a / ext4 rw 0 0\n/dev/b \(root)/media/My\\040games exfat rw 0 0\n/dev/c \(root)/media/gone ext4 rw 0 0\n".utf8).write(to: URL(fileURLWithPath: root + "/mounts"))
+        let c = try Companion(setup), places = try ask(c, "files.places")["places"].items
+        XCTAssertEqual(places.compactMap { $0["kind"]?.stringValue }, ["home", "applications", "flatpak", "downloads", "drive", "computer"])
+        XCTAssertEqual([places[4]["name"], places[4]["path"]], ["My games", .string(root + "/media/My games")])
+
+        #if !os(Windows)
+        // Unplugged: its folder may stay, empty.
+        XCTAssertNil(try files(c, root + "/media/My games").page["problem"])
+        try Data().write(to: URL(fileURLWithPath: root + "/mounts"))
+        let left = try files(c, root + "/media/My games").page
+        XCTAssertEqual([left["problem"], left["parent"]], ["drive-missing", .string(root + "/media")])
+        #endif
+    }
+
+    #if os(Linux)
+    func testTheTableOfDrivesOfThisComputerReads() throws {
+        var setup = Companion.Setup(data: root + "/data", system: "linux", home: root + "/home")
+        setup.driveFolders = ["/"]
+        let drives = try ask(try Companion(setup), "files.places")["places"].items.filter { $0["kind"] == "drive" }
+        XCTAssertTrue(drives.contains { $0["path"] == "/proc" }, "/proc is mounted everywhere: \(drives)")
+    }
+    #endif
+
+    /// The Start menu is two folders, the player's and everybody's: both show, a folder in both shows once with what each holds.
+    func testAMenuOfProgramsIsOneListWhateverFolderHoldsIt() throws {
+        var setup = Companion.Setup(data: root + "/data", system: "windows", home: root + "/home", documents: root + "/docs", config: root + "/own")
+        (setup.shared, setup.desktop) = (root + "/all", root + "/desk")
+        let own = "own/Microsoft/Windows/Start Menu/Programs", all = "all/Microsoft/Windows/Start Menu/Programs"
+        try make(own + "/Tools", all + "/Tools", all + "/Games", "desk")
+        for file in [own + "/Tools/b.exe", all + "/Tools/a.exe", all + "/z.exe"] { FileManager.default.createFile(atPath: root + "/" + file, contents: Data()) }
+        let c = try Companion(setup), places = try ask(c, "files.places")["places"].items
+        XCTAssertEqual(places.prefix(2).compactMap { $0["kind"]?.stringValue }, ["start", "desktop"])
+        XCTAssertFalse(places.contains { $0["kind"] == "documents" || $0["kind"] == "downloads" }, "not there")
+        let menu = try files(c, try XCTUnwrap(places[0]["path"]?.stringValue), ["extensions": ["exe"], "programs": true])
+        XCTAssertEqual(menu.names, ["Games", "Tools", "z.exe"])
+        XCTAssertEqual(menu.page["place"], ["kind": "start", "inside": []])
+        XCTAssertEqual(menu.page["entries"].items.last?["program"], true)
+        let tools = try files(c, try XCTUnwrap(menu.page["entries"].items[1]["path"]?.stringValue))
+        XCTAssertEqual(tools.names, ["a.exe", "b.exe"])
+        XCTAssertEqual(tools.page["place"], ["kind": "start", "inside": ["Tools"]])
+        XCTAssertEqual(tools.page["parent"], menu.page["path"])
     }
 
     func testPicturesAreTheGamesOwn() throws {
@@ -794,6 +914,18 @@ final class CompanionTests: XCTestCase {
         let name = try XCTUnwrap(Paths.parts(root).dropFirst().first)
         let folder = try XCTUnwrap(top["entries"].items.first { $0["name"]?.stringValue?.lowercased() == name.lowercased() })
         XCTAssertEqual(try ask(c, "files", ["path": folder["path"] ?? .null])["parent"], top["path"])
+    }
+
+    func testAFolderWindowsHidesShowsOnRequest() throws {
+        let c = try companion()
+        try make("pick/ProgramStuff", "pick/Seen")
+        let hide = Process()
+        hide.executableURL = URL(fileURLWithPath: "C:/Windows/System32/attrib.exe")
+        hide.arguments = ["+h", system(root + "/pick/ProgramStuff")]
+        try hide.run()
+        hide.waitUntilExit()
+        XCTAssertEqual(try files(c, root + "/pick").names, ["Seen"])
+        XCTAssertEqual(try files(c, root + "/pick", ["hidden": true]).names, ["Seen", "ProgramStuff"])
     }
     #endif
 

@@ -363,6 +363,20 @@ fn open_folder(host: State<'_, Arc<Host>>, id: String, name: Option<String>) -> 
     open(path)
 }
 
+/// Shows a folder of the file picker in the system's own window; a file is never opened.
+#[tauri::command(async)]
+fn show_folder(path: String) -> Result<(), String> {
+    let path = if cfg!(windows) { path.replace('/', "\\") } else { path };
+    if !is_folder(&path) {
+        return Err("folder-missing".into());
+    }
+    open(&path)
+}
+
+fn is_folder(path: &str) -> bool {
+    Path::new(path).is_absolute() && Path::new(path).is_dir()
+}
+
 fn open(target: &str) -> Result<(), String> {
     #[cfg(windows)]
     let mut cmd = Command::new("explorer.exe");
@@ -677,6 +691,10 @@ fn setup(app: &AppHandle) -> Result<Arc<Host>, Box<dyn std::error::Error>> {
         ("--documents", paths.document_dir().ok().map(text)),
         ("--local", paths.local_data_dir().ok().map(text)),
         ("--config", paths.config_dir().ok().map(text)),
+        ("--desktop", paths.desktop_dir().ok().map(text)),
+        ("--downloads", paths.download_dir().ok().map(text)),
+        // The Start menu of every player of a Windows computer is in it.
+        ("--shared", std::env::var("ProgramData").ok()),
         ("--languages", Some(languages())),
     ] {
         if let Some(value) = value {
@@ -729,7 +747,7 @@ fn environment_language() -> Option<String> {
 pub fn run() {
     let app = tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            core, launch, close_game, prepare, open_link, open_folder, set_fullscreen, pads, quit, abilities, hide, restart, open_logs, online_look, online_search, online_pick,
+            core, launch, close_game, prepare, open_link, open_folder, show_folder, set_fullscreen, pads, quit, abilities, hide, restart, open_logs, online_look, online_search, online_pick,
             #[cfg(all(debug_assertions, target_os = "macos"))]
             probe::shot,
             #[cfg(all(debug_assertions, target_os = "macos"))]
@@ -801,6 +819,17 @@ mod tests {
             assert_eq!(abilities_of(game_mode).last(), Some(&"quit"));
         }
         assert!(!abilities_of(true).contains(&"fullscreen"));
+    }
+
+    // The page names the folder: nothing else may reach the system's opener.
+    #[test]
+    fn only_a_folder_is_shown_in_the_systems_window() {
+        let folder = std::env::temp_dir();
+        assert!(is_folder(&folder.to_string_lossy()));
+        assert!(!is_folder(&std::env::current_exe().unwrap().to_string_lossy()), "a program is not started");
+        for other in ["", ".", "https://github.com", "/nowhere/at/all"] {
+            assert!(!is_folder(other), "{other}");
+        }
     }
 
     #[test]

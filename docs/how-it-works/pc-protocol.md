@@ -31,7 +31,9 @@ An `error` is a short code the window puts into words, never the system's own te
 | `session.start`*, `session.beat`*, `session.end`* | Play time, per profile |
 | `settings`, `settings.set`, `settings.save`, `settings.discard`, `settings.reset`, `settings.remember` | The Mac app's settings (`AppSettings`), tried then saved |
 | `profiles`, `profiles.add`, `profiles.select`, `profiles.rename`, `profiles.pin` | Local profiles |
-| `files`, `sound`, `prompts`, `pad` | Names in a folder, a WAV (OortSynth), button names, the controller in hand |
+| `files.places` | The places at the side of the file picker, in order: `{kind, path, name?}`. The host gives `--desktop`, `--downloads`, `--documents` and `--shared` (Windows' ProgramData); on Linux drives come from `/proc/self/mounts`. A place that is not on this computer is left out |
+| `files` | One folder for the file picker: `{path, extensions?, folders?, programs?, hidden?, search?}`. Folders first, 4,000 `entries` at most; `limit` is there when names are left out, and `search` (no accent, no case, this folder only) looks through all of them. `empty` tells a folder without names from one without a match. `problem` is `folder-missing`, `folder-closed` or `drive-missing`, with `parent` the nearest folder still there. A menu of programs (Start menu, applications) lists the player's folder and everybody's as one, and has `place`. No file is opened |
+| `sound`, `prompts`, `pad` | A WAV (OortSynth), button names, the controller in hand |
 
 \* Asked by the host only; the page cannot.
 

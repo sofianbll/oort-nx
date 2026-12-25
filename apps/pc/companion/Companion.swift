@@ -12,6 +12,10 @@ public final class Companion {
         public var local: String
         public var config: String
         public var languages: [String]
+        /// Where the system keeps these, for the file picker; `shared` is Windows' ProgramData.
+        public var desktop = "", downloads = "", shared = ""
+        /// Linux: the table of what is mounted, and the folders drives are mounted in.
+        var mounts = "/proc/self/mounts", driveFolders = ["/media", "/run/media", "/mnt"]
 
         public init(data: String, system: String, home: String = "", documents: String = "", local: String = "",
                     config: String = "", languages: [String] = []) {
@@ -38,6 +42,8 @@ public final class Companion {
     var steamCounts = SteamShelf.Found()
     var steamKnown = SteamShelf.Known()
     var lookup: (id: UUID, lookup: OnlineLookup)?
+    /// Drives the file picker showed: a folder of one that left is said to be on a drive that is gone.
+    var knownDrives: Set<String> = []
     var pickedNow = false
     /// The rows about integrations (Companion+Integrations): requests done since the start, wherever the page shows them;
     /// a row shown before the last one done is not done again.
@@ -153,7 +159,8 @@ public final class Companion {
         case "profiles.select": return try selectProfile(p)
         case "profiles.rename": return try renameProfile(p)
         case "profiles.pin": return try setPIN(p)
-        case "files": return try files(p)
+        case "files": return files(p)
+        case "files.places": return places()
         case "sound": return try sound(p)
         case "prompts": return prompts()
         default: throw Manifest.Failure(code: "method")
@@ -638,32 +645,7 @@ public final class Companion {
         return profileList()
     }
 
-    // MARK: - Files, sounds, prompts
-
-    /// A folder for the file picker: only names, never what files hold.
-    private func files(_ p: CatalogJSON) throws -> CatalogJSON {
-        var path = p["path"]?.stringValue ?? ""
-        #if os(Windows)
-        if path.isEmpty {
-            let drives = (65...90).map { "\(Character(UnicodeScalar($0)!)):/" }.filter { FileManager.default.fileExists(atPath: $0) }
-            return ["path": "", "parent": .null, "entries": .array(drives.map { ["name": .string(Paths.native($0)), "path": .string($0), "folder": true] })]
-        }
-        #endif
-        if path.isEmpty { path = setup.home.isEmpty ? "/" : setup.home }
-        path = Paths.real(path)
-        guard isFolder(path) else { throw Manifest.Failure(code: "folder-missing") }
-        guard let names = try? Library.read(path) else { throw Manifest.Failure(code: "folder-closed") }
-        let wanted = Set(p["extensions"].strings.map { $0.lowercased() }), onlyFolders = p["folders"]?.boolValue ?? false
-        let entries = names.filter { !$0.hasPrefix(".") }.prefix(4000).compactMap { name -> CatalogJSON? in
-            let full = Paths.join(path, name), folder = isFolder(full)
-            if !folder, onlyFolders || (!wanted.isEmpty && !wanted.contains((name as NSString).pathExtension.lowercased())) { return nil }
-            return ["name": .string(name), "path": .string(full), "folder": .bool(folder)]
-        }
-        // Above a drive is the list of drives.
-        let up: CatalogJSON = Paths.parent(path).map(CatalogJSON.string) ?? (setup.system == "windows" ? "" : .null)
-        return ["path": .string(path), "shown": .string(Paths.native(path)), "parent": up, "entries": .array(Array(entries)),
-                "games": .number(Library.scan(Shelf(folders: [path]), favorites: []).count)]
-    }
+    // MARK: - Sounds, prompts
 
     /// A 16-bit WAV, as text. Silent events have none.
     private func sound(_ p: CatalogJSON) throws -> CatalogJSON {
