@@ -18,7 +18,7 @@ export const dot = cls => h('i', { cls: 'dot ' + cls, 'aria-hidden': 'true' });
 export const controls = deny => ({
   key: (label, act, { ic, cls = '', off, id, aria, pressed } = {}) => h('button', { cls: 'key ' + cls, 'aria-disabled': off ? true : null, 'aria-pressed': pressed, 'data-id': id, 'aria-label': aria, onclick: e => off ? deny(e.currentTarget, off) : act(e) }, ic && icon(ic), label && h('span', {}, label)),
   row: (what, value, act, o = {}) => h(o.range ? 'div' : 'button', {
-    cls: 'row ' + (o.cls || ''), 'data-id': o.id, 'data-help': o.help, 'data-idle': !act && !o.range, 'data-pick': o.pick,
+    cls: 'row ' + (o.cls || ''), 'data-id': o.id, 'data-help': o.help, 'data-idle': !act && !o.range, 'data-pick': o.pick, lang: o.lang,
     role: o.range ? 'slider' : o.role, tabindex: o.range ? '0' : null,
     'aria-checked': o.checked, 'aria-disabled': o.off ? true : null, 'aria-label': o.range ? what : o.aria,
     'aria-valuemin': o.range?.min, 'aria-valuemax': o.range?.max, 'aria-valuenow': o.range?.value, 'aria-valuetext': o.range?.text,

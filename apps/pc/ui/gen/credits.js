@@ -815,6 +815,27 @@ export const CREDITS = {
 },
 {
 "art": null,
+"author": "Adobe, Google",
+"byline": {
+"en": "Adobe, Google · OFL-1.1",
+"fr": "Adobe, Google · OFL-1.1"
+},
+"category": "design",
+"glyph": "palette",
+"id": "noto-sans-sc",
+"name": "Noto Sans SC",
+"role": {
+"en": "Text font",
+"fr": "Police de texte"
+},
+"systems": [
+"windows",
+"linux"
+],
+"url": "https://fonts.google.com/noto/specimen/Noto+Sans+SC"
+},
+{
+"art": null,
 "author": "Oort NX",
 "byline": {
 "en": "Oort NX · CC0-1.0",

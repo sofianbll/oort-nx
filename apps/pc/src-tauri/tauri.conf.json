@@ -37,6 +37,7 @@
       "../licenses/ICU-LICENSE.txt": "licenses/ICU-LICENSE.txt",
       "../licenses/WebView2-SDK-LICENSE.txt": "licenses/WebView2-SDK-LICENSE.txt",
       "../ui/Inter-OFL.txt": "licenses/Inter-OFL.txt",
+      "../ui/NotoSansSC-OFL.txt": "licenses/NotoSansSC-OFL.txt",
       "../../../design/Selene/Fonts/MaterialIcons-LICENSE.txt": "licenses/MaterialIcons-LICENSE.txt"
     },
     "shortDescription": "A library for the games you already have",
@@ -47,7 +48,7 @@
     "publisher": "Oort NX",
     "windows": { "nsis": { "installerHooks": "windows/hooks.nsh" } },
     "linux": {
-      "deb": { "depends": ["libssl3", "gstreamer1.0-plugins-base", "gstreamer1.0-plugins-good"] },
+      "deb": { "depends": ["libssl3", "gstreamer1.0-plugins-base", "gstreamer1.0-plugins-good"], "recommends": ["fonts-wqy-microhei | fonts-noto-cjk | fonts-wqy-zenhei"] },
       "appimage": { "bundleMediaFramework": true }
     },
     "copyright": "MIT. See NOTICE."

@@ -157,7 +157,8 @@ Write-Host "installed in $($folder.Replace($env:USERPROFILE, '%USERPROFILE%'))"
 Check ($folder.StartsWith($env:LOCALAPPDATA, 'OrdinalIgnoreCase')) 'for this user only, without administrator rights'
 Get-ChildItem $folder -Recurse -File | ForEach-Object { '{0,10} {1}' -f $_.Length, $_.FullName.Substring($folder.Length + 1) }
 & $python "$desktop\scripts\runtime_windows.py" check $folder --imports; Check ($LASTEXITCODE -eq 0) 'every library is in the folder or in Windows'
-foreach ($file in 'NOTICE', 'LICENSE.txt', 'licenses\Swift-LICENSE.txt', 'licenses\ICU-LICENSE.txt', 'licenses\WebView2-SDK-LICENSE.txt', 'licenses\THIRD-PARTY-RUST.txt') { Check (Test-Path "$folder\$file") "$file is there" }
+foreach ($file in 'NOTICE', 'LICENSE.txt', 'licenses\Swift-LICENSE.txt', 'licenses\ICU-LICENSE.txt', 'licenses\NotoSansSC-OFL.txt', 'licenses\WebView2-SDK-LICENSE.txt', 'licenses\THIRD-PARTY-RUST.txt') { Check (Test-Path "$folder\$file") "$file is there" }
+Check ((Get-Content "$folder\NOTICE" -Raw).Contains('Noto Sans SC')) 'NOTICE names the Chinese font'
 Check (Test-Path "$folder\OortNX_OortLibrary.resources\Localizable.xcstrings" -PathType Leaf) 'the sidecar has the SwiftPM catalogue'
 $app = Get-ChildItem $folder -Filter *.exe | Where-Object { $_.Name -notin 'oort-core.exe', 'uninstall.exe' }
 Check (@($app).Count -eq 1) "the program: $($app.Name)"

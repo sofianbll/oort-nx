@@ -213,6 +213,15 @@ const isPage = (layer = top()) => !!layer && !layer.over && !layer.launch && !la
 const zoom = async d => { const row = (await ask('settings')).categories.flatMap(c => [...c.rows, ...c.subjects.flatMap(x => x.rows)]).find(r => r.id === 'interfaceZoom'); await ask('settings.set', { id: row.id, value: d ? Math.min(row.max, Math.max(row.min, row.value + d * row.step)) : row.default }); apply((await ask('settings.save')).view); };
 /* With Ctrl, what the Mac app does with ⌘. */
 const shortcuts = { f: () => act('ls'), k: () => act('home'), o: () => act('menu'), d: () => act('x'), ',': () => openSettings(), n: () => openAdd(), Enter: () => top().play?.(), '+': () => zoom(1), '=': () => zoom(1), '-': () => zoom(-1), 0: () => zoom(0) };
+/* While a word is being composed (Chinese, Japanese), Enter, Escape and the arrows choose in the list of the system's
+   keyboard: no field and no page may take them. WebKit ends the word before it sends the key that did, with the code 229. */
+let composing = null;
+addEventListener('compositionstart', e => { composing = e.target; }, true);
+addEventListener('compositionend', () => { composing = null; }, true);
+addEventListener('keydown', e => {
+  if (!e.isComposing && e.keyCode !== 229 && (!composing || composing !== document.activeElement)) return;
+  hand.keys(); e.stopImmediatePropagation();
+}, true);
 addEventListener('keydown', e => {
   if (e.altKey || e.metaKey) return;
   const typing = e.target.matches?.('input');
@@ -806,7 +815,7 @@ const openSettings = async (start = 'general') => {
   const label = (r, v) => r.id === 'colorThemeID' ? (PALETTES.find(p => p[0] === v) || [, v])[1] : optionText(r.id, r.options.find(o => o.value === v) || { label: String(v) });
   // The languages are a list of their own under General: trying them one after the other would redraw everything each time.
   const LANGUAGES = 'appLanguage', languages = r => h('div', { cls: 'rows', role: 'radiogroup', 'aria-label': t(r.title) }, r.options.map(o => row(optionText(r.id, o), r.value === o.value && icon('done'),
-    () => { S.play('confirm', document.activeElement); set(r.id, o.value); }, { id: 'language-' + o.value, role: 'radio', checked: r.value === o.value, help: t('Automatic follows your PC’s language.') })));
+    () => { S.play('confirm', document.activeElement); set(r.id, o.value); }, { id: 'language-' + o.value, lang: o.value === 'auto' ? null : o.value, role: 'radio', checked: r.value === o.value, help: t('Automatic follows your PC’s language.') })));
   const subject = c => sub === LANGUAGES ? { title: 'App language', rows: [] } : c.subjects.find(x => x.id === sub);
   const openLanguages = value => { S.play('open'); sub = LANGUAGES; again(layer, draw, 'language-' + value); };
   const draft = r => {

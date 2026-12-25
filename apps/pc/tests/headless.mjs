@@ -3,7 +3,7 @@
    are the browser's own. Node 22, no package.
    usage: headless.mjs <oort-core> <headless shell> <script.js> <pictures> run=<fixtures> key=value…
    keys: data, tag, size (WxH), language, system (windows|linux), zoom (device pixels), touch (1), abilities, steam (an invented
-   Steam's folder), screenBank (the reviewed screen fixtures) */
+   Steam's folder), screenBank (the reviewed screen fixtures), font (what chinese.js expects) */
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createInterface } from 'node:readline';
@@ -75,6 +75,11 @@ const commands = {
   shot: async name => { const { data } = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(path.join(out, `${o.tag || ''}${name}.png`), Buffer.from(data, 'base64')); },
   front: () => true, did: () => did.splice(0), abilities: list => { state.abilities = list; },
   key: async code => { const key = keyNames[code] || String.fromCharCode(code).toLowerCase(), text = key.length === 1 ? key : code === 13 ? '\r' : undefined; await send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, windowsVirtualKeyCode: code, text }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code }); },
+  // The fonts really used to draw the elements that carry this attribute, in their order: the browser's own count of glyphs.
+  fonts: async attribute => {
+    const { root } = await send('DOM.getDocument'), { nodeIds } = await send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: `[${attribute}]` });
+    return Promise.all(nodeIds.map(async nodeId => (await send('CSS.getPlatformFontsForNode', { nodeId })).fonts));
+  },
   ...hands(send, wait),
 };
 socket.onmessage = async e => {
@@ -86,14 +91,14 @@ socket.onmessage = async e => {
   let result = null; try { result = await commands[command](...args) ?? null; } catch (err) { console.log('host', command, err.message); }
   send('Runtime.evaluate', { expression: `window.hostReply(${id},${JSON.stringify(result)})` }).catch(() => {});
 };
-for (const domain of ['Runtime', 'Page', 'Log']) await send(domain + '.enable');
+for (const domain of ['Runtime', 'Page', 'Log', 'DOM', 'CSS']) await send(domain + '.enable');
 await send('Runtime.addBinding', { name: 'oortHost' });
 await send('Emulation.setFocusEmulationEnabled', { enabled: true });
 await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: +(o.zoom || 1), mobile: false });
 if (o.touch) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 // Tauri's own names, answered by the stand-in. No sound is made.
 const bank = o.screenBank ? JSON.parse(readFileSync(o.screenBank, 'utf8')) : null;
-const tauri = `window.OUT=${JSON.stringify(out)};window.RUN=${JSON.stringify(o.run || '')};window.TAG=${JSON.stringify(o.tag || '')};window.HEADLESS=true;window.TOUCH=${!!o.touch};window.screenBank=${JSON.stringify(bank)};
+const tauri = `window.OUT=${JSON.stringify(out)};window.RUN=${JSON.stringify(o.run || '')};window.TAG=${JSON.stringify(o.tag || '')};window.HEADLESS=true;window.FONT=${JSON.stringify(o.font || '')};window.TOUCH=${!!o.touch};window.screenBank=${JSON.stringify(bank)};
 (() => { const heard = new Map(); window.hear = (name, payload) => (heard.get(name) || []).forEach(f => f({ payload }));
 window.__TAURI__ = { core: { convertFileSrc: p => '/art/' + encodeURIComponent(p), invoke: async (name, args) => { const r = await (await fetch('/invoke', { method: 'POST', body: JSON.stringify({ name, args }) })).json(); if ('error' in r) throw r.error; return r.result; } }, event: { listen: async (name, f) => { heard.set(name, [...(heard.get(name) || []), f]); return () => {}; } } }; })();\n`;
 await send('Page.addScriptToEvaluateOnNewDocument', { source: tauri + readFileSync(path.join(here, 'lib.js'), 'utf8') + readFileSync(script, 'utf8') });

@@ -8,8 +8,11 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 - On Windows and Linux, Oort NX is now also in German, Spanish, Italian, Brazilian Portuguese and Simplified Chinese. It opens in your computer's language when it has it. **Settings → General → App language** lists them all.
 
+- On a Linux computer without a Chinese font, Oort NX draws its own Simplified Chinese texts with a font it carries. Game names still need one: the `.deb` recommends it.
+
 ### Fixed
 
+- On Windows and Linux, Enter, Escape and the arrows no longer reach Oort NX while you are composing a word with a Chinese keyboard.
 - On Windows and Linux, the guided setup opened from Settings no longer saves the other changes you had not saved.
 - On Windows and Linux, long texts go to a second line instead of being cut, in every language and down to a 760 × 480 window. The tab and the settings page you are on stay in sight, and sentences keep the word order of your language.
 - On Windows and Linux, the button that goes to the tab before says **Previous tab**, so it no longer reads like **Back**.

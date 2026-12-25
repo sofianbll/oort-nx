@@ -1,6 +1,8 @@
 /* The pieces of the site (v4) and the screens of the Mac app, on the same tokens. No literal size, colour or
    duration outside gen/tokens.css: a length is a token or a number of canvas units (--u). */
 @font-face{font-family:Inter;src:url(InterVariable.woff2) format("woff2");font-weight:100 900;font-display:block}
+/* Chinese for a computer without a Chinese font: only Oort's own texts (scripts/chinese_font.py), read only when one is drawn. */
+@font-face{font-family:"Oort Chinese";src:url(NotoSansSC-Oort.ttf) format("truetype");font-weight:400 700;font-display:block;unicode-range:U+2E80-FFEF}
 @font-face{font-family:"Material Icons";src:url(gen/MaterialIcons-Regular.ttf);font-display:block}
 @property --dot{syntax:"<length>";inherits:true;initial-value:0px}
 @property --lit{syntax:"<number>";inherits:true;initial-value:0}
@@ -12,12 +14,15 @@
 --quiet:color-mix(in srgb,var(--ink) 80%,var(--glass));--on-base:var(--ink);--on-base-quiet:color-mix(in srgb,var(--ink) 82%,var(--glass));
 --s-badge:max(11px,var(--text-badge));--s-text:max(12px,var(--text-text));--s-row:max(13px,var(--text-row));--s-heading:max(15px,var(--text-heading));--s-screen:max(20px,var(--text-screen));--s-hero:max(26px,var(--text-hero));
 --edge:var(--space-chrome-gutter);--ring:max(2px,var(--space-strong-stroke));--foot:max(calc(84*var(--u)),56px,calc(var(--target) + 24px))}
+:root{--face:Inter,system-ui,sans-serif}
+/* The system's Chinese font first, by the names Windows and the Linux distributions give it. */
+[lang=zh-Hans]{--face:Inter,system-ui,sans-serif,"Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC","Source Han Sans CN","WenQuanYi Micro Hei","WenQuanYi Zen Hei","Oort Chinese";font-family:var(--face)}
 [data-mode=light]{--on-base:var(--scrim);--on-base-quiet:color-mix(in srgb,var(--scrim) 88%,var(--ink))}
 [data-mode=light].art{--on-base:var(--ink);--on-base-quiet:color-mix(in srgb,var(--ink) 82%,var(--glass))}
 [data-still]{--t-press:0ms;--t-quick:0ms;--t-move:0ms;--t-slow:0ms;--t-fade:var(--motion-reduced-fade)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--scrim)}
-body{font:400 var(--s-text)/1.4 Inter,system-ui,sans-serif;color:var(--on-base);background:var(--base);font-feature-settings:"ss03","cv11";-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;cursor:default}
+body{font:400 var(--s-text)/1.4 var(--face);color:var(--on-base);background:var(--base);font-feature-settings:"ss03","cv11";-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;cursor:default}
 h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}button{background:none;border:0;padding:0;text-align:inherit;cursor:default}
 /* A controller in hand: the pointer waits out of sight, and what it was over is not lit. */

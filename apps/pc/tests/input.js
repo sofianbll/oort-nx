@@ -56,6 +56,24 @@ probe(async P => {
   await P.press('x'); await P.until(() => document.querySelector('.detail')); await P.wait(200); P.ok(/Y/.test(hint()), 'its page: ' + bar().join(' · ')); await P.button(9); await P.until(() => document.querySelector('.shell')); P.say('ok + there too'); await P.press('b'); await P.press('b'); await P.until(() => !document.querySelector('.shell')); await P.button(3); await P.until(() => document.querySelector('.find')); P.say('ok Y there too'); await home();
   P.ok(document.querySelector('.facts') == null, 'home');
   for (const [k, s] of [['o', '.shell'], ['d', '.detail'], ['f', '.find'], ['k', '.menu'], [',', '.shell'], ['n', '.sheet']]) { await P.key(k, { ctrlKey: true }); await P.until(() => document.querySelector('.layer:not([hidden])' + s + ',.layer:not([hidden]) ' + s), 4000, 'Ctrl ' + k); await home(); } P.say('ok Ctrl O, D, F, K, comma, N');
+  // A word being composed (Chinese): its keys choose in the list of the system's keyboard. Then one Enter counts, once.
+  const composed = ['Enter', 'Escape', 'ArrowDown', 'ArrowUp', 'ArrowLeft'], field = () => document.activeElement, seen = [];
+  const composing = async (what, still) => {
+    const input = field(); P.ok(input.matches('input'), what + ': a field has the focus'); await host('compose', 'han');
+    for (const k of composed) for (const flags of [{}, { isComposing: true }]) { await P.key(k, flags); P.ok(field() === input && still(), `${what}: ${k} stays with the word${flags.isComposing ? '' : ', without its flag too'}`); }
+    // The key that gives the word up, then the one that ends it, as WebKit sends it: the word is over, the code is 229.
+    await host('compose', ''); await P.wait(60); P.same(input.value, '', what + ': the word is given up'); await P.key('Escape', { keyCode: 229 }); P.ok(still(), what + ': and its Escape closes nothing');
+    await host('compose', 'han'); await host('commit', '汉'); await P.wait(60); P.same(input.value, '汉', what + ': the word is there'); await P.key('Enter', { keyCode: 229 }); P.ok(still(), what + ': the Enter that chose it does nothing more');
+  };
+  await P.key('f', { ctrlKey: true }); await P.until(() => document.querySelector('.find'));
+  await composing('search', () => !!document.querySelector('.find') && oort.layers.length === 2);
+  const query = field(), type = text => { query.value = text; query.dispatchEvent(new Event('input', { bubbles: true })); }; type(g.name); await P.until(() => document.querySelector('.found button'));
+  document.querySelector('.found').addEventListener('click', e => { seen.push('open'); e.stopPropagation(); e.preventDefault(); }, true);
+  await P.key('Enter', { isComposing: true }); P.same(seen.length, 0, 'search: no result opens with a word under way'); await P.key('Enter'); P.same(seen.length, 1, 'search: then Enter opens one, once');
+  await P.key('Escape'); await P.until(() => oort.layers.length === 1, 3000, 'and Escape closes the search'); P.say('ok Escape closes the search');
+  await P.key('n', { ctrlKey: true }); await P.until(() => document.querySelector('.sheet [data-id=program]')); document.querySelector('.sheet [data-id=program]').click(); await P.until(() => document.querySelector('.sheet [data-id=args]')); document.querySelector('.sheet [data-id=args]').click(); await P.until(() => document.querySelector('.typing') && field().matches('input'));
+  await composing('a line of text', () => !!document.querySelector('.typing'));
+  const deep = oort.layers.length; await P.key('Enter'); await P.until(() => !document.querySelector('.typing'), 3000, 'Enter saves the line'); await P.wait(200); P.same(oort.layers.length, deep - 1, 'a line of text: one Enter, one page closed'); P.ok(P.text('.layer:not([hidden]) [data-id=args]').includes('汉'), 'and the word is kept'); await home();
   const zoom = () => getComputedStyle(document.documentElement).getPropertyValue('--zoom'), z = zoom(); await P.key('+', { ctrlKey: true }); await P.until(() => zoom() !== z, 3000, 'Ctrl +'); await P.key('0', { ctrlKey: true }); await P.until(() => zoom() === z, 3000, 'Ctrl 0'); P.say('ok Ctrl + and Ctrl 0');
 
   // The menu: five icons, Power in the middle and first, Quit last and asked.

@@ -5,6 +5,7 @@ import re
 import sys
 from pathlib import Path
 
+import chinese_font
 from check_localizations import PC_LANGUAGES, PC_ONLY
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -175,6 +176,8 @@ def main():
         else:
             out.mkdir(exist_ok=True)
             file.write_bytes(expected)
+    if left := chinese_font.missing():
+        raise SystemExit(f"The PC app's Chinese font has no {' '.join(left)}; run `uv run scripts/chinese_font.py`")
     if stale:
         raise SystemExit(f"Stale: {', '.join(stale)}; run scripts/generate")
     print("PC web assets are up to date." if check else "PC web assets staged.")
