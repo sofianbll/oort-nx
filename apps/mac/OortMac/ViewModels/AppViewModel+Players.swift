@@ -7,8 +7,9 @@ import NxnativeAdapter
 extension AppViewModel {
     private static let playerPlanLibrary = PlayerPlanLibrary(
         url: AppData.supportRoot.appendingPathComponent("players.json"))
-    @MainActor private static var playerEngineProofs: [String: EngineAncestry] = [:]
-    @MainActor private static let playerPads = PlayerLaunchPadCache()
+    // The launch probe gives both: no controller, no engine checkout.
+    @MainActor static var playerEngineProofs: [String: EngineAncestry] = [:]
+    @MainActor static var playerPads = PlayerLaunchPadCache()
 
     @MainActor private static func playerEngineProof(for path: String) -> EngineAncestry? {
         guard !path.isEmpty else { return nil }
@@ -144,10 +145,11 @@ extension AppViewModel {
             let app = game.url
             Task.detached(priority: .utility) { await PlayersLaunch.warmEngine(in: app, ancestry: ancestry) }
         }
+        let controllers = connectedControllers
         return await PlayersLaunch.prepare(
             library: Self.playerPlanLibrary, app: game.url, titleID: titleID, explicit: environment,
             profiles: playerProfiles, ancestry: ancestry, mergePlayer: mergePlayer, liveControllers: {
-                Self.playerPads.snapshot(GameControllerService.shared.connectedControllers)
+                Self.playerPads.snapshot(controllers())
             }, avatarSymbols: ProfilePortrait.symbols, portraitDirectory: preview ? nil : FileManager.default.temporaryDirectory,
             committedPlan: settingsStore?.settings.launcherChoices.players,
             shown: connectedControllers().count > 1 ? shown : nil)
