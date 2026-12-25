@@ -6,7 +6,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Fixed
 
-- On Mac, the app that a cloud download replaced stays listed in the game's **Cloud library** panel, with **Reveal in Finder**, after you quit and reopen Oort NX. Copies kept by an earlier version are found too.
+- On Mac, the app that a cloud download replaced stays listed in the game's **Cloud library** panel, with its size and **Reveal in Finder**, after you quit and reopen Oort NX. Copies kept by an earlier version are found too.
 
 ## 0.6.4 — 2026-12-25
 

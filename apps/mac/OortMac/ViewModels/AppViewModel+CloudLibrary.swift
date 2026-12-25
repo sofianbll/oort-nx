@@ -113,7 +113,8 @@ struct CloudLibraryState {
     var issue: (item: CloudLibraryItem, message: String, failed: Bool)?
     var completedItem: CloudLibraryItem?
     var failedTransferID: UUID?
-    var previousApp: URL?
+    var previousApp: URL? { didSet { if previousApp != oldValue { previousAppBytes = nil } } }
+    var previousAppBytes: Int64?
     var refreshing = false
     var mustResendBoth = false
 
@@ -2020,9 +2021,15 @@ extension AppViewModel {
                     current.modificationDate == game.modificationDate && current.sources == game.sources
             }
             // The app a replacement kept outlives the session that replaced it.
-            let kept = await Task.detached(priority: .utility) { CloudGameArchive.previousApp(for: target) }.value
+            let known = self.cloudLibrary.states[id]
+            let kept = await Task.detached(priority: .utility) { () -> (app: URL, bytes: Int64)? in
+                guard let app = CloudGameArchive.previousApp(for: target) else { return nil }
+                // Measured once: on an external drive a large app takes a while to add up.
+                if app == known?.previousApp, let bytes = known?.previousAppBytes { return (app, bytes) }
+                return (app, DirectorySize.bytes(at: app))
+            }.value
             guard isCurrent() else { return }
-            if let kept { self.cloudLibrary.update(id) { $0.previousApp = kept } }
+            if let kept { self.cloudLibrary.update(id) { $0.previousApp = kept.app; $0.previousAppBytes = kept.bytes } }
             guard let copies else { return }
             let own = (try? lookup.get()) ?? nil
             let appStatus = copies[.app]

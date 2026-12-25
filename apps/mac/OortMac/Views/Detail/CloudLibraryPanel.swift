@@ -247,7 +247,8 @@ struct CloudLibraryPanel: View {
             }
             if item == .app, let previous = state.previousApp {
                 HStack {
-                    Text(L10n.format("Previous app: %@", [previous.path], context: localization))
+                    Text(L10n.format("Previous app: %@", [previous.path], context: localization)
+                         + (state.previousAppBytes.map { " · " + formattedBytes($0) } ?? ""))
                         .seleneFont(.text).foregroundColor(SeleneTheme.ink75)
                         .multilineTextAlignment(.leading)
                         .lineLimit(3).truncationMode(.middle).textSelection(.enabled).help(previous.path)

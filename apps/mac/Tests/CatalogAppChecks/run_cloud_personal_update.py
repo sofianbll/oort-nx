@@ -267,10 +267,12 @@ SCENARIO = r'''
             }
             return reopened.cloudLibrary.states[game.id]
         }
-        let found = try await reopen()?.previousApp
+        let state = try await reopen(), found = state?.previousApp
         try require(found.flatMap { try version($0) } == "1.0"
                     && found?.resolvingSymlinksInPath().path == backup?.resolvingSymlinksInPath().path,
                     "The kept app is lost once Oort NX closes: \(found?.path ?? "none")")
+        try require(state?.previousAppBytes == backup.map { DirectorySize.bytes(at: $0) } && state?.previousAppBytes != 0,
+                    "The kept app has no size: \(String(describing: state?.previousAppBytes))")
         print("Personal A → B: consent, refusal, failure, changed copy, wait, recovery, reopening and unchanged save verified.")
     }
 '''
