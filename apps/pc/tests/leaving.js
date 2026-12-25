@@ -27,7 +27,9 @@ probe(async P => {
     await goTo(name); await P.press('menu'); (await P.until(() => $('.aside [data-id=all]'))).click(); (await P.until(() => $('.side [data-id=g-place]'))).click();
     (await P.until(() => $('.list [data-id=remove]'))).click(); await P.until(() => $('.dialog')); P.same(P.focus(), word('Annuler', 'Cancel'), 'asked first, the way back chosen');
   };
-  const remove = async name => { await askRemove(name); $('.dialog .key').click(); await P.until(() => oort.layers.length === 1, 4000, 'back in the library'); await P.wait(600); };
+  // An answer by its word, wherever it stands.
+  const answer = label => { const one = [...document.querySelectorAll('.dialog .key')].find(e => e.textContent === label); P.ok(one, 'the answer ' + label); one.click(); };
+  const remove = async name => { await askRemove(name); answer(word('Retirer', 'Remove')); await P.until(() => oort.layers.length === 1, 4000, 'back in the library'); await P.wait(600); };
 
   await oort.ask('folders.add', { path: RUN + '/games' });
   for (const name of ['Solar Garden', 'Paper Kite', 'Tin Boat']) await add(name);
@@ -109,7 +111,7 @@ probe(async P => {
   await P.until(async () => !(await names()).length, 4000, 'another profile ends it'); P.same(calls.filter(c => c === 'programs.left').length, 1, 'once'); P.ok(!notice(), 'no notice for the next player');
   for (const [id, label] of [['quit', word('Quitter', 'Quit')], ['restart', word('Redémarrer l’app', 'Restart app')]]) {
     await add('Tin Boat'); await again(); await remove('Tin Boat'); calls.length = 0; stays = true;
-    await P.press('home'); (await P.until(() => $('.orb[data-id=power]'))).click(); (await P.until(() => $(`.pills [data-id=${id}]`))).click(); await P.until(() => $('.dialog')); P.same($('.dialog .key').textContent, label, id); $('.dialog .key').click();
+    await P.press('home'); (await P.until(() => $('.orb[data-id=power]'))).click(); (await P.until(() => $(`.pills [data-id=${id}]`))).click(); await P.until(() => $('.dialog')); answer(label);
     await P.until(() => calls.includes(id)); P.same(calls, ['programs.left', id], `${id}: it leaves first, then the app`); P.same(await names(), [], id + ': gone'); stays = false; await home();
   }
 
