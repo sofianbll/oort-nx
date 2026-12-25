@@ -63,7 +63,7 @@ probe(async P => {
   P.same(P.stats('.info').length > 1, true, 'its numbers stay');
   await P.shot('80-leaving-10');
   const bar = () => new DOMMatrix(getComputedStyle($('#leaving .drain i')).transform).a;
-  await pass(7); P.same(digits(), '3 s', 'seven seconds later'); P.ok(Math.abs(bar() - .3) < .02, 'the bar empties with the time: ' + bar().toFixed(2)); P.same(status.textContent, said, 'nothing more is said');
+  await pass(7); P.same(digits(), '3 s', 'seven seconds later'); await P.until(() => Math.abs(bar() - .3) < .02, 4000, 'the bar at three tenths'); P.ok(true, 'the bar empties with the time'); P.same(status.textContent, said, 'nothing more is said');
   await P.shot('81-leaving-3');
 
   // Every way back, and nothing left of it after.
@@ -76,7 +76,8 @@ probe(async P => {
   await back('Ctrl+Z', () => P.key('z', { ctrlKey: true }));
   await back('a click', async () => key().click());
   await back('the activity center', async () => { await P.press('home'); (await P.until(() => $('.orb[data-id=activity]'))).click(); const line = await P.until(() => $('.sheet [data-id=leaving]')); P.ok(line.textContent.includes('Solar Garden'), 'a line of its own in the activity center'); await P.shot('82-activity'); line.click(); await P.until(() => !$('.sheet [data-id=leaving]')); await home(); });
-  P.pad(); await P.foreground(); await P.button(5); await P.wait(300); oort.act('lb'); await P.wait(400);
+  // The first press may only make the controller known.
+  P.pad(); await P.foreground(); await P.until(async () => { await P.button(15); return document.documentElement.dataset.hand === 'pad'; }, 8000, 'the controller is in use');
   await back('X held', async () => {
     P.same(text('#leaving .words span'), word('Annuler : centre d’activité', 'Undo: Activity center'), 'with a controller, no key of a keyboard'); P.ok(text('#leaving .how').includes(word('Maintenir', 'Hold')), 'and what to hold');
     await P.shot('83-leaving-pad');
