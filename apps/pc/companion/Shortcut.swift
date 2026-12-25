@@ -1,0 +1,103 @@
+import Foundation
+import OortLibrary
+
+/// What starts when the player picks a program, or an entry of the Linux menu that stands for one.
+struct Start {
+    var program: String
+    var args: [String] = []
+    var directory: String?
+    var name: String?
+}
+
+/// A link Steam puts on the desktop: `steam://rungameid/` and a game's number, nothing else.
+enum SteamLink {
+    static func game(_ path: String) -> UInt32? {
+        guard let bytes = SmallFile.bytes(path, limit: 1 << 16) else { return nil }
+        // Windows writes it in its old letters: only the address matters, and it has none.
+        let text = String(decoding: bytes, as: UTF8.self)
+        var inside = false
+        for line in text.split(whereSeparator: \.isNewline) {
+            let line = line.trimmingCharacters(in: .whitespaces), lower = line.lowercased(), start = "url=steam://rungameid/"
+            if line.hasPrefix("[") { inside = lower == "[internetshortcut]"; continue }
+            guard inside, lower.hasPrefix("url=") else { continue }
+            let number = lower.dropFirst(start.count)
+            guard lower.hasPrefix(start), number.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
+            return UInt32(number).flatMap { $0 > 0 ? $0 : nil }
+        }
+        return nil
+    }
+}
+
+/// A shortcut is a small text file. Anything else (a pipe, a device, a huge file) is not opened.
+enum SmallFile {
+    static func bytes(_ path: String, limit: Int) -> [UInt8]? {
+        guard (try? FileManager.default.attributesOfItem(atPath: Paths.real(path)))?[.type] as? FileAttributeType == .typeRegular,
+              let file = Window(path), file.size <= limit else { return nil }
+        return file.bytes(0, file.size)?.all
+    }
+}
+
+extension Companion {
+    private static func ending(_ path: String) -> String { (path as NSString).pathExtension.lowercased() }
+    private static func stem(_ path: String) -> String { ((path as NSString).lastPathComponent as NSString).deletingPathExtension }
+
+    /// What `path` starts, or the game of Steam's it leads to.
+    func start(_ path: String) throws -> (start: Start?, steam: Game?) {
+        let path = Paths.real(path), missing = Manifest.Failure(code: "program-missing")
+        var start = Start(program: path)
+        switch Self.ending(path) {
+        case "url": return (nil, try steamGame(SteamLink.game(path)))
+        case "desktop":
+            guard let entry = DesktopEntry(path, languages: languages, folders: programFolders), let program = entry.program else { throw missing }
+            start = Start(program: program, args: entry.args, directory: entry.directory, name: entry.name)
+        default: break
+        }
+        guard FileManager.default.isReadableFile(atPath: start.program), !isFolder(start.program) else { throw missing }
+        return (start, nil)
+    }
+
+    /// The library's own entry of a game Steam installed: a link never makes a second one, nor turns Steam on.
+    private func steamGame(_ id: UInt32?) throws -> Game {
+        func found() -> Game? { games.first { if case .steam(let s) = $0.source { s.appID == id } else { false } } }
+        if choices.steam == true, let id {
+            if let game = found() { return game }
+            // Installed since the last look.
+            if steamSeen().map({ SteamShelf(root: $0.root).scan().games.contains { $0.appID == id } }) == true { scan() }
+            if let game = found() { return game }
+        } else if steamSeen()?.counts.games.contains(where: { $0.appID == id }) == true { throw Manifest.Failure(code: "steam-off") }
+        throw Manifest.Failure(code: "steam-link")
+    }
+
+    /// What a program would be called and what it opens, before it is added.
+    func programAbout(_ p: CatalogJSON) throws -> CatalogJSON {
+        guard let path = p["path"]?.stringValue else { return .null }
+        var games: Set<UInt32>?
+        let shown = describe(path, steam: &games)
+        guard shown.link != .null || Self.ending(path) == "url" else { return about(ProgramFile(path), name: nil, link: .null) }
+        let (start, steam) = try start(path)
+        return about(start.flatMap { ProgramFile($0.program) }, name: start?.name ?? steam?.name, link: shown.link)
+    }
+
+    private func about(_ file: ProgramFile?, name: String?, link: CatalogJSON) -> CatalogJSON {
+        ["name": .text(name ?? file?.name), "publisher": .text(file?.publisher), "version": .text(file?.version), "link": link]
+    }
+
+    /// How the file picker shows a shortcut: its name, its kind and whether what it opens is there. A link to anything but
+    /// a game of Steam's has no kind and no name.
+    /// `steam` is filled once with the games Steam installed, for a whole folder of links.
+    func describe(_ path: String, steam: inout Set<UInt32>?) -> (name: String?, link: CatalogJSON) {
+        let file = (path as NSString).lastPathComponent
+        switch Self.ending(path) {
+        case "url":
+            guard let id = SteamLink.game(path) else { return (nil, .null) }
+            let installed = steam ?? Set((steamSeen()?.counts.games ?? []).map(\.appID))
+            steam = installed
+            return (Self.stem(path), ["kind": "shortcut", "found": .bool(installed.contains(id)), "opens": "Steam"])
+        case "desktop":
+            guard let entry = DesktopEntry(path, languages: languages, folders: programFolders) else { return (file, ["kind": "app", "found": false]) }
+            guard entry.program != nil else { return (entry.name ?? file, ["kind": "shortcut", "found": false, "opens": .string(entry.command)]) }
+            return (entry.name ?? file, ["kind": entry.isFlatpak ? "flatpak" : "app", "found": true])
+        default: return (file, .null)
+        }
+    }
+}

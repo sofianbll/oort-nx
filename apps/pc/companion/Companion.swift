@@ -333,15 +333,24 @@ public final class Companion {
 
     /// The same program found elsewhere: the game keeps its key, so its play time, favorite and pictures stay.
     private func relinkProgram(_ p: CatalogJSON) throws -> CatalogJSON {
+        let (start, steam) = try start(try text(p, "program"))
+        guard let start else { return added(steam?.id, folders()) }
         guard let index = shelf.programs.firstIndex(where: { $0.key == p["key"]?.stringValue }) else { throw Manifest.Failure(code: "program-missing") }
-        var program = Paths.real(try text(p, "program"))
-        if program.lowercased().hasSuffix(".desktop") {
-            guard let entry = DesktopEntry(program, languages: languages, folders: programFolders) else { throw Manifest.Failure(code: "program-missing") }
-            program = entry.program
+        var program = shelf.programs[index]
+        (program.program, program.directory) = (start.program, start.directory)
+        if !start.args.isEmpty {
+            // The file an emulator opens stays last.
+            let file = program.args.last.flatMap { Paths.isAbsolute($0.replacingOccurrences(of: "\\", with: "/")) && FileManager.default.fileExists(atPath: $0) ? $0 : nil }
+            program.args = start.args + [file].compactMap(\.self)
         }
-        guard FileManager.default.isReadableFile(atPath: program), !isFolder(program) else { throw Manifest.Failure(code: "program-missing") }
-        shelf.programs[index].program = program
+        shelf.programs[index] = program
         return try keepShelf()
+    }
+
+    private func added(_ id: UUID?, _ out: CatalogJSON) -> CatalogJSON {
+        guard case .object(var out) = out else { return .null }
+        out["added"] = .text(id?.uuidString)
+        return .object(out)
     }
 
     private func addFolder(_ path: String) throws -> CatalogJSON {
@@ -353,29 +362,21 @@ public final class Companion {
     }
 
     private func addProgram(_ p: CatalogJSON) throws -> CatalogJSON {
-        var program = Paths.real(try text(p, "program"))
-        var isFolder: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: program, isDirectory: &isFolder), !isFolder.boolValue else { throw Manifest.Failure(code: "program-missing") }
-        var args = Arguments.split(p["args"]?.stringValue ?? ""), called = ""
-        // A menu entry stands for the program it starts.
-        if program.lowercased().hasSuffix(".desktop") {
-            guard let entry = DesktopEntry(program, languages: languages, folders: programFolders) else { throw Manifest.Failure(code: "program-missing") }
-            (program, args, called) = (entry.program, entry.args + args, entry.name ?? "")
-        }
+        let (start, steam) = try start(try text(p, "program"))
+        guard let start else { return added(steam?.id, folders()) }
+        var args = start.args + Arguments.split(p["args"]?.stringValue ?? "")
         // The game's file goes last, as one argument whatever its name holds.
         let target = p["target"]?.stringValue.map(Paths.real)
         if let target {
             guard FileManager.default.fileExists(atPath: target) else { throw Manifest.Failure(code: "file-missing") }
             args.append(Paths.native(target))
         }
-        let base = ((target ?? program) as NSString).lastPathComponent
-        let name = p["name"]?.stringValue?.trimmingCharacters(in: .whitespaces).nonEmpty ?? called
-        let key = Paths.uuid(([program] + args).joined(separator: "\u{0}")).uuidString.lowercased()
+        let base = ((target ?? start.program) as NSString).lastPathComponent
+        let name = p["name"]?.stringValue?.trimmingCharacters(in: .whitespaces).nonEmpty ?? (target == nil ? start.name : nil) ?? ""
+        let key = Paths.uuid(([start.program] + args).joined(separator: "\u{0}")).uuidString.lowercased()
         guard !shelf.programs.contains(where: { $0.key == key }) else { throw Manifest.Failure(code: "program-known") }
-        shelf.programs.append(Program(key: key, name: name.isEmpty ? (base as NSString).deletingPathExtension : name, program: program, args: args))
-        guard case .object(var out) = try keepShelf() else { return .null }
-        out["added"] = .string(Paths.uuid("program:" + key).uuidString)
-        return .object(out)
+        shelf.programs.append(Program(key: key, name: name.isEmpty ? (base as NSString).deletingPathExtension : name, program: start.program, args: args, directory: start.directory))
+        return added(Paths.uuid("program:" + key), try keepShelf())
     }
 
     func keepShelf() throws -> CatalogJSON {

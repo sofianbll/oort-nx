@@ -1,8 +1,8 @@
 import Foundation
 import OortLibrary
 
-/// The file picker: names, sizes and the places of this computer. No file listed is opened, copied or changed; only the
-/// choice of a folder of games counts the games in it, as the library does.
+/// The file picker: names, sizes and the places of this computer. No file listed is copied, changed or started. Only two
+/// things are read: the shortcuts, when a program is chosen, and the games in a folder of games, as the library counts them.
 extension Companion {
     /// Names shown at once. A search looks through all of them.
     static let shownNames = 4000
@@ -101,19 +101,26 @@ extension Companion {
         let search = p["search"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let hidden = p["hidden"]?.boolValue ?? false, onlyFolders = p["folders"]?.boolValue ?? false, programs = p["programs"]?.boolValue ?? false
         let wanted = Set(p["extensions"].strings.map { $0.lowercased() })
-        var names: Set<String> = [], folders: [Entry] = [], files: [Entry] = []
+        var names: Set<String> = [], folders: [Entry] = [], files: [Entry] = [], steam: Set<UInt32>?
         for (folder, all) in read {
             for name in all {
-                let one = Entry(name: name, path: Paths.join(folder, name))
-                guard hidden || !one.isHidden, names.insert(name).inserted, search.isEmpty || name.localizedStandardContains(search) else { continue }
-                if isFolder(one.path) { folders.append(one)
-                } else if !onlyFolders, wanted.isEmpty || wanted.contains((name as NSString).pathExtension.lowercased()) { files.append(one) }
+                var one = Entry(name: name, path: Paths.join(folder, name))
+                guard hidden || !one.isHidden, names.insert(name).inserted else { continue }
+                let inside = isFolder(one.path)
+                if !inside {
+                    guard !onlyFolders, wanted.isEmpty || wanted.contains((name as NSString).pathExtension.lowercased()) else { continue }
+                    if programs {
+                        let shown = describe(one.path, steam: &steam)
+                        guard let name = shown.name else { continue }
+                        (one.name, one.link) = (name, shown.link)
+                    }
+                }
+                guard search.isEmpty || one.name.localizedStandardContains(search) else { continue }
+                if inside { folders.append(one) } else { files.append(one) }
             }
         }
-        if read.count > 1 {
-            folders.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-            files.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        }
+        if read.count > 1 { folders.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
+        if read.count > 1 || files.contains(where: { $0.link != .null }) { files.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
         // Hidden names come after the others: a home folder on Linux starts with dozens of them.
         if hidden { (folders, files) = (folders.filter { !$0.isHidden } + folders.filter(\.isHidden), files.filter { !$0.isHidden } + files.filter(\.isHidden)) }
         let shown = folders.prefix(Self.shownNames)
@@ -121,7 +128,7 @@ extension Companion {
             + files.prefix(Self.shownNames - shown.count).map { file in
                 let size = (try? FileManager.default.attributesOfItem(atPath: Paths.real(file.path)))?[.size] as? NSNumber
                 return ["name": .string(file.name), "path": .string(file.path), "folder": false, "hidden": .bool(file.isHidden),
-                        "size": size.map { .number($0.doubleValue) } ?? .null, "program": .bool(programs && isProgram(file.path))]
+                        "size": size.map { .number($0.doubleValue) } ?? .null, "program": .bool(programs && isProgram(file.path)), "link": file.link]
             })
         out["parent"] = parent(Paths.parent(path))
         out["empty"] = .bool(names.isEmpty)
@@ -132,7 +139,8 @@ extension Companion {
     }
 
     private struct Entry {
-        let name: String, path: String, isHidden: Bool
+        var name: String, link = CatalogJSON.null
+        let path: String, isHidden: Bool
 
         init(name: String, path: String) {
             (self.name, self.path) = (name, path)

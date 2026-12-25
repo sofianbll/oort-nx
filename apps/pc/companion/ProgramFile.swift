@@ -274,28 +274,76 @@ enum Picture {
 /// A program's entry in a Linux menu (freedesktop.org Desktop Entry).
 struct DesktopEntry {
     let name: String?
-    let program: String
+    /// The first word of its command, as the entry writes it, and the program that is; nil when it is not there.
+    let command: String
+    let program: String?
     let args: [String]
+    let directory: String?
     let icon: String?
+    var isFlatpak: Bool { (command as NSString).lastPathComponent == "flatpak" }
 
     init?(_ path: String, languages: [String], folders: [String]) {
-        guard let file = Window(path), file.size <= 1 << 18, let bytes = file.bytes(0, file.size) else { return nil }
+        guard let text = SmallFile.bytes(path, limit: 1 << 18).flatMap({ String(bytes: $0, encoding: .utf8) }) else { return nil }
         var values: [String: String] = [:], inside = false
-        for line in String(decoding: bytes.all, as: UTF8.self).split(whereSeparator: \.isNewline) {
+        for line in text.split(whereSeparator: \.isNewline) {
             if line.hasPrefix("[") { inside = line == "[Desktop Entry]"; continue }
             guard inside, !line.hasPrefix("#"), let equal = line.firstIndex(of: "=") else { continue }
             let key = line[..<equal].trimmingCharacters(in: .whitespaces)
             if values[key] == nil { values[key] = line[line.index(after: equal)...].trimmingCharacters(in: .whitespaces) }
         }
-        guard values["Type"] == nil || values["Type"] == "Application", let exec = values["Exec"] else { return nil }
-        var words = Arguments.split(exec.replacingOccurrences(of: "%%", with: "\u{0}")).filter { !($0.count == 2 && $0.hasPrefix("%")) }
-            .map { $0.replacingOccurrences(of: "\u{0}", with: "%") }
-        guard !words.isEmpty else { return nil }
-        let first = words.removeFirst()
-        guard let program = first.hasPrefix("/") ? first : folders.map({ Paths.join($0, first) }).first(where: FileManager.default.isExecutableFile) else { return nil }
-        (self.program, args) = (program, words)
-        name = languages.compactMap { l in values["Name[\(l.prefix(2))]"] }.first ?? values["Name"]
-        icon = values["Icon"]
+        func value(_ key: String) -> String? { values[key].map(Self.unescape)?.nonEmpty }
+        name = languages.compactMap { value("Name[\($0.prefix(2))]") }.first ?? value("Name")
+        icon = value("Icon")
+        directory = value("Path").flatMap { $0.hasPrefix("/") ? $0 : nil }
+        guard values["Type"] == nil || values["Type"] == "Application", values["Hidden"] != "true", let exec = value("Exec"),
+              var words = Self.words(exec, name: name ?? "", icon: icon, path: path), !words.isEmpty else { return nil }
+        func there(_ name: String) -> String? {
+            let places = name.hasPrefix("/") ? [name] : name.contains("/") ? [] : folders.map { Paths.join($0, name) }
+            return places.first { FileManager.default.isExecutableFile(atPath: $0) && !SteamShelf.folderExists($0) }
+        }
+        command = words.removeFirst()
+        args = words
+        program = value("TryExec").map { there($0) != nil } == false ? nil : there(command)
+    }
+
+    /// `\s`, `\n`, `\t`, `\r` and `\\`, in any text of an entry.
+    private static func unescape(_ text: String) -> String {
+        var out = "", rest = text.makeIterator()
+        while let c = rest.next() {
+            guard c == "\\", let next = rest.next() else { out.append(c); continue }
+            out += ["s": " ", "n": "\n", "t": "\t", "r": "\r", "\\": "\\"][next] ?? "\\\(next)"
+        }
+        return out
+    }
+
+    /// The command's words, as the Desktop Entry Specification splits them; no shell reads them. Oort gives no file, so
+    /// the codes for one leave nothing. Nil when the command does not read.
+    private static func words(_ exec: String, name: String, icon: String?, path: String) -> [String]? {
+        var out: [String] = [], word = "", quote: Character?, open = false, rest = exec.makeIterator()
+        while let c = rest.next() {
+            if c == "\\", quote != "'" {
+                guard let next = rest.next() else { return nil }
+                word += quote == nil || "\"`$\\".contains(next) ? "\(next)" : "\\\(next)"
+                open = true
+            } else if c == "%" {
+                switch rest.next() {
+                case "%": word += "%"
+                case "c": word += name
+                case "k": word += path
+                case "i": if let icon { out.append("--icon"); word += icon }
+                case let code? where "fFuUdDnNvm".contains(code): break
+                default: return nil
+                }
+            } else if let q = quote {
+                if c == q { quote = nil } else { word.append(c) }
+            } else if c == "\"" || c == "'" { (quote, open) = (c, true)
+            } else if c.isWhitespace {
+                if open || !word.isEmpty { out.append(word) }
+                (word, open) = ("", false)
+            } else { word.append(c) }
+        }
+        if open || !word.isEmpty { out.append(word) }
+        return quote == nil ? out : nil
     }
 
     /// The largest PNG of a named icon in the system's folders.
@@ -310,18 +358,21 @@ struct DesktopEntry {
         return places.first { Picture.check($0) != nil }
     }
 
-    /// The menu entry that starts `program`.
-    static func entry(for program: String, languages: [String], folders: [String], data: [String]) -> DesktopEntry? {
+    /// The menu entry that starts `program`, by its options when several do: every Flatpak application starts `flatpak`.
+    static func entry(for program: String, args: [String] = [], languages: [String], folders: [String], data: [String]) -> DesktopEntry? {
         let real = Paths.real(program), base = (program as NSString).lastPathComponent
+        var other: DesktopEntry?
         for folder in data.map({ $0 + "/applications" }) {
             for file in Library.names(folder) where file.hasSuffix(".desktop") {
                 let path = Paths.join(folder, file)
                 // Only entries that name the program are read whole.
                 guard let text = try? String(contentsOfFile: path, encoding: .utf8), text.contains(base),
                       let entry = DesktopEntry(path, languages: languages, folders: folders) else { continue }
-                if Paths.real(entry.program) == real { return entry }
+                guard let found = entry.program, Paths.real(found) == real else { continue }
+                if args.starts(with: entry.args) { return entry }
+                if !entry.isFlatpak { other = other ?? entry }
             }
         }
-        return nil
+        return other
     }
 }

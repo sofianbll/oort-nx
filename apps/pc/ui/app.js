@@ -45,6 +45,7 @@ const reasons = {
   'input-kind': () => t('This game does not take this kind of file.'), 'input-check': () => t('This is not the copy this game asks for.'), 'input-twice': () => t('This file is already chosen for this game.'),
   picture: () => t('This file is not a picture Oort NX can show. Choose a PNG, JPEG or WebP.'),
   'steam-missing': () => t('Steam is not installed on this computer.'), 'steam-refused': () => t('Steam did not receive the request. Try again.'), 'steam-not-started': () => t('The game did not start. Check Steam, then try again.'), 'steam-gone': () => t('Steam no longer has this game installed.'),
+  'steam-off': () => t('Turn on Steam to add the games it installed.'), 'steam-link': () => t('This link does not open a game Steam installed on this computer.'),
   online: () => t('No answer from the network. Try again later.'), 'online-slow': () => t('The service is asked too much. Try again in a few minutes.'), 'online-off': () => t('Turn on game information online first.'), 'online-none': () => t('Type a name to look for.'),
   'program-known': () => t('This game is already in your library.'), 'core-lost': () => t('Oort NX lost its place and started again. Try once more.'), pin: () => t('Wrong code.'), 'pin-shape': () => t('Use four digits.'),
 };
@@ -295,9 +296,16 @@ const stats = g => h('dl', { cls: 'stats' }, [[t('Playtime'), duration(g.seconds
 const genres = g => g.genres?.length > 0 && h('div', { cls: 'chips' }, g.genres.map(x => h('span', { cls: 'chip' }, x)));
 const stateText = g => ({ inputs: () => t('Choose the files this game needs first.'), prepare: () => t('Get this game ready first.'), unsupported: () => because('unsupported-' + (g.reason || g.unsupported?.[0] || 'placing')),
   missing: () => t('The program is no longer where it was. Choose it again: the game keeps its play time and favorite.'), broken: () => because(g.reason || 'manifest-json') })[g.state]?.();
+/* What the file picker takes for a program: on Linux, what may run. */
+const programKinds = () => system === 'windows' ? ['exe', 'bat', 'cmd', 'url'] : [];
 /* The program found elsewhere: the same game, chosen again through the app's own picker. */
-const relink = g => pickFile({ title: t('Choose the program'), programs: true, extensions: system === 'windows' ? ['exe', 'bat', 'cmd'] : [], done: async program => {
-  try { await ask('programs.relink', { key: g.key ?? g.program?.key, program }); S.play('success'); await reload(); homeLayer.redraw(); top().refresh?.(); } catch (e) { deny(document.activeElement, because(e)); }
+const relink = g => pickFile({ title: t('Choose the program'), programs: true, extensions: programKinds(), done: async program => {
+  try {
+    const r = await ask('programs.relink', { key: g.key ?? g.program?.key, program }); S.play('success'); await reload();
+    // A link of Steam's: its game is in the library already.
+    if (r.added) { steamOnly = false; selected = r.added; tab = TABS[0]; while (layers.length > 1) pop(); }
+    homeLayer.redraw(); top().refresh?.();
+  } catch (e) { deny(document.activeElement, because(e)); }
 } });
 const favorite = async g => { const n = await ask('game.favorite', { id: g.id, on: !g.favorite }); S.play('confirm', document.activeElement); Object.assign(g, n); };
 const remember = p => ask('settings.remember', p).catch(() => {});
@@ -944,6 +952,9 @@ const fileSize = n => {
   while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
   return new Intl.NumberFormat(language, { style: 'unit', unit: units[i], maximumFractionDigits: i > 1 && n < 10 ? 1 : 0 }).format(n);
 };
+/* A shortcut or an entry of the menu, by what it opens. */
+const linkText = l => l.kind === 'flatpak' ? t('Installed application · Flatpak') : l.found ? l.opens ? t('Shortcut · opens %@', l.opens) : t('Installed application')
+  : !l.opens ? t('This shortcut could not be read.') : l.opens === 'Steam' ? because('steam-gone') : t('Shortcut · the program is no longer there');
 const pickFile = ({ title, extensions = [], folders = false, files = true, programs = false, done }) => {
   let at = { path: '', entries: [], parent: null }, places = [], hidden = false, searching = false, spelling = false, turn = 0, looking = Promise.resolve();
   const last = { '.tools': folders ? 'this' : null }, layer = { el: h('section'), page: true, id: 'files' }, find = s => $(s, layer.el);
@@ -991,7 +1002,7 @@ const pickFile = ({ title, extensions = [], folders = false, files = true, progr
     const size = e.size == null ? '' : fileSize(e.size), kind = /\.([^.\s]{1,8})$/.exec(e.name)?.[1] ?? '', image = /^appimage$/i.test(kind);
     return e.program && !image ? size && t('Program · %@', size) : [image ? 'AppImage' : kind.toUpperCase(), size].filter(Boolean).join(' · ');
   };
-  const entry = e => row(e.name, e.folder && icon('chevron'), () => e.folder ? (S.play('open'), openPath(e.path)) : use(e.path), { id: e.path, ic: e.folder ? 'folder' : e.program ? 'terminal' : 'save', sub: about(e), cls: e.hidden ? 'dim' : '' });
+  const entry = e => row(e.name, e.folder && icon('chevron'), () => e.folder ? (S.play('open'), openPath(e.path)) : use(e.path), { id: e.path, ic: e.folder ? 'folder' : e.link ? 'rocket' : e.program ? 'terminal' : 'save', sub: e.link ? linkText(e.link) : about(e), off: e.link && !e.link.found, cls: e.hidden ? 'dim' : '' });
   const content = () => {
     const wayUp = at.parent != null && key(t('Up one folder'), up, { id: 'out' });
     if (at.entries.length) return [at.limit && h('p', { cls: 'say' }, t('Only the first %lld names show. Search to find the others.', at.limit.toLocaleString(language))), h('div', { cls: 'rows' }, at.entries.map(entry))];
@@ -1077,7 +1088,10 @@ const sheet = (title, draw, more = {}) => { const layer = { el: h('section'), pa
 const openAdd = async () => { addable = (await ask('integrations', { at: 'add' }).catch(() => ({ entries: [] }))).entries; return sheet(t('Add game'), () => h('div', { cls: 'rows' }, addRows())); };
 const openProgram = async (first, after) => {
   if (typeof first !== 'string') first = '';
-  const p = { program: first, target: '', args: '', name: '', about: first ? await ask('programs.about', { path: first }).catch(() => null) : null }, base = x => x.split(/[\\/]/).pop(), native = x => system === 'windows' ? x.replaceAll('/', '\\') : x;
+  const p = { program: '', target: '', args: '', name: '', about: null }, base = x => x.split(/[\\/]/).pop(), native = x => system === 'windows' ? x.replaceAll('/', '\\') : x;
+  // A shortcut that opens nothing Oort NX can start is refused here, with its reason.
+  const choose = async path => { try { p.about = await ask('programs.about', { path }); p.program = path; } catch (e) { return because(e); } };
+  const refused = first && await choose(first);
   const add = async () => {
     try {
       const r = await ask('programs.add', { program: p.program, target: p.target || null, args: p.args, name: p.name });
@@ -1091,14 +1105,13 @@ const openProgram = async (first, after) => {
       if (top().guide) top().refresh(); else homeLayer.redraw();
     } catch (e) { deny(document.activeElement, because(e)); }
   };
-  // A game for this system, in what a folder holds.
-  const programs = system === 'windows' ? ['exe', 'bat', 'cmd'] : [];
   const program = sheet(t('Add a program'), layer => h('div', { cls: 'rows' },
-    row(t('Program'), p.program ? base(p.program) : t('Choose'), () => pickFile({ title: t('Choose the program'), programs: true, extensions: programs, done: async x => { p.program = x; p.about = await ask('programs.about', { path: x }).catch(() => null); layer.refresh(); } }), { id: 'program', ic: 'terminal', sub: p.program && [native(p.program), p.about?.publisher, p.about?.version && t('Version %@', p.about.version)].filter(Boolean).join(', ') }),
+    row(t('Program'), p.program ? base(p.program) : t('Choose'), () => pickFile({ title: t('Choose the program'), programs: true, extensions: programKinds(), done: async x => { const no = await choose(x); layer.refresh(); if (no) deny(document.activeElement, no); } }), { id: 'program', ic: 'terminal', sub: p.program && [p.about?.link ? linkText(p.about.link) : native(p.program), p.about?.publisher, p.about?.version && t('Version %@', p.about.version)].filter(Boolean).join(', ') }),
     row(t('Game file'), p.target ? base(p.target) : t('Optional'), () => pickFile({ title: t('Game file'), done: x => { p.target = x; layer.refresh(); } }), { id: 'target', ic: 'save', sub: p.target && native(p.target), help: t('For an emulator: the game it opens. Passed to the program as its last argument.') }),
     row(t('Arguments'), p.args || t('Optional'), () => type(t('Arguments'), p.args, x => { p.args = x; layer.refresh(); }), { id: 'args', ic: 'tune', help: t('Put quotes around an argument with spaces.') }),
     row(t('Name'), p.name || (!p.target && p.about?.name) || base(p.target || p.program).replace(/\.[^.]+$/, '') || t('Automatic'), () => type(t('Name'), p.name || p.about?.name || '', x => { p.name = x; layer.refresh(); }), { id: 'name', ic: 'edit' }),
     row(t('Add to the library'), icon('add'), add, { id: 'add', off: !p.program && t('Choose the program first.') })));
+  if (refused) deny(document.activeElement, refused);
 };
 /* ---------- Playing ---------- */
 let playing = null, preparing = null;

@@ -145,7 +145,8 @@ struct Launcher {
     func plan(mode: String) throws -> Plan {
         if case .program(let p) = game.source {
             guard FileManager.default.isReadableFile(atPath: p.program) else { throw Manifest.Failure(code: "program-missing") }
-            return Plan(program: p.program, args: p.args, env: [:], directory: game.folder, folder: game.folder)
+            let directory = p.directory.flatMap { SteamShelf.folderExists($0) ? $0 : nil } ?? game.folder
+            return Plan(program: p.program, args: p.args, env: [:], directory: directory, folder: game.folder)
         }
         guard let manifest = game.manifest else {
             // Steam starts its own games: the host hands it their number, never a program.

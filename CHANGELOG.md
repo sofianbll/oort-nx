@@ -7,6 +7,8 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Changed
 
 - On Windows and Linux, choosing a program, a folder of games, a game's file or a picture now opens one page in two columns: the places of your computer on the left (Start menu, Desktop, Downloads, applications, each drive), the folder on the right. You can search the folder, show hidden files, open it in Explorer or Files and come back to the same place. An empty folder, a refused one and a drive that was unplugged each say so, with a way out. Past 4,000 names the page says that some are missing, and a search finds them.
+- On Linux, an installed application shows by its own name when you choose a program, Flatpak ones included, and starts with the options and in the folder its menu entry gives. An entry that cannot be read, or whose program is gone, is greyed out. A Flatpak application you add has its own icon.
+- On Windows and Linux, a Steam shortcut (`.url`) leads to that game in your library. Any other link is refused with a sentence.
 
 ## 0.6.4 — 2026-12-25
 

@@ -91,6 +91,8 @@ struct Program: Codable, Equatable {
     var name: String
     var program: String
     var args: [String]
+    /// Where it starts, when a shortcut says so; else its own folder.
+    var directory: String?
 
     /// What it is called before anyone knows better: its file's name.
     var stem: String { ((program as NSString).lastPathComponent as NSString).deletingPathExtension }
