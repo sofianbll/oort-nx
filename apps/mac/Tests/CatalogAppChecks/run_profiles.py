@@ -455,13 +455,20 @@ import NxnativeAdapter
             let locale = AppLocale(language: .automatic, region: "FR", preferredLanguages: [language.rawValue])
             L10n.setContext(locale)
             var rows: [String] = []
+            let drawn = DrawnPieces()
             _ = try hostedBitmap(SettingsStartUpSection(settings: editor, onActions: { rows = $0.map(\.id) }, onChooseLanguage: {},
                                                         onChooseRegion: {}, onOpenOnboarding: {}, profiles: profiles)
+                .onPreferenceChange(ScreenTraceKey.self) { pieces in MainActor.assumeIsolated { drawn.pieces = pieces } }
+                .environment(\.screenTrace, true)
                 .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: screenSize.width, height: screenSize.height)))
                 .environment(\.nxAppLocale, locale), size: screenSize)
             let reported = TranslationReview.of(language) == .ai
             expect(Array(rows.prefix(3)) == ["appLanguage"] + (reported ? ["reportTranslation", "appRegion"] : ["appRegion", "startOn"]),
                    "\(name): rows under App language: \(rows)")
+            let shown = drawn.pieces.filter { $0.kind == .row }.prefix(2).map { [$0.text, $0.about] }
+            expect(shown == [[L10n.text("App language"), reported ? L10n.text("Translated by AI, review in progress") : nil],
+                             [L10n.text(reported ? "Report a translation error" : "Regional formats"), nil]],
+                   "\(name): what the rows say: \(shown)")
             try render("19-app-language-\(name)", ZStack {
                 SeleneBackdrop().still(true)
                 SettingsView(initialSection: .startUp, viewModel: vm, settings: settings, router: AppRouter(), artwork: art)

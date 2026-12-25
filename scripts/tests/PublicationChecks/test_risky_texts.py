@@ -26,6 +26,48 @@ class RiskyTextChecks(unittest.TestCase):
             self.assertEqual(list(listed[key]), list(LANGUAGES), key)
             self.assertTrue(all(all(texts) for texts in listed[key].values()), key)
 
+    # Buttons and messages of destructive dialogs that no word of the first list held.
+    SHOWN = ("Free up space", "Unfollow", "PC: The program and the game’s file stay where they are.", "Your cloud copy and saves stay where they are.",
+             "Oort NX won’t automatically add this game from the cloud again.",
+             "The next build may start from the beginning. Game files and any installed app stay.",
+             "You will enter them again to reconnect. Cloud files stay where they are.",
+             "Your profile changes won’t be saved.", "The files on disk are not changed.")
+
+    def test_what_a_destructive_dialog_shows_is_found_in_the_code_whatever_its_words(self):
+        strings = json.loads(risky.CATALOG.read_text(encoding="utf-8"))["strings"]
+        shown = risky.shown_by_destructive_dialogs(strings)
+        for key in self.SHOWN:
+            self.assertIn(key, shown)
+        # No word of the list is in these; the dialog alone brings them.
+        words = {key for key, _ in risky.listed(strings)}
+        for key in ("Close %@?", "The change is made now.", "Import this save?"):
+            self.assertNotIn(key, words)
+            self.assertIn(key, dict(risky.listed(strings, shown)))
+
+    def test_the_command_prints_those_dialogs_too(self):
+        out = subprocess.run([sys.executable, str(ROOT / "scripts/list_risky_texts.py")], capture_output=True, text=True, check=True).stdout
+        for key in (*self.SHOWN, "The change is made now."):
+            self.assertIn(f"\n| {key} |", out)
+
+    def test_a_dialog_is_read_whole_and_a_harmless_one_is_not(self):
+        source = '''
+        func ask() {
+            // A comment (with a bracket and destructive: true
+            app.confirm(title: text("Tidy up?"), message: "\\(name)\\n\\(text("It goes (for good)."))",
+                        actionTitle: "Tidy", destructive: ["Tidy"]) { print("After") }
+            app.confirm(title: "Play?", destructive: false) { }
+        }
+        let keys = [(.free, "Make room", .destructive), (.close, "Leave", .back)]
+        '''
+        found = risky.dialogs(source)
+        self.assertEqual(len(found), 2, found)
+        for text in ("Tidy up?", "It goes (for good).", '"Tidy"'):
+            self.assertIn(text, found[0])
+        self.assertIn("Make room", found[1])
+        self.assertFalse(any("Play?" in call or "After" in call for call in found))
+        page = "row(t('Drop it'), () => confirm(t('Drop %@?', name), t('It\\'s over.'), t('Drop'), run)); dialog(t('Hello'))"
+        self.assertEqual(risky.dialogs(page, swift=False), ["(t('Drop %@?', name), t('It\\'s over.'), t('Drop'), run)"])
+
     def test_a_text_is_found_by_its_english_or_its_french(self):
         strings = {"Erase it": entry(en="Erase it", fr="Tout enlever"), "Put it away": entry(en="Put it away", fr="Retirer"),
                    "Game closed": entry(en="Game closed", fr="Jeu fermé"), "Play": entry(en="Play", fr="Jouer")}
