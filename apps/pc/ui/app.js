@@ -381,7 +381,9 @@ const homeLayer = (() => {
     grid = h('div', { cls: 'grid', role: 'listbox', 'aria-label': t('Collection') }, ringGrid, L.games.map(g => h('button', { cls: 'tile', role: 'option', 'data-id': g.id, 'aria-label': g.name, onclick: e => { if (e.detail && g.id !== chosen) return e.currentTarget.focus({ preventScroll: true }); primary(g)[1](); } }, face(g, 'cover'))));
     return [topBar(), h('div', { cls: 'gridpage' }, box, h('div', { cls: 'scroll' }, grid))];
   };
-  const empty = () => [topBar(), h('div', { cls: 'empty' }, L.total ? [h('h1', {}, t('No games in %@', t(gamesShown === 'All games' ? tab : gamesShown)))]
+  // A tab or a filter that keeps no game says so, in both views.
+  const nothing = () => t('No games in %@', t(gamesShown === 'All games' ? tab : gamesShown));
+  const empty = () => [topBar(), h('div', { cls: 'empty' }, L.total ? [h('h1', {}, nothing())]
     : L.missing?.length ? [h('h1', {}, t('Game folder not found')), h('p', { cls: 'say' }, missingCard()[0].say()), h('div', { cls: 'rows' }, row(t('Look again'), icon('sync'), lookAgain, { id: 'again', ic: 'folder' }), addCard())]
     : [h('h1', {}, t('Add your first game')), h('p', { cls: 'say' }, t('Oort NX shows the games you already have. Nothing is moved or changed.')), h('div', { cls: 'rows' }, addCard())])];
   const draw = () => !L.games.length && (home === 'collection' || !L.total) ? (row = grid = null, empty()) : home === 'spotlight' ? spotlight() : collection();
@@ -392,6 +394,7 @@ const homeLayer = (() => {
     const x = current();
     clearTimeout(layer.look); if (L.online && x?.look) layer.look = setTimeout(() => invoke('online_look', { ids: [x.id], front: true }).catch(() => {}), 700);
     if (!x) return box.replaceChildren();
+    if (x.id === 'add' && !L.games.length) return fill(box, h('h1', { cls: 'hero' }, nothing()));
     if (x.run) return fill(box, h('h1', { cls: 'hero' }, x.name()), h('p', { cls: 'say' }, x.say ? x.say() : t('Games from Steam, any program, or a folder of recompiled games.')));
     if (home === 'collection') return fill(box, h('h1', { cls: 'hero' }, x.name), stats(x));
     const [label, run] = primary(x);
@@ -438,10 +441,12 @@ const homeLayer = (() => {
 })();
 
 /* ---------- A game's page ---------- */
+/* A game read again by what shows it. Removed, it is gone before its layers are: they close on what was last read. */
+const readGame = d => ask('game', { id: d.id }).catch(e => { if (e !== 'game-missing') throw e; return d; });
 const openDetail = async (id, section) => {
   let d = await ask('game', { id });
   const layer = { el: h('section'), art: () => d.hero ? artURL(d, 'hero') : null };
-  const refresh = async next => { d = next || await ask('game', { id }); again(layer, draw); };
+  const refresh = async next => { d = next || await readGame(d); again(layer, draw); };
   const change = p => p.then(refresh).catch(e => deny(document.activeElement, because(e)));
   // The file the game still waits for: one to choose, else one to copy into its folder.
   const waiting = () => d.inputs?.find(i => !i.path && !i.optional && !i.place) || d.inputs?.find(i => i.place && !i.place.found && !i.optional);
@@ -523,7 +528,7 @@ const optionsOf = async (id, icons) => {
   let d = await ask('game', { id });
   if (top() !== under) return null;
   const floor = layers.length - (under.aside ? 1 : 0);
-  const refresh = async n => { d = n || await ask('game', { id }); if (layers.includes(own.layer)) own.layer.draw(); return d; };
+  const refresh = async n => { d = n || await readGame(d); if (layers.includes(own.layer)) own.layer.draw(); return d; };
   const set = (s, value) => ask('game.setting', { id, setting: s.id, value }).then(refresh).catch(e => deny(document.activeElement, because(e)));
   const own = { refresh, get game() { return d; }, rows: () => optionRows(d, { set, refresh, icons, leave: () => { while (layers.length > floor) pop(); } }) };
   return own;
@@ -532,7 +537,7 @@ const openOptions = async (id, start) => {
   if (start === 'look') return openGameSettings(id, start);
   const own = await optionsOf(id, true);
   if (!own) return;
-  own.layer = aside(own.game.name, () => { const r = own.rows(); return h('div', { cls: 'rows' }, r.play, r.files, r.favorite, r.all); }, { back: () => own.refresh() });
+  own.layer = aside(() => own.game.name, () => { const r = own.rows(); return h('div', { cls: 'rows' }, r.play, r.files, r.favorite, r.all); }, { back: () => own.refresh() });
   own.layer.refresh = own.layer.redraw = () => own.refresh();
   own.layer.actions.menu = () => act('b');
 };
@@ -726,10 +731,11 @@ const shellActions = (layer, up) => {
   layer.hints = () => [[['b', t('Back'), () => act('b')]], [['lb', t('Previous'), () => layer.turn(-1)], ['rb', t('Next'), () => layer.turn(1)], aHint()]];
 };
 
-/* ---------- A short panel at the right edge, over the page it belongs to (OortSidePanel): a title, its rows, one line of help ---------- */
+/* ---------- A short panel at the right edge, over the page it belongs to (OortSidePanel): a title, its rows, one line of help ----------
+   `title` is a function where it can change while the panel is open: a game renamed in All settings. */
 const aside = (title, draw, more = {}) => {
-  const layer = { el: h('section', { cls: 'veil aside', role: 'dialog', 'aria-label': title }), over: true, aside: true, actions: {}, ...more };
-  const body = () => h('div', { cls: 'col' }, h('h1', {}, title), h('div', { cls: 'list' }, draw()), h('p', { cls: 'help', 'aria-live': 'polite' }));
+  const layer = { el: h('section', { cls: 'veil aside', role: 'dialog' }), over: true, aside: true, actions: {}, ...more };
+  const body = () => { const name = typeof title === 'function' ? title() : title; layer.el.setAttribute('aria-label', name); return h('div', { cls: 'col' }, h('h1', {}, name), h('div', { cls: 'list' }, draw()), h('p', { cls: 'help', 'aria-live': 'polite' })); };
   layer.draw = layer.refresh = layer.redraw = () => again(layer, body);
   layer.focus = l => { const e = l.keep && $(`[data-id="${CSS.escape(l.keep)}"]`, l.el); e ? e.focus({ preventScroll: true }) : first(l); };
   layer.hints = () => [[['b', t('Back'), () => act('b')]], [aHint()]];
