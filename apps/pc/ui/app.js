@@ -103,6 +103,8 @@ const restore = (layer, reveal = layer.integration) => {
   e.focus({ preventScroll: true });
   if (reveal) e.scrollIntoView({ block: 'nearest' });
 };
+/* Tabs and pages that do not all fit scroll sideways: the one chosen stays in sight. */
+const showPage = layer => $('.side [aria-current]', layer.el)?.scrollIntoView({ block: 'nearest', inline: 'center' });
 const settle = () => {
   const layer = top(), page = layers.some(l => l.page);
   root.classList.toggle('page', page);
@@ -113,6 +115,7 @@ const settle = () => {
   $('#hints').classList.toggle('veil', !!layer.over);
   // Drawn while out of sight, the tabs have no width to mark.
   requestAnimationFrame(() => layer.el.querySelectorAll('.tabs').forEach(pill));
+  showPage(layer);
   hints();
 };
 /* A redraw keeps the current row unless navigation names the next row. */
@@ -123,6 +126,7 @@ const again = (layer, draw, requestedFocus) => {
   fill(layer.el, draw());
   [...layer.el.querySelectorAll('.list,.detail,.scroll,.side')].forEach((e, i) => { e.scrollTop = at[i] || 0; });
   layer.keep = requestedFocus === undefined ? current : requestedFocus;
+  showPage(layer);
   if (layer === top()) restore(layer, requestedFocus != null || layer.integration);
   hints();
 };
@@ -312,7 +316,7 @@ const topBar = () => {
   requestAnimationFrame(() => pill(bar));
   return h('div', { cls: 'top' }, padLabel(), h('div', { cls: 'mid' }, h('span', { cls: 'badge', 'data-badge': 'lb', 'aria-hidden': 'true' }), bar, h('span', { cls: 'badge', 'data-badge': 'rb', 'aria-hidden': 'true' })), V.clock && h('time', { cls: 'clock num' }, clockText()));
 };
-const pill = bar => { const on = $('[aria-selected=true]', bar), p = $('.pill', bar); if (on && p) { p.style.width = on.offsetWidth + 'px'; p.style.transform = `translateX(${on.offsetLeft}px)`; } };
+const pill = bar => { const on = $('[aria-selected=true]', bar), p = $('.pill', bar); if (on && p) { p.style.width = on.offsetWidth + 'px'; p.style.transform = `translateX(${on.offsetLeft}px)`; bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2; } };
 const clockText = () => new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit' }).format(new Date());
 setInterval(() => document.querySelectorAll('.clock').forEach(c => { c.textContent = clockText(); }), 5000);
 addEventListener('resize', () => document.querySelectorAll('.tabs').forEach(pill));
@@ -687,7 +691,7 @@ const shellActions = (layer, up) => {
   };
   layer.actions = { b: () => { if (!document.activeElement.closest('.side')) { S.play('back'); layer.focus(layer); } else if (up) up(); else { S.play('back'); pop(); } }, lb: () => layer.turn?.(-1), rb: () => layer.turn?.(1) };
   layer.turn = d => { const list = focusable($('.side', layer.el)), i = list.findIndex(x => x.hasAttribute('aria-current')), n = list[i + d]; if (n) { S.play('confirm', n); n.focus({ preventScroll: true }); n.click(); } };
-  layer.hints = () => [[['b', t('Back'), () => act('b')]], [['lb', t('Previous'), () => layer.turn(-1)], ['rb', t('Next'), () => layer.turn(1)], aHint()]];
+  layer.hints = () => [[['b', t('Back'), () => act('b')]], [['lb', t('Previous tab'), () => layer.turn(-1)], ['rb', t('Next'), () => layer.turn(1)], aHint()]];
 };
 
 /* ---------- Profiles ---------- */
@@ -769,7 +773,7 @@ const openActivity = async () => {
 /* ---------- Controls: the pad in hand, and what each button, key and gesture does ---------- */
 const controls = kind => {
   const names = padNames(kindNames(kind), kind === 'playstation' ? pad?.name : ''), hold = x => t('Hold: %@', x);
-  return [['up', '✚', t('Move')], ['a', 'a', t('Select')], ['b', 'b', t('Back')], ['x', 'x', t('Details')], ['y', 'y', t('Search')], ['l', 'lb', t('Previous')], ['r', 'rb', t('Next')], ['zl', 'lt', t('First')], ['zr', 'rt', t('Last')], ['l3', 'ls', t('Search')], ['r3', 'rs', t('Sort')], ['view', 'view', t('Change view'), hold(t('Search'))], ['menu', 'menu', t('Options'), hold(t('Control center'))], ['home', 'home', t('Control center'), hold(t('Settings'))]]
+  return [['up', '✚', t('Move')], ['a', 'a', t('Select')], ['b', 'b', t('Back')], ['x', 'x', t('Details')], ['y', 'y', t('Search')], ['l', 'lb', t('Previous tab')], ['r', 'rb', t('Next')], ['zl', 'lt', t('First')], ['zr', 'rt', t('Last')], ['l3', 'ls', t('Search')], ['r3', 'rs', t('Sort')], ['view', 'view', t('Change view'), hold(t('Search'))], ['menu', 'menu', t('Options'), hold(t('Control center'))], ['home', 'home', t('Control center'), hold(t('Settings'))]]
     .map(([button, name, title, held]) => ({ button, name: names[name] ?? name, title, hold: held }));
 };
 const controlsMap = kind => padMap({ kind, entries: controls(kind), live, label: t('What each button does'), quiet: root.hasAttribute('data-still') });

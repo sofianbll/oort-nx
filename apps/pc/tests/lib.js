@@ -66,6 +66,50 @@
       P.same(status?.textContent, [...(card?.children || [])].map(line => line.textContent).join(' '), `${phrase}: all card text announced`);
       P.ok(card?.matches('[aria-hidden=true]:not([role=status],[aria-live])'), `${phrase}: visual card does not announce twice`);
     },
+    /* The texts of the page in front that a player cannot read whole: cut by their box in width or height, out of the
+       window, over another text, or under the bar of hints with nothing left to scroll. The names of games are theirs. */
+    cut() {
+      const EDGE = 1.5, bad = new Set(), games = new Set(window.oort.library.games.map(g => g.name)), bar = document.querySelector('#hints');
+      const texts = (root, seen = []) => {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), range = document.createRange();
+        for (let node; (node = walker.nextNode());) {
+          const el = node.parentElement, text = node.textContent.trim();
+          if (!text || games.has(text) || el.closest('.icon,.sr,#card-status') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+          range.selectNodeContents(node);
+          const rects = [...range.getClientRects()].filter(r => r.width); if (rects.length) seen.push({ el, text, rects });
+        }
+        return seen;
+      };
+      const shown = new Map(), say = (what, text) => bad.add(`${what}: ${text.slice(0, 40)}`);
+      // The height of a line holds more than its letters: a third of it may leave the box.
+      const PANELS = '.dialog>div,.panel,.screen-box,.sheet,.col,.steps,.info,.find,.empty,.detail>.in';
+      const outside = (r, box, wide = true, high = true) => wide && (r.left < box.left - EDGE || r.right > box.right + EDGE) || high && (r.top < box.top - r.height / 3 || r.bottom > box.bottom + r.height / 3);
+      const layers = [...document.querySelectorAll('.layer:not([hidden]):not([inert])')], card = document.querySelector('#card.on'), hints = texts(bar), page = layers.flatMap(l => texts(l));
+      const top = Math.min(innerHeight, ...hints.flatMap(t => t.rects.map(r => r.top)));
+      for (const { el, text, rects } of [...page, ...hints, ...card ? texts(card) : []]) {
+        const own = el.closest('.key,.row,.chip,.hint,.tabs button,.side button,.badge');
+        if (own && rects.some(r => outside(r, own.getBoundingClientRect()))) say('out of its button', text);
+        const panel = el.closest(PANELS);
+        let wide = true, high = true, left = 0, seen = rects;
+        for (let box = el; box && box !== document.body; box = box.parentElement) {
+          const style = getComputedStyle(box), scrolls = v => v === 'auto' || v === 'scroll';
+          if (scrolls(style.overflowX)) wide = false;
+          if (box === panel && wide && rects.some(r => outside(r, box.getBoundingClientRect(), true, false))) say('out of its panel', text);
+          if (high && scrolls(style.overflowY)) { high = false; left = box.scrollHeight - box.clientHeight - box.scrollTop; }
+          if (style.overflowY !== 'visible') { const b = box.getBoundingClientRect(); seen = seen.map(r => ({ left: Math.max(r.left, b.left), right: Math.min(r.right, b.right), top: Math.max(r.top, b.top), bottom: Math.min(r.bottom, b.bottom), height: r.height })); }
+          if ((style.overflowX !== 'visible' || style.overflowY !== 'visible') && rects.some(r => outside(r, box.getBoundingClientRect(), wide && style.overflowX !== 'visible', high && style.overflowY !== 'visible'))) say('cut', text);
+        }
+        // A longer translation would be cut: only what scrolls sideways may stay on one line.
+        if (wide && el.closest('.key,.row,.chip,.hint') && !el.closest('.badge') && getComputedStyle(el).whiteSpace === 'nowrap') say('cannot wrap', text);
+        if (rects.some(r => outside(r, { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, wide, high))) say('out of the window', text);
+        if (hints.length && !el.closest('#hints,#card') && rects.some(r => r.bottom - left > top + r.height / 3)) say('under the hints', text);
+        shown.set(el, seen);
+      }
+      const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > Math.min(a.height, b.height) / 3;
+      for (const list of [page.filter(t => !t.el.closest('.shelf,.grid')), hints]) for (let i = 0; i < list.length; i++) for (let k = i + 1; k < list.length; k++)
+        if (list[i].el !== list[k].el && shown.get(list[i].el).some(a => shown.get(list[k].el).some(b => over(a, b)))) say('over another', `${list[i].text.slice(0, 18)} / ${list[k].text}`);
+      return [...bad];
+    },
     /* A program of the fixtures, by its path; a folder of the disk, through the app's own picker. */
     program: path => path + (window.SYSTEM === 'windows' ? '.exe' : ''),
     rows: () => [...document.querySelectorAll('.sheet .row')],

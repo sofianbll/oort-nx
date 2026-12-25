@@ -6,10 +6,12 @@ export function translate(catalog, language, key, ...args) {
   let s = catalog[language]?.[key] ?? catalog.en[key] ?? key;
   if (typeof s === 'object') s = s[new Intl.PluralRules(language).select(args[0])] ?? s.other;
   // A quantity (%lld) is written as the language writes numbers; %@ is shown as it is.
-  return s.replace(/%(?:\d+\$)?(lld|@|d)/g, (_, kind) => {
-    const value = args.shift() ?? '';
+  // A number in the hole (%2$@) says which value goes there: a language may put them in another order, or repeat one.
+  let next = 0;
+  return s.replace(/%(?:(\d+)\$)?(lld|@|d)/g, (_, place, kind) => {
+    const value = args[place ? place - 1 : next++] ?? '';
     return kind !== '@' && typeof value === 'number' ? new Intl.NumberFormat(language).format(value) : value;
-  }).replace(/ {2,}/g, ' ');
+  }).replace(/ {2,}/g, ' ').trim();
 }
 
 export function screenWords(text, t, locale) {

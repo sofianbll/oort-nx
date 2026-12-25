@@ -58,7 +58,8 @@ await new Promise(r => server.listen(0, '127.0.0.1', r));
 if (o.steam) await ask('steam.where', { path: o.steam });
 const origin = `http://127.0.0.1:${server.address().port}`;
 
-const browser = spawn(shell, ['--remote-debugging-port=0', `--user-data-dir=${path.join(temp, 'browser')}`, '--no-first-run', '--mute-audio', '--disable-background-networking', '--autoplay-policy=no-user-gesture-required', '--hide-scrollbars', ...(o.touch ? ['--touch-events=enabled'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+// Chrome itself needs to be told; the headless shell takes the word and changes nothing.
+const browser = spawn(shell, ['--headless', '--remote-debugging-port=0', `--user-data-dir=${path.join(temp, 'browser')}`, '--no-first-run', '--mute-audio', '--disable-background-networking', '--autoplay-policy=no-user-gesture-required', '--hide-scrollbars', ...(o.touch ? ['--touch-events=enabled'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 let end; const finished = new Promise(r => { end = r; });
 const leave = async code => { browser.kill(); core.stdin.end(); server.close(); await wait(300); try { rmSync(temp, { recursive: true, force: true, maxRetries: 3 }); } catch { } process.exit(code); };
 const limit = setTimeout(() => { console.log('FAIL the script took too long'); leave(1); }, +(o.limit || 240) * 1000);

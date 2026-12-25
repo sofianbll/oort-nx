@@ -11,6 +11,9 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Fixed
 
 - On Windows and Linux, the guided setup opened from Settings no longer saves the other changes you had not saved.
+- On Windows and Linux, long texts go to a second line instead of being cut, in every language and down to a 760 × 480 window. The tab and the settings page you are on stay in sight, and sentences keep the word order of your language.
+- On Windows and Linux, the button that goes to the tab before says **Previous tab**, so it no longer reads like **Back**.
+- On Windows and Linux, Oort NX opens when the drive that holds your only game folder is not connected, and offers to look again.
 
 ## 0.6.4 — 2026-12-25
 

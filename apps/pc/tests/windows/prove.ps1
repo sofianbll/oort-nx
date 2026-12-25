@@ -206,6 +206,14 @@ foreach ($one in @(
   $tag = if ($one[0] -eq 'look' -and $one[1] -eq '760x480') { 'small-' } else { "$($one[0])-$($one[1])-$($one[2])-" }
   Drive "$desktop\tests\$($one[0]).js" @("data=$env:RUNNER_TEMP\data-$tag", "tag=$tag", "size=$($one[1])", "language=$($one[2])", 'limit=420')
 }
+# Every screen in every language, for minutes: once is enough, on x64.
+if ($Installer -like '*-x64-setup.exe') {
+  foreach ($size in '1440x900', '760x480') {
+    Drive "$desktop\tests\texts.js" @("data=$env:RUNNER_TEMP\data-texts-$size", 'tag=texts-', "size=$size", 'language=fr', 'limit=600')
+  }
+  $pictures = @(Get-ChildItem "$Out\pictures" -Filter 'texts-*.png' | Where-Object Name -match '^texts-(de|en|es|fr|it|pt-BR|zh-Hans)-\d\d-').Count
+  Check ($pictures -eq 84) "twelve pictures in each of seven languages: $pictures"
+}
 Drive "$here\windows.js" @("data=$env:RUNNER_TEMP\data-play-1440x900-fr-", 'tag=windows-', 'size=1440x900', 'language=fr')
 
 # --- The first steps, Steam and information online: an invented Steam, invented services on this computer

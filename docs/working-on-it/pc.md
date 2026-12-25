@@ -17,6 +17,10 @@ The Windows installer removes the obsolete bundled project list on update. It do
 
 **App language** offers Automatic, then each language under its own name. In Settings it opens a list and stays unsaved like any other change; every open page is drawn again at once. Automatic follows `AppLocale` in the core, and names the language it takes (`view.automaticLanguage`). The page that says Oort could not start has no core to ask: `ui/language.js` holds the same rule, and `tests/languages.json` checks both. Quantities, percentages, dates and plurals follow the language shown.
 
+A translation may put its words in another order: `%2$@` takes the second value, and a value can be said twice. Without a number, values come in turn (`translate`, in `screens/web/screen.js`).
+
+No label has a fixed length. A button, a row, a chip or a hint goes to a second line; the tabs, and the settings pages in a small window, stay on one line that scrolls and keeps the chosen one in sight. `tests/texts.js` opens 106 screens in each language at 1440x900 and at 760x480, then in an invented language about 40% longer than English, and fails on a text cut in width or height, out of its button or of the window, over another text, under the hints, or that could not take a second line. It first checks that it sees a button held on one line. The names of games are left out. A new screen is added there; `look.js` uses the same measure (`P.cut`).
+
 See the [catalogue review](../history/reviews/2026-12-19-pc-localizations.md) and the [validation list](validation.md).
 
 Settings and game-option sliders expose their name, bounds and formatted value alongside the same visual row. Left and Right adjust it with keyboard or controller; Home and End reach its bounds on the keyboard. Up and Down still move between rows. A game's preparation exposes its progress and announces stage changes without moving focus. A modal alert associates its message with its title and keeps the background inert.
@@ -43,6 +47,7 @@ The desktop jobs of [CI](../../.github/workflows/ci.yml) build the packages, the
 |---|---|
 | `tests/windows/prove.ps1` | Silent install, the installed app driven through WebView2 (`drive.mjs` and `windows.js`), the real window and keys (`Desk.cs`), games made of `FakeGame.cs`, updates from the published alphas (alpha.2 on x64, alpha.3 on x64 and ARM64), invented Steam and network services, a second install and uninstall |
 | `tests/linux/prove.sh` | The .deb and the AppImage on a virtual screen, real keys, the first steps, a followed game, a game an invented Steam starts, the library kept across the updates from alpha.2 and alpha.3 |
+| `tests/texts.js` | No text cut in the seven languages. On Windows x64 it drives the installed WebView2 from `prove.ps1`, without the screens only a game or a failed start can show. On Linux `tests/linux/texts.sh` runs it in Chrome with the core of the .deb: WebKitGTK is not measured. |
 | `scripts/runtime_windows.py` | The libraries that travel with the core, and a check that none is missing |
 | `scripts/licenses.py --texts`, `scripts/licenses_linux.py` | Licence texts of the Rust libraries of each package, and of the Debian libraries an AppImage carries |
 
