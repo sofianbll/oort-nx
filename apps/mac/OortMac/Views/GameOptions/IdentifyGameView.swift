@@ -97,7 +97,7 @@ struct IdentifyGameView: View {
         case .source(let one):
             return (one.name, L10n.text(one == model.source ? "Chosen for this search." : "Select this row to search here."), nil)
         case .title:
-            return ("\(model.title) · \(L10n.text("Mac"))", L10n.format("Nothing is sent to %@ before you start the search.", [source]), "Edit")
+            return ("\(model.title) · \(L10n.text("Mac"))", L10n.format("Nothing is sent to %@ before you start the search.", [source]), typing ? nil : "Edit")
         case .search: return (L10n.text("Search"), nil, nil)
         case .stop:
             return (L10n.text("Searching"), L10n.format("%@ is looking for “%@” on Mac. Your page does not change.", [source, model.title]), "Cancel the search")
@@ -122,6 +122,7 @@ struct IdentifyGameView: View {
     }
 
     private var hint: HintItem? {
+        if typing { return HintItem(.a, "Done", action: endTyping) }
         guard isEnabled(model.focus) else { return nil }
         return HintItem(.a, describe(model.focus).action ?? (model.focus == .search ? "Search" : "Select")) { press(model.focus) }
     }

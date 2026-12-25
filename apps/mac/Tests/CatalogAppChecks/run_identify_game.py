@@ -62,8 +62,10 @@ import NxnativeAdapter
         settings.settings.refreshLibraryAtLaunch = false
         settings.settings.checkAppUpdatesAtLaunch = false
         settings.settings.checkEngineAtLaunch = false
+        settings.settings.profileStartup = .last
         AppData.preferences.set(true, forKey: AppViewModel.StorageKeys.setupCompleted)
         AppData.preferences.set(true, forKey: AppViewModel.StorageKeys.onboardingFreshProfile)
+        AppData.preferences.set(true, forKey: AppViewModel.StorageKeys.onboardingNewsSeen)
 
         let app = home.appendingPathComponent("Paper Racer.app/Contents", isDirectory: true)
         try fm.createDirectory(at: app.appendingPathComponent("MacOS"), withIntermediateDirectories: true)
@@ -78,7 +80,8 @@ import NxnativeAdapter
         model.router = state.router
         model.showSetupCheck = false
         state.router.setInitialRoute(.collection)
-        precondition(model.macShortcuts.add(at: app.deletingLastPathComponent()))
+        let added = model.macShortcuts.add(at: app.deletingLastPathComponent())
+        precondition(added, "Refused, can edit: \(model.macShortcuts.canEdit), \(model.settingsNotice?.message ?? model.alertMessage ?? "no message")")
         let game = model.visibleCatalogGames[0], key = game.personalizationKey, matches = GameMatches.shared
         model.macShortcuts.searchMatches = { source, title async throws(GameMatchIssue) in
             asked.append("\(source.name): \(title)")
@@ -88,6 +91,7 @@ import NxnativeAdapter
         for (label, locale) in [("en", AppLocale(language: .english, region: "US")), ("fr", .init(language: .french, region: "FR"))] {
             L10n.setContext(locale)
             asked = []
+            if let id = model.undoOffers.offer?.id { model.undoOffers.retract(id) }
             try matches.set(nil, key: key)
             model.openCatalogOptions(game, from: .collection)
             precondition(model.optionsGameID == game.id)
