@@ -51,6 +51,16 @@ final class ControllerWelcomeTests: XCTestCase {
         XCTAssertEqual(welcome("b", among: pads, plan: try plan([2: slot(gone, "hid:b")])), .ask(nil))
     }
 
+    func testAnAnswerWithoutPlayerOneNeverTakesAnotherPlayersPlace() throws {
+        // Players 2 and 3 without player 1: a game would number them from 1, the plan still keeps 2 and 3.
+        let two = Array(pads.suffix(2))
+        let mine = try plan([1: slot(alex, "hid:a"), 2: slot(camille, "hid:b"), 3: slot(nil, "hid:c")])
+        XCTAssertEqual(welcome("b", among: two, plan: mine), .nothing)
+        XCTAssertEqual(welcome("c", among: two, plan: mine), .ask(nil))
+        XCTAssertEqual(PlayerPlan.seated(beside: "c", among: two, plan: mine, keyboardOwnsPlayerOne: false, active: alex.id),
+                       [camille.id: 2])
+    }
+
     func testOnlyOneFreeUnlockedPlayerWhoKnowsItGetsItBack() throws {
         let two = Array(pads.prefix(2))
         XCTAssertEqual(welcome("b", among: two, knowing: [camille]), .returns(camille.id))

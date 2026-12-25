@@ -12,7 +12,7 @@ public enum ControllerWelcome: Equatable, Sendable {
     public static func of(_ id: String, among connected: [ConnectedPlayerController], plan: PlayerPlan?,
                           keyboardOwnsPlayerOne: Bool, profiles: [LocalProfile], knowing: [LocalProfile],
                           active: UUID?) -> Self {
-        let numbers = ControllerPlayerNumbers.assign(connected, plan: plan, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+        let numbers = ControllerPlayerNumbers.places(connected, plan: plan, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
         // With every controller on one player, there is nobody to tell apart.
         guard connected.count > 1, plan?.mode != .merge, let number = numbers[id],
               let pad = connected.first(where: { $0.id == id }) else { return .nothing }
@@ -33,7 +33,7 @@ extension PlayerPlan {
     /// The players the other controllers, or the keyboard on its own, already hold, with their numbers.
     public static func seated(beside id: String, among connected: [ConnectedPlayerController], plan: PlayerPlan?,
                               keyboardOwnsPlayerOne: Bool, active: UUID?) -> [UUID: Int] {
-        var held = Set(ControllerPlayerNumbers.assign(connected, plan: plan, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+        var held = Set(ControllerPlayerNumbers.places(connected, plan: plan, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
             .filter { $0.key != id }.values)
         if keyboardOwnsPlayerOne { held.insert(1) }
         var players: [UUID: Int] = [:]

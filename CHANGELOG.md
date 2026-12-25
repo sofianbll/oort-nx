@@ -12,6 +12,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Fixed
 
 - On Mac, one of the profile pictures was an empty circle. It now shows a swirl, for the profiles that already use it too.
+- On Mac, a controller kept for player 2 stayed player 2 when it was the only one connected, so nobody was player 1. It is now player 1 in the game, on its card and on its lights, and is player 2 again beside player 1.
 
 ## 0.6.4 — 2026-12-25
 

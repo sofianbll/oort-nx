@@ -48,7 +48,7 @@ import OortLibrary
     var number: Int? {
         guard let asked else { return nil }
         guard let place else {
-            return ControllerPlayerNumbers.assign(connected, plan: plan, keyboardOwnsPlayerOne: keyboard)[asked]
+            return ControllerPlayerNumbers.places(connected, plan: plan, keyboardOwnsPlayerOne: keyboard)[asked]
         }
         let slots = plan?.resolveControllers(connected).slots ?? [:]
         return (place...PlayerPlan.maximumPlayers).first {
