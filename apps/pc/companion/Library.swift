@@ -112,8 +112,8 @@ enum Library {
             var own = [Paths.join(data, "art/" + id)], steam: [String: String] = [:]
             switch game.source {
             case .program(let p):
-                // "Sunken City.png" beside "Sunken City.rom".
-                if let target = p.args.last?.replacingOccurrences(of: "\\", with: "/"), Paths.isAbsolute(target) {
+                // "Sunken City.png" beside "Sunken City.rom", for a file the player chose: a shortcut can name one on a server.
+                if let last = p.args.last, p.fromShortcut?.contains(last) != true, case let target = last.replacingOccurrences(of: "\\", with: "/"), Paths.isAbsolute(target) {
                     let stem = (target as NSString).deletingPathExtension
                     beside = ["png", "jpg", "jpeg", "webp"].map { stem + "." + $0 }.first { Picture.check($0) != nil }
                 }

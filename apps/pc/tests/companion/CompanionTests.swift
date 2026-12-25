@@ -837,17 +837,30 @@ final class CompanionTests: XCTestCase {
     func testPlacesAreTheOnesOfThisComputer() throws {
         var setup = Companion.Setup(data: root + "/data", system: "linux", home: root + "/home", documents: root + "/home/Documents")
         (setup.downloads, setup.mounts, setup.driveFolders) = (root + "/home/Téléchargements", root + "/mounts", [root + "/media"])
-        func kinds(_ c: Companion) throws -> [String] { try ask(c, "files.places")["places"].items.compactMap { $0["kind"]?.stringValue }.filter { !["applications", "flatpak"].contains($0) } }
         try make("home")
-        XCTAssertEqual(try kinds(try Companion(setup)), ["home", "computer"])
+        // Windows always lists the drives of the machine, never this table: testADriveThatLeavesWindowsIsSaidGone.
+        #if os(Windows)
+        let table: [String] = []
+        func kinds(_ c: Companion) throws -> [String] {
+            let places = try ask(c, "files.places")["places"].items, drives = places.filter { $0["kind"] == "drive" }.compactMap { $0["path"]?.stringValue }
+            XCTAssertFalse(drives.isEmpty)
+            XCTAssertTrue(drives.allSatisfy { FileManager.default.fileExists(atPath: $0) }, "drives of this machine: \(drives)")
+            return places.compactMap { $0["kind"]?.stringValue }.filter { $0 != "drive" }
+        }
+        #else
+        let table = ["drive"]
+        func kinds(_ c: Companion) throws -> [String] { try ask(c, "files.places")["places"].items.compactMap { $0["kind"]?.stringValue } }
+        #endif
+        XCTAssertEqual(try kinds(try Companion(setup)).filter { !["applications", "flatpak"].contains($0) }, ["home", "computer"])
 
         try make("home/Téléchargements", "home/.local/share/applications", "home/.local/share/flatpak/exports/share/applications", "media/My games", "media/empty")
         try Data("/dev/a / ext4 rw 0 0\n/dev/b \(root)/media/My\\040games exfat rw 0 0\n/dev/c \(root)/media/gone ext4 rw 0 0\n".utf8).write(to: URL(fileURLWithPath: root + "/mounts"))
-        let c = try Companion(setup), places = try ask(c, "files.places")["places"].items
-        XCTAssertEqual(places.compactMap { $0["kind"]?.stringValue }, ["home", "applications", "flatpak", "downloads", "drive", "computer"])
-        XCTAssertEqual([places[4]["name"], places[4]["path"]], ["My games", .string(root + "/media/My games")])
+        let c = try Companion(setup)
+        XCTAssertEqual(try kinds(c), ["home", "applications", "flatpak", "downloads"] + table + ["computer"])
 
         #if !os(Windows)
+        let drive = try ask(c, "files.places")["places"].items[4]
+        XCTAssertEqual([drive["name"], drive["path"]], ["My games", .string(root + "/media/My games")])
         // Unplugged: its folder may stay, empty.
         XCTAssertNil(try files(c, root + "/media/My games").page["problem"])
         try Data().write(to: URL(fileURLWithPath: root + "/mounts"))
@@ -855,6 +868,18 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual([left["problem"], left["parent"]], ["drive-missing", .string(root + "/media")])
         #endif
     }
+
+    #if !os(Windows)
+    /// Looking at the folder of a server that is off can wait for minutes, and every question with it. One that is not there stands for it.
+    func testANetworkDriveIsListedWithoutLookingAtIt() throws {
+        var setup = Companion.Setup(data: root + "/data", system: "linux", home: root + "/home")
+        (setup.mounts, setup.driveFolders) = (root + "/mounts", [root + "/media"])
+        try make("home")
+        try Data("nas:/games \(root)/media/nas nfs4 rw 0 0\n//box/share \(root)/media/box cifs rw 0 0\n/dev/c \(root)/media/gone ext4 rw 0 0\n".utf8).write(to: URL(fileURLWithPath: root + "/mounts"))
+        let drives = try ask(try Companion(setup), "files.places")["places"].items.filter { $0["kind"] == "drive" }
+        XCTAssertEqual(drives.compactMap { $0["name"]?.stringValue }, ["box", "nas"])
+    }
+    #endif
 
     #if os(Linux)
     func testTheTableOfDrivesOfThisComputerReads() throws {
@@ -914,6 +939,33 @@ final class CompanionTests: XCTestCase {
         let name = try XCTUnwrap(Paths.parts(root).dropFirst().first)
         let folder = try XCTUnwrap(top["entries"].items.first { $0["name"]?.stringValue?.lowercased() == name.lowercased() })
         XCTAssertEqual(try ask(c, "files", ["path": folder["path"] ?? .null])["parent"], top["path"])
+    }
+
+    /// A drive made of a folder, then taken away as a USB key is.
+    func testADriveThatLeavesWindowsIsSaidGone() throws {
+        func subst(_ arguments: String...) throws {
+            let run = Process()
+            run.executableURL = URL(fileURLWithPath: "C:/Windows/System32/subst.exe")
+            run.arguments = arguments
+            try run.run()
+            run.waitUntilExit()
+            XCTAssertEqual(run.terminationStatus, 0, "subst \(arguments)")
+        }
+        try make("usb/Games")
+        let letter = try XCTUnwrap("ZYXWVUTSRQPONMLKJIHGFE".first { !FileManager.default.fileExists(atPath: "\($0):/") }), drive = "\(letter):/"
+        let c = try Companion(.init(data: root + "/data", system: "windows"))
+        func drives() throws -> [String] { try ask(c, "files.places")["places"].items.filter { $0["kind"] == "drive" }.compactMap { $0["path"]?.stringValue } }
+        try subst("\(letter):", system(root + "/usb"))
+        var plugged = true
+        defer { if plugged { try? subst("\(letter):", "/D") } } // ignored: only frees the letter when a check above it threw
+        XCTAssertTrue(try drives().contains(drive))
+        XCTAssertEqual(try files(c, drive).names, ["Games"])
+
+        try subst("\(letter):", "/D")
+        plugged = false
+        XCTAssertFalse(try drives().contains(drive))
+        let left = try files(c, drive).page
+        XCTAssertEqual([left["problem"], left["parent"]], ["drive-missing", ""], "the way out is the list of drives")
     }
 
     func testAFolderWindowsHidesShowsOnRequest() throws {

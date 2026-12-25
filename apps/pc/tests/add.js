@@ -36,6 +36,7 @@ probe(async P => {
   at(folder + '/b.desktop').click(); await P.wait(200); P.ok(active().querySelector('.files') && !document.querySelector('#card.on'), 'and is not chosen; its line says why, no card repeats it');
 
   at(folder + '/a.desktop').click(); await P.until(() => at('add')); await P.until(() => /Lantern/.test(at('name').textContent)); await P.shot('05-application-choisie');
+  P.same(at('program').querySelector('.value').textContent, 'Lantern Cove', 'its name, not its file’s');
   const before = oort.library.games.length;
   at('add').click(); await P.until(() => oort.layers.length === 1); await P.until(() => oort.library.games.length === before + 1);
   const added = oort.library.games.find(g => g.name === 'Lantern Cove'), plan = await oort.ask('launch.plan', { id: added.id });
@@ -50,7 +51,8 @@ probe(async P => {
     await P.press('b'); await P.until(() => oort.layers.length === 1);
   }
   await oort.ask('steam.set', { on: true });
-  await oort.dropped([folder + '/Quiet Harbour.url']); await P.until(() => at('add')); await P.until(() => /Quiet Harbour/.test(at('name').textContent));
+  await oort.dropped([folder + '/Quiet Harbour.url']); await P.until(() => at('add')); await P.until(() => /Quiet Harbour/.test(at('program').textContent)); await P.shot('07-lien-steam');
+  P.same([...active().querySelectorAll('.sheet .row')].map(e => e.dataset.id), ['program', 'add'], 'nothing to fill in that Steam would not read');
   at('add').click(); await P.until(() => oort.layers.length === 1);
   const harbours = oort.library.games.filter(g => g.name === 'Quiet Harbour');
   P.same(harbours.map(g => g.kind), ['steam'], 'the library’s own entry, no second one');
