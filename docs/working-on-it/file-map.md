@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 24 dicembre 2026. Il repository versiona **2407 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 25 dicembre 2026. Il repository versiona **2411 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -92,6 +92,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [.github/workflows/site.yml](../../.github/workflows/site.yml) | Aggiorna versioni e download del sito pubblico con `scripts/site_release.py`, senza toccare le guide. Solo un avvio manuale con `docs_only=true` ricostruisce e sostituisce le guide con `scripts/site_docs.py`. Entrambi i percorsi rispettano la prova `dry_run`. |
 | [.github/workflows/docs-site.yml](../../.github/workflows/docs-site.yml) | Su una PR o su `main` che tocca guide, matrice, sito o token: costruisce la documentazione, la mette in una copia di `gh-pages` e verifica sitemap e link interni; non pubblica nulla. |
 | [.github/actions/mac-probe-tools/action.yml](../../.github/actions/mac-probe-tools/action.yml) | Prepara rclone e OCR per le sonde Mac nel workflow Checks. |
+| [.github/actions/swift-packages/action.yml](../../.github/actions/swift-packages/action.yml) | Clona i pacchetti Swift fissati all'inizio di ogni job Mac, con `scripts/ci/mirror_packages.py`. |
 | [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md) | Regole di condotta brevi e segnalazione privata al maintainer. |
 | [.gitignore](../../.gitignore) | Esclude output di build, bundle, cache, work e file personali dell’IDE dal versionamento. |
 | [AGENTS.md](../../AGENTS.md) | Definisce vincoli per gli agenti, procedura di upgrade del motore e verifiche assegnate all’utente. |
@@ -165,6 +166,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/tests/screen-tree.js` | Compare the web renderer's DOM and forwarded gestures with every reviewed French reference tree. |
 | `scripts/generate_pc.py` | Project shared and companion catalogues; stage the Web renderer, style, fonts and marks. |
 | `scripts/ci/install_swift.ps1` | Install the pinned, verified Swift toolchain in Windows CI. |
+| `scripts/ci/mirror_packages.py` | Clone each repository of `Package.resolved` once per Mac job, in at most four attempts, and point Git at the copies. |
 | `.github/workflows/parite-pc.yml` | Run the PC alpha.3 source parity check and unchanged Mac screen check on the import branch. |
 | `.github/workflows/seance-parcours.yml` | Run the eight Mac Parcours scenarios and upload the verdict, captures and logs. |
 | `scripts/ci/parcours/run.py` | Run the real window on an isolated GitHub Mac and write a verdict and evidence for each scenario and input. |
@@ -1435,6 +1437,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [architecture/views.c4](../../architecture/views.c4) | Ecosistema, percorso verso il motore, responsabilità dei domini e sequenza di gioco. |
 | [scripts/tests/RepoChecks/test_trash_guard.py](../../scripts/tests/RepoChecks/test_trash_guard.py) | Esempio rosso: un comando che scrive nel Cestino osservato fa fallire il passaggio. |
 | [scripts/tests/CIChecks/test_changed_areas.py](../../scripts/tests/CIChecks/test_changed_areas.py) | Verifica quali aree si accendono per documentazione, core, workflow e cartelle mancanti. |
+| [scripts/tests/CIChecks/test_mirror_packages.py](../../scripts/tests/CIChecks/test_mirror_packages.py) | Verifica i nuovi tentativi limitati, il rifiuto di un commit assente, la lettura della copia con un altro HOME e che ogni job Mac usi l'azione. |
 | [scripts/tests/CIChecks/test_catalog_checks.py](../../scripts/tests/CIChecks/test_catalog_checks.py) | Verifica che tutti i candidati siano assegnati una sola volta, che i gruppi autonomi siano limitati e che un errore non nasconda il risultato successivo. |
 | [scripts/tests/CIChecks/test_complete.py](../../scripts/tests/CIChecks/test_complete.py) | Verifica il rifiuto di candidati con SHA errato o prove mancanti. |
 | [scripts/tests/ModuleChecks/test_oort_core.py](../../scripts/tests/ModuleChecks/test_oort_core.py) | Esempi rossi di R3: import Apple dietro `#if`, libc fuori da `System/`, nomi solo Apple, test con AppKit, debito che scende. |

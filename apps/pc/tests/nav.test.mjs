@@ -241,17 +241,30 @@ test('a Steam session counts the game, to the look, and never the wait before it
     assert.equal(page.playTime(r.trace, at(r.asked), at(r.playing), Math.ceil((left - at(r.playing)) / 1000) + 2).ok, false, r.asked);
   }
   // The old bounds (3 to 9 s) refused the slow start the game itself took; the life it lived is what counts.
-  assert.deepEqual({ ...page.playTime(runs[1].trace, at(runs[1].asked), at(runs[1].playing), 26) }, { ok: true, seconds: 26, life: 26.5, wait: 7.2 });
+  assert.deepEqual({ ...page.playTime(runs[1].trace, at(runs[1].asked), at(runs[1].playing), 26) }, { ok: true, seconds: 26, life: 26.5, wait: 7.2, late: 0.3 });
   assert.equal(page.playTime(earlier, at(runs[0].asked), at(runs[0].playing), 4).ok, false, 'no game after the request');
   // The second session (Glass Orchard, another drive) reads the same trace, after the first game: the game it compares
   // is the one created after its own request. Times from run 47379375027 (ARM64): Steam asked at 17:12:08.66, the game
   // lived 17:12:09.695 to 17:12:14.967, Oort counted 4 s; the request and « playing » are put just before and after.
   const both = runs[1].trace + game(12076, '2026-12-04T17:12:09.6954290Z', '2026-12-04T17:12:14.9667721Z');
   const again = { asked: at('2026-12-04T17:12:07.600Z'), playing: at('2026-12-04T17:12:10.200Z') };
-  assert.deepEqual({ ...page.playTime(both, again.asked, again.playing, 4) }, { ok: true, seconds: 4, life: 5.3, wait: 2.1 });
+  assert.deepEqual({ ...page.playTime(both, again.asked, again.playing, 4) }, { ok: true, seconds: 4, life: 5.3, wait: 2.1, late: 0.5 });
   // Counted from the request, or more than the game lived: refused, as for the first session.
   assert.equal(page.playTime(both, again.asked, again.playing, Math.round((at('2026-12-04T17:12:14.9667721Z') - again.asked) / 1000)).ok, false, 'second session from the request');
   assert.equal(page.playTime(both, again.asked, again.playing, 7).ok, false, 'second session longer than its game');
-  // Its request taken before the first game: the first game (26.5 s) is compared instead, and 4 s is refused.
+  // Its request taken before the first game: both games are its life, and 4 s is refused.
   assert.equal(page.playTime(both, at(runs[1].asked), again.playing, 4).ok, false, 'the game after this request, not an earlier one');
+  // A busy runner: Oort said « playing » 1.4 s after the start, so 2 s of 5.3 is right. Said at once, 2 s is too little.
+  const start = again.asked + 1000, busy = game(5, new Date(start).toISOString(), new Date(start + 5300).toISOString());
+  assert.equal(page.playTime(busy, again.asked, start + 1400, 2).ok, true, 'what a late look lost is known');
+  assert.equal(page.playTime(busy, again.asked, start + 300, 2).ok, false, 'a prompt look loses less');
+  assert.equal(page.playTime(busy, again.asked, start + 5000, 1).ok, false, 'and never more than two looks at the start');
+  assert.equal(page.playTime(busy, again.asked, null, 5).ok, false, 'playing was never said');
+  assert.equal(page.playTime(busy, again.asked, start - 1000, 5).ok, false, 'playing said before the game came');
+  // Steam ends the game after 2 s and starts it again 5 s later: one life, whether or not the first wrote anything more.
+  const second = game(7, new Date(start + 7000).toISOString(), new Date(start + 10400).toISOString());
+  const restarted = `${new Date(start).toISOString()} game pid=6 created=${new Date(start).toISOString()}\n${second}`;
+  assert.equal(page.playTime(restarted, again.asked, start + 500, 10).ok, true, 'one session across the restart');
+  assert.equal(page.playTime(restarted, again.asked, start + 7400, 3).ok, false, 'only the second start is not the session');
+  assert.equal(page.playTime(restarted, again.asked, start + 500, 2).ok, false, 'only the first start is not the session');
 });

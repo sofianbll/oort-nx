@@ -682,7 +682,26 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(try ask(c, "library", ["tab": "Favorites"])["games"].items.count, 0)
         XCTAssertEqual(code(c, "profiles.select", ["profile": list["list"].items[1]["id"] ?? .null, "pin": "0000"]), "pin")
         XCTAssertNil(code(c, "profiles.select", ["profile": list["list"].items[1]["id"] ?? .null, "pin": "1234"]))
-        XCTAssertFalse(try String(contentsOfFile: root + "/data/profiles.json", encoding: .utf8).contains("1234"))
+        let saved = try JSONDecoder().decode(CatalogJSON.self, from: Data(contentsOf: URL(fileURLWithPath: root + "/data/profiles.json")))
+        let locked = try XCTUnwrap(saved["list"].items.first { $0["id"] == list["list"].items[1]["id"] })
+        let digest = try XCTUnwrap(locked["pinDigest"]?.stringValue)
+        XCTAssertEqual(Data(base64Encoded: digest)?.count, 32, "the PIN is kept as a SHA-256")
+        XCTAssertEqual(written("1234", in: saved, besides: digest), [])
+        // The check itself: a PIN kept in clear, alone or inside a text, is found; the same digits of an identifier are not.
+        let clear: CatalogJSON = ["a": "1234", "b": ["pin=1234"], "c": 1234, "d": "4F1234AB-0000-4000-8000-000000000000", "e": 820_123_456]
+        XCTAssertEqual(written("1234", in: clear, besides: digest).sorted(), ["1234", "1234", "pin=1234"])
+    }
+
+    /// Every value or key that holds these digits. Identifiers, dates and the digest hold any four digits by chance: an
+    /// identifier and the digest are left out, and a number counts only when it is the PIN.
+    private func written(_ pin: String, in value: CatalogJSON, besides digest: String) -> [String] {
+        switch value {
+        case .object(let fields): fields.flatMap { written(pin, in: .string($0), besides: digest) + written(pin, in: $1, besides: digest) }
+        case .array(let items): items.flatMap { written(pin, in: $0, besides: digest) }
+        case .string(let text): text != digest && UUID(uuidString: text) == nil && text.contains(pin) ? [text] : []
+        case .number(let number): "\(number)" == pin ? [pin] : []
+        case .bool, .null: []
+        }
     }
 
     // A late heartbeat after a restart must not add time to a game that ended when Oort was cut off.
