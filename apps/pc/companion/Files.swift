@@ -7,6 +7,8 @@ extension Companion {
     /// Names shown at once. A search looks through all of them.
     static let shownNames = 4000
 
+    private static let networkKinds: Set = ["autofs", "cifs", "smb3", "nfs", "nfs4", "davfs", "fuse.davfs2", "fuse.rclone", "fuse.sshfs"]
+
     // MARK: - Places
 
     /// The places at the side of the picker, in order; one that is not there is left out.
@@ -55,7 +57,9 @@ extension Companion {
             guard words.count > 1 else { return nil }
             // The table writes these four as octal numbers.
             let path = [("\\040", " "), ("\\011", "\t"), ("\\012", "\n"), ("\\134", "\\")].reduce(String(words[1])) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
-            guard setup.driveFolders.contains(where: { Paths.isInside(path, $0) }), seen.insert(path).inserted, isFolder(path) else { return nil }
+            // A server that is off can hold whoever looks at its folder: it is listed as it is mounted, and only looked at once opened.
+            guard setup.driveFolders.contains(where: { Paths.isInside(path, $0) }), seen.insert(path).inserted,
+                  words.count > 2 && Self.networkKinds.contains(String(words[2])) || isFolder(path) else { return nil }
             return ((path as NSString).lastPathComponent, path)
         }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         #endif
