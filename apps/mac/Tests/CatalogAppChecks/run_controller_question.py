@@ -475,10 +475,11 @@ struct ShellView: View {
     /// Others come and go while somebody answers: the question keeps its place, so nobody takes player 1's, and a
     /// player whose controller the plan names keeps theirs.
     @MainActor static func checkPlaces() async throws {
-        for (planned, creates, arrives) in [(false, false, false), (false, true, false), (true, false, false), (true, true, false),
-                                            (true, true, true)] {
-            let name = "\(planned ? "with a plan" : "without a plan"), \(creates ? "New profile" : "Sam")\(arrives ? ", and a reserved controller connects" : "")"
-            let state = try shell(locked: nil)
+        for (planned, way, arrives) in [(false, "Sam", false), (false, "New profile", false), (true, "Sam", false),
+                                        (true, "New profile", false), (true, "Camille's code", false), (true, "New profile", true)] {
+            let name = "\(planned ? "with a plan" : "without a plan"), \(way)\(arrives ? ", and a reserved controller connects" : "")"
+            let creates = way == "New profile", unlocks = way == "Camille's code"
+            let state = try shell(locked: unlocks ? "Camille" : nil)
             let alex = state.profiles.active!, camille = state.profiles.profiles[1], sam = state.profiles.profiles[2]
             try await pass(0.1)
             state.connect(one)
@@ -500,6 +501,9 @@ struct ShellView: View {
                 draft?.name = "Nour"
                 // The card is on screen, with its number, before the others come and go.
                 try await pass(0.1)
+            } else if unlocks {
+                player = camille.id
+                state.question.choose(.profile(camille.id))
             }
             if arrives { state.connect(reserved) }
             state.disconnect(one)
@@ -508,7 +512,9 @@ struct ShellView: View {
             precondition(state.question.number == place, "Asked about controller \(place), \(name): now \(state.question.number ?? 0)")
             let shown = Spoken(object: window.contentView!).all.map(\.text).filter { $0.hasPrefix("New profile · ") }
             precondition(shown == (creates ? ["New profile · controller \(place)"] : []), "The card shows \(shown), \(name)")
-            if let draft { precondition(state.question.create(draft)) } else { state.question.choose(.profile(sam.id)) }
+            if let draft { precondition(state.question.create(draft)) }
+            else if unlocks { precondition(state.question.submitPIN("2468") == nil) }
+            else { state.question.choose(.profile(sam.id)) }
             try await until("the answer, \(name)") { !state.isAsking }
             precondition(state.plan?.slot(place)?.profileID == player, "The player must be number \(place), \(name)")
             for number in 1..<place {
