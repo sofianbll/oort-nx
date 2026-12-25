@@ -94,8 +94,8 @@ import OortLibrary
 
         try plan.set(.init(profileID: alex.id, controller: .init(stableID: nano.stableID)), at: 1)
         saved = plan
+        XCTAssertEqual(sent(card([second, third])), [1: "Alex second", 2: "– third"])
         let model = card([second, third])
-        XCTAssertEqual(sent(model), [1: "Alex second", 2: "– third"])
         model.update([second, third, nano])
         XCTAssertEqual(shown(model), ["1 Alex nano", "2 Camille second", "3 Guest third"])
         XCTAssertEqual(sent(model), [1: "Alex nano", 2: "Camille second", 3: "– third"])
