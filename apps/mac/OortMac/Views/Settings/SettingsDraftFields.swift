@@ -135,6 +135,13 @@ enum SettingsDraftFields {
             .init("inGameHomeButton", \.inGameHomeButton) { L10n.text($0.title) },
             .init("onScreenKeyboard", \.onScreenKeyboard) { MacKeyboardLayout.title($0) },
             .init("keyboardPlays", \.keyboardPlays) { L10n.text($0.title) },
+            .init("buttonLayout", \.gameControls) { controls in
+                let mac = MacKeyboardLayout.current
+                let keys = GameInput.allCases.filter { controls.key(for: $0) != $0.defaultKey }
+                    .map { "\(mac.name(controls.key(for: $0))) → \($0.rawValue)" }
+                let buttons = GameInput.buttons.filter { controls.sent(by: $0) != $0 }.map { "\($0.rawValue) → \(controls.sent(by: $0).rawValue)" }
+                return keys.isEmpty && buttons.isEmpty ? L10n.text("Controls: Default") : (keys + buttons).joined(separator: ", ")
+            },
             toggle("steamInBackground", \.steamInBackground),
             toggle("checkEngineAtLaunch", \.checkEngineAtLaunch),
             toggle("gameInboxEnabled", \.gameInboxEnabled),

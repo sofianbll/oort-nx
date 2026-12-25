@@ -7,6 +7,8 @@ struct SettingsControllersSection: View {
     @ObservedObject var settings: SettingsEditor
     let onActions: ([SettingsRowAction]) -> Void
     let onViewControls: () -> Void
+    /// The same screen, on the keyboard.
+    var onViewKeys: () -> Void = {}
     var onOpenPlayers: ((Int?) -> Void)?
     var profiles: [LocalProfile] = []
     var activeProfile: LocalProfile?
@@ -179,7 +181,7 @@ struct SettingsControllersSection: View {
             OortControllerCard(size: size, number: card.number, power: .pluggedIn, model: keyboardTitle, player: player.name,
                                portrait: player.profile, action: L10n.text("Change player", context: localization),
                                tool: L10n.text("Keyboard: Keys", context: localization), focused: focused,
-                               lit: lit.contains(card.id), onAction: { changePlayer(card) }, onTool: onViewControls) {
+                               lit: lit.contains(card.id), onAction: { changePlayer(card) }, onTool: onViewKeys) {
                 OortMacKeyboardDrawing(rows: keyRows, width: size.drawing)
             }
         }
@@ -200,7 +202,7 @@ struct SettingsControllersSection: View {
                                                     [name, mac.names(GameKeys.leftStick), mac.names([GameKeys.a, GameKeys.b])],
                                                     context: localization),
                                 tool: L10n.text("Keyboard: Keys", context: localization), focused: focusedRowID == Self.keyboardRow,
-                                onTool: onViewControls)
+                                onTool: onViewKeys)
             .id("selene-row-\(Self.keyboardRow)")
     }
 
@@ -216,14 +218,25 @@ struct SettingsControllersSection: View {
 
     /// The plan's profile at that place; without one, player 1 is who uses Oort now, the others are guests.
     private func playerName(_ number: Int?) -> (name: String, profile: LocalProfile?) {
-        let guest = (L10n.text("Guest", context: localization), nil as LocalProfile?)
-        guard let number else { return guest }
-        if let slot = plan?.slot(number) {
-            guard let id = slot.profileID, let profile = profiles.first(where: { $0.id == id }) else { return guest }
-            return (profile.name, profile)
+        guard let profile = Self.profile(number, plan: plan, profiles: profiles, active: activeProfile) else {
+            return (L10n.text("Guest", context: localization), nil)
         }
-        guard number == 1, let activeProfile else { return guest }
-        return (activeProfile.name, activeProfile)
+        return (profile.name, profile)
+    }
+
+    private static func profile(_ number: Int?, plan: PlayerPlan?, profiles: [LocalProfile], active: LocalProfile?) -> LocalProfile? {
+        guard let number else { return nil }
+        if let slot = plan?.slot(number) { return slot.profileID.flatMap { id in profiles.first { $0.id == id } } }
+        return number == 1 ? active : nil
+    }
+
+    /// The controllers of Keys and buttons, numbered and named as the cards here.
+    static func gamePads(_ settings: AppSettings, profiles: [LocalProfile], activeProfile: LocalProfile?) -> [KeysAndButtonsView.Pad] {
+        let plan = settings.launcherChoices.players ?? ControllerPlayerLights.shared.plan
+        return KeysAndButtonsView.Pad.connected(GameControllerService.shared.connectedControllers, plan: plan,
+                                                keyboardOwnsPlayerOne: settings.keyboardPlays == .ownPlayer) {
+            profile($0, plan: plan, profiles: profiles, active: activeProfile)?.name
+        }
     }
 
     private func changePlayer(_ card: Card) {
@@ -259,7 +272,7 @@ struct SettingsControllersSection: View {
                                   return row[column].pad == nil ? "Keyboard: Keys" : "Identify"
                               }, activate: { column in
                                   guard row.indices.contains(column) else { return controller.refreshControllers() }
-                                  if row[column].pad == nil { onViewControls() } else { identify(row[column]) }
+                                  if row[column].pad == nil { onViewKeys() } else { identify(row[column]) }
                               }),
                               confirmTitle: { row.indices.contains($0) ? "Change player" : "Detect" }) { changePlayer(row[0]) }
         }
@@ -271,7 +284,7 @@ struct SettingsControllersSection: View {
             })
         }
         if !keyboardOwn && !controller.connectedControllers.isEmpty {
-            actions.append(SettingsRowAction(id: "keyboardKeys", title: Self.keyboardRow, activate: onViewControls))
+            actions.append(SettingsRowAction(id: "keyboardKeys", title: Self.keyboardRow, activate: onViewKeys))
         }
         actions.append(.value("keyboardPlays", "The keyboard plays", cycle: stepKeyboardPlays))
         actions.append(SettingsRowAction(id: "layout", title: "Keys and buttons", activate: onViewControls))

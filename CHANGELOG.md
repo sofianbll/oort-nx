@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Added
+
+- On Mac, **Settings → Controllers → Keys and buttons** now changes them: pick a connected controller or the keyboard, choose a button on the drawing, then **Change** and press the new button or key. A button or key already taken trades places. **Reset** goes back to the engine's own. Changes to a controller's buttons apply to every controller, and they need a game built with an engine that reads them.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added

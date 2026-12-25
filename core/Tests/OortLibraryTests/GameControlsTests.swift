@@ -51,7 +51,7 @@ final class GameControlsTests: XCTestCase {
         XCTAssertNil(controls.keyMapValue, "Each function back on its own key leaves nothing to send")
     }
 
-    /// Reads the value as `key_map_parse` does (nxnative 0afea1b58): in order, one function per key.
+    /// Reads the value as `key_map_parse` does (nxnative `dm/host/input_map.h`): in order, one function per key.
     func testTheEngineReadsBackTheKeysOortShows() throws {
         var controls = GameControls()
         for (code, input) in [(40, GameInput.a), (4, .b), (38, .shake), (49, .plus), (13, .down)] {

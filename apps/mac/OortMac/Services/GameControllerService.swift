@@ -19,6 +19,14 @@ final class GameControllerService: ObservableObject {
     }
     private var assignment: Assignment?
     private var assignmentTimer: Timer?
+    private struct ButtonWait {
+        let token: UUID
+        let connectionID: String
+        let buttons: Set<ControllerButton>
+        let timer: Timer
+        let receive: (ControllerButton?) -> Void
+    }
+    private var buttonWait: ButtonWait?
     private var playerJoining: (owner: UUID, consume: (String) -> Bool)?
     private var joiningHID: ObjectIdentifier?
 
@@ -164,6 +172,7 @@ final class GameControllerService: ObservableObject {
     func lostFront() {
         isAppActive = false
         finishAssignment(event: .cancelled)
+        finishButtonWait(answer: .some(nil))
         resetInput()
         let lives = Array(lives.values)
         onMain { lives.forEach { $0.reset() } }
@@ -253,6 +262,36 @@ final class GameControllerService: ObservableObject {
         return { [weak self] in self?.finishAssignment(token) }
     }
 
+    /// The next button of one controller, among those a screen can use. Until it comes no controller moves the menus, so
+    /// B can be the answer too. Nil when it gave up: too long, the controller or Oort left.
+    func waitForButton(on connectionID: String, among buttons: Set<ControllerButton>, timeout: TimeInterval = 12,
+                       receive: @escaping (ControllerButton?) -> Void) -> (() -> Void)? {
+        guard buttonWait == nil, assignment == nil, isAppActive, !sleeping,
+              visibleControllers.contains(where: { $0.connectionID == connectionID }) else { return nil }
+        let token = UUID()
+        resetInput()
+        let timer = Timer(timeInterval: timeout, repeats: false) { [weak self] _ in self?.finishButtonWait(token, answer: nil) }
+        RunLoop.main.add(timer, forMode: .common)
+        buttonWait = .init(token: token, connectionID: connectionID, buttons: buttons, timer: timer, receive: receive)
+        return { [weak self] in self?.finishButtonWait(token) }
+    }
+
+    /// `answer` is `.some(nil)` when the wait gave up; without one the screen itself stopped it and hears nothing.
+    private func finishButtonWait(_ token: UUID? = nil, answer: ControllerButton??  = .none) {
+        guard let waiting = buttonWait, token == nil || token == waiting.token else { return }
+        buttonWait = nil
+        waiting.timer.invalidate()
+        resetInput()
+        if let answer { waiting.receive(answer) }
+    }
+
+    private func takeForButtonWait(_ id: ObjectIdentifier, _ input: ControllerInputChange, fromHID: Bool) {
+        guard let waiting = buttonWait, case let .button(button, true) = input, waiting.buttons.contains(button),
+              card(of: id, fromHID: fromHID)?.connectionID == waiting.connectionID else { return }
+        // The rest of the same report still belongs to the wait.
+        DispatchQueue.main.async { [weak self] in self?.finishButtonWait(waiting.token, answer: button) }
+    }
+
     /// Only the visible Players page may claim the first press of an unassigned pad.
     func watchPlayerJoining(_ consume: @escaping (String) -> Bool) -> () -> Void {
         let owner = UUID()
@@ -284,6 +323,7 @@ final class GameControllerService: ObservableObject {
         sleeping = true
         if let awayMenuPad { awayMenu(false, from: awayMenuPad) }
         finishAssignment(event: .cancelled)
+        finishButtonWait(answer: .some(nil))
         roster.suspend()
         drawnOn.removeAll()
         lastPress = nil
@@ -347,6 +387,7 @@ final class GameControllerService: ObservableObject {
             }
             if !fromHID, case .button(_, true) = input { pairForDrawing(id, fromHID: false) }
             draw(id, fromHID: fromHID) { $0.receive(input) }
+            if buttonWait != nil { return takeForButtonWait(id, input, fromHID: fromHID) }
             if let waiting = assignment {
                 if case let .button(button, true) = input {
                     if button == .b, id == activePad?.id {
@@ -368,6 +409,7 @@ final class GameControllerService: ObservableObject {
         case let .buttonPressed(id):
             guard isAppActive else { return }
             if fromHID { pairForDrawing(id, fromHID: true) }
+            if buttonWait != nil { return }
             if assignment != nil { queueAssignment(id, fromHID: fromHID) }
             else {
                 emitButtonPress(id)
@@ -444,14 +486,18 @@ final class GameControllerService: ObservableObject {
     /// Each pad draws from one source, so two calibrations never fight over its sticks: GameController when it reads
     /// the whole pad, HID otherwise. Of most pads GameController knows, HID only says that a button was pressed.
     private func draw(_ id: ObjectIdentifier, fromHID: Bool, _ change: @escaping @MainActor (ControllerLive) -> Void) {
-        guard isAppActive, !lives.isEmpty else { return }
-        let card = drawnOn[id] ?? id
-        guard let entry = visibleControllers.first(where: { $0.controller.id == card || $0.secondaryGCID == card }),
+        guard isAppActive, !lives.isEmpty, let entry = card(of: id, fromHID: fromHID),
               let live = lives[entry.connectionID] else { return }
+        onMain { change(live) }
+    }
+
+    /// The card this source is the one to read, as `draw` says; nil when the other source reads it.
+    private func card(of id: ObjectIdentifier, fromHID: Bool) -> ControllerRoster.Entry? {
+        let card = drawnOn[id] ?? id
+        guard let entry = visibleControllers.first(where: { $0.controller.id == card || $0.secondaryGCID == card }) else { return nil }
         let view = entry.isHID ? entry.secondaryGCID : entry.controller.id
         let hasGameController = view.map { gcPads[$0] != nil } ?? drawnOn.values.contains(entry.controller.id)
-        guard fromHID != hasGameController else { return }
-        onMain { change(live) }
+        return fromHID != hasGameController ? entry : nil
     }
 
     /// Of two pads of the same model, nothing says which GameController view is which HID card (`ControllerRoster`): a
@@ -518,6 +564,7 @@ final class GameControllerService: ObservableObject {
         visibleControllers = visible
         let present = Set(visible.map(\.connectionID))
         lives = lives.filter { present.contains($0.key) }
+        if let buttonWait, !present.contains(buttonWait.connectionID) { finishButtonWait(answer: .some(nil)) }
         hidSource.observe(Set(visible.filter(\.isHID).map(\.controller.id)))
         let current = roster.snapshot(visible) { entry in
             let primary = source(for: entry).status(entry.controller.id)

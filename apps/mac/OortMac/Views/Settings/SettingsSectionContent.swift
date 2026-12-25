@@ -14,7 +14,8 @@ struct SettingsSectionContent: View {
     let onEditProfileName: () -> Void
     let onProfilePIN: () -> Void
     let onRemovePIN: () -> Void
-    let onViewControls: () -> Void
+    /// True: on the keyboard rather than the first controller.
+    let onViewControls: (Bool) -> Void
     let onOpenPlayers: (Int?) -> Void
     let onChooseLanguage: () -> Void
     let onChooseRegion: () -> Void
@@ -115,7 +116,8 @@ struct SettingsSectionContent: View {
                                         onEditSources: onEditCloudSources, onEditReference: onEditCloudReference, onActions: onActions)
         case .controllers:
             SettingsControllersSection(settings: settings, onActions: onActions,
-                                       onViewControls: onViewControls, onOpenPlayers: onOpenPlayers,
+                                       onViewControls: { onViewControls(false) }, onViewKeys: { onViewControls(true) },
+                                       onOpenPlayers: onOpenPlayers,
                                        profiles: viewModel.localProfiles?.failed == false ? viewModel.localProfiles?.profiles ?? [] : [],
                                        activeProfile: activeProfile)
         case .library:

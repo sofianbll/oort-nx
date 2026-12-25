@@ -100571,6 +100571,176 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "按键与按钮"}}
       }
     },
+    "What each button of %1$@’s %2$@ controller sends to the game. Press one: it lights up on the drawing and in its label.": {"comment":"Keys and buttons, a controller: who holds it, then its short name (Xbox, DualSense…).","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "What each button of %1$@’s %2$@ controller sends to the game. Press one: it lights up on the drawing and in its label."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ce que chaque bouton de la manette %2$@ de %1$@ envoie au jeu. Appuie sur l’un d’eux : il s’allume sur le dessin et dans son étiquette."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Cosa invia al gioco ogni pulsante del controller %2$@ di %1$@. Premine uno: si illumina sul disegno e nella sua etichetta."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Was jeder Knopf des %2$@-Controllers von %1$@ an das Spiel sendet. Drücke einen: Er leuchtet auf der Zeichnung und in seiner Beschriftung auf."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Lo que cada botón del mando %2$@ de %1$@ envía al juego. Pulsa uno: se ilumina en el dibujo y en su etiqueta."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O que cada botão do controle %2$@ de %1$@ envia ao jogo. Pressione um: ele acende no desenho e na etiqueta."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "%1$@ 的 %2$@ 手柄上每个按钮向游戏发送的内容。按下一个按钮：图示和标签会同时亮起。"}}
+      }
+    },
+    "What each button of this controller sends to the game. Press one: it lights up on the drawing and in its label.": {"comment":"Keys and buttons, a controller no profile holds.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "What each button of this controller sends to the game. Press one: it lights up on the drawing and in its label."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ce que chaque bouton de cette manette envoie au jeu. Appuie sur l’un d’eux : il s’allume sur le dessin et dans son étiquette."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Cosa invia al gioco ogni pulsante di questo controller. Premine uno: si illumina sul disegno e nella sua etichetta."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Was jeder Knopf dieses Controllers an das Spiel sendet. Drücke einen: Er leuchtet auf der Zeichnung und in seiner Beschriftung auf."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Lo que cada botón de este mando envía al juego. Pulsa uno: se ilumina en el dibujo y en su etiqueta."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O que cada botão deste controle envia ao jogo. Pressione um: ele acende no desenho e na etiqueta."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此手柄上每个按钮向游戏发送的内容。按下一个按钮：图示和标签会同时亮起。"}}
+      }
+    },
+    "Keys as printed on this Mac (%@). Each key that plays shows the button it presses.": {"comment":"Keys and buttons, the keyboard: its layout, such as AZERTY.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Keys as printed on this Mac (%@). Each key that plays shows the button it presses."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Les touches comme sur ce Mac (%@). Chaque touche qui joue montre le bouton qu’elle actionne."}},
+        "it": {"stringUnit": {"state": "translated", "value": "I tasti come stampati su questo Mac (%@). Ogni tasto usato nel gioco mostra il pulsante che preme."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die Tasten, wie sie auf diesem Mac stehen (%@). Jede Taste, die im Spiel zählt, zeigt den Knopf, den sie drückt."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Las teclas tal como están impresas en este Mac (%@). Cada tecla que juega muestra el botón que pulsa."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "As teclas como estão impressas neste Mac (%@). Cada tecla que joga mostra o botão que ela pressiona."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "按键与这台 Mac 上印刷的一致（%@）。游戏中使用的每个键都会显示它对应的按钮。"}}
+      }
+    },
+    "To change a button: choose it on the drawing, then press the new one.": {"comment":"Keys and buttons, a controller, beside Change and Reset.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "To change a button: choose it on the drawing, then press the new one."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Pour changer un bouton : choisis-le sur le dessin, puis appuie sur le nouveau."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Per cambiare un pulsante: sceglilo sul disegno, poi premi quello nuovo."}},
+        "de": {"stringUnit": {"state": "translated", "value": "So änderst du einen Knopf: Wähle ihn auf der Zeichnung und drücke dann den neuen."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Para cambiar un botón: elígelo en el dibujo y pulsa el nuevo."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Para mudar um botão: escolha-o no desenho e pressione o novo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "要更改按钮：先在图示上选择它，再按下新的按钮。"}}
+      }
+    },
+    "To change a key: choose a button on the controller drawing, then press the new key.": {"comment":"Keys and buttons, the keyboard, beside Change and Reset.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "To change a key: choose a button on the controller drawing, then press the new key."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Pour changer une touche : choisis un bouton sur le dessin de la manette, puis appuie sur la nouvelle touche."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Per cambiare un tasto: scegli un pulsante sul disegno del controller, poi premi il nuovo tasto."}},
+        "de": {"stringUnit": {"state": "translated", "value": "So änderst du eine Taste: Wähle einen Knopf auf der Controller-Zeichnung und drücke dann die neue Taste."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Para cambiar una tecla: elige un botón en el dibujo del mando y pulsa la nueva tecla."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Para mudar uma tecla: escolha um botão no desenho do controle e pressione a nova tecla."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "要更改按键：先在手柄图示上选择一个按钮，再按下新的键。"}}
+      }
+    },
+    "Change %@: press the new key…": {"comment":"Keys and buttons, the keyboard: waiting for the key that will press this button.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Change %@: press the new key…"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Changer %@ : appuie sur la nouvelle touche…"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Cambia %@: premi il nuovo tasto…"}},
+        "de": {"stringUnit": {"state": "translated", "value": "%@ ändern: Drücke die neue Taste…"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cambiar %@: pulsa la nueva tecla…"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Mudar %@: pressione a nova tecla…"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "更改 %@：请按下新的键…"}}
+      }
+    },
+    "%1$@ pressed → %2$@": {"comment":"Keys and buttons, under the keyboard: the key just pressed, then the button it presses.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "%1$@ pressed → %2$@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%1$@ appuyée → %2$@"}},
+        "it": {"stringUnit": {"state": "translated", "value": "%1$@ premuto → %2$@"}},
+        "de": {"stringUnit": {"state": "translated", "value": "%1$@ gedrückt → %2$@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "%1$@ pulsada → %2$@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%1$@ pressionada → %2$@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "按下 %1$@ → %2$@"}}
+      }
+    },
+    "%@ → left stick": {"comment":"Keys and buttons, under the keyboard: the four keys that lean the left stick.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "%@ → left stick"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%@ → stick gauche"}},
+        "it": {"stringUnit": {"state": "translated", "value": "%@ → stick sinistro"}},
+        "de": {"stringUnit": {"state": "translated", "value": "%@ → linker Stick"}},
+        "es": {"stringUnit": {"state": "translated", "value": "%@ → stick izquierdo"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%@ → analógico esquerdo"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "%@ → 左摇杆"}}
+      }
+    },
+    "Switch %@": {"comment":"Keys and buttons: the Switch button a controller's button sends, such as Switch A.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Switch %@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%@ Switch"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Switch %@"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Switch %@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Switch %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Switch %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Switch %@"}}
+      }
+    },
+    "P%lld": {"comment":"Keys and buttons: a player's number after the controller's name, as short as it gets.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "P%lld"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "J%lld"}},
+        "it": {"stringUnit": {"state": "translated", "value": "G%lld"}},
+        "de": {"stringUnit": {"state": "translated", "value": "S%lld"}},
+        "es": {"stringUnit": {"state": "translated", "value": "J%lld"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "J%lld"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "P%lld"}}
+      }
+    },
+    "Key: Space": {"comment":"The keyboard's space bar.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Space"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Espace"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Spazio"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Leertaste"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Espacio"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Espaço"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "空格"}}
+      }
+    },
+    "Controls: Change": {"comment":"Keys and buttons: gives the chosen button another key. Nothing chosen yet.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Change"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Changer"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Cambia"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Ändern"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cambiar"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Mudar"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "更改"}}
+      }
+    },
+    "Controls: Change %@": {"comment":"Keys and buttons: gives the chosen button, such as A, another button or key.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Change %@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Changer %@"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Cambia %@"}},
+        "de": {"stringUnit": {"state": "translated", "value": "%@ ändern"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cambiar %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Mudar %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "更改 %@"}}
+      }
+    },
+    "Controls: Reset": {"comment":"Keys and buttons: back to the engine's own keys or buttons.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Reset"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Rétablir"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Ripristina"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Zurücksetzen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Restablecer"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Restaurar"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "恢复默认"}}
+      }
+    },
+    "Controls: D-pad": {"comment":"Keys and buttons: the D-pad's label beside the controller's drawing, as short as it gets.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "D-pad"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Croix"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Croce direzionale"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Steuerkreuz"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cruceta"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Direcional"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "十字键"}}
+      }
+    },
+    "Controls: Default": {"comment":"Unsaved settings: the keys and buttons are the engine's own.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Default"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Par défaut"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Predefinito"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Standard"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Predeterminado"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Padrão"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "默认"}}
+      }
+    },
+    "⌘Q · Hold Home for 2 s, then A, in games built with the current engine": {"comment":"Keys and buttons: how to quit a game.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "⌘Q · Hold Home for 2 s, then A, in games built with the current engine"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "⌘Q · Maintiens Home 2 s, puis A, dans les jeux compilés avec le moteur actuel"}},
+        "it": {"stringUnit": {"state": "translated", "value": "⌘Q · Tieni premuto Home per 2 s, poi A, nei giochi compilati con il motore attuale"}},
+        "de": {"stringUnit": {"state": "translated", "value": "⌘Q · Home 2 s gedrückt halten, dann A, in Spielen, die mit der aktuellen Engine kompiliert wurden"}},
+        "es": {"stringUnit": {"state": "translated", "value": "⌘Q · Mantén Home 2 s y luego A, en juegos compilados con el motor actual"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "⌘Q · Segure Home por 2 s e depois A, em jogos compilados com o motor atual"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "⌘Q · 按住 Home 2 秒，再按 A（适用于用当前引擎编译的游戏）"}}
+      }
+    },
     "Controllers and keyboard, in game": {"comment":"Settings › Controllers and players › Keys and buttons, its subtitle.","localizations":{
         "en": {"stringUnit": {"state": "translated", "value": "Controllers and keyboard, in game"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Manettes et clavier, en jeu"}},

@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 24 dicembre 2026. Il repository versiona **2407 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 24 dicembre 2026. Il repository versiona **2415 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -658,6 +658,7 @@ Cartella `core/OortLibrary/Library/`.
 | [core/OortLibrary/Library/PlaySessionStore.swift](../../core/OortLibrary/Library/PlaySessionStore.swift) | Registra avvio, heartbeat e fine; pubblica insieme storico e totali archiviati, importa i file precedenti e unisce i totali Steam con le sessioni successive. |
 | [core/OortLibrary/Library/LocalProfileStore.swift](../../core/OortLibrary/Library/LocalProfileStore.swift) | Identità, preferiti, scelta della piattaforma, presenza e visibilità, codice e profilo di avvio; protegge l'originale e include lo storico unico nella copia di migrazione. |
 | [core/OortLibrary/Players/PlayerLaunchEnvironment.swift](../../core/OortLibrary/Players/PlayerLaunchEnvironment.swift) | Calcola le opzioni supportate, rispetta `env.txt` e limita il nickname a offline e locale. |
+| [GameControls.swift](../../core/OortLibrary/Players/GameControls.swift) | Tasti e pulsanti scelti dal giocatore: solo ciò che differisce dall'engine, scambi e valori di `DM_KEYMAP` e `DM_PAD_MAP`. |
 | [PlayerPlan.swift](../../core/OortLibrary/Players/PlayerPlan.swift) | Posti, profili protetti, tre modalità e giocatore destinatario facoltativo per la fusione. |
 | [PlayerPlanStore.swift](../../core/OortLibrary/Players/PlayerPlanStore.swift) | Piano JSON v1, formato Codable anche per Settings, lettura dei piani senza destinatario e scrittura atomica del file storico senza perdere i campi sconosciuti. |
 | [GameButtonsCardStore.swift](../../core/OortLibrary/Players/GameButtonsCardStore.swift) | Memoria della carta manetta nelle preferenze locali, condivisa tra i profili. |
@@ -1274,7 +1275,9 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [CommandPaletteView.swift](../../apps/mac/OortMac/Views/Search/CommandPaletteView.swift) | Cerca ovunque: campo, gruppi, righe con scorciatoia, annunci VoiceOver su nome e azione della riga attiva, ritorno del focus. |
 | [CommandPaletteProbe.swift](../../apps/mac/OortMac/Views/Search/CommandPaletteProbe.swift) | Controllo Debug di tasti e pulsanti e catture di ogni stato, senza finestra e con voci sintetiche. |
 | [apps/mac/OortMac/Views/Console/ConsoleView.swift](../../apps/mac/OortMac/Views/Console/ConsoleView.swift) | Mostra log e stato corrente, con il numero di errori nella lingua del giocatore. Filtri e azioni vanno su due righe se i nomi non entrano in una; il filtro scelto e «Copiato» non spostano i comandi. |
-| [apps/mac/OortMac/Views/ControlsView.swift](../../apps/mac/OortMac/Views/ControlsView.swift) | Guida Selene separata fra Library e In game; stato controller, rilevamento e scorrimento delle righe con tastiera/controller. |
+| [apps/mac/OortMac/Views/ControlsView.swift](../../apps/mac/OortMac/Views/ControlsView.swift) | Guida Selene dei comandi della libreria; stato controller, rilevamento e scorrimento delle righe con tastiera/controller. In game apre Tasti e pulsanti. |
+| [apps/mac/OortMac/Views/KeysAndButtonsView.swift](../../apps/mac/OortMac/Views/KeysAndButtonsView.swift) | Tasti e pulsanti di gioco: una manetta collegata o la tastiera, ciò che ogni tasto manda, Cambia e Ripristina. |
+| [apps/mac/OortMac/Views/KeysAndButtonsModel.swift](../../apps/mac/OortMac/Views/KeysAndButtonsModel.swift) | Periferica mostrata, scelta sul disegno, attesa del nuovo tasto e focus, senza finestra. |
 
 ## UI · componenti condivisi
 
@@ -1306,6 +1309,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/OortMac/Services/ControllerLive.swift](../../apps/mac/OortMac/Services/ControllerLive.swift) | Stato vivo di un controller (tasti tenuti, stick, grilletti analogici): quello che naviga e uno per ogni controller collegato, separato dal servizio per non ridisegnare le altre viste. |
 | [apps/mac/OortMac/Services/ControllerPlayerLights.swift](../../apps/mac/OortMac/Services/ControllerPlayerLights.swift) | Numero del giocatore sulle luci di ogni controller GameController mentre Oort è in primo piano, dal piano salvato e dall'ordine. |
 | [apps/mac/OortMac/Views/OortUI/OortControllerView.swift](../../apps/mac/OortMac/Views/OortUI/OortControllerView.swift) | Controller disegnato a punti, con gli ingressi reali accesi, e la sua mappa dei comandi. |
+| [apps/mac/OortMac/Views/OortUI/OortMacKeyboard.swift](../../apps/mac/OortMac/Views/OortUI/OortMacKeyboard.swift) | Tutta la tastiera del Mac, ISO o ANSI: ogni tasto di gioco con il pulsante che preme, acceso e scelto. |
 | [apps/mac/OortMac/Views/OortUI/OortFitWidth.swift](../../apps/mac/OortMac/Views/OortUI/OortFitWidth.swift) | Larghezza secondo il contenuto fra un minimo e un massimo (T1); l'altezza segue la larghezza ottenuta. |
 | [apps/mac/OortMac/Views/OortUI/OortControllerCard.swift](../../apps/mac/OortMac/Views/OortUI/OortControllerCard.swift) | Scheda di una manetta composta per angoli (numero, batteria e collegamento, disegno con Identifica, modello, giocatore), taglie 1/2/4/8, tastiera disegnata, fascia della tastiera e scheda «Aggiungi». |
 | [apps/mac/OortMac/Views/OortUI/OortMeter.swift](../../apps/mac/OortMac/Views/OortUI/OortMeter.swift) | Barra di avanzamento, misurata o indeterminata. |
@@ -1472,6 +1476,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/Tests/OortMacTests/MacPlatformServicesTests.swift](../../apps/mac/Tests/OortMacTests/MacPlatformServicesTests.swift) | L'app dà al Core ogni giunto Mac, come prima istruzione dell'avvio. |
 | [apps/mac/Tests/OortMacTests/PermissionsModelTests.swift](../../apps/mac/Tests/OortMacTests/PermissionsModelTests.swift) | Stati e richieste dei permessi con fonti finte: nessuna richiesta senza pressione, sequenza, ritardo, annullamento e riapertura; avviso del nuovo identificativo. |
 | [apps/mac/Tests/OortMacTests/MacKeyboardLayoutTests.swift](../../apps/mac/Tests/OortMacTests/MacKeyboardLayoutTests.swift) | Disposizioni vere di macOS (francese, US, tedesca), anche non attive: famiglia e nomi Z Q S D, W A S D, Y. |
+| [apps/mac/Tests/OortMacTests/KeysAndButtonsTests.swift](../../apps/mac/Tests/OortMacTests/KeysAndButtonsTests.swift) | Cambiare e ripristinare un tasto o un pulsante con controller finti; durante l'attesa nessun menu si muove. |
 | [apps/mac/Tests/OortMacTests/ControllerLiveTests.swift](../../apps/mac/Tests/OortMacTests/ControllerLiveTests.swift) | Controller finti: ogni pad disegna le proprie mani e grilletti, i numeri arrivano alle luci GameController e non ai pad solo HID, collegamento dal gemello HID. |
 | [apps/mac/Tests/OortMacTests/ControllerCardSpeechTests.swift](../../apps/mac/Tests/OortMacTests/ControllerCardSpeechTests.swift) | Ciò che VoiceOver dice dell'angolo di una card controller: livello della batteria con o senza ricarica, livello sconosciuto, tastiera senza batteria, in inglese e in francese. |
 | [apps/mac/Tests/OortMacTests/ConvolutionAgainstAccelerateTests.swift](../../apps/mac/Tests/OortMacTests/ConvolutionAgainstAccelerateTests.swift) | La convoluzione del Core contro `vDSP_conv` che ha sostituito, alle dimensioni reali: scarto sotto mezzo campione WAV. |
@@ -1642,6 +1647,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [engines/nxnative/Tests/NxnativeAdapterTests/PlaySessionStoreTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/PlaySessionStoreTests.swift) | Persistenza atomica di storico e totali, import dei file precedenti senza sovrascriverli, conservazione dei dati illeggibili, durata, heartbeat, riconciliazione e bundle ID. |
 | [core/Tests/OortLibraryTests/LocalProfileStoreTests.swift](../../core/Tests/OortLibraryTests/LocalProfileStoreTests.swift) | Migrazione, profilo corrente, protezione del profilo originale, dati illeggibili e attribuzione al profilo che avvia il gioco. |
 | [core/Tests/OortLibraryTests/PlayerPlanTests.swift](../../core/Tests/OortLibraryTests/PlayerPlanTests.swift) | Posti, accesso ai profili, identità ambigue e conferme dei controller. |
+| [core/Tests/OortLibraryTests/GameControlsTests.swift](../../core/Tests/OortLibraryTests/GameControlsTests.swift) | Tasti e pulsanti cambiati, scambiati, ripristinati e riletti; nulla da mandare con quelli dell'engine. |
 | [core/Tests/OortLibraryTests/ControllerPlayerNumbersTests.swift](../../core/Tests/OortLibraryTests/ControllerPlayerNumbersTests.swift) | Ordine di connessione, tastiera da sola, posti ricordati e conferma, controller uniti, oltre otto giocatori. |
 | [GameButtonsCardStoreTests.swift](../../core/Tests/OortLibraryTests/GameButtonsCardStoreTests.swift) | Persistenza per modello e gioco, e preferenza illeggibile. |
 | [core/Tests/OortLibraryTests/PlayerPlanStoreTests.swift](../../core/Tests/OortLibraryTests/PlayerPlanStoreTests.swift) | Persistenza e conservazione dei campi sconosciuti; rifiuto dei documenti non validi. |
@@ -1783,6 +1789,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [run_update_causes.py](../../apps/mac/Tests/CatalogAppChecks/run_update_causes.py) | Esiti dell’aggiornamento, blocco Cloud e scorrimento senza perdere il focus, requisiti e avviso dei lavori lasciati da 0.3.0. Cattura il dialogo FR/EN con dati sintetici. |
 | [run_update_wait.py](../../apps/mac/Tests/CatalogAppChecks/run_update_wait.py) | Bundle senza rete: conserva lo ZIP quando l’installazione aspetta, prova impronta e firma nell’ordine, rifiuta macOS incompatibile e distingue offline, Retry, Later e offerte automatiche e manuali. |
 | [run_review.py](../../apps/mac/Tests/CatalogAppChecks/run_review.py) | Verifica senza finestre achievement, loghi, focus, input del centro e di Integrations, badge mod in Online, priorità dei dialoghi e Steam durante Play. |
+| [run_keys_and_buttons.py](../../apps/mac/Tests/CatalogAppChecks/run_keys_and_buttons.py) | La vera pagina Tasti e pulsanti fuori schermo: un pulsante e un tasto cambiati e ripristinati; catture facoltative. |
 | [run_game_buttons.py](../../apps/mac/Tests/CatalogAppChecks/run_game_buttons.py) | Carta dei pulsanti fuori schermo, schede sintetiche, ordine del focus, esclusione per modello e risposta unica. |
 | [screen_host.py](../../apps/mac/Tests/CatalogAppChecks/screen_host.py) | L'host delle schermate cloud (`run_cloud_screens.HOST`) per una sonda sulla build Debug condivisa: import `@testable`, catture, font e icona nella home della fixture. |
 | [audit_probe_host.py](../../apps/mac/Tests/CatalogAppChecks/audit_probe_host.py) | Collega le sonde alla build Debug con `probe_start.py`; passa gli argomenti e usa home e suite delle preferenze temporanee. Sandbox salvo la fixture locale di LaunchServices. |
