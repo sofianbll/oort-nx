@@ -39,6 +39,9 @@ probe(async P => {
   ends.length = 0; const twice = find('Twice Awake'); await inv('launch', { id: twice.id, fullscreen: false }); await back('Twice Awake ends', 90000); P.ok(ends[0].seconds >= 6 && ends[0].seconds <= 16, 'one session across the restart: ' + ends[0].seconds + ' s'); P.same((await ask('game', { id: twice.id })).sessions, 1, 'one, not two');
   // Nothing comes: the player stops waiting.
   ends.length = 0; await goTo('Never Comes'); await P.press('a'); await P.until(() => document.querySelector('.launch [data-id=close]'), 9000); await P.shot('78-cancel'); document.querySelector('.launch [data-id=close]').click(); await back('the wait is stopped', 8000); P.same(ends[0].cancelled, true, 'cancelled'); P.ok(!document.querySelector('.dialog'), 'nothing to answer'); P.same((await ask('game', { id: find('Never Comes').id })).sessions, 0, 'no time is counted');
+  // The same wait, from the library.
+  ends.length = 0; await goTo('Never Comes'); await P.press('a'); await P.until(() => document.querySelector('.launch')); await P.press('b'); await P.until(() => oort.layers.length === 1 && P.id() === 'primary', 4000, 'the library while Steam is waited for');
+  P.ok(document.querySelector('.info .say')?.textContent.includes('Steam'), 'it says what is waited for'); await P.shot('78b-waiting-library'); await P.press('a'); await back('the wait is stopped from the library', 8000); P.same([ends[0].cancelled, !!document.querySelector('.dialog')], [true, false], 'cancelled, nothing to answer');
   // Closed from Oort.
   ends.length = 0; await inv('launch', { id: find('Quiet Harbour').id, fullscreen: false }); await P.until(() => phases.at(-1) === 'playing', 15000); await P.wait(1500); await inv('close_game'); await back('closed', 20000); P.ok(ends[0].seconds < 5, 'closed from Oort: ' + ends[0].seconds + ' s');
   // A picture of one's own, then Steam's again; then Steam off, and on.

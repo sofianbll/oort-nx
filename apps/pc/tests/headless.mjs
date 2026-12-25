@@ -26,12 +26,12 @@ createInterface({ input: core.stdout }).on('line', line => { const m = JSON.pars
 const ask = (method, params = {}) => new Promise((done, fail) => { const id = ++number; asked.set(id, m => 'error' in m ? fail(m.error) : done(m.result)); core.stdin.write(JSON.stringify({ id, method, params }) + '\n'); });
 
 // What the window's host does, for the page; what it was asked to do is kept.
-const did = [], state = { abilities: (o.abilities || 'fullscreen,hide,restart,quit').split(',') };
+const did = [], state = { abilities: (o.abilities || 'fullscreen,hide,resume,restart,quit').split(',') };
 // One sound is made for all: a debug core takes its time, and nothing is heard.
 let sound = null;
 const invoke = {
   core: ({ method, params }) => method === 'sound' ? sound ??= ask(method, params) : ask(method, params), pads: () => (o.pads || '').split(',').filter(Boolean), abilities: () => state.abilities,
-  quit: () => { did.push('quit'); if (o.stays) return null; end?.(null); return null; },
+  quit: () => { if (state.busy) throw state.busy; did.push('quit'); if (o.stays) return null; end?.(null); return null; },
 };
 const kinds = { js: 'text/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml', woff2: 'font/woff2', ttf: 'font/ttf' };
 const csp = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'";
@@ -72,7 +72,7 @@ const keyNames = { 13: 'Enter', 27: 'Escape', 37: 'ArrowLeft', 38: 'ArrowUp', 39
 const commands = {
   report: line => { console.log(line); if (/^(FAIL|ERROR|REJECTED|THROWN)/.test(line)) failures++; },
   shot: async name => { const { data } = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(path.join(out, `${o.tag || ''}${name}.png`), Buffer.from(data, 'base64')); },
-  front: () => true, did: () => did.splice(0), abilities: list => { state.abilities = list; },
+  front: () => true, did: () => did.splice(0), abilities: list => { state.abilities = list; }, busy: code => { state.busy = code; },
   key: async code => { const key = keyNames[code] || String.fromCharCode(code).toLowerCase(), text = key.length === 1 ? key : code === 13 ? '\r' : undefined; await send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, windowsVirtualKeyCode: code, text }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code }); },
   ...hands(send, wait),
 };

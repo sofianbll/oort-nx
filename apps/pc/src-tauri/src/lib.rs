@@ -2,6 +2,8 @@
 //! Everything the app knows or decides is in oort-core (Swift), asked through `companion`.
 
 mod companion;
+#[cfg(any(windows, target_os = "linux", test))]
+mod front;
 mod online;
 mod pad;
 #[cfg(all(debug_assertions, target_os = "macos"))]
@@ -52,6 +54,8 @@ struct Host {
     pads: Mutex<Vec<String>>,
     /// The window stepped aside for a game, and has to come back.
     aside: AtomicBool,
+    /// The player went back to the library while the game starts: the window no longer steps aside by itself.
+    stay: AtomicBool,
     /// Held while this Oort runs on its library folder (`hold`).
     lock: Mutex<Option<std::fs::File>>,
 }
@@ -147,6 +151,7 @@ fn launch(app: AppHandle, host: State<'_, Arc<Host>>, id: String, fullscreen: bo
     let host = host.inner().clone();
     let mut playing = host.playing();
     busy(&playing)?;
+    host.stay.store(false, Ordering::SeqCst);
     let plan = host.core.ask("launch.plan", json!({ "id": id, "mode": if fullscreen { "bigpicture" } else { "desktop" } }))?;
     if let Some(number) = plan["steam"].as_u64().and_then(|n| u32::try_from(n).ok()) {
         let folder = plan["folder"].as_str().map(PathBuf::from).ok_or("folder-missing")?;
@@ -165,7 +170,7 @@ fn launch(app: AppHandle, host: State<'_, Arc<Host>>, id: String, fullscreen: bo
     let closed = Arc::new(AtomicBool::new(false));
     playing.game = Some((tracked.clone(), closed.clone()));
     drop(playing);
-    let session = host.core.ask("session.start", json!({ "id": id })).unwrap_or(Value::Null);
+    let (session, uncounted) = started_session(host.core.ask("session.start", json!({ "id": id })));
     let ended = Arc::new(AtomicBool::new(false));
 
     let (beat_host, beat_session, beat_ended) = (host.clone(), session.clone(), ended.clone());
@@ -174,14 +179,17 @@ fn launch(app: AppHandle, host: State<'_, Arc<Host>>, id: String, fullscreen: bo
         if beat_ended.load(Ordering::Relaxed) {
             break;
         }
-        let _ = beat_host.core.ask("session.beat", json!({ "session": beat_session }));
+        // One that fails loses nothing by itself: `session.end` saves the whole time, or gives its own code.
+        if beat_session.is_string() {
+            let _ = beat_host.core.ask("session.beat", json!({ "session": beat_session }));
+        }
     });
 
-    let (aside_app, aside_ended) = (app.clone(), ended.clone());
+    let (aside_app, aside_host, aside_game) = (app.clone(), host.clone(), tracked.clone());
     std::thread::spawn(move || {
         std::thread::sleep(STEP_ASIDE);
-        if !aside_ended.load(Ordering::Relaxed) {
-            step_aside(&aside_app);
+        if !aside_host.stay.load(Ordering::SeqCst) {
+            step_aside(&aside_app, &aside_host, &aside_game);
         }
     });
 
@@ -189,19 +197,47 @@ fn launch(app: AppHandle, host: State<'_, Arc<Host>>, id: String, fullscreen: bo
         tracked.wait();
         ended.store(true, Ordering::Relaxed);
         let code = tracked.exit_code().map(|c| json!(c)).unwrap_or(Value::Null);
-        let end = host
-            .core
-            .ask("session.end", json!({ "session": session, "code": code, "closed": closed.load(Ordering::Relaxed) }))
-            .unwrap_or_else(|e| json!({ "id": id, "error": e }));
-        come_back(&app, &host, end);
+        let how = json!({ "id": id, "session": session, "code": code, "closed": closed.load(Ordering::Relaxed) });
+        // A time that could not be kept hides nothing of how the game ended.
+        let end = host.core.ask("session.end", how.clone()).unwrap_or_else(|e| unsaved_session(&id, e, host.core.ask("session.ending", how)));
+        come_back(&app, &host, ended_session(end, uncounted));
     });
     Ok(Value::Null)
+}
+
+/// The session a game is counted in, or the code of why there is none: the game runs all the same.
+fn started_session(answer: Result<Value, String>) -> (Value, Option<String>) {
+    match answer {
+        Ok(session) => (session, None),
+        Err(code) => {
+            eprintln!("oort: session.start: {code}");
+            (Value::Null, Some(code))
+        }
+    }
+}
+
+/// The end of a session that could not be saved: why, with how the game itself ended when the core can still tell.
+fn unsaved_session(id: &str, error: String, ending: Result<Value, String>) -> Value {
+    let mut end = ending.ok().filter(Value::is_object).unwrap_or_else(|| json!({}));
+    end["id"] = json!(id);
+    end["error"] = json!(error);
+    end
+}
+
+/// `uncounted`: this play time was not kept, and why. The page says so, and gives no time.
+fn ended_session(mut end: Value, uncounted: Option<String>) -> Value {
+    if let Some(code) = uncounted {
+        end["uncounted"] = json!(code);
+    }
+    end
 }
 
 fn come_back(app: &AppHandle, host: &Host, end: Value) {
     host.playing().game = None;
     let aside = host.aside.swap(false, Ordering::SeqCst);
-    if let Some(w) = app.get_webview_window("main") {
+    let here = |w: &tauri::WebviewWindow| w.is_focused().unwrap_or(false) && !w.is_minimized().unwrap_or(true);
+    // The player who already went back to the library sees no window move.
+    if let Some(w) = app.get_webview_window("main").filter(|w| !here(w)) {
         // GNOME leaves a minimized window where it is when it asks to come back (Wayland has no such request, and X11
         // refuses one that no key or click made): hidden, then shown anew, it is in front again.
         // shortcut: under X11 a full screen window comes back as a window (F11 twice); Wayland keeps it. Ceiling: asked
@@ -216,17 +252,68 @@ fn come_back(app: &AppHandle, host: &Host, end: Value) {
     let _ = app.emit("session", end);
 }
 
-fn step_aside(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window("main") {
-        app.state::<Arc<Host>>().aside.store(true, Ordering::SeqCst);
-        let _ = w.minimize();
+fn step_aside(app: &AppHandle, host: &Host, game: &Arc<Tracked>) {
+    leave_front(app, host, game, false);
+}
+
+/// Oort no longer in front, for this game only: the lock keeps its end, which brings Oort back, from coming in between.
+/// `covered`: the game's window already took the front.
+fn leave_front(app: &AppHandle, host: &Host, game: &Arc<Tracked>, covered: bool) {
+    let playing = host.playing();
+    if !playing.game.as_ref().is_some_and(|(now, _)| Arc::ptr_eq(now, game)) {
+        return;
     }
+    if let Some(w) = app.get_webview_window("main") {
+        host.aside.store(true, Ordering::SeqCst);
+        if !covered {
+            let _ = w.minimize();
+        }
+    }
+}
+
+/// The library while the game runs: the window stays, whatever was about to move it.
+#[tauri::command]
+fn stay(host: State<'_, Arc<Host>>) {
+    host.stay.store(true, Ordering::SeqCst);
+}
+
+/// Back to the game that runs: its own window in front. Where the system lets no window ask for another (Wayland), or
+/// the game has none to be found, Oort gives way instead. The page says nothing of which window.
+#[tauri::command(async)]
+fn resume_game(app: AppHandle, host: State<'_, Arc<Host>>) -> Result<(), String> {
+    let (game, _) = host.playing().game.clone().ok_or("not-playing")?;
+    // Not under the lock: under Linux this waits for the main thread, which may itself wait for the lock (`quit`).
+    let found = bring_forward(&app, &game);
+    leave_front(&app, &host, &game, found);
+    Ok(())
+}
+
+#[cfg(windows)]
+fn bring_forward(_app: &AppHandle, game: &Tracked) -> bool {
+    front::bring(game)
+}
+
+#[cfg(target_os = "linux")]
+fn bring_forward(app: &AppHandle, game: &Tracked) -> bool {
+    use gtk::prelude::WidgetExt;
+    let (pids, (tell, told), of) = (game.pids(), std::sync::mpsc::channel(), app.clone());
+    let asked = app.run_on_main_thread(move || {
+        let oort = of.get_webview_window("main").and_then(|w| w.gtk_window().ok()).and_then(|w| w.window());
+        let _ = tell.send(oort.is_some_and(|w| front::bring(&w, &pids)));
+    });
+    asked.is_ok() && told.recv_timeout(Duration::from_secs(2)).unwrap_or(false)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn bring_forward(_app: &AppHandle, _game: &Tracked) -> bool {
+    false
 }
 
 /// Looks at the game's own processes until they are gone for good. Play time counts from the first one to the last.
 fn follow_steam(app: AppHandle, host: Arc<Host>, id: String, tracked: Arc<Tracked>, closed: Arc<AtomicBool>) {
     let from = Instant::now();
     let (mut game, mut session, mut beat, mut aside, mut said) = (steam::Session::default(), Value::Null, Instant::now(), None, "");
+    let mut uncounted = None;
     let updating = || host.core.ask("steam.updating", json!({ "id": id })).unwrap_or(Value::Null) == json!(true);
     loop {
         let seen = tracked.is_running();
@@ -239,7 +326,7 @@ fn follow_steam(app: AppHandle, host: Arc<Host>, id: String, tracked: Arc<Tracke
         }
         match game.look(from.elapsed(), seen, update) {
             Some(steam::Event::Started) => {
-                session = host.core.ask("session.start", json!({ "id": id })).unwrap_or(Value::Null);
+                (session, uncounted) = started_session(host.core.ask("session.start", json!({ "id": id })));
                 (beat, aside) = (Instant::now(), Some(Instant::now() + STEP_ASIDE));
             }
             Some(steam::Event::Ended(_)) => break,
@@ -254,7 +341,9 @@ fn follow_steam(app: AppHandle, host: Arc<Host>, id: String, tracked: Arc<Tracke
             aside = Some(Instant::now());
         }
         if aside.is_some_and(|at| Instant::now() >= at) {
-            step_aside(&app);
+            if !host.stay.load(Ordering::SeqCst) {
+                step_aside(&app, &host, &tracked);
+            }
             aside = Some(from + Duration::from_secs(u32::MAX.into()));
         }
         if beat.elapsed() > BEAT && session.is_string() {
@@ -271,7 +360,7 @@ fn follow_steam(app: AppHandle, host: Arc<Host>, id: String, tracked: Arc<Tracke
     } else {
         json!({ "id": id, "cancelled": true })
     };
-    come_back(&app, &host, end);
+    come_back(&app, &host, ended_session(end, uncounted));
 }
 
 #[tauri::command(async)]
@@ -397,15 +486,22 @@ fn named(app: &AppHandle, names: Vec<String>) {
     let _ = app.emit("pads", names);
 }
 
+/// Never while a game runs or gets ready, like `restart`.
 #[tauri::command]
-fn quit(app: AppHandle) {
-    app.exit(0);
+fn quit(app: AppHandle, host: State<'_, Arc<Host>>) -> Result<(), String> {
+    leave(&host.playing(), || app.exit(0))
 }
 
-/// What the Power card may offer, in its order. Steam Deck's own game mode keeps every window full screen and in front:
-/// there is nothing to change.
+fn leave(playing: &Playing, exit: impl FnOnce()) -> Result<(), String> {
+    busy(playing)?;
+    exit();
+    Ok(())
+}
+
+/// What the page may offer here, the Power card in its order. Steam Deck's own game mode keeps every window full screen
+/// and goes from one to the other by itself: there is nothing to change, and no `resume`.
 fn abilities_of(game_mode: bool) -> Vec<&'static str> {
-    if game_mode { vec!["restart", "quit"] } else { vec!["fullscreen", "hide", "restart", "quit"] }
+    if game_mode { vec!["restart", "quit"] } else { vec!["resume", "fullscreen", "hide", "restart", "quit"] }
 }
 
 #[tauri::command]
@@ -689,7 +785,7 @@ fn setup(app: &AppHandle) -> Result<Arc<Host>, Box<dyn std::error::Error>> {
         Held::Unknown => (Companion::new(program, args), None),
         Held::Elsewhere => (Companion::refused("already-open"), None),
     };
-    Ok(Arc::new(Host { core, data, playing: Mutex::default(), online: Arc::default(), pads: Mutex::default(), aside: AtomicBool::default(), lock: Mutex::new(lock) }))
+    Ok(Arc::new(Host { core, data, playing: Mutex::default(), online: Arc::default(), pads: Mutex::default(), aside: AtomicBool::default(), stay: AtomicBool::default(), lock: Mutex::new(lock) }))
 }
 
 enum Held {
@@ -729,7 +825,7 @@ fn environment_language() -> Option<String> {
 pub fn run() {
     let app = tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            core, launch, close_game, prepare, open_link, open_folder, set_fullscreen, pads, quit, abilities, hide, restart, open_logs, online_look, online_search, online_pick,
+            core, launch, stay, resume_game, close_game, prepare, open_link, open_folder, set_fullscreen, pads, quit, abilities, hide, restart, open_logs, online_look, online_search, online_pick,
             #[cfg(all(debug_assertions, target_os = "macos"))]
             probe::shot,
             #[cfg(all(debug_assertions, target_os = "macos"))]
@@ -801,6 +897,7 @@ mod tests {
             assert_eq!(abilities_of(game_mode).last(), Some(&"quit"));
         }
         assert!(!abilities_of(true).contains(&"fullscreen"));
+        assert_eq!([false, true].map(|mode| abilities_of(mode).contains(&"resume")), [true, false], "Steam Deck changes windows itself");
     }
 
     #[test]
@@ -824,6 +921,28 @@ mod tests {
         assert_eq!(err, "program-missing");
     }
 
+    // The game ran and its time is lost: the page must be able to tell that from a game that ended well.
+    #[test]
+    fn a_session_that_did_not_start_gives_its_code_when_the_game_ends() {
+        let (session, uncounted) = started_session(Err("disk".into()));
+        assert_eq!(session, Value::Null, "no session to beat or to end");
+        assert_eq!(ended_session(json!({ "id": "a", "error": "session" }), uncounted.clone()), json!({ "id": "a", "error": "session", "uncounted": "disk" }));
+        assert_eq!(ended_session(json!({ "id": "a", "cancelled": true }), uncounted)["uncounted"], json!("disk"), "a game of Steam's too");
+        let (session, uncounted) = started_session(Ok(json!("one")));
+        assert_eq!((session, &uncounted), (json!("one"), &None));
+        assert_eq!(ended_session(json!({ "seconds": 3 }), uncounted), json!({ "seconds": 3 }), "a counted game says nothing of it");
+    }
+
+    // A crash is said even when its time is lost: the player needs its last messages.
+    #[test]
+    fn an_end_that_was_not_saved_still_says_how_the_game_ended() {
+        let crash = Ok(json!({ "name": "Tidal", "crashed": true, "message": "No disc." }));
+        assert_eq!(unsaved_session("a", "disk".into(), crash), json!({ "id": "a", "error": "disk", "name": "Tidal", "crashed": true, "message": "No disc." }));
+        for unknown in [Err("core-lost".into()), Ok(Value::Null)] {
+            assert_eq!(unsaved_session("a", "disk".into(), unknown), json!({ "id": "a", "error": "disk" }));
+        }
+    }
+
     #[test]
     fn a_setup_step_running_is_named_and_its_cancel_is_no_failure() {
         assert_eq!(busy(&Playing::default()), Ok(()));
@@ -832,6 +951,24 @@ mod tests {
         assert_eq!(ended_setup(json!({ "done": false, "code": null }), true)["cancelled"], json!(true));
         assert_eq!(ended_setup(json!({ "done": false, "code": 2 }), false).get("cancelled"), None);
         assert_eq!(ended_setup(json!({ "done": true }), true).get("cancelled"), None, "done before the cancel came");
+    }
+
+    // Oort counts the play time: once it is gone, the rest of the game is not counted.
+    #[test]
+    fn quit_waits_for_a_game_and_for_a_setup_step_as_restart_does() {
+        let root = scratch("quit");
+        let folder = root.join("game");
+        std::fs::create_dir_all(&folder).unwrap();
+        let running = || Some((Arc::new(Tracked::of_folder(folder.clone(), 1).unwrap()), Arc::new(AtomicBool::new(false))));
+        let asked = |playing: Playing| {
+            let mut left = false;
+            let answer = leave(&playing, || left = true);
+            (answer, left)
+        };
+        assert_eq!(asked(Playing { game: running(), preparing: None }), (Err("already-playing".into()), false));
+        assert_eq!(asked(Playing { game: None, preparing: running() }), (Err("already-preparing".into()), false));
+        assert_eq!(asked(Playing::default()), (Ok(()), true), "nothing runs: it quits");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

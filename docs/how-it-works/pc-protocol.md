@@ -28,12 +28,23 @@ An `error` is a short code the window puts into words, never the system's own te
 | `integrations.keep {on}` | On continuing the first steps, keep the Steam choice as shown if Steam is here. `rescan` says whether it changed; `on-missing` is an invalid request. |
 | `online.start`*, `online.answer`* | One lookup: `{get, save?, limit}` for each address, then `{done}`. A picture is left at `save` + `.part`; the companion checks it before it is kept |
 | `launch.plan`*, `prepare.plan`*, `prepare.line`*, `prepare.end`* | What to start, what a setup step prints, how it ended; `prepare.end` names what a step that ended well did not leave (`missing`). The host adds `cancelled` when the player stopped the step |
-| `session.start`*, `session.beat`*, `session.end`* | Play time, per profile |
+| `session.start`*, `session.beat`*, `session.end`* | Play time, per profile. A `session.start` that cannot be saved gives `disk` and leaves no session; the game runs all the same, and the host adds that code to the `session` event of its end as `uncounted`: the page says that this session is not counted. A `session.end` that cannot be saved gives `disk`: the file keeps the last beat, and the page says that the end may not be counted. Neither gives a time |
+| `session.ending`* | How the game ended (`crashed`, `message`), without its time. The host asks it when `session.end` fails, so a crash is still said, with its log |
 | `settings`, `settings.set`, `settings.save`, `settings.discard`, `settings.reset`, `settings.remember` | The Mac app's settings (`AppSettings`), tried then saved |
 | `profiles`, `profiles.add`, `profiles.select`, `profiles.rename`, `profiles.pin` | Local profiles |
 | `files`, `sound`, `prompts`, `pad` | Names in a folder, a WAV (OortSynth), button names, the controller in hand |
 
 \* Asked by the host only; the page cannot.
+
+While a game runs, the page has three commands of the host's own, none of which names a window or a process:
+
+| Command | What it does |
+|---|---|
+| `stay` | The player went back to the library: the window no longer steps aside for this launch |
+| `resume_game` | Brings forward the largest window of the session's own processes, restored if it was minimized (`front.rs`). On Windows those are the ones `close_game` would ask, held while the window is chosen; the window's owner is checked again before it is touched. Under Wayland, on a system without that request or for a game without a window, Oort is minimized instead. `not-playing` once the game ended |
+| `close_game` | Asks the game to close, then ends it |
+
+`abilities` leaves `resume` out in Steam Deck's game mode, which changes windows itself.
 
 ## What of recomplauncher.json is read
 

@@ -271,6 +271,51 @@ prove_preparation() {
   check "$found" "$name: a preparation stage is visible"
 }
 
+# The library while a game runs, then the game's own window, under X11: minimized, covered, gone; never another program's.
+resume() {
+  local data="$run/data-resume" pid window="" game="" other active
+  setup "$data"
+  # xev gives a plain window; as games do, it says which process it belongs to. The game outlives its window.
+  cat > "$run/games/Stubborn/run" <<'SH'
+#!/bin/sh
+xev -name 'Invented game' -geometry 700x420+80+80 > /dev/null 2>&1 & window=$!
+id=; while [ -z "$id" ]; do sleep 0.2; id=$(xdotool search --name '^Invented game$' | head -1); done
+xprop -id "$id" -f _NET_WM_PID 32c -set _NET_WM_PID "$window"
+wait "$window"; sleep 600
+SH
+  env -i PATH=/usr/bin:/bin HOME="$run/home-resume" DISPLAY=$DISPLAY OORT_DATA="$data" OORT_LANGUAGE=fr dbus-run-session -- "$app" > "$out/resume.txt" 2>&1 & pid=$!
+  for _ in $(seq 60); do window=$(xdotool search --onlyvisible --name '^Oort NX$' 2>/dev/null | head -1); [ -n "$window" ] && break; sleep 0.5; done
+  [ -n "$window" ]; check $? "resume: the window opens"; [ -z "$window" ] && return
+  xdotool windowsize "$window" 1440 900 windowfocus "$window"; sleep 5
+  # A larger window of another program: Resume must leave it alone.
+  xev -name 'Another program' -geometry 1300x800+20+20 > /dev/null 2>&1 & other=$!
+  sleep 1; xdotool windowactivate --sync "$window"
+  in_front() { for _ in $(seq 20); do active=$(xdotool getactivewindow getwindowname 2>/dev/null); [ "$active" = "$1" ] && return 0; sleep 0.3; done; echo "in front: $active"; return 1; }
+  state() { xprop -id "$1" WM_STATE | grep -q "$2"; }
+  if ! choose_game "$data" 'Endless Garden'; then check 1 "resume: the game is on the shelf"; return; fi
+  xdotool key Return
+  for _ in $(seq 40); do game=$(xdotool search --name '^Invented game$' 2>/dev/null | head -1); [ -n "$game" ] && break; sleep 0.3; done
+  [ -n "$game" ]; check $? "resume: the game opens its window"
+  sleep 3; state "$window" Iconic; check $? "resume: Oort steps aside"
+  xdotool windowactivate --sync "$window"; in_front 'Oort NX'; check $? "resume: the player goes back to Oort"
+  keys Escape
+  wait_shot resume-library 'Endless Garden' 'Reprendre' 'Fermer le jeu'; check $? "resume: the library offers Resume and Close Game"
+  xdotool windowminimize "$game"; sleep 1; state "$game" Iconic; check $? "resume: the game is minimized"
+  xdotool windowfocus "$window"; keys Return
+  in_front 'Invented game'; check $? "resume: the minimized game comes in front"
+  state "$game" Normal; check $? "resume: it is no longer minimized"
+  shot resume-game
+  xdotool windowactivate --sync "$window"; keys Return
+  in_front 'Invented game'; check $? "resume: the game Oort covered comes in front"
+  state "$window" Normal; check $? "resume: Oort stays open behind it"
+  # Its window closes, the program goes on: Oort steps aside.
+  xdotool windowactivate --sync "$window"; pkill -f "xev -name Invented game"; sleep 1; xdotool windowfocus "$window"; keys Return
+  sleep 1; state "$window" Iconic; check $? "resume: a game without a window, Oort steps aside"
+  xdotool windowactivate --sync "$window"; sleep 1; keys Right Return; shot resume-question; keys Right Return; sleep 3
+  ! pgrep -f "$run/games/Stubborn/run" > /dev/null; check $? "resume: Close Game ends it"
+  in_front 'Oort NX'; check $? "resume: Oort is in front"; shot resume-back
+  kill "$other"; xdotool windowclose "$window" 2>/dev/null; sleep 3; kill $pid 2>/dev/null; wait $pid 2>/dev/null; pkill -x oort-desktop 2>/dev/null; sleep 1
+}
 try() { # name, program
   local name=$1; shift
   local data="$run/data-$name"; setup "$data"
@@ -426,6 +471,7 @@ for palette in oort catppuccin-latte; do
   integrations "$palette"; check $? "$palette Integrations screenshots in the installed .deb"
 done
 try deb $app
+resume
 try appimage "$image"
 sudo apt-get remove -y oort-nx > /dev/null; test ! -e $app; check $? "the .deb is removed"
 test -f "$run/data-deb/library.json"; check $? "the player's library is left"

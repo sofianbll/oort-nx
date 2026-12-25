@@ -701,6 +701,69 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(try ask(c, "game", id)["seconds"], 30)
     }
 
+    // A power cut between the first profile and its sessions must not lose what was played before it.
+    func testSessionsLeftWithoutAProfileJoinTheFirstOneAtTheNextStart() throws {
+        try install("Before profiles", #"{"format":1,"start":{"program":["run"]}}"#)
+        var c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        let id = try only(c)
+        func play(_ c: Companion, _ seconds: TimeInterval) throws {
+            let session = try ask(c, "session.start", id)
+            clock += seconds
+            _ = try ask(c, "session.end", ["session": session, "code": 0])
+        }
+        try play(c, 60)
+        let path = URL(fileURLWithPath: root + "/data/sessions.json")
+        let before = try Data(contentsOf: path)
+        let second = try ask(c, "profiles.add", ["name": "Ana"])["list"].items[1]["id"] ?? .null
+        // As the cut leaves it: the profiles are saved, the sessions are the file from before.
+        try before.write(to: path)
+
+        c = try companion()
+        XCTAssertEqual(try ask(c, "game", id)["seconds"], 60)
+        XCTAssertEqual(try Data(contentsOf: path), before, "opening alone writes nothing")
+        _ = try ask(c, "profiles.select", ["profile": second])
+        XCTAssertEqual(try ask(c, "game", id)["seconds"], 0, "the first profile's, not the active one's")
+        c = try companion()
+        XCTAssertEqual(try ask(c, "game", id)["seconds"], 0, "the same at a start with another profile active")
+
+        // The next save keeps them where they are.
+        try play(c, 30)
+        let saved = try JSONDecoder().decode(CatalogJSON?.self, from: Data(contentsOf: path)).items
+        XCTAssertEqual(saved.compactMap { $0["profileID"]?.stringValue }.count, 2)
+        XCTAssertEqual(try ask(try companion(), "game", id)["seconds"], 30)
+    }
+
+    // The window must learn that this game is not being counted, and no session may stay that the file does not have.
+    func testAStartThatCannotBeSavedIsACodeAndLeavesNoSession() throws {
+        try install("Uncounted", #"{"format":1,"start":{"program":["run"]},"exit_codes":{"3":"ok","4":"No disc."}}"#)
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        let id = try only(c)
+        let session = try ask(c, "session.start", id)
+        clock += 60
+        _ = try ask(c, "session.end", ["session": session, "code": 0])
+        let path = URL(fileURLWithPath: root + "/data/sessions.json")
+        let changed = try Data(contentsOf: path) + Data("\n".utf8)
+        try changed.write(to: path)
+
+        XCTAssertEqual(code(c, "session.start", id), "disk")
+        XCTAssertEqual(try Data(contentsOf: path), changed, "another program's change stays")
+        let game = try ask(c, "game", id)
+        XCTAssertEqual(game["sessions"], 1)
+        XCTAssertEqual(game["seconds"], 60)
+        // How the game ended is known all the same, in its own words, and writes nothing.
+        let how = { (code: Int, closed: Bool) in try self.ask(c, "session.ending", ["id": id["id"] ?? .null, "code": .number(Double(code)), "closed": .bool(closed)]) }
+        XCTAssertEqual(try how(9, false), ["name": "Uncounted", "crashed": true, "message": .null])
+        XCTAssertEqual(try how(4, false)["message"], "No disc.")
+        XCTAssertEqual(try [how(0, false), how(3, false), how(9, true)].map { $0["crashed"] }, [false, false, false])
+        XCTAssertEqual(try Data(contentsOf: path), changed)
+        // Opened again, Oort counts again.
+        let next = try companion()
+        XCTAssertNil(code(next, "session.start", id))
+        XCTAssertEqual(try ask(next, "game", id)["sessions"], 2)
+    }
+
     // A negative idle report must not credit time the player has not played yet.
     func testNegativeIdleDoesNotAddPlayTime() throws {
         try install("Short session", #"{"format":1,"start":{"program":["run"]}}"#)

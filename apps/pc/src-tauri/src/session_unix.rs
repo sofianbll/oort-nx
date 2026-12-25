@@ -45,6 +45,24 @@ impl Tracked {
         }
     }
 
+    /// Every process of the session now, and what they started: under Proton the window belongs to a child of Steam's helper.
+    #[cfg(target_os = "linux")]
+    pub fn pids(&self) -> Vec<u32> {
+        let Ok(all) = std::fs::read_dir("/proc") else { return vec![] };
+        let all: Vec<(i32, i32, i32)> = all
+            .flatten()
+            .filter_map(|e| {
+                let (parent, group) = parent_and_group(&std::fs::read_to_string(e.path().join("stat")).ok()?)?;
+                Some((e.file_name().to_str()?.parse().ok()?, parent, group))
+            })
+            .collect();
+        let first = match &self.place {
+            Some((folder, app)) => processes_of(folder, *app),
+            None => all.iter().filter(|p| p.2 == self.group).map(|p| p.0).collect(),
+        };
+        with_children(first, &all).into_iter().filter(|p| *p != std::process::id() as i32).map(|p| p as u32).collect()
+    }
+
     /// Blocks until the child and everything it left in its group are gone.
     pub fn wait(&self) {
         let child = self.child.lock().unwrap_or_else(|e| e.into_inner()).take();
@@ -166,9 +184,39 @@ fn state_and_group(stat: &str) -> Option<(char, i32)> {
     Some((state, after.nth(1)?.parse().ok()?))
 }
 
+#[cfg(any(target_os = "linux", test))]
+fn parent_and_group(stat: &str) -> Option<(i32, i32)> {
+    let mut after = stat[stat.rfind(')')? + 1..].split_whitespace().skip(1);
+    Some((after.next()?.parse().ok()?, after.next()?.parse().ok()?))
+}
+
+/// `of`, then everything they started, among `all` (process, parent, group).
+#[cfg(any(target_os = "linux", test))]
+fn with_children(mut of: Vec<i32>, all: &[(i32, i32, i32)]) -> Vec<i32> {
+    let mut at = 0;
+    while at < of.len() {
+        for (pid, parent, _) in all {
+            if *parent == of[at] && !of.contains(pid) {
+                of.push(*pid);
+            }
+        }
+        at += 1;
+    }
+    of
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_window_is_looked_for_in_what_the_session_started_and_nowhere_else() {
+        assert_eq!(parent_and_group("12 (a) b (c) S 7 77 12 0"), Some((7, 77)));
+        // 10 the session's, 11 its child in a group of its own, 12 its grandchild; 20 another program, 21 its child.
+        let all = [(1, 0, 1), (10, 1, 10), (12, 11, 11), (11, 10, 11), (20, 1, 20), (21, 20, 20)];
+        assert_eq!(with_children(vec![10], &all), [10, 11, 12]);
+        assert!(with_children(vec![], &all).is_empty());
+    }
 
     fn sh(script: &str) -> Tracked {
         Tracked::spawn(Command::new("/bin/sh").args(["-c", script]), None).unwrap()

@@ -24,7 +24,7 @@ probe(async P => {
   // Back with the mouse, in the installed app: from a row to the list, then out.
   await P.settings(); await P.press('right'); const hint = () => P.at([...document.querySelectorAll('#hints .hint')].find(x => /Retour|Back/.test(x.textContent))); await host('click', ...hint()); await P.wait(300); P.ok(document.activeElement.closest('.side'), 'Back, with the mouse, goes to the list'); await host('click', ...hint()); await P.until(() => oort.layers.length === 1, 3000, 'Back again leaves Settings'); P.say('ok Back, with the mouse, leaves Settings');
   await P.press('lt'); await P.press('right', 4); await host('key', 0x4D); await P.until(() => document.querySelector('.shell'), 3000, 'M opens the options of the chosen game'); await host('key', 0x1B); await P.until(() => oort.layers.length === 1, 3000, 'Esc closes them');
-  P.same(await inv('abilities'), ['fullscreen', 'hide', 'restart', 'quit'], 'what Power can do on Windows');
+  P.same(await inv('abilities'), ['resume', 'fullscreen', 'hide', 'restart', 'quit'], 'what Windows can do');
   try { await host('key', 0x48); await P.until(() => document.querySelector('.menu'), 3000, 'H opens the menu for Hide'); }
   finally { keysSeen('second H'); }
   await P.press('a'); await P.press('down'); P.same(P.id(), 'hide', 'Power offers Hide'); await P.press('a');
@@ -51,6 +51,23 @@ probe(async P => {
   const run = (await host('read', RUN + '/games/Île d’Été (1)/recompdata/last-run.txt') || '').split(/\r?\n/);
   P.ok(run[0].endsWith('\\Île d’Été (1)\\run.exe'), 'a folder with accents: ' + run[0]); P.same(run.slice(1, 4), ['--name', 'Forêt & « neige »', '100%'], 'arguments arrive whole');
   P.ok(run.some(l => /^RECOMPLAUNCHER_DATA=[A-Z]:\\/.test(l)), 'the data folder is written the Windows way');
+
+  // The library while a game runs, then the game's own window again, as the player left it.
+  const goTo = async name => { await P.wait(700); await P.press('lt'); for (let i = oort.library.games.indexOf(find(name)) + 1; i > 0; i--) { oort.act('right'); await P.wait(25); } P.same(P.id(), find(name).id, 'on ' + name); };
+  const oortFront = async () => { await host('front'); await P.until(async () => { const w = await host('state'); return w.front && !w.minimized; }, 6000, 'Oort in front'); };
+  const inLibrary = () => P.until(() => oort.layers.length === 1 && P.id() === 'primary', 4000, 'the library, on Resume');
+  const gameFront = async what => { await P.until(async () => (await host('state')).frontTitle === 'Invented game', 6000, what); P.same((await host('state')).minimized, false, what); };
+  const closed = async what => { await inv('close_game'); await P.until(() => ends.length, 15000, what); await P.wait(900); const w = await host('state'); P.same([w.minimized, w.front], [false, true], what + ': Oort in front'); ends.length = 0; };
+  ends.length = 0; await goTo('Endless Garden'); await P.press('a'); await P.wait(300); await P.press('b'); await inLibrary(); await P.wait(2500);
+  P.same((await host('state')).minimized, false, 'back in the library at once, Oort no longer steps aside');
+  await oortFront(); await host('desktop', '44-library-while-playing'); await P.press('a'); await gameFront('Resume: a maximized window comes in front'); await host('desktop', '45-resumed');
+  await oortFront(); P.same(P.id(), 'primary', 'Oort again: still on Resume');
+  await closed('closed from the library'); P.same([oort.layers.length, P.id()], [1, 'primary'], 'the library did not move');
+  await goTo('Paper Fleet'); await P.press('a'); await P.until(async () => (await host('state')).minimized, 6000, 'Oort steps aside'); await P.wait(700); await oortFront(); await P.press('b'); await inLibrary();
+  await P.press('a'); await gameFront('Resume: a window that minimized itself is maximized again'); await closed('a game in front is closed');
+  await goTo('Silent Reef'); await P.press('a'); await P.wait(300); await P.press('b'); await inLibrary(); await oortFront(); await P.press('a');
+  await P.until(async () => (await host('state')).minimized, 6000, 'Resume: a game without a window, Oort steps aside'); P.say('ok Resume without a window: Oort steps aside'); await closed('a game without a window is closed');
+  let none = null; try { await inv('resume_game'); } catch (e) { none = String(e); } P.same(none, 'not-playing', 'nothing to go back to once it ended');
 
   // A launcher whose game leaves its job.
   ends.length = 0; let t0 = performance.now(); await inv('launch', { id: find('Night Ferry').id, fullscreen: false }); await P.until(() => ends.length, 15000); let took = (performance.now() - t0) / 1000;

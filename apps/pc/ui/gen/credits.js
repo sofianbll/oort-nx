@@ -451,6 +451,26 @@ export const CREDITS = {
 },
 {
 "art": null,
+"author": "The gtk-rs Project Developers",
+"byline": {
+"en": "The gtk-rs Project Developers · MIT",
+"fr": "The gtk-rs Project Developers · MIT"
+},
+"category": "tools",
+"glyph": "terminal",
+"id": "gtk3-rs",
+"name": "gtk3-rs",
+"role": {
+"en": "App window and packages",
+"fr": "Fenêtre de l’app et paquets"
+},
+"systems": [
+"linux"
+],
+"url": "https://github.com/gtk-rs/gtk3-rs"
+},
+{
+"art": null,
 "author": "Mads Marquart",
 "byline": {
 "en": "Mads Marquart · MIT",

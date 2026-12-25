@@ -13,10 +13,11 @@ export const sounds = ask => {
     return cache.get(key);
   };
   const play = async (event, el, i = 0) => {
-    if (!on || !boot()) return;
+    // Behind a game or another window, Oort is silent.
+    if (!on || !document.hasFocus() || !boot()) return;
     const t0 = performance.now(), buffer = await load(event, i);
     // Late is worse than silent: a first load that took too long is kept for next time.
-    if (!buffer || performance.now() - t0 > 180 && event === 'move') return;
+    if (!buffer || !document.hasFocus() || performance.now() - t0 > 180 && event === 'move') return;
     const s = ac.createBufferSource(), p = ac.createStereoPanner(), r = el && el.getBoundingClientRect && el.getBoundingClientRect();
     s.buffer = buffer; p.pan.value = r ? Math.max(-.6, Math.min(.6, (r.left + 20) / innerWidth * 1.4 - .7)) : 0;
     s.connect(p); p.connect(out); s.start(); api.played++;

@@ -289,6 +289,21 @@ impl Tracked {
         self.job_pids().into_iter().filter_map(Held::open).filter(|held| self.has(held)).collect()
     }
 
+    /// Gives `act` the windows a player sees of the session's processes, front to back, and `ours`, which says whether a
+    /// window is still one of theirs: to be asked just before anything is done to it. The processes are held until
+    /// `act` returns, so none of their pids goes to another program meanwhile.
+    pub fn with_windows<T>(&self, act: impl FnOnce(Vec<isize>, &dyn Fn(isize) -> bool) -> T) -> T {
+        let held = self.hold();
+        let pids: Vec<u32> = held.iter().map(|held| held.pid).collect();
+        let ours = |window: isize| {
+            let mut owner = 0;
+            unsafe { GetWindowThreadProcessId(HWND(window as _), Some(&mut owner)) };
+            pids.contains(&owner)
+        };
+        // EnumWindows gives them front to back
+        act(top_windows(&pids), &ours)
+    }
+
     /// Closes the session like its windows' X buttons: WM_CLOSE to every visible top-level window of its processes,
     /// then up to `grace` for them to exit, then ends what is left: the job, the child, or what Steam started.
     pub fn close(&self, grace: Duration) {
@@ -741,6 +756,27 @@ mod tests {
         assert!(asked.elapsed() < Duration::from_secs(25), "the game left when asked, before the 30 s it was given");
         assert!(other.is_untouched(), "the program that was already open stays open");
         until("nothing of the session is left", || run_from(&folder) == vec![other.0.id()]);
+    }
+
+    // Resume brings one of the session's windows in front: never one of a program that only shares the folder.
+    #[test]
+    fn the_windows_to_go_back_to_are_the_session_s_only() {
+        let folder = room("windows").join("Game");
+        let program = put(&folder, "game", &["window=1", "seconds=300"]);
+        let other = start(&program);
+        until("the other program's window", || other.has_window());
+        let t = session(&program);
+        until("the game's window", || !top_windows(&[t.pid]).is_empty());
+
+        let theirs = top_windows(&[other.0.id()]);
+        t.with_windows(|windows, ours| {
+            assert_eq!(windows, top_windows(&[t.pid]), "the game's windows");
+            assert!(windows.iter().all(|w| ours(*w)));
+            assert!(!theirs.iter().any(|w| ours(*w)), "the same program, open before the session, is another's");
+            assert!(!ours(0), "a window that is gone is nobody's");
+        });
+        t.close(Duration::from_secs(30));
+        assert!(t.with_windows(|windows, _| windows.is_empty()), "nothing to go back to once the game has left");
     }
 
     // Another program of the same folder, opened while the game runs. The game ignores its X button: it is ended.

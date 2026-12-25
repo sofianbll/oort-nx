@@ -86,6 +86,14 @@ probe(async P => {
   // A program that does not end: closed from Oort.
   ends.length = 0; await goTo('Endless Garden'); await P.press('a'); await P.until(() => document.querySelector('.launch [data-id=close]'), 9000); await P.shot('25-running'); await P.press('a'); await P.until(() => document.querySelector('.dialog')); await P.press('right'); await P.press('a');
   await P.until(() => ends.length, 12000, 'closed'); P.same(ends[0].crashed, false, 'closing is not a crash'); await P.until(() => oort.layers.length === 1);
+  // The same, from the library: Back leaves the launch screen, the game goes on, its keys close it.
+  ends.length = 0; await goTo('Endless Garden'); await P.press('a'); await P.until(() => document.querySelector('.launch')); await P.press('b');
+  await P.until(() => oort.layers.length === 1 && P.id() === 'primary', 4000, 'Back goes to the library');
+  P.same([ends.length, document.querySelectorAll('.shelf .live').length], [0, 1], 'the game still runs, and is marked'); await P.shot('25b-library');
+  await refused(inv('launch', { id: find('Harbour').id, fullscreen: false }), 'already-playing', 'one game at a time, from the library too');
+  await P.press('right'); P.same(P.id(), 'close', 'Close Game is beside Resume'); await P.press('a'); await P.until(() => document.querySelector('.dialog')); await P.press('right'); await P.press('a');
+  await P.until(() => ends.length, 12000, 'closed from the library'); P.same(ends[0].crashed, false, 'closing is not a crash');
+  await P.until(() => oort.layers.length === 1 && !document.querySelector('.shelf .live'), 4000, 'the library, without the mark');
   // The setup step, then the game.
   const tidal = find('Tidal Works'); await refused(inv('launch', { id: tidal.id, fullscreen: false }), 'prepare-first', 'set up first');
   await goTo('Tidal Works');

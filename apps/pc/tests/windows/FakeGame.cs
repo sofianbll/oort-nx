@@ -74,6 +74,10 @@ static class FakeGame {
                 if (trace) output.WriteLine("[DEBUG-arm64] fake lunar shown={0:O}", DateTime.UtcNow);
                 form.Activate();
             };
+            // The title says how the window is: Desk reads it. `shy`: minimized as soon as another window has the front, as a
+            // game in exclusive full screen does.
+            form.Resize += (s, e) => form.Text = form.WindowState == FormWindowState.Maximized ? "Invented game" : "Invented game, " + form.WindowState;
+            if (does.ContainsKey("shy")) form.Deactivate += (s, e) => form.WindowState = FormWindowState.Minimized;
             bool over = false;
             form.FormClosing += (s, e) => { if (does.ContainsKey("ignore") && !over) e.Cancel = true; };
             var timer = new System.Windows.Forms.Timer { Interval = Math.Max(1, seconds) * 1000 };
