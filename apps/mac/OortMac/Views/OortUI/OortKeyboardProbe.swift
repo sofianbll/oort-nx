@@ -205,13 +205,18 @@ enum OortKeyboardProbe {
             settle()
         }
 
-        func settle() {
-            for _ in 0..<8 { RunLoop.main.run(until: Date().addingTimeInterval(0.02)); host.layoutSubtreeIfNeeded() }
+        func settle() { for _ in 0..<8 { pass() } }
+
+        private func pass() {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+            host.layoutSubtreeIfNeeded()
         }
 
+        /// One pass between two presses: a name takes about 80, and macOS can stretch each pause tenfold. What is
+        /// looked at settles first.
         func send(_ action: GamepadAction) {
             NotificationCenter.default.post(name: .nxProfileInput, object: action)
-            settle()
+            pass()
         }
 
         func capture(_ locale: AppLocale, _ name: String, to output: URL) throws {
