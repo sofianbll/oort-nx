@@ -101,6 +101,18 @@ import NxnativeAdapter
         }
     }
 
+    /// The main action of a tile: open the app, or find it again once it moved.
+    func press(_ game: CatalogGame, link: MacAppLink) {
+        if locates(game, link: link) { chooseApp(relinking: game.macShortcut) } else { app.pressPlay(game) }
+    }
+
+    func actionTitle(_ game: CatalogGame, link: MacAppLink) -> String {
+        locates(game, link: link) ? "Locate the app…" : "Open"
+    }
+
+    /// A profile that cannot change the tile keeps Open, whose refusal says why.
+    func locates(_ game: CatalogGame, link: MacAppLink) -> Bool { canEdit && link.isMissing(game) }
+
     func acceptDrop(_ urls: [URL]) -> Bool {
         guard canEdit, urls.count == 1, let url = urls.first, url.isFileURL,
               url.pathExtension.lowercased() == "app" else { return false }
@@ -144,15 +156,22 @@ import NxnativeAdapter
         return false
     }
 
-    /// The tile's own picture, kept by Oort NX: the app and its icon are not touched.
-    func chooseImage(for game: CatalogGame) {
+    /// The one question Identify the game asks, to the source the player chose. A probe answers it without a network.
+    var searchMatches: IdentifyGame.Search = { source, title async throws(GameMatchIssue) in
+        if let database = source.database { return try await DatabaseMetadataService.shared(database).search(title) }
+        guard let credentials = IGDBSettings.shared.credentials else { throw .unavailable }
+        return try await IGDBMetadataService.shared.search(title, credentials: credentials)
+    }
+
+    /// The tile's own picture for one place, kept by Oort NX: the app and its icon are not touched.
+    func chooseImage(for game: CatalogGame, slot: ArtworkSlot) {
         guard canEdit, game.macShortcut != nil else { return }
         let profile = app.playProfile
-        ChangeArtworkView.chooseArtworkFile(slot: .cover, name: game.name) { [weak self] result in
+        ChangeArtworkView.chooseArtworkFile(slot: slot, name: game.name) { [weak self] result in
             MainActor.assumeIsolated {
                 guard let self, self.app.playProfile == profile,
                       self.app.catalogGames.contains(where: { $0.id == game.id }) else { return }
-                do { try ArtworkPicks.shared.save(try result.get(), titleID: game.personalizationKey, slot: .cover) } catch {
+                do { try ArtworkPicks.shared.save(try result.get(), titleID: game.personalizationKey, slot: slot) } catch {
                     self.app.showSettingsNotice(title: "Mac app shortcut", message: error.localizedDescription)
                 }
             }

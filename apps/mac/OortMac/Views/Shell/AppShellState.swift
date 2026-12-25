@@ -48,6 +48,7 @@ final class AppShellState {
         AppDelegate.settingsStore = settings
         AppLocalization.shared.configure(settings.settings)
         ThemeStore.shared.apply(id: settings.settings.colorThemeID)
+        ArtworkPicks.shared.separateMacAppIcons()
         let model = AppViewModel(settingsStore: settings, catalog: catalog, repository: repository, localProfiles: profiles)
         viewModel = model
         AppDelegate.cloudLibrary = model.cloudLibrary

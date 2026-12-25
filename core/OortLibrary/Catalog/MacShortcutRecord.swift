@@ -26,7 +26,12 @@ public struct MacShortcutRecord: CatalogSourceRecord, Sendable {
         url = app.url
     }
 
-    var key: String { "mac-\(id.uuidString.lowercased())" }
+    private static let keyPrefix = "mac-"
+    var key: String { Self.keyPrefix + id.uuidString.lowercased() }
+    /// Whether a personalization key belongs to an app of this Mac.
+    static func isKey(_ key: String) -> Bool {
+        key.hasPrefix(keyPrefix) && UUID(uuidString: String(key.dropFirst(keyPrefix.count))) != nil
+    }
 
     public func validateRecord(personalizationKey: String) throws {
         guard personalizationKey == key, url.isFileURL, (url.host(percentEncoded: false) ?? "").isEmpty,

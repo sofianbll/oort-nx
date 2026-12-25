@@ -23,7 +23,7 @@ final class SteamOptionsTests: XCTestCase {
 
     func testMacAppRowsBySection() {
         XCTAssertEqual(macApp.rows(.general, origin: .spotlight), [.play, .favorite, .hidden])
-        XCTAssertEqual(macApp.rows(.details, origin: .spotlight), [.changeArtwork])
+        XCTAssertEqual(macApp.rows(.details, origin: .spotlight), [.identifyGame, .changeArtwork])
         XCTAssertEqual(macApp.rows(.app, origin: .spotlight), [.locateApp, .showInFinder, .removeTile])
         XCTAssertEqual(macApp.title(.play), "Open")
         XCTAssertEqual(macApp.title(.changeArtwork), "Choose image…")

@@ -249,6 +249,7 @@ La variante asincrona attende su una coda utility e invia SIGTERM al sottoproces
 - Menu → Manage sources e Settings → Integrations attivano Steam, aggiornano o annullano la ricerca, scelgono la sua cartella e recuperano titoli nascosti o installazioni da controllare. L'avvio scansiona solo Steam già abilitato. Adottare esplicitamente sorgenti o build Switch abilita nxnative nello stesso catalogo; una scansione passiva non attiva un'esperienza non scelta.
 - Tutto il resto di Steam è in [steam.md](steam.md).
 - `MacShortcutRecord` conserva UUID, bundle ID e percorso canonico di una singola app scelta. `CatalogRepository` aggiunge la voce e attiva la fonte nella stessa transazione; un percorso già presente non crea un duplicato. Il trascinamento segnala successo solo se l'aggiunta è accettata dal catalogo. Il collegamento esplicito a un nuovo percorso con lo stesso bundle ID conserva l'UUID e l'immagine scelta. Non c'è scansione o copia dell'app; la rimozione riguarda solo il record. Un’app nascosta dalle Opzioni si ritrova in Settings → Library → Games.
+- La pagina di un’app Mac usa la stessa testata di un gioco Steam (`CatalogPageHead`). `MacAppPage` ne dà il contenuto dalle sole scelte del giocatore, senza rete: piattaforma, data, genere, descrizione e screenshot; un dato assente non lascia posto vuoto. Ogni posto legge la propria immagine (`LibraryArtworkRole`): icona in Spotlight, copertina in Collection, sfondo dietro la pagina; dove manca c’è l’icona dell’app, o nessuno sfondo. `separateMacAppIcons()` copia una sola volta la vecchia immagine unica nell’icona all’avvio; un file segnaposto nella cartella impedisce che torni dopo una scelta successiva. `MacAppLink` controlla dove si trova l’app alla selezione e al ritorno in primo piano, non a ogni disegno.
 
 **La libreria mostrata.**
 - `CatalogLibraryProjection` seleziona le voci delle fonti attive. Spotlight, Collection e ricerca usano gli stessi record, UUID, filtri e ordine salvato; le viste specifiche ricevono il record reale. L'avvio di una sessione aggiorna l'ordine di Spotlight se non è in corso uno spostamento; il richiamo non trattiene il modello della libreria.
@@ -1000,6 +1001,10 @@ Il percorso completo è in [flows.md](flows.md#6-importare-o-ripristinare-un-sal
   - Dati validi durano sette giorni, assenze e ambiguità un giorno. Un errore conserva la proposta precedente come copia salvata e non crea una cache negativa; Retry forza un nuovo tentativo senza cambiare i valori personali. La cache sta dentro `metadata` ed è compresa nei conteggi e nella pulizia delle informazioni del negozio.
   - `LaunchBoxArt.searchURL` genera direttamente la forma canonica in minuscolo, così si evita il redirect 301.
   - Se IGDB è configurato, un suo nome canonico verificato può affinare la ricerca pubblica, senza inviare account, percorsi o attività.
+- **Identify the game** (`IdentifyGameView`, solo per un’app Mac) cerca la pagina di un gioco in una sola fonte scelta dal giocatore.
+  - `IdentifyGame` tiene fonte, titolo, risultati e focus. Nessuna richiesta parte prima di **Search**, che vale consenso per quella fonte e quella ricerca; annullare, cambiare fonte o titolo scarta anche una risposta tardiva.
+  - `DatabaseMetadataService.search` e `IGDBMetadataService.search` leggono al massimo cinque pagine il cui nome contiene il titolo, senza cache. Una pagina Windows appare solo se lo stesso titolo non ha una pagina Mac, è dichiarata come tale e non dà la sua data. IGDB propone solo giochi Mac; il suo limite è un messaggio distinto, senza un’ora di ripresa che non conosciamo.
+  - Nemmeno un risultato unico si collega da solo. `GameMatches` scrive fonte, pagina, titolo e piattaforma per chiave personale, senza toccare testi né immagini. Una correzione si annulla con `UndoOffers`; un’offerta fatta nelle Opzioni è la sola a mostrarsi e rispondere mentre sono aperte.
 - `OnlineArtwork.find` riceve la piattaforma della richiesta. TheGamesDB cerca Mac OS (37), poi PC (1), oppure Switch (4971) / Switch 2 (5021). La scheda finale deve confermare titolo e piattaforma prima di proporre immagini, senza prendere il primo omonimo. LaunchBox e TheGamesDB sono attribuiti in About.
 - Le vecchie assenze di copertina Switch 2 si riprovano con un'identità del resolver distinta, conservando le immagini salvate e le assenze Switch valide.
 
@@ -1172,6 +1177,7 @@ I percorsi sono relativi alla home. `Application Support/NXLibrary` è `~/Librar
 | `Application Support/NXLibrary/ratings/` | Cache dei voti (Wikidata, IGDB). |
 | `Application Support/NXLibrary/descriptions/wikipedia/` | Cache delle introduzioni di Wikipedia per gioco e lingua. |
 | `Application Support/NXLibrary/artwork-picks/` e `metadata-picks.json` | Scelte manuali di immagini e campi. |
+| `Application Support/NXLibrary/game-matches.json` | Pagina collegata a ogni app Mac e app già cercate online. Un file illeggibile o più recente resta accanto come `game-matches.unreadable-<UUID>.json`. |
 | `Application Support/NXLibrary/app-icons/<TitleID>/` | Icona originale dell'app del gioco, conservata da `AppIconWriter`. |
 | `Application Support/NXLibrary/SeleneImports/` | Suoni, wallpaper, video e relativi crediti importati. |
 | `Application Support/NXLibrary/SaveBackups/<TID>/` | Snapshot datati, manifest e copie protettive. |

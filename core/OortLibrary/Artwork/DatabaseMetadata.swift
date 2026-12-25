@@ -4,6 +4,7 @@ import Foundation
 public enum MetadataDatabase: String, CaseIterable, Codable, Sendable {
     case launchBox, theGamesDB
     public var name: String { self == .launchBox ? "LaunchBox" : "TheGamesDB" }
+    static let windows = ["PC", "Windows"]
     var host: String { self == .launchBox ? "gamesdb.launchbox-app.com" : "thegamesdb.net" }
     func platforms(for query: CriticRatingQuery) -> [String] {
         switch query.platform {
@@ -65,16 +66,34 @@ public enum DatabaseMetadataParser {
     static func text(_ html: String) -> String { HTMLPlainText.text(fromHTML: html) }
     static func sameName(_ name: String, query: CriticRatingQuery) -> Bool { IGDBRatings.normalized(name) == IGDBRatings.normalized(query.name) }
 
+    /// For results a player checks: "Fixture Deluxe Edition" is listed when they look for "Fixture".
+    static func namesIt(_ name: String, query: CriticRatingQuery) -> Bool {
+        let wanted = IGDBRatings.normalized(query.name)
+        return !wanted.isEmpty && IGDBRatings.normalized(name).contains(wanted)
+    }
+
     public static func launchBoxCandidates(in html: String, query: CriticRatingQuery) -> [DatabaseMetadataCandidate] {
-        let named = LaunchBoxArt.results(in: html).filter { sameName($0.title, query: query) }
         for platform in MetadataDatabase.launchBox.platforms(for: query) {
-            let matches = named.filter { $0.platform == platform }.compactMap { result -> DatabaseMetadataCandidate? in
-                guard let url = URL(string: result.path, relativeTo: LaunchBoxArt.site)?.absoluteURL, safe(url, database: .launchBox) else { return nil }
-                return .init(url: url, title: result.title, platform: platform)
-            }
-            if !matches.isEmpty { return Array(Set(matches)).sorted { $0.url.absoluteString < $1.url.absoluteString } }
+            let matches = launchBoxCandidates(in: html, query: query, platform: platform)
+            if !matches.isEmpty { return matches }
         }
         return []
+    }
+    static func launchBoxCandidates(in html: String, query: CriticRatingQuery, platform: String,
+                                    matching: (String, CriticRatingQuery) -> Bool = sameName) -> [DatabaseMetadataCandidate] {
+        let matches = LaunchBoxArt.results(in: html).compactMap { result -> DatabaseMetadataCandidate? in
+            guard result.platform == platform, matching(result.title, query),
+                  let url = URL(string: result.path, relativeTo: LaunchBoxArt.site)?.absoluteURL, safe(url, database: .launchBox) else { return nil }
+            return .init(url: url, title: result.title, platform: platform)
+        }
+        return Set(matches).sorted { $0.url.absoluteString < $1.url.absoluteString }
+    }
+    /// What a player checks: their own title first, and a Windows page only for a title without its Mac page.
+    static func toCheck(_ found: [DatabaseMetadataCandidate], query: CriticRatingQuery) -> [DatabaseMetadataCandidate] {
+        let onMac = Set(found.filter { !MetadataDatabase.windows.contains($0.platform) }.map { IGDBRatings.normalized($0.title) })
+        let kept = found.filter { !MetadataDatabase.windows.contains($0.platform) || !onMac.contains(IGDBRatings.normalized($0.title)) }
+        let exact = kept.filter { sameName($0.title, query: query) }
+        return Array((exact + kept.filter { !exact.contains($0) }).prefix(GameMatchCandidate.limit))
     }
 
     public static func launchBox(in html: String, query: CriticRatingQuery, page: URL) throws -> DatabaseMetadataResult {
@@ -113,14 +132,15 @@ public enum DatabaseMetadataParser {
         url.queryItems = [.init(name: "name", value: IGDBRatings.clean(query.name)), .init(name: "platform_id[]", value: id)]
         return url.url
     }
-    static func gamesDBCandidates(in html: String, query: CriticRatingQuery, platform: String) -> [DatabaseMetadataCandidate] {
+    static func gamesDBCandidates(in html: String, query: CriticRatingQuery, platform: String,
+                                  matching: (String, CriticRatingQuery) -> Bool = sameName) -> [DatabaseMetadataCandidate] {
         var found = Set<DatabaseMetadataCandidate>()
         for card in html.components(separatedBy: "game.php?id=").dropFirst() {
             guard let id = Int(card.prefix { $0.isNumber }), id > 0,
                   let footer = card.range(of: "card-footer"),
                   let title = capture(#"<p\b[^>]*>(.*?)</p>"#, in: String(card[footer.upperBound...])),
                   let from = capture(#"<p[^>]*class=["'][^"']*text-muted[^"']*["'][^>]*>(.*?)</p>"#, in: card),
-                  text(from) == platform, sameName(text(title), query: query) else { continue }
+                  text(from) == platform, matching(text(title), query) else { continue }
             found.insert(.init(url: TheGamesDBArt.gameURL(id: id), title: text(title), platform: platform))
         }
         return found.sorted { $0.url.absoluteString < $1.url.absoluteString }
@@ -149,7 +169,7 @@ public enum DatabaseMetadataParser {
             format.dateFormat = "yyyy-MM-dd"; format.isLenient = false
             if date.count != 10 || format.date(from: date).map({ format.string(from: $0) == date }) != true { fields[.releaseDate] = nil }
         }
-        if query.platform == .mac && ["PC", "Windows"].contains(platform) { fields[.releaseDate] = nil }
+        if query.platform == .mac && MetadataDatabase.windows.contains(platform) { fields[.releaseDate] = nil }
         let result = DatabaseMetadataPreview(database: database, name: name, platform: platform, page: page, values: fields)
         return result.isValid ? .init(preview: result, issue: nil, isStale: false) : .missing(.unavailable)
     }

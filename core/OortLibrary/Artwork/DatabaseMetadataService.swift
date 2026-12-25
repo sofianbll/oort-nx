@@ -119,6 +119,43 @@ public actor DatabaseMetadataService {
         guard result.preview == nil || result.preview?.platform == match.platform else { return .missing(.unavailable) }
         return result
     }
+    /// Identify the game: the pages a player checks for a title they typed. Nothing is cached and nothing is chosen.
+    public func search(_ title: String) async throws(GameMatchIssue) -> [GameMatchCandidate] {
+        do { return try await pagesToCheck(.init(name: title, platform: .mac)) } catch { throw GameMatchIssue(error) }
+    }
+    private func pagesToCheck(_ query: CriticRatingQuery) async throws -> [GameMatchCandidate] {
+        var listed: [DatabaseMetadataCandidate] = [], page = ""
+        for platform in database.platforms(for: query) {
+            let url = database == .launchBox ? LaunchBoxArt.searchURL(for: IGDBRatings.clean(query.name))
+                : DatabaseMetadataParser.gamesDBSearch(query: query, platform: platform)
+            guard let url else { return [] }
+            // LaunchBox lists every platform on one page.
+            if page.isEmpty || database == .theGamesDB { page = try await get(url) }
+            guard page.contains(database == .launchBox ? "__NUXT_DATA__" : "TheGamesDB") || page.contains(database == .launchBox ? "/games/details/" : "game.php?id=")
+            else { throw URLError(.cannotParseResponse) }
+            listed += database == .launchBox
+                ? DatabaseMetadataParser.launchBoxCandidates(in: page, query: query, platform: platform, matching: DatabaseMetadataParser.namesIt)
+                : DatabaseMetadataParser.gamesDBCandidates(in: page, query: query, platform: platform, matching: DatabaseMetadataParser.namesIt)
+        }
+        var results: [GameMatchCandidate] = [], failure: (any Error)?
+        for entry in DatabaseMetadataParser.toCheck(listed, query: query) {
+            do {
+                let html = try await get(entry.url), own = CriticRatingQuery(name: entry.title, platform: .mac)
+                let read = try database == .launchBox ? DatabaseMetadataParser.launchBox(in: html, query: own, page: entry.url)
+                    : DatabaseMetadataParser.theGamesDB(in: html, query: own, page: entry.url)
+                guard let found = read.preview, found.platform == entry.platform else { throw URLError(.cannotParseResponse) }
+                results.append(.init(match: .init(source: database == .launchBox ? .launchBox : .theGamesDB, page: found.page,
+                                                  title: found.name, platform: found.platform),
+                                     releaseDate: found.values[.releaseDate], studio: found.values[.developer]))
+            } catch {
+                try Task.checkCancellation()
+                failure = error
+            }
+        }
+        // One page out of reach does not hide the others.
+        if results.isEmpty, let failure { throw failure }
+        return results
+    }
     private func get(_ url: URL) async throws -> String {
         try Task.checkCancellation()
         guard Self.allowed(url), url.host == database.host else { throw URLError(.badURL) }

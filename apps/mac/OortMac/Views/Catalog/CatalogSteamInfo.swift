@@ -17,7 +17,6 @@ struct CatalogSteamInfo: View {
     var onAction: (Int) -> Void = { _ in }
     var onHover: (Int) -> Void = { _ in }
     @Environment(\.seleneCanvas) private var canvas
-    @Environment(\.seleneReduceMotion) private var reduceMotion
     @Environment(\.nxAppLocale) private var localization
     private var fields = SteamPersonalizations.shared.metadata
     private var picks = SteamPersonalizations.shared.artwork
@@ -25,9 +24,6 @@ struct CatalogSteamInfo: View {
     @ObservedObject private var player = SteamPlayCoordinator.shared
     @ObservedObject private var logos = SteamLogoCache.shared
     private var metadata: SteamMetadata? { facts.metadata(for: game) }
-    @State private var shown = true
-    @State private var restShown = true
-    @State private var slid = true
 
     private var presentation: LibraryPresentation {
         let key = game.personalizationReference.key
@@ -40,21 +36,15 @@ struct CatalogSteamInfo: View {
 
     var body: some View {
         let presentation = presentation
-        VStack(alignment: .leading, spacing: 0) {
-            // Spotlight moves only the logo and fades the rest in after it; Collection moves the whole column
-            // (`SpotlightGameInfoView`, `CollectionInfoView`).
-            GameLogoArea(title: game.name, logo: logos.logo(for: currentLogoKey), collection: collection)
-                .offset(x: collection || slid ? 0 : canvas.u(SpotlightGameInfoView.logoSlideDistance))
-                .opacity(collection || shown ? 1 : 0)
-            rest(presentation)
-                .opacity(collection || restShown ? 1 : 0)
+        CatalogPageHead(game: game, logo: logos.logo(for: currentLogoKey), stats: SeleneStatsRow(presentation: presentation),
+                        collection: collection) {
+            actions
+        } below: {
+            // Spotlight places the genres in their own block under the head, as for nxnative games.
+            if collection, !presentation.genres.isEmpty {
+                SpotlightGenreChips(genres: presentation.genres).padding(.top, canvas.u(SeleneTokens.Space.panel))
+            }
         }
-        .frame(width: collection ? nil : canvas.u(900), alignment: .leading)
-        .frame(maxWidth: collection ? .infinity : nil, alignment: .topLeading)
-        .opacity(!collection || shown ? 1 : 0)
-        .offset(x: !collection || slid ? 0 : canvas.u(CollectionInfoView.slideDistance))
-        .onAppear { reveal() }
-        .onChange(of: game.id) { reveal() }
         .task(id: "\(game.id)|\(localization.language.rawValue)") {
             await facts.load(game, language: localization.language)
         }
@@ -64,29 +54,21 @@ struct CatalogSteamInfo: View {
     }
 
     @ViewBuilder
-    private func rest(_ presentation: LibraryPresentation) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let note = playNote {
-                Text(note)
-                    .seleneFont(.text, .semibold)
-                    .foregroundColor(SeleneTheme.ink75)
-                    .padding(.leading, canvas.u(collection ? 0 : 4))
-                    .padding(.top, canvas.u(SeleneTokens.Space.panel))
-            }
-            if !collection {
-                GamePrimaryActions(primaryTitle: primaryTitle,
-                                   isFavorite: game.isFavorite, focused: focused,
-                                   primaryEnabled: primaryEnabled,
-                                   primaryWaveDots: primaryWaveDots,
-                                   onAction: onAction, onHover: onHover)
-                    .padding(.leading, canvas.u(SeleneTokens.Space.seam)).padding(.top, canvas.u(SeleneTokens.Space.control))
-            }
-            SeleneStatsRow(presentation: presentation)
-                .padding(.leading, canvas.u(collection ? 0 : 4)).padding(.top, canvas.u(collection ? 28 : 26))
-            // Spotlight places the genres in their own block under the head, as for nxnative games.
-            if collection, !presentation.genres.isEmpty {
-                SpotlightGenreChips(genres: presentation.genres).padding(.top, canvas.u(SeleneTokens.Space.panel))
-            }
+    private var actions: some View {
+        if let note = playNote {
+            Text(note)
+                .seleneFont(.text, .semibold)
+                .foregroundColor(SeleneTheme.ink75)
+                .padding(.leading, canvas.u(collection ? 0 : 4))
+                .padding(.top, canvas.u(SeleneTokens.Space.panel))
+        }
+        if !collection {
+            GamePrimaryActions(primaryTitle: primaryTitle,
+                               isFavorite: game.isFavorite, focused: focused,
+                               primaryEnabled: primaryEnabled,
+                               primaryWaveDots: primaryWaveDots,
+                               onAction: onAction, onHover: onHover)
+                .padding(.leading, canvas.u(SeleneTokens.Space.seam)).padding(.top, canvas.u(SeleneTokens.Space.control))
         }
     }
 
@@ -135,11 +117,53 @@ struct CatalogSteamInfo: View {
         case .running: return nil
         }
     }
+}
+
+/// The head of a page nxnative does not build, for a Steam game and an app of this Mac: the shared logo area, the
+/// source's actions, the stats line, then what the source adds, all arriving like an nxnative head.
+struct CatalogPageHead<Actions: View, Below: View>: View {
+    let game: CatalogGame
+    var logo: NSImage? = nil
+    let stats: SeleneStatsRow
+    var collection = false
+    @ViewBuilder let actions: Actions
+    @ViewBuilder let below: Below
+    @Environment(\.seleneCanvas) private var canvas
+    @Environment(\.seleneReduceMotion) private var reduceMotion
+    @State private var shown = true
+    @State private var restShown = true
+    @State private var slid = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // Spotlight moves only the logo and fades the rest in after it; Collection moves the whole column
+            // (`SpotlightGameInfoView`, `CollectionInfoView`).
+            GameLogoArea(title: game.name, logo: logo, collection: collection)
+                .offset(x: collection || slid ? 0 : canvas.u(SpotlightGameInfoView.logoSlideDistance))
+                .opacity(collection || shown ? 1 : 0)
+            VStack(alignment: .leading, spacing: 0) {
+                actions
+                stats
+                    .padding(.leading, canvas.u(collection ? 0 : 4)).padding(.top, canvas.u(collection ? 28 : 26))
+                below
+            }
+            .opacity(collection || restShown ? 1 : 0)
+        }
+        .frame(width: collection ? nil : canvas.u(900), alignment: .leading)
+        .frame(maxWidth: collection ? .infinity : nil, alignment: .topLeading)
+        .opacity(!collection || shown ? 1 : 0)
+        .offset(x: !collection || slid ? 0 : canvas.u(CollectionInfoView.slideDistance))
+        .onAppear { reveal() }
+        .onChange(of: game.id) { reveal() }
+    }
 
     /// The nxnative head's arrival, motion for motion: in Spotlight the logo holds, then fades and slides while
     /// the pills and stats fade in after it; in Collection the whole column fades and slides. Reduce motion
     /// keeps the fades and drops the slides.
     private func reveal() {
+        #if DEBUG
+        if CollectionInfoView.oortProbeAtRest { return }
+        #endif
         var reset = Transaction()
         reset.disablesAnimations = true
         withTransaction(reset) { shown = false; restShown = false; slid = reduceMotion }

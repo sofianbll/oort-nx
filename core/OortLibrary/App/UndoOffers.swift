@@ -14,6 +14,8 @@ public final class UndoOffers {
         public let message: String
         /// The game the waiting gesture is about (a removal), nil for a gesture already done.
         public let subject: UUID?
+        /// The game whose Options it was made in: it shows and answers there too, where every other notice waits.
+        public var optionsOf: UUID?
     }
 
     /// The time left before a waiting gesture happens. It stops while the player is on the notice.
@@ -60,7 +62,7 @@ public final class UndoOffers {
     @ObservationIgnored private var undo: (() -> Void)?
     @ObservationIgnored private var commit: (() -> Void)?
     /// The last other gesture done while a removal waits: its notice comes when the removal is over.
-    @ObservationIgnored private var deferred: (id: UUID, message: String, undo: () -> Void)?
+    @ObservationIgnored private var deferred: (offer: Offer, undo: () -> Void)?
 
     public init() {}
 
@@ -68,19 +70,18 @@ public final class UndoOffers {
     public var pendingSubject: UUID? { countdown == nil ? nil : offer?.subject }
 
     /// The id of this gesture's offer, which `retract` takes back: the same whether its notice shows now or waits.
-    @discardableResult public func offer(_ message: String, undo: @escaping () -> Void) -> UUID {
-        let id = UUID()
+    @discardableResult public func offer(_ message: String, optionsOf: UUID? = nil, undo: @escaping () -> Void) -> UUID {
+        let next = Offer(id: UUID(), message: message, subject: nil, optionsOf: optionsOf)
         // A removal that waits is final at its time, not before: this gesture's notice waits its turn behind it.
-        if commit != nil {
-            deferred = (id, message, undo)
-            return id
-        }
-        present(id, message, undo)
-        return id
+        if commit != nil { deferred = (next, undo) } else { present(next, undo) }
+        return next.id
     }
 
-    private func present(_ id: UUID, _ message: String, _ undo: @escaping () -> Void) {
-        offer = Offer(id: id, message: message, subject: nil)
+    /// There is a way back to take now: while a game's Options are open (`game`), only one made there.
+    public func answers(inOptionsOf game: UUID?) -> Bool { offer.map { game == nil || $0.optionsOf == game } ?? false }
+
+    private func present(_ next: Offer, _ undo: @escaping () -> Void) {
+        offer = next
         self.undo = undo
         isShown = true
     }
@@ -88,7 +89,7 @@ public final class UndoOffers {
     /// The screen a gesture belonged to is gone: its notice, shown or waiting, goes with it. Only that offer: a
     /// removal that waits, or any other gesture, stays.
     public func retract(_ id: UUID) {
-        if deferred?.id == id { deferred = nil }
+        if deferred?.offer.id == id { deferred = nil }
         else if offer?.id == id, commit == nil { drop() }
     }
 
@@ -154,7 +155,7 @@ public final class UndoOffers {
         guard let waiting = deferred else { return }
         deferred = nil
         guard offer == nil else { return }
-        present(waiting.id, waiting.message, waiting.undo)
+        present(waiting.offer, waiting.undo)
     }
 
     private func clear() {

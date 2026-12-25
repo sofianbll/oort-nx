@@ -172,6 +172,8 @@ struct UndoNoticeLayer: View {
     let offers: UndoOffers
     let tips: Tips
     let isBlocked: Bool
+    /// A game's Options show the way back made there, never a tip.
+    var blocksTips = false
     let isBelowCard: Bool
     @Binding var focus: NoticeFocus
     let onUndo: () -> Void
@@ -183,7 +185,7 @@ struct UndoNoticeLayer: View {
 
     /// What was just done comes before a tip.
     private var shownOffer: UndoOffers.Offer? { offers.isShown && !isBlocked ? offers.offer : nil }
-    private var shownTip: Tip? { shownOffer == nil && !isBlocked ? tips.shown : nil }
+    private var shownTip: Tip? { shownOffer == nil && !isBlocked && !blocksTips ? tips.shown : nil }
     private var shown: [String] { [shownOffer?.id.uuidString, shownTip?.rawValue].compactMap { $0 } }
     private var keyTitle: String {
         if shownOffer != nil { return "Undo" }

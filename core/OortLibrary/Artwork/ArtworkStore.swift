@@ -173,7 +173,9 @@ public final class ArtworkStore: Sendable {
     }
 
     /// Cached title screenshot (`screen-<index>.jpg`, max 1600 px). Cache hit needs no network.
+    /// A file already on this computer is its own copy.
     public func screenshot(titleID: String, index: Int, remoteURL: URL) async -> URL? {
+        if remoteURL.isFileURL { return remoteURL }
         let safe = titleID.map {
             $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" ? $0 : "_"
         }.reduce(into: "") { $0.append($1) }

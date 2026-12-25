@@ -216,6 +216,7 @@
     "editDetails": "edit-details",
     "changeArtwork": "artwork-slots",
     "changeMetadata": "metadata-fields",
+    "identifyGame": "one search: a source, a title, its results",
     "cheats": "player content",
     "mods": "player content",
     "openSaves": "saves-actions",
@@ -233,6 +234,7 @@
   "AchievementTier": "four counts, not choices",
   "Figure": "values of the sound composer",
   "Place": "values of the sound composer",
+  "GameMatchSource": "the source of one search, values",
   "SoundPackEvent": "one sample per sound, values",
   "GamepadLayout": "values of one row",
   "PaletteAction": "searched; the palette shows five of a group, then See all"

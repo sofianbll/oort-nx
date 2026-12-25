@@ -177,20 +177,24 @@ extension SpotlightView {
     }
 
     /// The screenshot strip under the head, for any source: the same tiles, fade and arrival.
-    func screenshotStrip(id: UUID, titleID: String, urls: [URL], known: Bool, state: SpotlightState) -> some View {
-        SpotlightScreenshotStrip(
-            titleID: titleID,
-            urls: urls,
-            known: known,
-            focusedIndex: state.focus == .strip ? state.stripIndex : nil,
-            scrollIndex: state.stripIndex,
-            artwork: artwork,
-            onSelect: { index in
-                guard !state.isLifted else { return }
-                mutate { $0.focus = .strip; $0.stripIndex = index }
-                openViewer(at: index)
-            }
-        )
+    func screenshotStrip(id: UUID, titleID: String, urls: [URL], known: Bool, title: String? = nil,
+                         state: SpotlightState) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let title { DetailsBandTitle(text: title) }
+            SpotlightScreenshotStrip(
+                titleID: titleID,
+                urls: urls,
+                known: known,
+                focusedIndex: state.focus == .strip ? state.stripIndex : nil,
+                scrollIndex: state.stripIndex,
+                artwork: artwork,
+                onSelect: { index in
+                    guard !state.isLifted else { return }
+                    mutate { $0.focus = .strip; $0.stripIndex = index }
+                    openViewer(at: index)
+                }
+            )
+        }
         // On the row the screenshots dissolve downwards (Selene's home): the
         // hints sit on the dark below them, and the fade says there is more below.
         // Gradient stops do not animate, so the fade lifts by a solid layer

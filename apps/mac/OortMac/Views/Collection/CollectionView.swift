@@ -25,6 +25,8 @@ struct CollectionView: View {
     @Environment(\.integrationBar) var integrationBar
 
     @StateObject var art = SeleneHeroArt()
+    /// Whether the selected Mac app is still where its tile says.
+    @StateObject var macLink: MacAppLink
     /// Art the player picks redraws the hero and logo (their task keys carry its revision).
     var picks = ArtworkPicks.shared
     /// Steam Play phases drive the A hint.
@@ -44,6 +46,10 @@ struct CollectionView: View {
         self.playSessions = playSessions
         self.artwork = artwork
         self.cloud = viewModel.cloudLibrary
+        // Read before the first frame, so a moved app never flashes Open.
+        _macLink = StateObject(wrappedValue: MacAppLink(viewModel.visibleCatalogGames.first {
+            $0.id == viewModel.librarySelection.selectedGameID
+        }))
     }
 
     // MARK: - Model
@@ -175,7 +181,9 @@ struct CollectionView: View {
     private func loadSelection(_ game: PortedGame?, record: CatalogGame?, on content: some View) -> some View {
         content
         .task(id: art.heroTaskKey(game, metadata: game.flatMap { store.storeMetadata[$0.id] })) { await loadHero(game) }
-        .task(id: art.steamHeroTaskKey(record)) { await art.loadSteamHero(game: record, current: { selectedCatalogGame?.id }, artwork: artwork) }
+        .onChange(of: record?.macShortcut) { macLink.read(record) }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in macLink.read(record) }
+        .task(id: art.catalogHeroTaskKey(record)) { await art.loadCatalogHero(game: record, current: { selectedCatalogGame?.id }, artwork: artwork) }
         .task(id: art.logoTaskKey(game, metadata: game.flatMap { store.storeMetadata[$0.id] })) { await loadLogo(game) }
         .task(id: game) { await viewModel.prefetchCloudLibrary(game) }
     }
@@ -213,10 +221,14 @@ struct CollectionView: View {
                     .frame(width: canvas.u(1100), alignment: .topLeading)
                     .offset(x: canvas.u(80), y: canvas.u(110))
             } else if let record = selectedCatalogGame, record.macShortcut != nil {
-                MacShortcutInfo(game: record, collection: true, canEdit: viewModel.macShortcuts.canEdit) { action in
+                let shortcuts = viewModel.macShortcuts
+                MacShortcutInfo(game: record, page: MacAppPage(game: record),
+                                actionTitle: shortcuts.actionTitle(record, link: macLink),
+                                isMissing: shortcuts.locates(record, link: macLink),
+                                collection: true, canEdit: shortcuts.canEdit, onAction: { action in
                     if action == 0 { activateCatalog(record) }
                     else { viewModel.openCatalogOptions(record, from: .collection) }
-                }
+                })
                 .id(record.id)
                 .frame(width: canvas.u(1100), alignment: .topLeading)
                 .offset(x: canvas.u(80), y: canvas.u(110))
@@ -326,7 +338,7 @@ struct CollectionView: View {
                 + [options("Options")]
         }
         if let record, record.macShortcut != nil {
-            return [HintItem(.a, "Open") { self.activateCatalog(record) }]
+            return [HintItem(.a, viewModel.macShortcuts.actionTitle(record, link: macLink)) { self.activateCatalog(record) }]
                 + (viewModel.macShortcuts.canEdit ? [options("Options") { self.viewModel.openCatalogOptions(record, from: .collection) }] : [])
         }
         guard let game else {

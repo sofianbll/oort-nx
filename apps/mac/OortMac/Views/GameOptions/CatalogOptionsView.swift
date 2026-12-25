@@ -20,6 +20,7 @@ struct CatalogOptionsView: View {
     @State private var pickedRow: GameOptionsRow?
     @State private var artworkOpen = false
     @State private var metadataOpen = false
+    @State private var identifyOpen = false
     @State private var fullSettingsOpen = false
     @State private var keyMonitor: Any?
     @State private var hover = SeleneHoverFocus()
@@ -50,7 +51,8 @@ struct CatalogOptionsView: View {
 
     private var presentation: CatalogOptionsPresentation {
         .init(source: isMacApp ? .macApp : .steam, canPlay: isMacApp ? link.url != nil : player.canPlay(current),
-              hasApp: appURL != nil)
+              hasApp: appURL != nil, match: GameMatches.shared.match(game.personalizationKey),
+              wasSearched: GameMatches.shared.wasSearched(game.personalizationKey))
     }
 
     private var rows: [GameOptionsRow] { presentation.quickRows(origin: origin) + [.allSettings] }
@@ -60,7 +62,7 @@ struct CatalogOptionsView: View {
         return GameOptionsFocus(row: pickedRow, in: rows).row(in: rows)
     }
 
-    private var editorOpen: Bool { artworkOpen || metadataOpen }
+    private var editorOpen: Bool { artworkOpen || metadataOpen || identifyOpen }
 
     /// Nothing over the whole app has the input.
     private var ownsInput: Bool {
@@ -95,6 +97,11 @@ struct CatalogOptionsView: View {
             }
             if metadataOpen {
                 ChangeMetadataView(viewModel: viewModel, subject: PersonalizationSubject(steam: current)) { metadataOpen = false }
+                    .transition(.opacity)
+                    .zIndex(2)
+            }
+            if identifyOpen {
+                IdentifyGameView(viewModel: viewModel, game: current) { identifyOpen = false }
                     .transition(.opacity)
                     .zIndex(2)
             }
@@ -152,7 +159,8 @@ struct CatalogOptionsView: View {
     private func isOn(_ row: GameOptionsRow) -> Bool { row == .favorite ? current.isFavorite : current.isHidden }
 
     private func value(_ row: GameOptionsRow) -> String? {
-        row.isToggle ? L10n.text(isOn(row) ? "On" : "Off") : nil
+        if isMacApp, row == .changeArtwork { return CatalogOptionsPresentation.macAppImage(from: origin).title }
+        return row.isToggle ? L10n.text(isOn(row) ? "On" : "Off") : nil
     }
 
     private var fullSettingsItems: [GameSettingsCategory: [GameSettingsItem]] {
@@ -202,9 +210,11 @@ struct CatalogOptionsView: View {
         case .showInFinder:
             if let appURL { viewModel.revealInFinder(url: appURL) }
         case .changeArtwork:
-            if isMacApp { viewModel.macShortcuts.chooseImage(for: game) } else { artworkOpen = true }
+            if isMacApp { viewModel.macShortcuts.chooseImage(for: game, slot: CatalogOptionsPresentation.macAppImage(from: origin)) } else { artworkOpen = true }
         case .changeMetadata:
             metadataOpen = true
+        case .identifyGame:
+            identifyOpen = true
         case .storePage:
             if let appID = game.steamGame?.appID, let url = URL(string: "https://store.steampowered.com/app/\(appID)/") {
                 viewModel.openURL(url)
@@ -270,13 +280,4 @@ struct CatalogOptionsView: View {
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
     }
-}
-
-/// Where a Mac app tile's app is now, nil once it moved. It reads the app's files, so not on every draw.
-private final class MacAppLink: ObservableObject {
-    @Published private(set) var url: URL?
-
-    init(_ game: CatalogGame) { read(game) }
-
-    func read(_ game: CatalogGame) { url = game.macShortcut?.verifiedURL() }
 }
