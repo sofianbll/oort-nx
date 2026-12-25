@@ -281,7 +281,7 @@ Il rail di Spotlight e Collection ripunta la molla critica alla nuova selezione;
 con Riduci movimento la posizione e gli interruttori cambiano direttamente.
 
 `SeleneToggleStyle` conserva il disegno Selene e rappresenta ogni interruttore
-delle impostazioni con un `Toggle` nativo per VoiceOver, con lo stesso nome e la stessa scelta.
+delle impostazioni e di Add Game con un `Toggle` nativo per VoiceOver, con lo stesso nome e la stessa scelta.
 
 `SeleneOverlay` fornisce il velo e il clic esterno per menu, ricerca, profili,
 conferme e Cloud. Le Opzioni di gioco (anche Steam), l'editor del nome e Giocatori usano invece
