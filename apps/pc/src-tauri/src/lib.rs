@@ -12,6 +12,8 @@ mod session;
 #[cfg(windows)]
 #[path = "session_windows.rs"]
 mod session;
+#[cfg(windows)]
+mod shortcut;
 mod steam;
 
 use companion::Companion;
@@ -71,6 +73,14 @@ fn core(host: State<'_, Arc<Host>>, method: String, params: Value) -> Result<Val
     }
     if ["library.rescan", "steam", "steam.set", "integrations", "integrations.act", "integrations.keep"].contains(&method.as_str()) {
         find_steam(&host);
+    }
+    #[cfg(windows)]
+    let params = shortcut::follow(&method, params)?;
+    #[cfg(windows)]
+    if method == "files" && params["programs"] == json!(true) {
+        let mut page = host.core.ask(&method, params)?;
+        shortcut::describe(&mut page);
+        return Ok(page);
     }
     host.core.ask(&method, params)
 }

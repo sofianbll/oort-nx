@@ -9,7 +9,7 @@ The Windows installer removes the obsolete bundled project list on update. It do
 | Part | Where | What |
 |---|---|---|
 | Logic | `apps/pc/companion`, `apps/pc/cli` (Swift 6) | PC facts, launch plans and manifests, using the Swift package's common library and settings. See [the JSON protocol](../how-it-works/pc-protocol.md). |
-| Host | `apps/pc/src-tauri` (Rust, Tauri 2) | The window, the controller, starting and following processes (`steam.rs` for what Steam starts), reading public addresses when asked (`online.rs`), packaging |
+| Host | `apps/pc/src-tauri` (Rust, Tauri 2) | The window, the controller, starting and following processes (`steam.rs` for what Steam starts), reading Windows shortcuts (`shortcut.rs`), reading public addresses when asked (`online.rs`), packaging |
 | Interface | `apps/pc/ui`, `screens/web` (no framework) | The shell and reusable browser pieces |
 | Generated | `apps/pc/ui/gen` | Shared tokens, fonts, palette, texts and game-setting vocabulary, staged by `scripts/generate` |
 

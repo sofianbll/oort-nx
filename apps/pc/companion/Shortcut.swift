@@ -1,7 +1,8 @@
 import Foundation
 import OortLibrary
 
-/// What starts when the player picks a program, or an entry of the Linux menu that stands for one.
+/// What starts when the player picks a program, or something that stands for one: a Windows shortcut, an entry of the
+/// Linux menu.
 struct Start {
     var program: String
     var args: [String] = []
@@ -41,8 +42,9 @@ extension Companion {
     private static func ending(_ path: String) -> String { (path as NSString).pathExtension.lowercased() }
     private static func stem(_ path: String) -> String { ((path as NSString).lastPathComponent as NSString).deletingPathExtension }
 
-    /// What `path` starts, or the game of Steam's it leads to.
-    func start(_ path: String) throws -> (start: Start?, steam: Game?) {
+    /// What `path` starts, or the game of Steam's it leads to. `link` is what the host read in a Windows shortcut
+    /// (src-tauri/src/shortcut.rs).
+    func start(_ path: String, link: CatalogJSON?) throws -> (start: Start?, steam: Game?) {
         let path = Paths.real(path), missing = Manifest.Failure(code: "program-missing")
         var start = Start(program: path)
         switch Self.ending(path) {
@@ -50,6 +52,9 @@ extension Companion {
         case "desktop":
             guard let entry = DesktopEntry(path, languages: languages, folders: programFolders), let program = entry.program else { throw missing }
             start = Start(program: program, args: entry.args, directory: entry.directory, name: entry.name)
+        case "lnk" where setup.system == "windows":
+            guard let link, let program = link["program"]?.stringValue else { throw missing }
+            start = Start(program: Paths.real(program), args: link["args"].strings, directory: link["directory"]?.stringValue.map(Paths.real), name: Self.stem(path))
         default: break
         }
         guard FileManager.default.isReadableFile(atPath: start.program), !isFolder(start.program) else { throw missing }
@@ -74,8 +79,13 @@ extension Companion {
         var games: Set<UInt32>?
         let shown = describe(path, steam: &games)
         guard shown.link != .null || Self.ending(path) == "url" else { return about(ProgramFile(path), name: nil, link: .null) }
-        let (start, steam) = try start(path)
-        return about(start.flatMap { ProgramFile($0.program) }, name: start?.name ?? steam?.name, link: shown.link)
+        let (start, steam) = try start(path, link: p["link"])
+        var link = shown.link
+        if let start, Self.ending(path) == "lnk" {
+            let words = [Paths.native(start.program)] + start.args.map { $0.isEmpty || $0.contains(where: \.isWhitespace) ? "\"\($0)\"" : $0 }
+            link = ["kind": "shortcut", "found": true, "opens": .string(words.joined(separator: " "))]
+        }
+        return about(start.flatMap { ProgramFile($0.program) }, name: start?.name ?? steam?.name, link: link)
     }
 
     private func about(_ file: ProgramFile?, name: String?, link: CatalogJSON) -> CatalogJSON {
@@ -83,11 +93,12 @@ extension Companion {
     }
 
     /// How the file picker shows a shortcut: its name, its kind and whether what it opens is there. A link to anything but
-    /// a game of Steam's has no kind and no name.
+    /// a game of Steam's has no kind and no name. The host completes the ones of Windows.
     /// `steam` is filled once with the games Steam installed, for a whole folder of links.
     func describe(_ path: String, steam: inout Set<UInt32>?) -> (name: String?, link: CatalogJSON) {
         let file = (path as NSString).lastPathComponent
         switch Self.ending(path) {
+        case "lnk" where setup.system == "windows": return (Self.stem(path), ["kind": "shortcut", "found": false])
         case "url":
             guard let id = SteamLink.game(path) else { return (nil, .null) }
             let installed = steam ?? Set((steamSeen()?.counts.games ?? []).map(\.appID))

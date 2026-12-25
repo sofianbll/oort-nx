@@ -45,6 +45,7 @@ const reasons = {
   'input-kind': () => t('This game does not take this kind of file.'), 'input-check': () => t('This is not the copy this game asks for.'), 'input-twice': () => t('This file is already chosen for this game.'),
   picture: () => t('This file is not a picture Oort NX can show. Choose a PNG, JPEG or WebP.'),
   'steam-missing': () => t('Steam is not installed on this computer.'), 'steam-refused': () => t('Steam did not receive the request. Try again.'), 'steam-not-started': () => t('The game did not start. Check Steam, then try again.'), 'steam-gone': () => t('Steam no longer has this game installed.'),
+  'shortcut-network': () => t('This shortcut opens a program on the network. Copy the program to this computer, then choose it.'),
   'steam-off': () => t('Turn on Steam to add the games it installed.'), 'steam-link': () => t('This link does not open a game Steam installed on this computer.'),
   online: () => t('No answer from the network. Try again later.'), 'online-slow': () => t('The service is asked too much. Try again in a few minutes.'), 'online-off': () => t('Turn on game information online first.'), 'online-none': () => t('Type a name to look for.'),
   'program-known': () => t('This game is already in your library.'), 'core-lost': () => t('Oort NX lost its place and started again. Try once more.'), pin: () => t('Wrong code.'), 'pin-shape': () => t('Use four digits.'),
@@ -297,7 +298,7 @@ const genres = g => g.genres?.length > 0 && h('div', { cls: 'chips' }, g.genres.
 const stateText = g => ({ inputs: () => t('Choose the files this game needs first.'), prepare: () => t('Get this game ready first.'), unsupported: () => because('unsupported-' + (g.reason || g.unsupported?.[0] || 'placing')),
   missing: () => t('The program is no longer where it was. Choose it again: the game keeps its play time and favorite.'), broken: () => because(g.reason || 'manifest-json') })[g.state]?.();
 /* What the file picker takes for a program: on Linux, what may run. */
-const programKinds = () => system === 'windows' ? ['exe', 'bat', 'cmd', 'url'] : [];
+const programKinds = () => system === 'windows' ? ['exe', 'bat', 'cmd', 'lnk', 'url'] : [];
 /* The program found elsewhere: the same game, chosen again through the app's own picker. */
 const relink = g => pickFile({ title: t('Choose the program'), programs: true, extensions: programKinds(), done: async program => {
   try {

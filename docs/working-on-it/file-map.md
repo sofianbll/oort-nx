@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 25 dicembre 2026. Il repository versiona **2410 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 25 dicembre 2026. Il repository versiona **2411 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -141,6 +141,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/src-tauri/src/probe.rs` | Drive an isolated debug window in a fixture. |
 | `apps/pc/src-tauri/src/session_unix.rs` | Observe native game processes on Unix. |
 | `apps/pc/src-tauri/src/session_windows.rs` | Observe native game processes on Windows. |
+| `apps/pc/src-tauri/src/shortcut.rs` | Read a Windows shortcut without resolving or starting it. |
 | `apps/pc/src-tauri/src/steam.rs` | Launch Steam games and observe their processes. |
 | `apps/pc/src-tauri/tauri.conf.json` | Bundle identity, sidecar, assets and installer layouts. |
 | `apps/pc/ui/index.html` | Browser entry point and persistent live status region. |

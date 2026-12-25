@@ -3,7 +3,7 @@ import XCTest
 import OortLibrary
 @testable import OortCompanion
 
-/// Menu entries and links of Steam: what they start is kept, and nothing they hold is run or opened.
+/// Shortcuts, menu entries and links of Steam: what they start is kept, and nothing they hold is run or opened.
 final class ShortcutTests: XCTestCase {
     private var root = ""
 
@@ -39,9 +39,55 @@ final class ShortcutTests: XCTestCase {
         do { _ = try ask(c, method, params); return nil } catch { return (error as? Manifest.Failure)?.code }
     }
 
+    /// A Windows shortcut as the host reads it (src-tauri/src/shortcut.rs).
+    private func link(_ program: String, _ args: [String] = [], in directory: String? = nil) -> CatalogJSON {
+        ["program": .string(Paths.native(root + "/" + program)), "args": .list(args), "directory": .text(directory.map { Paths.native(root + "/" + $0) })]
+    }
+
     private func path(_ name: String) -> CatalogJSON { .string(root + "/" + name) }
 
     private func plan(_ c: Companion, _ added: CatalogJSON) throws -> CatalogJSON { try ask(c, "launch.plan", ["id": added["added"] ?? .null]) }
+
+    // MARK: - Windows shortcuts
+
+    func testAWindowsShortcutGivesItsProgramItsOptionsAndItsFolder() throws {
+        try put("menu/Course solaire.lnk")
+        try put("jeu/course.exe")
+        try put("travail/notes.txt")
+        let c = try companion()
+        let added = try ask(c, "programs.add", ["program": path("menu/Course solaire.lnk"), "args": "--extra",
+                                                "link": link("jeu/course.exe", ["-w", "deux mots", ""], in: "travail")])
+        XCTAssertEqual(try ask(c, "game", ["id": added["added"]!])["name"], "Course solaire", "the name the player reads in the menu")
+        var starts = try plan(c, added)
+        XCTAssertEqual(starts["program"], .string(Paths.native(root + "/jeu/course.exe")))
+        XCTAssertEqual(starts["args"].strings, ["-w", "deux mots", "", "--extra"])
+        XCTAssertEqual(starts["directory"], .string(Paths.native(root + "/travail")))
+        XCTAssertEqual(starts["folder"], .string(Paths.native(root + "/jeu")), "the game is still followed in its own folder")
+
+        starts = try plan(try companion(), added)
+        XCTAssertEqual(starts["directory"], .string(Paths.native(root + "/travail")), "kept for the next start")
+        try FileManager.default.removeItem(atPath: root + "/travail")
+        XCTAssertEqual(try plan(c, added)["directory"], .string(Paths.native(root + "/jeu")), "a folder that left: the program's own")
+    }
+
+    func testAShortcutThatDoesNotReadOrOpensNothingIsRefused() throws {
+        try put("a.lnk")
+        try put("jeu/readme.txt")
+        let c = try companion()
+        XCTAssertEqual(code(c, "programs.add", ["program": path("a.lnk")]), "program-missing", "never started as if it were a program")
+        XCTAssertEqual(code(c, "programs.add", ["program": path("a.lnk"), "link": link("jeu/gone.exe")]), "program-missing")
+        XCTAssertEqual(code(c, "programs.add", ["program": path("a.lnk"), "link": link("jeu")]), "program-missing", "a folder")
+        XCTAssertEqual(code(c, "programs.about", ["path": path("a.lnk")]), "program-missing", "said as soon as it is chosen")
+        XCTAssertEqual(try ask(c, "folders")["programs"], [])
+    }
+
+    func testWhatAShortcutOpensIsToldBeforeItIsAdded() throws {
+        try put("Course.lnk")
+        try put("jeu/course.exe")
+        let about = try ask(try companion(), "programs.about", ["path": path("Course.lnk"), "link": link("jeu/course.exe", ["-w", "deux mots"])])
+        XCTAssertEqual(about["name"], "Course")
+        XCTAssertEqual(about["link"], ["kind": "shortcut", "found": true, "opens": .string(Paths.native(root + "/jeu/course.exe") + #" -w "deux mots""#)])
+    }
 
     // A library of 0.6.4 has no working folder: it reads, starts and is written as it was.
     func testALibraryFromBeforeIsReadAndWrittenAsItWas() throws {
@@ -228,12 +274,13 @@ final class ShortcutTests: XCTestCase {
     func testThePickerShowsOnlySteamsLinks() throws {
         let c = try companion()
         try steam(c)
-        for file in ["menu/lire.txt", "menu/z.exe"] { try put(file) }
+        for file in ["menu/Course.lnk", "menu/lire.txt", "menu/z.exe"] { try put(file) }
         try url("menu/Fathom.url", "steam://rungameid/900600")
         try url("menu/Parti.url", "steam://rungameid/900601")
         try url("menu/Site.url", "https://example.com/")
-        let entries = try ask(c, "files", ["path": path("menu"), "programs": true, "extensions": ["exe", "bat", "cmd", "url"]])["entries"].items
-        XCTAssertEqual(entries.compactMap { $0["name"]?.stringValue }, ["Fathom", "Parti", "z.exe"])
-        XCTAssertEqual(entries.map { $0["link"] ?? .null }, [["kind": "shortcut", "found": true, "opens": "Steam"], ["kind": "shortcut", "found": false, "opens": "Steam"], .null])
+        let entries = try ask(c, "files", ["path": path("menu"), "programs": true, "extensions": ["exe", "bat", "cmd", "lnk", "url"]])["entries"].items
+        XCTAssertEqual(entries.compactMap { $0["name"]?.stringValue }, ["Course", "Fathom", "Parti", "z.exe"])
+        XCTAssertEqual(entries.map { $0["link"] ?? .null }, [["kind": "shortcut", "found": false], ["kind": "shortcut", "found": true, "opens": "Steam"], ["kind": "shortcut", "found": false, "opens": "Steam"], .null],
+                       "the host says what a .lnk opens")
     }
 }

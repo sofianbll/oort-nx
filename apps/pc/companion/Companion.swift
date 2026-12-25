@@ -333,7 +333,7 @@ public final class Companion {
 
     /// The same program found elsewhere: the game keeps its key, so its play time, favorite and pictures stay.
     private func relinkProgram(_ p: CatalogJSON) throws -> CatalogJSON {
-        let (start, steam) = try start(try text(p, "program"))
+        let (start, steam) = try start(try text(p, "program"), link: p["link"])
         guard let start else { return added(steam?.id, folders()) }
         guard let index = shelf.programs.firstIndex(where: { $0.key == p["key"]?.stringValue }) else { throw Manifest.Failure(code: "program-missing") }
         var program = shelf.programs[index]
@@ -362,7 +362,7 @@ public final class Companion {
     }
 
     private func addProgram(_ p: CatalogJSON) throws -> CatalogJSON {
-        let (start, steam) = try start(try text(p, "program"))
+        let (start, steam) = try start(try text(p, "program"), link: p["link"])
         guard let start else { return added(steam?.id, folders()) }
         var args = start.args + Arguments.split(p["args"]?.stringValue ?? "")
         // The game's file goes last, as one argument whatever its name holds.

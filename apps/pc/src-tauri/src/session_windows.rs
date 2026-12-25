@@ -362,10 +362,12 @@ pub fn is_under(image: &Path, folder: &Path) -> bool {
 }
 
 /// A folder is only tracked if it is a real game folder: never a drive root, where "processes from the folder" would be
-/// everything on the drive.
+/// everything on the drive, nor a folder of Windows itself: a shortcut can open its `cmd.exe`, beside Windows' own programs.
 pub fn trackable(folder: &Path) -> bool {
     use std::path::Component;
-    folder.is_absolute() && folder.components().filter(|c| matches!(c, Component::Normal(_))).count() >= 1
+    folder.is_absolute()
+        && folder.components().filter(|c| matches!(c, Component::Normal(_))).count() >= 1
+        && !std::env::var_os("SystemRoot").is_some_and(|windows| is_under(&folder.join("a.exe"), Path::new(&windows)))
 }
 
 /// Ends the processes run from `folder` (re-checking each one's image after opening it, in case its pid was reused).
@@ -443,7 +445,10 @@ mod tests {
     }
 
     #[test]
-    fn drive_roots_are_never_tracked() {
+    fn drive_roots_and_windows_own_folders_are_never_tracked() {
+        let windows = PathBuf::from(std::env::var_os("SystemRoot").unwrap());
+        assert!(!trackable(&windows));
+        assert!(!trackable(&windows.join("system32")));
         assert!(!trackable(Path::new(r"C:\")));
         assert!(!trackable(Path::new("relative")));
         assert!(trackable(Path::new(r"C:\Games\Hades")));
