@@ -1,6 +1,6 @@
 /* The library while a game runs, without any window (tests/headless.mjs, steam=<invented Steam>): the host is a stand-in,
    so a game starts, waits, updates and ends exactly when this script says so. At 1440 wide it also crosses every way to
-   start a game with every tab: about six minutes, limit=600. The real windows are in play.js, steam.js,
+   start a game with every tab: about eight minutes, limit=900. The real windows are in play.js, steam.js,
    windows/windows.js and linux/prove.sh. */
 probe(async P => {
   const ask = oort.ask, $ = s => document.querySelector(s), find = n => oort.library.games.find(g => g.name === n);
@@ -182,11 +182,11 @@ probe(async P => {
   // A game of this tab, not its first one when there are others; the ring is put on it.
   const here = async () => { const ready = oort.library.games.filter(g => g.state === 'ready'); $game = { ...ready[Math.min(2, ready.length - 1)] }; if ($('.grid')) $(`.grid [data-id="${$game.id}"]`).focus(); else await goTo($game.name); };
   // A game played before, by the Activity Center: one this tab does not hold, if there is one.
-  const activity = async at => {
-    await P.press('home'); await P.until(() => $('.menu'), 3000, 'the menu'); $('.menu [data-id=activity]').click(); await P.until(() => onTop().activity, 3000, 'the Activity Center'); await P.wait(200);
-    const last = (await ask('library', { tab: 'Recently played', sort: 'recent' })).games.slice(0, 5); let g = last[0]; for (const x of last) if (!await holds(at, x.id)) { g = x; break; }
-    $game = { ...g }; onTop().el.querySelector(`[data-id="${g.id}"]`).click(); await page();
-  };
+  const recent = async at => { const last = (await ask('library', { tab: 'Recently played', sort: 'recent' })).games.slice(0, 5); let g = last[0]; for (const x of last) if (!await holds(at, x.id)) { g = x; break; } $game = { ...g }; };
+  const center = async row => { await P.press('home'); await P.until(() => $('.menu'), 3000, 'the menu'); $('.menu [data-id=activity]').click(); await P.until(() => onTop().activity, 3000, 'the Activity Center'); (await P.until(() => onTop().el.querySelector(`[data-id="${row}"]`), 3000, 'its row')).click(); await page(); };
+  const activity = async at => { await recent(at); await center($game.id); };
+  const failed = async what => { const d = await P.until(() => $('.dialog'), 3000, what); [...d.querySelectorAll('.key')].find(k => /^(Détails|Details)/.test(k.textContent)).click(); await page(); played(); };
+  const ready = (progress, end) => hear('prepare', { id: $game.id, progress, end }), unpacking = { value: .4, text: 'Unpacking' };
   const search = async () => {
     const g = (await ask('library', { tab: 'All games' })).games.find(g => g.name === 'Harbour II'); $game = { ...g }; await P.press('y'); const q = await P.until(() => $('.find input'), 3000, 'the search'); q.value = g.name; q.dispatchEvent(new Event('input'));
     (await P.until(() => $(`.found [data-id="${g.id}"]`), 3000, 'the game found')).click(); await P.until(() => depth() === 1 && P.id() === g.id, 3000, 'the library, on it'); await P.press('a');
@@ -199,7 +199,11 @@ probe(async P => {
     'its options': async () => { await here(); await options(); },
     'the options of its page': async () => { await here(); await P.press('x'); await page(); await options(); },
     'the Activity Center': async at => { await activity(at); played(); },
-    'the Details of a crash': async at => { await activity(at); played(); await launched(); hear('session', { id: $game.id, name: $game.name, crashed: true }); const d = await P.until(() => $('.dialog'), 3000, 'the crash'); [...d.querySelectorAll('.key')].find(k => /^(Détails|Details)/.test(k.textContent)).click(); await page(); played(); },
+    'a right click on its tile': async () => { await here(); await P.host('click', ...P.at(`.shelf [data-id="${$game.id}"]`), 'right'); (await P.until(() => $('.shell [data-id=play]'), 3000, 'its options')).click(); },
+    'the Details of a crash': async at => { await activity(at); played(); await launched(); hear('session', { id: $game.id, name: $game.name, crashed: true }); await failed('the crash'); },
+    'the Details of a start that failed': async at => { await activity(at); played(); await launched(); hear('session', { id: $game.id, name: $game.name, error: 'steam-not-started' }); await failed('the failed start'); },
+    'the Details of a setup that failed': async at => { await recent(at); ready(unpacking); ready(undefined, { code: 3 }); await failed('the failed setup'); },
+    'the Activity Center, getting ready': async at => { await recent(at); ready(unpacking); await center('preparing'); ready(undefined, { done: true }); await P.wait(400); played(); },
     'Settings, Programs': async () => { $game = { ...(await ask('library', { tab: 'All games' })).games.find(g => g.name === 'Paper Boat') }; await P.settings(); $('.side [data-id=c-home]').click(); (await P.until(() => $('.list [data-id^="prog-"]'), 3000, 'the programs')).click(); (await P.until(() => $('.shell [data-id=play]'), 3000, 'its options')).click(); },
     'the search': search,
     'the search, over another page': async () => { await here(); await P.press('x'); await page(); await search(); },
