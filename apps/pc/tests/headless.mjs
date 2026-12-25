@@ -71,11 +71,11 @@ const send = (method, params = {}) => new Promise((resolve, reject) => { const i
 const keyNames = { 13: 'Enter', 27: 'Escape', 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 122: 'F11', 93: 'ContextMenu' };
 const commands = {
   report: line => { console.log(line); if (/^(FAIL|ERROR|REJECTED|THROWN)/.test(line)) failures++; },
+  // Kept down: half a second, then the keyboard repeats it.
+  held: async (code, times) => { const key = keyNames[code], text = code === 13 ? '\r' : undefined; for (let i = 0; i <= times; i++) { await send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, windowsVirtualKeyCode: code, text, autoRepeat: i > 0 }); await wait(i ? 40 : 500); } await send('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code }); },
   shot: async name => { const { data } = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(path.join(out, `${o.tag || ''}${name}.png`), Buffer.from(data, 'base64')); },
   front: () => true, did: () => did.splice(0), abilities: list => { state.abilities = list; },
   key: async code => { const key = keyNames[code] || String.fromCharCode(code).toLowerCase(), text = key.length === 1 ? key : code === 13 ? '\r' : undefined; await send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, windowsVirtualKeyCode: code, text }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code }); },
-  // Kept down: half a second, then the keyboard repeats it.
-  held: async (code, times) => { const key = keyNames[code], text = code === 13 ? '\r' : undefined; for (let i = 0; i <= times; i++) { await send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, windowsVirtualKeyCode: code, text, autoRepeat: i > 0 }); await wait(i ? 40 : 500); } await send('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code }); },
   ...hands(send, wait),
 };
 socket.onmessage = async e => {
