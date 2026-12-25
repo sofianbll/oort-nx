@@ -544,7 +544,7 @@ const removing = removal({
     if (done && selected === g.id) selected = L.games[Math.min(at, L.games.length - 1)]?.id ?? null;
     while (done && layers.some(l => l.id === g.id)) pop();
     homeLayer.redraw();
-    if (top() === homeLayer && selected === was && ['primary', 'options', 'heart'].includes(key)) $(`[data-id=${key}]`, homeLayer.el)?.focus({ preventScroll: true });
+    if (top() === homeLayer && selected === was && ['primary', 'options', 'close', 'heart'].includes(key)) $(`[data-id=${key}]`, homeLayer.el)?.focus({ preventScroll: true });
   },
   failed: (g, e) => { S.play('deny'); card(t('%@ is still in your library. %@', g.name, because(e))); },
 });
