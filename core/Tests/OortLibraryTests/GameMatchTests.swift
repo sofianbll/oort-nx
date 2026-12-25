@@ -81,7 +81,7 @@ import XCTest
         XCTAssertFalse(screen.canSearch)
     }
 
-    func testAWindowsPageNeverGivesItsDate() {
+    func testAWindowsPageNeverGivesItsDate() async {
         XCTAssertNil(candidate(platform: "Windows").releaseDate)
         XCTAssertNil(candidate(platform: "PC").releaseDate)
         XCTAssertEqual(candidate().releaseDate, "2024-06-14")
@@ -90,7 +90,7 @@ import XCTest
         XCTAssertEqual(candidate(platform: "Windows").summary(context: french), "Édition Windows, sa date n’est pas reprise · Studio")
     }
 
-    func testOptionsSayWhetherTheAppIsIdentifiedAndWhatWasSent() {
+    func testOptionsSayWhetherTheAppIsIdentifiedAndWhatWasSent() async {
         func row(_ match: GameMatch?, _ searched: Bool) -> [String?] {
             let options = CatalogOptionsPresentation(source: .macApp, canPlay: true, hasApp: true, match: match, wasSearched: searched)
             XCTAssertEqual(options.rows(.details, origin: .collection), [.identifyGame, .changeMetadata, .changeArtwork, .changeBackground])
@@ -101,7 +101,7 @@ import XCTest
         XCTAssertEqual(row(match(platform: "PC"), true), [L10n.text("Correct the match"), "Paper Racer · Windows · LaunchBox"])
     }
 
-    func testALinkSurvivesRestartAndUndoRestoresTheOneBeforeACorrection() throws {
+    func testALinkSurvivesRestartAndUndoRestoresTheOneBeforeACorrection() async throws {
         let folder = folder(), offers = UndoOffers(), matches = GameMatches(directory: folder)
         try matches.noteSearch("tile")
         try matches.link(match(1), key: "tile", game: tile, offers: offers) {}
@@ -119,7 +119,7 @@ import XCTest
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["game-matches.json"], "No text or picture is written")
     }
 
-    func testAnUnreadableOrNewerFileIsKeptBeside() throws {
+    func testAnUnreadableOrNewerFileIsKeptBeside() async throws {
         for bytes in ["not json", #"{"version":2,"matches":{},"searched":[]}"#] {
             let folder = folder(), file = folder.appendingPathComponent("game-matches.json")
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -133,7 +133,7 @@ import XCTest
         }
     }
 
-    func testOnlyAnOfferMadeInOptionsAnswersThere() {
+    func testOnlyAnOfferMadeInOptionsAnswersThere() async {
         let offers = UndoOffers()
         XCTAssertFalse(offers.answers(inOptionsOf: nil))
         offers.offer("hidden") {}

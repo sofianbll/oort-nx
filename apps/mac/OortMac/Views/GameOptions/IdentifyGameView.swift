@@ -176,7 +176,8 @@ struct IdentifyGameView: View {
     // MARK: - Input
 
     private var ownsInput: Bool {
-        viewModel.optionsGameID == game.id && !viewModel.shellDialogOwnsInput && viewModel.settingsNotice == nil
+        viewModel.optionsGameID == game.id && !viewModel.shellDialogOwnsInput && !viewModel.isWelcomeOpen
+            && viewModel.settingsNotice == nil
     }
 
     private func handle(_ action: GamepadAction) {
