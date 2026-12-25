@@ -102,6 +102,7 @@ import NxnativeAdapter
         for (code, language) in [("fr", locale), ("en", AppLocale(language: .english, region: "US"))] {
             locale = language
             L10n.setContext(language)
+            try steamReached(code, samples, root: root, wallpaper: wallpaper, output: output)
             try steamFilter(code, samples, root: root, wallpaper: wallpaper, output: output)
         }
         // The longest words in the smallest window, at two zooms.
@@ -214,6 +215,58 @@ import NxnativeAdapter
         precondition(endOfRail(4) != endOfRail(24), "The settled choice must replace the covers")
         precondition(ButtonPrompts.keyboardKey(.vertical) == .text("↑ ↓"))
         print("Spotlight: mixed/empty/single source, modal input, separate filters, debounce then immediate close, removal fallback, saved Steam choice, search scope, Steam filter; French PNGs and video frames.")
+    }
+
+    /// The Steam filter in a panel taller than the window, after another screen, and from Integrations on another tab.
+    static func steamReached(_ code: String, _ samples: [CatalogGame], root: URL, wallpaper: URL, output: URL) throws {
+        var gaps: [String] = []
+        func check(_ met: Bool, _ gap: String) { if !met { gaps.append(gap) } }
+        let steam = samples.first { $0.name == "Station Boréale" }!.id
+
+        let large = try Screen(samples, root: root, wallpaper: wallpaper, name: "steam-125-\(code)",
+                               size: .init(width: 1440, height: 810), zoom: 1.25)
+        large.press(.rightStickPress)
+        check(large.panelScroll?.top == true, "the panel opens on its first rows")
+        for _ in 0..<12 { large.press(.navigateDown, settle: 0.02) }
+        large.press(.confirm)
+        large.press(.navigateDown)
+        precondition(large.router.sortMenu == .steamReading)
+        check(large.panelScroll?.end == true, "at 125 % the last row in focus is out of the panel")
+        try large.save("steam-\(code)-15-panneau-125", to: output)
+        large.press(.cancel)
+        large.router.sortMenu = .steamReading
+        large.advance()
+        check(large.panelScroll?.end == true, "the panel opens away from its row in focus")
+        for _ in 0..<12 { large.press(.navigateUp, settle: 0.02) }
+        large.advance()
+        check(large.panelScroll?.top == true, "the first row in focus is out of the panel")
+
+        // The profile keeps Switch: the filter in force wins on the way back, and nothing is written.
+        let back = try Screen(samples, root: root, wallpaper: wallpaper, name: "steam-retour-\(code)",
+                              size: .init(width: 1440, height: 810), saved: .nxnative)
+        back.choose(.steam)
+        back.reopen()
+        back.press(.jumpToEnd)
+        check(back.shown == .steam && back.app.spotlight.selectedGameID == steam, "another screen loses the Steam filter")
+        check(back.savedPlatform() == .nxnative, "the return rewrites the profile's platform")
+        back.advance(1)   // The page lands before the still image.
+        try back.save("steam-\(code)-16-retour", to: output)
+
+        // Already on Steam but on Favorites: the panel and Integrations both go back to All. No saved platform here.
+        let tab = try Screen(samples, root: root, wallpaper: wallpaper, name: "steam-favoris-\(code)", size: .init(width: 780, height: 650))
+        tab.choose(.steam)
+        tab.app.librarySelection.query.filter = .favorites
+        tab.advance()
+        tab.choose(.steam)
+        check(tab.app.librarySelection.query.filter == .all, "choosing Steam again stays on Favorites")
+        tab.app.librarySelection.query.filter = .favorites
+        tab.router.openIntegrations()
+        tab.router.browseIntegrationLibrary(.steam)
+        tab.reopen()
+        check(tab.app.librarySelection.query.filter == .all, "Open Steam games stays on Favorites")
+        tab.press(.jumpToEnd)
+        check(tab.shown == .steam && tab.app.spotlight.selectedGameID == steam, "Open Steam games shows none")
+        precondition(gaps.isEmpty, "\(code): " + gaps.joined(separator: "; "))
     }
 
     /// Sort and filter › Steam, from its row in the panel to each state of the reading, in Spotlight then Collection.
@@ -356,6 +409,7 @@ import NxnativeAdapter
         let host: NSHostingView<AnyView>
         let window: NSWindow
         private let root: URL
+        private let view: () -> AnyView
 
         init(_ games: [CatalogGame], root: URL, wallpaper: URL, name: String, size: CGSize, reduced: Bool = false,
              saved: CatalogIntegration? = nil, steam: Bool = true, opens: CatalogIntegration? = nil,
@@ -393,23 +447,26 @@ import NxnativeAdapter
                 router.openIntegrations()
                 router.browseIntegrationLibrary(opens)
             }
-            let screen = collection
-                ? AnyView(CollectionView(viewModel: app, router: router, settings: settings, playSessions: PlaySessionStore(),
-                                         artwork: ArtworkStore()))
-                : AnyView(SpotlightView(viewModel: app, router: router, settings: settings, playSessions: PlaySessionStore(),
-                                        runningGames: RunningGameMonitor(), artwork: ArtworkStore(), storeHost: ModStoreHost()))
-            let view = screen
-                .environment(sources)
-                .environment(\.nxAppLocale, locale)
-                .environment(\.seleneBackdropStyle, .init(palette: ThemeStore.shared.palette, wallpaperURL: wallpaper,
-                                                          animated: false, brightness: .bright))
-                .environment(\.seleneReduceMotion, reduced)
-                .environment(\.seleneShowButtonHints, true)
-                .environment(\.seleneButtonNames, name == "grand" || name == "motion" ? .nintendo : .automatic)
-                .environment(\.colorScheme, .dark)
-                .seleneCanvasRoot(zoom: CGFloat(Double(ProcessInfo.processInfo.environment["OORT_ZOOM"] ?? "") ?? zoom))
-                .frame(width: size.width, height: size.height)
-            host = NSHostingView(rootView: AnyView(view))
+            view = { [app, router, settings, sources] in
+                let screen = collection
+                    ? AnyView(CollectionView(viewModel: app, router: router, settings: settings, playSessions: PlaySessionStore(),
+                                             artwork: ArtworkStore()))
+                    : AnyView(SpotlightView(viewModel: app, router: router, settings: settings, playSessions: PlaySessionStore(),
+                                            runningGames: RunningGameMonitor(), artwork: ArtworkStore(), storeHost: ModStoreHost()))
+                return AnyView(screen
+                    .environment(sources)
+                    .environment(\.nxAppLocale, locale)
+                    .environment(\.seleneBackdropStyle, .init(palette: ThemeStore.shared.palette, wallpaperURL: wallpaper,
+                                                              animated: false, brightness: .bright))
+                    .environment(\.seleneReduceMotion, reduced)
+                    .environment(\.seleneShowButtonHints, true)
+                    .environment(\.seleneButtonNames, name == "grand" || name == "motion" ? .nintendo : .automatic)
+                    .environment(\.colorScheme, .dark)
+                    .seleneCanvasRoot(zoom: CGFloat(Double(ProcessInfo.processInfo.environment["OORT_ZOOM"] ?? "") ?? zoom))
+                    .frame(width: size.width, height: size.height)
+                    .id(UUID()))
+            }
+            host = NSHostingView(rootView: view())
             host.frame.size = size
             window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
             window.contentView = host
@@ -428,6 +485,24 @@ import NxnativeAdapter
             router.sortMenu = item
             press(.confirm)
             press(.cancel)
+        }
+
+        /// The screen comes back after another one: a new view on the same app, as the shell does.
+        func reopen() {
+            host.rootView = view()
+            advance(0.8)
+        }
+
+        /// Whether the panel at the right edge stands at the top or at the end of its rows; nil when it has no scroll view.
+        var panelScroll: (top: Bool, end: Bool)? {
+            func scrolls(in view: NSView) -> [NSScrollView] {
+                (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrolls)
+            }
+            let panel = scrolls(in: host).first { $0.convert($0.bounds, to: host).minX > size.width / 2 }
+            guard let panel, let rows = panel.documentView else { return nil }
+            let shown = panel.documentVisibleRect
+            precondition(rows.isFlipped)
+            return (shown.minY < rows.bounds.minY + 2, shown.maxY > rows.bounds.maxY - 2)
         }
 
         /// Ends the reading that waits and lets its result land.

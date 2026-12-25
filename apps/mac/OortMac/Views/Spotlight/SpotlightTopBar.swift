@@ -139,7 +139,7 @@ struct LibrarySortMenu: View {
     var body: some View {
         ZStack(alignment: .trailing) {
             SeleneTheme.scrim45.contentShape(Rectangle()).onTapGesture(perform: close)
-            OortSidePanel(title: L10n.text("Sort and filter")) {
+            OortSidePanel(title: L10n.text("Sort and filter"), focus: focused) {
                 SettingsSubheading(L10n.text("Sort games"))
                 ForEach(LibrarySort.allCases, id: \.self) { row(.sort($0)) }
                 SettingsSubheading(L10n.text("Games shown"))

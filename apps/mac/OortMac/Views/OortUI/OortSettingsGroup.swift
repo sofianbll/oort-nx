@@ -122,11 +122,14 @@ struct OortSettingsHelp: View {
 }
 
 /// A short panel at the screen's right edge, over what it belongs to: a title, grouped rows, one help line.
-struct OortSidePanel<Content: View>: View {
+struct OortSidePanel<ID: Hashable, Content: View>: View {
     let title: String
+    /// The row in focus, by its identity: it stays in view when the rows are taller than the window.
+    var focus: ID?
     @ViewBuilder var content: () -> Content
     @State private var help: String?
     @Environment(\.seleneCanvas) private var canvas
+    @Environment(\.seleneReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.large)) {
@@ -135,9 +138,16 @@ struct OortSidePanel<Content: View>: View {
                 .foregroundStyle(SeleneTheme.ink)
                 .lineLimit(2)
                 .accessibilityAddTraits(.isHeader)
-            ScrollView { OortSettingsGroup(content: content) }
-                .scrollIndicators(.hidden)
-                .scrollBounceBehavior(.basedOnSize)
+            ScrollViewReader { proxy in
+                ScrollView { OortSettingsGroup(content: content) }
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .onAppear { if let focus { proxy.scrollTo(focus, anchor: .center) } }
+                    .onChange(of: focus) { _, row in
+                        guard let row else { return }
+                        withAnimation(Motion.focus(reduceMotion)) { proxy.scrollTo(row, anchor: .center) }
+                    }
+            }
             OortSettingsHelp(text: help)
         }
         .onPreferenceChange(OortRowHelpKey.self) { help = $0 }
@@ -151,5 +161,12 @@ struct OortSidePanel<Content: View>: View {
                 .overlay(alignment: .leading) { Rectangle().fill(SeleneTheme.lineStrong).frame(width: SeleneTokens.Space.thinStroke) }
         }
         .contentShape(Rectangle())
+    }
+}
+
+extension OortSidePanel where ID == Never {
+    /// A panel that leaves its scrolling to the pointer.
+    init(title: String, @ViewBuilder content: @escaping () -> Content) {
+        self.init(title: title, focus: nil, content: content)
     }
 }

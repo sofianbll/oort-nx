@@ -24,7 +24,7 @@ extension SpotlightView {
             mutate { $0.startingTabApplied = true }
             viewModel.librarySelection.query.filter = LibraryFilter(startingTab: settings.settings.startingTab)
         }
-        openSavedSteam()
+        openSteamFilter()
         if let platform = router.takeIntegrationLibraryPlatform() {
             if platform == .steam { showSteam() } else {
                 platformChoice = platform
@@ -117,9 +117,9 @@ extension SpotlightView {
         SoundEffectService.shared.play(.tabSwitch)
     }
 
-    /// Steam's games are a filter of All: on the first one, or on what the reading says.
+    /// Steam's games are a filter of All, whatever the tab: on the first one, or on what the reading says.
     private func showSteam() {
-        guard viewModel.showsSteamFilter, source != .steam else { return }
+        guard viewModel.showsSteamFilter, source != .steam || filter != .all else { return }
         platformChoice = nil
         viewModel.showGames(.steam)
         mutate { $0.selectedKey = nil }
@@ -135,12 +135,14 @@ extension SpotlightView {
         return true
     }
 
-    /// A profile saved on the Steam card of an earlier version opens All with the filter. Steam off: All, and the saved
-    /// view waits.
-    func openSavedSteam() {
-        guard platformChoice == .steam, viewModel.showsSteamFilter else { return }
+    /// The Steam filter in force, chosen before another screen or in Collection, opens All; the platform the profile
+    /// saved stays saved. A profile saved on the Steam card of an earlier version opens All with the
+    /// filter too. Steam off: All, and that saved view waits.
+    func openSteamFilter() {
+        let chosen = viewModel.librarySelection.query.source == .steam
+        guard viewModel.showsSteamFilter, chosen || platformChoice == .steam else { return }
         platformChoice = nil
-        if viewModel.librarySelection.query.source != .steam { viewModel.showGames(.steam) }
+        if !chosen { viewModel.showGames(.steam) }
     }
 
     func selectionChanged() {

@@ -334,7 +334,7 @@ struct SpotlightView: View {
             if old.id != new.id {
                 platformChoice = viewModel.localProfiles?.active?.spotlightPlatform
                 viewModel.librarySelection.query.source = nil
-                openSavedSteam()
+                openSteamFilter()
             }
             reconcile()
         }
