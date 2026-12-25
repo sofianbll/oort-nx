@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Fixed
+
+- On Mac, when another copy of Oort NX already uses the same library, the startup screen asks you to close that copy instead of showing a technical error.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added
