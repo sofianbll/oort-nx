@@ -1,5 +1,6 @@
 //! The processes of one session on Linux (and a Mac while developing): the child in a process group of its own.
 
+use std::collections::HashSet;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command};
@@ -7,11 +8,20 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 pub struct Tracked {
-    /// Set when another program (Steam) starts the game: its folder and its number there.
-    place: Option<(PathBuf, u32)>,
+    /// Set when another program (Steam) starts the game.
+    place: Option<Place>,
     child: Mutex<Option<Child>>,
     group: i32,
     code: Mutex<Option<i64>>,
+}
+
+/// What tells the processes of a game Steam starts.
+struct Place {
+    folder: PathBuf,
+    /// The game's number at Steam.
+    app: u32,
+    /// Every process that ran when the session began, by its number and when it started: a number is given again later.
+    before: HashSet<(i32, u64)>,
 }
 
 const LOOK: Duration = Duration::from_millis(250);
@@ -28,19 +38,21 @@ impl Tracked {
         Ok((Tracked { place: None, group: child.id() as i32, child: Mutex::new(Some(child)), code: Mutex::new(None) }, output))
     }
 
-    /// A session that another program starts (Steam): nothing is spawned, only the processes of the folder are its own.
+    /// A session that another program starts (Steam): nothing is spawned. Its processes are the game's that start from
+    /// now on, not a program already open in its folder.
     pub fn of_folder(folder: PathBuf, app: u32) -> Result<Tracked, String> {
         let folder = std::fs::canonicalize(&folder).unwrap_or(folder);
         if folder.components().count() < 3 {
             return Err("folder-missing".into());
         }
-        Ok(Tracked { place: Some((folder, app)), group: 0, child: Mutex::new(None), code: Mutex::new(None) })
+        let before = all_processes().into_iter().filter_map(|(pid, ..)| Some((pid, started(pid)?))).collect();
+        Ok(Tracked { place: Some(Place { folder, app, before }), group: 0, child: Mutex::new(None), code: Mutex::new(None) })
     }
 
     /// Whether a process of the session runs now.
     pub fn is_running(&self) -> bool {
         match &self.place {
-            Some((folder, app)) => !processes_of(folder, *app).is_empty(),
+            Some(place) => !processes_of(place).is_empty(),
             None => self.alive(),
         }
     }
@@ -71,8 +83,8 @@ impl Tracked {
     /// Asks every process of the session to end, then ends what is left after `grace`.
     pub fn close(&self, grace: Duration) {
         let until = Instant::now() + grace;
-        if let Some((folder, app)) = &self.place {
-            let tell = |signal| processes_of(folder, *app).into_iter().for_each(|pid| unsafe { libc::kill(pid, signal); });
+        if let Some(place) = &self.place {
+            let tell = |signal| processes_of(place).into_iter().for_each(|pid| unsafe { libc::kill(pid, signal); });
             tell(libc::SIGTERM);
             while self.is_running() && Instant::now() < until {
                 std::thread::sleep(LOOK);
@@ -89,10 +101,28 @@ impl Tracked {
     }
 }
 
-/// Processes run from a game's folder, or that Steam started for it (a Windows game runs inside a helper from elsewhere).
-fn processes_of(folder: &Path, app: u32) -> Vec<i32> {
+/// Processes started since the session began, run from the game's folder or that Steam started for it (a Windows game
+/// runs inside a helper from elsewhere).
+fn processes_of(place: &Place) -> Vec<i32> {
     let me = std::process::id() as i32;
-    all_processes().into_iter().filter(|(pid, program, line)| *pid != me && belongs(program, line, folder, app)).map(|(pid, ..)| pid).collect()
+    let new = |pid| started(pid).is_some_and(|at| !place.before.contains(&(pid, at)));
+    all_processes()
+        .into_iter()
+        .filter(|(pid, program, line)| *pid != me && belongs(program, line, &place.folder, place.app) && new(*pid))
+        .map(|(pid, ..)| pid)
+        .collect()
+}
+
+/// When a process started, in the ticks Linux counts from the start of the computer: setting the clock changes nothing.
+#[cfg(target_os = "linux")]
+fn started(pid: i32) -> Option<u64> {
+    start_time(&std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?)
+}
+
+// shortcut: a Mac only runs this while developing, where the process number alone is enough.
+#[cfg(not(target_os = "linux"))]
+fn started(_pid: i32) -> Option<u64> {
+    Some(0)
 }
 
 fn belongs(program: &str, line: &[String], folder: &Path, app: u32) -> bool {
@@ -161,9 +191,20 @@ fn only_dead(_group: i32) -> bool {
 /// `pid (name) state parent group …`, whatever the name holds.
 #[cfg(any(target_os = "linux", test))]
 fn state_and_group(stat: &str) -> Option<(char, i32)> {
-    let mut after = stat[stat.rfind(')')? + 1..].split_whitespace();
+    let mut after = after_name(stat)?;
     let state = after.next()?.chars().next()?;
     Some((state, after.nth(1)?.parse().ok()?))
+}
+
+/// The 22nd field of the same line (`starttime` in proc_pid_stat(5)); the state is the third.
+#[cfg(any(target_os = "linux", test))]
+fn start_time(stat: &str) -> Option<u64> {
+    after_name(stat)?.nth(19)?.parse().ok()
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn after_name(stat: &str) -> Option<std::str::SplitWhitespace<'_>> {
+    Some(stat[stat.rfind(')')? + 1..].split_whitespace())
 }
 
 #[cfg(test)]
@@ -284,6 +325,9 @@ mod tests {
         assert_eq!(state_and_group("12 (a) b (c) Z 1 77 12 0"), Some(('Z', 77)));
         assert_eq!(state_and_group("12 (sh) S 1 12 12 0"), Some(('S', 12)));
         assert_eq!(state_and_group("nothing"), None);
+        let line = "12 (a) b (c) S 1 77 12 0 -1 4194304 95 0 0 0 1 2 3 4 20 0 1 0 8675309 2300000 110";
+        assert_eq!((state_and_group(line), start_time(line)), (Some(('S', 77)), Some(8675309)));
+        assert_eq!(start_time("12 (a) S 1 77 12 0"), None);
     }
 
     #[test]
