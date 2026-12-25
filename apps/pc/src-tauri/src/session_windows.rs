@@ -2,37 +2,49 @@
 //
 // Taken from Padwake (https://github.com/ddoinn/padwake), app/src-tauri/src/games/session.rs at 91cfdef65abbbfc685814685c32face0fdff6b78.
 // Copyright (c) 2026 ddoinn, MIT License (see apps/pc/NOTICE).
-// Changes here: the caller chooses where output goes; `of_folder` follows what Steam starts; `open`, `with_appear`, usage, window lookup and the tests that
-// need real windows are left out.
+// Changes here: the caller chooses where output goes; a second job keeps a child that breaks away, and a spawned
+// session is that job alone, no longer whatever runs from the game's folder; `of_folder` follows what Steam starts,
+// by folder, creation time and a handle kept on each process; `open`, `with_appear`, usage and window lookup are
+// left out.
 
-//! A session's processes, without Tauri: the spawned child in a Windows job object, plus processes run from a
-//! tracked folder (launcher stubs that relaunch the game outside the job).
-//! - Tracking is an OS wait: the job's completion port reports "no active processes". Then the folder is checked
-//!   once for processes from it, and those are waited on in turn. The session ends when none remain.
-//! - Closing asks first (WM_CLOSE to the session's top-level windows, like their X button), waits, then ends only
-//!   processes in the job or whose image is under the folder.
+//! A session's processes, without Tauri.
+//! - A session Oort starts is a Windows job object: the spawned child and all it starts in turn. A second job inside
+//!   it allows a launcher to break away (its CreateProcess would fail otherwise); the outer one does not, so that
+//!   child leaves the inner job only and stays in the session.
+//! - A session Steam starts has no job. Its processes are those run from the game's folder and created after the
+//!   session began. Each is held by an open handle from the moment it is seen: Windows gives a held pid to no other
+//!   process, so what is asked or ended later is that process.
+//! - Tracking a job is an OS wait: its completion port reports "no active processes", and the job's own count says
+//!   whether the session is over.
+//! - Closing asks first (WM_CLOSE to the top-level windows of the session's processes, like their X button), waits,
+//!   then ends what is left: the job, or Steam's processes by their handles. A program that only shares the folder,
+//!   the name or the look of a window is never asked and never ended.
 
 use std::os::windows::io::AsRawHandle;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{ChildStdout, Command};
-use std::time::Duration;
+use std::sync::{Mutex, MutexGuard};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use windows::core::{BOOL, PCWSTR, PWSTR};
-use windows::Win32::Foundation::{CloseHandle, HANDLE, STILL_ACTIVE, HWND, INVALID_HANDLE_VALUE, LPARAM, WAIT_TIMEOUT, WPARAM};
+use windows::Win32::Foundation::{
+    CloseHandle, FILETIME, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM, STILL_ACTIVE, WAIT_TIMEOUT, WPARAM,
+};
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, Thread32First, Thread32Next, PROCESSENTRY32W,
     TH32CS_SNAPPROCESS, TH32CS_SNAPTHREAD, THREADENTRY32,
 };
 use windows::Win32::System::JobObjects::{
-    AssignProcessToJobObject, CreateJobObjectW, JobObjectAssociateCompletionPortInformation,
+    AssignProcessToJobObject, CreateJobObjectW, IsProcessInJob, JobObjectAssociateCompletionPortInformation,
     JobObjectBasicAccountingInformation, JobObjectBasicProcessIdList, JobObjectExtendedLimitInformation,
     QueryInformationJobObject, SetInformationJobObject, TerminateJobObject, JOBOBJECT_ASSOCIATE_COMPLETION_PORT,
     JOBOBJECT_BASIC_ACCOUNTING_INFORMATION, JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_BREAKAWAY_OK,
 };
 use windows::Win32::System::Threading::{
-    GetCurrentProcessId, GetExitCodeProcess, OpenProcess, OpenThread, QueryFullProcessImageNameW, ResumeThread, TerminateProcess,
-    WaitForMultipleObjects, WaitForSingleObject, CREATE_NO_WINDOW, CREATE_SUSPENDED, INFINITE, PROCESS_NAME_WIN32,
-    PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE, THREAD_SUSPEND_RESUME,
+    GetCurrentProcessId, GetExitCodeProcess, GetProcessTimes, OpenProcess, OpenThread, QueryFullProcessImageNameW,
+    ResumeThread, TerminateProcess, WaitForMultipleObjects, WaitForSingleObject, CREATE_NO_WINDOW, CREATE_SUSPENDED,
+    INFINITE, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
+    THREAD_SUSPEND_RESUME,
 };
 use windows::Win32::System::IO::{CreateIoCompletionPort, GetQueuedCompletionStatus, OVERLAPPED};
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -43,6 +55,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
 const MSG_ACTIVE_PROCESS_ZERO: u32 = 4;
 /// Job messages are notifications Windows may drop, so the waiter also looks at the job's count this often.
 const RECHECK: u32 = 60_000;
+/// And this soon after "no active processes", in case the message ran ahead of the count.
+const SOON: u32 = 1_000;
+/// Windows waits on this many handles at a time (MAXIMUM_WAIT_OBJECTS).
+const WAIT_AT_ONCE: usize = 64;
 
 /// A kernel handle, closed on drop. Handles may be used from any thread.
 pub(crate) struct Owned(isize);
@@ -66,38 +82,45 @@ impl Drop for Owned {
 
 /// The processes of one session.
 pub struct Tracked {
+    /// What Oort started and all it starts in turn, also a child that asked to break away. Empty for a game Steam
+    /// starts.
     job: Owned,
+    /// Inside `job`, and the one that allows breaking away. Only kept open.
+    _inner: Owned,
     port: Owned,
     /// false if Windows refused to put the child in the job (then the child's own handle is waited on), or there is
-    /// no child (`open`)
+    /// no child (`of_folder`)
     in_job: bool,
-    /// the spawned child; keeping its handle open keeps its pid from being reused. `None` after `open`.
+    /// the spawned child; keeping its handle open keeps its pid from being reused. `None` for a game Steam starts.
     child: Option<Owned>,
     /// 0 without a child
-    pub pid: u32,
-    pub folder: Option<PathBuf>,
+    pid: u32,
+    /// The folder of a game Steam starts. `None` for a session Oort starts: its job says what is its own.
+    folder: Option<PathBuf>,
+    /// When the session began, counted like a process's creation time.
+    since: u64,
+    /// The processes of a game Steam starts that run now, each held since it was first seen.
+    seen: Mutex<Vec<Held>>,
 }
 
 impl Tracked {
-    /// Spawns `cmd` suspended, puts it in a new job and lets it run. Its children join the job by themselves; a child
-    /// may break away (some launchers ask to), which the folder check then catches.
+    /// Spawns `cmd` suspended, puts it in a new job and lets it run. Its children join the job by themselves, and a
+    /// child that breaks away (some launchers ask to) stays in it too. The game's folder is not needed: no process is
+    /// taken for the session's because of where it runs from.
     pub fn spawn(cmd: &mut Command, folder: Option<PathBuf>) -> Result<Tracked, String> {
         Tracked::spawn_read(cmd, folder).map(|(tracked, _)| tracked)
     }
 
     /// `spawn`, with what the program prints when `cmd` pipes it.
-    pub fn spawn_read(cmd: &mut Command, folder: Option<PathBuf>) -> Result<(Tracked, Option<ChildStdout>), String> {
-        let folder = folder.filter(|f| trackable(f));
+    pub fn spawn_read(cmd: &mut Command, _folder: Option<PathBuf>) -> Result<(Tracked, Option<ChildStdout>), String> {
         unsafe {
-            let job = Owned::new(CreateJobObjectW(None, PCWSTR::null()).map_err(|e| format!("job: {e}"))?);
+            let (job, inner) = (new_job()?, new_job()?);
             let port =
                 Owned::new(CreateIoCompletionPort(INVALID_HANDLE_VALUE, None, 0, 1).map_err(|e| format!("port: {e}"))?);
             let assoc = JOBOBJECT_ASSOCIATE_COMPLETION_PORT { CompletionKey: std::ptr::null_mut(), CompletionPort: port.get() };
             set_info(&job, JobObjectAssociateCompletionPortInformation, &assoc)?;
-            let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
             // without this a launcher asking CreateProcess to break away would fail to start the game at all
-            limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_BREAKAWAY_OK;
-            set_info(&job, JobObjectExtendedLimitInformation, &limits)?;
+            allow_breakaway(&inner)?;
 
             let mut child = cmd
                 // no console flashes up behind the window
@@ -106,73 +129,79 @@ impl Tracked {
                 .map_err(crate::not_started)?;
             let pid = child.id();
             let process = HANDLE(child.as_raw_handle() as _);
+            // A handle of our own, since Child closes its handle on drop. Taken while the program has not run yet: one
+            // that cannot be followed is not started.
+            let own = match OpenProcess(PROCESS_SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE, false, pid) {
+                Ok(own) => Owned::new(own),
+                Err(e) => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(format!("opening {pid}: {e}"));
+                }
+            };
+            // the outer job first: a job goes inside another only if its processes are already there
             let in_job = AssignProcessToJobObject(job.get(), process).is_ok();
+            if in_job && AssignProcessToJobObject(inner.get(), process).is_err() {
+                // Windows would not nest them: one job then, which allows breaking away. Such a child is no longer
+                // the session's, and is neither waited for nor closed.
+                let _ = allow_breakaway(&job);
+            }
             resume_threads(pid);
-            // keep a handle of our own: Child closes its handle on drop
-            let own = OpenProcess(PROCESS_SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
-                .map_err(|e| format!("opening {pid}: {e}"))?;
             let output = child.stdout.take();
             drop(child);
-            Ok((Tracked::new(job, port, in_job, Some(Owned::new(own)), pid, folder), output))
+            let child = Some(own);
+            Ok((Tracked { job, _inner: inner, port, in_job, child, pid, folder: None, since: 0, seen: Mutex::default() }, output))
         }
     }
 
-    /// A session that another program starts (Steam): nothing is spawned, only the processes of the folder are its own.
+    /// A session that another program starts (Steam): nothing is spawned. Its processes are the ones run from the
+    /// game's folder that were created from now on, not the ones already open there.
     pub fn of_folder(folder: PathBuf, _app: u32) -> Result<Tracked, String> {
         let folder = Some(std::fs::canonicalize(&folder).unwrap_or(folder)).filter(|f| trackable(f)).ok_or("folder-missing")?;
         unsafe {
-            let job = Owned::new(CreateJobObjectW(None, PCWSTR::null()).map_err(|e| format!("job: {e}"))?);
+            let (job, inner) = (new_job()?, new_job()?);
             let port = Owned::new(CreateIoCompletionPort(INVALID_HANDLE_VALUE, None, 0, 1).map_err(|e| format!("port: {e}"))?);
-            Ok(Tracked::new(job, port, false, None, 0, Some(folder)))
+            let (folder, since) = (Some(folder), now());
+            Ok(Tracked { job, _inner: inner, port, in_job: false, child: None, pid: 0, folder, since, seen: Mutex::default() })
         }
     }
 
     /// Whether a process of the session runs now.
     pub fn is_running(&self) -> bool {
-        !self.pids().is_empty()
+        match &self.folder {
+            Some(folder) => !self.look(folder).is_empty(),
+            None if self.in_job => self.active_in_job() != 0,
+            None => self.child.as_ref().is_some_and(runs),
+        }
     }
 
-    fn new(job: Owned, port: Owned, in_job: bool, child: Option<Owned>, pid: u32, folder: Option<PathBuf>) -> Tracked {
-        Tracked { job, port, in_job, child, pid, folder }
-    }
-
-    /// Blocks until the session is over: the job is empty (or, outside a job, the child has exited) and no process runs
-    /// from the folder. An OS wait throughout.
+    /// Blocks until the session is over: the job is empty or, outside a job, the child has exited; for a game Steam
+    /// starts, none of its processes runs. An OS wait throughout.
     pub fn wait(&self) {
-        loop {
-            if self.in_job {
-                self.wait_job_empty();
-            } else if let Some(child) = &self.child {
-                unsafe { WaitForSingleObject(child.get(), INFINITE) };
+        if self.folder.is_some() {
+            loop {
+                let held = self.hold();
+                if held.is_empty() {
+                    return;
+                }
+                wait_all(&held, None);
             }
-            let Some(folder) = &self.folder else { return };
-            // a launcher stub may have started the game outside the job and exited: wait for those too
-            let left = processes_under(folder);
-            if left.is_empty() {
-                return;
-            }
-            let handles: Vec<Owned> = left
-                .iter()
-                .filter_map(|p| unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, p.pid) }.ok().map(Owned::new))
-                .collect();
-            if handles.is_empty() {
-                return;
-            }
-            let raw: Vec<HANDLE> = handles.iter().take(64).map(Owned::get).collect();
-            unsafe { WaitForMultipleObjects(&raw, true, INFINITE) };
+        }
+        if self.in_job {
+            self.wait_job_empty();
+        } else if let Some(child) = &self.child {
+            unsafe { WaitForSingleObject(child.get(), INFINITE) };
         }
     }
 
     fn wait_job_empty(&self) {
-        loop {
-            if self.active_in_job() == 0 {
-                return;
-            }
+        let mut look = RECHECK;
+        while self.active_in_job() != 0 {
             let (mut msg, mut key, mut ov) = (0u32, 0usize, std::ptr::null_mut::<OVERLAPPED>());
-            let got = unsafe { GetQueuedCompletionStatus(self.port.get(), &mut msg, &mut key, &mut ov, RECHECK) };
-            if got.is_ok() && msg == MSG_ACTIVE_PROCESS_ZERO {
-                return;
-            }
+            let got = unsafe { GetQueuedCompletionStatus(self.port.get(), &mut msg, &mut key, &mut ov, look) };
+            // "No active processes" also comes from the job inside this one, when a launcher leaves and the game it
+            // let go plays on: the message only wakes the waiter, the count of this job decides.
+            look = if got.is_ok() && msg == MSG_ACTIVE_PROCESS_ZERO { SOON } else { RECHECK };
         }
     }
 
@@ -203,12 +232,8 @@ impl Tracked {
         (code != STILL_ACTIVE.0 as u32).then_some(i64::from(code))
     }
 
-    /// The pids in the job now.
-    pub fn job_pids(&self) -> Vec<u32> {
-        if !self.in_job {
-            let alive = self.child.as_ref().is_some_and(|c| unsafe { WaitForSingleObject(c.get(), 0) } == WAIT_TIMEOUT);
-            return if alive { vec![self.pid] } else { vec![] };
-        }
+    /// The pids in the job now. One may be another program's by the time it is used: `hold` asks each process.
+    fn job_pids(&self) -> Vec<u32> {
         // a header of two u32s, then one usize per pid
         let mut buf = vec![0usize; 1026];
         let ok = unsafe {
@@ -227,52 +252,161 @@ impl Tracked {
         buf[1..=n.min(1025)].iter().map(|&p| p as u32).collect()
     }
 
-    /// Every process of the session now: the job's and the folder's, never this app.
-    pub fn pids(&self) -> Vec<u32> {
-        let mut pids = self.job_pids();
-        if let Some(folder) = &self.folder {
-            pids.extend(processes_under(folder).into_iter().map(|p| p.pid));
-        }
-        let me = unsafe { GetCurrentProcessId() };
-        pids.retain(|&p| p != me && p != 0);
-        pids.sort_unstable();
-        pids.dedup();
-        pids
+    /// Whether a process is in the session's job. Asked of its handle, so of that very process.
+    fn has(&self, held: &Held) -> bool {
+        let mut in_job = BOOL(0);
+        let answered = unsafe { IsProcessInJob(held.handle.get(), Some(self.job.get()), &mut in_job) }.is_ok();
+        answered && in_job.as_bool()
     }
 
-    /// Closes the session like its windows' X buttons: WM_CLOSE to every visible top-level window it owns, then up to
-    /// `grace` for its processes to exit, then ends what is left (the job, and processes run from the folder).
-    pub fn close(&self, grace: Duration) {
-        let pids = self.pids();
-        let windows = top_windows(&pids);
-        for w in &windows {
-            unsafe {
-                let _ = PostMessageW(Some(HWND(*w as _)), WM_CLOSE, WPARAM(0), LPARAM(0));
+    /// The processes of a game Steam starts that run now. One joins when it is first seen run from the game's folder,
+    /// created after the session began. From then on it is held, and is the session's until it exits.
+    fn look(&self, folder: &Path) -> MutexGuard<'_, Vec<Held>> {
+        let mut seen = self.seen.lock().unwrap_or_else(|e| e.into_inner());
+        seen.retain(Held::runs);
+        for p in processes_under(folder) {
+            // a pid held here is that process still: it is not looked at twice
+            if seen.iter().any(|held| held.pid == p.pid) {
+                continue;
+            }
+            if let Some(held) = Held::open(p.pid).filter(|held| held.started_in(folder, self.since)) {
+                seen.push(held);
             }
         }
-        let handles: Vec<Owned> = pids
-            .iter()
-            .filter_map(|&p| unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, p) }.ok().map(Owned::new))
-            .collect();
-        let raw: Vec<HANDLE> = handles.iter().take(64).map(Owned::get).collect();
-        let asked = raw.is_empty()
-            || unsafe { WaitForMultipleObjects(&raw, true, grace.as_millis().min(u32::MAX as u128) as u32) } != WAIT_TIMEOUT;
-        if !asked {
-            if self.in_job {
-                unsafe {
-                    let _ = TerminateJobObject(self.job.get(), 1);
+        seen
+    }
+
+    /// The session's processes that run now, each on a handle of the caller's own: it may wait on them for long.
+    fn hold(&self) -> Vec<Held> {
+        if let Some(folder) = &self.folder {
+            // opened by a pid that is held: the same process
+            return self.look(folder).iter().filter_map(|held| Held::open(held.pid)).collect();
+        }
+        if !self.in_job {
+            // the child's own handle keeps its pid
+            return self.child.iter().filter(|child| runs(child)).filter_map(|_| Held::open(self.pid)).collect();
+        }
+        self.job_pids().into_iter().filter_map(Held::open).filter(|held| self.has(held)).collect()
+    }
+
+    /// Closes the session like its windows' X buttons: WM_CLOSE to every visible top-level window of its processes,
+    /// then up to `grace` for them to exit, then ends what is left: the job, the child, or what Steam started.
+    pub fn close(&self, grace: Duration) {
+        let until = Instant::now() + grace;
+        let mut asked: Vec<u32> = Vec::new();
+        loop {
+            let held = self.hold();
+            if held.is_empty() {
+                if self.in_job && self.active_in_job() != 0 {
+                    // the job holds a process that could not be opened: it cannot be asked, and is ended below
+                    break;
                 }
-            } else if self.child.as_ref().is_some_and(|c| unsafe { WaitForSingleObject(c.get(), 0) } == WAIT_TIMEOUT) {
-                if let Ok(h) = unsafe { OpenProcess(PROCESS_TERMINATE, false, self.pid) } {
-                    let h = Owned::new(h);
-                    let _ = unsafe { TerminateProcess(h.get(), 1) };
+                return;
+            }
+            // a process that joined while the others were leaving is asked too, each one once
+            let new: Vec<u32> = held.iter().map(|held| held.pid).filter(|pid| !asked.contains(pid)).collect();
+            for w in top_windows(&new) {
+                let (window, mut owner) = (HWND(w as _), 0);
+                unsafe {
+                    // the pids are held, a window is not: it is asked only if it is still one of theirs
+                    GetWindowThreadProcessId(window, Some(&mut owner));
+                    if new.contains(&owner) {
+                        let _ = PostMessageW(Some(window), WM_CLOSE, WPARAM(0), LPARAM(0));
+                    }
                 }
             }
-            if let Some(folder) = &self.folder {
-                end_under(folder);
+            asked.extend(new);
+            wait_all(&held, Some(until));
+            if held.iter().any(Held::runs) {
+                break;
+            }
+        }
+        if self.folder.is_some() {
+            self.hold().iter().for_each(Held::end);
+        } else if self.in_job {
+            unsafe {
+                let _ = TerminateJobObject(self.job.get(), 1);
+            }
+        } else if let Some(child) = &self.child {
+            unsafe {
+                let _ = TerminateProcess(child.get(), 1);
             }
         }
     }
+}
+
+/// A process held by an open handle: Windows gives its pid to no other process meanwhile.
+struct Held {
+    pid: u32,
+    handle: Owned,
+}
+
+impl Held {
+    /// Opens `pid` to wait for the process and, where Windows allows, to end it. Which process that is has to be known
+    /// otherwise: from a handle that already holds the pid, or by asking this one (`started_in`, `Tracked::has`).
+    fn open(pid: u32) -> Option<Held> {
+        let open = |rights| unsafe { OpenProcess(rights, false, pid) }.ok();
+        let rights = PROCESS_SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION;
+        open(rights | PROCESS_TERMINATE).or_else(|| open(rights)).map(|handle| Held { pid, handle: Owned::new(handle) })
+    }
+
+    fn runs(&self) -> bool {
+        runs(&self.handle)
+    }
+
+    /// Asked of the handle, so of this very process: it runs, it was created at `since` or later, and its image is in
+    /// `folder`.
+    fn started_in(&self, folder: &Path, since: u64) -> bool {
+        self.runs()
+            && created(self.handle.get()).is_some_and(|at| at >= since)
+            && image_of(self.handle.get()).is_some_and(|image| inside(&image, folder))
+    }
+
+    fn end(&self) {
+        unsafe {
+            let _ = TerminateProcess(self.handle.get(), 1);
+        }
+    }
+}
+
+/// Whether the process of this handle has not exited.
+fn runs(process: &Owned) -> bool {
+    let state = unsafe { WaitForSingleObject(process.get(), 0) };
+    state == WAIT_TIMEOUT
+}
+
+/// Waits until every process of `held` has exited, or until `until`.
+fn wait_all(held: &[Held], until: Option<Instant>) {
+    for some in held.chunks(WAIT_AT_ONCE) {
+        let handles: Vec<HANDLE> = some.iter().map(|held| held.handle.get()).collect();
+        let left = |until: Instant| until.saturating_duration_since(Instant::now()).as_millis().min(u128::from(INFINITE - 1)) as u32;
+        unsafe { WaitForMultipleObjects(&handles, true, until.map_or(INFINITE, left)) };
+    }
+}
+
+/// When a process was created, in the 100 ns Windows counts from 1601.
+fn created(process: HANDLE) -> Option<u64> {
+    let (mut at, mut exit, mut kernel, mut user) = (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
+    unsafe { GetProcessTimes(process, &mut at, &mut exit, &mut kernel, &mut user) }.ok()?;
+    Some((u64::from(at.dwHighDateTime) << 32) | u64::from(at.dwLowDateTime))
+}
+
+/// Now, counted like a process's creation time.
+fn now() -> u64 {
+    // from 1601 to 1970, in seconds
+    const TO_1970: u64 = 11_644_473_600;
+    let since = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+    (since.as_secs() + TO_1970) * 10_000_000 + u64::from(since.subsec_nanos() / 100)
+}
+
+fn new_job() -> Result<Owned, String> {
+    unsafe { CreateJobObjectW(None, PCWSTR::null()) }.map(Owned::new).map_err(|e| format!("job: {e}"))
+}
+
+fn allow_breakaway(job: &Owned) -> Result<(), String> {
+    let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_BREAKAWAY_OK;
+    set_info(job, JobObjectExtendedLimitInformation, &limits)
 }
 
 fn set_info<T>(job: &Owned, class: windows::Win32::System::JobObjects::JOBOBJECTINFOCLASS, info: &T) -> Result<(), String> {
@@ -340,6 +474,8 @@ fn image_of(h: HANDLE) -> Option<PathBuf> {
     Some(PathBuf::from(String::from_utf16_lossy(&buf[..len as usize])))
 }
 
+/// The processes that may be run from `folder`, by the letters of their paths: a first sorting, which `inside`
+/// then settles for each one.
 pub fn processes_under(folder: &Path) -> Vec<Proc> {
     select_under(processes(), folder)
 }
@@ -349,8 +485,33 @@ pub fn select_under(all: Vec<Proc>, folder: &Path) -> Vec<Proc> {
     all.into_iter().filter(|p| is_under(&p.image, folder)).collect()
 }
 
-/// True if `image` is inside `folder`: compared case-insensitively, component by component, so `Games\Hades` does
-/// not take `Games\Hades II`.
+/// True if `image` is in `folder` on the disk itself. Both are read back as the disk names them, then compared
+/// letter for letter: in a directory that tells `Game` from `game`, those are two folders, and however a path is
+/// spelled elsewhere, it is the same folder. What cannot be read back is not in the folder.
+fn inside(image: &Path, folder: &Path) -> bool {
+    is_under(image, folder)
+        && match (std::fs::canonicalize(image), std::fs::canonicalize(folder)) {
+            (Ok(image), Ok(folder)) => is_under_as_named(&image, &folder),
+            _ => false,
+        }
+}
+
+/// `is_under` for two paths as the disk names them: letter for letter, but for the drive's.
+fn is_under_as_named(image: &Path, folder: &Path) -> bool {
+    let parts = |p: &Path| {
+        let text = p.to_string_lossy().replace('/', "\\");
+        let text = text.strip_prefix(r"\\?\").unwrap_or(&text).trim_end_matches('\\');
+        text.split('\\').map(str::to_string).collect::<Vec<String>>()
+    };
+    let (image, folder) = (parts(image), parts(folder));
+    !folder[0].is_empty()
+        && image.len() > folder.len()
+        && image[0].eq_ignore_ascii_case(&folder[0])
+        && image[1..folder.len()] == folder[1..]
+}
+
+/// True if `image` is inside `folder` by the letters of the two paths: compared case-insensitively, component by
+/// component, so `Games\Hades` does not take `Games\Hades II`.
 pub fn is_under(image: &Path, folder: &Path) -> bool {
     let norm = |p: &Path| {
         let s = p.to_string_lossy().replace('/', "\\").to_lowercase();
@@ -366,19 +527,6 @@ pub fn is_under(image: &Path, folder: &Path) -> bool {
 pub fn trackable(folder: &Path) -> bool {
     use std::path::Component;
     folder.is_absolute() && folder.components().filter(|c| matches!(c, Component::Normal(_))).count() >= 1
-}
-
-/// Ends the processes run from `folder` (re-checking each one's image after opening it, in case its pid was reused).
-fn end_under(folder: &Path) {
-    for p in processes_under(folder) {
-        let Ok(h) = (unsafe { OpenProcess(PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION, false, p.pid) }) else {
-            continue;
-        };
-        let h = Owned::new(h);
-        if image_of(h.get()).is_some_and(|i| is_under(&i, folder)) {
-            let _ = unsafe { TerminateProcess(h.get(), 1) };
-        }
-    }
 }
 
 // ---------- windows ----------
@@ -449,13 +597,26 @@ mod tests {
         assert!(trackable(Path::new(r"C:\Games\Hades")));
     }
 
+    #[test]
+    fn as_the_disk_names_them_folders_match_letter_for_letter() {
+        let f = Path::new(r"\\?\W:\games-test\Hades");
+        assert!(is_under_as_named(Path::new(r"\\?\W:\games-test\Hades\x64\Hades.exe"), f));
+        assert!(is_under_as_named(Path::new(r"\\?\w:\games-test\Hades\Hades.exe"), f), "a drive has one letter, in either case");
+        assert!(is_under_as_named(Path::new(r"\\?\W:\games-test\Hades\Hades.exe"), Path::new(r"W:\games-test\Hades\")));
+        // where the disk tells them apart, another spelling is another folder
+        assert!(!is_under_as_named(Path::new(r"\\?\W:\games-test\hades\Hades.exe"), f));
+        assert!(!is_under_as_named(Path::new(r"\\?\W:\Games-Test\Hades\Hades.exe"), f));
+        assert!(!is_under_as_named(Path::new(r"\\?\W:\games-test\Hades II\Hades2.exe"), f));
+        assert!(!is_under_as_named(Path::new(r"\\?\W:\games-test\Hades"), f), "the folder itself is not a process in it");
+        assert!(!is_under_as_named(Path::new(r"\\?\W:\games-test\Hades\x.exe"), Path::new("")));
+    }
+
     // ---------- with real programs ----------
     // The invented game of the installed proofs (tests/windows/FakeGame.cs): it does what the .play file beside it says.
 
     use std::io::Write;
     use std::process::{Child, Stdio};
     use std::sync::{Arc, OnceLock};
-    use std::time::Instant;
 
     /// An empty folder of this test's own beside the test program, as the disk names it: the temporary folder may be
     /// spelled with a short name (`RUNNER~1`), which a process image then carries and no folder matches.
@@ -534,15 +695,21 @@ mod tests {
         Arc::new(Tracked::spawn(&mut cmd, program.parent().map(Path::to_path_buf)).unwrap())
     }
 
-    /// Waits for the session on a thread of its own, as the host does. True if it ended within `limit`.
-    fn ends(t: &Arc<Tracked>, limit: Duration) -> bool {
+    /// Waits for the session on a thread of its own, as the host does: one waiter for a session, which says when it
+    /// is over.
+    fn waiting(t: &Arc<Tracked>) -> std::sync::mpsc::Receiver<()> {
         let (tx, rx) = std::sync::mpsc::channel();
         let t = t.clone();
         std::thread::spawn(move || {
             t.wait();
             let _ = tx.send(());
         });
-        rx.recv_timeout(limit).is_ok()
+        rx
+    }
+
+    /// True if the session ended within `limit`.
+    fn ends(t: &Arc<Tracked>, limit: Duration) -> bool {
+        waiting(t).recv_timeout(limit).is_ok()
     }
 
     fn until(what: &str, mut done: impl FnMut() -> bool) {
@@ -573,7 +740,7 @@ mod tests {
         assert!(ends(&t, Duration::from_secs(20)), "the session ends once its game has left");
         assert!(asked.elapsed() < Duration::from_secs(25), "the game left when asked, before the 30 s it was given");
         assert!(other.is_untouched(), "the program that was already open stays open");
-        assert_eq!(run_from(&folder), vec![other.0.id()], "nothing of the session is left");
+        until("nothing of the session is left", || run_from(&folder) == vec![other.0.id()]);
     }
 
     // Another program of the same folder, opened while the game runs. The game ignores its X button: it is ended.
@@ -604,11 +771,12 @@ mod tests {
             until("the launcher leaves", || t.exit_code().is_some());
             assert_eq!(t.exit_code(), Some(0), "{name}: the launcher started its game");
             until("the game's window", || !top_windows(&run_from(&folder)).is_empty());
-            assert!(!ends(&t, Duration::from_secs(3)), "{name}: the session lasts as long as the game");
+            let over = waiting(&t);
+            assert!(over.recv_timeout(Duration::from_secs(3)).is_err(), "{name}: the session lasts as long as the game");
             assert!(t.is_running(), "{name}");
 
             t.close(Duration::from_secs(2));
-            assert!(ends(&t, Duration::from_secs(20)), "{name}: closing ends the game the launcher started");
+            assert!(over.recv_timeout(Duration::from_secs(20)).is_ok(), "{name}: closing ends the game the launcher started");
             until("nothing of the session is left", || run_from(&folder).is_empty());
         }
     }
