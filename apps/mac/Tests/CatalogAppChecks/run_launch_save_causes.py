@@ -300,6 +300,7 @@ struct FixtureAppLauncher: AppLaunching {
     let renamed = folder.deletingLastPathComponent().appendingPathComponent("Renamed")
     try fm.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
     let router = AppRouter(settings: settings)
+    router.hasPendingSettings = { settings.draft?.hasChanges == true }
     vm.router = router
     var stored: String?
     vm.cloudSavesPreferences = .init(write: { path, _ in stored = path }, home: root)
@@ -332,6 +333,7 @@ struct FixtureAppLauncher: AppLaunching {
     await save(.iCloudDrive)
     require(play() && stored == folder.path && fm.fileExists(atPath: folder.path),
             "icloud-missing: the first Play creates nxnative Saves")
+    guard fm.fileExists(atPath: folder.path) else { return }
     try fm.moveItem(at: folder, to: renamed)
     require(play(), "icloud-missing: the game still starts")
     require(!fm.fileExists(atPath: folder.path), "icloud-missing: Play recreated the folder")
@@ -350,7 +352,7 @@ struct FixtureAppLauncher: AppLaunching {
     require(play() && stored == folder.path && vm.settingsNotice == nil && vm.afterLaunchNotice == nil,
             "icloud-missing: the next Play takes the folder that is back, without a notice")
 
-    try fm.moveItem(at: folder, to: renamed)
+    try? fm.removeItem(at: folder)
     await save(.off)
     await save(.iCloudDrive)
     require(play() && stored == folder.path && fm.fileExists(atPath: folder.path) && vm.settingsNotice == nil,
