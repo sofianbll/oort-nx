@@ -137,6 +137,9 @@ jobs:
         with:
           name: oort-nx-linux-x64
           path: package
+      # headless.mjs serves apps/pc/ui from this checkout, and part of ui/gen is not in Git.
+      - name: Page
+        run: python3 scripts/generate_pc.py
       - name: Open, play
         run: |
           sudo apt-get update

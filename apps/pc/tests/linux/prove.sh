@@ -459,7 +459,7 @@ chinese() {
   xdotool windowclose "$window" 2>/dev/null; sleep 3; kill $pid 2>/dev/null; wait $pid 2>/dev/null; pkill -x oort-desktop 2>/dev/null; sleep 1
   # The browser's own word on the font of each text: WebKitGTK has none to give.
   browser=$(command -v google-chrome || command -v chromium)
-  FONTCONFIG_FILE=$fonts node "$here/../headless.mjs" $core "$browser" "$here/../chinese.js" "$out" "run=$run" "data=$run/data-chinese-page-$kind" language=fr "font=$kind" > "$out/chinese-$kind-page.txt" 2>&1
+  FONTCONFIG_FILE=$fonts node "$here/../headless.mjs" $core "$browser" "$here/../chinese.js" "$out" "run=$run" "data=$run/data-chinese-page-$kind" language=fr "font=$kind" "logs=$out/chinese-$kind-page" > "$out/chinese-$kind-page.txt" 2>&1
   check $? "chinese $kind: $(grep 'drawn by' "$out/chinese-$kind-page.txt")"; grep -E '^(FAIL|ERROR|REJECTED|THROWN)' "$out/chinese-$kind-page.txt"
 }
 chinese own

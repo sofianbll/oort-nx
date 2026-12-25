@@ -124,12 +124,13 @@ probe(async P => {
     P.ok(what ? seen.some(x => x.startsWith(what)) : !seen.length, `the measure sees ${what || 'nothing wrong'} with « ${rule} »: ${seen.join(' | ')}`);
   }
   const speak = async language => { await ask('settings.set', { id: 'appLanguage', value: language }); oort.apply((await ask('settings.save')).view); await P.until(() => document.documentElement.lang === language); };
-  const english = STRINGS.en;
+  // Between the small window and the large one, the bar above the library is the tightest: the library alone.
+  const english = STRINGS.en, between = innerWidth > 760 && innerWidth <= 1000;
   for (const language of window.LANGUAGES || [...Object.keys(STRINGS), 'invented']) {
     const t0 = performance.now(), before = all.size; tag = language; screens = 0;
     if (language === 'invented') { await speak('fr'); STRINGS.en = invented; }
     await speak(language === 'invented' ? 'en' : language);
-    for (const part of [library, game, settings, adding, menu, integrations, guide, playing]) await part();
+    for (const part of between ? [library] : [library, game, settings, adding, menu, integrations, guide, playing]) await part();
     P.ok(all.size === before, `${language}: ${screens} screens in ${((performance.now() - t0) / 1000).toFixed(0)} s, ${all.size - before} kinds of cut`);
   }
   // Oort could not start: the page is loaded once more beside the first, over a core that refuses. Tauri's own functions

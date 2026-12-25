@@ -210,7 +210,7 @@ const act = name => {
 };
 /* A page of the app: not a question, a search, the first steps or a game being started. */
 const isPage = (layer = top()) => !!layer && !layer.over && !layer.launch && !layer.guide;
-const zoom = async d => { const row = (await ask('settings')).categories.flatMap(c => [...c.rows, ...c.subjects.flatMap(x => x.rows)]).find(r => r.id === 'interfaceZoom'); await ask('settings.set', { id: row.id, value: d ? Math.min(row.max, Math.max(row.min, row.value + d * row.step)) : row.default }); apply((await ask('settings.save')).view); };
+const zoom = async d => { const row = (await ask('settings')).categories.flatMap(c => [...c.rows, ...c.subjects.flatMap(x => x.rows)]).find(r => r.id === 'interfaceZoom'); await ask('settings.set', { id: row.id, value: d ? Math.min(row.max, Math.max(row.min, row.value + d * row.step)) : row.default }); apply((await ask('settings.save', { id: row.id })).view); };
 /* With Ctrl, what the Mac app does with ⌘. */
 const shortcuts = { f: () => act('ls'), k: () => act('home'), o: () => act('menu'), d: () => act('x'), ',': () => openSettings(), n: () => openAdd(), Enter: () => top().play?.(), '+': () => zoom(1), '=': () => zoom(1), '-': () => zoom(-1), 0: () => zoom(0) };
 /* While a word is being composed (Chinese, Japanese), Enter, Escape and the arrows choose in the list of the system's

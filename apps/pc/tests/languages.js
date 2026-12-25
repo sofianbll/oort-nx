@@ -33,8 +33,15 @@ probe(async P => {
   await P.settings(); row('appLanguage').focus(); await P.press('a'); await P.until(() => P.id() === 'language-auto'); row('language-pt-BR').click(); await P.until(() => lang() === 'pt-BR' && document.querySelector('.draft [data-id=save]')); document.querySelector('.draft [data-id=save]').click(); await P.until(() => !document.querySelector('.draft'));
   P.same([(await ask('hello')).view.language, (await value()).pending], ['pt-BR', false], 'saved');
   await ask('settings.set', { id: 'appLanguage', value: 'auto' }); oort.apply((await ask('settings.save')).view); await P.until(() => lang() === own); P.same((await ask('settings')).categories.flatMap(c => c.rows).find(r => r.id === 'startInFullscreen').value, kept, 'the other setting was not kept');
+  // The keys that change the size of the interface save that size, not what waits in Settings.
+  await P.press('b'); row('startInFullscreen').focus(); await P.press('a'); await P.until(() => document.querySelector('.draft'));
+  const size = () => getComputedStyle(document.documentElement).getPropertyValue('--zoom'), usual = size();
+  for (const [k, there] of [['+', () => size() !== usual], ['0', () => size() === usual]]) {
+    await P.key(k, { ctrlKey: true }); await P.until(there, 3000, 'Ctrl ' + k); await P.wait(250);
+    P.same((await ask('settings')).changes.map(c => c.id), ['startInFullscreen'], `Ctrl ${k}: the other change still waits`);
+  }
   // The guide opened from Settings saves the language it changes, not what waits in Settings.
-  await P.press('b'); row('startInFullscreen').focus(); await P.press('a'); await P.until(() => document.querySelector('.draft')); row('guide').click(); await P.until(() => document.querySelector('.steps [data-id=appLanguage]'));
+  row('guide').click(); await P.until(() => document.querySelector('.steps [data-id=appLanguage]'));
   document.querySelector('.steps [data-id=appLanguage]').focus(); await P.press('right'); await P.until(() => lang() === 'en', 4000, 'the guide changes the language'); await P.wait(250);
   P.same((await ask('settings')).changes.map(c => c.id), ['startInFullscreen'], 'the other change still waits');
   await ask('settings.discard'); await ask('settings.set', { id: 'appLanguage', value: 'auto' }); oort.apply((await ask('settings.save')).view); document.querySelector('.steps [data-id=skip]').click(); await P.until(() => !document.querySelector('.steps') && lang() === own, 5000, 'the guide closes');
