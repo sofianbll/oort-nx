@@ -6,11 +6,11 @@ buildscript {
     }
     dependencies {
         // AGP 9 carries Kotlin 2.2.10; this raises it to the current release (AGP 9 doc: "Upgrade to a higher KGP version").
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0")
     }
 }
 
 plugins {
-    id("com.android.application") version "9.5.1" apply false
-    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
+    id("com.android.application") version "9.5.3" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0" apply false
 }

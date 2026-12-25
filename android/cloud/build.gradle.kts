@@ -46,8 +46,8 @@ androidComponents {
 dependencies {
     implementation(project(":shelf"))
     implementation(project(":drive"))
-    implementation("com.google.zxing:core:3.5.4")
+    implementation("com.google.zxing:core:3.6.0")
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.4.21")
+    testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.5.0")
 }
