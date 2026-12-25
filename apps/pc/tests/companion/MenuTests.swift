@@ -165,10 +165,12 @@ final class MenuTests: XCTestCase {
                              ("Disque", "\(root)/disk/sail"), ("Lien proche", "near"), ("Dessus", "\(root)/over/sail"), ("Ici", "here")] { try entry("usr/applications/" + name, name, exec) }
         try entry("usr/applications/essai", "Essai", "here --try", "TryExec=\(root)/nas/box/sail")
         // A disk mounted over an automatic mount is the one that is seen.
-        try put("mounts", "/dev/a / ext4 rw 0 0\nnas:/box \(root)/nas/box nfs4 rw 0 0\nauto \(root)/over autofs rw 0 0\n/dev/b \(root)/over ext4 rw 0 0\n")
+        // The table has no link in its paths; a Mac's temporary folder is behind one.
+        let real = try XCTUnwrap(realpath(root, nil).map { String(cString: $0) })
+        try put("mounts", "/dev/a / ext4 rw 0 0\nnas:/box \(real)/nas/box nfs4 rw 0 0\nauto \(real)/over autofs rw 0 0\n/dev/b \(real)/over ext4 rw 0 0\n")
         XCTAssertEqual(names(try found(try companion("linux"))), ["Dessus", "Disque", "Ici", "Lien proche"])
         try put("mounts", "/dev/a / ext4 rw 0 0\n")
-        XCTAssertEqual(try found(try companion("linux")).count, 8, "none of them is, without that drive")
+        XCTAssertEqual(try found(try companion("linux")).count, 9, "all but the loop, without that drive")
     }
 
     // The file picker follows links: what it added is the file itself.

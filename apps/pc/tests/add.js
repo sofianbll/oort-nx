@@ -85,7 +85,7 @@ probe(async P => {
 
   // Another program chosen on the page: the options of the first leave wherever the player put them, the player's own stay.
   const type = async text => { at('args').click(); await P.until(() => active().querySelector('input')); const i = active().querySelector('input'); i.value = text; i.dispatchEvent(new Event('input', { bubbles: true })); await P.key('Enter'); await P.until(() => at('add')); };
-  at('add').click(); await P.until(() => at('program')); await addProgram(); await P.until(() => offered().length);
+  await P.key('n', { ctrlKey: true }); await P.until(() => at('program')); await addProgram(); await P.until(() => offered().length);
   offered().find(e => e.textContent.includes('Paper Kite')).click(); await P.until(() => at('add')); await type('--mine ' + at('args').querySelector('.value').textContent);
   await pick('program'); at(folder + '/a.desktop').click(); await P.until(() => at('add') && /Lantern/.test(at('program').textContent));
   P.same(value('args'), '--wide "two words" --mine', 'only the options of the program it starts, and the player’s');
