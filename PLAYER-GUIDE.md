@@ -76,7 +76,7 @@ On first launch, Oort NX offers a short, skippable tour. Choose your language, c
 
 Steam, Google Drive, Nextendo and cloud saves are optional. Choose a service to open its settings, or leave it for later. **Settings → General → Welcome setup** reopens the tour without resetting anything. If you quit, the first-run tour resumes on its saved step. Existing players see **What’s new** once for 0.5.0 rather than repeating the tour.
 
-To link an app already on your Mac, choose **Add an app…** in Sources or the macOS Game menu, or drop one `.app` on Spotlight or Collection. **Play** hands it to macOS without tracking time or changing the app. Use **Tile options** to pick an image from a file or remove just the tile. If the app moves, use **Locate the app…** when prompted.
+To link an app already on your Mac, choose **Add an app…** in Sources or the macOS Game menu, or drop one `.app` on Spotlight or Collection. **Play** hands it to macOS without tracking time or changing the app. **Options** opens the same panel as for a Switch game, with **All settings** at the end: pick an image from a file under **Details and artwork**, or show the app in Finder and remove just the tile under **Mac app**. If the app moves, **Locate the app…** comes first in Options. A hidden app comes back from **Settings → Library → Games**.
 
 **Tools for building Switch games** shows the engine, build tools and keys when you need to compile. The nxnative and Metal actions each ask for confirmation and show the destination first. You can continue without installing them. Games that are already built do not depend on this setup.
 

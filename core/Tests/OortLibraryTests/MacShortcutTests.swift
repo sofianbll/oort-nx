@@ -53,6 +53,26 @@ final class MacShortcutTests: XCTestCase {
         }
     }
 
+    /// What Options changes on a tile lives in the catalog and survives the removal's Undo; the app is never written.
+    func testFavoriteHiddenAndRemovalUndoStayInTheCatalog() throws {
+        try withFixture { folder, app, binary in
+            let repo = CatalogRepository(store: .init(directory: folder.appendingPathComponent("catalog"), kinds: .base, legacy: nil))
+            let id = try XCTUnwrap(repo.addMacShortcut(at: app).games.first).id
+            let plist = app.appendingPathComponent("Contents/Info.plist")
+            let bytes = try Data(contentsOf: plist)
+            try repo.toggleFavorite(for: id)
+            let hidden = try repo.setHidden(true, for: id)
+            let game = try XCTUnwrap(hidden.games.first)
+            XCTAssertTrue(game.isFavorite && game.isHidden)
+            XCTAssertTrue(CatalogLibraryProjection.visible(games: hidden.games, sources: hidden.sources).isEmpty)
+            XCTAssertTrue(try repo.removeMacShortcut(id: id).games.isEmpty)
+            XCTAssertEqual(try repo.restoreMacShortcut(game, at: 0).games, [game])
+            let shown = try repo.setHidden(false, for: id)
+            XCTAssertEqual(CatalogLibraryProjection.visible(games: shown.games, sources: shown.sources).map(\.id), [id])
+            XCTAssertEqual(try Data(contentsOf: plist), bytes)
+        }
+    }
+
     private func withFixture(_ check: (URL, URL, URL) throws -> Void) throws {
         let folder = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
             .appendingPathComponent("oort-mac-shortcut-\(UUID())", isDirectory: true)

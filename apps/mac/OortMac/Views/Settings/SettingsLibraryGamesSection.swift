@@ -1,6 +1,5 @@
 import SwiftUI
 import OortLibrary
-import NxnativeAdapter
 
 /// Library → Games: how every game launches and closes, Surprise me and the hidden games.
 struct SettingsLibraryGamesSection: View {
@@ -9,14 +8,15 @@ struct SettingsLibraryGamesSection: View {
     let onActions: ([SettingsRowAction]) -> Void
     @Environment(\.seleneCanvas) private var canvas
 
-    /// Games hidden from Game options, by name (the library keeps them sorted).
-    private var hiddenGames: [PortedGame] {
-        viewModel.libraryGames.filter(\.isHidden)
+    /// Switch games and Mac apps hidden from their Options, by name. Steam's are with Steam, in Sources.
+    private var hiddenGames: [CatalogGame] {
+        viewModel.catalogGames.filter { $0.isHidden && $0.integration != .steam }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    private func unhide(_ game: PortedGame) {
+    private func unhide(_ game: CatalogGame) {
         SoundEffectService.shared.play(.click)
-        viewModel.toggleHidden(game)
+        viewModel.setCatalogHidden(false, game: game)
     }
 
     private var surprisePoolTitle: String {

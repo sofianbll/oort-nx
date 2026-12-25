@@ -291,8 +291,8 @@ final class GameOptionsPresentationTests: XCTestCase {
                 }
             }
         }
-        XCTAssertEqual(seen, Set(GameOptionsRow.allCases).subtracting([.allSettings]),
-                       "The shared launcher entry is inserted by the two quick options views.")
+        XCTAssertEqual(seen, Set(GameOptionsRow.allCases).subtracting([.allSettings, .locateApp, .removeTile]),
+                       "All settings closes both short panels; the other two are a Mac app tile's (SteamOptionsTests).")
     }
 
     func testRowKindsAreDisjoint() {

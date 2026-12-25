@@ -166,7 +166,7 @@ struct AppShellView: View {
             addMacApp: general && viewModel.macShortcuts.canEdit,
             play: game?.isPlayableLocally == true || steam.map(SteamPlayCoordinator.shared.canPlay) == true || shortcut != nil,
             details: isHomeRoute && focused != nil && shortcut == nil && (steam == nil || router.route == .library),
-            options: game != nil || steam != nil,
+            options: game != nil || steam != nil || shortcut != nil && viewModel.macShortcuts.canEdit,
             catalogRecovery: general && !viewModel.isBuilding && !viewModel.catalogBuildRecoveries.isEmpty,
             undo: canUndoLastChange)
     }

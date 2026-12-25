@@ -141,16 +141,22 @@
    "parent": "metadata-fields"
   },
   {
-   "id": "steam-options",
-   "count": "rows:CatalogGameOptions.commonRows/GameOptionsRow",
+   "id": "catalog-quick-panel",
+   "count": "rows:CatalogOptionsPresentation.quickRows/GameOptionsRow",
+   "alternatives": [
+    [
+     "play",
+     "locateApp"
+    ]
+   ],
    "added": [
     "allSettings"
    ]
   },
   {
    "id": "edit-details",
-   "count": "rows:SteamOptionsPresentation.entries/GameOptionsRow/editDetails",
-   "parent": "steam-options"
+   "count": "rows:CatalogOptionsPresentation.rows/GameOptionsRow/details",
+   "parent": "catalog-quick-panel"
   },
   {
    "id": "achievement-filters",
@@ -516,9 +522,6 @@
     "canvas.u(20)": 2,
     "canvas.u(24)": 1
    },
-   "apps/mac/OortMac/Views/GameOptions/SteamOptionsView.swift": {
-    "canvas.u(1040)": 1
-   },
    "apps/mac/OortMac/Views/Launch/DowngradeWarningView.swift": {
     "canvas.u(880)": 1
    },
@@ -818,9 +821,6 @@
    },
    "apps/mac/OortMac/Views/GameOptions/SavesPanel.swift": {
     "saves-actions": 2
-   },
-   "core/OortLibrary/Catalog/CatalogGameOptions.swift": {
-    "steam-options": 2
    },
    "core/OortLibrary/Details/GameOptionsPresentation.swift": {
     "game-quick-panel": 4

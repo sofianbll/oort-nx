@@ -70,7 +70,7 @@ extension SpotlightView {
                     return [optionsHint("Options")] + SteamPlayCoordinator.shared.hint(for: steam)
                 }
                 if let record = model.selectedCatalogGame, record.macShortcut != nil {
-                    return (viewModel.macShortcuts.canEdit ? [optionsHint("Options") { viewModel.macShortcuts.showTileOptions(record) }] : [])
+                    return (viewModel.macShortcuts.canEdit ? [optionsHint("Options") { viewModel.openCatalogOptions(record, from: .spotlight) }] : [])
                         + [HintItem(.a, "Open") { activate(.game(record.id)) }]
                 }
                 guard let game = model.selectedGame else { return [] }

@@ -65,13 +65,9 @@ extension CollectionView {
                 router.showDetail(game.id)
             }
         case .contextAction:
-            if let record = selectedCatalogGame, record.macShortcut != nil {
-                viewModel.macShortcuts.showTileOptions(record)
-                return
-            }
-            if let steam = selectedCatalogGame, steam.integration == .steam {
+            if let record = selectedCatalogGame, record.nxnativeGame == nil {
                 SoundEffectService.shared.play(.click)
-                viewModel.openSteamOptions(steam, from: .collection)
+                viewModel.openCatalogOptions(record, from: .collection)
                 return
             }
             if let game = selectedGame { viewModel.openGameOptions(game, from: .collection) }

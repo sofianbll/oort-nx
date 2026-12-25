@@ -24,7 +24,7 @@ struct Game {
     var isCloudSourcePlaceholder = false
     enum Integration { case steam, native }
     var integration = Integration.native
-    let macShortcut: Int? = nil
+    let nxnativeGame: Int? = nil
 }
 enum Route { case library, startUp, collection }
 final class Router {
@@ -52,8 +52,6 @@ final class Model {
     var imports = 0
     var isScanningLibrary = false
     var gamesWithFilesHere: Set<UUID> = []
-    let macShortcuts = Shortcuts()
-    struct Shortcuts { func showTileOptions(_ game: Game) {} }
     let librarySelection = Selection()
     final class Selection {
         var selectedGameID: UUID?
@@ -61,7 +59,7 @@ final class Model {
         func jumpIDs(_ ids: [UUID], toEnd: Bool) -> UUID? { nil }
     }
     func importExistingBuilds() { imports += 1 }
-    func openSteamOptions(_ game: Game, from origin: Origin) {}
+    func openCatalogOptions(_ game: Game, from origin: Origin) {}
     func openGameOptions(_ game: Game, from origin: Origin) {}
 }
 final class Collection {

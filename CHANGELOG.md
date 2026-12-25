@@ -4,6 +4,11 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Changed
+
+- On Mac, **Options** opens the same panel for a Switch game, a Steam game and an app of your Mac, with **All settings** at the end. **General**, **Details and artwork** and **Mac app** are in the same place for all three; only the actions differ. For an app of your Mac, you can now set **Favorite** and **Hidden**, and **Show in Finder**. If the app was moved, **Locate the app…** comes first.
+- On Mac, **Settings → Library → Games** also lists the Mac apps you hid, with **Show**.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added

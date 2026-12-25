@@ -788,7 +788,7 @@ final class HomeSettingsFixture: ControllerHomeSettings {
                     SpotlightView(viewModel: vm, router: router, settings: settings, playSessions: sessions,
                                   runningGames: running, artwork: artwork, storeHost: storeHost)
                         .seleneOverlayOwnership(false)
-                    SteamOptionsView(viewModel: vm, game: steam, origin: .spotlight, onClose: {}, onMove: {})
+                    CatalogOptionsView(viewModel: vm, game: steam, origin: .spotlight, onClose: {}, onMove: {})
                 }, size: size, locale: locale, backdrop: backdrop) { host in
                     try capture(host, "jeu-clair-options-steam")
                 }

@@ -626,7 +626,7 @@ import NxnativeAdapter
         }, in: out, refs, "none")
         try render("play-steam-options", ZStack {
             SeleneBackdrop().still(true)
-            SteamOptionsView(viewModel: vm, game: steamGame, origin: .spotlight, onClose: {}, onMove: {})
+            CatalogOptionsView(viewModel: vm, game: steamGame, origin: .spotlight, onClose: {}, onMove: {})
         }, in: out, refs, "none")
         let nativeGame = CatalogGame(nxnative: game)
         let player = SteamPlayCoordinator.shared

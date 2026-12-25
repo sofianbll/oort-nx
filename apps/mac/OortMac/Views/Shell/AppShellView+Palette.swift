@@ -189,9 +189,8 @@ extension AppShellView {
                 router.requestSpotlightSelect(record.id)
             }
             let origin: GameOptionsOrigin = router.route == .library ? .spotlight : .collection
-            if record.macShortcut != nil { viewModel.macShortcuts.showTileOptions(record) }
-            else if record.integration == .steam { viewModel.openSteamOptions(record, from: origin) }
-            else if let game = record.nxnativeGame { viewModel.openGameOptions(game, from: origin) }
+            if let game = record.nxnativeGame { viewModel.openGameOptions(game, from: origin) }
+            else { viewModel.openCatalogOptions(record, from: origin) }
         }
         if home { open() } else { afterSettings(open) }
     }

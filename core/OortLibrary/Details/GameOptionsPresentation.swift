@@ -21,6 +21,8 @@ public enum GameOptionsRow: String, CaseIterable, Sendable {
     case renderScale, moreSettings, allSettings, restoreDefaults
     case cheats, mods, rebuild, showInFinder, openSaves, editDetails, removeGame
     case changeArtwork, changeMetadata, storePage, searchStore, attachSources, openLog, removeSources
+    /// Only for an app of this Mac (`CatalogOptionsPresentation`).
+    case locateApp, removeTile
 
     public var title: String {
         switch self {
@@ -59,6 +61,8 @@ public enum GameOptionsRow: String, CaseIterable, Sendable {
         case .attachSources: return L10n.text("Attach sources…")
         case .openLog: return L10n.text("Open log")
         case .removeSources: return L10n.text("Delete game files and build cache")
+        case .locateApp: return L10n.text("Locate the app…")
+        case .removeTile: return L10n.text("Remove tile")
         }
     }
 
@@ -87,12 +91,12 @@ public enum GameOptionsRow: String, CaseIterable, Sendable {
         case .showInFinder: return .folder
         case .openSaves: return .save
         case .editDetails: return .edit
-        case .removeGame, .removeSources: return .delete
+        case .removeGame, .removeSources, .removeTile: return .delete
         case .changeArtwork: return .image
         case .changeMetadata: return .edit
         case .storePage: return .store
         case .searchStore: return .search
-        case .attachSources: return .link
+        case .attachSources, .locateApp: return .link
         case .openLog: return .terminal
         }
     }
@@ -388,6 +392,8 @@ public struct GameOptionsPresentation: Equatable {
         case .openLog: return hasBuildLog ? L10n.text("Reveal the latest build log.")
             : L10n.text("No build log yet. One is written at the next build.")
         case .removeSources: return L10n.text("Moves this game's files and build cache to the Trash. The app and saves stay.")
+        case .locateApp: return L10n.text("Choose the original app at its new location.")
+        case .removeTile: return L10n.text("The app stays installed. You can undo the removal.")
         }
     }
 

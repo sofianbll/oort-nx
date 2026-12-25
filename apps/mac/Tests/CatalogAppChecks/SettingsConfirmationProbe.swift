@@ -942,16 +942,102 @@ import NxnativeAdapter
             }
             vm.gameForSettingsSheet = nil
         }
-        let steam = CatalogGame(steam: .init(appID: 2147483000, name: "Steam Fixture"))
-        vm.steamOptionsGame = steam
-        try withHost(SteamOptionsView(viewModel: vm, game: steam, origin: .details, onClose: {}, onMove: {}),
-                     size: .init(width: 1440, height: 810), locale: L10n.context) { settle, capture in
-            send(.navigateDown, settle: settle)
-            send(.confirm, settle: settle)
-            let image = try capture("jeu-steam-fr")
-            precondition(image.contains("Steam Fixture") && image.contains("Fiche et images"), image)
+        // The same panel and the same three sections for a Steam game and an app of this Mac, found then moved.
+        let library = root.appendingPathComponent("Steam Fixture Library")
+        let steamApp = library.appendingPathComponent("steamapps/common/Fixture/Fixture.app")
+        let application = try JSONDecoder().decode(CatalogNativeApplication.self, from: Data("""
+            {"url":"\(steamApp.absoluteString)","executableURL":"\(steamApp.absoluteString)/Contents/MacOS/Fixture",
+             "bundleIdentifier":"test.oort.steam","name":"Fixture","architectures":["arm64"],"isDeclaredGame":true}
+            """.utf8))
+        var steamRecord = SteamCatalogGame(appID: 2147483000, name: "Steam Fixture")
+        steamRecord.hasBeenRecognized = true
+        steamRecord.installations = [.init(libraryURL: library, contentURL: steamApp.deletingLastPathComponent(),
+                                           applications: [application], availability: .available)]
+        let steam = CatalogGame(steam: steamRecord)
+        SteamPlayCoordinator.shared.setGames([steam], sources: [.init(integration: .steam, isEnabled: true)])
+        defer { SteamPlayCoordinator.shared.setGames([], sources: []) }
+        let macApp = root.appendingPathComponent("Atlas.app")
+        let binary = macApp.appendingPathComponent("Contents/MacOS/Fixture")
+        try FileManager.default.createDirectory(at: binary.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(contentsOf: URL(fileURLWithPath: "/usr/bin/true")).write(to: binary)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: binary.path)
+        try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "test.oort.atlas", "CFBundleExecutable": "Fixture",
+            "CFBundlePackageType": "APPL", "CFBundleDisplayName": "Atlas"], format: .xml, options: 0)
+            .write(to: macApp.appendingPathComponent("Contents/Info.plist"))
+        precondition(vm.macShortcuts.add(at: macApp))
+        let atlas = vm.catalogGames.first { $0.macShortcut != nil }!
+        let moved = root.appendingPathComponent("Moved Atlas.app")
+        func catalogOptions(_ record: CatalogGame) -> some View {
+            CatalogOptionsView(viewModel: vm, game: record, origin: .spotlight, onClose: { vm.catalogOptionsGame = nil }, onMove: {})
         }
-        vm.steamOptionsGame = nil
-        print("Game settings: quick panel ↔ full screen, fixed env.txt, Switch and Steam.")
+        for (locale, name) in [(L10n.context, "fr"), (AppLocale(language: .english, region: "US"), "en")] {
+            for (record, file, first) in [(steam, "steam", "Play"), (atlas, "app-mac", "Open"), (atlas, "app-mac-deplacee", "Locate the app…")] {
+                if file == "app-mac-deplacee" { try FileManager.default.moveItem(at: macApp, to: moved) }
+                vm.openCatalogOptions(record, from: .spotlight)
+                precondition(vm.optionsGameID == record.id && vm.settingsNotice == nil)
+                try withHost(catalogOptions(record), size: .init(width: 1440, height: 810), locale: locale) { settle, capture in
+                    // Text recognition reads ’ as ' and … as three dots or none.
+                    func plain(_ text: String) -> String {
+                        text.replacingOccurrences(of: "’", with: "'").replacingOccurrences(of: "…", with: "")
+                    }
+                    func shows(_ image: String, _ keys: [String]) {
+                        for key in keys {
+                            precondition(plain(image).localizedCaseInsensitiveContains(plain(L10n.text(key))), "\(file) \(name): missing \(key) in \(image)")
+                        }
+                    }
+                    shows(try capture("options-\(file)-panneau-\(name)"), [first, "Favorite", "Hidden", "All settings"])
+                    for _ in 0..<5 { send(.navigateDown, settle: settle) } // All settings, the last row
+                    send(.confirm, settle: settle)
+                    shows(try capture("options-\(file)-general-\(name)"), ["General", "Details and artwork", "Mac app", "Favorite", "Hidden"])
+                    send(.navigateDown, settle: settle)
+                    send(.confirm, settle: settle)
+                    shows(try capture("options-\(file)-fiche-\(name)"), record.macShortcut == nil ? ["Change artwork", "Store page"] : ["Choose image…"])
+                    send(.navigateDown, settle: settle)
+                    precondition(vm.optionsGameID == record.id)
+                    send(.cancel, settle: settle)
+                    send(.navigateDown, settle: settle)
+                    send(.confirm, settle: settle)
+                    shows(try capture("options-\(file)-app-\(name)"), record.macShortcut == nil ? ["Show in Finder"] : ["Locate the app…", "Remove tile"])
+                    send(.cancel, settle: settle)
+                    send(.cancel, settle: settle) // Back on the panel, on All settings.
+                    shows(try capture("options-\(file)-retour-\(name)"), ["All settings"])
+                    precondition(vm.optionsGameID == record.id, "Leaving All settings returns to the panel")
+                    send(.jumpToStart, settle: settle)
+                    send(.navigateDown, settle: settle)
+                    if record.macShortcut != nil {
+                        send(.confirm, settle: settle)
+                        precondition(vm.catalogGames.first { $0.id == record.id }!.isFavorite)
+                        send(.confirm, settle: settle)
+                        precondition(!vm.catalogGames.first { $0.id == record.id }!.isFavorite && vm.optionsGameID == record.id)
+                    }
+                    send(.cancel, settle: settle)
+                    precondition(vm.optionsGameID == nil, "B on the panel closes Options")
+                }
+                if file == "app-mac-deplacee" { try FileManager.default.moveItem(at: moved, to: macApp) }
+            }
+        }
+        // Remove tile, from All settings, closes Options and comes back with Undo; a hidden app comes back from Settings.
+        func press(_ steps: [GamepadAction]) throws {
+            vm.openCatalogOptions(atlas, from: .collection)
+            try withHost(catalogOptions(atlas), size: .init(width: 1440, height: 810), locale: L10n.context) { settle, _ in
+                for step in steps { send(step, settle: settle) }
+            }
+            precondition(vm.optionsGameID == nil)
+        }
+        let allSettings: [GamepadAction] = [.jumpToEnd, .confirm]
+        try press(allSettings + [.jumpToEnd, .confirm, .jumpToEnd, .confirm])
+        precondition(!vm.catalogGames.contains { $0.id == atlas.id } && FileManager.default.fileExists(atPath: binary.path))
+        precondition(vm.undoOffers.perform() && vm.catalogGames.contains { $0.id == atlas.id }, "Undo brings the tile back")
+        try press([.navigateDown, .navigateDown, .confirm])
+        precondition(vm.catalogGames.first { $0.id == atlas.id }!.isHidden)
+        try withHost(SettingsView(initialSection: .libraryGames, viewModel: vm, settings: settings, router: AppRouter(), artwork: ArtworkStore()),
+                     size: .init(width: 1440, height: 2400), locale: L10n.context) { _, capture in
+            let page = try capture("reglages-app-masquee-fr")
+            precondition(page.contains("Atlas"), "A hidden Mac app must be listed in Settings: \(page)")
+        }
+        precondition(vm.setCatalogHidden(false, game: atlas))
+        vm.macShortcuts.remove(atlas.id)
+        vm.undoOffers.finish()
+        print("Game settings: quick panel ↔ full screen, fixed env.txt, Switch, Steam and Mac apps.")
     }
 }
