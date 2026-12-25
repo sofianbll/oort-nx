@@ -112,8 +112,8 @@ extension ProfileScreenProbe {
         row.handle(.navigateRight)
         precondition(vm.spotlight.focus == .pills && vm.spotlight.pillIndex == 1, "No third invisible control")
         row.handle(.confirm)
-        precondition(vm.settingsNotice?.title == "Tile options")
-        vm.settingsNotice = nil
+        precondition(vm.optionsGameID == game.id && vm.settingsNotice == nil, "Options must open the shared panel, not a dialog")
+        vm.catalogOptionsGame = nil
         row.handle(.navigateUp)
         row.handle(.confirm)
         try await waitForSubmission(1)
@@ -127,8 +127,8 @@ extension ProfileScreenProbe {
         complete?(true); complete = nil
         try await waitForReceipt()
         collection().handle(.contextAction)
-        precondition(vm.settingsNotice?.title == "Tile options")
-        vm.settingsNotice = nil
+        precondition(vm.optionsGameID == game.id && vm.settingsNotice == nil, "Options must open the shared panel, not a dialog")
+        vm.catalogOptionsGame = nil
         router.setInitialRoute(.library)
 
         vm.profileOwnsInput = true
@@ -138,6 +138,8 @@ extension ProfileScreenProbe {
         precondition(profiles.beginGuest(.init(name: "Guest fixture", look: owner.look)))
         precondition(vm.play(game) == .refused(.guestUnsupported) && sent.count == 2)
         precondition(!vm.macShortcuts.acceptDrop([original]))
+        vm.openCatalogOptions(game, from: .spotlight)
+        precondition(vm.optionsGameID == nil && !vm.macShortcuts.remove(game.id), "A guest has no Options on a Mac app tile")
         precondition(profiles.choose(owner.id))
         vm.settingsNotice = nil
         var events: [PlayEvent] = []
@@ -190,13 +192,7 @@ extension ProfileScreenProbe {
                                              router: AppRouter(), artwork: art).environment(sources))
             try shot("spotlight", spotlight())
             try shot("collection", collection())
-            vm.macShortcuts.showTileOptions(game)
-            let options = vm.settingsNotice!
-            try shot("options", dialog(options))
-            vm.settingsNotice = nil
-            precondition(options.choices == ["Remove tile", "Back", "Choose image…"] && options.defaultAnswer == .retry)
-            options.runAnswer(options.answers.first { $0.role == .destructive }!.id)
-            precondition(vm.visibleCatalogGames.isEmpty && vm.settingsNotice == nil)
+            precondition(vm.macShortcuts.remove(game.id) && vm.visibleCatalogGames.isEmpty && vm.settingsNotice == nil)
             let offer = vm.undoOffers.offer!
             try shot("removed", UndoNotice(message: offer.message, onUndo: {}))
             precondition(vm.undoOffers.perform() && vm.visibleCatalogGames.map(\.id) == [game.id])
@@ -236,11 +232,7 @@ extension ProfileScreenProbe {
         precondition(handedOff)
         precondition(history.sessions.isEmpty && history.totalDuration(for: game.id) == 0 && history.lastPlayed(for: game.id) == nil)
         precondition(vm.launchOverlay == nil && vm.launchingGameId == nil && vm.runningGameMonitor == nil)
-        vm.macShortcuts.showTileOptions(sameTile)
-        let options = vm.settingsNotice!
-        vm.settingsNotice = nil
-        options.runAnswer(options.answers.first { $0.role == .destructive }!.id)
-        precondition(vm.visibleCatalogGames.isEmpty && vm.settingsNotice == nil)
+        precondition(vm.macShortcuts.remove(sameTile.id) && vm.visibleCatalogGames.isEmpty && vm.settingsNotice == nil)
         let unchanged = try paths.map { try Data(contentsOf: moved.appendingPathComponent($0)) }
         precondition(unchanged == originalBytes)
         print("Mac shortcut checks passed: selection, controller, profile refusals, relink, local art, real handoff, no session and unchanged bundle")

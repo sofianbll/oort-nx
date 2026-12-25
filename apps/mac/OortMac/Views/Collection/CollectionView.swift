@@ -215,7 +215,7 @@ struct CollectionView: View {
             } else if let record = selectedCatalogGame, record.macShortcut != nil {
                 MacShortcutInfo(game: record, collection: true, canEdit: viewModel.macShortcuts.canEdit) { action in
                     if action == 0 { activateCatalog(record) }
-                    else { viewModel.macShortcuts.showTileOptions(record) }
+                    else { viewModel.openCatalogOptions(record, from: .collection) }
                 }
                 .id(record.id)
                 .frame(width: canvas.u(1100), alignment: .topLeading)
@@ -327,7 +327,7 @@ struct CollectionView: View {
         }
         if let record, record.macShortcut != nil {
             return [HintItem(.a, "Open") { self.activateCatalog(record) }]
-                + (viewModel.macShortcuts.canEdit ? [options("Options") { self.viewModel.macShortcuts.showTileOptions(record) }] : [])
+                + (viewModel.macShortcuts.canEdit ? [options("Options") { self.viewModel.openCatalogOptions(record, from: .collection) }] : [])
         }
         guard let game else {
             guard showsEmptyActions else { return [] }

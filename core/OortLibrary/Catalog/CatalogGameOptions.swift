@@ -1,48 +1,55 @@
 import Foundation
 
-/// Shared library operations are ordered once. What a game's source can do is fixed by its record's
-/// payload: `CatalogRepository` and `CatalogGame` refuse an nxnative change on a Steam game (`wrongIntegration`).
-public enum CatalogGameOptions {
-    /// The main list's rows every source offers, in the order nxnative's Game options shows them.
-    /// The store page sits in Edit details for every source.
-    public static func commonRows(origin: GameOptionsOrigin) -> [GameOptionsRow] {
-        var rows: [GameOptionsRow] = [.play, .editDetails]
-        if origin == .spotlight { rows.append(.move) }
-        rows += [.favorite, .hidden, .showInFinder]
-        return rows
-    }
+/// The All settings sections every game has. A Switch game adds its own around them.
+public enum CatalogOptionsSection: CaseIterable, Equatable, Sendable {
+    case general, details, app
 }
 
-/// A Steam game's Options: only what Arcane can do for it. The shared rows keep
-/// nxnative's order and look; nothing about engines, builds, saves or sources.
-public struct SteamOptionsPresentation: Equatable, Sendable {
-    /// One available, recognized installation in an enabled source.
+/// Options of a game nxnative does not build: a Steam game or an app of this Mac. The panel, the sections and
+/// the input are a Switch game's; only the actions follow the source. What a source can do is fixed by its
+/// record's payload: `CatalogRepository` and `CatalogGame` refuse an nxnative change on it (`wrongIntegration`).
+public struct CatalogOptionsPresentation: Equatable, Sendable {
+    public enum Source: Equatable, Sendable { case steam, macApp }
+
+    public let source: Source
+    /// Steam: one available, recognized installation in an enabled source. Mac app: still where its tile says.
     public let canPlay: Bool
-    /// The installation's app was found, so Finder has something to reveal.
+    /// The app was found, so Finder has something to reveal.
     public let hasApp: Bool
 
-    public init(canPlay: Bool, hasApp: Bool) {
+    public init(source: Source, canPlay: Bool, hasApp: Bool) {
+        self.source = source
         self.canPlay = canPlay
         self.hasApp = hasApp
     }
 
-    public func entries(level: GameOptionsLevel, origin: GameOptionsOrigin) -> [GameOptionsEntry] {
-        switch level {
-        case .main:
-            return CatalogGameOptions.commonRows(origin: origin).map(GameOptionsEntry.row)
-        case .editDetails:
-            return [.heading("Edit details"), .row(.changeArtwork), .row(.changeMetadata), .row(.storePage)]
+    /// The short panel. All settings closes it, as for a Switch game.
+    public func quickRows(origin: GameOptionsOrigin) -> [GameOptionsRow] {
+        switch source {
+        case .steam: return origin == .spotlight ? [.play, .move, .favorite, .hidden] : [.play, .favorite, .hidden]
+        // An app that moved cannot open: finding it again takes the first place.
+        case .macApp: return [hasApp ? .play : .locateApp, .favorite, .hidden]
         }
     }
 
-    public func focusableRows(level: GameOptionsLevel, origin: GameOptionsOrigin) -> [GameOptionsRow] {
-        entries(level: level, origin: origin).compactMap { entry in
-            if case .row(let row) = entry { return row }
-            return nil
+    public func rows(_ section: CatalogOptionsSection, origin: GameOptionsOrigin) -> [GameOptionsRow] {
+        let steam = source == .steam
+        switch section {
+        case .general: return steam ? quickRows(origin: origin) : [.play, .favorite, .hidden]
+        case .details: return steam ? [.changeArtwork, .changeMetadata, .storePage] : [.changeArtwork]
+        case .app: return steam ? [.showInFinder] : hasApp ? [.locateApp, .showInFinder, .removeTile] : [.locateApp, .removeTile]
         }
     }
 
-    /// Dim rows still take focus; their action explains itself (Play shows why in the head).
+    public func title(_ row: GameOptionsRow) -> String {
+        switch (source, row) {
+        case (.macApp, .play): return L10n.text("Open")
+        case (.macApp, .changeArtwork): return L10n.text("Choose image…")
+        default: return row.title
+        }
+    }
+
+    /// Dim rows still take focus; their action explains a refusal or leads to the fix.
     public func isDimmed(_ row: GameOptionsRow) -> Bool {
         switch row {
         case .play: return !canPlay
@@ -52,14 +59,19 @@ public struct SteamOptionsPresentation: Equatable, Sendable {
     }
 
     public func about(_ row: GameOptionsRow) -> String? {
-        switch row {
-        case .play: return L10n.text("Start the game through Steam.")
-        case .editDetails: return L10n.text("Artwork, metadata and the store page.")
-        case .changeArtwork: return L10n.text("Cover, background, icon and logo, from Steam, online sources or a file.")
-        case .storePage: return L10n.text("Open the game’s Steam store page.")
-        case .move, .favorite, .hidden, .showInFinder, .changeMetadata:
+        switch (source, row) {
+        case (.macApp, .play) where canPlay: return L10n.text("Open the app on this Mac.")
+        case (.macApp, .play): return L10n.text("The app was moved. Choose it at its new location.")
+        case (.macApp, .locateApp) where !hasApp: return L10n.text("The app was moved. Choose it at its new location.")
+        case (.macApp, .changeArtwork): return L10n.text("Your own picture.")
+        case (.steam, .play) where canPlay: return L10n.text("Start the game through Steam.")
+        // The words of the game's page for the same refusal.
+        case (.steam, .play): return L10n.text("Refresh the Steam source or check the installation in Steam.")
+        case (.steam, .showInFinder) where !hasApp: return L10n.text("Refresh the Steam source or check the installation in Steam.")
+        case (.steam, .changeArtwork): return L10n.text("Cover, background, icon and logo, from Steam, online sources or a file.")
+        case (.steam, .storePage): return L10n.text("Open the game’s Steam store page.")
+        default:
             return GameOptionsPresentation(supportsRenderScale: false, isPlayable: false, sourcesDetached: false).about(row)
-        default: return nil
         }
     }
 }

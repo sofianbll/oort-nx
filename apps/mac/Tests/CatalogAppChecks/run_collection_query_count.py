@@ -43,10 +43,9 @@ final class Collection {
         let librarySelection: Selection
         struct Selection { let selectedGameID: UUID? }
         let macShortcuts = Shortcuts()
-        struct Shortcuts {
-            let canEdit = false
-            func showTileOptions(_ game: CatalogGame) {}
-        }
+        struct Shortcuts { let canEdit = false }
+        enum Origin { case collection }
+        func openCatalogOptions(_ game: CatalogGame, from origin: Origin) {}
     }
     func activateCatalog(_ game: CatalogGame) {}
     let art = Art()

@@ -271,12 +271,12 @@ final class AppViewModel: ObservableObject {
     /// Non-blocking scan details shown beside Library refresh, never an automatic launch dialog.
     @Published var libraryScanWarnings: [String] = []
     @Published var gameForSettingsSheet: PortedGame? = nil
-    /// The Steam game whose Options are open (`SteamOptionsView`); never open with `gameForSettingsSheet`.
-    @Published var steamOptionsGame: CatalogGame? = nil
+    /// The Steam game or Mac app whose Options are open (`CatalogOptionsView`); never open with `gameForSettingsSheet`.
+    @Published var catalogOptionsGame: CatalogGame? = nil
     /// Any game's Options are open: the screens underneath stop reading input.
-    var isGameOptionsOpen: Bool { gameForSettingsSheet != nil || steamOptionsGame != nil }
+    var isGameOptionsOpen: Bool { gameForSettingsSheet != nil || catalogOptionsGame != nil }
     /// The game whose Options are open, for the panels' own key monitors.
-    var optionsGameID: UUID? { gameForSettingsSheet?.id ?? steamOptionsGame?.id }
+    var optionsGameID: UUID? { gameForSettingsSheet?.id ?? catalogOptionsGame?.id }
     /// Where the open Game options came from; decides its rows (Move is Spotlight-only).
     @Published var gameOptionsOrigin: GameOptionsOrigin = .collection
     /// Game options opens straight on its Mods panel (the Details page's Mods band).

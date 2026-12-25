@@ -197,14 +197,14 @@ extension AppShellView {
                 .transition(overlayTransition)
                 .zIndex(2)
             }
-            if let game = viewModel.steamOptionsGame {
-                SteamOptionsView(
+            if let game = viewModel.catalogOptionsGame {
+                CatalogOptionsView(
                     viewModel: viewModel,
                     game: game,
                     origin: viewModel.gameOptionsOrigin,
-                    onClose: { viewModel.steamOptionsGame = nil },
+                    onClose: { viewModel.catalogOptionsGame = nil },
                     onMove: {
-                        viewModel.steamOptionsGame = nil
+                        viewModel.catalogOptionsGame = nil
                         router.requestSpotlightMove(SpotlightItem.game(game.id).key)
                     }
                 )
@@ -529,8 +529,8 @@ extension AppShellView {
             switch router.route {
             case .library, .collection, .profileCollection:
                 let origin: GameOptionsOrigin = router.route == .library ? .spotlight : .collection
-                if let steam = viewModel.currentFocusedCatalogGame, steam.integration == .steam {
-                    viewModel.openSteamOptions(steam, from: origin)
+                if let record = viewModel.currentFocusedCatalogGame, record.nxnativeGame == nil {
+                    viewModel.openCatalogOptions(record, from: origin)
                 } else if let game = viewModel.currentFocusedGame {
                     viewModel.openGameOptions(game, from: origin)
                 }

@@ -82,7 +82,7 @@ struct MacShortcutInfo: View {
             HStack(spacing: canvas.u(SeleneTokens.Space.control)) {
                 SelenePillButton(title: "Open", icon: .play, focused: focused == 0) { onAction(0) }
                 if canEdit {
-                    SelenePillButton(title: "Tile options", focused: focused == 1) { onAction(1) }
+                    SelenePillButton(title: "Options", focused: focused == 1) { onAction(1) }
                 }
             }
             PlatformLabel(.mac, title: L10n.text("Mac app shortcut", context: localization), preset: .summary)

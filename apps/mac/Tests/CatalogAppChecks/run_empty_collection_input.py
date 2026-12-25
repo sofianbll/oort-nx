@@ -24,7 +24,7 @@ struct Game {
     var isCloudSourcePlaceholder = false
     enum Integration { case steam, native }
     var integration = Integration.native
-    let macShortcut: Int? = nil
+    let nxnativeGame: Int? = nil
 }
 enum Route { case library, startUp, collection }
 final class Router {
@@ -46,14 +46,13 @@ enum Origin { case collection }
 struct SoundEffectService {
     static let shared = Self()
     enum Sound { case focus, click }
-    func play(_ sound: Sound) {}
+    nonisolated(unsafe) static var clicks = 0
+    func play(_ sound: Sound) { if sound == .click { Self.clicks += 1 } }
 }
 final class Model {
     var imports = 0
     var isScanningLibrary = false
     var gamesWithFilesHere: Set<UUID> = []
-    let macShortcuts = Shortcuts()
-    struct Shortcuts { func showTileOptions(_ game: Game) {} }
     let librarySelection = Selection()
     final class Selection {
         var selectedGameID: UUID?
@@ -61,7 +60,8 @@ final class Model {
         func jumpIDs(_ ids: [UUID], toEnd: Bool) -> UUID? { nil }
     }
     func importExistingBuilds() { imports += 1 }
-    func openSteamOptions(_ game: Game, from origin: Origin) {}
+    var opensOptions = false
+    func openCatalogOptions(_ game: Game, from origin: Origin) -> Bool { opensOptions }
     func openGameOptions(_ game: Game, from origin: Origin) {}
 }
 final class Collection {
@@ -79,7 +79,7 @@ final class Collection {
     var importFocused = false
     var showsEmptyActions: Bool { profileCard == nil && !hasAnyGame && !viewModel.isScanningLibrary }
     let games: [Game] = []
-    let selectedCatalogGame: Game? = nil
+    var selectedCatalogGame: Game?
     let selectedGame: Game? = nil
     func setSort(_ sort: Int) {}
     func setFilter(_ filter: Filter) {}
@@ -103,6 +103,17 @@ collection.handle(.navigateRight)
 collection.handle(.confirm)
 precondition(collection.viewModel.imports == 1 && collection.router.adds == 1)
 print("Empty Collection: Right+A imports, Left+A opens Add Game, scanning suppresses both")
+collection.selectedCatalogGame = Game()
+SoundEffectService.clicks = 0
+collection.handle(.contextAction)
+guard SoundEffectService.clicks == 0 else {
+    print("FAIL: Options clicks for a guest, though nothing opens")
+    exit(1)
+}
+collection.viewModel.opensOptions = true
+collection.handle(.contextAction)
+precondition(SoundEffectService.clicks == 1)
+print("Options: a click only when the panel opens")
 '''
 with tempfile.TemporaryDirectory(prefix='oort-empty-collection-') as directory:
     source = Path(directory) / 'main.swift'

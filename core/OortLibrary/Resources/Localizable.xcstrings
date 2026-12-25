@@ -6484,8 +6484,14 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "Oort NX 无法确定此游戏上次启动是否已完成。请确认游戏已关闭，然后重试。"}}
       }
     },
-    "Tile options": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Tile options"}}, "it": {"stringUnit":{"state":"translated","value":"Opzioni della tessera"}}, "fr": {"stringUnit":{"state":"translated","value":"Options de la tuile"}}, "de": {"stringUnit":{"state":"translated","value":"Kacheloptionen"}}, "es": {"stringUnit":{"state":"translated","value":"Opciones de la ficha"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Opções do bloco"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"磁贴选项"}}
+    "Open the app on this Mac.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Open the app on this Mac."}}, "it": {"stringUnit":{"state":"translated","value":"Apri l’app su questo Mac."}}, "fr": {"stringUnit":{"state":"translated","value":"Ouvrir l’app sur ce Mac."}}, "de": {"stringUnit":{"state":"translated","value":"Öffne die App auf diesem Mac."}}, "es": {"stringUnit":{"state":"translated","value":"Abre la app en este Mac."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Abra o app neste Mac."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"在这台 Mac 上打开应用。"}}
+    }},
+    "The app was moved. Choose it at its new location.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"The app was moved. Choose it at its new location."}}, "it": {"stringUnit":{"state":"translated","value":"L’app è stata spostata. Sceglila nella nuova posizione."}}, "fr": {"stringUnit":{"state":"translated","value":"L’app a été déplacée. Choisis-la à son nouvel emplacement."}}, "de": {"stringUnit":{"state":"translated","value":"Die App wurde verschoben. Wähle sie an ihrem neuen Ort."}}, "es": {"stringUnit":{"state":"translated","value":"La app se ha movido. Elígela en su nueva ubicación."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O app foi movido. Escolha-o no novo local."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"应用已移动。请在新位置选择它。"}}
+    }},
+    "The app stays installed. You can undo the removal.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"The app stays installed. You can undo the removal."}}, "it": {"stringUnit":{"state":"translated","value":"L’app resta installata. Puoi annullare la rimozione."}}, "fr": {"stringUnit":{"state":"translated","value":"L’app reste installée. Tu peux annuler le retrait."}}, "de": {"stringUnit":{"state":"translated","value":"Die App bleibt installiert. Du kannst das Entfernen rückgängig machen."}}, "es": {"stringUnit":{"state":"translated","value":"La app sigue instalada. Puedes deshacer la acción."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O app continua instalado. Você pode desfazer a remoção."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"应用仍保持安装。你可以撤销移除。"}}
     }},
     "Choose image…": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Choose image…"}}, "it": {"stringUnit":{"state":"translated","value":"Scegli immagine…"}}, "fr": {"stringUnit":{"state":"translated","value":"Choisir une image…"}}, "de": {"stringUnit":{"state":"translated","value":"Bild auswählen…"}}, "es": {"stringUnit":{"state":"translated","value":"Elegir imagen…"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Escolher imagem…"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"选择图片…"}}
@@ -22169,53 +22175,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "图片布局"
-          }
-        }
-      }
-    },
-    "Artwork, metadata and the store page.": {
-      "comment": "CatalogGameOptions.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artwork, metadata and the store page."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Immagini, metadati e pagina dello store."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Illustrations, métadonnées et page du magasin."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bilder, Metadaten und Store-Seite."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Imágenes, metadatos y página de la tienda."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Imagens, metadados e página da loja."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "图片、元数据和商店页面。"
           }
         }
       }
@@ -40230,53 +40189,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "全屏"
-          }
-        }
-      }
-    },
-    "GAME OPTIONS": {
-      "comment": "GameOptionsView.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Game options"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opzioni del gioco"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Options du jeu"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spieloptionen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opciones del juego"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opções do jogo"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "游戏选项"
           }
         }
       }
@@ -99091,6 +99003,17 @@
         "es": {"stringUnit": {"state": "translated", "value": "Tu propia imagen"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Sua própria imagem"}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "使用自己的图片"}}
+      }
+    },
+    "Your own picture.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Your own picture."}},
+        "it": {"stringUnit": {"state": "translated", "value": "La tua immagine."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ta propre image."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Dein eigenes Bild."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tu propia imagen."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Sua própria imagem."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "使用自己的图片。"}}
       }
     },
     "Choose another image": {

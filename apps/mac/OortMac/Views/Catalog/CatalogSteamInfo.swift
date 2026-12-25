@@ -6,7 +6,7 @@ import OortLibrary
 /// logo area, the Play/Options/favorite positions, the stats line and (in Collection) the genre
 /// chips. Play follows `SteamPlayCoordinator`: Resume while the game runs, Cancel while
 /// waiting for Steam, Try again after a failure, with a one-line note above the pills.
-/// Options opens `SteamOptionsView`.
+/// Options opens `CatalogOptionsView`.
 struct CatalogSteamInfo: View {
     let game: CatalogGame
     let totalPlaytime: TimeInterval

@@ -63,7 +63,9 @@ struct GameSettingsScreen<Pane: View>: View {
 
     @State private var category: GameSettingsCategory = .general
     @State private var inDetail = false
-    @State private var focus = FocusIndex()
+    /// The focused row by id, as in the short panel: rows leave while the screen is open (Show in Finder, once the app
+    /// moved), and the focus must not land on the one that takes the place. A row that left gives the focus to the first.
+    @State private var focusedID: String?
     @State private var keyMonitor: Any?
     @State private var paneLocked = false
     @State private var nestedPane = false
@@ -81,7 +83,7 @@ struct GameSettingsScreen<Pane: View>: View {
         }
         return categoryItems
     }
-    private var row: GameSettingsItem? { rows.indices.contains(focus.index) ? rows[focus.index] : nil }
+    private var row: GameSettingsItem? { rows.first { $0.id == focusedID } ?? rows.first }
     private var showsPane: Bool { embedded.contains(current) && (categoryItems.isEmpty || nestedPane) }
     private var panelOwnsInput: Bool { showsPane && inDetail }
 
@@ -106,7 +108,7 @@ struct GameSettingsScreen<Pane: View>: View {
                             OortGameSettingRow(title: item.title, about: item.about, value: item.value,
                                                fixed: item.fixed, dimmed: item.dimmed, focused: inDetail && item.id == row?.id,
                                                action: item.activate.map { action in
-                                { focus.index = rows.firstIndex { $0.id == item.id } ?? 0; inDetail = true; action() }
+                                { focusedID = item.id; inDetail = true; action() }
                             })
                             .id(item.id)
                         }
@@ -140,8 +142,15 @@ struct GameSettingsScreen<Pane: View>: View {
         guard !paneLocked else { return }
         category = selected
         nestedPane = false
-        focus = FocusIndex()
+        focusedID = nil
         inDetail = false
+    }
+
+    private func moveFocus(by delta: Int) {
+        let rows = self.rows
+        var focus = FocusIndex(index: rows.firstIndex { $0.id == focusedID } ?? 0)
+        focus.move(by: delta, count: rows.count)
+        focusedID = rows.isEmpty ? nil : rows[focus.index].id
     }
 
     private func goBack() {
@@ -174,7 +183,7 @@ struct GameSettingsScreen<Pane: View>: View {
         switch action {
         case .navigateUp, .navigateDown:
             let delta = action == .navigateUp ? -1 : 1
-            if inDetail { focus.move(by: delta, count: rows.count) }
+            if inDetail { moveFocus(by: delta) }
             else if let next = categories.stepped(from: current, delta) { select(next) }
         case .navigateLeft:
             if let cycle = row?.cycle, inDetail, row?.fixed == false { cycle(-1) }
@@ -183,13 +192,16 @@ struct GameSettingsScreen<Pane: View>: View {
             if inDetail, row?.fixed == false { row?.cycle?(1) }
             else if !inDetail { enterDetail() }
         case .jumpToStart, .jumpToEnd:
-            if inDetail { focus.move(by: action == .jumpToStart ? -rows.count : rows.count, count: rows.count) }
+            if inDetail { moveFocus(by: action == .jumpToStart ? -rows.count : rows.count) }
             else if let next = action == .jumpToStart ? categories.first : categories.last { select(next) }
         case .tabPrevious, .tabNext:
             if let next = categories.stepped(from: current, action == .tabPrevious ? -1 : 1) { select(next) }
         case .confirm:
             if !inDetail { enterDetail() }
-            else if row?.fixed == false { row?.activate?() }
+            else if let row, !row.fixed {
+                focusedID = row.id
+                row.activate?()
+            }
         case .cancel: goBack()
         default: break
         }

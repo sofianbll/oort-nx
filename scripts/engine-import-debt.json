@@ -106,7 +106,6 @@
   "apps/mac/OortMac/Views/Settings/SettingsEngineSection.swift",
   "apps/mac/OortMac/Views/Settings/SettingsGamesSection.swift",
   "apps/mac/OortMac/Views/Settings/SettingsKeysSection.swift",
-  "apps/mac/OortMac/Views/Settings/SettingsLibraryGamesSection.swift",
   "apps/mac/OortMac/Views/Settings/SettingsLibrarySection.swift",
   "apps/mac/OortMac/Views/Settings/SettingsPortingStorageSection.swift",
   "apps/mac/OortMac/Views/Settings/SettingsSearchSection.swift",
