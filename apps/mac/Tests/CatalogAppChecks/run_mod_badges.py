@@ -215,24 +215,6 @@ final class FakeGameBanana: URLProtocol {
             expect(view, ["Ça marche ?"], "no question then either", absent: true)
         }
         try kept.write(to: ModTrials.file(for: store))
-        // The mod leaves, or the game is updated, while the question is up: no other mod is asked about.
-        let sails = store.modsFolder.appendingPathComponent("Red sails"), aside = root.appendingPathComponent("Red sails")
-        try await panel(french) { view in
-            await press(options, .navigateDown, .navigateDown, .secondaryAction)
-            expect(view, ["Red sails, avec Amber Station 1.2.0."], "the question")
-            try install("1.3.0")
-            await press(options, .confirm)
-            expect(view, ["Red sails, avec Amber Station 1.3.0."], "asked again for the version that is there")
-            try install("1.2.0")
-            try fm.moveItem(at: sails, to: aside)
-            NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: nil)
-            await settle(0.6)
-            await press(options, .confirm)
-            expect(view, [", avec Amber Station"], "no question about another mod", absent: true)
-            expect(view, ["Les fichiers de ce mod sont illisibles."], "the mod is gone")
-        }
-        try fm.moveItem(at: aside, to: sails)
-        try store.sync()
         try await panel(french, small: true) { view in
             await press(options, .navigateDown, .navigateDown)
             try shot(view, "options-125")
@@ -285,6 +267,24 @@ final class FakeGameBanana: URLProtocol {
                 try store.setOn(false, folderName: "Other camera")
             }
         }
+        // The mod leaves, or the game is updated, while the question is up: no other mod is asked about.
+        let sails = store.modsFolder.appendingPathComponent("Red sails"), aside = root.appendingPathComponent("Red sails")
+        try await panel(french) { view in
+            await press(options, .navigateDown, .navigateDown, .secondaryAction)
+            expect(view, ["Red sails, avec Amber Station 1.2.0."], "the question")
+            try install("1.3.0")
+            await press(options, .confirm)
+            expect(view, ["Red sails, avec Amber Station 1.3.0."], "asked again for the version that is there")
+            try install("1.2.0")
+            try fm.moveItem(at: sails, to: aside)
+            NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: nil)
+            await settle(0.6)
+            await press(options, .confirm)
+            expect(view, [", avec Amber Station"], "no question about another mod", absent: true)
+            expect(view, ["Les fichiers de ce mod sont illisibles."], "the mod is gone")
+        }
+        try fm.moveItem(at: aside, to: sails)
+        try store.sync()
         // The last mod leaves while the filter is on: X, then the tile, still lead back to All.
         try GameBananaServices.shared.matches.set(.noPage, titleID: title)
         let gone = root.appendingPathComponent("Mods aside")

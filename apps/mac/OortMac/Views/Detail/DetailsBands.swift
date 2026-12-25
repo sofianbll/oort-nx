@@ -147,7 +147,7 @@ struct DetailsModsBand: View {
     /// The game's version hangs this far under the tiles. The band's height leaves it out, so the pages place their
     /// tiles as without it: Spotlight has the room before its next band, Details adds `versionLine`.
     private static let versionGap = SeleneTokens.Space.medium
-    static let versionLine: CGFloat = 36
+    static let versionLine = versionGap + SeleneTokens.Space.panel
     /// How much taller than one row of tiles the band is, for the pages that place the bands below it.
     static func extraHeight(tileCount: Int) -> CGFloat {
         CGFloat(max(ModsBandLayout.rows(count: tileCount) - 1, 0)) * (style.tileHeight + style.gap)
