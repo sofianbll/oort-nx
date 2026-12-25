@@ -41,13 +41,14 @@ Su macOS 27, se Apple mantiene Home, Oort non lo intercetta. Un avviso compare u
 
 | Schermata | Comandi specifici |
 |---|---|
-| Spotlight | B risale alla fila; View passa a Collection. X scende ai dettagli del gioco o mostra/nasconde le compilazioni recenti sulla carta Attività. |
+| Spotlight | B risale alla fila; View passa a Collection. X scende ai dettagli del gioco o mostra/nasconde le compilazioni recenti sulla carta Attività; sulla fascia Mods passa da All a Verified for your version. |
 | Collection | View passa a Spotlight. B torna indietro quando c'è un livello da chiudere; non cambia la vista iniziale. X apre Details su un gioco giocabile o scaricabile. |
-| Details | B torna da dove arriva; X e View non fanno nulla. Con Oort il comando Cerca apre la ricerca della libreria. |
+| Details | B torna da dove arriva; X cambia il filtro sulla fascia Mods e altrove, come View, non fa nulla. Con Oort il comando Cerca apre la ricerca della libreria. |
 | Settings / Add Game / Console | B chiude o torna al livello precedente. Menu apre il centro se nessun dialogo blocca l'input. |
 | Cerca ovunque (⌘K) | Il campo tiene sempre le lettere. Su/Giù o croce spostano la riga; Tab/⇧Tab o LB/RB passano al gruppo; Inizio/Fine o LT/RT vanno agli estremi. Invio o A esegue; ⌘Invio, Y o + apre Opzioni di un gioco. Esc o B esce da «Vedi tutto», poi chiude; ⌘K chiude. I comandi della barra dei menu restano attivi. Non si apre sopra una domanda, il Setup, la scelta del profilo, le opzioni di un gioco, il visore di immagini o un avvio. |
 | Centro di controllo | LB/RB scorrono le icone o passano al pannello adiacente, fermandosi alle estremità. Settings richiede conferma. A seleziona; B chiude un pannello o il centro. Con Oort Home chiude il centro. |
 | Settings | LB/RB cambiano sezione; non prendono le lettere da un campo di testo. |
+| Game options → Mods | A accende o spegne, Sinistra/Destra riordinano, Y sposta nel Cestino, X chiede **Does it work?** sulla mod a fuoco. |
 | Settings, riga modificata | X (o ⌫) riporta quella sola riga al valore iniziale, con Undo; su una riga già iniziale o dalla barra laterale X chiede se ripristinare il gruppo. |
 | Pagina profilo e Obiettivi | LB/RB spostano il focus nel profilo e nella raccolta della scheda. ZL/ZR vanno al primo o all'ultimo elemento; destra da una tessera raggiunge la colonna Amici; Menu tenuto apre Profile page. In Obiettivi cambiano filtro, o scorrono gli elementi nel dettaglio aperto. |
 | Selettore profili | A sceglie, Menu aggiunge, Y modifica; B (o Home con Arcane) chiude la sovrapposizione e torna al focus precedente. |
