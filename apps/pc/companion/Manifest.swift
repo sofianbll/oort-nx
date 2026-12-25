@@ -113,6 +113,8 @@ struct Manifest: Sendable {
     var settings: [Setting] = []
     var games: [SubGame] = []
     var folders: [String: [Place]] = [:]
+    /// The manifest speaks of mods, by a folder or by a loader this reader does not use.
+    var declaresMods = false
     var exitCodes: [String: String] = [:]
     var actions: [Action] = []
 
@@ -149,6 +151,7 @@ struct Manifest: Sendable {
         }.filter { !$0.id.isEmpty }
         if games.count < 2 { games = [] }
         if case .object(let named)? = root["folders"] { folders = named.mapValues { Self.places($0) } }
+        declaresMods = (root["mods"] ?? .null) != .null || folders["mods"] != nil
         exitCodes = root["exit_codes"].values
         actions = root["actions"].items.map {
             Action(id: $0["id"]?.stringValue ?? "", label: $0["label"]?.stringValue ?? "", help: $0["help"]?.stringValue,

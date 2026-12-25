@@ -65,7 +65,16 @@ probe(async P => {
   if (window.HEADLESS) { await P.host('did'); mods().focus(); await P.press('a'); P.same((await P.host('did')).filter(x => x[0] === 'open_folder').map(x => x[1].name), ['mods'], 'A opens it'); }
   mods().focus(); await P.shot('05-mods'); await leave();
   await page('Tidal Works'); P.same(said(), [open + inGame('recompdata/mods'), word('Ce dossier n’existe pas encore.', 'This folder does not exist yet.'), 'true'], 'a mods folder that is not there yet');
-  mods().focus(); await P.shot('05-mods-missing'); await leave(); await goTo('Lunar Observatory');
+  mods().focus(); await P.shot('05-mods-missing'); await leave();
+  await page('Damaged'); P.same(mods(), null, 'a manifest that cannot be read: nothing is said of its mods'); await leave();
+  if (window.HEADLESS) {
+    // The Mac's order: the platform last, here the kind.
+    const core = window.__TAURI__.core, invoke = core.invoke;
+    core.invoke = async (name, args) => { const out = await invoke(name, args); return args?.method === 'game' ? { ...out, year: '2019', last: 1.7e9, seconds: 600 } : out; };
+    try { await page('Coast Runner'); P.same(P.stats('.detail').map(([label]) => label), [word('Temps de jeu', 'Playtime'), word('Dernière partie', 'Last played'), word('Date de sortie', 'Release date'), word('Type', 'Kind')], 'the numbers, in the Mac’s order'); await leave(); }
+    finally { core.invoke = invoke; }
+  }
+  await goTo('Lunar Observatory');
   // Grid.
   await P.press('view'); await P.until(() => document.querySelector('.grid')); await P.wait(300); P.same(P.stats('.gridinfo'), never, 'the grid: not played yet, said once'); await P.shot('06-grid'); await P.press('right', 3); await P.press('down', 1); await P.shot('07-grid-moved');
   P.ok(document.activeElement.matches('.grid .tile'), 'the grid moves'); await P.press('view');
@@ -83,7 +92,7 @@ probe(async P => {
   P.ok(getComputedStyle(document.documentElement).getPropertyValue('--zoom') !== zoom0, 'the size is tried at once'); P.ok(document.querySelector('.draft'), 'the draft bar shows'); await P.shot('11-appearance-draft');
   await P.press('down'); await P.press('a'); await P.until(() => document.querySelector('.col h1').textContent === (document.documentElement.lang === 'fr' ? 'Avancé' : 'Advanced')); P.ok(document.activeElement.closest('.list'), 'the second level has the focus'); await P.shot('12-second-level');
   await P.press('b'); P.same(P.id(), 'sub-look', 'B comes back to its row'); await P.press('b'); await P.press('b'); await P.until(() => document.querySelector('.dialog')); await P.wait(200);
-  P.question(document.querySelector('[role=alertdialog]'), [word('Enregistrer', 'Save'), word('Quitter sans enregistrer', 'Leave without saving'), word('Continuer les modifications', 'Keep editing')], word('Enregistrer', 'Save'), 'Settings not saved'); await P.shot('13-save'); await P.press('down', 1); await P.press('a'); await P.until(() => oort.layers.length === 1);
+  P.question(document.querySelector('[role=alertdialog]'), [word('Quitter sans enregistrer', 'Leave without saving'), word('Continuer les modifications', 'Keep editing'), word('Enregistrer', 'Save')], word('Enregistrer', 'Save'), word('Continuer les modifications', 'Keep editing'), 'Settings not saved'); await P.shot('13-save'); await P.press('left', 2); await P.press('a'); await P.until(() => oort.layers.length === 1);
   P.same(getComputedStyle(document.documentElement).getPropertyValue('--zoom'), zoom0, 'discarding puts the size back');
   await P.settings(); for (const [i, n] of [[2, 'sound'], [3, 'controllers'], [4, 'account'], [5, 'home'], [7, 'integrations'], [8, 'about']]) { document.querySelectorAll('.side button')[i].click(); await P.wait(250); await P.shot('14-' + n); }
   await P.press('b'); while (oort.layers.length > 1) await P.press('b');

@@ -145,6 +145,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/ui/app.js` | Render the shell and the active layer’s hints; announce status cards and route slider, alert and file-picker actions. |
 | `apps/pc/ui/app.css` | Shared-token style for the PC shell, including visual cards and their visually hidden status region. |
 | `apps/pc/ui/cloud.js` | Draw the animated field. |
+| `apps/pc/ui/answers.js` | Order of a question's answers: a row up to three, a column from four, as on the Mac. |
 | `apps/pc/ui/menu.js` | Control center structure. |
 | `apps/pc/ui/pads.js` | Controller names, shapes and state. |
 | `apps/pc/ui/padview.js` | Controller help drawing. |

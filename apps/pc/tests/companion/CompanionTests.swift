@@ -358,8 +358,25 @@ final class CompanionTests: XCTestCase {
         let c = try companion()
         _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
         let id = try only(c)
-        XCTAssertNil(try ask(c, "game", id)["mods"])
+        XCTAssertEqual(try ask(c, "game", id)["mods"], false)
         XCTAssertEqual(code(c, "game.folder", merged(id, ["name": "mods"])), "folder-missing")
+        // Nor does a program, which has no manifest.
+        let program = root + "/lamp"
+        FileManager.default.createFile(atPath: program, contents: Data())
+        let other = try companion()
+        let added = try ask(other, "programs.add", ["program": .string(program), "name": "Lamp"])
+        XCTAssertEqual(try ask(other, "game", ["id": added["added"] ?? .null])["mods"], false)
+    }
+
+    // "No mods" is only said of a manifest that says so: one that cannot be read, or that declares mods whose folder is not known, says nothing.
+    func testAGameWhoseModsAreNotKnownSaysNothingOfThem() throws {
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        for manifest in ["{ not json", #"{"format":2}"#, #"{"format":1,"start":{"program":["run"]},"mods":{"loader":"any"}}"#,
+                         #"{"format":1,"start":{"program":["run"]},"folders":{"mods":[{"path":"{install}/a","if":"{install}/not-there"}]}}"#] {
+            try install("Quiet Harbour", manifest)
+            XCTAssertNil(try ask(c, "game", only(c))["mods"], manifest)
+        }
     }
 
     // A manifest comes from the internet: a named folder never opens a place outside the game, nor a server's.

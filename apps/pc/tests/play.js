@@ -29,7 +29,7 @@ probe(async P => {
   await P.press('a');
   const refusal = await P.until(() => document.querySelector('[role=alertdialog]'), 8000, 'start refusal');
   P.alert(refusal, tile, word('Détails', 'Details'), 'Start refusal');
-  P.question(refusal, [word('Détails', 'Details'), word('Fermer', 'Close')], word('Détails', 'Details'), 'Start refusal');
+  P.question(refusal, [word('Fermer', 'Close'), word('Détails', 'Details')], word('Détails', 'Details'), word('Fermer', 'Close'), 'Start refusal');
   P.same(refusal.querySelector('h1')?.textContent, word('Zero Launch n’a pas démarré', 'Zero Launch did not start'), 'start refusal, not a crash');
   P.ok(refusal.querySelector('p')?.textContent.includes(window.SYSTEM === 'windows'
     ? word('Le programme n’a pas démarré', 'The program did not start')
@@ -84,12 +84,12 @@ probe(async P => {
   const alert = document.querySelector('[role=alertdialog]');
   P.alert(alert, document.querySelector(`.shelf [data-id="${CSS.escape(crashID)}"]`),
     word('Détails', 'Details'), 'Crash alert');
-  P.question(alert, [word('Détails', 'Details'), word('Journal', 'Log'), word('Fermer', 'Close')], word('Détails', 'Details'), 'Crash alert');
-  await P.press('down', 2); P.same(P.focus(), word('Fermer', 'Close'), 'down reaches the way back');
+  P.question(alert, [word('Fermer', 'Close'), word('Journal', 'Log'), word('Détails', 'Details')], word('Détails', 'Details'), word('Fermer', 'Close'), 'Crash alert');
+  await P.press('left', 2); P.same(P.focus(), word('Fermer', 'Close'), 'left reaches the way back');
   await P.press('a'); await P.until(() => oort.layers.length === 1);
   // A program that does not end: closed from Oort.
   ends.length = 0; await goTo('Endless Garden'); await P.press('a'); await P.until(() => document.querySelector('.launch [data-id=close]'), 9000); await P.shot('25-running'); await P.press('a'); await P.until(() => document.querySelector('.dialog'));
-  P.question(document.querySelector('[role=alertdialog]'), [word('Fermer le jeu', 'Close Game'), word('Annuler', 'Cancel')], word('Annuler', 'Cancel'), 'Close the game'); await P.press('up'); await P.press('a');
+  P.question(document.querySelector('[role=alertdialog]'), [word('Annuler', 'Cancel'), word('Fermer le jeu', 'Close Game')], word('Annuler', 'Cancel'), word('Annuler', 'Cancel'), 'Close the game'); await P.press('right'); await P.press('a');
   await P.until(() => ends.length, 12000, 'closed'); P.same(ends[0].crashed, false, 'closing is not a crash'); await P.until(() => oort.layers.length === 1);
   // The setup step, then the game.
   const tidal = find('Tidal Works'); await refused(inv('launch', { id: tidal.id, fullscreen: false }), 'prepare-first', 'set up first');
