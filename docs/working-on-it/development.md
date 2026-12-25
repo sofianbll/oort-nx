@@ -54,6 +54,8 @@ The managed path is `<profile support>/DriveTools/rclone-<version>/rclone`; only
 
 `bundle_runtime.sh` prepares `work/Runtime/` from the exact downloads and hashes in `engines/nxnative/runtime.lock`. It includes Python, capstone, lz4, fontTools, zbic (Nintendo's zstd variant, read by the engine for system 22.0.0+ code), nsz with its dependencies (NSZ / XCZ inputs), `zstd` and `glslangValidator`, their required non-system libraries and licence notices. zbic is GPLv2, so its source archive ships in `Runtime/sources/`. `EngineRuntimeRequirementsTests` fails when the pinned engine's README or `.github/requirements/tools.txt` asks for a Python package that `engines/nxnative/runtime.lock` lacks. It relinks the native libraries for the bundle, signs them and checks that the tools run without Homebrew on `PATH`.
 
+The runtime is part of the signed app, so nothing may write in it. Oort NX sets `PYTHONDONTWRITEBYTECODE` for every process it starts, or passes `-B` with `-I`, which ignores that variable. For any other start, `seal_runtime_python.py` ships [unchecked hash-based bytecode](https://docs.python.org/3.14/reference/import.html#cached-bytecode-invalidation) for every module: Python takes it as valid and never rewrites it. `check_publication.py` refuses a runtime without it, and `release.yml` starts the packaged Python with no protection, then verifies the signature again. For tests outside the app, use another Python, not the one inside an installed Oort NX.
+
 For a complete Dev trial, prepare that same runtime before building and check Setup in an isolated home. The runtime does not include rclone. The bundler removes Python's upstream build-user path from sysconfig metadata; Python computes the current user's base at runtime.
 
 

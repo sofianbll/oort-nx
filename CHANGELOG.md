@@ -8,6 +8,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 - Marking a favourite, hiding a game and other changes to the library no longer decode its backup file when the main one is sound. On Mac, a Steam image already on disk is no longer decoded and encoded again each time it is requested.
 
+### Fixed
+
+- On Mac, the Python inside Oort NX never writes into the app any more, whatever starts it. Its files could change the app after installation and make macOS see its signature as broken. The Mac download is about 8 MB larger.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added

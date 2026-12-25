@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 import subprocess
 
+from seal_runtime_python import unsealed
+
 
 PRIVATE_ROOTS = {"output", "reports", "research_notes", ".superpowers", ".aws"}
 # Directories that hold private notes or artwork and must never be published.
@@ -109,6 +111,9 @@ def check_runtime(root, runtime):
             return ["Runtime is missing its licenses."]
         if not all((runtime / "sources" / item["file"]).is_file() for item in lock.get("sources", [])):
             return ["Runtime is missing the source of a GPL package."]
+        tag = "cpython-" + "".join(expected["python"].split(".")[:2])
+        if unsealed(runtime / "python/lib", tag):
+            return ["Runtime Python could write bytecode into the signed app; run scripts/bundle_runtime.sh."]
     except (OSError, ValueError, KeyError, TypeError):
         return ["Runtime metadata could not be verified."]
     return []
