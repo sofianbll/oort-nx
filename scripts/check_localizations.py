@@ -14,8 +14,8 @@ LANGUAGES = ('en', 'it', 'fr', 'de', 'es', 'pt-BR', 'zh-Hans')
 PC_ONLY = "PC: "
 PC_LANGUAGES = LANGUAGES  # The languages exported to the PC interface.
 REVIEW_STATE = 'needs_review'
-# A PC text may ship as a draft, counted, until a fluent speaker read it. Never in the languages the maintainer reads.
-REVIEWED_LANGUAGES = ('en', 'fr')
+# Each language is 'reviewed' by a person or translated by 'ai'; the apps read the same file (TranslationReview.swift).
+REVIEW = names.ROOT / 'core/OortLibrary/Resources/TranslationReview.json'
 BUNDLE = names.RESOURCE_BUNDLE
 PLACEHOLDER = re.compile(r'%(?:(\d+)\$)?(lld|ld|d|@|(?:\.\d+)?f)')
 ENGINE_TOKEN = re.compile(r'\{\w+\}')
@@ -36,8 +36,21 @@ def formal_french(text):
     return [word for word in FRENCH_FORMAL.findall(text) if word.lower() not in FRENCH_FORMAL_EXCEPTIONS]
 
 
+def reviewed_languages(path=REVIEW):
+    states = json.loads(path.read_text(encoding='utf-8'))
+    return tuple(language for language in LANGUAGES if states.get(language) == 'reviewed')
+
+
+def check_review(path=REVIEW):
+    states = json.loads(path.read_text(encoding='utf-8'))
+    return ([f'{language}: unknown review state {states.get(language)!r}' for language in LANGUAGES if states.get(language) not in ('reviewed', 'ai')]
+            + [f'{language}: not a language of the app, in the review file' for language in sorted(states.keys() - set(LANGUAGES))])
+
+
 def check_catalog(path, review_counts=None):
     errors = []
+    # A PC text may ship as a draft, counted, until a fluent speaker read it. Never in a reviewed language.
+    reviewed = reviewed_languages()
     try:
         catalog = json.loads(path.read_text())
     except (OSError, ValueError) as error:
@@ -66,7 +79,7 @@ def check_catalog(path, review_counts=None):
                     errors.append(f'{language}: both a string and plural forms for {key!r}')
                 if not {'one', 'other'}.issubset(variants):
                     errors.append(f'{language}: incomplete plurals for {key!r}')
-            states = ('translated', REVIEW_STATE) if pc_only and language not in REVIEWED_LANGUAGES else ('translated',)
+            states = ('translated', REVIEW_STATE) if pc_only and language not in reviewed else ('translated',)
             for unit in units:
                 value = unit.get('value', '')
                 if not value.strip() or unit.get('state') not in states:
@@ -128,7 +141,7 @@ def main():
     args = parser.parse_args()
     sources = args.sources or [names.ROOT / module['path'] for module in names.MODULES.values()]
     review_counts = Counter()
-    errors = check_catalog(args.catalog, review_counts)
+    errors = check_review() + check_catalog(args.catalog, review_counts)
     for folder in sources:
         errors += check_sources(folder) + check_achievements(folder)
     if args.app:

@@ -1,0 +1,15 @@
+[Desktop Entry]
+Categories={{categories}}
+Comment={{comment}}
+Comment[fr]=Une bibliothèque pour les jeux que tu as déjà
+Comment[de]=Eine Bibliothek für die Spiele, die du schon hast
+Comment[es]=Una biblioteca para los juegos que ya tienes
+Comment[it]=Una libreria per i giochi che hai già
+Comment[pt_BR]=Uma biblioteca para os jogos que você já tem
+Comment[zh_CN]=收纳你已有游戏的游戏库
+Exec={{exec}}
+StartupWMClass={{exec}}
+Icon={{icon}}
+Name={{name}}
+Terminal=false
+Type=Application

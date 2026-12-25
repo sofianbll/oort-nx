@@ -45,9 +45,17 @@
     "license": "MIT",
     "homepage": "https://github.com/sofianbll/oort-nx",
     "publisher": "Oort NX",
-    "windows": { "nsis": { "installerHooks": "windows/hooks.nsh" } },
+    "windows": {
+      "nsis": {
+        "installerHooks": "windows/hooks.nsh",
+        "languages": ["English", "French", "German", "Spanish", "Italian", "PortugueseBR", "SimpChinese"]
+      }
+    },
     "linux": {
-      "deb": { "depends": ["libssl3", "gstreamer1.0-plugins-base", "gstreamer1.0-plugins-good"] },
+      "deb": {
+        "depends": ["libssl3", "gstreamer1.0-plugins-base", "gstreamer1.0-plugins-good"],
+        "desktopTemplate": "linux/oort-nx.desktop"
+      },
       "appimage": { "bundleMediaFramework": true }
     },
     "copyright": "MIT. See NOTICE."

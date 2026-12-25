@@ -808,7 +808,7 @@ const openSettings = async (start = 'general') => {
     const o = { id: r.id, help: [r.about && t(r.about), r.pending && t('Was: %@', r.kind === 'toggle' ? t(r.saved ? 'On' : 'Off') : r.kind === 'choice' ? label(r, r.saved) : show(r, r.saved))].filter(Boolean).join(' '), mark: r.pending };
     if (r.kind === 'toggle') return row(t(r.title), [r.pending && dot('mark'), h('span', { cls: 'sw' })], () => { S.play('confirm', document.activeElement); set(r.id, !r.value); }, { ...o, role: 'switch', checked: r.value });
     if (r.kind === 'slider') return stepper(t(r.title), r.value, r, v => set(r.id, v), { ...o, text: show(r, r.value) });
-    if (r.id === LANGUAGES) return row(t(r.title), [r.pending && dot('mark'), h('span', {}, label(r, r.value)), icon('chevron')], () => openLanguages(r.value), o);
+    if (r.id === LANGUAGES) return row(t(r.title), [r.pending && dot('mark'), h('span', {}, label(r, r.value)), icon('chevron')], () => openLanguages(r.value), { ...o, sub: V.reportTranslation && t('Translated by AI, review in progress') });
     const options = r.id === 'colorThemeID' ? PALETTES.map(p => [p[0], p[1]]) : r.options.map(x => [x.value, t(x.label)]);
     return chooser(t(r.title), options, r.value, v => set(r.id, v), o);
   };
@@ -833,7 +833,7 @@ const openSettings = async (start = 'general') => {
   const draw = () => {
     const c = page.categories.find(x => x.id === cat), s = sub && subject(c);
     const title = s ? t(s.title) : section(cat);
-    const own = (s || c).rows, body = [sub === LANGUAGES && languages(c.rows.find(r => r.id === sub)), own.length && h('div', { cls: 'rows' }, own.map(draft)), !s && c.subjects.length && h('div', { cls: 'rows' }, c.subjects.map(x => row(t(x.title), icon('chevron'), () => { S.play('open'); sub = x.id; layer.keep = null; again(layer, draw); layerRow()?.focus(); }, { id: 'sub-' + x.id }))), !s && extra[cat]?.()];
+    const own = (s || c).rows, body = [sub === LANGUAGES && languages(c.rows.find(r => r.id === sub)), own.length && h('div', { cls: 'rows' }, own.map(r => [draft(r), r.id === LANGUAGES && V.reportTranslation && row(t('Report a translation error'), icon('link'), () => link(V.reportTranslation), { id: 'reportTranslation', help: t('Opens a page on GitHub, in your browser. Oort NX sends nothing by itself.') })])), !s && c.subjects.length && h('div', { cls: 'rows' }, c.subjects.map(x => row(t(x.title), icon('chevron'), () => { S.play('open'); sub = x.id; layer.keep = null; again(layer, draw); layerRow()?.focus(); }, { id: 'sub-' + x.id }))), !s && extra[cat]?.()];
     const foot = page.pending && h('div', { cls: 'draft panel' }, h('p', {}, t('%lld changes to save', page.changes.length)), key(t('Leave without saving'), async () => { S.play('back'); await take(ask('settings.discard'), false); pop(); }, { id: 'discard' }), key(t('Save'), () => { S.play('success'); take(ask('settings.save')); }, { id: 'save' }));
     return shellOf(null, page.categories.map(x => ({ id: 'c-' + x.id, title: section(x.id), ic: icons[x.id], group: x.group && t(x.group), on: x.id === cat, pick: () => { cat = x.id; sub = null; again(layer, draw); } })), title, body, foot);
   };

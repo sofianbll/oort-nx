@@ -123,7 +123,7 @@ public final class Companion {
         case "game.folder": return .string(Paths.native(try folder(try game(p), p["name"]?.stringValue)))
         case "game.link":
             let url = p["url"]?.stringValue ?? ""
-            return .bool(url.hasPrefix("https://") && (records.values.contains { $0.page == url }
+            return .bool(url.hasPrefix("https://") && (view()["reportTranslation"]?.stringValue == url || records.values.contains { $0.page == url }
                 || games.contains { $0.manifest?.repo.map { "https://github.com/" + $0 } == url }
                 || games.contains { $0.manifest?.prepare?.options.contains { $0.license?.url == url } == true }))
         case "pad":
@@ -184,10 +184,12 @@ public final class Companion {
     /// The settings the window applies, with what is being tried and not saved yet.
     private func view() -> CatalogJSON {
         let s = draft.displayed(over: settings, previewsOnly: true)
-        func resolved(_ language: AppLanguage) -> CatalogJSON {
-            .string(AppLocale(language: language, region: nil, preferredLanguages: setup.languages).language.rawValue)
+        func resolved(_ language: AppLanguage) -> AppLanguage {
+            AppLocale(language: language, region: nil, preferredLanguages: setup.languages).language
         }
-        return ["language": resolved(s.appLanguage), "automaticLanguage": resolved(.automatic), "palette": .string(s.colorThemeID), "zoom": .number(s.interfaceZoom),
+        let shown = resolved(s.appLanguage)
+        return ["language": .string(shown.rawValue), "automaticLanguage": .string(resolved(.automatic).rawValue),
+                "reportTranslation": .text(TranslationReview.reportPage(for: shown)?.absoluteString), "palette": .string(s.colorThemeID), "zoom": .number(s.interfaceZoom),
                 "reduceMotion": .bool(s.reduceMotion), "animated": .bool(s.animatedBackground), "keepCloud": .bool(s.keepWallpaperOnGames),
                 "clock": .bool(s.showClock), "sounds": .bool(s.interfaceSounds), "volume": .number(s.soundVolume), "pack": .string(s.soundPackID),
                 "figure": .string(s.noteFigure.rawValue), "octave": .number(s.noteOctave), "hints": .bool(s.showButtonHints),

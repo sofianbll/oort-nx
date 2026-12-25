@@ -31,6 +31,18 @@ class LocalizationChecks(unittest.TestCase):
             self.assertTrue(any('de' in error for error in errors))
             self.assertTrue(any('placeholder' in error.lower() for error in errors))
 
+    def test_the_review_file_decides_where_a_draft_may_ship(self):
+        module = self.module()
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / 'TranslationReview.json'
+            states = {language: 'reviewed' if language in ('en', 'fr', 'de') else 'ai' for language in module.LANGUAGES}
+            path.write_text(json.dumps(states))
+            self.assertEqual(module.reviewed_languages(path), ('en', 'fr', 'de'))
+            self.assertEqual(module.check_review(path), [])
+            path.write_text(json.dumps({**states, 'it': 'checked', 'ja': 'ai'}))
+            self.assertEqual(module.check_review(path), ["it: unknown review state 'checked'", 'ja: not a language of the app, in the review file'])
+        self.assertEqual(module.reviewed_languages(), ('en', 'fr'))
+
     def test_italian_cloud_import_counts_other_games(self):
         catalog = SCRIPT.parents[1] / 'core/OortLibrary/Resources/Localizable.xcstrings'
         strings = json.loads(catalog.read_text(encoding='utf-8'))['strings']
