@@ -147,7 +147,7 @@ final class CloudSavesTests: XCTestCase {
         XCTAssertEqual(writes["org.nxnative.b"], .some(nil))
 
         // Back in place, the next launch takes it again.
-        try? fm.removeItem(at: folder)
+        if fm.fileExists(atPath: folder.path) { try fm.removeItem(at: folder) }
         try fm.moveItem(at: renamed, to: folder)
         try later.applyBeforeLaunch(.iCloudDrive, domain: "org.nxnative.b")
         XCTAssertEqual(writes["org.nxnative.b"], .some(folder.path))
