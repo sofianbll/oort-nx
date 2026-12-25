@@ -252,12 +252,16 @@ private struct RemovalIntent: Codable {
         func isLeft(_ volumes: inout RemovalVolumes) throws -> Bool? {
             let folder = try RemovalIdentity.read(source.deletingLastPathComponent())
             let foundTrash = try RemovalIdentity.read(trashRoot)
-            let device = volumes.matches(folder, origin) ? folder?.device
-                : volumes.matches(foundTrash, trash) ? foundTrash?.device : nil
+            let device = origin.hasBirth && volumes.matches(folder, origin) ? folder?.device
+                : trash.hasBirth && volumes.matches(foundTrash, trash) ? foundTrash?.device : nil
             guard let device, [folder, foundTrash].allSatisfy({ $0 == nil || $0?.device == device }) else { return nil }
             // Whatever is in its place in the Trash, even another file, is left to the recovery's own checks.
             if try RemovalIdentity.read(target) != nil { return true }
-            return volumes.matches(try RemovalIdentity.read(source), identity)
+            if volumes.matches(try RemovalIdentity.read(source), identity) { return true }
+            // The drive may have left between two reads: its files then look gone.
+            guard try RemovalIdentity.read(source.deletingLastPathComponent()) == folder,
+                  try RemovalIdentity.read(trashRoot) == foundTrash else { return nil }
+            return false
         }
 
         func checkParents(_ volumes: inout RemovalVolumes) throws {
@@ -301,6 +305,11 @@ private struct RemovalVolumes {
         devices[recorded.device] = found.device
         return true
     }
+}
+
+private extension OortSystem.PersistentEntryIdentity {
+    /// The root of an exFAT or FAT volume has none, and the same inode on every volume.
+    var hasBirth: Bool { birthSeconds != 0 || birthNanoseconds != 0 }
 }
 
 private enum RemovalIdentity {

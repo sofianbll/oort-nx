@@ -149,8 +149,45 @@ final class CatalogRemovalRestartTests: XCTestCase {
         try files.moveItem(at: games, to: away.appendingPathComponent("games"))
         try files.moveItem(at: fixture.trash, to: away.appendingPathComponent("trash"))
         assertRefused(fixture, blocker: .originalFolderUnavailable)
+        // An empty folder made at the same path is not the drive's.
+        try files.createDirectory(at: games, withIntermediateDirectories: false)
+        assertRefused(fixture, blocker: .unknown)
+        try files.removeItem(at: games)
         try files.moveItem(at: away.appendingPathComponent("games"), to: games)
         try files.moveItem(at: away.appendingPathComponent("trash"), to: fixture.trash)
+        try assertRestored(fixture)
+    }
+
+    // The root of every exFAT drive has the same inode and no creation date: it does not say which drive this is.
+    func testAnotherExFATDriveOfTheSameNameStillWaits() throws {
+        guard files.isExecutableFile(atPath: "/usr/bin/hdiutil") else {
+            throw XCTSkip("Needs disk images to make two drives")
+        }
+        let root = files.temporaryDirectory.appendingPathComponent("catalog-restart-\(UUID())").resolvingSymlinksInPath()
+        let drive = root.appendingPathComponent("OortT")
+        try files.createDirectory(at: drive, withIntermediateDirectories: true)
+        defer {
+            try? hdiutil(["detach", "-force", drive.path]) // ignored: fixture cleanup
+            try? files.removeItem(at: root) // ignored: only the disposable fixture is removed
+        }
+        let own = root.appendingPathComponent("own.dmg"), other = root.appendingPathComponent("other.dmg")
+        for image in [own, other] {
+            try hdiutil(["create", "-size", "10m", "-fs", "ExFAT", "-volname", "OortT", image.path])
+        }
+        func attach(_ image: URL) throws {
+            try files.createDirectory(at: drive, withIntermediateDirectories: true)
+            try hdiutil(["attach", "-nobrowse", "-noautoopen", "-mountpoint", drive.path, image.path])
+        }
+        try attach(own)
+        let fixture = try interruptedRemoval(count: 1, drive: drive)
+        try hdiutil(["detach", "-force", drive.path])
+        try attach(other)
+        // macOS usually gives the next drive the number of the one that left. Not left to chance here.
+        try fixture.renumber(to: drive)
+        assertRefused(fixture, blocker: .unknown)
+        try hdiutil(["detach", "-force", drive.path])
+        try attach(own)
+        try fixture.renumber(to: drive)
         try assertRestored(fixture)
     }
 
@@ -223,12 +260,15 @@ final class CatalogRemovalRestartTests: XCTestCase {
     }
 
     /// A removal that moved every file and stopped before it could drop its record.
-    private func interruptedRemoval(count: Int) throws -> Fixture {
-        let root = files.temporaryDirectory.appendingPathComponent("catalog-restart-\(UUID())").resolvingSymlinksInPath()
-        let games = root.appendingPathComponent("games"), trash = root.appendingPathComponent("fixture-trash")
+    /// With an exFAT `drive`, the games are at its root and the removal stops before it moves the first file.
+    private func interruptedRemoval(count: Int, drive: URL? = nil) throws -> Fixture {
+        let root = drive?.deletingLastPathComponent()
+            ?? files.temporaryDirectory.appendingPathComponent("catalog-restart-\(UUID())").resolvingSymlinksInPath()
+        let games = drive ?? root.appendingPathComponent("games")
+        let trash = drive?.appendingPathComponent(".Trashes/501") ?? root.appendingPathComponent("fixture-trash")
         try files.createDirectory(at: games, withIntermediateDirectories: true)
-        try files.createDirectory(at: trash, withIntermediateDirectories: false)
-        if try OortSystem.persistentEntryIdentity(at: games)?.birthSeconds == 0 {
+        try files.createDirectory(at: trash, withIntermediateDirectories: drive != nil)
+        if drive == nil, try OortSystem.persistentEntryIdentity(at: games)?.birthSeconds == 0 {
             throw XCTSkip("Without creation dates, the device number stays required")
         }
         let sources = (0..<count).map { games.appendingPathComponent("game\($0).fixture") }
@@ -243,9 +283,16 @@ final class CatalogRemovalRestartTests: XCTestCase {
         let saved = try store.save(draft, expectedRevision: draft.revision)
         draft = saved
         draft.games = []
-        var record = Data()
-        _ = try store.removeFiles(from: saved, saving: draft, gameID: game.id, files: sources) {
-            record = try Data(contentsOf: journal)
+        let current = catalog.appendingPathComponent("catalog.json")
+        var record = Data(), changed = Data()
+        do {
+            _ = try store.removeFiles(from: saved, saving: draft, gameID: game.id, files: sources) {
+                record = try Data(contentsOf: journal)
+                changed = try Data(contentsOf: current)
+            }
+        } catch CatalogRemovalFailure.trashUnavailable where drive != nil {
+            // exFAT refuses the move and the removal undoes itself. Cut just before, it leaves this catalog.
+            try changed.write(to: current)
         }
         try record.write(to: journal)
         return Fixture(root: root, trash: trash, catalog: catalog, journal: journal, saved: saved, sources: sources)
@@ -334,11 +381,19 @@ final class CatalogRemovalRestartTests: XCTestCase {
         }
 
         /// The same volume under another device number, as after a restart.
-        func restart() throws {
+        func restart() throws { try renumber { $0 + 1 } }
+
+        /// The record's volume under the number that `drive` has now.
+        func renumber(to drive: URL) throws {
+            let device = Int(try XCTUnwrap(try OortSystem.persistentEntryIdentity(at: drive)).device)
+            try renumber { _ in device }
+        }
+
+        private func renumber(_ change: (Int) -> Int) throws {
             try rewrite { item in
                 for key in ["identity", "origin", "trash"] {
                     var entry = try XCTUnwrap(item[key] as? [String: Any])
-                    entry["device"] = try XCTUnwrap(entry["device"] as? Int) + 1
+                    entry["device"] = change(try XCTUnwrap(entry["device"] as? Int))
                     item[key] = entry
                 }
             }
