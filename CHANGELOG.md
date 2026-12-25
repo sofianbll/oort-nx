@@ -4,6 +4,11 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Fixed
+
+- On Windows and Linux, a file a game needs in its folder no longer counts as copied when it is only a link to a file elsewhere. Copy the file itself.
+- On Windows and Linux, when Oort NX cannot read an answer from its core, it starts the core again, as the message says.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added

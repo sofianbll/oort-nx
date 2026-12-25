@@ -201,6 +201,19 @@ test('every code the host answers has its sentence, in French too', () => {
   }
 });
 
+// What the page may load, reach and ask of the system. A change here opens the app: decide it, then change both sides.
+test('the page keeps its content policy and its two permissions', () => {
+  const host = new URL('../src-tauri/', import.meta.url), json = f => JSON.parse(readFileSync(new URL(f, host), 'utf8'));
+  // Tauri merges a tauri.<system>.conf.json over the main one, and reads every file of capabilities.
+  assert.deepEqual(readdirSync(host).filter(f => /^tauri\b.*\.(conf\.json5?|toml)$/i.test(f)), ['tauri.conf.json']);
+  assert.deepEqual(readdirSync(new URL('capabilities/', host)), ['main.json']);
+  assert.deepEqual(json('tauri.conf.json').app.security, {
+    csp: "default-src 'self'; img-src 'self' oort-art: http://oort-art.localhost data:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-src 'none'",
+  });
+  const { $schema, description, ...granted } = json('capabilities/main.json');
+  assert.deepEqual(granted, { identifier: 'main', windows: ['main'], permissions: ['core:event:allow-listen', 'core:event:allow-unlisten'] });
+});
+
 // The folder of the previous identifier is the only one the uninstaller may remove, never during an update.
 test('the Windows uninstaller deletes the previous data folders only when asked and never in an update', () => {
   const hooks = readFileSync(new URL('../src-tauri/windows/hooks.nsh', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
