@@ -20,6 +20,10 @@ extension OortSystem {
             birthNanoseconds = entry.birthNanoseconds
         }
 
+        /// Whether `found` can be this entry, whatever its volume's number and the version that recorded it. An inode
+        /// alone can name another entry: use this to keep a file, and `RecordedVolumes` to act on one.
+        package func mayBe(_ found: RecordedEntry) -> Bool { inode == found.inode }
+
         fileprivate var identity: PersistentEntryIdentity? {
             guard let type, let birthSeconds, let birthNanoseconds else { return nil }
             return .init(device: device, inode: inode, type: type,

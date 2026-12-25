@@ -60,7 +60,7 @@ public enum PendingInstaller {
     /// Keeps `pending` for later; an earlier held build of the game is discarded.
     public static func hold(_ pending: PendingInstall, for game: inout PortedGame, fileManager: FileManager = .default) {
         if let old = game.pendingInstall, old.folder.standardizedFileURL != pending.folder.standardizedFileURL {
-            try? fileManager.removeItem(at: old.folder)
+            abandon(old, fileManager: fileManager)
         }
         game.pendingInstall = pending
     }
@@ -68,8 +68,18 @@ public enum PendingInstaller {
     /// A newer build was installed: the held one is no longer wanted.
     public static func discard(_ game: inout PortedGame, fileManager: FileManager = .default) {
         guard let old = game.pendingInstall else { return }
-        try? fileManager.removeItem(at: old.folder)
+        abandon(old, fileManager: fileManager)
         game.pendingInstall = nil
+    }
+
+    /// Deletes the folder of a build nobody waits for. An installation stopped after its exchange left the replaced
+    /// app there, under the build's name: that one goes to the Trash, or stays if the Trash refuses it.
+    private static func abandon(_ old: PendingInstall, fileManager: FileManager) {
+        if fileManager.fileExists(atPath: old.tempApp.path), old.expectedDestination?.mayBe(at: old.tempApp) ?? true {
+            // The launch sweep tries the Trash again where it looks: not beside the apps of a library moved from Arcane.
+            do { try OortSystem.trash(old.tempApp) } catch { return }
+        }
+        try? fileManager.removeItem(at: old.folder)
     }
 
     /// Nil when nothing is held. A failed install keeps the pending install, for the next try.

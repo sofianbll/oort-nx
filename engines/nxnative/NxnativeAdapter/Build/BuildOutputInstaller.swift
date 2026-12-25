@@ -15,6 +15,13 @@ public enum BuildOutputInstaller {
         /// Also after a restart: a waiting build is saved with the library.
         func isStill(at url: URL) -> Bool { matches(entry(url.standardizedFileURL)) }
 
+        /// Whether the app at `url` can be the one that was at the destination. In doubt it can: nothing is deleted then.
+        func mayBe(at url: URL) -> Bool {
+            guard let identity else { return false }
+            guard let found = entry(url.standardizedFileURL) else { return true }
+            return identity.mayBe(found)
+        }
+
         fileprivate func matches(_ found: Entry?) -> Bool {
             var volumes = OortSystem.RecordedVolumes()
             return volumes.matches(found, identity)

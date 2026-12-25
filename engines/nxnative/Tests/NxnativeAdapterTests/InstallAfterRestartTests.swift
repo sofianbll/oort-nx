@@ -167,7 +167,98 @@ final class InstallAfterRestartTests: XCTestCase {
         XCTAssertEqual(try marker(final), "new")
     }
 
+    // MARK: - A waiting build given up for a newer one
+
+    // An exchange on one disk puts the replaced app where the build was: deleting it there would lose it for good.
+    func testTheNextBuildSendsAReplacedAppLeftInTheWaitingFolderToTheTrash() throws {
+        for (held, record) in giveUpCases {
+            var game = try waitingGame()
+            let pending = try XCTUnwrap(game.pendingInstall)
+            var io = BuildInstallIO()
+            io.afterPublish = { throw CocoaError(.userCancelled) }
+            XCTAssertThrowsError(try BuildOutputInstaller.install(tempApp: pending.tempApp, finalApp: final,
+                                                                  expectedDestination: pending.expectedDestination, io: io))
+            XCTAssertEqual(try marker(pending.tempApp), "old")
+            game = try reloaded(game, record)
+            try giveUp(&game, held: held)
+            // Built and installed at once, the next build also replaced the app that was in place.
+            XCTAssertEqual(Set(try trashed()), held ? ["old"] : ["old", "new"], "held: \(held), record: \(record)")
+            XCTAssertFalse(fm.fileExists(atPath: pending.folder.path))
+            try startAgain()
+        }
+    }
+
+    func testTheNextBuildStillDeletesAWaitingBuild() throws {
+        for (held, record) in giveUpCases {
+            for first in [false, true] {
+                var game = try waitingGame(first: first)
+                let folder = try XCTUnwrap(game.pendingInstall?.folder)
+                game = try reloaded(game, first ? .same : record)
+                try giveUp(&game, held: held)
+                XCTAssertEqual(try trashed(), held || first ? [] : ["old"], "held: \(held), record: \(record), first: \(first)")
+                XCTAssertFalse(fm.fileExists(atPath: folder.path))
+                try startAgain()
+            }
+        }
+    }
+
+    // Such a record cannot tell which app waits in the folder.
+    func testTheNextBuildSendsAnAppOfAnUnknownOriginToTheTrash() throws {
+        var game = try waitingGame()
+        game.pendingInstall?.expectedDestination = nil
+        try giveUp(&game, held: true)
+        XCTAssertEqual(try trashed(), ["new"])
+    }
+
+    func testAReplacedAppTheTrashRefusesStaysInItsFolder() throws {
+        var game = try waitingGame()
+        let pending = try XCTUnwrap(game.pendingInstall)
+        var io = BuildInstallIO()
+        io.afterPublish = { throw CocoaError(.userCancelled) }
+        XCTAssertThrowsError(try BuildOutputInstaller.install(tempApp: pending.tempApp, finalApp: final, io: io))
+        try fm.setAttributes([.posixPermissions: 0o500], ofItemAtPath: pending.folder.path)
+        defer { try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: pending.folder.path) } // ignored: cleanup
+        PendingInstaller.discard(&game)
+        XCTAssertNil(game.pendingInstall)
+        XCTAssertEqual(try trashed(), [])
+        XCTAssertEqual(try marker(pending.tempApp), "old")
+    }
+
     // MARK: - Fixtures
+
+    private enum SavedRecord: CaseIterable { case same, restarted, older, olderRestarted }
+
+    /// The next build waits too (`held`) or is installed at once, for each way the saved record can come back.
+    private var giveUpCases: [(held: Bool, record: SavedRecord)] {
+        [true, false].flatMap { held in SavedRecord.allCases.map { (held, $0) } }
+    }
+
+    private func reloaded(_ game: PortedGame, _ record: SavedRecord) throws -> PortedGame {
+        if record == .same { return try JSONDecoder().decode(PortedGame.self, from: JSONEncoder().encode(game)) }
+        return try reloaded(game, restarted: record != .older, withoutDates: record != .restarted)
+    }
+
+    private func giveUp(_ game: inout PortedGame, held: Bool) throws {
+        let next = try makeApp("Next", marker: "next")
+        if held {
+            let pending = PendingInstall(tempApp: next, finalApp: final, record: BuildRecord(), toolchain: ToolchainInfo(),
+                                         expectedDestination: BuildOutputInstaller.expectedDestination(at: final))
+            PendingInstaller.hold(pending, for: &game)
+            XCTAssertEqual(game.pendingInstall, pending)
+            XCTAssertEqual(try marker(next), "next")
+        } else {
+            try BuildOutputInstaller.install(tempApp: next, finalApp: final)
+            PendingInstaller.discard(&game)
+            XCTAssertNil(game.pendingInstall)
+            XCTAssertEqual(try marker(final), "next")
+        }
+    }
+
+    private func startAgain() throws {
+        try emptyTrash()
+        try fm.removeItem(at: root)
+        try fm.createDirectory(at: final.deletingLastPathComponent(), withIntermediateDirectories: true)
+    }
 
     private func makeApp(at app: URL, marker: String) throws {
         try fm.createDirectory(at: app.appendingPathComponent("Contents"), withIntermediateDirectories: true)
@@ -175,7 +266,8 @@ final class InstallAfterRestartTests: XCTestCase {
     }
 
     private func makeApp(_ name: String, marker: String) throws -> URL {
-        let app = root.appendingPathComponent("Temp/\(name)/App.app")
+        // As in the app, a build carries the name of the app it becomes.
+        let app = root.appendingPathComponent("Temp/\(name)/\(final.lastPathComponent)")
         try makeApp(at: app, marker: marker)
         return app
     }
@@ -220,9 +312,10 @@ final class InstallAfterRestartTests: XCTestCase {
     private func trashed() throws -> [String] { try trashItems().map(marker) }
     private func emptyTrash() throws { for item in try trashItems() { try fm.removeItem(at: item) } }
 
-    private func waitingGame() throws -> PortedGame {
+    /// `first`: no app is installed yet.
+    private func waitingGame(first: Bool = false) throws -> PortedGame {
         let temp = try makeApp("Held", marker: "new")
-        try makeApp(at: final, marker: "old")
+        if !first { try makeApp(at: final, marker: "old") }
         var game = PortedGame(name: "Game", url: final, platform: .macApp, sizeBytes: 1,
                               modificationDate: Date(timeIntervalSince1970: 0), versionString: "1.0.0")
         game.pendingInstall = PendingInstall(tempApp: temp, finalApp: final, record: BuildRecord(), toolchain: ToolchainInfo(),
