@@ -457,7 +457,8 @@ import NxnativeAdapter
             var rows: [String] = []
             _ = try hostedBitmap(SettingsStartUpSection(settings: editor, onActions: { rows = $0.map(\.id) }, onChooseLanguage: {},
                                                         onChooseRegion: {}, onOpenOnboarding: {}, profiles: profiles)
-                .environment(\.seleneCanvas, SeleneCanvas(size: screenSize)).environment(\.nxAppLocale, locale), size: screenSize)
+                .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: screenSize.width, height: screenSize.height)))
+                .environment(\.nxAppLocale, locale), size: screenSize)
             let reported = TranslationReview.of(language) == .ai
             expect(Array(rows.prefix(3)) == ["appLanguage"] + (reported ? ["reportTranslation", "appRegion"] : ["appRegion", "startOn"]),
                    "\(name): rows under App language: \(rows)")
