@@ -683,7 +683,7 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(code(c, "profiles.select", ["profile": list["list"].items[1]["id"] ?? .null, "pin": "0000"]), "pin")
         XCTAssertNil(code(c, "profiles.select", ["profile": list["list"].items[1]["id"] ?? .null, "pin": "1234"]))
         let saved = try JSONDecoder().decode(CatalogJSON.self, from: Data(contentsOf: URL(fileURLWithPath: root + "/data/profiles.json")))
-        let locked = try XCTUnwrap(saved["profiles"].items.first { $0["id"] == list["list"].items[1]["id"] })
+        let locked = try XCTUnwrap(saved["list"].items.first { $0["id"] == list["list"].items[1]["id"] })
         let digest = try XCTUnwrap(locked["pinDigest"]?.stringValue)
         XCTAssertEqual(Data(base64Encoded: digest)?.count, 32, "the PIN is kept as a SHA-256")
         XCTAssertEqual(written("1234", in: saved, besides: digest), [])
