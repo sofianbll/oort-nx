@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 24 dicembre 2026. Il repository versiona **2407 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 24 dicembre 2026. Il repository versiona **2411 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -1492,6 +1492,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/tests/RepoChecks/test_site_release.py](../../scripts/tests/RepoChecks/test_site_release.py) | Note raggruppate, sezioni e lingue controllate, date e link, avviso nei due feed Atom, guide pubblicate invariate e rifiuto di bozze e prerelease. |
 | [scripts/tests/RepoChecks/test_site_docs.py](../../scripts/tests/RepoChecks/test_site_docs.py) | Verifica i confini della sostituzione delle guide e il controllo di sitemap assenti, vuote, con indirizzi validi o mancanti, e di link interni rotti. |
 | [scripts/tests/PublicationChecks/test_release_target.py](../../scripts/tests/PublicationChecks/test_release_target.py) | Verifica il preflight di pubblicazione senza rete e il packaging con un engine locale e strumenti sostitutivi. |
+| [scripts/tests/PublicationChecks/test_runtime_seal.py](../../scripts/tests/PublicationChecks/test_runtime_seal.py) | Avvia Python su un bundle sintetico, senza protezioni e con date cambiate, e verifica che nessun file compaia o cambi. |
 | [scripts/tests/PublicationChecks/test_update_archive.py](../../scripts/tests/PublicationChecks/test_update_archive.py) | Verifica il controllo ZIP reale con bundle sintetici, symlink, percorsi non sicuri, collisioni Unicode, header incoerenti e dimensioni eccessive. |
 
 | File | Responsabilità |
@@ -1586,6 +1587,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [core/Tests/OortLibraryTests/LibraryPathsTests.swift](../../core/Tests/OortLibraryTests/LibraryPathsTests.swift) | Copia e riparazione dei percorsi su cartelle sintetiche: URL, accenti composti e decomposti, altro account, lock, interruzioni, rimozione in sospeso e collegamenti morti. |
 | [core/Tests/OortLibraryTests/DowngradeCheckpointTests.swift](../../core/Tests/OortLibraryTests/DowngradeCheckpointTests.swift) | Prova avviso singolo, verifica, rotazione, conservazione dei file essenziali al limite, link rifiutati e dati esclusi. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/EngineLocationTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/EngineLocationTests.swift) | Percorso predefinito, cartella scelta e fallback quando scompare. |
+| [engines/nxnative/Tests/NxnativeAdapterTests/BundledPythonSealTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/BundledPythonSealTests.swift) | Esegue con un Python vero ogni avvio dell'adattatore su un bundle sintetico: nessun file nuovo nell'app. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/EngineToolchainTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/EngineToolchainTests.swift) | Rilevamento del runtime incluso e fallback a Python e strumenti del checkout. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/EnvironmentTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/EnvironmentTests.swift) | Parsing di Metal e controlli dell’ambiente mediante runner sintetico. |
 | [core/Tests/OortCoreTests/FocusIndexTests.swift](../../core/Tests/OortCoreTests/FocusIndexTests.swift) | Movimento limitato agli elementi della lista e liste vuote. |
@@ -1898,6 +1900,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/make_dmg_background.swift](../../scripts/make_dmg_background.swift) | Disegna il fondo Oort del DMG a 1× e 2×. |
 | [scripts/dmg-requirements.txt](../../scripts/dmg-requirements.txt) | Versioni e SHA-256 dei tool Python usati solo per confezionare il DMG. |
 | [scripts/bundle_runtime.sh](../../scripts/bundle_runtime.sh) | Prepara e firma il runtime dalle versioni bloccate, verifica hash e avvio, scarta il percorso home del costruttore Python. |
+| [scripts/seal_runtime_python.py](../../scripts/seal_runtime_python.py) | Dà a ogni modulo del Python incluso un bytecode che Python non riscrive mai, così nessun avvio rompe la firma dell'app. |
 | [scripts/release](../../scripts/release) | Verifica versione e changelog prima del tag, oppure genera ZIP di aggiornamento e DMG firmati con il pin verificato; non pubblica. |
 | [scripts/site_release.py](../../scripts/site_release.py) | Porta il checkout di `gh-pages` a una release stabile: link, numeri, dimensioni e impronte correnti, scheda e pagina della versione (fr, en), feed Atom e sitemap. Esclude i file delle guide definiti in `site_docs.py`. |
 | [scripts/site_docs.py](../../scripts/site_docs.py) | Mette la build di `site/docs` in un checkout di `gh-pages` (solo `guides/`, `en/guides/`, `_astro/`, `pagefind/`). Verifica che la sitemap contenga indirizzi, che nessuno sia vuoto o senza pagina e che ogni link interno porti a un file. |
