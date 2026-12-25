@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Changed
+
+- Marking a favourite, hiding a game and other changes to the library no longer decode its backup file when the main one is sound. On Mac, a Steam image already on disk is no longer decoded and encoded again each time it is requested.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added

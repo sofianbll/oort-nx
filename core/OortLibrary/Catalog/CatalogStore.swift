@@ -127,7 +127,8 @@ public struct CatalogStore: Sendable {
 
     private func currentCatalog() throws -> (document: CatalogDocument?, state: FileState) {
         let backup = try? read("catalog.json.bak")
-        let backupAvailable = backup?.data.flatMap { try? decode($0) } != nil
+        // Decoded only when the main file cannot be used: every load and save passes here.
+        lazy var backupAvailable = backup?.data.flatMap { try? decode($0) } != nil
         do {
             let main = try read("catalog.json")
             if let data = main.data { return (try decode(data), main) }
