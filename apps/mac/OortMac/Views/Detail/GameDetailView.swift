@@ -184,8 +184,8 @@ struct GameDetailView: View {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
                 SeleneHintsBar(left: detailHints,
-                               right: [.browsingOptions(GamepadLayout(settings.settings), "Options",
-                                                        hasHome: controllerHomeAvailable)] + confirmHint,
+                               right: (focus.zone == DetailsFocus.modsZone ? [modsHost.filterHint].compactMap { $0 } : [])
+                                   + [.browsingOptions(GamepadLayout(settings.settings), "Options", hasHome: controllerHomeAvailable)] + confirmHint,
                                bottom: SeleneBottomScrim.hintsBottom, leftInset: 18)
             }
             .seleneOverlaidHints(router.overlayHasHints(viewModel))
@@ -384,12 +384,14 @@ struct GameDetailView: View {
                         mods: mods,
                         records: modsHost.records,
                         gameBanana: modsHost.gameBanana,
+                        trials: modsHost.trials,
                         focusedIndex: focus.zone == DetailsFocus.modsZone ? focus.mod : nil,
                         onFocus: { focusPointer(zone: DetailsFocus.modsZone, index: $0, bands: model.bands) },
                         onOpen: { index in
                             focusPointer(zone: DetailsFocus.modsZone, index: index, bands: model.bands)
                             activateModsTile(index)
-                        })
+                        },
+                        onFilter: modsHost.showVerifiedOnly)
                 }
                 .offset(x: canvas.u(110), y: canvas.u(Self.modsBandTop))
             }

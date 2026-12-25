@@ -16,6 +16,8 @@ struct ModDetailPanel: View {
     let game: PortedGame
     /// The installed copy of this mod, if any.
     let installed: ModRecord?
+    /// What the player's trials say of this mod; nil while they are read.
+    let trial: ModTrialState?
     @Binding var focus: Int
     @Binding var expanded: Bool
     @ObservedObject var scroll: DetailScroll
@@ -135,6 +137,7 @@ struct ModDetailPanel: View {
                 Text(L10n.format("%@ likes · %@ downloads", [String(describing: mod.likes), String(describing: mod.downloads)]))
                     .seleneFont(.text)
                     .foregroundColor(SeleneTheme.ink60)
+                trialCard
             }
             .allowsHitTesting(false)
             if !mod.description.isEmpty {
@@ -293,6 +296,26 @@ struct ModDetailPanel: View {
         var parts = [mod.version.isEmpty ? L10n.format("Updated %@", [String(describing: date)]) : L10n.format("Version %@ · Updated %@", [String(describing: mod.version), String(describing: date)])]
         if let version = game.versionString, !version.isEmpty { parts.append(L10n.format("Your game: %@", [String(describing: version)])) }
         return parts.joined(separator: "   ")
+    }
+
+    /// What the player saw of this mod, then the version its author writes, each in its own sentence.
+    @ViewBuilder private var trialCard: some View {
+        if trial != nil || mod.gameVersion != nil {
+            VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.tight)) {
+                if let trial {
+                    ModTrialTag(mark: trial.mark, title: trial.mark.pageTitle)
+                    ForEach(trial.story(gameName: game.name), id: \.self) { Text($0) }
+                }
+                if let version = mod.gameVersion { Text(version.sentence).foregroundColor(SeleneTheme.ink75) }
+            }
+            .seleneFont(.text)
+            .foregroundColor(SeleneTheme.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(canvas.u(SeleneTokens.Space.line))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .oortPanel(radius: canvas.u(SeleneTokens.Radius.content))
+            .accessibilityElement(children: .combine)
+        }
     }
 
     /// The author's requirements (game versions, other mods), so a mismatch shows before the download.

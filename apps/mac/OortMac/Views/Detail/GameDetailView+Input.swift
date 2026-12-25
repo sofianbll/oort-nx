@@ -48,6 +48,7 @@ extension GameDetailView {
         case .confirm: activateFocused()
         case .cancel: router.back()
         case .contextAction: openOptions()
+        case .secondaryAction where focus.zone == DetailsFocus.modsZone: modsHost.filterHint?.action?()
         case .browseSearch, .search: router.isSearchPresented = true
         case .menu: router.isMenuPresented = true
         case .menuHold: router.openSettings(.startUp)
@@ -346,6 +347,7 @@ extension GameDetailView {
             case 36, 76, 49: action = .confirm
             case 53: action = .cancel           // Esc: back to where Details was opened from
             case 16: action = .contextAction    // Y
+            case 7 where focus.zone == DetailsFocus.modsZone: action = .secondaryAction   // X
             default: return event
             }
             handle(action)

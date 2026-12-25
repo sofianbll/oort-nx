@@ -92,7 +92,9 @@ extension SpotlightView {
             }
             mutate { if $0.focus != .row { $0.focus = .row; moved = true } }
         case .secondaryAction:
-            if selectedItem == .card(.activity) {
+            if viewModel.spotlight.focus == .mods {
+                modsHost.filterHint?.action?()
+            } else if selectedItem == .card(.activity) {
                 settings.settings.showsRecentBuilds.toggle()
                 SoundEffectService.shared.play(.click)
             } else if selectedGame != nil || selectedCatalogGame?.integration == .steam {

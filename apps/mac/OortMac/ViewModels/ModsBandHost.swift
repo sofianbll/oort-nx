@@ -32,6 +32,9 @@ final class ModsBandHost: ObservableObject {
     let find = GameBananaFindModel()
     private(set) var game: PortedGame?
     private var forwards: Set<AnyCancellable> = []
+    /// What the player's trials say of these mods, and the band's filter.
+    @Published private(set) var trials = ModsBandTrials()
+    private var trialsRead: Task<Void, Never>?
 
     init() {
         // The band's tile count (focus, scrolling) follows the mods found and the status tiles; download progress
@@ -50,7 +53,7 @@ final class ModsBandHost: ObservableObject {
 
     /// Installed mods, Manage mods, the GameBanana mods and the status tiles, left to right.
     var tiles: [ModsBandTile] {
-        localMods.map { DetailsModsBand.tiles(mods: $0, gameBanana: gameBanana) } ?? []
+        localMods.map { DetailsModsBand.tiles(mods: $0, records: records, gameBanana: gameBanana, trials: trials) } ?? []
     }
 
     // MARK: - Lifecycle
@@ -58,12 +61,38 @@ final class ModsBandHost: ObservableObject {
     /// Re-reads the mods folder; a mod deleted in Finder also leaves the overlay (the store does nothing while the
     /// game runs, and a refusal here shows in the Mods panel instead). Another game stops the previous one's band.
     func reload(_ game: PortedGame, viewModel: AppViewModel) {
-        if self.game?.id != game.id { stop() }
+        if self.game?.id != game.id {
+            stop()
+            trials = ModsBandTrials()
+        }
         self.game = game
         let store = viewModel.modStore(for: game)
         if let store { _ = viewModel.performModChange { try store.sync() } }
         localMods = store?.mods()
         records = store?.gameBananaRecords() ?? [:]
+        readTrials(store)
+    }
+
+    /// Reads the trials off the main thread. Until then a mod has no badge. The same game's last reading stays up
+    /// while it is read again, but not for long: a mod replaced in the Finder must not keep the badge of the old one.
+    private func readTrials(_ store: ModStore?) {
+        trialsRead?.cancel()
+        guard let game, let store else { return }
+        trialsRead = Task { [weak self] in
+            let late = Task { [weak self] in
+                guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return } // ignored: read in time
+                self?.show(ModsBandTrials())
+            }
+            let read = await ModTrials.shared.read(store, app: game.url, build: game.lastBuild)
+            late.cancel()
+            if let read, !Task.isCancelled { self?.show(read) }
+        }
+    }
+
+    private func show(_ read: ModsBandTrials) {
+        var next = read
+        next.verifiedOnly = trials.verifiedOnly
+        if next != trials { trials = next }
     }
 
     /// GameBanana's mods for this game, by its name and its official store name.
@@ -79,6 +108,7 @@ final class ModsBandHost: ObservableObject {
 
     /// Leaving the page: requests and downloads stop, the panels close.
     func stop() {
+        trialsRead?.cancel()
         gameBanana.stop()
         find.close()
         detail = nil
@@ -91,6 +121,33 @@ final class ModsBandHost: ObservableObject {
         game = nil
         localMods = nil
         records = [:]
+        trials = ModsBandTrials()
+    }
+
+    // MARK: - Trials
+
+    /// "All" and "Verified for your version", once there is a mod to sort.
+    var canFilter: Bool { localMods?.isEmpty == false || !gameBanana.displayedMods.isEmpty }
+
+    func showVerifiedOnly(_ on: Bool) {
+        guard canFilter, trials.verifiedOnly != on else { return }
+        SoundEffectService.shared.play(.click)
+        trials.verifiedOnly = on
+    }
+
+    /// X on the band: the other side of the filter.
+    var filterHint: HintItem? {
+        guard canFilter else { return nil }
+        return HintItem(.x, L10n.text(trials.verifiedOnly ? "All mods" : "Verified for your version")) { [weak self] in
+            guard let self else { return }
+            self.showVerifiedOnly(!self.trials.verifiedOnly)
+        }
+    }
+
+    /// The state on a mod's page: "Not tried" is said there, once the trials are read. A copy just installed waits.
+    func pageState(of mod: AvailableMod) -> ModTrialState? {
+        guard trials.isRead else { return nil }
+        return trials.state(of: mod, record: records[mod.id]) ?? (records[mod.id] == nil ? .untried(.never) : nil)
     }
 
     // MARK: - Tiles and panels
@@ -120,6 +177,7 @@ final class ModsBandHost: ObservableObject {
             case .searchMods: gameBanana.openModSearch()
             case .clearModSearch: gameBanana.clearModSearch()
             case .moreMods: gameBanana.loadMoreMods()
+            case .allMods: showVerifiedOnly(false)
             }
         }
     }
@@ -131,8 +189,10 @@ final class ModsBandHost: ObservableObject {
             return
         }
         SoundEffectService.shared.play(.click)
+        if self.game?.id != game.id { trials = ModsBandTrials() }
         self.game = game
         records = store.gameBananaRecords()
+        readTrials(store)
         gameBanana.attach(store: store)
         detailFocus = ModDetailPanel.rows(for: mod).firstIndex { if case .file = $0 { return true } else { return false } } ?? 0
         detailExpanded = false
@@ -142,7 +202,9 @@ final class ModsBandHost: ObservableObject {
     /// After an install from the store, the game's records (Installed, Update) are read again.
     func reloadRecords(viewModel: AppViewModel) {
         guard let game else { return }
-        records = viewModel.modStore(for: game)?.gameBananaRecords() ?? [:]
+        let store = viewModel.modStore(for: game)
+        records = store?.gameBananaRecords() ?? [:]
+        readTrials(store)
     }
 
     func closeDetail() {
@@ -273,6 +335,7 @@ struct ModsBandOverlay: View {
         Group {
             if let mod = host.detail {
                 ModDetailPanel(model: host.gameBanana, mod: mod, game: game, installed: host.records[mod.id],
+                               trial: host.pageState(of: mod),
                                focus: $host.detailFocus, expanded: $host.detailExpanded, scroll: host.detailScroll,
                                onClose: host.closeDetail)
                     .transition(.opacity)

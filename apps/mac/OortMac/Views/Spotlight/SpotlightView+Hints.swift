@@ -43,7 +43,9 @@ extension SpotlightView {
             return [HintItem(.b, "Back"), HintItem(.a, cancels ? "Cancel" : "Select")]
         case .strip:
             return [HintItem(.b, L10n.text("Back")), HintItem(.a, L10n.text("View"))]
-        case .mods, .about, .actions:
+        case .mods:
+            return [HintItem(.b, L10n.text("Back"))] + [modsHost.filterHint].compactMap { $0 } + [HintItem(.a, L10n.text("Select"))]
+        case .about, .actions:
             return [HintItem(.b, L10n.text("Back")), HintItem(.a, L10n.text("Select"))]
         case .more:
             return [HintItem(.b, L10n.text("Back")), HintItem(.a, L10n.text("Show"))]
