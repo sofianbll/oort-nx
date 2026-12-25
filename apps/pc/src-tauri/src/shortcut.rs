@@ -2,6 +2,7 @@
 //! `IShellLink::Resolve` is never called: it looks for a target that moved, may show a window and may ask the network.
 
 use serde_json::{json, Value};
+use std::io::Read;
 use std::path::Path;
 use windows::core::{Interface, Result as Outcome, HSTRING};
 use windows::Win32::Foundation::{LocalFree, HLOCAL};
@@ -14,6 +15,8 @@ use windows::Win32::UI::Shell::{CommandLineToArgvW, IShellLinkW, ShellLink, SLGP
 const MAX_FILE: u64 = 1 << 20;
 /// The longest path or command line Windows has, in UTF-16 units.
 const MAX_TEXT: usize = 32_768;
+/// `HasDarwinID` among the flags of a shortcut's header (MS-SHLLINK 2.1.1), in its byte 21.
+const INSTALLER: (usize, u8) = (21, 0x10);
 /// `DRIVE_REMOTE` of GetDriveTypeW.
 const REMOTE: u32 = 4;
 /// What this app starts on Windows, as the file picker lists it (Files.swift).
@@ -75,10 +78,16 @@ fn apart<T: Send>(work: impl FnOnce() -> T + Send) -> T {
     std::thread::scope(|s| s.spawn(run).join()).unwrap_or_else(|e| std::panic::resume_unwind(e))
 }
 
-/// None for a file that is not a shortcut, is damaged, or opens anything but a program.
+/// None for a file that is not a shortcut, is damaged, or opens anything but a program. Also for one Windows Installer
+/// keeps for a program it can repair: the path in it can be an icon's, and only Windows Installer knows the program's.
 fn read(file: &str) -> Option<Shortcut> {
     let file = file.replace('/', "\\");
     if !std::fs::metadata(&file).is_ok_and(|m| m.is_file() && m.len() <= MAX_FILE) {
+        return None;
+    }
+    let mut header = [0; INSTALLER.0 + 1];
+    std::fs::File::open(&file).ok()?.read_exact(&mut header).ok()?;
+    if header[INSTALLER.0] & INSTALLER.1 != 0 {
         return None;
     }
     let [program, args, directory] = unsafe { load(&file) }.ok()?;
@@ -282,9 +291,10 @@ mod tests {
         assert_eq!((link.program, link.args, link.directory), (program, vec![], None));
     }
 
-    // 192.0.2.1 is kept for documentation: asked for, it would answer nothing for many seconds.
+    // 192.0.2.1 is kept for documentation: no machine answers there. The time is a guard, not a proof that no server is
+    // asked: without a route to it, asking would fail at once too.
     #[test]
-    fn a_program_on_the_network_is_refused_and_no_server_is_asked() {
+    fn a_program_on_the_network_is_refused() {
         let folder = Folder::new("network");
         let from = Instant::now();
         for (name, target) in [("a.lnk", r"\\192.0.2.1\games\run.exe"), ("b.lnk", r"\\?\UNC\192.0.2.1\games\run.exe")] {
@@ -332,11 +342,15 @@ mod tests {
             std::fs::write(&file, changed).unwrap();
             opened(&file);
         }
+        // One of Windows Installer's.
+        let mut installer = whole.clone();
+        installer[21] |= 0x10;
+        std::fs::write(folder.at("installer.lnk"), installer).unwrap();
         std::fs::write(folder.at("large.lnk"), [whole, vec![0; MAX_FILE as usize]].concat()).unwrap();
         std::fs::write(folder.at("read me.txt"), "text").unwrap();
         folder.shortcut("text.lnk", &folder.at("read me.txt"), "", "");
         folder.shortcut("folder.lnk", &folder.at(""), "", "");
-        for name in ["large.lnk", "text.lnk", "folder.lnk", "missing.lnk"] {
+        for name in ["installer.lnk", "large.lnk", "text.lnk", "folder.lnk", "missing.lnk"] {
             assert_eq!(opened(&folder.at(name)), None, "{name}");
         }
         assert_eq!(folder.ran(), None);

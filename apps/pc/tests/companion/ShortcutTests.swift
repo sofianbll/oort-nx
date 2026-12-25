@@ -94,6 +94,27 @@ final class ShortcutTests: XCTestCase {
         XCTAssertEqual(about["link"], ["kind": "shortcut", "found": true, "opens": .string(Paths.native(root + "/jeu/course.exe") + #" -w "deux mots""#)])
     }
 
+    // Here `\\private\…` opens as `/private/…`: a cover would mean that a file of `\\server` was opened. Windows would ask the server.
+    func testAFileOnAServerNamedByAShortcutIsNeverOpened() throws {
+        for file in ["Course.lnk", "jeu/emu.exe", "copies/a.iso"] { try put(file) }
+        try picture("copies/a.png")
+        func server(_ file: String) -> String { #"\"# + (root + "/" + file).replacingOccurrences(of: "/", with: #"\"#) }
+        let c = try companion(), shortcut = link("jeu/emu.exe", ["-w", server("copies/a.iso")])
+        let added = try ask(c, "programs.add", ["program": path("Course.lnk"), "link": shortcut])
+        func game(_ of: CatalogJSON) throws -> CatalogJSON { try ask(c, "game", ["id": of["added"]!]) }
+        XCTAssertEqual(try game(added)["cover"], false)
+        XCTAssertEqual(try plan(c, added)["args"].strings, ["-w", server("copies/a.iso")], "the program still gets it")
+
+        // Chosen again: the player's own file stays, wherever it is, and nothing asks whether it is there.
+        let mine = try ask(c, "programs.add", ["program": path("jeu/emu.exe"), "args": .string("'" + server("copies/gone.iso") + "'")])
+        for _ in 0..<2 {
+            _ = try ask(c, "programs.relink", ["key": try game(mine)["key"]!, "program": path("Course.lnk"), "link": shortcut])
+            XCTAssertEqual(try plan(try companion(), mine)["args"].strings, ["-w", server("copies/a.iso"), server("copies/gone.iso")])
+        }
+        _ = try ask(c, "programs.relink", ["key": try game(added)["key"]!, "program": path("Course.lnk"), "link": shortcut])
+        XCTAssertEqual(try game(added)["cover"], false, "chosen again")
+    }
+
     // A library of 0.6.4 has no working folder: it reads, starts and is written as it was.
     func testALibraryFromBeforeIsReadAndWrittenAsItWas() throws {
         try put("jeu/course.exe")
