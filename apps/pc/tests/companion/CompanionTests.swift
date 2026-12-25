@@ -753,6 +753,54 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(kept.count, 1)
     }
 
+    // A wrong entry must not take the player's whole play time with it, nor leave without a word.
+    func testASessionThatDoesNotReadLeavesTheOthers() throws {
+        try install("Played", #"{"format":1,"start":{"program":["run"]}}"#)
+        let first = try companion()
+        _ = try ask(first, "folders.add", ["path": .string(root + "/games")])
+        let id = try only(first)
+        for _ in 0..<2 {
+            let session = try ask(first, "session.start", id)
+            clock += 60
+            _ = try ask(first, "session.end", ["session": session])
+        }
+        XCTAssertEqual(try ask(first, "hello")["notices"], .array([]))
+        let path = URL(fileURLWithPath: root + "/data/sessions.json")
+        var entries = try JSONDecoder().decode(CatalogJSON?.self, from: Data(contentsOf: path)).items
+        entries.insert(["id": "from a later version"], at: 1)
+        let written = try JSONEncoder().encode(CatalogJSON.array(entries))
+        try written.write(to: path)
+
+        let c = try companion()
+        XCTAssertEqual(try ask(c, "library")["games"].items.first?["seconds"], 120)
+        let notices = try ask(c, "hello")["notices"].items
+        XCTAssertEqual(notices.map { $0["code"] }, ["data-partly-unreadable"])
+        XCTAssertEqual(notices.first?["data"], "sessions")
+        let kept = try XCTUnwrap(notices.first?["file"]?.stringValue)
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: root + "/data/" + kept)), written, "the file as it was")
+
+        // Before anything else is saved, the next start reads the same play time and has nothing to say.
+        let next = try companion()
+        XCTAssertEqual(try ask(next, "library")["games"].items.first?["seconds"], 120)
+        XCTAssertEqual(try ask(next, "hello")["notices"], .array([]))
+        _ = try ask(next, "session.start", id)
+    }
+
+    func testEachFileSetAsideIsAnnouncedUnderItsOwnName() throws {
+        _ = try companion()
+        for _ in 0..<2 {
+            for name in ["library", "sessions"] { try Data("{".utf8).write(to: URL(fileURLWithPath: root + "/data/\(name).json")) }
+            let notices = try ask(try companion(), "hello")["notices"].items
+            XCTAssertEqual(notices.map { $0["code"] }, ["data-unreadable", "data-unreadable"])
+            XCTAssertEqual(notices.map { $0["data"] }, ["library", "sessions"])
+            for file in notices.compactMap({ $0["file"]?.stringValue }) {
+                XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: root + "/data/" + file)), Data("{".utf8))
+            }
+        }
+        // Twice in the same second or not, no kept file replaces another.
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root + "/data").filter { $0.contains("unreadable") }.count, 4)
+    }
+
     func testFilesShowNamesOnly() throws {
         let c = try companion()
         try install("One", #"{"format":1}"#)

@@ -61,7 +61,7 @@ public final class Companion {
         draft = AppSettingsDraft(settings, fields: rows.map(\.field))
         shelf = try store.read("library", Shelf())
         profiles = try store.read("profiles", Profiles())
-        sessions = try store.read("sessions", [PlaySession]())
+        sessions = try store.readList("sessions")
         choices = try store.read("choices", Choices())
         found = try store.read("found", [String: Found]())
         artStamp = Int(now().timeIntervalSince1970)
@@ -176,7 +176,10 @@ public final class Companion {
         ["version": .string(Companion.version), "system": .string(setup.system), "view": view(), "games": .number(games.count),
          "tabs": .list(SettingRow.tabs.map(\.rawValue)), "lastGame": .text(settings.lastSelectedGameID?.uuidString), "guide": guide(),
          "onlineQuestion": onlineQuestion(), "gameSources": gameSourcesJSON(),
-         "lastHome": .string(settings.startOn == .last ? settings.lastHome.rawValue : settings.startOn.rawValue)]
+         "lastHome": .string(settings.startOn == .last ? settings.lastHome.rawValue : settings.startOn.rawValue),
+         "notices": .array(store.setAside.map {
+             ["code": $0.isPartial ? "data-partly-unreadable" : "data-unreadable", "data": .string($0.name), "file": .string($0.file)]
+         })]
     }
 
     public static let version = "0.6.4" // Generated from VERSION by scripts/generate.
