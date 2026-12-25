@@ -24,7 +24,9 @@
       if (window.oortHost && !document.hasFocus()) await host('front');
       await P.until(() => !document.hidden && document.hasFocus(), 4000, 'foreground for controller polling');
     },
-    async button(i, ms = 70) { if (window.oortHost && !document.hasFocus()) { await host('front'); await wait(300); } window.PAD.buttons[i].pressed = true; await wait(ms); window.PAD.buttons[i].pressed = false; await wait(120); },
+    /* The page reads the controller once a frame: on a busy computer, a press shorter than two frames would never be seen. */
+    read: () => Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), wait(1000)]),
+    async button(i, ms = 70) { if (window.oortHost && !document.hasFocus()) { await host('front'); await wait(300); } window.PAD.buttons[i].pressed = true; await wait(ms); await P.read(); window.PAD.buttons[i].pressed = false; await wait(120); await P.read(); },
     /* The middle of something on the page; a real mouse or finger there (through the debugging port only). */
     at: (s, dx = 0) => { const e = typeof s === 'string' ? document.querySelector(s) : s, r = e.getBoundingClientRect(); return [r.left + r.width / 2 + dx, r.top + r.height / 2]; },
     /* Settings, as a keyboard opens them. */
