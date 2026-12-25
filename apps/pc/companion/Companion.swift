@@ -142,6 +142,10 @@ public final class Companion {
         case "session.start": return try startSession(try game(p))
         case "session.beat": return try beat(p)
         case "session.end": return try endSession(p)
+        case "session.ending":
+            // How a game ended, without its time: asked when `session.end` could not save it.
+            let game = try game(p), end = ending(game, code: p["code"]?.int, closed: p["closed"]?.boolValue ?? false)
+            return ["name": .text(game.name), "crashed": .bool(end.crashed), "message": .text(end.message)]
         case "settings": return settingsPage()
         case "settings.set": return try setSetting(p)
         case "settings.save": return try saveSettings()

@@ -9,19 +9,21 @@ fn choose<T: Copy>(windows: &[(T, i64)]) -> Option<T> {
 }
 
 #[cfg(windows)]
-pub fn bring(pids: &[u32]) -> bool {
+pub fn bring(session: &crate::session::Tracked) -> bool {
     use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::WindowsAndMessaging::{IsIconic, SetForegroundWindow, ShowWindowAsync, SW_RESTORE};
-    // EnumWindows gives them front to back.
-    let windows: Vec<(isize, i64)> = crate::session::top_windows(pids).into_iter().map(|w| (w, room(w))).collect();
-    let Some(game) = choose(&windows).map(|w| HWND(w as _)) else { return false };
-    unsafe {
-        // Asked, not waited for: a game that hangs must not hang Oort.
-        if IsIconic(game).as_bool() {
-            let _ = ShowWindowAsync(game, SW_RESTORE);
+    session.with_windows(|windows, ours| {
+        let windows: Vec<(isize, i64)> = windows.into_iter().map(|w| (w, room(w))).collect();
+        // The one chosen may have closed since, and its number gone to another program's window.
+        let Some(game) = choose(&windows).filter(|w| ours(*w)).map(|w| HWND(w as _)) else { return false };
+        unsafe {
+            // Asked, not waited for: a game that hangs must not hang Oort.
+            if IsIconic(game).as_bool() {
+                let _ = ShowWindowAsync(game, SW_RESTORE);
+            }
+            SetForegroundWindow(game).as_bool()
         }
-        SetForegroundWindow(game).as_bool()
-    }
+    })
 }
 
 /// The room a window takes once restored: a minimized one would say nothing of itself.

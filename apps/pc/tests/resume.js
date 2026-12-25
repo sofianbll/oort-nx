@@ -36,6 +36,7 @@ probe(async P => {
   // Back, at once: the library, on the game that runs, and what it offers.
   $game = find('Endless Garden'); await start($game.name); await P.host('did');
   await P.press('b'); await P.until(() => depth() === 1 && P.id() === 'primary', 3000, 'Back goes to the library, on Resume');
+  P.same(await asked('stay'), 1, 'and the window is told to stay');
   P.same(keys(), [word('Reprendre', 'Resume'), word('Fermer le jeu', 'Close Game'), 'heart'], 'its keys');
   P.same(marks(), [$game.id], 'the game that runs is marked'); await P.shot('n1-library');
   await P.press('a'); P.same(await asked('resume_game'), 1, 'Resume asks the host, once'); P.same(await asked('launch'), 0, 'and starts nothing');
@@ -59,7 +60,7 @@ probe(async P => {
   // What would lose the game waits, in a sentence.
   await P.press('home'); await P.until(() => $('.menu'), 3000, 'the menu'); await P.press('up'); await P.until(() => $('.pills [data-id=quit]'));
   $('#card-status').textContent = ''; $('.pills [data-id=quit]').click(); await P.until(() => said().includes(refusal($game.name)), 3000, 'Quit'); P.same(depth(), 1, 'Quit asks nothing'); await P.shot('n1-refused');
-  await P.press('home'); await P.until(() => $('.menu')); await P.press('up'); $('#card-status').textContent = ''; $('.pills [data-id=restart]').click(); await P.until(() => said().includes(refusal($game.name)), 3000, 'Restart');
+  P.ok($('#card.on'), 'on the card'); await P.press('home'); await P.until(() => $('.menu')); P.ok(!$('#card.on'), 'which leaves with the screen it was said on'); await P.press('up'); $('#card-status').textContent = ''; $('.pills [data-id=restart]').click(); await P.until(() => said().includes(refusal($game.name)), 3000, 'Restart');
   P.same([await asked('quit'), await asked('restart')], [0, 0], 'the host is not even asked');
   await P.settings(); $('.side [data-id=c-home]').click(); await P.until(() => $('.list [data-id^="f"]'));
   await refused(() => { const r = $(`.list [data-id="f${RUN}/games"]`) || $('.list .row[data-id^="f/"]'); r.focus(); r.click(); }, $game.name, 'its folder');
@@ -68,6 +69,7 @@ probe(async P => {
   await P.settings(); $('.side [data-id=c-account]').click(); await P.until(() => $('.list [data-id^="p"]:not([aria-disabled])'));
   await refused(() => { const r = [...document.querySelectorAll('.list .row')].find(r => r.textContent.includes('Ana')); r.focus(); r.click(); }, $game.name, 'another profile'); await home();
   await P.integrations(); await refused(() => P.press('x'), $game.name, 'Steam off');
+  P.ok($('#card').getBoundingClientRect().bottom <= document.activeElement.getBoundingClientRect().top, 'the card does not cover Steam’s own line'); await P.shot('n1-refused-steam');
   P.same((await ask('steam')).on, true, 'Steam stays on'); await home();
 
   // Close, for this game only: its question leaves with it, and nothing else moves.
@@ -98,19 +100,50 @@ probe(async P => {
   $game = find('Quiet Harbour'); await start($game.name); await P.press('b'); await P.until(() => P.id() === 'primary');
   P.same(keys(), [word('Annuler', 'Cancel'), 'Options', 'heart'], 'Steam is waited for: Cancel, Options'); P.ok($('.info .say').textContent.includes('Steam'), 'and why'); await P.shot('n2-waiting');
   hear('steam', { id: $game.id, phase: 'updating' }); await P.wait(200); P.ok($('.info .say').textContent.includes(word('à jour', 'updating')), 'an update is said'); P.same(P.id(), 'primary', 'the focus stays'); await P.shot('n2-updating');
+  P.same([marks(), !!$(`.shelf [data-id="${$game.id}"] .todo`), $(`.shelf [data-id="${$game.id}"]`).ariaLabel.includes('Steam')], [[], true, true], 'marked as awaited, not as running');
+  await P.press('menu'); const line = await P.until(() => $('.shell [data-id=play]'), 3000, 'its options'), arrow = String.fromCodePoint(0xE037);
+  P.ok(line.textContent.includes(word('Annuler', 'Cancel')) && line.textContent.includes('Steam') && !line.textContent.includes(arrow), 'its options: Cancel, why, and no arrow of Play'); await P.shot('n2-options'); await home(); await goTo($game.name);
   await P.press('x'); await P.until(() => $('.detail')); P.same(keys().slice(0, 2), [word('Annuler', 'Cancel'), 'Options'], 'its page too'); P.ok($('.detail .say').textContent.includes('Steam'), 'with the sentence'); await P.shot('n2-page');
   await P.press('a'); P.same(await asked('close_game'), 1, 'Cancel tells the host, without a question');
   hear('steam', { id: $game.id, phase: 'playing' }); await P.until(() => keys()[0] === word('Reprendre', 'Resume'), 3000, 'then Resume, on its page');
   await end({ cancelled: true, seconds: undefined, total: undefined }); P.ok($('.detail') && !$('.dialog'), 'cancelled: its page stays, nothing to answer'); await home();
 
   // No time is told when none was kept.
-  const quiet = async (what, more) => {
+  const quiet = async (what, more, then) => {
     await start($game.name); await P.press('b'); await P.until(() => P.id() === 'primary'); $('#card.on')?.classList.remove('on');
     hear('session', { id: $game.id, ...more }); const d = await P.until(() => $('.dialog'), 3000, what);
     P.ok(d.textContent.includes(word('Temps de jeu non enregistré', 'Play time not saved')) && d.textContent.includes($game.name), what + ': said, with the game'); P.ok(!$('#card.on') && !/\d+ (min|h)/.test(d.textContent), what + ': no time');
-    await P.shot('n1-' + what); await P.press('a'); await P.until(() => !$('.dialog'));
+    then(); await P.shot('n1-' + what); await P.press('a'); await P.until(() => !$('.dialog'));
   };
-  await quiet('uncounted', { cancelled: true, uncounted: 'disk' }); await quiet('disk', { error: 'disk' }); await quiet('session', { error: 'session', uncounted: 'profile' });
+  // A start that was not saved counts for nothing; an end that was not saved leaves the last sign of life.
+  const uncounted = word('n’est pas comptée', 'is not counted'), partly = word('La fin de cette partie', 'The end of this session');
+  const says = (yes, no, what) => { const d = $('.dialog').textContent; P.same([d.includes(yes), d.includes(no)], [true, false], what); };
+  await quiet('uncounted', { cancelled: true, uncounted: 'disk' }, () => says(uncounted, partly, 'not counted at all'));
+  await quiet('disk', { error: 'disk' }, () => says(partly, uncounted, 'its end only')); await quiet('session', { error: 'session', uncounted: 'profile' }, () => says(uncounted, partly, 'not counted at all'));
+  // A crash is not hidden by a time that was not saved.
+  for (const [what, more, sentence] of [['crash-uncounted', { error: 'session', uncounted: 'disk' }, uncounted], ['crash-disk', { error: 'disk' }, partly]]) {
+    await start($game.name); hear('session', { id: $game.id, name: $game.name, crashed: true, message: null, ...more }); const d = await P.until(() => $('.dialog'), 3000, what);
+    P.same([d.querySelector('h1').textContent.includes($game.name), d.textContent.includes(word('s’est fermé', 'closed with an error')) || d.textContent.includes(word('erreur', 'error')), d.textContent.includes(sentence), !![...d.querySelectorAll('.key')].at(-1).textContent.match(/^(Log|Journal)/)], [true, true, true, true], what + ': the crash, the time, the log');
+    await P.shot('n1-' + what); await P.press('b'); await P.until(() => !$('.dialog'));
+  }
+
+  // Started from Not played yet: it counts as played at once, and stays the game Back shows.
+  const tabs = () => [...document.querySelectorAll('.tabs [role=tab]')], tab = async name => { tabs().find(x => x.textContent === name).click(); await P.wait(400); }, chosen = () => tabs().find(x => x.ariaSelected === 'true').textContent;
+  const unplayed = word('Pas encore joués', 'Not played yet'), all = word('Tous les jeux', 'All games'), resuming = word('Reprendre', 'Resume');
+  const there = what => P.same([chosen(), depth(), keys()[0], marks()], [all, 1, resuming, [$game.id]], what);
+  $game = find('Harbour'); await tab(unplayed); await start($game.name); let session = await ask('session.start', { id: $game.id });
+  await P.press('b'); await P.until(() => depth() === 1, 3000, 'Back'); await P.wait(500); there('a game played for the first time is not lost by its tab'); P.same(P.id(), 'primary', 'on Resume'); await P.shot('n1-first-time');
+  await refused(() => { $('#card-status').textContent = ''; P.press('home').then(() => P.press('up')).then(() => $('.pills [data-id=quit]').click()); return P.until(() => said().includes(refusal($game.name)) && depth() === 1); }, $game.name, 'Quit, again');
+  P.ok($('#card.on'), 'the card says it'); await ask('session.end', { session, code: 0 }); await end({ cancelled: true }); P.ok(!$('#card.on'), 'and leaves with the game');
+  // The same while Steam is waited for: the tab stays until the game counts as played, then follows it.
+  $game = find('Quiet Harbour'); await tab(unplayed); await start($game.name); await P.press('b'); await P.until(() => P.id() === 'primary'); P.same(chosen(), unplayed, 'not played yet while Steam is waited for');
+  session = await ask('session.start', { id: $game.id }); hear('steam', { id: $game.id, phase: 'playing' }); await P.settings(); await home(); there('played since, with Settings open meanwhile');
+  await tab(unplayed); P.same([chosen(), marks()], [unplayed, []], 'the player may still look at the other tab'); await tab(all);
+  await ask('session.end', { session, code: 0 }); await end();
+  // It ends before anything was read again: still there, on Play.
+  $game = find('Twice Awake'); await tab(unplayed); await start($game.name); await P.press('b'); await P.until(() => P.id() === 'primary');
+  session = await ask('session.start', { id: $game.id }); hear('steam', { id: $game.id, phase: 'playing' }); await P.wait(200); await ask('session.end', { session, code: 0 }); await end();
+  P.same([chosen(), keys()[0], P.id(), $('.shelf [aria-selected=true]')?.dataset.id ?? $game.id], [all, word('Jouer', 'Play'), 'primary', $game.id], 'its end: Play is back, on the same game');
   // An error of the game itself is said as before.
   $game = find('Endless Garden'); await start($game.name); await P.press('b'); await P.until(() => P.id() === 'primary'); await end({ crashed: true }); P.ok($('.dialog h1').textContent.includes($game.name), 'a crash is still said'); await P.press('a'); await P.until(() => !$('.dialog'));
 

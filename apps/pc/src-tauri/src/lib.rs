@@ -197,10 +197,9 @@ fn launch(app: AppHandle, host: State<'_, Arc<Host>>, id: String, fullscreen: bo
         tracked.wait();
         ended.store(true, Ordering::Relaxed);
         let code = tracked.exit_code().map(|c| json!(c)).unwrap_or(Value::Null);
-        let end = host
-            .core
-            .ask("session.end", json!({ "session": session, "code": code, "closed": closed.load(Ordering::Relaxed) }))
-            .unwrap_or_else(|e| json!({ "id": id, "error": e }));
+        let how = json!({ "id": id, "session": session, "code": code, "closed": closed.load(Ordering::Relaxed) });
+        // A time that could not be kept hides nothing of how the game ended.
+        let end = host.core.ask("session.end", how.clone()).unwrap_or_else(|e| unsaved_session(&id, e, host.core.ask("session.ending", how)));
         come_back(&app, &host, ended_session(end, uncounted));
     });
     Ok(Value::Null)
@@ -215,6 +214,14 @@ fn started_session(answer: Result<Value, String>) -> (Value, Option<String>) {
             (Value::Null, Some(code))
         }
     }
+}
+
+/// The end of a session that could not be saved: why, with how the game itself ended when the core can still tell.
+fn unsaved_session(id: &str, error: String, ending: Result<Value, String>) -> Value {
+    let mut end = ending.ok().filter(Value::is_object).unwrap_or_else(|| json!({}));
+    end["id"] = json!(id);
+    end["error"] = json!(error);
+    end
 }
 
 /// `uncounted`: this play time was not kept, and why. The page says so, and gives no time.
@@ -283,7 +290,7 @@ fn resume_game(app: AppHandle, host: State<'_, Arc<Host>>) -> Result<(), String>
 
 #[cfg(windows)]
 fn bring_forward(_app: &AppHandle, game: &Tracked) -> bool {
-    front::bring(&game.pids())
+    front::bring(game)
 }
 
 #[cfg(target_os = "linux")]
@@ -924,6 +931,16 @@ mod tests {
         let (session, uncounted) = started_session(Ok(json!("one")));
         assert_eq!((session, &uncounted), (json!("one"), &None));
         assert_eq!(ended_session(json!({ "seconds": 3 }), uncounted), json!({ "seconds": 3 }), "a counted game says nothing of it");
+    }
+
+    // A crash is said even when its time is lost: the player needs its last messages.
+    #[test]
+    fn an_end_that_was_not_saved_still_says_how_the_game_ended() {
+        let crash = Ok(json!({ "name": "Tidal", "crashed": true, "message": "No disc." }));
+        assert_eq!(unsaved_session("a", "disk".into(), crash), json!({ "id": "a", "error": "disk", "name": "Tidal", "crashed": true, "message": "No disc." }));
+        for unknown in [Err("core-lost".into()), Ok(Value::Null)] {
+            assert_eq!(unsaved_session("a", "disk".into(), unknown), json!({ "id": "a", "error": "disk" }));
+        }
     }
 
     #[test]

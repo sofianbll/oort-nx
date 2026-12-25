@@ -57,7 +57,7 @@ const deny = (el, why) => { S.play('deny', el); if (why) notice(why); };
 const { key, row } = pieces(deny);
 let noticed = 0;
 const notice = text => { clearTimeout(noticed); helpText(text); noticed = setTimeout(() => helpText(null), 6000); };
-const helpText = text => { const p = $('.help', top()?.el); if (p) p.textContent = text ?? document.activeElement?.dataset?.help ?? ''; else if (text) card(text); };
+const helpText = text => { const p = $('.help', top()?.el); if (p) p.textContent = text ?? document.activeElement?.dataset?.help ?? ''; else if (text) note(text); };
 
 /* ---------- Sound and cloud ---------- */
 const S = makeSounds(ask), C = makeCloud($('#cloud'));
@@ -81,13 +81,13 @@ still.addEventListener('change', () => apply(V));
 const layers = [], host = $('#layers');
 const top = () => layers[layers.length - 1];
 const push = layer => {
-  const under = top();
+  const under = top(); endNote();
   if (under) { under.keep = document.activeElement?.dataset?.id ?? null; under.kept = document.activeElement; under.el.inert = true; if (!layer.over) under.el.hidden = true; }
   layer.el.classList.add('layer'); layers.push(layer); host.append(layer.el); settle(); (layer.focus || first)(layer); return layer;
 };
 const pop = () => {
   if (layers.length < 2) return;
-  const gone = layers.pop(); gone.el.remove(); gone.gone && gone.gone();
+  endNote(); const gone = layers.pop(); gone.el.remove(); gone.gone && gone.gone();
   const now = top(); now.el.inert = false; now.el.hidden = false; now.back ? now.back() : restore(now); settle();
 };
 /* Takes a layer away wherever it is: the ones above stay, with what the player does there. */
@@ -277,9 +277,14 @@ const askRestart = () => held() || dialog(t('Restart Oort NX?'), leaving(), [[t(
 const openLogs = () => invoke('open_logs').catch(e => deny(document.activeElement, because(e)));
 
 /* ---------- The library ---------- */
-let L = { games: [], total: 0, folders: 0 }, tab = 'All games', selected = null, home = 'spotlight', TABS = ['All games'], steamOnly = false;
-const reload = async (rescan = false) => {
-  L = await ask(rescan ? 'library.rescan' : 'library', { tab, sort: V.sort, source: steamOnly ? 'steam' : undefined });
+let L = { games: [], total: 0, folders: 0 }, tab = 'All games', selected = null, home = 'spotlight', TABS = ['All games'], steamOnly = false, listed = '';
+/* `follow`: a game that must stay in sight, by default the one that runs if this very tab showed it. A game counts as played
+   as soon as it starts, so it leaves Not played yet: All games is shown then. */
+const reload = async (rescan = false, follow = playing && listed === tab + steamOnly && game(playing.id)) => {
+  const list = async method => { L = await ask(method, { tab, sort: V.sort, source: steamOnly ? 'steam' : undefined }); };
+  await list(rescan ? 'library.rescan' : 'library');
+  if (follow && !game(follow.id) && (steamOnly || tab !== TABS[0])) { steamOnly = false; tab = TABS[0]; await list('library'); }
+  listed = tab + steamOnly;
   if (L.online) { const ids = L.games.filter(g => g.look).map(g => g.id); if (ids.length) invoke('online_look', { ids, front: false }).catch(() => {}); }
   // A large library's icons are read in parts, while the rest is there to play.
   clearTimeout(reload.more);
@@ -312,8 +317,8 @@ const picture = (g, kind) => h('img', { src: artURL(g, kind), alt: '', draggable
 /* A program's icon is small and square: it sits on Oort's halftone, at its own size, never stretched to fill. */
 const plate = (g, kind, named) => h('span', { cls: 'plate' + (named ? ' named' : '') }, picture(g, kind), named && h('b', {}, g.name));
 const faced = (g, kind) => g[kind] ? picture(g, kind) : kind === 'cover' ? g.mark || g.icon ? plate(g, g.mark ? 'mark' : 'icon', true) : h('b', {}, g.name) : g.mark ? plate(g, 'mark') : g.cover ? picture(g, 'cover') : h('b', {}, g.name);
-const face = (g, kind) => h('span', { cls: 'face' }, faced(g, kind), running(g) ? h('span', { cls: 'todo live' }, icon('play')) : g.state !== 'ready' && h('span', { cls: 'todo' }, icon(g.state === 'prepare' ? 'build' : g.state === 'inputs' || g.state === 'missing' ? 'folder' : 'info')));
-const named = g => running(g) ? `${g.name}, ${t('Game running')}` : g.name;
+const face = (g, kind) => h('span', { cls: 'face' }, faced(g, kind), awaited(g) ? h('span', { cls: 'todo' }, icon('sync')) : running(g) ? h('span', { cls: 'todo live' }, icon('play')) : g.state !== 'ready' && h('span', { cls: 'todo' }, icon(g.state === 'prepare' ? 'build' : g.state === 'inputs' || g.state === 'missing' ? 'folder' : 'info')));
+const named = g => running(g) ? `${g.name}, ${awaited(g) || t('Game running')}` : g.name;
 const heading = g => g.logo ? h('h1', {}, h('img', { cls: 'logo', src: artURL(g, 'logo'), alt: g.name })) : h('h1', { cls: 'hero' }, g.name);
 const kindText = g => ({ program: t('Program'), steam: t('Steam') })[g.kind] || t('Recompilation');
 const stats = g => h('dl', { cls: 'stats' }, [[t('Playtime'), duration(g.seconds)], [t('Last played'), day(g.last)], [t('Kind'), kindText(g)], g.year && [t('Release date'), g.year]].filter(Boolean).map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', { cls: 'num' }, b))));
@@ -514,7 +519,7 @@ const openOptions = async (id, start) => {
   let d = await ask('game', { id }), at = start === 'look' ? 1 : 0;
   const groups = () => {
     const out = [{ title: t('General'), ic: 'settings', rows: [
-      row(running(d) ? primary(d)[0] : t('Play'), icon('play'), () => { pop(); primary(d)[1](); }, { id: 'play', off: !running(d) && d.state !== 'ready' && stateText(d) }),
+      row(running(d) ? primary(d)[0] : t('Play'), icon(running(d) ? primary(d)[2] || 'close' : 'play'), () => { pop(); primary(d)[1](); }, { id: 'play', sub: awaited(d), off: !running(d) && d.state !== 'ready' && stateText(d) }),
       row(t('Favorite'), h('span', { cls: 'sw' }), async () => { await favorite(d); refresh(); }, { id: 'fav', role: 'switch', checked: !!d.favorite }),
       // A program has no files to choose: its own line chooses the program instead.
       !d.program && row(t('Files and setup'), icon('chevron'), () => openDetail(id, 'inputs'), { id: 'files' }),
@@ -1061,25 +1066,25 @@ const toLibrary = async () => {
   const g = playing;
   S.play('back'); invoke('stay').catch(() => {}); pop();
   while (layers.length > 1 && !top().pending?.()) pop();
-  selected = g.id; if (!game(g.id)) { steamOnly = false; tab = TABS[0]; }
-  await reload();
+  selected = g.id; await reload(false, g);
   if (playing !== g) return;
   homeLayer.redraw(); if (top() === homeLayer) { homeLayer.keep = 'primary'; restore(homeLayer); }
 };
 /* What a game that is over takes with it: its launch screen and its question, never another layer. */
-const letGo = g => { playing = null; for (const l of layers.filter(l => l.launch || g && l.of === g).reverse()) drop(l); };
+const letGo = g => { playing = null; endNote(); for (const l of layers.filter(l => l.launch || g && l.of === g).reverse()) drop(l); };
 const played = () => { for (const l of layers) l.played?.(); };
 const ended = async end => {
-  const g = playing, name = end.name || g?.name || '';
-  letGo(g); await reload(); played();
-  // The game ran, but its time could not be kept: that is said, and no time.
-  const lost = end.uncounted || end.error === 'disk' && 'disk';
-  if (lost) return dialog(t('Play time not saved'), [t('This session of %@ is not counted.', name), lost === 'disk' && because(lost)].filter(Boolean).join(' '), [[t('Close'), () => {}]]);
+  const g = playing, name = end.name || g?.name || '', shown = g && game(g.id);
+  letGo(g); await reload(false, shown); played();
+  // The game ran, but its time could not be kept, or only up to its last sign of life: that is said, and no time.
+  const code = end.uncounted || end.error === 'disk' && 'disk';
+  const lost = code && [end.uncounted ? t('This session of %@ is not counted.', name) : t('The end of this session of %@ may not be counted.', name), code === 'disk' && because(code)].filter(Boolean).join(' ');
+  if (lost && !end.crashed) return dialog(t('Play time not saved'), lost, [[t('Close'), () => {}]]);
   if (end.cancelled) return S.play('back');
   S.play('resume');
   if (end.error === 'steam-not-started') return dialog(t('%@ did not start', name), because(end.error), [[t('Close'), () => {}], [t('Details'), () => openDetail(end.id)]]);
   // A game's own words for its exit code are its own: said as such, in its language.
-  if (end.crashed || end.error) dialog(t('%@ stopped', name), end.message ? t('The game says: “%@”', end.message) : end.error ? because(end.error) : t('It closed with an error. Its last messages are kept with Oort NX’s logs.'), [[t('Close'), () => {}], [t('Details'), () => openDetail(end.id, 'inputs')], [t('Log'), openLogs]]);
+  if (end.crashed || end.error) dialog(t('%@ stopped', name), [end.message ? t('The game says: “%@”', end.message) : end.error && !lost ? because(end.error) : t('It closed with an error. Its last messages are kept with Oort NX’s logs.'), lost].filter(Boolean).join(' '), [[t('Close'), () => {}], [t('Details'), () => openDetail(end.id, 'inputs')], [t('Log'), openLogs]]);
   else if (V.sessionCard) card(h('strong', {}, end.name || ''), t('Session ended'), t('This session: %@', duration(end.seconds)), t('In total: %@', duration(end.total)));
 };
 let carded = 0;
@@ -1088,8 +1093,12 @@ const dismissCard = () => {
   $('#card').classList.remove('on');
   $('#card-status').textContent = '';
 };
+/* A sentence about what was just asked, where no help line shows it: as short-lived as there, gone with its screen. */
+const note = text => { card(text); $('#card').classList.add('note'); clearTimeout(carded); carded = setTimeout(dismissCard, 6000); };
+const endNote = () => { if ($('#card.on.note')) dismissCard(); };
 const card = (...lines) => {
   const c = $('#card');
+  c.classList.remove('note');
   clearTimeout(carded);
   c.replaceChildren(...lines.map(l => typeof l === 'string' ? h('span', {}, l) : l));
   $('#card-status').textContent = [...c.children].map(line => line.textContent).join(' ');

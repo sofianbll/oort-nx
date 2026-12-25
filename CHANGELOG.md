@@ -11,7 +11,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Changed
 
 - On Windows and Linux, Oort NX makes no sound while another window is in front.
-- On Windows and Linux, when a game's play time cannot be saved, Oort NX says so and shows no time for it.
+- On Windows and Linux, when a game's play time cannot be saved, Oort NX says so and shows no time for it. If the game also stopped with an error, the same message says it and opens its log.
 
 ### Fixed
 

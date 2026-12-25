@@ -736,7 +736,7 @@ final class CompanionTests: XCTestCase {
 
     // The window must learn that this game is not being counted, and no session may stay that the file does not have.
     func testAStartThatCannotBeSavedIsACodeAndLeavesNoSession() throws {
-        try install("Uncounted", #"{"format":1,"start":{"program":["run"]}}"#)
+        try install("Uncounted", #"{"format":1,"start":{"program":["run"]},"exit_codes":{"3":"ok","4":"No disc."}}"#)
         let c = try companion()
         _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
         let id = try only(c)
@@ -752,6 +752,12 @@ final class CompanionTests: XCTestCase {
         let game = try ask(c, "game", id)
         XCTAssertEqual(game["sessions"], 1)
         XCTAssertEqual(game["seconds"], 60)
+        // How the game ended is known all the same, in its own words, and writes nothing.
+        let how = { (code: Int, closed: Bool) in try self.ask(c, "session.ending", ["id": id["id"] ?? .null, "code": .number(Double(code)), "closed": .bool(closed)]) }
+        XCTAssertEqual(try how(9, false), ["name": "Uncounted", "crashed": true, "message": .null])
+        XCTAssertEqual(try how(4, false)["message"], "No disc.")
+        XCTAssertEqual(try [how(0, false), how(3, false), how(9, true)].map { $0["crashed"] }, [false, false, false])
+        XCTAssertEqual(try Data(contentsOf: path), changed)
         // Opened again, Oort counts again.
         let next = try companion()
         XCTAssertNil(code(next, "session.start", id))
