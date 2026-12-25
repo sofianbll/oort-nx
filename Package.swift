@@ -86,7 +86,7 @@ let package = Package(
                .library(name: library.name, targets: [library.name]),
                .executable(name: pcCommand.product, targets: [pcCommand.name])] + macProducts,
     // On Apple systems Crypto is CryptoKit; elsewhere it is the same API on BoringSSL.
-    dependencies: [.package(url: "https://github.com/apple/swift-crypto.git", exact: "5.2.0")],
+    dependencies: [.package(url: "https://github.com/apple/swift-crypto.git", exact: "5.4.0")],
     targets: coreTargets + pcTargets + macTargets,
     swiftLanguageModes: [.v5]
 )
