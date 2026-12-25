@@ -229,11 +229,12 @@ probe(async P => {
   gameOnline.click();
   await P.until(() => document.querySelector('[role=alertdialog]'), 3000, 'asked first');
   P.same([P.text('[role=alertdialog] h1'), P.text('[role=alertdialog] p'), [...document.querySelectorAll('[role=alertdialog] .keys button')].map(b => b.textContent.trim())],
-    [en['Information online'], en[ONLINE], [en['No'], en['Yes, look online']]], 'the game’s page asks the core’s question');
-  document.querySelector('[role=alertdialog] .keys button').click(); await P.wait(300);
+    [en['Information online'], en[ONLINE], [en['Yes, look online'], en['No']]], 'the game’s page asks the core’s question');
+  P.same(P.focus(), en['No'], 'going online is never the answer already chosen');
+  document.querySelectorAll('[role=alertdialog] .keys button')[1].click(); await P.wait(300);
   P.same([(await ask('online')).on, !!document.querySelector('[role=alertdialog]')], [false, false], 'No changes nothing');
   document.querySelector('.shell [data-id=online]').click();
-  document.querySelectorAll('[role=alertdialog] .keys button')[1].click();
+  document.querySelector('[role=alertdialog] .keys button').click();
   await P.until(() => document.querySelector('.sheet [data-id=none]'), 5000, 'Yes opens the match page');
   P.same((await ask('online')).on, true, 'Yes enables online before matching');
   await ask('online.set', { on: false });

@@ -16,6 +16,9 @@ probe(async P => {
     await P.press('home'); await P.until(() => document.querySelector('.menu')); await P.wait(250); await P.press('a'); await P.wait(200); await set('menu'); await P.press('home'); await P.until(() => oort.layers.length === 1);
     await P.settings(); document.querySelector('[data-id=c-controllers]').click(); await P.until(() => document.querySelector('.padmap')); await P.wait(300); await set('pads'); padFits(name); while (oort.layers.length > 1) await P.press('b');
     await P.press('x'); await P.until(() => document.querySelector('.detail')); await P.wait(200); await set('detail'); await P.press('b'); await P.until(() => oort.layers.length === 1);
+    // The tallest short question: a game's own words, a long name and three answers.
+    const long = oort.library.games.reduce((a, b) => a.name.length > b.name.length ? a : b);
+    if (window.HEADLESS) { hear('session', { id: long.id, name: long.name, crashed: true, seconds: 3, total: 3, message: 'It could not read your copy of the game. Choose it again, then check that the whole file was copied. '.repeat(3) }); const asked = await P.until(() => document.querySelector('[role=alertdialog]')); await P.wait(200); P.question(asked, [...asked.querySelectorAll('.key')].map(e => e.textContent), P.text('[role=alertdialog] .key'), `${name} question`); await set('question'); await P.press('b'); await P.until(() => oort.layers.length === 1); }
   };
   const looks = { dark: {}, light: { colorThemeID: 'catppuccin-latte' }, white: { colorThemeID: 'white' }, still: { reduceMotion: true }, zoom80: { interfaceZoom: .8 }, zoom125: { interfaceZoom: 1.25 }, english: { appLanguage: 'en' } };
   // Every palette, by number.

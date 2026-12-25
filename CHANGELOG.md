@@ -4,6 +4,20 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Added
+
+- On Windows and Linux, a game's page has a **Mods** row. It opens the mods folder the game declares, says when that folder does not exist yet, or says that the source does not support mods.
+
+### Changed
+
+- On Windows and Linux, short questions look like the Mac's: centered, one answer per line, with the button hints inside. The suggested answer comes first, and the one that loses something is never selected in advance.
+- On Windows and Linux, a game's page follows the Mac's layout: the name, the buttons, what is missing, the numbers, then the description.
+- On Windows and Linux, a game you have not started yet shows **Not played yet** once, instead of a dash and **Never**.
+
+### Security
+
+- On Windows and Linux, a recompiled game can no longer make Oort open a folder outside its own.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added

@@ -1,5 +1,6 @@
 /* Every screen, by the keyboard, with a picture of each. */
 probe(async P => {
+  const word = (a, b) => document.documentElement.lang === 'fr' ? a : b;
   if (!(await oort.ask('folders')).folders.length) {
     await P.shot('00-empty');
     P.same(P.id(), 'add', 'the empty library focuses Add game');
@@ -38,10 +39,35 @@ probe(async P => {
       P.same(P.id(), lunar().id, 'a delayed favorite does not steal focus from the tile');
     } finally { release(); core.invoke = invoke; }
   }
-  await P.press('x'); await P.until(() => document.querySelector('.detail')); await P.wait(300); await P.shot('05-detail');
-  await P.press('b'); await P.until(() => oort.layers.length === 1); P.ok(document.activeElement.matches('.tile'), 'the focus is back on its tile');
+  // Before the first game played: one number says so, wherever the numbers are.
+  const never = [[word('Temps de jeu', 'Playtime'), word('Pas encore joué', 'Not played yet')], [word('Type', 'Kind'), word('Recompilation', 'Recompilation')]];
+  P.same(P.stats('.info'), never, 'the library: not played yet, said once');
+  const page = async name => { await goTo(name); await P.press('x'); await P.until(() => document.querySelector('.detail')); await P.wait(300); return document.querySelector('.detail > .in'); };
+  const leave = async () => { await P.press('b'); await P.until(() => oort.layers.length === 1); };
+  const facts = () => [...document.querySelectorAll('.detail .facts > div')].map(e => [e.children[0].textContent, e.children[1].textContent]);
+  let inside = await page('Lunar Observatory'); await P.shot('05-detail');
+  P.same(P.stats('.detail'), never, 'its page: not played yet, said once');
+  // The Mac's page: the name on a line 296 units down, then the keys, the state, the numbers, the description.
+  const u = Math.min(innerWidth / 1920, innerHeight / 1080), box = s => inside.querySelector(s).getBoundingClientRect(), near = (a, b, what) => P.ok(Math.abs(a - b) <= 1.5, `${what}: ${a.toFixed(1)} for ${b.toFixed(1)}`);
+  near(box('h1').left, 110 * u, 'the page starts where the Mac’s does'); near(box('h1').bottom, 296 * u, 'the name sits on the Mac’s line');
+  near(box('.keys').top - box('h1').bottom, 26 * u, 'the keys under the name'); near(box('.keys .key').height, Math.max(40, 52 * u), 'the height of a key');
+  near(box('.state').top - box('.keys').bottom, 12 * u, 'the state right under the keys'); near(box('.stats').top - box('.state').bottom, 28 * u, 'then the numbers');
+  near(box('.about').top - box('.stats').bottom, 20 * u, 'then the description');
+  P.same(P.text('.detail .about'), word('Aucune description pour ce jeu pour le moment.', 'No description for this game yet.'), 'no description: it says so');
+  P.same([...inside.querySelectorAll('h2')].map(e => e.textContent), [word('Détails', 'Details'), word('Fichiers', 'Files'), word('Projet', 'Project')], 'the parts of the page');
+  // Saves, then mods: what the game declares, and no more.
+  P.same(facts().filter(([a]) => /auvegarde|aves|mods/i.test(a)), [[word('Sauvegardes', 'Saves'), word('Dans le jeu', 'In the game')]], 'the saves are the game’s');
+  const mods = () => document.querySelector('.detail [data-id=mods]'), said = () => [mods()?.querySelector('.what').textContent, mods()?.querySelector('.value:not(:has(.icon))')?.textContent ?? '', mods()?.getAttribute('aria-disabled')];
+  P.same(said(), ['Mods', word('Cette source ne gère pas les mods', 'This source does not support mods'), 'true'], 'a game that declares no mods folder');
+  await leave(); P.ok(document.activeElement.matches('.tile'), 'the focus is back on its tile');
+  const inGame = path => (facts().find(([a]) => a === word('Installé dans', 'Installed in'))[1] + '/' + path).replaceAll('/', window.SYSTEM === 'windows' ? '\\' : '/'), open = word('Ouvrir le dossier des mods', 'Open mods folder');
+  await page('Coast Runner'); P.same(said(), [open + inGame('mods'), '', null], 'the mods folder, with its path');
+  if (window.HEADLESS) { await P.host('did'); mods().focus(); await P.press('a'); P.same((await P.host('did')).filter(x => x[0] === 'open_folder').map(x => x[1].name), ['mods'], 'A opens it'); }
+  mods().focus(); await P.shot('05-mods'); await leave();
+  await page('Tidal Works'); P.same(said(), [open + inGame('recompdata/mods'), word('Ce dossier n’existe pas encore.', 'This folder does not exist yet.'), 'true'], 'a mods folder that is not there yet');
+  mods().focus(); await P.shot('05-mods-missing'); await leave(); await goTo('Lunar Observatory');
   // Grid.
-  await P.press('view'); await P.until(() => document.querySelector('.grid')); await P.wait(300); await P.shot('06-grid'); await P.press('right', 3); await P.press('down', 1); await P.shot('07-grid-moved');
+  await P.press('view'); await P.until(() => document.querySelector('.grid')); await P.wait(300); P.same(P.stats('.gridinfo'), never, 'the grid: not played yet, said once'); await P.shot('06-grid'); await P.press('right', 3); await P.press('down', 1); await P.shot('07-grid-moved');
   P.ok(document.activeElement.matches('.grid .tile'), 'the grid moves'); await P.press('view');
   // Search.
   await P.press('y'); await P.until(() => document.querySelector('.find input')); P.ok(document.activeElement.matches('input'), 'search is ready to type');
@@ -56,7 +82,8 @@ probe(async P => {
   await P.press('right'); P.same(P.id(), 'colorThemeID', 'right enters the rows'); await P.press('down'); P.same(P.id(), 'interfaceZoom', 'the size'); await P.press('right', 2);
   P.ok(getComputedStyle(document.documentElement).getPropertyValue('--zoom') !== zoom0, 'the size is tried at once'); P.ok(document.querySelector('.draft'), 'the draft bar shows'); await P.shot('11-appearance-draft');
   await P.press('down'); await P.press('a'); await P.until(() => document.querySelector('.col h1').textContent === (document.documentElement.lang === 'fr' ? 'Avancé' : 'Advanced')); P.ok(document.activeElement.closest('.list'), 'the second level has the focus'); await P.shot('12-second-level');
-  await P.press('b'); P.same(P.id(), 'sub-look', 'B comes back to its row'); await P.press('b'); await P.press('b'); await P.until(() => document.querySelector('.dialog')); await P.shot('13-save'); await P.press('right', 1); await P.press('a'); await P.until(() => oort.layers.length === 1);
+  await P.press('b'); P.same(P.id(), 'sub-look', 'B comes back to its row'); await P.press('b'); await P.press('b'); await P.until(() => document.querySelector('.dialog')); await P.wait(200);
+  P.question(document.querySelector('[role=alertdialog]'), [word('Enregistrer', 'Save'), word('Quitter sans enregistrer', 'Leave without saving'), word('Continuer les modifications', 'Keep editing')], word('Enregistrer', 'Save'), 'Settings not saved'); await P.shot('13-save'); await P.press('down', 1); await P.press('a'); await P.until(() => oort.layers.length === 1);
   P.same(getComputedStyle(document.documentElement).getPropertyValue('--zoom'), zoom0, 'discarding puts the size back');
   await P.settings(); for (const [i, n] of [[2, 'sound'], [3, 'controllers'], [4, 'account'], [5, 'home'], [7, 'integrations'], [8, 'about']]) { document.querySelectorAll('.side button')[i].click(); await P.wait(250); await P.shot('14-' + n); }
   await P.press('b'); while (oort.layers.length > 1) await P.press('b');

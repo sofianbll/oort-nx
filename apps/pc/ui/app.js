@@ -261,8 +261,8 @@ let full = false;
 const setFullscreen = on => { full = on; invoke('set_fullscreen', { on }).catch(() => {}); for (const l of layers) l.fullChanged?.(); };
 const leaving = () => layers.some(l => l.pending?.()) ? t('Changes you did not save are lost.') : t('Your library and your settings are kept.');
 /* Quit and Restart are asked first, "Cancel" chosen. */
-const askQuit = () => dialog(t('Quit Oort NX?'), leaving(), [[t('Cancel'), () => {}], [t('Quit'), () => invoke('quit')]]);
-const askRestart = () => dialog(t('Restart Oort NX?'), leaving(), [[t('Cancel'), () => {}], [t('Restart app'), () => invoke('restart').catch(e => deny(null, because(e)))]]);
+const askQuit = () => confirm(t('Quit Oort NX?'), leaving(), t('Quit'), () => invoke('quit'), '');
+const askRestart = () => confirm(t('Restart Oort NX?'), leaving(), t('Restart app'), () => invoke('restart').catch(e => deny(null, because(e))), '');
 const openLogs = () => invoke('open_logs').catch(e => deny(document.activeElement, because(e)));
 
 /* ---------- The library ---------- */
@@ -291,7 +291,8 @@ const faced = (g, kind) => g[kind] ? picture(g, kind) : kind === 'cover' ? g.mar
 const face = (g, kind) => h('span', { cls: 'face' }, faced(g, kind), g.state !== 'ready' && h('span', { cls: 'todo' }, icon(g.state === 'prepare' ? 'build' : g.state === 'inputs' || g.state === 'missing' ? 'folder' : 'info')));
 const heading = g => g.logo ? h('h1', {}, h('img', { cls: 'logo', src: artURL(g, 'logo'), alt: g.name })) : h('h1', { cls: 'hero' }, g.name);
 const kindText = g => ({ program: t('Program'), steam: t('Steam') })[g.kind] || t('Recompilation');
-const stats = g => h('dl', { cls: 'stats' }, [[t('Playtime'), duration(g.seconds)], [t('Last played'), day(g.last)], [t('Kind'), kindText(g)], g.year && [t('Release date'), g.year]].filter(Boolean).map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', { cls: 'num' }, b))));
+/* Never played is one number, not a dash and a "Never". A first game of a few seconds counts: `last` says it, not the time. */
+const stats = g => h('dl', { cls: 'stats' }, [[t('Playtime'), g.last ? duration(g.seconds) : t('Game page: Not played yet')], g.last && [t('Last played'), day(g.last)], [t('Kind'), kindText(g)], g.year && [t('Release date'), g.year]].filter(Boolean).map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', { cls: 'num' }, b))));
 const genres = g => g.genres?.length > 0 && h('div', { cls: 'chips' }, g.genres.map(x => h('span', { cls: 'chip' }, x)));
 const stateText = g => ({ inputs: () => t('Choose the files this game needs first.'), prepare: () => t('Get this game ready first.'), unsupported: () => because('unsupported-' + (g.reason || g.unsupported?.[0] || 'placing')),
   missing: () => t('The program is no longer where it was. Choose it again: the game keeps its play time and favorite.'), broken: () => because(g.reason || 'manifest-json') })[g.state]?.();
@@ -438,6 +439,9 @@ const openDetail = async (id, section) => {
   // A file the project's own launcher would copy: the player copies it, and the row opens the folder it goes in.
   const placed = i => row(i.label || i.id, [i.place.found ? t('In the game’s folder') : i.optional ? t('Optional') : t('Missing'), dot(i.place.found ? 'ok' : i.optional ? 'mark' : '')], () => openFolder(id, 'input:' + i.id),
     { id: 'input-' + i.id, ic: i.role === 'key' ? 'key' : 'folder', sub: i.place.found ? i.place.folder : i.place.names.length ? t('Copy %@ into %@', i.place.names.join(', '), i.place.folder) : t('Copy its files into %@', i.place.folder) });
+  // Oort changes nothing in a game's mods: it opens the folder the game declares, or says there is none.
+  const mods = () => d.mods ? row(t('Open mods folder'), d.mods.found ? icon('chevron') : t('This folder does not exist yet.'), () => openFolder(id, 'mods'), { id: 'mods', ic: 'puzzle', sub: d.mods.folder, off: !d.mods.found && t('This folder does not exist yet.') })
+    : row(t('Mods'), t('This source does not support mods'), () => {}, { id: 'mods', ic: 'puzzle', off: t('This source does not support mods') });
   const toFile = () => { const i = waiting(), r = i && $(`[data-id="input-${CSS.escape(i.id)}"]`, layer.el) || $('[data-id^="input-"]', layer.el); if (r) go(r); };
   const draw = () => {
     const [label, run] = primary(d), busy = preparing?.id === id, place = waiting()?.place && waiting();
@@ -448,16 +452,17 @@ const openDetail = async (id, section) => {
       : d.state === 'unsupported' ? key(t('Open folder'), () => openFolder(id, 'input:' + place.id), { ic: 'folder', id: 'primary' })
       : d.state === 'missing' ? key(t('Choose the program'), () => relink(d), { ic: 'folder', id: 'primary' })
       : key(t('Open folder'), () => openFolder(id), { ic: 'folder', id: 'primary' });
-    const body = h('div', { cls: 'in' }, heading(d), d.project && d.project !== d.name && h('p', { cls: 'say' }, d.project),
+    // The top of the Mac's page, piece by piece (DetailsTopBlock.swift); below it, what only this page shows.
+    const body = h('div', { cls: 'in' }, h('div', { cls: 'intro' }, heading(d), d.project && d.project !== d.name && h('p', { cls: 'say maker' }, d.project),
       h('div', { cls: 'keys' }, main, d.state === 'unsupported' && d.repo && key(t('Open the project'), () => link('https://github.com/' + d.repo), { ic: 'link', id: 'project' }),
         key(t('Options'), () => openOptions(id), { id: 'options' }), key('', async () => { await favorite(d); refresh(); }, { ic: d.favorite ? 'favorite' : 'favoriteBorder', cls: 'round', id: 'heart', aria: d.favorite ? t('Remove from favorites') : t('Add to favorites') }),
         key('', () => openFolder(id), { ic: 'folder', cls: 'round', id: 'folder', aria: t('Open folder') })),
       busy && h('div', { cls: 'wait' }, h('div', { cls: 'bar', role: 'progressbar', 'aria-label': t('Getting ready…'),
         'aria-valuemin': 0, 'aria-valuemax': 1, 'aria-valuenow': preparing.value, style: `--at:${preparing.value}` }, h('i')),
       h('p', { cls: 'say', role: 'status' }, preparing.text || d.prepare?.label || ''), key(t('Cancel'), () => invoke('close_game'), { id: 'stop' })),
-      stats(d), genres(d), d.state !== 'ready' && !busy && h('p', { cls: 'say' }, stateText(d)),
-      d.about && [h('h2', {}, t('About this game')), h('div', { cls: 'about', tabindex: '0', 'data-id': 'about' }, d.about.split(/\n+/).map(x => h('p', {}, x)), d.source && h('small', {}, t('Source: %@', d.source)))],
-      [h('h2', {}, t('Details')), h('dl', { cls: 'facts' }, [[t('Publisher'), d.publisher], [t('Developer'), d.developer], [t('Release date'), d.year], [t('Version'), d.version], [t('Installed in'), d.folder], [t('Saves and mods'), t('In the game')]].filter(x => x[1]).map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b)))), h('div', { cls: 'rows' }, d.page && row(t('Open the page this comes from'), icon('link'), () => link(d.page), { id: 'page', sub: d.page.replace(/^https:\/\//, '').split('/')[0] }), row(t('Pictures and information'), icon('chevron'), () => openOptions(id, 'look'), { id: 'look', ic: 'image', sub: wording(d.information.pictures) }))],
+      d.state !== 'ready' && !busy && h('p', { cls: 'say state' }, stateText(d)), stats(d), genres(d),
+      d.about ? h('div', { cls: 'about', tabindex: '0', 'data-id': 'about' }, d.about.split(/\n+/).map(x => h('p', {}, x)), d.source && h('small', {}, t('Source: %@', d.source))) : h('p', { cls: 'about say' }, t('No description for this game yet.'))),
+      [h('h2', {}, t('Details')), h('dl', { cls: 'facts' }, [[t('Publisher'), d.publisher], [t('Developer'), d.developer], [t('Release date'), d.year], [t('Version'), d.version], [t('Installed in'), d.folder], [t('Saves'), t('In the game')]].filter(x => x[1]).map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b)))), h('div', { cls: 'rows' }, mods(), d.page && row(t('Open the page this comes from'), icon('link'), () => link(d.page), { id: 'page', sub: d.page.replace(/^https:\/\//, '').split('/')[0] }), row(t('Pictures and information'), icon('chevron'), () => openOptions(id, 'look'), { id: 'look', ic: 'image', sub: wording(d.information.pictures) }))],
       d.inputs?.length && [h('h2', { 'data-part': 'inputs' }, t('Files')), h('div', { cls: 'rows' }, d.inputs.map(i => i.place ? placed(i)
         : row(i.label || i.id, [i.path ? h('span', {}, i.path.split(/[\\/]/).pop()) : i.optional ? t('Optional') : t('Missing'), dot(i.path ? 'ok' : i.optional ? 'mark' : '')], () => pickFile({ title: i.label || t('Files'), extensions: i.extensions, folders: i.folder, files: i.file, done: path => change(ask('game.input', { id, input: i.id, path })) }), { id: 'input-' + i.id, ic: i.role === 'key' ? 'key' : 'folder', sub: i.path && i.unchecked ? t('Oort NX does not check this copy; the project does.') : i.shared ? t('Kept where it is. Only its path is remembered.') : null })))],
       d.prepare && [h('h2', { 'data-part': 'prepare' }, t('Get ready')), h('div', { cls: 'rows' }, d.prepare.options.map(o => row(o.label, h('span', { cls: 'sw' }), () => change(ask('game.option', { id, option: o.id, on: !o.on })), { id: 'option-' + o.id, role: 'switch', checked: o.on, sub: [o.note, o.license && t('Turning this on accepts: %@', o.license.name), o.required && t('Required')].filter(Boolean).join(' ') })), d.prepare.options.filter(o => o.license?.url).map(o => row(t('Read: %@', o.license.name), icon('link'), () => link(o.license.url), { id: 'license-' + o.id })), row(d.prepare.needed ? t('Get ready') : t('Get ready again'), d.prepare.needed ? t('Needed') : t('Done'), () => prepare(id), { id: 'prepare', ic: 'build', sub: d.prepare.label, off: busy ? because('already-preparing') : d.state === 'inputs' || d.state === 'unsupported' ? stateText(d) : null }))],
@@ -495,7 +500,7 @@ const openOptions = async (id, start) => {
     const changed = n => { d = n; refresh(n); reload().then(() => refaces(id)); };
     const choosePicture = kind => pickFile({ title: t('Choose an image'), extensions: ['png', 'jpg', 'jpeg', 'webp'], done: path => ask('game.picture', { id, kind, path }).then(changed).catch(e => deny(document.activeElement, because(e))) });
     out.push({ title: t('Pictures and information'), ic: 'image', rows: [
-      ...kinds.map(([kind, label]) => row(label, [d.pictures?.includes(kind) ? t('Yours') : d[kind] || kind === 'icon' && d.mark ? t('Automatic') : t('No picture'), icon('chevron')], () => d.pictures?.includes(kind) ? dialog(label, t('Your own picture is copied into Oort NX’s folder. The file you chose is not changed.'), [[t('Cancel'), () => {}], [t('Put it away'), () => ask('game.picture', { id, kind }).then(changed)], [t('Choose another'), () => choosePicture(kind)]]) : choosePicture(kind), { id: 'pic-' + kind, ic: 'image', help: t('A PNG, JPEG or WebP of yours. It stays on this computer.') })),
+      ...kinds.map(([kind, label]) => row(label, [d.pictures?.includes(kind) ? t('Yours') : d[kind] || kind === 'icon' && d.mark ? t('Automatic') : t('No picture'), icon('chevron')], () => d.pictures?.includes(kind) ? dialog(label, t('Your own picture is copied into Oort NX’s folder. The file you chose is not changed.'), [[t('Choose another'), () => choosePicture(kind)], [t('Put it away'), () => ask('game.picture', { id, kind }).then(changed)], [t('Cancel'), () => {}]]) : choosePicture(kind), { id: 'pic-' + kind, ic: 'image', help: t('A PNG, JPEG or WebP of yours. It stays on this computer.') })),
       d.program && row(t('Name'), d.name, () => type(t('Name'), d.name, async name => { await ask('programs.rename', { key: d.program.key, name }); await reload(); await refresh(); }), { id: 'rename', ic: 'edit' }),
       entryRow(d.information.online, null, { chevron: false, game: () => [id, d.name, changed],
         after: async () => { await refresh(); if (d.information.online.open === 'match') openMatch(id, d.name, changed); } }),
@@ -518,7 +523,7 @@ const openOptions = async (id, start) => {
 /* The question asked before information online is on, as the core says it (hello): what it does and sends, No and Yes.
    The first steps ask it too. */
 let onlineQuestion = null;
-const askOnline = after => dialog(wording(onlineQuestion.title), wording(onlineQuestion.text), [[wording(onlineQuestion.no), () => {}], [wording(onlineQuestion.yes), async () => { await ask('online.set', { on: true }); S.play('success'); await reload(); await after?.(); }]]);
+const askOnline = after => confirm(wording(onlineQuestion.title), wording(onlineQuestion.text), wording(onlineQuestion.yes), async () => { await ask('online.set', { on: true }); S.play('success'); await reload(); await after?.(); }, '', wording(onlineQuestion.no));
 const openMatch = (id, name, done) => {
   let text = name, list = null, said = t('Looking…'), turn = 0;
   const look = async () => {
@@ -555,7 +560,7 @@ const askEntry = (e, el, done, at, o = {}) => {
 const screenWords = text => sayScreen(text, t, language);
 const openScreenQuestion = (q, run) => dialog(screenWords(q.title), screenWords(q.message),
   q.choices.map(c => [screenWords(c.title), c.role === 'destructive' ? run : () => {}, c.role === 'destructive' ? 'danger' : '']),
-  { focus: q.focus, cancel: screenWords(q.choices.find(c => c.role === 'cancel')?.title) });
+  { abreast: true, focus: q.focus, cancel: screenWords(q.choices.find(c => c.role === 'cancel')?.title) });
 
 const openIntegrations = async () => {
   const under = top();
@@ -828,7 +833,7 @@ const openSettings = async (start = 'general') => {
   };
   shellActions(layer, () => {
     if (!page.pending) { S.play('back'); return pop(); }
-    dialog(t('Save your changes?'), page.changes.length === 1 ? t('One setting changed.') : t('%lld settings changed.', page.changes.length), [[t('Keep editing'), () => {}], [t('Leave without saving'), async () => { await take(ask('settings.discard'), false); pop(); }], [t('Save'), async () => { await take(ask('settings.save'), false); S.play('success'); pop(); }]]);
+    dialog(t('Save your changes?'), page.changes.length === 1 ? t('One setting changed.') : t('%lld settings changed.', page.changes.length), [[t('Save'), async () => { await take(ask('settings.save'), false); S.play('success'); pop(); }], [t('Leave without saving'), async () => { await take(ask('settings.discard'), false); pop(); }, 'danger'], [t('Keep editing'), () => {}]]);
   });
   const b = layer.actions.b;
   layer.actions.b = () => { if (sub && !document.activeElement.closest('.side')) { const was = 'sub-' + sub; sub = null; S.play('back'); layer.keep = was; again(layer, draw); $(`[data-id="${was}"]`, layer.el)?.focus(); } else b(); };
@@ -909,28 +914,29 @@ const type = (title, value, done, digits) => {
   push(layer);
 };
 
-/* ---------- Dialog: precise, at most three keys, the safe one first ---------- */
-const dialog = (title, text, keys, screen) => {
+/* ---------- Dialog: a short question, as the Mac's. One answer a line, the advised one first and the way back last ----------
+   `focus` is the answer chosen first: never one that loses something. `abreast` is for a screen shared with the Mac, whose
+   answers stand side by side; `long` for a text to read rather than a question. */
+const dialog = (title, text, keys, { focus = 0, cancel, abreast, long } = {}) => {
   const messageID = text ? `dialog-message-${layers.length}` : null;
-  const layer = { el: h('section', { cls: screen ? 'veil dialog screen-question' : 'veil dialog', role: 'alertdialog',
+  const layer = { el: h('section', { cls: 'veil dialog' + (long ? '' : ' screen-question') + (long || abreast ? '' : ' stack'), role: 'alertdialog',
     'aria-modal': true, 'aria-label': title, 'aria-describedby': messageID }), over: true };
-  if (screen) layer.dialogHints = h('div', { cls: 'screen-dialog-hints', 'aria-hidden': 'true', onmousedown: e => e.preventDefault() });
+  if (!long) layer.dialogHints = h('div', { cls: 'screen-dialog-hints', 'aria-hidden': 'true', onmousedown: e => e.preventDefault() });
   layer.el.append(h('div', {}, h('h1', {}, title), text && h('p', { id: messageID }, text), h('div', { cls: 'keys' }, keys.map(([label, run, cls]) => key(label, async () => { pop(); await run(); }, { cls: cls || '' }))), layer.dialogHints));
-  if (screen) {
-    const buttons = [...layer.el.querySelectorAll('.keys button')];
-    layer.focus = () => buttons[screen.focus]?.focus({ preventScroll: true });
-    layer.move = (dir, active) => {
-      if (dir === 'left' || dir === 'right') {
-        const next = buttons[buttons.indexOf(active) + (dir === 'left' ? -1 : 1)];
-        if (next) go(next);
-      }
-      return true;
-    };
-  }
-  layer.hints = () => [[['b', screen?.cancel || t('Back'), () => act('b')]], [['a', t('Select'), screen ? () => act('a') : null]]];
+  const buttons = [...layer.el.querySelectorAll('.keys button')];
+  layer.focus = () => buttons[focus]?.focus({ preventScroll: true });
+  if (abreast) layer.move = (dir, active) => {
+    if (dir === 'left' || dir === 'right') {
+      const next = buttons[buttons.indexOf(active) + (dir === 'left' ? -1 : 1)];
+      if (next) go(next);
+    }
+    return true;
+  };
+  layer.hints = () => [[['b', cancel || (long ? t('Back') : keys.at(-1)[0]), () => act('b')]], [['a', t('Select'), long ? null : () => act('a')]]];
   S.play('notification'); push(layer);
 };
-const confirm = (title, text, label, run) => dialog(title, text, [[t('Cancel'), () => {}], [label, run, 'danger']]);
+/* An action that is asked first: what it does, then the way back, already chosen. */
+const confirm = (title, text, label, run, cls = 'danger', back = t('Cancel')) => dialog(title, text, [[label, run, cls], [back, () => {}]], { focus: 1 });
 
 /* ---------- Choosing folders and files, without leaving the app ---------- */
 const pickFile = ({ title, extensions = [], folders = false, files = true, done }) => {
@@ -1005,7 +1011,7 @@ const play = async id => {
   if (playing) return openPlaying();
   S.play('play');
   dismissCard(); playing = g; g.phase = g.kind === 'steam' ? 'waiting' : null; openPlaying();
-  try { await invoke('launch', { id, fullscreen: full }); } catch (e) { playing = null; const l = top(); if (l?.launch) pop(); dialog(t('%@ did not start', g.name), because(e), [[t('Close'), () => {}], [t('Details'), () => openDetail(id)]]); }
+  try { await invoke('launch', { id, fullscreen: full }); } catch (e) { playing = null; const l = top(); if (l?.launch) pop(); dialog(t('%@ did not start', g.name), because(e), [[t('Details'), () => openDetail(id)], [t('Close'), () => {}]]); }
 };
 /* Black, the game's name, its art: what the Mac app shows while a game starts. Coming back to Oort finds it here. */
 const openPlaying = () => {
@@ -1023,9 +1029,9 @@ const ended = async end => {
   await reload(); homeLayer.redraw(); top().refresh?.();
   if (end.cancelled) return S.play('back');
   S.play('resume');
-  if (end.error === 'steam-not-started') return dialog(t('%@ did not start', end.name || g?.name || ''), because(end.error), [[t('Close'), () => {}], [t('Details'), () => openDetail(end.id)]]);
+  if (end.error === 'steam-not-started') return dialog(t('%@ did not start', end.name || g?.name || ''), because(end.error), [[t('Details'), () => openDetail(end.id)], [t('Close'), () => {}]]);
   // A game's own words for its exit code are its own: said as such, in its language.
-  if (end.crashed || end.error) dialog(t('%@ stopped', end.name || g?.name || ''), end.message ? t('The game says: “%@”', end.message) : end.error ? because(end.error) : t('It closed with an error. Its last messages are kept with Oort NX’s logs.'), [[t('Close'), () => {}], [t('Details'), () => openDetail(end.id, 'inputs')], [t('Log'), openLogs]]);
+  if (end.crashed || end.error) dialog(t('%@ stopped', end.name || g?.name || ''), end.message ? t('The game says: “%@”', end.message) : end.error ? because(end.error) : t('It closed with an error. Its last messages are kept with Oort NX’s logs.'), [[t('Details'), () => openDetail(end.id, 'inputs')], [t('Log'), openLogs], [t('Close'), () => {}]]);
   else if (V.sessionCard) card(h('strong', {}, end.name || ''), t('Session ended'), t('This session: %@', duration(end.seconds)), t('In total: %@', duration(end.total)));
 };
 let carded = 0;
@@ -1063,7 +1069,7 @@ const prepared = async p => {
   if (p.end.cancelled) return S.play('back');
   const why = p.end.missing?.length ? t('Its setup step ended without making %@.', p.end.missing.join(', ')) : p.end.message ? t('The game says: “%@”', p.end.message)
     : p.end.error ? because(p.end.error) : t('Its setup step stopped with code %@.', p.end.code ?? '—');
-  dialog(t('This game could not get ready'), why, [[t('Close'), () => {}], [t('Log'), openLogs], [t('Details'), () => openDetail(p.id, 'prepare')]]);
+  dialog(t('This game could not get ready'), why, [[t('Details'), () => openDetail(p.id, 'prepare')], [t('Log'), openLogs], [t('Close'), () => {}]]);
 };
 
 /* ---------- The first steps: short, never in the way, and there again in Settings ---------- */
@@ -1141,7 +1147,7 @@ const start = async () => {
   });
   S.warm(); S.play('boot');
   if (hello.guide.open) await openGuide(hello.guide.page);
-  else if (hello.guide.news) { await ask('guide', { seen: true }); dialog(t('What’s new in Oort NX'), t('The + button (Menu, Options) now opens the options of the chosen game, and Home or + held opens the control center: your library, Settings, full screen, Quit. With a mouse: the wheel, and a right click for the options.'), [[t('Open library'), () => {}], [t('Controls'), () => openControls()]]); }
+  else if (hello.guide.news) { await ask('guide', { seen: true }); dialog(t('What’s new in Oort NX'), t('The + button (Menu, Options) now opens the options of the chosen game, and Home or + held opens the control center: your library, Settings, full screen, Quit. With a mouse: the wheel, and a right click for the options.'), [[t('Open library'), () => {}], [t('Controls'), () => openControls()]], { long: true }); }
   root.dataset.ready = '1'; root.dataset.version = version;
   window.oort = oort;
 };

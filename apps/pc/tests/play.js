@@ -28,13 +28,14 @@ probe(async P => {
   P.same(P.id(), blocked.id, 'the refused program is focused');
   await P.press('a');
   const refusal = await P.until(() => document.querySelector('[role=alertdialog]'), 8000, 'start refusal');
-  P.alert(refusal, tile, word('Fermer', 'Close'), 'Start refusal');
+  P.alert(refusal, tile, word('Détails', 'Details'), 'Start refusal');
+  P.question(refusal, [word('Détails', 'Details'), word('Fermer', 'Close')], word('Détails', 'Details'), 'Start refusal');
   P.same(refusal.querySelector('h1')?.textContent, word('Zero Launch n’a pas démarré', 'Zero Launch did not start'), 'start refusal, not a crash');
   P.ok(refusal.querySelector('p')?.textContent.includes(window.SYSTEM === 'windows'
     ? word('Le programme n’a pas démarré', 'The program did not start')
     : word('Vérifie ses autorisations', 'Check its permissions')), 'localized launch failure reason');
   await P.key('x');
-  P.ok(refusal.contains(document.activeElement) && P.focus() === word('Fermer', 'Close'), 'Details shortcut does not go through the refusal');
+  P.ok(refusal.contains(document.activeElement) && P.focus() === word('Détails', 'Details') && oort.layers.length === 2, 'Details shortcut does not go through the refusal');
   await P.key('Escape');
   P.same(P.id(), blocked.id, 'dismissal restores the refused game');
   P.same(oort.layers.length, 1, 'no launch or alert remains');
@@ -67,6 +68,7 @@ probe(async P => {
   P.cardStatus(status, sessionEnded);
   await P.shot('23-session-card'); P.ok(document.querySelector('#card.on'), 'the session card shows');
   P.ok((await ask('game', { id: lunar.id })).seconds >= 2, 'the time is kept');
+  P.same(P.stats('.detail').map(([label]) => label), [word('Temps de jeu', 'Playtime'), word('Dernière partie', 'Last played'), word('Type', 'Kind')], 'played once: how long, and when');
   if (window.SYSTEM === 'windows' && window.oortHost) await P.host('lunar_timing', lunar.id);
   while (oort.layers.length > 1) await P.press('b');
   P.same(oort.library.games.find(g => g.id === lunar.id).last > 1e9, true, 'last played');
@@ -81,10 +83,13 @@ probe(async P => {
   P.ok(P.text('.dialog').includes('wrong edition'), 'the manifest’s own message');
   const alert = document.querySelector('[role=alertdialog]');
   P.alert(alert, document.querySelector(`.shelf [data-id="${CSS.escape(crashID)}"]`),
-    word('Fermer', 'Close'), 'Crash alert');
+    word('Détails', 'Details'), 'Crash alert');
+  P.question(alert, [word('Détails', 'Details'), word('Journal', 'Log'), word('Fermer', 'Close')], word('Détails', 'Details'), 'Crash alert');
+  await P.press('down', 2); P.same(P.focus(), word('Fermer', 'Close'), 'down reaches the way back');
   await P.press('a'); await P.until(() => oort.layers.length === 1);
   // A program that does not end: closed from Oort.
-  ends.length = 0; await goTo('Endless Garden'); await P.press('a'); await P.until(() => document.querySelector('.launch [data-id=close]'), 9000); await P.shot('25-running'); await P.press('a'); await P.until(() => document.querySelector('.dialog')); await P.press('right'); await P.press('a');
+  ends.length = 0; await goTo('Endless Garden'); await P.press('a'); await P.until(() => document.querySelector('.launch [data-id=close]'), 9000); await P.shot('25-running'); await P.press('a'); await P.until(() => document.querySelector('.dialog'));
+  P.question(document.querySelector('[role=alertdialog]'), [word('Fermer le jeu', 'Close Game'), word('Annuler', 'Cancel')], word('Annuler', 'Cancel'), 'Close the game'); await P.press('up'); await P.press('a');
   await P.until(() => ends.length, 12000, 'closed'); P.same(ends[0].crashed, false, 'closing is not a crash'); await P.until(() => oort.layers.length === 1);
   // The setup step, then the game.
   const tidal = find('Tidal Works'); await refused(inv('launch', { id: tidal.id, fullscreen: false }), 'prepare-first', 'set up first');
