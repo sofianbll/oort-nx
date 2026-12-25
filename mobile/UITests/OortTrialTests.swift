@@ -459,10 +459,6 @@ final class OortTrialTests: OortCase {
 
     // MARK: A controller, a keyboard
 
-    private func inserted(_ library: String) throws -> String {
-        try XCTUnwrap(Self.bundle.privateFrameworksURL).appendingPathComponent("\(library).framework/\(library)").path
-    }
-
     private func send(_ command: String, _ pause: TimeInterval = 0.7) {
         CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName("oort.pad.\(command)" as CFString), nil, nil, true)
         Thread.sleep(forTimeInterval: pause)

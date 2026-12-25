@@ -326,10 +326,11 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [FakeGame.m](../../mobile/UITests/FakeGame/FakeGame.m) | Provides a synthetic framework for the UI tests. |
 | [FakePad.m](../../mobile/UITests/FakePad/FakePad.m) | Provides virtual controller input to the UI-test harness. |
 | [NetCut.m](../../mobile/UITests/NetCut/NetCut.m) | Simulates offline operation and records connection attempts in tests. |
+| [NoDots.m](../../mobile/UITests/NoDots/NoDots.m) | Starts the app without the cloud's dots, for the accessibility audit of the Library. |
 | [OortCase.swift](../../mobile/UITests/OortCase.swift) | Provides shared launch, iPad sidebar fallback and checked screenshot writes for UI tests. |
 | [OortLooksTests.swift](../../mobile/UITests/OortLooksTests.swift) | Captures appearance variants outside the standard simulator tour. |
 | [OortTrialTests.swift](../../mobile/UITests/OortTrialTests.swift) | Exercises individual scenarios, including the French iPhone's reopening, offline and landscape Back trials. |
-| [OortUITests.swift](../../mobile/UITests/OortUITests.swift) | Runs the main tour, the accessibility audit with its narrow iPad exception and the large-text checks. |
+| [OortUITests.swift](../../mobile/UITests/OortUITests.swift) | Runs the main tour, the accessibility audit, which reads the Library again without the cloud's dots, and the large-text checks. |
 | [scripts/build_app.sh](../../mobile/scripts/build_app.sh) | Builds the mobile app for the requested SDKs. |
 | [scripts/capture.sh](../../mobile/scripts/capture.sh) | Runs the separate capture target. |
 | [scripts/check_ipa.py](../../mobile/scripts/check_ipa.py) | Checks that the unsigned IPA contains only its expected contents. |
