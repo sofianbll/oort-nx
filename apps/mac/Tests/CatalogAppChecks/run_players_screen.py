@@ -222,8 +222,8 @@ final class HomeSettingsFixture: ControllerHomeSettings {
                 name: "\(prefix)-voisin-manettes", size: size, locale: locale)
             }
         }
-        if !detailsOnly { try await captureBeforePlay(fixture, plan: four, languages: languages) }
-        try await checkBeforePlay()
+        if !detailsOnly { try captureBeforePlay(fixture, plan: four, languages: languages) }
+        try checkBeforePlay()
         // Last: it makes an app, with its preferences.
         try checkSettingsOpensPlayers()
         try await checkPlayAsksWhoPlays()
@@ -232,28 +232,18 @@ final class HomeSettingsFixture: ControllerHomeSettings {
     static let powerA = ConnectedController(id: "connection-c", name: "PowerA NANO", kind: .nintendoSwitch,
         modelKey: "powera nano", identity: .hardware("opaque-c"), status: .init())
 
-    /// The card before a game, on fixed controllers. `known` false is a game that keeps no order.
-    @MainActor static func beforePlay(_ fixture: PlayersFixture, _ pads: [ConnectedController], keepsOrder: Bool = true,
+    /// The card before a game, on fixed controllers. `recognized` holds the ones the game tells apart, all by default.
+    @MainActor static func beforePlay(_ fixture: PlayersFixture, _ pads: [ConnectedController], recognized: Set<String>? = nil,
                                       keyboardOwn: Bool = false,
                                       answer: @escaping (PlayersBeforePlayModel.Answer) -> Void = { _ in }) -> PlayersBeforePlayModel {
         PlayersBeforePlayModel(gameName: "Solar Garden", plan: fixture.plan, keyboardOwnsPlayerOne: keyboardOwn,
                                profiles: fixture.profiles, active: fixture.profiles[0], pads: pads,
-                               recognize: { $0.map { .init(id: $0.id, stableID: keepsOrder ? $0.stableID : nil, modelKey: $0.modelKey) } },
-                               save: { plan in
-                                   if fixture.failWrite { throw CocoaError(.fileWriteNoPermission) }
-                                   fixture.plan = plan
-                               }, answer: answer)
-    }
-
-    @MainActor static func settled(_ model: PlayersBeforePlayModel) async {
-        let deadline = ContinuousClock.now + .seconds(20)
-        while model.saving && ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(5)) } // ignored: only cancellation
-        precondition(!model.saving, "The order was still saving after 20 s")
+                               recognized: { recognized ?? Set($0.filter { $0.stableID != nil }.map(\.id)) }, answer: answer)
     }
 
     /// The approved picture's content (three controllers, a guest third), then the states it does not show.
     @MainActor static func captureBeforePlay(_ fixture: PlayersFixture, plan: PlayerPlan,
-                                             languages: [(AppLanguage, String)]) async throws {
+                                             languages: [(AppLanguage, String)]) throws {
         var plan = plan
         try plan.set(.init(controller: .init(stableID: powerA.stableID, modelKey: powerA.modelKey)), at: 3)
         plan.remove(at: 4)
@@ -262,7 +252,8 @@ final class HomeSettingsFixture: ControllerHomeSettings {
         for (language, region) in languages {
             let locale = AppLocale(language: language, region: region)
             L10n.setContext(locale)
-            for key in ["Who plays %@?", "Player 1 leads the game's menus. Press A on a line to change its place.", "Change the order"] {
+            for key in ["Who plays %@?", "Player 1 leads the game's menus. Press A on a line to change its place.", "Change the order",
+                        "The game chooses the places of controllers without a number."] {
                 precondition((L10n.text(key, context: locale) == key) == (language == .english),
                              "Missing copy: \(language.rawValue) \(key)")
             }
@@ -271,34 +262,32 @@ final class HomeSettingsFixture: ControllerHomeSettings {
                            name: "\(language.rawValue)-e5-\(name)", size: size, locale: locale)
             }
             let card = beforePlay(fixture, [known, xbox, powerA])
+            // As on a real Mac: of these three, the engine can only tell the PowerA apart.
+            let unnumbered = beforePlay(fixture, [known, xbox, powerA], recognized: [powerA.id])
             if language == .english || language == .french {
                 try shot(card, "avant-de-jouer", wide)
                 card.handle(.confirm)
                 precondition(card.picked == known.id)
                 try shot(card, "deplacer", wide)
                 card.handle(.cancel)
-                let old = beforePlay(fixture, [known, xbox], keepsOrder: false)
-                old.handle(.confirm)
-                old.handle(.navigateDown)
-                old.handle(.confirm)
-                precondition(old.message != nil)
-                try shot(old, "ordre-refuse", wide)
+                try shot(unnumbered, "sans-numero", wide)
             }
             try shot(card, "etroit", narrow)
+            try shot(unnumbered, "etroit-sans-numero", narrow)
         }
     }
 
-    @MainActor static func checkBeforePlay() async throws {
+    @MainActor static func checkBeforePlay() throws {
         let f = PlayersFixture()
-        let alex = f.profiles[0], camille = f.profiles[1]
+        let camille = f.profiles[1]
         var answers: [PlayersBeforePlayModel.Answer] = []
-        func card(_ pads: [ConnectedController], keepsOrder: Bool = true, keyboardOwn: Bool = false) -> PlayersBeforePlayModel {
+        func card(_ pads: [ConnectedController], recognized: Set<String>? = nil, keyboardOwn: Bool = false) -> PlayersBeforePlayModel {
             answers = []
-            return beforePlay(f, pads, keepsOrder: keepsOrder, keyboardOwn: keyboardOwn) { answers.append($0) }
+            return beforePlay(f, pads, recognized: recognized, keyboardOwn: keyboardOwn) { answers.append($0) }
         }
         func names(_ model: PlayersBeforePlayModel) -> [String?] { model.lines.map { $0.profile?.name } }
 
-        // No plan yet: who uses Oort is player 1, the other is a guest, and Play keeps what is shown without saving it.
+        // No plan yet: who uses Oort is player 1, the other is a guest, and Play keeps what is shown.
         let first = card([known, xbox])
         precondition(first.lines.map(\.number) == [1, 2] && names(first) == ["Alex", nil] && first.focus == .line(known.id))
         first.handle(.menu)
@@ -307,9 +296,9 @@ final class HomeSettingsFixture: ControllerHomeSettings {
             preconditionFailure("Play must answer once, with the order shown")
         }
         precondition(shown.slot(1)?.controller?.stableID == known.stableID && shown.slot(2)?.controller?.stableID == xbox.stableID)
-        precondition(lines.map(\.id) == [known.id, xbox.id] && f.plan == nil)
+        precondition(lines.map(\.id) == [known.id, xbox.id])
 
-        // A on a line, then A on its new place: the person goes with their controller, and Players knows it too.
+        // A on a line, then A on its new place: the person goes with their controller.
         let traded = card([known, xbox])
         traded.handle(.confirm)
         precondition(traded.picked == known.id)
@@ -319,10 +308,8 @@ final class HomeSettingsFixture: ControllerHomeSettings {
         traded.handle(.navigateDown)
         precondition(traded.focus == .line(xbox.id), "A line being moved only goes to a line")
         traded.handle(.confirm)
-        await settled(traded)
         precondition(traded.lines.map(\.id) == [xbox.id, known.id] && names(traded) == [nil, "Alex"])
         precondition(traded.focus == .line(known.id) && traded.picked == nil)
-        precondition(f.plan?.slot(2)?.profileID == alex.id && f.plan?.slot(2)?.controller?.stableID == known.stableID)
         traded.handle(.navigateDown)
         precondition(traded.focus == .play)
         traded.handle(.navigateRight)
@@ -335,27 +322,22 @@ final class HomeSettingsFixture: ControllerHomeSettings {
         traded.handle(.menu)
         precondition(answers == [.back], "B goes back once; a stale Play cannot launch")
 
-        // Not saved: the lines stay, and the card says so.
-        let saved = f.plan
-        f.failWrite = true
-        let full = card([known, xbox])
-        full.perform(.line(xbox.id))
-        full.perform(.line(known.id))
-        await settled(full)
-        precondition(full.message == "The player setup could not be saved." && full.lines.map(\.id) == [xbox.id, known.id] && f.plan == saved)
-        f.failWrite = false
-
-        // A game that keeps no order, or controllers nothing tells apart: nothing is promised or saved.
-        for model in [card([known, xbox], keepsOrder: false), card([twinA, twinB])] {
+        // Controllers the game seats itself: no number, nobody named, and no way to a trade it would not keep.
+        for (pads, recognized) in [([known, xbox], Set<String>()), ([twinA, twinB], nil)] {
+            let model = card(pads, recognized: recognized)
             let before = model.lines
-            model.perform(.line(before[0].id))
-            model.perform(.line(before[1].id))
-            precondition(model.message == "The game cannot keep the order for this controller." && !model.saving && model.lines == before)
+            precondition(before.map(\.number) == [nil, nil] && names(model) == [nil, nil] && model.focus == .play && !model.canChange)
+            model.handle(.navigateRight)
+            precondition(model.focus == .play, "Change the order is not on the card")
+            model.handle(.navigateUp)
+            precondition(model.focus == .line(before[1].id), "The lines can still be read")
+            model.handle(.confirm)
+            precondition(model.picked == nil && model.lines == before)
+            model.handle(.menu)
+            precondition(answers == [.play(nil, before)])
         }
-        precondition(f.plan == saved)
 
         // The keyboard on its own is player 1: the controllers start at 2.
-        f.plan = nil
         precondition(card([known, xbox], keyboardOwn: true).lines.map(\.number) == [2, 3])
 
         // A controller leaves during the move, then another one joins.
@@ -369,7 +351,7 @@ final class HomeSettingsFixture: ControllerHomeSettings {
         precondition(live.picked == nil && live.focus == .line(known.id) && live.lines.count == 1)
         live.update([known, powerA])
         precondition(live.lines.count == 2)
-        print("Before Play: lines, trade, Back, Play once, failed save, unknown order, keyboard and unplugging")
+        print("Before Play: lines, trade, Back, Play once, no number the game would not keep, keyboard and unplugging")
     }
 
     /// Through the app: nothing with one controller, the players then the buttons with two, in the order chosen.
@@ -399,12 +381,13 @@ final class HomeSettingsFixture: ControllerHomeSettings {
         let lines = answers[1].lines ?? []
         precondition(lines.map(\.id) == [known.id, xbox.id])
 
-        // The buttons card then has its tabs in that order, not the order the controllers connected.
+        // The buttons card then has its tabs in that order, not the order the controllers connected. A controller the game
+        // seats itself has no player's name.
         let reversed = [PlayersBeforePlayModel.Line(number: 1, profile: nil, pad: xbox),
-                        PlayersBeforePlayModel.Line(number: 2, profile: lines[0].profile, pad: known)]
+                        PlayersBeforePlayModel.Line(number: nil, profile: nil, pad: known)]
         precondition(vm.showsGameButtons(before: .init(nxnative: game), seated: reversed) { _ in })
         guard let buttons = vm.launchCard as? GameButtonsModel else { preconditionFailure("Your buttons did not open") }
-        precondition(buttons.tabs.map(\.id) == [xbox.id, known.id] && buttons.tabs[0].player == L10n.text("Guest"))
+        precondition(buttons.tabs.map(\.id) == [xbox.id, known.id] && buttons.tabs.map(\.player) == [L10n.text("Guest"), nil])
         buttons.handle(.cancel)
 
         // With every controller on one player, there is no order to show.
@@ -1116,5 +1099,5 @@ if __name__ == "__main__":
                 output.mkdir(parents=True, exist_ok=True)
                 for capture in captures:
                     shutil.copyfile(capture, output / capture.name)
-        assert parents_only or len(captures) == (12 if details_only else 90), len(captures)
+        assert parents_only or len(captures) == (12 if details_only else 97), len(captures)
         print(f"Rendered {len(captures)} captures" + (f": {output}" if output else ""))

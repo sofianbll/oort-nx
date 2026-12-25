@@ -6,7 +6,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Added
 
-- On Mac, with two controllers or more, **Who plays…?** opens before a Switch game: one line per controller, with its player and its battery. Press A on a line, then on its new place, to trade two players. The game starts in that order when its build can keep it, and **Your buttons** follows it. A build that can't keep the order says so, and with one controller nothing changes.
+- On Mac, with two controllers or more, **Who plays…?** opens before a Switch game: one line per controller, with its player and its battery. Press A on a line, then on its new place, to trade two players for this game; the places saved in Players stay as they are. The game starts in the order shown, and **Your buttons** follows it. When the game chooses the places of some controllers itself, those lines have no number and the card says so. With one controller nothing changes.
 
 ## 0.6.4 — 2026-12-25
 

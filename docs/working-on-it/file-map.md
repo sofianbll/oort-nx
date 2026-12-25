@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 25 dicembre 2026. Il repository versiona **2410 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 25 dicembre 2026. Il repository versiona **2412 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -432,7 +432,7 @@ The [source and verification guide](../../android/README.md) lists the Gradle pr
 | [apps/mac/OortMac/ViewModels/AppViewModel+Launch.swift](../../apps/mac/OortMac/ViewModels/AppViewModel+Launch.swift) | Play nxnative: ripresa con profilo e osservatore iniziali; carta manetta prima del lease, salvataggi cloud con ripiego locale verificato, mod, Home, schermo e registro. |
 | [AppViewModel+GameButtons.swift](../../apps/mac/OortMac/ViewModels/AppViewModel+GameButtons.swift) | Apre la carta per i modelli da presentare, assegna nomi e riprende o annulla il gesto Play. |
 | [GameButtonsModel.swift](../../apps/mac/OortMac/ViewModels/GameButtonsModel.swift) | Schede delle manette, mappa di quella selezionata e risposta unica da mouse, tastiera o controller. |
-| [PlayersBeforePlayModel.swift](../../apps/mac/OortMac/ViewModels/PlayersBeforePlayModel.swift) | Righe dei giocatori prima del gioco, scambio di due posti salvato nel piano comune, risposta unica; contiene `LaunchCard`, il contratto delle carte prima del gioco. |
+| [PlayersBeforePlayModel.swift](../../apps/mac/OortMac/ViewModels/PlayersBeforePlayModel.swift) | Righe dei giocatori prima del gioco, scambio di due posti per quella partita, risposta unica; contiene `LaunchCard`, il contratto delle carte prima del gioco. |
 | [apps/mac/OortMac/ViewModels/NextendoSettings.swift](../../apps/mac/OortMac/ViewModels/NextendoSettings.swift) | Scheda Nextendo in memoria, store del token del profilo, accesso e disconnessione, aggiornamento amici, ultimi dati noti per l'overlay e stato della pubblicazione. |
 | [apps/mac/OortMac/ViewModels/AppViewModel+GameActions.swift](../../apps/mac/OortMac/ViewModels/AppViewModel+GameActions.swift) | Azioni su un gioco: Game options, preferito, nascosto, salvataggi cloud, chiusura, rimozione e Mostra nel Finder. |
 | [apps/mac/OortMac/ViewModels/AppViewModel+GameFiles.swift](../../apps/mac/OortMac/ViewModels/AppViewModel+GameFiles.swift) | Verifica giochi e percorsi prima della rimozione; passa al catalogo tutte le sorgenti candidate, anche ripetute, e identifica gli originali nell’avviso di errore; selettore Ryujinx e log. |
@@ -660,6 +660,7 @@ Cartella `core/OortLibrary/Library/`.
 | [core/OortLibrary/Library/LocalProfileStore.swift](../../core/OortLibrary/Library/LocalProfileStore.swift) | Identità, preferiti, scelta della piattaforma, presenza e visibilità, codice e profilo di avvio; protegge l'originale e include lo storico unico nella copia di migrazione. |
 | [core/OortLibrary/Players/PlayerLaunchEnvironment.swift](../../core/OortLibrary/Players/PlayerLaunchEnvironment.swift) | Calcola le opzioni supportate, rispetta `env.txt` e limita il nickname a offline e locale. |
 | [PlayerPlan.swift](../../core/OortLibrary/Players/PlayerPlan.swift) | Posti, profili protetti, tre modalità e giocatore destinatario facoltativo per la fusione; chi gioca a un posto e piano che tiene l'ordine mostrato prima del gioco. |
+| [PlayerSeating.swift](../../core/OortLibrary/Players/PlayerSeating.swift) | Posto di ogni manetta prima del gioco e piano che lo mantiene; nessun numero né scambio che il gioco non terrebbe. |
 | [PlayerPlanStore.swift](../../core/OortLibrary/Players/PlayerPlanStore.swift) | Piano JSON v1, formato Codable anche per Settings, lettura dei piani senza destinatario e scrittura atomica del file storico senza perdere i campi sconosciuti. |
 | [GameButtonsCardStore.swift](../../core/OortLibrary/Players/GameButtonsCardStore.swift) | Memoria della carta manetta nelle preferenze locali, condivisa tra i profili. |
 | [PlayerControllerResolution.swift](../../core/OortLibrary/Players/PlayerControllerResolution.swift) | Distingue la conferma per una connessione da un’identità hardware e conserva i posti non attivi durante la fusione. |

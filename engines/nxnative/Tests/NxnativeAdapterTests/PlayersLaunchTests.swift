@@ -503,6 +503,94 @@ final class PlayersLaunchTests: XCTestCase {
         XCTAssertEqual(saved, "1:\(one),2:\(two)", "The order shown is for one launch")
     }
 
+    /// The engine's rule (`dm/host/pad_slots.h`): a controller named in DM_PAD_ORDER has its place, the others take the
+    /// lowest free ones as they come, and a keyboard on its own holds the first.
+    private func engineSeats(_ order: String?, _ pads: [String], hashes: [String: String], keyboardOwn: Bool) -> [String: Int] {
+        let reserved = Dictionary(uniqueKeysWithValues: (order?.split(separator: ",") ?? []).map { (Int($0.prefix(1))!, String($0.dropFirst(2))) })
+        var seats: [String: Int] = [:]
+        for pad in pads {
+            seats[pad] = reserved.first { $0.value == hashes[pad] }?.key ?? (1...8).first {
+                reserved[$0] == nil && !seats.values.contains($0) && !(keyboardOwn && $0 == 1)
+            }
+        }
+        return seats
+    }
+
+    /// Up to four controllers, recognized or not, with or without a saved plan, as they are and after each trade: the
+    /// game seats every controller where the card says, whichever comes first.
+    func testTheGameSeatsEveryControllerWhereTheCardShowsIt() throws {
+        let f = try fixture()
+        let all = (1...4).map { ConnectedPlayerController(id: "\($0)", stableID: "key-\($0)") }
+        let hashes = Dictionary(uniqueKeysWithValues: zip(all.map(\.id), ["a", "b", "c", "d"].map { String(repeating: $0, count: 64) }))
+        var plan = PlayerPlan(mode: .pressToJoin)
+        try plan.set(.init(controller: .init(stableID: "key-2")), at: 1)
+        try plan.set(.init(controller: .init(stableID: "key-1")), at: 3)
+        try plan.set(.init(controller: .init(stableID: "key-away")), at: 2)
+        var checked = 0
+        for count in 1...4 {
+            let pads = Array(all.prefix(count)), ids = pads.map(\.id)
+            for mask in 0..<(1 << count) {
+                let recognized = Set(pads.indices.filter { mask & (1 << $0) != 0 }.map { ids[$0] })
+                let fingerprints = Dictionary(uniqueKeysWithValues: pads.filter { recognized.contains($0.id) }.map { ($0.stableID!, hashes[$0.id]!) })
+                for (saved, keyboardOwn) in [(nil, false), (nil, true), (plan, false), (plan, true)] as [(PlayerPlan?, Bool)] {
+                    let shown = PlayerSeating(pads, recognized: recognized, plan: saved, keyboardOwnsPlayerOne: keyboardOwn)
+                    let trades = ids.flatMap { one in ids.compactMap { shown.trading(one, with: $0) } }
+                    for seating in [shown] + trades {
+                        let order = seating.plan.flatMap {
+                            run(f, $0, explicit: keyboardOwn ? ["DM_KBD_PLAYER": "own"] : [:], features: .init(order: true),
+                                connected: pads, fingerprints: fingerprints).additions[PlayersLaunch.orderKey]
+                        }
+                        for arrival in [ids, ids.reversed()] {
+                            let played = engineSeats(order, arrival, hashes: hashes, keyboardOwn: keyboardOwn)
+                            let promised = seating.seats.filter { $0.number != nil }
+                            XCTAssertEqual(promised.map { played[$0.controllerID] }, promised.map(\.number), "\(arrival), order \(order ?? "none")")
+                            checked += promised.count
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(checked, 1000)
+    }
+
+    /// A PIN given in Players opens that profile only, for the plan it is in: the order shown before Play neither ends it
+    /// nor lends it to somebody else.
+    func testATradeBeforePlayKeepsThePINGrantToThePlansOwnProfile() async throws {
+        let f = try fixture()
+        try f.writeRules([:], commit: "123abcd")
+        try f.write("", to: f.host)
+        let ancestry = EngineAncestry(runner: EveryCommitGit(), engineFolder: f.home)
+        await PlayersLaunch.warmEngine(in: f.app, ancestry: ancestry)
+        var camille = LocalProfile(name: "Camille", look: .init(.init())), alex = LocalProfile(name: "Alex", look: .init(.init()))
+        XCTAssertTrue(camille.setPIN("2468"))
+        XCTAssertTrue(alex.setPIN("1357"))
+        let profiles = [alex, camille]
+        let pads = [ConnectedPlayerController(id: "one", stableID: "pad-one"), ConnectedPlayerController(id: "two", stableID: "pad-two")]
+        let library = PlayerPlanLibrary(url: f.plan)
+        func start(_ shown: PlayerPlan?) async -> PlayersLaunch {
+            await PlayersLaunch.prepare(
+                library: library, app: f.app, titleID: f.id, explicit: ["HOME": f.home.path, network: "offline"], profiles: profiles,
+                ancestry: ancestry, liveControllers: { (pads, ["pad-one": "a", "pad-two": "b"]) }, shown: shown)
+        }
+        var plan = PlayerPlan(mode: .inOrder)
+        try plan.set(.init(profileID: camille.id, controller: .init(stableID: "pad-one")), at: 1)
+        try await library.save(plan)
+        let granted = try await library.authorize(camille, pin: "2468", for: plan)
+        XCTAssertTrue(granted)
+        let traded = PlayerSeating(pads, recognized: ["one", "two"], plan: plan).trading("one", with: "two", active: alex.id)?.plan
+        for _ in 1...2 { // The grant outlives a launch in another order.
+            let players = await start(traded)
+            XCTAssertEqual(players.additions[PlayersLaunch.nameKey(2)], "Camille")
+        }
+        var alexToo = plan
+        try alexToo.set(.init(profileID: alex.id), at: 2)
+        let lent = await start(alexToo)
+        XCTAssertNil(lent.additions[PlayersLaunch.nameKey(2)])
+        XCTAssertEqual(lent.status.profileNames[2], .lockedProfile, "A PIN is not lent to a profile the saved plan does not have")
+        let saved = try await library.launchPlan(profiles: profiles).plan
+        XCTAssertEqual(saved, plan)
+    }
+
     func testAnOrderIsOnlyPromisedWhenTheGameWouldPlayWithIt() async throws {
         let f = try fixture()
         try f.writeRules([:], commit: "123abcd")

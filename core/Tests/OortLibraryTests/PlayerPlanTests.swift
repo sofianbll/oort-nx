@@ -77,6 +77,11 @@ final class PlayerPlanTests: XCTestCase {
         XCTAssertNil(PlayerPlan.profile(at: 1, in: traded, profiles: [owner], active: owner))
         XCTAssertEqual(PlayerPlan.profile(at: 3, in: traded, profiles: [owner], active: owner), owner)
         XCTAssertEqual(PlayerPlan.profile(at: 1, in: nil, profiles: [owner], active: owner), owner)
+        XCTAssertNil(PlayerPlan.profile(at: 2, in: nil, profiles: [owner], active: owner))
+        // The same trade, started from the other line.
+        let fromTheOther = PlayerPlan.seating(pads, numbers: shown, in: nil, trading: (3, 1), active: owner.id)
+        XCTAssertEqual(fromTheOther.slots.mapValues(\.profileID), traded.slots.mapValues(\.profileID))
+        XCTAssertEqual(places(fromTheOther), places(traded))
 
         // The mode, an empty place kept for someone and a controller that is away stay as they were.
         var plan = PlayerPlan(mode: .pressToJoin)
@@ -88,6 +93,31 @@ final class PlayerPlanTests: XCTestCase {
         XCTAssertEqual(places(seated), [1: "hid:b", 2: "hid:a", 3: "hid:c", 5: "hid:away"])
         XCTAssertEqual(seated.slot(1), plan.slot(1))
         XCTAssertEqual(seated.mode, .pressToJoin)
+
+        // The keyboard on its own is player 1: a controller the plan had there plays elsewhere, and only there.
+        let own = ControllerPlayerNumbers.assign(pads, plan: plan, keyboardOwnsPlayerOne: true)
+        XCTAssertEqual(places(PlayerPlan.seating(pads, numbers: own, in: plan)), [1: nil, 2: "hid:a", 3: "hid:b", 4: "hid:c", 5: "hid:away"])
+    }
+
+    func testASeatHasANumberOnlyWhenTheGameWillKeepIt() throws {
+        let pads = ["a", "b", "c"].map { ConnectedPlayerController(id: $0, stableID: "hid:\($0)") }
+        func numbers(_ seating: PlayerSeating) -> [String: Int?] {
+            Dictionary(uniqueKeysWithValues: seating.seats.map { ($0.controllerID, $0.number) })
+        }
+        // Two the game seats itself: it alone knows which comes first. One alone can only take the place left.
+        XCTAssertEqual(numbers(PlayerSeating(pads, recognized: ["b"], plan: nil)), ["a": nil, "b": 2, "c": nil])
+        let one = PlayerSeating(pads, recognized: ["b", "c"], plan: nil)
+        XCTAssertEqual(numbers(one), ["a": 1, "b": 2, "c": 3])
+        XCTAssertEqual(one.trading("a", with: "c").map(numbers), ["a": 3, "b": 2, "c": 1])
+
+        // Its place in the plan is not kept, and it cannot be sent past a free one.
+        var plan = PlayerPlan(mode: .inOrder)
+        try plan.set(.init(controller: .init(stableID: "hid:a")), at: 4)
+        try plan.set(.init(controller: .init(stableID: "hid:b")), at: 5)
+        let far = PlayerSeating(Array(pads.prefix(2)), recognized: ["b"], plan: plan)
+        XCTAssertEqual(numbers(far), ["a": 1, "b": 5])
+        XCTAssertNil(far.plan?.slot(4)?.controller)
+        XCTAssertNil(far.trading("a", with: "b"), "The game would put it at 2")
     }
 
     func testSeatingNeverReservesAControllerItCannotRecognize() {

@@ -27,7 +27,7 @@ extension AppViewModel {
     }
 
     @MainActor func watchPlayerPads() {
-        Self.playerPads.watch(GameControllerService.shared)
+        Self.playerPads.watch(GameControllerService.shared.$connectedControllers)
         ControllerPlayerLights.shared.watch(GameControllerService.shared, games: $runningGameCount)
         refreshPlayerLights()
     }
@@ -69,8 +69,9 @@ extension AppViewModel {
         await Self.playerPlanLibrary.accept(grants, committed: plan, profiles: playerProfiles)
     }
 
-    /// Before a game with two controllers or more: who plays which place, and the way to change it. The answer resumes
-    /// the same Play gesture with the order shown and its lines; without a card, it resumes at once with neither.
+    /// Before a game with two controllers or more: who plays which place, and the way to change it for this game. The
+    /// answer resumes the same Play gesture with the order shown and its lines; without a card, it resumes at once with
+    /// neither.
     @MainActor func showsPlayers(before game: PortedGame,
                                  launch: @escaping @MainActor (PlayRefusal?, PlayerPlan?, [PlayersBeforePlayModel.Line]?) -> Void) -> Bool {
         guard connectedControllers().count > 1, let titleID = game.titleId else { return false }
@@ -83,34 +84,31 @@ extension AppViewModel {
                 launch(refusal, plan, lines)
                 if launchingGameId == nil { presentAfterLaunchNotice() }
             }
-            let plan: PlayerPlan?
-            do { plan = try await readPlayerPlan() }
+            let saved: PlayerPlan?
+            do { saved = try await readPlayerPlan() }
             catch { return answer(nil, nil, nil) } // ignored: said where the plan is edited; the game starts without it
             let environment = playerEnvironment(for: game)
             let keepsOrder = await PlayersLaunch.keepsOrder(app: game.url, titleID: titleID, explicit: environment,
                                                             ancestry: Self.playerEngineProof(for: setup.nxnativePath))
             // With every controller on one player, there is no order to show.
-            guard plan?.mode != .merge, connectedControllers().count > 1 else { return answer(nil, nil, nil) }
+            guard saved?.mode != .merge, connectedControllers().count > 1 else { return answer(nil, nil, nil) }
             let card = PlayersBeforePlayModel(
-                gameName: game.name, plan: plan,
+                gameName: game.name, plan: saved,
                 keyboardOwnsPlayerOne: environment[KeyboardPlays.engineKey] == KeyboardPlays.ownPlayer.engineValue,
                 profiles: playerProfiles, active: playerProfiles.isEmpty ? nil : localProfiles?.active,
                 pads: connectedControllers(),
-                recognize: { pads in
-                    let (seats, fingerprints) = Self.playerPads.snapshot(pads)
-                    return seats.map { seat in
-                        let known = keepsOrder && seat.stableID.flatMap { fingerprints[$0] } != nil
-                        return known ? seat : .init(id: seat.id, modelKey: seat.modelKey)
-                    }
-                },
-                save: { [weak self] in try await self?.savePlayerPlan($0) },
+                recognized: { keepsOrder ? Self.playerPads.recognized($0) : [] },
                 answer: { choice in
+                    // The lights go back to the saved plan; in the game, the engine has them.
+                    self.refreshPlayerLights()
                     switch choice {
                     case .play(let plan, let lines): answer(nil, plan, lines)
                     case .back: answer(.notStarted, nil, nil)
                     }
                 })
-            card.watch = GameControllerService.shared.$connectedControllers.dropFirst().sink { [weak card] in card?.update($0) }
+            card.follow(GameControllerService.shared.$connectedControllers, scans: Self.playerPads.scanned) {
+                ControllerPlayerLights.shared.plan = $0
+            }
             launchCard = card
         }
         return true
@@ -133,7 +131,8 @@ extension AppViewModel {
         return await preparePlayers(for: game, titleID: titleID, environment: playerEnvironment(for: game), preview: true).status
     }
 
-    /// `shown` is the order seen before Play, for this launch only.
+    /// `shown` is the order seen before Play, for this launch only. Alone since, a controller is not left at the place a
+    /// trade gave it: nobody would be player 1.
     @MainActor func preparePlayers(for game: PortedGame, titleID: String, environment: [String: String],
                                    mergePlayer: Int = 1, preview: Bool = false, shown: PlayerPlan? = nil) async -> PlayersLaunch {
         let path = setup.nxnativePath
@@ -150,7 +149,8 @@ extension AppViewModel {
             profiles: playerProfiles, ancestry: ancestry, mergePlayer: mergePlayer, liveControllers: {
                 Self.playerPads.snapshot(GameControllerService.shared.connectedControllers)
             }, avatarSymbols: ProfilePortrait.symbols, portraitDirectory: preview ? nil : FileManager.default.temporaryDirectory,
-            committedPlan: settingsStore?.settings.launcherChoices.players, shown: shown)
+            committedPlan: settingsStore?.settings.launcherChoices.players,
+            shown: connectedControllers().count > 1 ? shown : nil)
     }
 
     @MainActor private var playerProfiles: [LocalProfile] {
@@ -169,22 +169,32 @@ extension AppViewModel {
     }
 }
 
-/// Main reads only the roster and the published hashes. Stale scans cannot be used after a topology change.
-@MainActor private final class PlayerLaunchPadCache {
+/// Main reads only the roster and the published hashes. A scan that a newer roster overtook is dropped.
+@MainActor final class PlayerLaunchPadCache {
+    /// A scan ended: the game may recognize more controllers than before.
+    let scanned = PassthroughSubject<Void, Never>()
+    private let scan: @MainActor () async -> [String: String]
     private var watch: AnyCancellable?
     private var signature: [ConnectedPlayerController] = []
     private var fingerprints: [String: String] = [:]
-    private var scan: Task<Void, Never>?
+    private var scanning: Task<Void, Never>?
     private var revision = 0
 
-    func watch(_ controller: GameControllerService) {
+    /// `scan` gives the hash of each controller the game reads itself, by stable identity.
+    init(scan: @escaping @MainActor () async -> [String: String] = PlayerLaunchPadCache.liveHID) { self.scan = scan }
+
+    func watch(_ controllers: some Publisher<[ConnectedController], Never>) {
         guard watch == nil else { return }
-        watch = controller.$connectedControllers.sink { [weak self] in self?.update($0) }
+        watch = controllers.sink { [weak self] in self?.update($0) }
     }
 
     func snapshot(_ controllers: [ConnectedController]) -> ([ConnectedPlayerController], [String: String]) {
-        let pads = observations(controllers)
-        return (pads, pads == signature ? fingerprints : [:])
+        (observations(controllers), fingerprints)
+    }
+
+    /// The controllers the game will tell apart, by id.
+    func recognized(_ controllers: [ConnectedController]) -> Set<String> {
+        Set(controllers.filter { $0.stableID.flatMap { fingerprints[$0] } != nil }.map(\.id))
     }
 
     private func observations(_ controllers: [ConnectedController]) -> [ConnectedPlayerController] {
@@ -195,21 +205,28 @@ extension AppViewModel {
         let next = observations(controllers)
         guard next != signature else { return }
         signature = next
-        fingerprints = [:]
-        scan?.cancel()
+        // One still here keeps its hash, which its identity decides: only a new one waits for the scan.
+        let here = Set(next.compactMap(\.stableID))
+        fingerprints = fingerprints.filter { here.contains($0.key) }
+        scanning?.cancel()
         revision += 1
-        guard next.contains(where: { $0.stableID != nil }) else { return }
+        guard !here.isEmpty else { return }
         let ticket = revision
-        let names = Set(GCController.controllers().filter { $0.extendedGamepad != nil }.compactMap(\.vendorName))
-        let salt = ControllerHardwareID.installationSalt
-        scan = Task(priority: .utility) { [weak self] in
-            let result = await Task.detached(priority: .utility) {
-                PlayerPadFingerprint.liveHID(gameControllerNames: names) { serial, vendor, product in
-                    ControllerHardwareID.make(serial: serial, bluetoothAddress: nil, vendor: vendor, product: product, salt: salt)
-                }
-            }.value
+        scanning = Task(priority: .utility) { [weak self, scan] in
+            let result = await scan()
             guard let self, !Task.isCancelled, revision == ticket else { return }
             fingerprints = result
+            scanned.send()
         }
+    }
+
+    private static func liveHID() async -> [String: String] {
+        let names = Set(GCController.controllers().filter { $0.extendedGamepad != nil }.compactMap(\.vendorName))
+        let salt = ControllerHardwareID.installationSalt
+        return await Task.detached(priority: .utility) {
+            PlayerPadFingerprint.liveHID(gameControllerNames: names) { serial, vendor, product in
+                ControllerHardwareID.make(serial: serial, bluetoothAddress: nil, vendor: vendor, product: product, salt: salt)
+            }
+        }.value
     }
 }

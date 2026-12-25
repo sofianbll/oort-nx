@@ -57,6 +57,18 @@ func require(_ condition: Bool, _ message: String) {
     while !done() && turns < 400 { try? await Task.sleep(nanoseconds: 25_000_000); turns += 1 }
 }
 
+/// Keeps what the game would have received, and opens nothing.
+final class RecordingLauncher: AppLaunching, @unchecked Sendable {
+    private(set) var environment: [String: String]?
+
+    func open(_ url: URL, environment: [String: String], suppressInheritedPlayerMode: Bool,
+              begin: Date, expectedArtifact: String?, onExit: (@Sendable () -> Void)?,
+              completion: @escaping @Sendable (AppOpenResult) -> Void) {
+        self.environment = environment
+        completion(.failed(nil))
+    }
+}
+
 /// Import in the real Saves panel offers Settings only for the library's choice.
 @MainActor func checkSavesSettings(locale: AppLocale, advanced: Bool) async throws {
     let name = "saves-\(locale.language.rawValue)-\(advanced)"
@@ -545,6 +557,26 @@ struct FixtureAppLauncher: AppLaunching {
         require(retried == .refused(.openFailed) && vm.alertMessage == openError && vm.launchOverlay == nil,
                 "Opener refused: retry reached the fake opener, got \(retried.map { "\($0)" } ?? "no answer")")
         require(!vm.saveGate.isBusy(titleID: title), "Opener refused: the save lease was released")
+
+        // Two controllers: Play asks who plays, then the game gets the order on that card, not the plan saved since.
+        try Data("\0DM_PAD_PRESS_TO_JOIN\0".utf8).write(to: HomeMenu.hostExecutable(in: app))
+        let recorder = RecordingLauncher()
+        vm.launchService = LaunchService(launcher: recorder)
+        vm.connectedControllers = {
+            ["one", "two"].map { .init(id: $0, name: "Pro Controller", kind: .nintendoSwitch, modelKey: "pro controller",
+                                       identity: .hardware($0), status: .init()) }
+        }
+        try await vm.savePlayerPlan(PlayerPlan(mode: .pressToJoin))
+        require(vm.play(CatalogGame(nxnative: built)) == .accepted(.pending) && vm.launchOverlay == nil, "Who plays: Play waits for the card")
+        await wait { vm.launchCard is PlayersBeforePlayModel }
+        try await vm.savePlayerPlan(PlayerPlan(mode: .inOrder))
+        vm.launchCard?.handle(.menu)
+        await wait { recorder.environment != nil && vm.launchOverlay == nil }
+        require(recorder.environment?["DM_PAD_PRESS_TO_JOIN"] == "1",
+                "Who plays: the order shown did not reach the game: \(recorder.environment?.keys.sorted() ?? [])")
+        let kept = try await vm.readPlayerPlan()
+        require(kept == PlayerPlan(mode: .inOrder), "Who plays: the card wrote the saved plan")
+        vm.connectedControllers = { [] }
 
         // A game opened elsewhere did not start with the local save either.
         vm.launchService = LaunchService(launcher: FixtureAppLauncher(result: .joined(.current)))

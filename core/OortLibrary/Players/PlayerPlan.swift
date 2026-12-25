@@ -59,8 +59,10 @@ public struct PlayerPlan: Equatable, Sendable {
 
     /// The plan that keeps each connected controller at the number it shows, so a game gets the order on screen.
     /// `trading` swaps two places, each person with their controller; `active` is then written down as player 1 when
-    /// the plan named nobody there. A controller without an identity of its own is never reserved.
-    public static func seating(_ connected: [ConnectedPlayerController], numbers: [String: Int], in plan: PlayerPlan?,
+    /// the plan named nobody there. A controller without an identity of its own is never reserved, nor is one left out
+    /// of `recognized`, whatever place the plan remembers for it.
+    public static func seating(_ connected: [ConnectedPlayerController], recognized: Set<String>? = nil,
+                               numbers: [String: Int], in plan: PlayerPlan?,
                                trading: (Int, Int)? = nil, active: UUID? = nil) -> PlayerPlan {
         var next = plan ?? PlayerPlan(mode: .inOrder)
         let connectedKeys = Set(connected.compactMap(\.stableID))
@@ -75,7 +77,7 @@ public struct PlayerPlan: Equatable, Sendable {
             next.slots[one] = next.slots[other] ?? PlayerSlot(profileID: other == 1 ? active : nil)
             next.slots[other] = first
         }
-        for pad in connected {
+        for pad in connected where recognized?.contains(pad.id) != false {
             guard let key = pad.stableID, let shown = numbers[pad.id], (1...maximumPlayers).contains(shown) else { continue }
             let place = shown == trading?.0 ? trading?.1 ?? shown : shown == trading?.1 ? trading?.0 ?? shown : shown
             var slot = next.slots[place] ?? PlayerSlot()

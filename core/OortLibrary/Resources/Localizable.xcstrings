@@ -3539,6 +3539,17 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "玩家 1 操作游戏菜单。在某一行按 A 可更改其位置。"}}
       }
     },
+    "The game chooses the places of controllers without a number.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "The game chooses the places of controllers without a number."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Il gioco sceglie il posto dei controller senza numero."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le jeu choisit la place des manettes sans numéro."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Das Spiel wählt die Plätze der Controller ohne Nummer."}},
+        "es": {"stringUnit": {"state": "translated", "value": "El juego elige la plaza de los mandos sin número."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O jogo escolhe o lugar dos controles sem número."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "没有编号的手柄由游戏安排位置。"}}
+      }
+    },
     "Change the order": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Change the order"}},

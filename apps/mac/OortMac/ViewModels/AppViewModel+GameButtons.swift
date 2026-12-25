@@ -3,11 +3,11 @@ import OortLibrary
 
 extension AppViewModel {
     /// Opens the help before taking a launch lock. The answer resumes the same Play gesture. `seated` is the order just
-    /// shown: the tabs follow it and carry its names.
+    /// shown: the tabs follow it and carry its names; a controller the game seats itself keeps only its own.
     @MainActor func showsGameButtons(before game: CatalogGame, seated: [PlayersBeforePlayModel.Line]? = nil,
                                      launch: @escaping (PlayRefusal?) -> Void) -> Bool {
         guard let pad = engine.gamePad(for: game.integration) else { return false }
-        let places = Dictionary((seated ?? []).map { ($0.id, $0.number) }) { first, _ in first }
+        let places = Dictionary((seated ?? []).enumerated().map { ($1.id, $0) }) { first, _ in first }
         let connected = connectedControllers()
         let controllers = seated == nil ? connected : connected.sorted { places[$0.id] ?? .max < places[$1.id] ?? .max }
         let tabs = GameButtonsModel.tabs(controllers, pad: pad)
@@ -30,7 +30,8 @@ extension AppViewModel {
         launchingGameId = game.id
         launchCard = card
         if let seated {
-            card.name(Dictionary(seated.map { ($0.id, $0.profile?.name ?? L10n.text("Guest")) }) { first, _ in first })
+            let numbered = seated.filter { $0.number != nil }
+            card.name(Dictionary(numbered.map { ($0.id, $0.profile?.name ?? L10n.text("Guest")) }) { first, _ in first })
             return true
         }
         Task { [weak self, weak card] in

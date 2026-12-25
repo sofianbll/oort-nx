@@ -20,8 +20,9 @@ struct PlayersBeforePlayCardView: View {
 
     private var hints: [HintItem] {
         if model.picked != nil { return [HintItem(.a, "Select")] }
-        let onLine = if case .line = model.focus { true } else { false }
-        return [HintItem(.a, onLine ? "Move" : "Select"), HintItem(.menu, "Play", keyboard: .text("+"))]
+        let play = HintItem(.menu, "Play", keyboard: .text("+"))
+        guard case .line(let id) = model.focus else { return [HintItem(.a, "Select"), play] }
+        return model.canChoose(id) ? [HintItem(.a, "Move"), play] : [play]
     }
 
     private var card: some View {
@@ -31,9 +32,11 @@ struct PlayersBeforePlayCardView: View {
                     .seleneFont(.screen)
                     .foregroundStyle(SeleneTheme.ink)
                     .accessibilityAddTraits(.isHeader)
-                Text(L10n.text(guidance, context: localization))
-                    .seleneFont(.text)
-                    .foregroundStyle(SeleneTheme.ink75)
+                ForEach(guidance, id: \.self) { line in
+                    Text(L10n.text(line, context: localization))
+                        .seleneFont(.text)
+                        .foregroundStyle(SeleneTheme.ink75)
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
             .layoutPriority(1)
@@ -48,10 +51,7 @@ struct PlayersBeforePlayCardView: View {
         .modifier(SeleneDialogCard(width: SeleneTokens.Space.questionMeasure))
         .accessibilityElement(children: .contain)
         .animation(Motion.card(reduceMotion), value: model.lines.map(\.id))
-        .onChange(of: model.message) { _, message in
-            if let message { announce(L10n.text(message, context: localization)) }
-        }
-        .onChange(of: model.lines.map(\.id)) {
+        .onChange(of: model.lines.map { [$0.id, $0.number.map(String.init)] }) {
             announce(model.lines.map(spoken).joined(separator: ". "))
         }
     }
@@ -60,9 +60,10 @@ struct PlayersBeforePlayCardView: View {
         AccessibilityNotification.Announcement(text).post()
     }
 
-    private var guidance: String {
-        model.message ?? (model.picked == nil ? "Player 1 leads the game's menus. Press A on a line to change its place."
-                                              : "Choose the destination place.")
+    private var guidance: [String] {
+        if model.picked != nil { return ["Choose the destination place."] }
+        return (model.canChange ? ["Player 1 leads the game's menus. Press A on a line to change its place."] : [])
+            + (model.lines.contains { $0.number == nil } ? ["The game chooses the places of controllers without a number."] : [])
     }
 
     private var scrollingLines: some View {
@@ -79,9 +80,10 @@ struct PlayersBeforePlayCardView: View {
             ForEach(model.lines) { line in
                 Button { model.perform(.line(line.id)) } label: { row(line) }
                     .buttonStyle(OortPressStyle())
-                    .disabled(model.saving)
+                    .disabled(!model.canChoose(line.id))
                     .accessibilityLabel(spoken(line))
-                    .accessibilityHint(L10n.text(model.picked == nil ? "Move" : "Select", context: localization))
+                    .accessibilityHint(!model.canChoose(line.id) ? ""
+                                       : L10n.text(model.picked == nil ? "Move" : "Select", context: localization))
                     .accessibilityAddTraits(model.picked == line.id ? .isSelected : [])
                     .onHover { if hover.moved($0) { model.point(at: .line(line.id)) } }
                     .id(line.id)
@@ -92,8 +94,9 @@ struct PlayersBeforePlayCardView: View {
     }
 
     private func row(_ line: PlayersBeforePlayModel.Line) -> some View {
-        SeleneOptionRow(icon: nil, title: name(line), about: line.pad.name ?? L10n.text("Gamepad", context: localization),
-                        focused: model.focus == .line(line.id), leading: AnyView(leading(line))) {
+        SeleneOptionRow(icon: nil, title: line.number == nil ? controller(line) : name(line),
+                        about: line.number == nil ? nil : controller(line), focused: model.focus == .line(line.id),
+                        enabled: model.picked == nil || model.canChoose(line.id), leading: AnyView(leading(line))) {
             OortControllerView(live: live(line.id), kind: .init(brand: line.pad.kind, name: line.pad.name ?? ""),
                                width: SeleneTokens.Space.controllerDrawingLine)
             if let level = line.pad.status.batteryLevel {
@@ -121,21 +124,27 @@ struct PlayersBeforePlayCardView: View {
         HStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
             OortButton(title: "Play", focused: model.focus == .play) { model.perform(.play) }
                 .onHover { if hover.moved($0) { model.point(at: .play) } }
-            OortButton(title: "Change the order", focused: model.focus == .change) { model.perform(.change) }
-                .onHover { if hover.moved($0) { model.point(at: .change) } }
+            if model.canChange {
+                OortButton(title: "Change the order", focused: model.focus == .change) { model.perform(.change) }
+                    .onHover { if hover.moved($0) { model.point(at: .change) } }
+            }
         }
-        .disabled(model.saving || model.picked != nil)
+        .disabled(model.picked != nil)
     }
 
     private func name(_ line: PlayersBeforePlayModel.Line) -> String {
         line.profile?.name ?? L10n.text("Guest", context: localization)
     }
 
+    private func controller(_ line: PlayersBeforePlayModel.Line) -> String {
+        line.pad.name ?? L10n.text("Gamepad", context: localization)
+    }
+
     private func spoken(_ line: PlayersBeforePlayModel.Line) -> String {
         let battery = line.pad.status.batteryLevel.map {
             OortPowerBadge.spoken(power: .battery($0, charging: line.pad.status.isCharging), link: nil, context: localization)
         }
-        return [L10n.format("Player %lld", [line.number], context: localization), name(line),
-                line.pad.name ?? L10n.text("Gamepad", context: localization), battery].compactMap { $0 }.joined(separator: ", ")
+        let player = line.number.map { [L10n.format("Player %lld", [$0], context: localization), name(line)] } ?? []
+        return (player + [controller(line), battery].compactMap { $0 }).joined(separator: ", ")
     }
 }
