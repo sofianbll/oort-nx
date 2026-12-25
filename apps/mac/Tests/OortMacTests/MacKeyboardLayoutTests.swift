@@ -8,6 +8,8 @@ final class MacKeyboardLayoutTests: XCTestCase {
         let french = try XCTUnwrap(MacKeyboardLayout(id: "com.apple.keylayout.French"))
         XCTAssertEqual(french.family, .azerty)
         XCTAssertEqual(french.names(GameKeys.leftStick), "Z Q S D")
+        // The number row keeps its small é, è, ç; a letter is printed as a capital.
+        XCTAssertEqual([19, 26, 25, 12].map(french.printed), ["é", "è", "ç", "A"])
         XCTAssertEqual(french.names([GameKeys.l, GameKeys.r, GameKeys.zl, GameKeys.zr]), "A E W C")
         XCTAssertEqual(french.names([GameKeys.a, GameKeys.b, GameKeys.x, GameKeys.y]), "J K U I")
     }

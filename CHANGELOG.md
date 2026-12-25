@@ -6,6 +6,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Added
 
+- On Mac, **Settings → Controllers → Keys and buttons** now changes them: pick a connected controller or the keyboard, choose a button on the drawing, then **Change** and press the new button or key. A button or key already taken trades places. **Reset** goes back to the engine's own. Changes to a controller's buttons apply to every controller, and they need a game built with an engine that reads them.
 - On Mac, from the second controller on, Oort asks **Who is playing with this controller?** when one connects: choose a profile, a new one or a guest, or answer later. A controller that a single unlocked profile knows goes back to that player without a question. The question waits for the end of a game or a dialog, never changes who uses Oort, and can be turned off in **Settings → Controllers → Ask who is playing**.
 - On Mac, a new profile made from that question takes one screen and only the controller: type a name, then **Done**. Its portrait is drawn at random; the portrait and the colors can be changed later in the profile.
 - On Mac, a Switch game's mods now carry a badge: **Verified**, **Check again**, **Does not work** or **Not tried**. It comes from what you saw with your version of the game, and a mod's page says when, with which version and which other mods.

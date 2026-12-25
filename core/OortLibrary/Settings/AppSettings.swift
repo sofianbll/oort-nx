@@ -298,6 +298,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var onScreenKeyboard: OnScreenKeyboardChoice = .likeTheMac
     public var keyboardPlays: KeyboardPlays = .withPlayerOne
     public var askWhoIsPlaying: AskWhoIsPlaying = .severalControllers
+    public var gameControls = GameControls()
     public var multiplayerVPN: MultiplayerVPN = .none
     public var multiplayerDefault: MultiplayerMode = .offline
     public var multiplayerLocalMode: MultiplayerLocalMode = .auto
@@ -492,7 +493,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey, CaseIterable {
         case launcherChoices
         case appLanguage, appRegion, remotePlayMode
-        case inGameHomeButton, onScreenKeyboard, keyboardPlays, askWhoIsPlaying
+        case inGameHomeButton, onScreenKeyboard, keyboardPlays, askWhoIsPlaying, gameControls
         case multiplayerVPN, multiplayerDefault, multiplayerLocalMode, multiplayerAdapter, onlinePlayersDisplay
         case backgroundShade, readableText, reduceMotion, showButtonHints, showClock
         case restoreLastGame, checkEngineAtLaunch, refreshLibraryAtLaunch, lastSelectedGameID
@@ -528,6 +529,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         keyboardPlays = (try? container.decode(KeyboardPlays.self, forKey: .keyboardPlays)) ?? .withPlayerOne
         // ignored: a missing or unknown choice asks from the second controller on.
         askWhoIsPlaying = (try? container.decode(AskWhoIsPlaying.self, forKey: .askWhoIsPlaying)) ?? .severalControllers
+        // ignored: missing or damaged choices keep the engine's own keys and buttons.
+        gameControls = (try? container.decode(GameControls.self, forKey: .gameControls)) ?? .init()
         multiplayerVPN = (try? container.decode(MultiplayerVPN.self, forKey: .multiplayerVPN))
             ?? ((try? container.decode(String.self, forKey: .remotePlayMode)) == "automatic" ? .zeroTier : .none)
         multiplayerDefault = (try? container.decode(MultiplayerMode.self, forKey: .multiplayerDefault)) ?? .offline
@@ -617,6 +620,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try c.encode(onScreenKeyboard, forKey: .onScreenKeyboard)
         try c.encode(keyboardPlays, forKey: .keyboardPlays)
         try c.encode(askWhoIsPlaying, forKey: .askWhoIsPlaying)
+        try c.encode(gameControls, forKey: .gameControls)
         try c.encode(backgroundShade, forKey: .backgroundShade)
         try c.encode(readableText, forKey: .readableText)
         try c.encode(reduceMotion, forKey: .reduceMotion)

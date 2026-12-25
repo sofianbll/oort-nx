@@ -159,7 +159,8 @@ extension AppViewModel {
             profiles: playerProfiles, ancestry: ancestry, mergePlayer: mergePlayer, liveControllers: {
                 Self.playerPads.snapshot(GameControllerService.shared.connectedControllers)
             }, avatarSymbols: ProfilePortrait.symbols, portraitDirectory: preview ? nil : FileManager.default.temporaryDirectory,
-            committedPlan: settingsStore?.settings.launcherChoices.players, shown: shown)
+            committedPlan: settingsStore?.settings.launcherChoices.players, shown: shown,
+            controls: settingsStore?.settings.gameControls ?? .init())
     }
 
     @MainActor private var playerProfiles: [LocalProfile] {

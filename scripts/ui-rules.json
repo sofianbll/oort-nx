@@ -237,7 +237,9 @@
   "GameMatchSource": "the source of one search, values",
   "SoundPackEvent": "one sample per sound, values",
   "GamepadLayout": "values of one row",
-  "PaletteAction": "searched; the palette shows five of a group, then See all"
+  "PaletteAction": "searched; the palette shows five of a group, then See all",
+  "GameInput": "what a key or a button does in a game: places on the keyboard and controller drawings",
+  "ControllerButton": "the buttons of a controller, by their place on its drawing"
  },
  "english": [
   "Category: Application Integration. Client Type: Confidential.",
@@ -269,6 +271,7 @@
   "apps/mac/OortMac/Views/GameOptions/GameSettingsScreen.swift::OortSettingsSidebar": "Drawn from GameSettingsCategory (game-settings).",
   "apps/mac/OortMac/Views/GameOptions/ChangeMetadataView.swift::OortSettingsSidebar": "Drawn from MetadataField (metadata-fields).",
   "apps/mac/OortMac/Views/Settings/SettingsGamesSection.swift::Picker": "The languages an engine offers, a list of values.",
+  "apps/mac/OortMac/Views/KeysAndButtonsView.swift::OortSegmented": "The connected controllers, then the keyboard: as many as the player has.",
   "Integrations page": "Seven rows in two groups, three game sources and four services: counted by hand on bf0c3410.",
   "View menu": "Four commands added to the system's own menu: counted by hand on bf0c3410.",
   "apps/pc/ui/": "The Windows and Linux page draws the lists the companion sends; it has its own browser probes."
@@ -1173,9 +1176,12 @@
    "binding?.prompt label": "a right click on the tile, or the macOS menu bar › Game Options (⌘O)"
   },
   "apps/mac/OortMac/Views/ControlsView.swift": {
-   "lb Library": "the segments are clickable",
    "rb In game": "the segments are clickable",
    "x Other controller": "the controller segments are clickable"
+  },
+  "apps/mac/OortMac/Views/KeysAndButtonsView.swift": {
+   "nil Cancel": "a click on another device ends the wait, as Esc does and 12 seconds without a button",
+   "rb Other controller": "the device segments are clickable"
   },
   "apps/mac/OortMac/Views/Detail/GameDetailView.swift": {
    "search.prompt Search": "the macOS menu bar › Search everywhere (⌘K)",

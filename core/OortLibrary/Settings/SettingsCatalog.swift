@@ -182,7 +182,7 @@ public enum SettingsCatalog {
 
         // Controllers
         action("controllerStatus", .controllers, "Add a controller", "Press a button on it. Up to 8 players."),
-        action("buttonLayout", .controllers, "Keys and buttons", "Controllers and keyboard, in game"),
+        row("buttonLayout", .controllers, "Keys and buttons", "Controllers and keyboard, in game", \.gameControls),
         row("controllerLayout", .controllers, "Controller layout",
             "While browsing", \.launcherChoices.gamepadLayout),
         action("controllerDeadzone", .controllers, "Stick navigation deadzone",
