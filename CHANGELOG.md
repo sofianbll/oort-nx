@@ -4,6 +4,11 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Fixed
+
+- On Linux, **Close game** no longer ends a program that was already open from a Steam game's folder. Only what started after you pressed Play counts as the game, and the session no longer waits for that other program to end.
+- On Linux, pressing Play on a game that Steam already runs says at once that a game is already running, and leaves it open. The time played this way is not counted.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added

@@ -39,13 +39,18 @@ impl Tracked {
     }
 
     /// A session that another program starts (Steam): nothing is spawned. Its processes are the game's that start from
-    /// now on, not a program already open in its folder.
+    /// now on, not a program already open in its folder. A game Steam already runs is refused: it is not
+    /// what this Play starts, and waiting for another one would end in an error.
     pub fn of_folder(folder: PathBuf, app: u32) -> Result<Tracked, String> {
         let folder = std::fs::canonicalize(&folder).unwrap_or(folder);
         if folder.components().count() < 3 {
             return Err("folder-missing".into());
         }
-        let before = all_processes().into_iter().filter_map(|(pid, ..)| Some((pid, started(pid)?))).collect();
+        let all = all_processes();
+        if all.iter().any(|(.., line)| of_steam(line, app)) {
+            return Err("already-playing".into());
+        }
+        let before = all.into_iter().filter_map(|(pid, ..)| Some((pid, started(pid)?))).collect();
         Ok(Tracked { place: Some(Place { folder, app, before }), group: 0, child: Mutex::new(None), code: Mutex::new(None) })
     }
 
@@ -128,10 +133,15 @@ fn started(_pid: i32) -> Option<u64> {
 fn belongs(program: &str, line: &[String], folder: &Path, app: u32) -> bool {
     let inside = |text: &str| Path::new(text) != folder && Path::new(text).starts_with(folder);
     inside(program)
-        || line.iter().any(|w| w == "SteamLaunch") && line.iter().any(|w| *w == format!("AppId={app}"))
+        || of_steam(line, app)
         || line.first().is_some_and(|w| inside(w))
         // A script of the game's own, run by its interpreter.
         || INTERPRETERS.iter().any(|i| program.rsplit('/').next().is_some_and(|p| p.starts_with(i))) && line.get(1).is_some_and(|w| inside(w))
+}
+
+/// Whether Steam started this process for the game of that number: it writes both words on the command line.
+fn of_steam(line: &[String], app: u32) -> bool {
+    line.iter().any(|w| w == "SteamLaunch") && line.iter().any(|w| *w == format!("AppId={app}"))
 }
 
 const INTERPRETERS: [&str; 4] = ["sh", "bash", "dash", "python"];
@@ -318,6 +328,15 @@ mod tests {
         assert!(!t.is_running(), "nothing has started since Play");
         let _game = Other::start(&[&script]);
         assert!(t.is_running(), "the game Steam started is seen");
+    }
+
+    #[test]
+    fn a_game_steam_already_runs_is_not_started_again() {
+        let (folder, _) = game_folder("already");
+        let mut game = Other::start(&["-c", STAYS, "reaper", "SteamLaunch", "AppId=990000103"]);
+        assert_eq!(Tracked::of_folder(folder.clone(), 990000103).err().as_deref(), Some("already-playing"));
+        assert!(Tracked::of_folder(folder, 990000104).is_ok(), "another game may start");
+        assert!(game.runs(), "it stays open");
     }
 
     #[test]
