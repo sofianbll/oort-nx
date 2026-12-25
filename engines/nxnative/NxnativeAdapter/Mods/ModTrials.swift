@@ -16,7 +16,19 @@ public struct ModTrial: Codable, Equatable, Sendable {
     public let online: Bool
 
     /// Code mods are off online, so a trial online answers for the files only.
-    var covered: ModFingerprint { online ? ModFingerprint(files: content.files, code: nil) : content }
+    var covered: ModFingerprint { online ? content.filesOnly : content }
+
+    /// The same question asked again: the new answer replaces this one.
+    func hasSameConditions(as other: ModTrial) -> Bool {
+        folderName == other.folderName && content == other.content && online == other.online
+            && gameVersion == other.gameVersion && Self.sameEngine(engine, other.engine)
+    }
+
+    /// Commits, one of which may be shortened: apps carry a short stamp, build records the whole one.
+    static func sameEngine(_ first: String?, _ second: String?) -> Bool {
+        guard let first = first?.lowercased(), let second = second?.lowercased() else { return first == second }
+        return first == second || min(first.count, second.count) >= 7 && (first.hasPrefix(second) || second.hasPrefix(first))
+    }
 }
 
 /// What is known of a mod for the installed game, with the trial that says so.
@@ -65,13 +77,157 @@ public actor ModTrials {
     }
 
     public func state(of folderName: String, in store: ModStore, app: URL, build: BuildRecord?) -> ModTrialState {
-        .untried(.never)
+        do throws(Obstacle) {
+            let trials = try load(for: store)
+            return try subject(folderName, in: store, app: app, build: build).state(from: trials)
+        } catch { return .untried(error.reason) }
     }
 
     /// Keeps the player's answer about the mod as it is now, on the installed game as it is now.
     @discardableResult
     public func record(works: Bool, folderName: String, in store: ModStore, app: URL, build: BuildRecord?,
                        online: Bool, date: Date = Date()) throws(ModTrialError) -> ModTrialState {
-        .untried(.never)
+        var trials: [ModTrial]
+        let subject: Subject
+        do throws(Obstacle) {
+            trials = try load(for: store)
+            subject = try self.subject(folderName, in: store, app: app, build: build)
+        } catch { throw error.refusal }
+        let trial = subject.trial(works: works, online: online, date: date)
+        guard trial.covered != ModFingerprint(files: nil, code: nil) else { throw .codeIsOffOnline }
+        trials.removeAll { $0.hasSameConditions(as: trial) }
+        trials.append(trial)
+        do { try write(trials, for: store) } catch { throw .writeFailed(error.localizedDescription) }
+        return subject.state(from: trials)
+    }
+
+    // MARK: - Internals
+
+    /// Why nothing can be said, or kept, about a mod.
+    private enum Obstacle: Error {
+        case gameVersion, mod, trials
+
+        var reason: ModTrialState.Reason {
+            switch self {
+            case .gameVersion: .unknownGameVersion
+            case .mod: .unreadableMod
+            case .trials: .unreadableTrials
+            }
+        }
+
+        var refusal: ModTrialError {
+            switch self {
+            case .gameVersion: .unknownGameVersion
+            case .mod: .unreadableMod
+            case .trials: .unreadableTrials
+            }
+        }
+    }
+
+    /// A field added to a trial needs a new number: an older Oort NX would drop it when it writes.
+    private struct TrialsFile: Codable {
+        static let currentFormat = 1
+        let format: Int
+        let titleID: String
+        /// Oldest first. The place in the list decides, not the date: a clock can go back.
+        let trials: [ModTrial]
+    }
+
+    private struct FileFormat: Decodable { let format: Int }
+
+    private func load(for store: ModStore) throws(Obstacle) -> [ModTrial] {
+        do {
+            let data = try Data(contentsOf: Self.file(for: store))
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            guard try decoder.decode(FileFormat.self, from: data).format == TrialsFile.currentFormat else { throw Obstacle.trials }
+            let file = try decoder.decode(TrialsFile.self, from: data)
+            guard file.titleID == store.titleID else { throw Obstacle.trials }
+            return file.trials
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return []
+        } catch { throw .trials }
+    }
+
+    private func write(_ trials: [ModTrial], for store: ModStore) throws {
+        let url = Self.file(for: store)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        let file = TrialsFile(format: TrialsFile.currentFormat, titleID: store.titleID, trials: trials)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try encoder.encode(file).write(to: url, options: .atomic)
+    }
+
+    private func subject(_ folderName: String, in store: ModStore, app: URL, build: BuildRecord?) throws(Obstacle) -> Subject {
+        // The app itself, not the library, which can still name the version before an update.
+        guard let version = BuildOutputInstaller.version(of: app)?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !version.isEmpty else { throw .gameVersion }
+        let mods = store.mods()
+        guard let mod = mods.first(where: { $0.folderName == folderName }) else { throw .mod }
+        let content: ModFingerprint
+        do { content = try fingerprints.fingerprint(of: mod) } catch { throw .mod }
+        return Subject(folderName: folderName,
+                       gameBananaModID: store.gameBananaRecords().first { $0.value.folderName == folderName }?.key,
+                       content: content, gameVersion: version,
+                       engine: MacNXNative.embeddedStamp(in: app) ?? (build?.outputPath == app.path ? build?.engineCommit : nil),
+                       others: mods.filter { $0.isOn && $0.folderName != folderName })
+    }
+
+    /// A mod and the installed game, as they are now.
+    private struct Subject {
+        let folderName: String
+        let gameBananaModID: Int?
+        let content: ModFingerprint
+        let gameVersion: String
+        let engine: String?
+        let others: [LocalMod]
+
+        func trial(works: Bool, online: Bool, date: Date) -> ModTrial {
+            ModTrial(folderName: folderName, gameBananaModID: gameBananaModID, content: content, gameVersion: gameVersion,
+                     engine: online || content.code == nil ? nil : engine, otherMods: otherMods(online: online),
+                     // Whole seconds, as the file keeps them.
+                     date: Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down)), works: works, online: online)
+        }
+
+        func state(from trials: [ModTrial]) -> ModTrialState {
+            let related = trials.filter { $0.covered == content || isSameMod(as: $0) }
+            let whole = related.filter { !coversFilesOnly($0) }
+            if let trial = whole.last(where: { changes(since: $0).isEmpty }) {
+                let changed = otherModsChanged(since: trial)
+                return trial.works ? .verified(trial, otherModsChanged: changed) : .notWorking(trial, otherModsChanged: changed)
+            }
+            if let trial = whole.last {
+                return .needsRecheck(trial, changes(since: trial), otherModsChanged: otherModsChanged(since: trial))
+            }
+            let files = related.last { $0.gameVersion == gameVersion && $0.covered == content.filesOnly }
+            return .untried(files.map { .filesOnly($0) } ?? .never)
+        }
+
+        /// GameBanana's number tells two mods apart; without one on both sides, the folder's name does.
+        private func isSameMod(as trial: ModTrial) -> Bool {
+            if let gameBananaModID, let other = trial.gameBananaModID { return gameBananaModID == other }
+            return folderName == trial.folderName
+        }
+
+        private func coversFilesOnly(_ trial: ModTrial) -> Bool {
+            trial.online && trial.content.code != nil && content.code != nil
+        }
+
+        private func changes(since trial: ModTrial) -> Set<ModTrialState.Change> {
+            var found: Set<ModTrialState.Change> = []
+            if trial.gameVersion != gameVersion { found.insert(.gameVersion) }
+            if trial.covered != content { found.insert(.content) }
+            if trial.covered.code != nil, content.code != nil, !ModTrial.sameEngine(trial.engine, engine) { found.insert(.engine) }
+            return found
+        }
+
+        private func otherModsChanged(since trial: ModTrial) -> Bool {
+            Set(trial.otherMods) != Set(otherMods(online: trial.online))
+        }
+
+        private func otherMods(online: Bool) -> [String] {
+            others.filter { !online || $0.romfs != nil }.map(\.folderName).sorted()
+        }
     }
 }

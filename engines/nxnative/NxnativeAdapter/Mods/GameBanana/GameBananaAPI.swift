@@ -335,7 +335,12 @@ public enum GameBananaGameVersion: Equatable, Sendable {
 
     /// Reads "1.4.3" or "1.1.0 to 1.4.3" and nothing else; nil when in doubt.
     public init?(_ text: String) {
-        nil
+        let form = /v?([0-9]{1,3}(?:\.[0-9]{1,3}){1,3})(?:\s*(?:to|-|–|—)\s*v?([0-9]{1,3}(?:\.[0-9]{1,3}){1,3}))?/
+        guard let match = text.trimmingCharacters(in: .whitespacesAndNewlines).wholeMatch(of: form.ignoresCase()) else { return nil }
+        let first = String(match.1)
+        guard let last = match.2.map(String.init) else { self = .one(first); return }
+        guard first.compare(last, options: .numeric) == .orderedAscending else { return nil }
+        self = .range(first, last)
     }
 }
 

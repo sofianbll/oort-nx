@@ -7,6 +7,8 @@ import OortLibrary
 public struct ModFingerprint: Codable, Equatable, Sendable {
     public let files: String?
     public let code: String?
+
+    var filesOnly: ModFingerprint { ModFingerprint(files: files, code: nil) }
 }
 
 /// Digests of mod trees, read again only when a path, a size or a date changed since the last read.

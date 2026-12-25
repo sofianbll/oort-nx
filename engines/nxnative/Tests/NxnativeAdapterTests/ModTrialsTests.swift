@@ -16,7 +16,7 @@ final class ModTrialsTests: XCTestCase {
         root = fm.temporaryDirectory.appendingPathComponent("ModTrials-\(UUID())")
         app = root.appendingPathComponent("Game.app")
         store = ModStore(supportFolder: root.appendingPathComponent("game"), recordsFile: root.appendingPathComponent("records/mods.json"),
-                         titleID: "0100000000010000", canWrite: { true }, trash: { [fm] in try fm.removeItem(at: $0) })
+                         titleID: "0100000000010000", canWrite: { true }, trash: { try FileManager.default.removeItem(at: $0) })
         trials = ModTrials()
         try install(version: "1.2.0", engine: engineA)
     }
@@ -313,41 +313,19 @@ final class ModTrialsTests: XCTestCase {
 
     func testTheFingerprintIsKeptWhileSizesAndDatesStay() async throws {
         let mod = try add("Skin", files: ["a.bfres": "one"])
+        // Same size and same modification date on both sides, as an archive can restore them.
+        let changed = mod.folder.appendingPathComponent("romfs/a.bfres")
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        try fm.setAttributes([.modificationDate: date], ofItemAtPath: changed.path)
         for _ in 0..<3 { await expect("Skin", .untried(.never)) }
         var reads = await trials.fingerprintReads
         XCTAssertEqual(reads, 1)
-        // Same size and same modification date, as an archive can restore them.
-        let changed = mod.folder.appendingPathComponent("romfs/a.bfres")
         try await answer("Skin", works: true)
-        let date = try XCTUnwrap(fm.attributesOfItem(atPath: changed.path)[.modificationDate] as? Date)
         try write("two", to: changed)
         try fm.setAttributes([.modificationDate: date], ofItemAtPath: changed.path)
         await expect("Skin", .recheck([.content]))
         reads = await trials.fingerprintReads
         XCTAssertEqual(reads, 2)
-    }
-
-    /// Set MOD_TRIALS_BIG to a number of megabytes to time a large invented mod.
-    func testTimeOfALargeMod() throws {
-        guard let size = ProcessInfo.processInfo.environment["MOD_TRIALS_BIG"].flatMap(Int.init) else {
-            throw XCTSkip("MOD_TRIALS_BIG is not set")
-        }
-        let mod = try add("Big", files: [:])
-        let block = Data((0..<(1 << 20)).map { UInt8(truncatingIfNeeded: $0 &* 31 &+ $0 >> 8) })
-        for part in 0..<(size / 32) {
-            let url = mod.folder.appendingPathComponent("romfs/part\(part).bin")
-            XCTAssertTrue(fm.createFile(atPath: url.path, contents: nil))
-            let handle = try FileHandle(forWritingTo: url)
-            for _ in 0..<32 { try handle.write(contentsOf: block) }
-            try handle.close()
-        }
-        for index in 0..<4000 { try write("\(index)", to: mod.folder.appendingPathComponent("romfs/small/\(index).byml")) }
-        var cache = ModFingerprintCache()
-        let clock = ContinuousClock()
-        let first = try clock.measure { _ = try cache.fingerprint(of: mod) }
-        let again = try clock.measure { _ = try cache.fingerprint(of: mod) }
-        XCTAssertEqual(cache.reads, 1)
-        print("MOD_TRIALS_BIG \(size) MB and 4000 small files: first \(first), kept \(again)")
     }
 
     // MARK: - Fixture
@@ -396,7 +374,7 @@ final class ModTrialsTests: XCTestCase {
     }
 
     private func install(version: String?, engine: String?) throws {
-        var info: [String: Any] = [:]
+        var info: [String: String] = [:]
         info["CFBundleShortVersionString"] = version
         info["DMCommit"] = engine
         let plist = app.appendingPathComponent("Contents/Info.plist")
