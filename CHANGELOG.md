@@ -10,11 +10,11 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Changed
 
-- On Windows and Linux, short questions look like the Mac's: centered, one answer per line, with the button hints inside. The suggested answer comes first, and the one that loses something is never selected in advance.
+- On Windows and Linux, short questions look like the Mac's: centered, with the way back on the left, the main answer on the right and the button hints inside. An answer that loses something is never selected in advance.
 - On Windows and Linux, a game's page follows the Mac's layout: the name, the buttons, what is missing, the numbers, then the description.
 - On Windows and Linux, a game you have not started yet shows **Not played yet** once, instead of a dash and **Never**.
 - On Windows and Linux, a game's **Options** open in a short panel beside it. **All settings** holds the rest: its settings, **Details and artwork** and **Files**, which now has **Open folder** and **Remove from the library**.
-- On Windows and Linux, the library has three tabs, as on the Mac: **All games**, **Installed** and **Favorites**. **Sort and filter**, beside them or on the right stick, sorts the games and shows only those you have or have not played. If the app opened on **Recently played** or **Not played yet**, it now opens on **All games** with the same games.
+- On Windows and Linux, the library has three tabs, as on the Mac: **All games**, **Installed** and **Favorites**. **Sort and filter**, beside them or on the right stick, sorts the games and shows only those you have or have not played. When no game is left, the library says so. If the app opened on **Recently played** or **Not played yet**, it now opens on **All games** with the same games.
 - On Windows and Linux, removing a program leaves time to undo, as on the Mac: it stays in the library, dimmed, until the countdown on the notice ends, 10 seconds by default. The countdown stops while you are on the notice. **Undo** is on the notice, on `Ctrl+Z`, on X held and in the activity center. Settings → Library → **Time to undo a removal** sets the time, or None.
 
 ### Security

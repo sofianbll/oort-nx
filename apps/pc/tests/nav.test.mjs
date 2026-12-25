@@ -7,6 +7,7 @@ globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 const { nearest, repeater, brand, readPad, padName, reader } = await import('../ui/gen/nav.js');
 const { handOf, stepper, swiper } = await import('../ui/gen/input.js');
 const { menuOf } = await import('../ui/menu.js');
+const { arrange } = await import('../ui/answers.js');
 const { KINDS, SHAPES, padKind, kindNames, pressed, liveOf, sides, crosses } = await import('../ui/pads.js');
 const { STRINGS, GAME_WORDS } = await import('../ui/gen/strings.js');
 const { gameWord } = await import('../ui/gen/words.js');
@@ -122,6 +123,15 @@ test('the menu: five icons at most, Power in the middle, Quit last, nothing that
   assert.ok(!menuOf({ people: 1, abilities: ['quit'] })[0].entries.some(x => x.id === 'switch'), 'one profile: nobody to switch to');
   const nobody = menuOf({ people: 0, abilities: ['quit'] }); assert.deepEqual(nobody.map(x => x.id), ['controllers', 'library', 'power', 'activity', 'settings'], 'without a profile, Controllers is in its place'); assert.ok(!nobody[0].entries, 'and opens at once');
   assert.ok(!menuOf({ people: 1, abilities: [] }).some(x => x.id === 'power'), 'no power a host does not have');
+});
+test('the answers of a question stand as the Mac’s: a row up to three, a column from four', () => {
+  const said = (...names) => { const { column, groups } = arrange(names.map(name => ({ name, danger: name.startsWith('!') }))); return [column, ...groups.map(g => g.map(a => a.name).join(' '))]; };
+  assert.deepEqual(said('Close'), [false, 'Close']);
+  assert.deepEqual(said('Quit', 'Cancel'), [false, 'Cancel', 'Quit']);
+  assert.deepEqual(said('!Remove', 'Cancel'), [false, 'Cancel', '!Remove']);
+  assert.deepEqual(said('Details', 'Log', 'Close'), [false, 'Close', 'Log Details']);
+  assert.deepEqual(said('Save', '!Leave', 'Keep'), [false, '!Leave', 'Keep Save']);
+  assert.deepEqual(said('Use', '!Delete', 'Other', 'Cancel'), [true, 'Use Other !Delete Cancel']);
 });
 test('each kind of controller is told, named and drawn', () => {
   for (const [name, kind] of [['Xbox Wireless Controller', 'xbox'], ['8BitDo Ultimate', 'xbox'], ['DualSense Wireless Controller (Vendor: 054c)', 'playstation'], ['Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)', 'switchPro'], ['Nintendo Switch Pro Controller', 'switchPro'], ['Joy-Con (L) (STANDARD GAMEPAD Vendor: 057e Product: 2006)', 'joyConLeft'], ['Joy-Con (R) (Vendor: 057e Product: 2007)', 'joyConRight'], ['Joy-Con L+R (STANDARD GAMEPAD Vendor: 057e Product: 200e)', 'joyConPair'], [undefined, 'xbox']]) assert.equal(padKind(name), kind, name);

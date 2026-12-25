@@ -6,6 +6,7 @@ import { sounds as makeSounds } from './sound.js';
 import { still, focusable, nearest, controller, padName } from './gen/nav.js';
 import { handOf, stepper as wheelOf, swiper } from './gen/input.js';
 import { menuOf } from './menu.js';
+import { arrange } from './answers.js';
 import { KINDS, KIND_NAMES, padKind, kindNames, liveOf } from './pads.js';
 import { padMap } from './padview.js';
 import { removal } from './removal.js';
@@ -310,7 +311,7 @@ const face = (g, kind) => h('span', { cls: 'face' + (removing.is(g.id) ? ' leavi
 const heading = g => g.logo ? h('h1', {}, h('img', { cls: 'logo', src: artURL(g, 'logo'), alt: g.name })) : h('h1', { cls: 'hero' }, g.name);
 const kindText = g => ({ program: t('Program'), steam: t('Steam') })[g.kind] || t('Recompilation');
 /* Never played is one number, not a dash and a "Never". A first game of a few seconds counts: `last` says it, not the time. */
-const stats = g => h('dl', { cls: 'stats' }, [[t('Playtime'), g.last ? duration(g.seconds) : t('Game page: Not played yet')], g.last && [t('Last played'), day(g.last)], [t('Kind'), kindText(g)], g.year && [t('Release date'), g.year]].filter(Boolean).map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', { cls: 'num' }, b))));
+const stats = g => h('dl', { cls: 'stats' }, [[t('Playtime'), g.last ? duration(g.seconds) : t('Game page: Not played yet')], g.last && [t('Last played'), day(g.last)], g.year && [t('Release date'), g.year], [t('Kind'), kindText(g)]].filter(Boolean).map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', { cls: 'num' }, b))));
 const genres = g => g.genres?.length > 0 && h('div', { cls: 'chips' }, g.genres.map(x => h('span', { cls: 'chip' }, x)));
 const stateText = g => ({ inputs: () => t('Choose the files this game needs first.'), prepare: () => t('Get this game ready first.'), unsupported: () => because('unsupported-' + (g.reason || g.unsupported?.[0] || 'placing')),
   missing: () => t('The program is no longer where it was. Choose it again: the game keeps its play time and favorite.'), broken: () => because(g.reason || 'manifest-json') })[g.state]?.();
@@ -392,7 +393,9 @@ const homeLayer = (() => {
     grid = h('div', { cls: 'grid', role: 'listbox', 'aria-label': t('Collection') }, ringGrid, L.games.map(g => h('button', { cls: 'tile', role: 'option', 'data-id': g.id, 'aria-label': g.name, onclick: e => { if (e.detail && g.id !== chosen) return e.currentTarget.focus({ preventScroll: true }); primary(g)[1](); } }, face(g, 'cover'))));
     return [topBar(), h('div', { cls: 'gridpage' }, box, h('div', { cls: 'scroll' }, grid))];
   };
-  const empty = () => [topBar(), h('div', { cls: 'empty' }, L.total ? [h('h1', {}, t('No games in %@', t(gamesShown === 'All games' ? tab : gamesShown)))]
+  // A tab or a filter that keeps no game says so, in both views.
+  const nothing = () => t('No games in %@', t(gamesShown === 'All games' ? tab : gamesShown));
+  const empty = () => [topBar(), h('div', { cls: 'empty' }, L.total ? [h('h1', {}, nothing())]
     : L.missing?.length ? [h('h1', {}, t('Game folder not found')), h('p', { cls: 'say' }, missingCard()[0].say()), h('div', { cls: 'rows' }, row(t('Look again'), icon('sync'), lookAgain, { id: 'again', ic: 'folder' }), addCard())]
     : [h('h1', {}, t('Add your first game')), h('p', { cls: 'say' }, t('Oort NX shows the games you already have. Nothing is moved or changed.')), h('div', { cls: 'rows' }, addCard())])];
   const draw = () => !L.games.length && (home === 'collection' || !L.total) ? (row = grid = null, empty()) : home === 'spotlight' ? spotlight() : collection();
@@ -403,6 +406,7 @@ const homeLayer = (() => {
     const x = current();
     clearTimeout(layer.look); if (L.online && x?.look) layer.look = setTimeout(() => invoke('online_look', { ids: [x.id], front: true }).catch(() => {}), 700);
     if (!x) return box.replaceChildren();
+    if (x.id === 'add' && !L.games.length) return fill(box, h('h1', { cls: 'hero' }, nothing()));
     if (x.run) return fill(box, h('h1', { cls: 'hero' }, x.name()), h('p', { cls: 'say' }, x.say ? x.say() : t('Games from Steam, any program, or a folder of recompiled games.')));
     if (home === 'collection') return fill(box, h('h1', { cls: 'hero' }, x.name), stats(x));
     const [label, run] = primary(x);
@@ -474,18 +478,21 @@ const removing = removal({
 const unplayable = g => g.state === 'ready' && removing.is(g.id);
 
 /* ---------- A game's page ---------- */
+/* A game read again by what shows it. Removed, it is gone before its layers are: they close on what was last read. */
+const readGame = d => ask('game', { id: d.id }).catch(e => { if (e !== 'game-missing') throw e; return d; });
 const openDetail = async (id, section) => {
   let d = await ask('game', { id });
   const layer = { el: h('section'), art: () => d.hero ? artURL(d, 'hero') : null };
-  const refresh = async next => { d = next || await ask('game', { id }); again(layer, draw); };
+  const refresh = async next => { d = next || await readGame(d); again(layer, draw); };
   const change = p => p.then(refresh).catch(e => deny(document.activeElement, because(e)));
   // The file the game still waits for: one to choose, else one to copy into its folder.
   const waiting = () => d.inputs?.find(i => !i.path && !i.optional && !i.place) || d.inputs?.find(i => i.place && !i.place.found && !i.optional);
   // A file the project's own launcher would copy: the player copies it, and the row opens the folder it goes in.
   const placed = i => row(i.label || i.id, [i.place.found ? t('In the game’s folder') : i.optional ? t('Optional') : t('Missing'), dot(i.place.found ? 'ok' : i.optional ? 'mark' : '')], () => openFolder(id, 'input:' + i.id),
     { id: 'input-' + i.id, ic: i.role === 'key' ? 'key' : 'folder', sub: i.place.found ? i.place.folder : i.place.names.length ? t('Copy %@ into %@', i.place.names.join(', '), i.place.folder) : t('Copy its files into %@', i.place.folder) });
-  // Oort changes nothing in a game's mods: it opens the folder the game declares, or says there is none.
-  const mods = () => d.mods ? row(t('Open mods folder'), d.mods.found ? icon('chevron') : t('This folder does not exist yet.'), () => openFolder(id, 'mods'), { id: 'mods', ic: 'puzzle', sub: d.mods.folder, off: !d.mods.found && t('This folder does not exist yet.') })
+  // Oort changes nothing in a game's mods: it opens the folder the game declares, or says there is none. Not told (a manifest
+  // that cannot be read, a folder it does not know), it says nothing.
+  const mods = () => d.mods === undefined ? null : d.mods ? row(t('Open mods folder'), d.mods.found ? icon('chevron') : t('This folder does not exist yet.'), () => openFolder(id, 'mods'), { id: 'mods', ic: 'puzzle', sub: d.mods.folder, off: !d.mods.found && t('This folder does not exist yet.') })
     : row(t('Mods'), t('This source does not support mods'), () => {}, { id: 'mods', ic: 'puzzle', off: t('This source does not support mods') });
   const toFile = () => { const i = waiting(), r = i && $(`[data-id="input-${CSS.escape(i.id)}"]`, layer.el) || $('[data-id^="input-"]', layer.el); if (r) go(r); };
   const draw = () => {
@@ -558,7 +565,7 @@ const optionsOf = async (id, icons) => {
   let d = await ask('game', { id });
   if (top() !== under) return null;
   const floor = layers.length - (under.aside ? 1 : 0);
-  const refresh = async n => { d = n || await ask('game', { id }); if (layers.includes(own.layer)) own.layer.draw(); return d; };
+  const refresh = async n => { d = n || await readGame(d); if (layers.includes(own.layer)) own.layer.draw(); return d; };
   const set = (s, value) => ask('game.setting', { id, setting: s.id, value }).then(refresh).catch(e => deny(document.activeElement, because(e)));
   const own = { refresh, get game() { return d; }, rows: () => optionRows(d, { set, refresh, icons, leave: () => { while (layers.length > floor) pop(); } }) };
   return own;
@@ -567,7 +574,7 @@ const openOptions = async (id, start) => {
   if (start === 'look') return openGameSettings(id, start);
   const own = await optionsOf(id, true);
   if (!own) return;
-  own.layer = aside(own.game.name, () => { const r = own.rows(); return h('div', { cls: 'rows' }, r.play, r.files, r.favorite, r.all); }, { back: () => own.refresh() });
+  own.layer = aside(() => own.game.name, () => { const r = own.rows(); return h('div', { cls: 'rows' }, r.play, r.files, r.favorite, r.all); }, { back: () => own.refresh() });
   own.layer.refresh = own.layer.redraw = () => own.refresh();
   own.layer.actions.menu = () => act('b');
 };
@@ -629,9 +636,11 @@ const askEntry = (e, el, done, at, o = {}) => {
 
 /* ---------- Integrations: one shared description, desktop effects ---------- */
 const screenWords = text => sayScreen(text, t, language);
-const openScreenQuestion = (q, run) => dialog(screenWords(q.title), screenWords(q.message),
-  q.choices.map(c => [screenWords(c.title), c.role === 'destructive' ? run : () => {}, c.role === 'destructive' ? 'danger' : '']),
-  { abreast: true, focus: q.focus, cancel: screenWords(q.choices.find(c => c.role === 'cancel')?.title) });
+const openScreenQuestion = (q, run) => {
+  const choices = [...q.choices.filter(c => c.role !== 'cancel'), ...q.choices.filter(c => c.role === 'cancel')];
+  dialog(screenWords(q.title), screenWords(q.message),
+    choices.map(c => [screenWords(c.title), c.role === 'destructive' ? run : () => {}, c.role === 'destructive' ? 'danger' : '']), { focus: choices.indexOf(q.choices[q.focus]) });
+};
 
 const openIntegrations = async () => {
   const under = top();
@@ -759,10 +768,11 @@ const shellActions = (layer, up) => {
   layer.hints = () => [[['b', t('Back'), () => act('b')]], [['lb', t('Previous'), () => layer.turn(-1)], ['rb', t('Next'), () => layer.turn(1)], aHint()]];
 };
 
-/* ---------- A short panel at the right edge, over the page it belongs to (OortSidePanel): a title, its rows, one line of help ---------- */
+/* ---------- A short panel at the right edge, over the page it belongs to (OortSidePanel): a title, its rows, one line of help ----------
+   `title` is a function where it can change while the panel is open: a game renamed in All settings. */
 const aside = (title, draw, more = {}) => {
-  const layer = { el: h('section', { cls: 'veil aside', role: 'dialog', 'aria-label': title }), over: true, aside: true, actions: {}, ...more };
-  const body = () => h('div', { cls: 'col' }, h('h1', {}, title), h('div', { cls: 'list' }, draw()), h('p', { cls: 'help', 'aria-live': 'polite' }));
+  const layer = { el: h('section', { cls: 'veil aside', role: 'dialog' }), over: true, aside: true, actions: {}, ...more };
+  const body = () => { const name = typeof title === 'function' ? title() : title; layer.el.setAttribute('aria-label', name); return h('div', { cls: 'col' }, h('h1', {}, name), h('div', { cls: 'list' }, draw()), h('p', { cls: 'help', 'aria-live': 'polite' })); };
   layer.draw = layer.refresh = layer.redraw = () => again(layer, body);
   layer.focus = l => { const e = l.keep && $(`[data-id="${CSS.escape(l.keep)}"]`, l.el); e ? e.focus({ preventScroll: true }) : first(l); };
   layer.hints = () => [[['b', t('Back'), () => act('b')]], [aHint()]];
@@ -998,25 +1008,27 @@ const type = (title, value, done, digits) => {
   push(layer);
 };
 
-/* ---------- Dialog: a short question, as the Mac's. One answer a line, the advised one first and the way back last ----------
-   `focus` is the answer chosen first: never one that loses something. `abreast` is for a screen shared with the Mac, whose
-   answers stand side by side; `long` for a text to read rather than a question. */
-const dialog = (title, text, keys, { focus = 0, cancel, abreast, long } = {}) => {
+/* ---------- Dialog: a short question, as the Mac's ----------
+   `keys` go from the advised answer to the way back, last; answers.js says where each stands. `focus` is the one chosen first:
+   never one that loses something. `long` is for a text to read rather than a question. */
+const dialog = (title, text, keys, { focus = 0, long } = {}) => {
   const messageID = text ? `dialog-message-${layers.length}` : null;
-  const layer = { el: h('section', { cls: 'veil dialog' + (long ? '' : ' screen-question') + (long || abreast ? '' : ' stack'), role: 'alertdialog',
+  const answers = keys.map(([label, run, cls = '']) => ({ danger: cls === 'danger', el: key(label, async () => { pop(); await run(); }, { cls }) }));
+  const { column, groups } = arrange(answers), layer = { el: h('section', { cls: 'veil dialog' + (long ? '' : ' screen-question') + (column ? ' stack' : ''), role: 'alertdialog',
     'aria-modal': true, 'aria-label': title, 'aria-describedby': messageID }), over: true };
   if (!long) layer.dialogHints = h('div', { cls: 'screen-dialog-hints', 'aria-hidden': 'true', onmousedown: e => e.preventDefault() });
-  layer.el.append(h('div', {}, h('h1', {}, title), text && h('p', { id: messageID }, text), h('div', { cls: 'keys' }, keys.map(([label, run, cls]) => key(label, async () => { pop(); await run(); }, { cls: cls || '' }))), layer.dialogHints));
-  const buttons = [...layer.el.querySelectorAll('.keys button')];
-  layer.focus = () => buttons[focus]?.focus({ preventScroll: true });
-  if (abreast) layer.move = (dir, active) => {
-    if (dir === 'left' || dir === 'right') {
-      const next = buttons[buttons.indexOf(active) + (dir === 'left' ? -1 : 1)];
-      if (next) go(next);
-    }
+  layer.el.append(h('div', {}, h('h1', {}, title), text && h('p', { id: messageID }, text),
+    h('div', { cls: 'keys' }, long ? answers.map(a => a.el) : groups.map(group => h('div', {}, group.map(a => a.el)))), layer.dialogHints));
+  layer.focus = () => answers[focus]?.el.focus({ preventScroll: true });
+  // On two lines for want of room, a row still reads, and moves, from left to right.
+  const row = groups.flat().map(a => a.el);
+  if (!long && !column) layer.move = (dir, active) => {
+    if (dir !== 'left' && dir !== 'right') return false;
+    const next = row[row.indexOf(active) + (dir === 'left' ? -1 : 1)];
+    if (next) go(next); else S.play('deny', active);
     return true;
   };
-  layer.hints = () => [[['b', cancel || (long ? t('Back') : keys.at(-1)[0]), () => act('b')]], [['a', t('Select'), long ? null : () => act('a')]]];
+  layer.hints = () => [[['b', long ? t('Back') : keys.at(-1)[0], () => act('b')]], [['a', t('Select'), long ? null : () => act('a')]]];
   S.play('notification'); push(layer);
 };
 /* An action that is asked first: what it does, then the way back, already chosen. */

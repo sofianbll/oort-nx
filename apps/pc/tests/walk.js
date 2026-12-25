@@ -65,7 +65,16 @@ probe(async P => {
   if (window.HEADLESS) { await P.host('did'); mods().focus(); await P.press('a'); P.same((await P.host('did')).filter(x => x[0] === 'open_folder').map(x => x[1].name), ['mods'], 'A opens it'); }
   mods().focus(); await P.shot('05-mods'); await leave();
   await page('Tidal Works'); P.same(said(), [open + inGame('recompdata/mods'), word('Ce dossier n’existe pas encore.', 'This folder does not exist yet.'), 'true'], 'a mods folder that is not there yet');
-  mods().focus(); await P.shot('05-mods-missing'); await leave(); await goTo('Lunar Observatory');
+  mods().focus(); await P.shot('05-mods-missing'); await leave();
+  await page('Damaged'); P.same(mods(), null, 'a manifest that cannot be read: nothing is said of its mods'); await leave();
+  if (window.HEADLESS) {
+    // The Mac's order: the platform last, here the kind.
+    const core = window.__TAURI__.core, invoke = core.invoke;
+    core.invoke = async (name, args) => { const out = await invoke(name, args); return args?.method === 'game' ? { ...out, year: '2019', last: 1.7e9, seconds: 600 } : out; };
+    try { await page('Coast Runner'); P.same(P.stats('.detail').map(([label]) => label), [word('Temps de jeu', 'Playtime'), word('Dernière partie', 'Last played'), word('Date de sortie', 'Release date'), word('Type', 'Kind')], 'the numbers, in the Mac’s order'); await leave(); }
+    finally { core.invoke = invoke; }
+  }
+  await goTo('Lunar Observatory');
   // Grid.
   await P.press('view'); await P.until(() => document.querySelector('.grid')); await P.wait(300); P.same(P.stats('.gridinfo'), never, 'the grid: not played yet, said once'); await P.shot('06-grid'); await P.press('right', 3); await P.press('down', 1); await P.shot('07-grid-moved');
   P.ok(document.activeElement.matches('.grid .tile'), 'the grid moves'); await P.press('view');
@@ -88,7 +97,10 @@ probe(async P => {
   P.same([chosen(), oort.layers.length, sift().textContent.slice(1)], [['name', 'Already played'], 2, word('Déjà joués', 'Already played')], 'filtered at once, and the key says so');
   // Chosen while the list still slides: the panel is drawn again, and the row is in view all the same.
   await P.press('up', 6); await P.wait(400); for (let k = 0; k < 6; k++) oort.act('down'); oort.act('a'); await P.wait(600); const row = place(document.activeElement), rowsBox = document.querySelector('.aside .list'); P.ok(P.id() === 'Already played' && row.top >= place(rowsBox).top - 1 && row.bottom <= place(rowsBox).bottom - parseFloat(getComputedStyle(rowsBox).paddingBottom) + 1, 'a quick choice at the end of the panel stays in view'); await P.shot('09-filter');
-  await P.press('b'); P.same(oort.layers.length, 1, 'B closes it'); await P.press('rs'); await P.until(panel); choice('Not played yet').click(); await P.until(() => names().length === every, 4000, 'none was played'); choice('All games').click(); await P.until(() => chosen().includes('All games')); choice('recent').click(); await P.until(() => chosen().includes('recent')); await P.press('rs'); P.same(oort.layers.length, 1, 'the right stick closes it too');
+  await P.press('b'); P.same(oort.layers.length, 1, 'B closes it');
+  const nothing = word('Aucun jeu dans Déjà joués', 'No games in Already played'); P.same([P.text('.info h1'), P.id()], [nothing, 'add'], 'no game kept: the library says why, on Add game'); await P.shot('09-nothing');
+  await P.press('view'); await P.until(() => document.querySelector('.empty')); P.same(P.text('.empty h1'), nothing, 'the grid says the same'); await P.press('view'); await P.until(() => document.querySelector('.shelf'));
+  await P.press('rs'); await P.until(panel); choice('Not played yet').click(); await P.until(() => names().length === every, 4000, 'none was played'); choice('All games').click(); await P.until(() => chosen().includes('All games')); choice('recent').click(); await P.until(() => chosen().includes('recent')); await P.press('rs'); P.same(oort.layers.length, 1, 'the right stick closes it too');
   // Settings, two levels.
   await P.settings(); await P.shot('10-settings');
   const zoom0 = getComputedStyle(document.documentElement).getPropertyValue('--zoom');
@@ -97,7 +109,7 @@ probe(async P => {
   P.ok(getComputedStyle(document.documentElement).getPropertyValue('--zoom') !== zoom0, 'the size is tried at once'); P.ok(document.querySelector('.draft'), 'the draft bar shows'); await P.shot('11-appearance-draft');
   await P.press('down'); await P.press('a'); await P.until(() => document.querySelector('.col h1').textContent === (document.documentElement.lang === 'fr' ? 'Avancé' : 'Advanced')); P.ok(document.activeElement.closest('.list'), 'the second level has the focus'); await P.shot('12-second-level');
   await P.press('b'); P.same(P.id(), 'sub-look', 'B comes back to its row'); await P.press('b'); await P.press('b'); await P.until(() => document.querySelector('.dialog')); await P.wait(200);
-  P.question(document.querySelector('[role=alertdialog]'), [word('Enregistrer', 'Save'), word('Quitter sans enregistrer', 'Leave without saving'), word('Continuer les modifications', 'Keep editing')], word('Enregistrer', 'Save'), 'Settings not saved'); await P.shot('13-save'); await P.press('down', 1); await P.press('a'); await P.until(() => oort.layers.length === 1);
+  P.question(document.querySelector('[role=alertdialog]'), [word('Quitter sans enregistrer', 'Leave without saving'), word('Continuer les modifications', 'Keep editing'), word('Enregistrer', 'Save')], word('Enregistrer', 'Save'), word('Continuer les modifications', 'Keep editing'), 'Settings not saved'); await P.shot('13-save'); await P.press('left', 2); await P.press('a'); await P.until(() => oort.layers.length === 1);
   P.same(getComputedStyle(document.documentElement).getPropertyValue('--zoom'), zoom0, 'discarding puts the size back');
   await P.settings(); for (const [i, n] of [[2, 'sound'], [3, 'controllers'], [4, 'account'], [5, 'home'], [7, 'integrations'], [8, 'about']]) { document.querySelectorAll('.side button')[i].click(); await P.wait(250); await P.shot('14-' + n); }
   await P.press('b'); while (oort.layers.length > 1) await P.press('b');
@@ -129,10 +141,22 @@ probe(async P => {
   const openRow = document.querySelector('.shell [data-id=open]'); openRow.focus(); P.ok(openRow.querySelector('small')?.textContent.endsWith('LunarObservatory'), 'the folder is on its row'); document.querySelector('.shell [data-id="do-logs"]').focus(); P.same([says(), !!document.activeElement.querySelector('small')], ['What the game wrote.', false], 'the help is below, not on the row');
   const line = document.querySelector('.shell .help').getBoundingClientRect(), list = document.querySelector('.shell .list').getBoundingClientRect(); P.ok(line.top >= list.bottom && line.bottom <= document.querySelector('#hints .hint').getBoundingClientRect().top + 1, 'the help line is under the card, above the buttons');
   await P.press('b'); P.ok(document.activeElement.closest('.side'), 'B: back to the pages'); await P.press('b'); P.same([P.id(), oort.layers.length], ['all', 2], 'B: back to the panel'); await P.press('b'); P.same([P.id(), oort.layers.length], ['options', 1], 'B: back to the game');
+  // Over the game's page: a page hides all that is under it, a panel shows the one it is over.
+  const hidden = () => oort.layers.map(l => l.el.hidden);
+  await page('Lunar Observatory'); document.querySelector('.detail [data-id=options]').focus(); await P.press('a'); await P.until(panel); P.same(hidden(), [true, false, false], 'the panel shows the game’s page, not the library');
+  document.querySelector('.aside [data-id=all]').focus(); await P.press('a'); await P.until(() => document.querySelector('.shell')); P.same(hidden(), [true, true, true, false], 'All settings hides the panel and the pages under it');
+  await P.press('b'); await P.until(() => oort.layers.length === 3); P.same([hidden(), P.id()], [[true, false, false], 'all'], 'B: the panel, and the game’s page behind it');
+  await P.press('b'); await P.until(() => oort.layers.length === 2); P.same([hidden(), P.id()], [[true, false], 'options'], 'B: the game’s page'); await leave();
   await oort.ask('programs.add', { program: P.program(RUN + '/emulator'), name: 'Lamp Keeper' }); dispatchEvent(new Event('focus')); const lamp = await P.until(() => oort.library.games.find(g => g.name === 'Lamp Keeper')); await P.wait(200);
   await goTo('Lamp Keeper'); await P.press('menu'); await P.until(panel); P.same(ids(), ['play', 'relink', 'fav', 'all'], 'a program: its own line, no files to choose'); await P.shot('19-program');
   const program = await everything(lamp.id, ['relink', 'rename', 'remove']); P.same(program.last, 'remove', 'leaving the library comes last'); await P.shot('19-program-files');
-  while (oort.layers.length > 1) await P.press('b');
+  // Renamed there, the panel under it says the new name. Removed there, over its page, everything closes, and nothing is asked of a game that left (an error would fail this script).
+  document.querySelector('.side [data-id=g-look]').click(); await P.wait(150); document.querySelector('.shell [data-id=rename]').click(); await P.until(() => document.querySelector('.typing input'));
+  document.querySelector('.typing input').value = 'Harbor Light'; [...document.querySelectorAll('.typing .keys .key')].at(-1).click(); await P.until(() => P.text('.side p') === 'Harbor Light', 4000, 'renamed');
+  while (oort.layers.length > 2) await P.press('b'); await P.wait(300); P.same([P.text('.aside h1'), document.querySelector('.aside').getAttribute('aria-label')], ['Harbor Light', 'Harbor Light'], 'the panel has the new name'); await P.shot('19-renamed');
+  await P.press('b'); await P.press('x'); await P.until(() => document.querySelector('.detail [data-id=options]')); document.querySelector('.detail [data-id=options]').focus(); await P.press('a'); await P.until(panel);
+  document.querySelector('.aside [data-id=all]').focus(); await P.press('a'); await P.until(() => document.querySelector('.shell')); document.querySelector('.side [data-id=g-place]').click(); await P.wait(150); document.querySelector('.shell [data-id=remove]').click(); await P.until(() => document.querySelector('[role=alertdialog]'));
+  document.querySelector('[role=alertdialog] .key.danger').click(); await P.until(() => oort.layers.length === 1 && !oort.library.games.some(g => g.id === lamp.id), 20000, 'the program left'); await P.wait(500);
   // Nothing on the page is cut or leaves the window.
   P.ok(document.documentElement.scrollWidth <= innerWidth, 'nothing leaves the window');
 });
