@@ -101,6 +101,34 @@ final class DatabaseMetadataTests: XCTestCase {
         XCTAssertNil(result.preview)
     }
 
+    func testSearchOffersEveryPageToCheckAndAWindowsPageOnlyWithoutItsMacPage() async throws {
+        actor Calls { var urls: [URL] = []; func add(_ url: URL) { urls.append(url) } }
+        let mac = "Apple Mac OS", calls = Calls()
+        let list = card(1, platform: "Windows") + card(2, title: "Fixture Deluxe Edition", platform: mac) + card(3, platform: mac)
+            + card(4, title: "Fixture II", platform: "Windows") + card(5, title: "Another", platform: mac) + card(6)
+        let pages = [2: try launchBoxPage(platform: mac, name: "Fixture Deluxe Edition", id: 2), 3: try launchBoxPage(platform: mac, id: 3),
+                     4: try launchBoxPage(platform: "Windows", name: "Fixture II", id: 4)]
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let service = DatabaseMetadataService(database: .launchBox, directory: root, transport: { request in
+            let url = request.url!
+            await calls.add(url)
+            let id = Int(url.lastPathComponent.prefix { $0.isNumber }) ?? 0
+            return (Data((url.path.contains("/results/") ? list : pages[id] ?? "").utf8),
+                    HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        })
+        let found = try await service.search("Fixture")
+        XCTAssertEqual(found.map(\.match.title), ["Fixture", "Fixture Deluxe Edition", "Fixture II"])
+        XCTAssertEqual(found.map(\.match.isWindows), [false, false, true])
+        XCTAssertEqual(found.map(\.releaseDate), ["2026-11-05", "2026-11-05", nil])
+        XCTAssertEqual(found.map(\.studio), ["Studio", "Studio", "Studio"])
+        let urls = await calls.urls
+        XCTAssertEqual(Set(urls.map(\.host)), ["gamesdb.launchbox-app.com"])
+        XCTAssertEqual(urls.count, 4)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.path))
+        let offline = DatabaseMetadataService(database: .theGamesDB, directory: root, transport: { _ in throw URLError(.notConnectedToInternet) })
+        do { _ = try await offline.search("Fixture"); XCTFail("Offline is not an absence") } catch { XCTAssertEqual(error, .unavailable) }
+    }
+
     func testConcurrentReadersShareTheLookup() async throws {
         actor Calls { var count = 0; func add() { count += 1 } }
         let calls = Calls(), search = card(10), detail = try launchBoxPage()

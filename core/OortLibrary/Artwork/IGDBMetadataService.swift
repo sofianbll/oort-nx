@@ -52,6 +52,14 @@ public actor IGDBMetadataService {
             return .init(metadata: cached?.metadata, issue: .unavailable, isStale: cached?.metadata != nil)
         }
     }
+    /// Identify the game: the Mac games a player checks for a title they typed. Nothing is cached and nothing is chosen.
+    public func search(_ title: String, credentials: IGDBCredentials) async throws(GameMatchIssue) -> [GameMatchCandidate] {
+        let query = CriticRatingQuery(name: title, platform: .mac)
+        do {
+            let body = IGDBRatings.body(for: query, fields: IGDBMetadataParser.fields)
+            return try IGDBMetadataParser.toCheck(in: await client.request("games", body: body, credentials: credentials), query: query)
+        } catch { throw GameMatchIssue(error) }
+    }
     private func fetch(_ query: CriticRatingQuery, credentials: IGDBCredentials) async throws -> IGDBMetadataResult {
         if let appID = query.steamAppID {
             let fields = IGDBMetadataParser.fields.split(separator: ",").map { "game." + $0 }.joined(separator: ",")

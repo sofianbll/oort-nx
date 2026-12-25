@@ -76,6 +76,29 @@ final class IGDBMetadataTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("metadata-picks.json").path))
     }
 
+    func testSearchOffersMacGamesToCheckAndSaysWhenTheLimitIsReached() async throws {
+        let games = Data("""
+        [{"id":1,"name":"Fixture Deluxe","platforms":[14],"url":"https://www.igdb.com/games/fixture-deluxe"},
+         {"id":2,"name":"Fixture","platforms":[6],"url":"https://www.igdb.com/games/fixture-pc"},
+         {"id":3,"name":"Fixture","platforms":[6,14],"url":"https://www.igdb.com/games/fixture",
+          "release_dates":[{"platform":6,"date":1704412800,"date_format":{"format":"YYYYMMDD"}},
+            {"platform":14,"date":1793836800,"date_format":{"format":"YYYYMMDD"}}]}]
+        """.utf8)
+        let token = token
+        for status in [200, 429] {
+            let service = IGDBMetadataService(directory: FileManager.default.temporaryDirectory, transport: { request in
+                let signIn = request.url!.host == "id.twitch.tv"
+                return (signIn ? token : games, HTTPURLResponse(url: request.url!, statusCode: signIn ? 200 : status, httpVersion: nil, headerFields: nil)!)
+            })
+            do {
+                let found = try await service.search("Fixture", credentials: credentials)
+                XCTAssertEqual(found.map(\.match.title), ["Fixture", "Fixture Deluxe"])
+                XCTAssertEqual(found.map(\.releaseDate), ["2026-11-05", nil])
+                XCTAssertEqual(status, 200)
+            } catch { XCTAssertEqual(error, .limited); XCTAssertEqual(status, 429) }
+        }
+    }
+
     func testCancellationDoesNotSaveAMissingMatch() async throws {
         let started = expectation(description: "request starts"), stopped = expectation(description: "request stops")
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
