@@ -173,18 +173,18 @@ static class Desk {
                 int before = Pid(GetForegroundWindow());
                 DateTime pressed = DateTime.UtcNow;
                 if (before != int.Parse(a[2])) {
-                    // Something took the front since the last check: win it back, verified, before pressing.
-                    Console.WriteLine("Front lost before native key 0x{0:X2}: app={1} foreground={2}", k, a[2], before);
+                    // Something took the front since the last check: a failure, named. It is won back, verified, before pressing.
+                    Console.WriteLine("FAIL front lost before native key 0x{0:X2}: app={1} foreground={2} {3}", k, a[2], before, Title(GetForegroundWindow()));
                     Front(int.Parse(a[2]));
                     before = Pid(GetForegroundWindow());
                 }
                 if (before != int.Parse(a[2])) {
-                    Console.WriteLine("[DEBUG-arm64] skipped native key 0x{0:X2}: app={1} foreground={2}", k, a[2], before);
+                    Console.WriteLine("FAIL skipped native key 0x{0:X2}: app={1} foreground={2}", k, a[2], before);
                     return 0;
                 }
                 keybd_event(k, 0, extended, UIntPtr.Zero); Thread.Sleep(60); keybd_event(k, 0, extended | 2, UIntPtr.Zero);
                 int after = Pid(GetForegroundWindow());
-                Console.WriteLine("[DEBUG-arm64] native key 0x{0:X2} at={1:O} app={2} foregroundBefore={3} foregroundAfter={4}", k, pressed, a[2], before, after);
+                Console.WriteLine("native key 0x{0:X2} at={1:O} app={2} foregroundBefore={3} foregroundAfter={4}", k, pressed, a[2], before, after);
                 return 0;
             }
             case "watch-exit": {
@@ -196,14 +196,16 @@ static class Desk {
                             if (p.Handle == IntPtr.Zero) continue;
                             var started = p.StartTime.ToUniversalTime();
                             if (!p.WaitForExit(30000)) break;
-                            Console.WriteLine("[DEBUG-arm64] native lunar pid={0} started={1:O} exited={2:O} code={3}", p.Id, started, p.ExitTime.ToUniversalTime(), p.ExitCode);
+                            Console.WriteLine("native lunar pid={0} started={1:O} exited={2:O} code={3}", p.Id, started, p.ExitTime.ToUniversalTime(), p.ExitCode);
                             return 0;
                         } catch (System.ComponentModel.Win32Exception) { }
                         catch (InvalidOperationException) { }
+                        // A process only just created has no module yet: looked at again.
+                        catch (NullReferenceException) { }
                     }
                     Thread.Sleep(200);
                 }
-                Console.WriteLine("[DEBUG-arm64] could not observe native lunar exit");
+                Console.WriteLine("could not observe native lunar exit");
                 return 1;
             }
             case "watch-wsl": {

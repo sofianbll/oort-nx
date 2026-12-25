@@ -113,13 +113,10 @@ probe(async P => {
   const focusedAtOnce = document.activeElement === targetSwitch;
   await P.wait(60);
   const active = document.activeElement, switchHint = bar().at(-1);
-  const switchState = {
-    target: targetSwitch.dataset.id, focusedAtOnce, targetConnected: targetSwitch.isConnected,
-    active: active?.dataset.id, role: active?.getAttribute('role'),
-    onTop: oort.layers.at(-1).el.contains(active), pageFocus: document.hasFocus(), hint: switchHint,
-  };
+  // A page behind another window gets no focusin, and its hints keep their last word.
+  P.same({ focusedAtOnce, connected: targetSwitch.isConnected, active: active?.dataset.id, onTop: oort.layers.at(-1).el.contains(active), pageFocus: document.hasFocus() },
+    { focusedAtOnce: true, connected: true, active: targetSwitch.dataset.id, onTop: true, pageFocus: true }, 'a switch has the focus, in a page in front');
   P.ok(switchHint.includes(word('Modifier', 'Change')), 'a switch: ' + switchHint);
-  if (window.SYSTEM === 'windows' && window.oortHost) P.say('[DEBUG-arm64] switch', switchState);
   // The pad in dots, and a button held.
   document.querySelector('[data-id=c-controllers]').click(); await P.until(() => document.querySelector('.padmap')); await P.wait(400); await P.button(11, 10); await P.press('b').catch(() => {}); if (!document.querySelector('.padmap')) { await P.settings(); document.querySelector('[data-id=c-controllers]').click(); await P.until(() => document.querySelector('.padmap')); }
   await P.wait(300); const marked = () => [...document.querySelectorAll('.side button')].filter(b => b === document.activeElement || b.hasAttribute('aria-current')).map(b => b.dataset.id); P.same(marked(), ['c-controllers'], 'one line of the list is marked: the page shown'); await P.shot('82-controllers');
