@@ -335,6 +335,111 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(try ask(c, "game.link", ["url": "https://github.com/other/unlisted"]), false)
     }
 
+    // Sort and filter replaced two tabs: whoever opened on one of them still finds the same games, from All games.
+    func testAFormerStartingTabOpensAllGamesWithItsHistory() throws {
+        for (saved, tab, played) in [("Recently played", "All games", "Already played"), ("Not played yet", "All games", "Not played yet"),
+                                     ("Favorites", "Favorites", "All games"), ("Cloud", "Cloud", "All games")] {
+            try FileManager.default.createDirectory(atPath: root + "/data", withIntermediateDirectories: true)
+            try Data(#"{"startingTab":"\#(saved)"}"#.utf8).write(to: URL(fileURLWithPath: root + "/data/settings.json"))
+            let c = try companion()
+            let view = try ask(c, "hello")["view"]
+            XCTAssertEqual([view?["startingTab"], view?["played"]], [.string(tab), .string(played)], saved)
+            // Settings names the choice kept, and nothing is rewritten before the player changes it.
+            func row() throws -> CatalogJSON? {
+                try ask(c, "settings")["categories"].items.flatMap { $0["rows"].items + $0["subjects"].items.flatMap { $0["rows"].items } }.first { $0["id"] == "startingTab" }
+            }
+            let offered = ["All games", "Installed", "Favorites"], former = tab == "All games"
+            XCTAssertEqual(try row()?["options"].items.compactMap { $0["label"]?.stringValue }, offered + (former ? [played] : []), saved)
+            XCTAssertEqual(try row()?["pending"], false)
+            _ = try ask(c, "settings.set", ["id": "startingTab", "value": "Installed"])
+            let after = try ask(c, "settings.save")["view"]
+            XCTAssertEqual([after?["startingTab"], after?["played"]], ["Installed", "All games"])
+            XCTAssertEqual(try row()?["options"].items.compactMap { $0["value"]?.stringValue }, offered, "a former tab is not offered again")
+        }
+    }
+
+    func testGamesShownNarrowsAnyTabByHistory() throws {
+        for name in ["Amber", "Birch", "Cedar"] { try install(name, #"{"format":1,"start":{"program":["run"]}}"#) }
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        func names(_ p: CatalogJSON) throws -> [String] { try ask(c, "library", p)["games"].items.compactMap { $0["name"]?.stringValue } }
+        let games = try ask(c, "library", ["sort": "name"])["games"].items
+        for game in games.prefix(2) { _ = try ask(c, "game.favorite", ["id": game["id"] ?? .null, "on": true]) }
+        _ = try ask(c, "session.end", ["session": try ask(c, "session.start", ["id": games[0]["id"] ?? .null]), "code": 0])
+        XCTAssertEqual(try names(["sort": "name", "played": "All games"]), ["Amber", "Birch", "Cedar"])
+        XCTAssertEqual(try names(["sort": "name", "played": "Already played"]), ["Amber"])
+        XCTAssertEqual(try names(["sort": "name", "played": "Not played yet"]), ["Birch", "Cedar"])
+        XCTAssertEqual(try names(["tab": "Favorites", "sort": "name", "played": "Not played yet"]), ["Birch"])
+        XCTAssertEqual(try names(["tab": "Recently played", "sort": "recent"]), ["Amber"], "Activity still asks for the last games")
+    }
+
+    // The page offers the mods folder a game declares, says when it is not there yet, and says nothing of one it does not declare.
+    func testTheModsFolderIsTheOneTheGameDeclares() throws {
+        let folder = try install("Quiet Harbour", #"""
+        {"format":1,"start":{"program":["run"]},
+         "folders":{"mods":[{"path":"{install}/portable","if":"{install}/portable.txt"},{"path":"{data}/mods"}],"logs":[{"path":"{install}"}]}}
+        """#)
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        let id = try only(c), named = merged(id, ["name": "mods"]), mods = folder + "/recompdata/mods"
+        XCTAssertEqual(try ask(c, "game", id)["mods"], ["folder": .string(system(mods)), "found": false])
+        try FileManager.default.createDirectory(atPath: mods, withIntermediateDirectories: true)
+        XCTAssertEqual(try ask(c, "game", id)["mods"], ["folder": .string(system(mods)), "found": true])
+        XCTAssertEqual(try ask(c, "game.folder", named).stringValue, system(mods))
+        FileManager.default.createFile(atPath: folder + "/portable.txt", contents: Data())
+        XCTAssertEqual(try ask(c, "game", id)["mods"], ["folder": .string(system(folder + "/portable")), "found": false], "the condition is read each time")
+        XCTAssertEqual(try ask(c, "game.folder", merged(id, ["name": "logs"])).stringValue, system(folder), "the game's own folder is inside it")
+    }
+
+    func testAGameWithoutAModsFolderDeclaresNone() throws {
+        try install("Quiet Harbour", #"{"format":1,"start":{"program":["run"]}}"#)
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        let id = try only(c)
+        XCTAssertEqual(try ask(c, "game", id)["mods"], false)
+        XCTAssertEqual(code(c, "game.folder", merged(id, ["name": "mods"])), "folder-missing")
+        // Nor does a program, which has no manifest.
+        let program = root + "/lamp"
+        FileManager.default.createFile(atPath: program, contents: Data())
+        let other = try companion()
+        let added = try ask(other, "programs.add", ["program": .string(program), "name": "Lamp"])
+        XCTAssertEqual(try ask(other, "game", ["id": added["added"] ?? .null])["mods"], false)
+    }
+
+    // "No mods" is only said of a manifest that says so: one that cannot be read, or that declares mods whose folder is not known, says nothing.
+    func testAGameWhoseModsAreNotKnownSaysNothingOfThem() throws {
+        try install("Quiet Harbour", "{}")
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        for manifest in ["{ not json", #"{"format":2}"#, #"{"format":1,"start":{"program":["run"]},"mods":{"loader":"any"}}"#,
+                         #"{"format":1,"start":{"program":["run"]},"folders":{"mods":[{"path":"{install}/a","if":"{install}/not-there"}]}}"#] {
+            try install("Quiet Harbour", manifest)
+            XCTAssertNil(try ask(c, "game", only(c))["mods"], manifest)
+        }
+    }
+
+    // A manifest comes from the internet: a named folder never opens a place outside the game, nor a server's.
+    func testANamedFolderStaysInTheGame() throws {
+        for path in ["/outside/mods", "/games"] { try FileManager.default.createDirectory(atPath: root + path, withIntermediateDirectories: true) }
+        let places = ["{install}/../../outside/mods", "{home}/mods", root + "/outside/mods", root + "/games/Quiet Harbour 2", #"\\\\server\\share"#, "mods", "{install}/link/mods", "{nowhere}/mods"]
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        for place in places {
+            let folder = try install("Quiet Harbour", #"{"format":1,"start":{"program":["run"]},"folders":{"mods":[{"path":""# + place + #""}]}}"#)
+            // ignored: made once, and refused on a Windows that keeps links for administrators
+            try? FileManager.default.createSymbolicLink(atPath: folder + "/link", withDestinationPath: root + "/outside")
+            #if os(Windows)
+            if place.contains("link"), !FileManager.default.fileExists(atPath: folder + "/link/mods") { continue }
+            #endif
+            let id = try only(c)
+            XCTAssertNil(try ask(c, "game", id)["mods"], place)
+            XCTAssertEqual(code(c, "game.folder", merged(id, ["name": "mods"])), "folder-missing", place)
+        }
+        // Nothing outside is even looked for to choose between two places.
+        try install("Quiet Harbour", #"{"format":1,"folders":{"mods":[{"path":"{install}/a","if":"{install}/../../outside"},{"path":"{install}/b"}]}}"#)
+        XCTAssertEqual(try ask(c, "game", only(c))["mods"]?["folder"]?.stringValue, system(root + "/games/Quiet Harbour/b"))
+    }
+
     // A listed licence must not open a local file or an unencrypted page on the player's computer.
     func testDeclaredLicenseMustBeHTTPS() throws {
         try install("Licences", #"""

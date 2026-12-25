@@ -206,12 +206,14 @@ public final class Companion {
     private func view() -> CatalogJSON {
         let s = draft.displayed(over: settings, previewsOnly: true)
         let language = AppLocale(language: s.appLanguage, region: nil, preferredLanguages: setup.languages).language
+        let played = SettingRow.played(startingOn: s.startingTab)
         return ["language": .string(language.rawValue), "palette": .string(s.colorThemeID), "zoom": .number(s.interfaceZoom),
                 "reduceMotion": .bool(s.reduceMotion), "animated": .bool(s.animatedBackground), "keepCloud": .bool(s.keepWallpaperOnGames),
                 "clock": .bool(s.showClock), "sounds": .bool(s.interfaceSounds), "volume": .number(s.soundVolume), "pack": .string(s.soundPackID),
                 "figure": .string(s.noteFigure.rawValue), "octave": .number(s.noteOctave), "hints": .bool(s.showButtonHints),
                 "buttonNames": .string(s.buttonNames.rawValue), "viewSwitches": .bool(s.viewButtonSwitches),
-                "fullscreen": .bool(s.startInFullscreen), "startingTab": .string(s.startingTab), "sort": .string(s.librarySort.rawValue),
+                "fullscreen": .bool(s.startInFullscreen), "startingTab": .string(played == nil ? s.startingTab : LibraryFilter.all.rawValue),
+                "played": .string((played ?? .any).rawValue), "sort": .string(s.librarySort.rawValue),
                 "sessionCard": .bool(s.showsSessionCard), "restore": .bool(s.restoreLastGame)]
     }
 
@@ -235,7 +237,8 @@ public final class Companion {
     private func library(_ p: CatalogJSON) -> CatalogJSON {
         let history = history
         let sort = p["sort"]?.stringValue.flatMap(LibrarySort.init) ?? settings.librarySort
-        let query = LibraryQuery(filter: LibraryFilter(startingTab: p["tab"]?.stringValue ?? ""), searchText: p["search"]?.stringValue ?? "", sort: sort)
+        let query = LibraryQuery(filter: LibraryFilter(startingTab: p["tab"]?.stringValue ?? ""), searchText: p["search"]?.stringValue ?? "", sort: sort,
+                                 played: p["played"]?.stringValue.flatMap(LibraryPlayed.init) ?? .any)
         // Installed is what can be played now, as elsewhere in Oort: a game that waits for a file or its setup is not.
         var shown = query.filter == .installed ? games.filter { state($0) == "ready" } : games
         if p["source"]?.stringValue == "steam" {
@@ -303,10 +306,16 @@ public final class Companion {
         if case .program(let p) = game.source {
             out["program"] = ["key": .string(p.key), "path": .string(Paths.native(p.program)), "args": .list(p.args)]
         }
+        // A program or a Steam game has no manifest to declare mods in.
+        if game.manifest == nil, out["state"] != "broken" { out["mods"] = false }
         if let m = game.manifest {
             let launcher = launcher(game)
             out["repo"] = .text(m.repo)
             out["unsupported"] = .list(launcher.unsupported)
+            // ignored: a folder not known yet, or outside the game; without `mods`, the page says nothing of them
+            if let mods = try? folder(game, "mods") {
+                out["mods"] = ["folder": .string(Paths.native(mods)), "found": .bool(isFolder(mods))]
+            } else if !m.declaresMods { out["mods"] = false }
             out["inputs"] = .array(launcher.inputs.map { input in
                 var row: [String: CatalogJSON] = [
                     "id": .string(input.id), "label": .string(input.label), "role": .string(input.role), "optional": .bool(input.optional),
@@ -479,7 +488,7 @@ public final class Companion {
             while !isFolder(path), path != game.folder, let up = Paths.parent(path) { path = up }
             return path
         }
-        guard let places = game.manifest?.folders[name], let path = try launcher(game).places.place(places) else { throw Manifest.Failure(code: "folder-missing") }
+        guard let places = game.manifest?.folders[name], let path = try launcher(game).places.folder(places) else { throw Manifest.Failure(code: "folder-missing") }
         return path
     }
 

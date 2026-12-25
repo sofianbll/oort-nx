@@ -50,8 +50,8 @@ probe(async P => {
   await goTo($game.name); await P.press('x'); await P.until(() => $('.detail'), 3000, 'its page');
   P.same([P.id(), ...keys().slice(0, 3)], ['primary', word('Reprendre', 'Resume'), word('Fermer le jeu', 'Close Game'), 'heart'], 'its page: the same keys, on Resume'); await P.shot('n1-page');
   await P.press('a'); P.same(await asked('resume_game'), 1, 'Resume from its page');
-  await home(); await goTo($game.name); await P.press('menu'); await P.until(() => $('.shell [data-id=play]'), 3000, 'its options');
-  P.ok($('.shell [data-id=play]').textContent.includes(word('Reprendre', 'Resume')), 'its options offer Resume'); await home();
+  await home(); await goTo($game.name); await P.press('menu'); await P.until(() => $('.aside [data-id=play]'), 3000, 'its options');
+  P.ok($('.aside [data-id=play]').textContent.includes(word('Reprendre', 'Resume')), 'its options offer Resume'); await home();
   // The collection: the same mark, and A resumes.
   await goTo($game.name); await P.press('view'); await P.wait(300);
   P.ok($live($(`.grid [data-id="${$game.id}"]`)), 'marked in the collection'); await P.shot('n1-collection');
@@ -91,9 +91,9 @@ probe(async P => {
   document.querySelector('.draft [data-id=discard]').click(); await P.wait(300); await home();
   // A name being typed is kept too.
   await goTo('Paper Boat'); $game = find('Paper Boat'); await P.press('a'); await P.until(() => onTop().launch); await P.press('b'); await P.until(() => P.id() === 'primary');
-  await P.press('menu'); await P.until(() => $('.shell [data-id=remove]'));
+  await P.press('menu'); (await P.until(() => $('.aside [data-id=all]'))).click(); (await P.until(() => $('.side [data-id=g-place]'))).click(); await P.until(() => $('.shell [data-id=remove]'));
   await refused(() => { $('.shell [data-id=remove]').focus(); $('.shell [data-id=remove]').click(); }, $game.name, 'removing the game that runs');
-  $('.side [data-id=g1]').click(); await P.until(() => $('[data-id=rename]')); $('[data-id=rename]').click(); await P.until(() => $('.typing input')); $('.typing input').value = 'Half a na';
+  $('.side [data-id=g-look]').click(); await P.until(() => $('[data-id=rename]')); $('[data-id=rename]').click(); await P.until(() => $('.typing input')); $('.typing input').value = 'Half a na';
   await end(); P.same([$('.typing input')?.value, P.id()], ['Half a na', 'q'], 'what was being typed is kept'); await home();
 
   // Steam waits, then updates, then plays.
@@ -101,7 +101,7 @@ probe(async P => {
   P.same(keys(), [word('Annuler', 'Cancel'), 'Options', 'heart'], 'Steam is waited for: Cancel, Options'); P.ok($('.info .say').textContent.includes('Steam'), 'and why'); await P.shot('n2-waiting');
   hear('steam', { id: $game.id, phase: 'updating' }); await P.wait(200); P.ok($('.info .say').textContent.includes(word('à jour', 'updating')), 'an update is said'); P.same(P.id(), 'primary', 'the focus stays'); await P.shot('n2-updating');
   P.same([marks(), !!$(`.shelf [data-id="${$game.id}"] .todo`), $(`.shelf [data-id="${$game.id}"]`).ariaLabel.includes('Steam')], [[], true, true], 'marked as awaited, not as running');
-  await P.press('menu'); const line = await P.until(() => $('.shell [data-id=play]'), 3000, 'its options'), arrow = String.fromCodePoint(0xE037);
+  await P.press('menu'); const line = await P.until(() => $('.aside [data-id=play]'), 3000, 'its options'), arrow = String.fromCodePoint(0xE037);
   P.ok(line.textContent.includes(word('Annuler', 'Cancel')) && line.textContent.includes('Steam') && !line.textContent.includes(arrow), 'its options: Cancel, why, and no arrow of Play'); await P.shot('n2-options'); await home(); await goTo($game.name);
   await P.press('x'); await P.until(() => $('.detail')); P.same(keys().slice(0, 2), [word('Annuler', 'Cancel'), 'Options'], 'its page too'); P.ok($('.detail .say').textContent.includes('Steam'), 'with the sentence'); await P.shot('n2-page');
   await P.press('a'); P.same(await asked('close_game'), 1, 'Cancel tells the host, without a question');
@@ -123,13 +123,14 @@ probe(async P => {
   // A crash is not hidden by a time that was not saved.
   for (const [what, more, sentence] of [['crash-uncounted', { error: 'session', uncounted: 'disk' }, uncounted], ['crash-disk', { error: 'disk' }, partly]]) {
     await start($game.name); hear('session', { id: $game.id, name: $game.name, crashed: true, message: null, ...more }); const d = await P.until(() => $('.dialog'), 3000, what);
-    P.same([d.querySelector('h1').textContent.includes($game.name), d.textContent.includes(word('s’est fermé', 'closed with an error')) || d.textContent.includes(word('erreur', 'error')), d.textContent.includes(sentence), !![...d.querySelectorAll('.key')].at(-1).textContent.match(/^(Log|Journal)/)], [true, true, true, true], what + ': the crash, the time, the log');
+    P.same([d.querySelector('h1').textContent.includes($game.name), d.textContent.includes(word('s’est fermé', 'closed with an error')) || d.textContent.includes(word('erreur', 'error')), d.textContent.includes(sentence), [...d.querySelectorAll('.key')].some(k => /^(Log|Journal)/.test(k.textContent))], [true, true, true, true], what + ': the crash, the time, the log');
     const ideas = [...d.querySelectorAll('p')]; P.same([ideas.length, d.getAttribute('aria-describedby')], [3, ideas.map(p => p.id).join(' ')], what + ': one paragraph for each idea, all read aloud');
     await P.shot('n1-' + what); await P.press('b'); await P.until(() => !$('.dialog'));
   }
 
-  // Started from Not played yet: it counts as played at once, and stays the game Back shows.
-  const tabs = () => [...document.querySelectorAll('.tabs [role=tab]')], tab = async name => { tabs().find(x => x.textContent === name).click(); await P.wait(400); }, chosen = () => tabs().find(x => x.ariaSelected === 'true').textContent;
+  // Started from Not played yet, chosen in Sort and filter: it counts as played at once, and stays the game Back shows.
+  const tab = async name => { await P.press('rs'); (await P.until(() => $(`.aside [data-id="${name === unplayed ? 'Not played yet' : 'All games'}"]`), 3000, name)).click(); await P.wait(400); await P.press('b'); await P.until(() => depth() === 1, 3000, 'the panel closes'); await P.wait(200); };
+  const chosen = () => $('.layer:not([hidden]) .sift span')?.textContent ?? $('.tabs [aria-selected=true]').textContent;
   const unplayed = word('Pas encore joués', 'Not played yet'), all = word('Tous les jeux', 'All games'), resuming = word('Reprendre', 'Resume');
   const there = what => P.same([chosen(), depth(), keys()[0], marks()], [all, 1, resuming, [$game.id]], what);
   $game = find('Harbour'); await tab(unplayed); await start($game.name); let session = await ask('session.start', { id: $game.id });
@@ -157,7 +158,7 @@ probe(async P => {
   session = await ask('session.start', { id: $game.id }); hear('steam', { id: $game.id, phase: 'playing' }); await P.wait(200); await ask('session.end', { session, code: 0 }); await end();
   P.same([chosen(), keys()[0], P.id(), $('.shelf [aria-selected=true]')?.dataset.id ?? $game.id], [all, word('Jouer', 'Play'), 'primary', $game.id], 'its end: Play is back, on the same game');
   // An error of the game itself is said as before.
-  $game = find('Endless Garden'); await start($game.name); await P.press('b'); await P.until(() => P.id() === 'primary'); await end({ crashed: true }); P.ok($('.dialog h1').textContent.includes($game.name), 'a crash is still said'); await P.press('a'); await P.until(() => !$('.dialog'));
+  $game = find('Endless Garden'); await start($game.name); await P.press('b'); await P.until(() => P.id() === 'primary'); await end({ crashed: true }); P.ok($('.dialog h1').textContent.includes($game.name), 'a crash is still said'); await P.press('b'); await P.until(() => !$('.dialog'));
 
   // Behind another window, nothing is heard.
   await start($game.name); await P.press('b'); await P.until(() => P.id() === 'primary'); await P.wait(400);

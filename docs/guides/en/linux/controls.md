@@ -20,7 +20,7 @@ Reminders show the available controls.
 | Search | Y | Y or Ctrl F |
 | Collection or Spotlight | View | V |
 | Change tab | LB / RB | Q / E |
-| Sort | Press right stick | F3 |
+| Sort and filter | Press right stick | F3 |
 | Options | Menu | M or Ctrl O |
 | Settings | Hold Home | Ctrl , |
 | Full screen | | F11 |

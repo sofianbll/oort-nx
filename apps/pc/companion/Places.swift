@@ -62,6 +62,29 @@ struct Places: Sendable {
         return nil
     }
 
+    /// One of the manifest's named folders. The format keeps them in the game's own folder: any other place is refused,
+    /// links followed, and is not even looked for, since asking the disk for a server's folder already calls that server.
+    func folder(_ places: [Manifest.Place]) throws -> String? {
+        let known = try places.filter { candidate in
+            guard let when = candidate.when else { return true }
+            return try fill(when).map(owns) ?? false
+        }
+        guard let path = try place(known), owns(path) else { return nil }
+        return path
+    }
+
+    /// `path` is the game's folder or inside it, as written and once links are followed.
+    private func owns(_ path: String) -> Bool {
+        func within(_ path: String, _ folder: String) -> Bool { Paths.isInside(path, folder) || Paths.parts(path) == Paths.parts(folder) }
+        let parts = Paths.parts(path)
+        guard Paths.isAbsolute(path), !parts.contains(".."), !parts.contains("."), within(path, install) else { return false }
+        #if !os(Windows)
+        // There `\` is a letter of a name, which `parts` would take for a separator.
+        guard !path.contains("\\") else { return false }
+        #endif
+        return within(Paths.physical(path), Paths.physical(install))
+    }
+
     /// One of the format's own places, with no way out of it.
     func mayWrite(_ path: String) -> Bool {
         let parts = Paths.parts(path)

@@ -23,7 +23,7 @@ probe(async P => {
   await P.wait(300); await host('desktop', '39-menu'); P.same([...document.querySelectorAll('.orb')].some(o => o.dataset.id === 'power'), true, 'Power is there'); await host('key', 0x1B); await P.until(() => oort.layers.length === 1, 3000, 'Esc closes it');
   // Back with the mouse, in the installed app: from a row to the list, then out.
   await P.settings(); await P.press('right'); const hint = () => P.at([...document.querySelectorAll('#hints .hint')].find(x => /Retour|Back/.test(x.textContent))); await host('click', ...hint()); await P.wait(300); P.ok(document.activeElement.closest('.side'), 'Back, with the mouse, goes to the list'); await host('click', ...hint()); await P.until(() => oort.layers.length === 1, 3000, 'Back again leaves Settings'); P.say('ok Back, with the mouse, leaves Settings');
-  await P.press('lt'); await P.press('right', 4); await host('key', 0x4D); await P.until(() => document.querySelector('.shell'), 3000, 'M opens the options of the chosen game'); await host('key', 0x1B); await P.until(() => oort.layers.length === 1, 3000, 'Esc closes them');
+  await P.press('lt'); await P.press('right', 4); await host('key', 0x4D); await P.until(() => document.querySelector('.aside'), 3000, 'M opens the options of the chosen game'); await host('key', 0x1B); await P.until(() => oort.layers.length === 1, 3000, 'Esc closes them');
   P.same(await inv('abilities'), ['resume', 'fullscreen', 'hide', 'restart', 'quit'], 'what Windows can do');
   try { await host('key', 0x48); await P.until(() => document.querySelector('.menu'), 3000, 'H opens the menu for Hide'); }
   finally { keysSeen('second H'); }

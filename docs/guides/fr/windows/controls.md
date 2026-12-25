@@ -20,7 +20,7 @@ Les rappels indiquent les commandes disponibles.
 | Rechercher | **Y** | Y ou Ctrl F |
 | Grille ou à la une | **View** | V |
 | Changer d’onglet | **LB** / **RB** | Q / E |
-| Trier | Stick droit | F3 |
+| Trier et filtrer | Stick droit | F3 |
 | Options | **Menu** | M ou Ctrl O |
 | Réglages | Maintenir **Home** si disponible | Ctrl , |
 | Centre de contrôle | **Home** si disponible, ou maintenir **Menu** | Ctrl K ou H |

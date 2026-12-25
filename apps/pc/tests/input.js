@@ -34,11 +34,11 @@ probe(async P => {
     if (third.dispatchEvent(new MouseEvent('mousedown', point))) third.focus();
     await P.wait(500);
     document.elementFromPoint(x, y).dispatchEvent(new MouseEvent('contextmenu', point));
-    await P.until(() => document.querySelector('.shell')); P.same(P.text('.side p'), name, 'right press keeps its game even before the menu event'); await home();
+    await P.until(() => document.querySelector('.aside')); P.same(P.text('.aside h1'), name, 'right press keeps its game even before the menu event'); await home();
     target.focus(); await P.wait(500);
   }
-  await host('click', ...P.at(third), 'right'); await P.until(() => document.querySelector('.shell')); P.same(P.text('.side p'), name, 'a right click: the options of that game'); await P.shot('73-right-click'); await home();
-  await P.press('x'); await P.until(() => document.querySelector('.detail')); await host('click', cx, cy, 'right'); await P.until(() => document.querySelector('.shell')); P.say('ok a right click on its page too'); await home();
+  await host('click', ...P.at(third), 'right'); await P.until(() => document.querySelector('.aside')); P.same(P.text('.aside h1'), name, 'a right click: the options of that game'); await P.shot('73-right-click'); await home();
+  await P.press('x'); await P.until(() => document.querySelector('.detail')); await host('click', cx, cy, 'right'); await P.until(() => document.querySelector('.aside')); P.say('ok a right click on its page too'); await home();
   // WIN-05: a notch of the wheel, a touchpad, a finger.
   const at = () => +document.activeElement.dataset.i; let i = at();
   await host('wheel', cx, cy, 0, 120); await P.wait(200); P.same(at(), i + 1, 'a notch: the next game'); await host('wheel', cx, cy, 0, -120); await P.wait(200); P.same(at(), i, 'and back');
@@ -51,11 +51,11 @@ probe(async P => {
 
   // WIN-03, and the keyboard's Ctrl as the Mac's ⌘.
   const g = oort.library.games.find(x => x.state === 'ready'); await P.press('lt'); for (let k = oort.library.games.indexOf(g) + 1; k > 0; k--) { oort.act('right'); await P.wait(20); } await P.wait(300);
-  await P.button(9); await P.until(() => document.querySelector('.shell')); P.same(P.text('.side p'), g.name, '+: the options of the chosen game'); await home();
+  await P.button(9); await P.until(() => document.querySelector('.aside')); P.same(P.text('.aside h1'), g.name, '+: the options of the chosen game'); await home();
   await P.button(3); await P.until(() => document.querySelector('.find')); P.say('ok Y searches'); await home();
-  await P.press('x'); await P.until(() => document.querySelector('.detail')); await P.wait(200); P.ok(/Y/.test(hint()), 'its page: ' + bar().join(' · ')); await P.button(9); await P.until(() => document.querySelector('.shell')); P.say('ok + there too'); await P.press('b'); await P.press('b'); await P.until(() => !document.querySelector('.shell')); await P.button(3); await P.until(() => document.querySelector('.find')); P.say('ok Y there too'); await home();
+  await P.press('x'); await P.until(() => document.querySelector('.detail')); await P.wait(200); P.ok(/Y/.test(hint()), 'its page: ' + bar().join(' · ')); await P.button(9); await P.until(() => document.querySelector('.aside')); P.say('ok + there too'); await P.button(9); await P.until(() => !document.querySelector('.aside'), 3000, 'and + again closes them'); await P.button(3); await P.until(() => document.querySelector('.find')); P.say('ok Y there too'); await home();
   P.ok(document.querySelector('.facts') == null, 'home');
-  for (const [k, s] of [['o', '.shell'], ['d', '.detail'], ['f', '.find'], ['k', '.menu'], [',', '.shell'], ['n', '.sheet']]) { await P.key(k, { ctrlKey: true }); await P.until(() => document.querySelector('.layer:not([hidden])' + s + ',.layer:not([hidden]) ' + s), 4000, 'Ctrl ' + k); await home(); } P.say('ok Ctrl O, D, F, K, comma, N');
+  for (const [k, s] of [['o', '.aside'], ['d', '.detail'], ['f', '.find'], ['k', '.menu'], [',', '.shell'], ['n', '.sheet']]) { await P.key(k, { ctrlKey: true }); await P.until(() => document.querySelector('.layer:not([hidden])' + s + ',.layer:not([hidden]) ' + s), 4000, 'Ctrl ' + k); await home(); } P.say('ok Ctrl O, D, F, K, comma, N');
   const zoom = () => getComputedStyle(document.documentElement).getPropertyValue('--zoom'), z = zoom(); await P.key('+', { ctrlKey: true }); await P.until(() => zoom() !== z, 3000, 'Ctrl +'); await P.key('0', { ctrlKey: true }); await P.until(() => zoom() === z, 3000, 'Ctrl 0'); P.say('ok Ctrl + and Ctrl 0');
 
   // The menu: five icons, Power in the middle and first, Quit last and asked.
@@ -64,7 +64,8 @@ probe(async P => {
   const icons = [...document.querySelectorAll('.orb')].map(o => o.dataset.id); P.same(icons, ['profile', 'library', 'power', 'activity', 'settings'], 'the menu'); P.same(P.id(), 'power', 'opens on Power'); P.same(bar().length, 4, 'its hints: ' + bar().join(' · ')); await P.shot('74-menu');
   const orb = document.querySelector('[data-id=power]').getBoundingClientRect(); P.ok(Math.abs(orb.left + orb.width / 2 - innerWidth / 2) < 2, 'Power is in the middle of the screen');
   await P.button(0); await P.until(() => document.querySelector('.pills .key')); const power = [...document.querySelectorAll('.pills .key')].map(k => k.dataset.id); P.same(power.at(-1), 'quit', 'Quit is last of ' + power); P.ok(P.id() !== 'quit' && power.length <= 5, 'and not chosen: ' + P.id()); await P.shot('75-power');
-  await P.press('down', power.length - 1); P.same(P.id(), 'quit', 'down to Quit'); await P.button(0); await P.until(() => document.querySelector('[role=alertdialog]')); P.same(P.focus(), word('Annuler', 'Cancel'), 'Quit is asked, Cancel chosen'); await P.shot('76-quit'); await P.button(0); await P.until(() => oort.layers.length === 1); P.ok(!(await did()).includes('quit'), 'nothing quit');
+  await P.press('down', power.length - 1); P.same(P.id(), 'quit', 'down to Quit'); await P.button(0); await P.until(() => document.querySelector('[role=alertdialog]')); P.same(P.focus(), word('Annuler', 'Cancel'), 'Quit is asked, Cancel chosen'); await P.wait(200);
+  P.question(document.querySelector('[role=alertdialog]'), [word('Annuler', 'Cancel'), word('Quitter', 'Quit')], word('Annuler', 'Cancel'), word('Annuler', 'Cancel'), 'Quit'); await P.button(15); P.same(P.focus(), word('Quitter', 'Quit'), 'right reaches Quit'); await P.button(14); await P.shot('76-quit'); await P.button(0); await P.until(() => oort.layers.length === 1); P.ok(!(await did()).includes('quit'), 'nothing quit');
   // A card: up opens it, B closes the card then the menu.
   await P.button(16); await P.until(() => document.querySelector('.menu')); await P.press('left'); P.same(P.id(), 'library', 'left'); await P.press('up'); await P.until(() => document.querySelector('.pills .key')); P.same([...document.querySelectorAll('.pills .key')].map(k => k.dataset.id), ['add', 'sources', 'refresh'], 'the library’s card'); await P.shot('77-library');
   P.ok(hint().includes(word('Retour', 'Back')), 'B says Back in a card'); await P.button(1); P.same([P.id(), oort.layers.length], ['library', 2], 'B closes the card'); P.ok(hint().includes(word('Fermer', 'Close')), 'then says Close'); await P.button(4); P.same(P.id(), 'profile', 'LB: previous'); await P.button(4); P.same(P.id(), 'profile', 'and stops at the end'); await P.button(0); await P.until(() => document.querySelector('.pills .key')); await P.shot('78-profile'); await P.button(1); await P.button(1); await P.until(() => oort.layers.length === 1); P.ok(document.activeElement.matches('.shelf .tile'), 'the focus is back on its game');
@@ -151,9 +152,9 @@ probe(async P => {
 
   // Back, pressed with the mouse: from a row to the list, then out; in a game's options too. A hint never takes the focus.
   const back = () => P.at([...document.querySelectorAll('#hints .hint')].find(x => x.textContent.includes(word('Retour', 'Back'))));
-  for (const [what, enter] of [['Settings', () => P.settings()], ['a game’s options', async () => { await P.press('lt'); await P.press('right', 3); await P.key('o', { ctrlKey: true }); await P.until(() => document.querySelector('.shell')); }]]) {
-    await enter(); await P.press('right'); P.ok(document.activeElement.closest('.list'), what + ': on a row'); await host('click', ...back()); await P.wait(200); P.ok(document.activeElement.closest('.side') && oort.layers.length === 2, what + ': Back goes to the list'); P.ok(!document.activeElement.closest('#hints'), 'the hint did not take the focus');
-    await host('click', ...back()); await P.wait(300); P.same(oort.layers.length, 1, what + ': Back again leaves'); await home();
+  for (const [what, enter] of [['Settings', () => P.settings()], ['a game’s options', async () => { await P.press('lt'); await P.press('right', 3); await P.key('o', { ctrlKey: true }); await P.until(() => document.querySelector('.aside')); document.querySelector('.aside [data-id=all]').click(); await P.until(() => document.querySelector('.shell')); }]]) {
+    await enter(); const depth = oort.layers.length; await P.press('right'); P.ok(document.activeElement.closest('.list'), what + ': on a row'); await host('click', ...back()); await P.wait(200); P.ok(document.activeElement.closest('.side') && oort.layers.length === depth, what + ': Back goes to the list'); P.ok(!document.activeElement.closest('#hints'), 'the hint did not take the focus');
+    await host('click', ...back()); await P.wait(300); P.same(oort.layers.length, depth - 1, what + ': Back again leaves'); await home();
   }
   await host('click', ...P.at([...document.querySelectorAll('#hints .hint')].find(x => x.textContent.includes(word('Centre de contrôle', 'Control center'))))); await P.until(() => document.querySelector('.menu')); await P.wait(200); await host('click', ...P.at('#hints .hint')); await P.until(() => oort.layers.length === 1, 3000, 'Close, with the mouse'); P.ok(document.activeElement.matches('.shelf .tile'), 'the focus is on its game again');
 
@@ -188,7 +189,7 @@ probe(async P => {
   // What the host tells: a setup step under way is in the activity center; an error offers its log.
   if (window.HEADLESS) {
     const some = oort.library.games[0]; hear('prepare', { id: some.id, progress: { value: .4, text: 'Unpacking' } }); await P.press('home'); await P.until(() => document.querySelector('.menu')); P.ok(document.querySelector('.orb[data-id=activity] .dot'), 'something is under way'); document.querySelector('.orb[data-id=activity]').click(); await P.until(() => document.querySelector('[data-id=preparing]')); P.ok(P.text('[data-id=preparing]').includes('40 %'), P.text('[data-id=preparing]')); hear('prepare', { id: some.id, progress: { value: .7, text: 'Unpacking' } }); await P.until(() => P.text('[data-id=preparing]').includes('70 %'), 4000, 'it follows'); await P.shot('94-preparing'); hear('prepare', { id: some.id, end: { done: true } }); await P.until(() => !document.querySelector('[data-id=preparing]'), 4000, 'and ends'); await home();
-    await did(); hear('session', { id: some.id, name: some.name, crashed: true, seconds: 3, total: 3 }); await P.until(() => document.querySelector('[role=alertdialog]')); await P.wait(200); P.same([...document.querySelectorAll('[role=alertdialog] .key')].map(k => k.textContent), [word('Fermer', 'Close'), word('Détails', 'Details'), word('Journal', 'Log')], 'an error: its log'); await P.shot('95-error'); document.querySelectorAll('[role=alertdialog] .key')[2].click(); await P.wait(300); P.ok((await did()).some(x => x[0] === 'open_logs'), 'the log opens'); await home();
+    await did(); hear('session', { id: some.id, name: some.name, crashed: true, seconds: 3, total: 3 }); await P.until(() => document.querySelector('[role=alertdialog]')); await P.wait(200); P.question(document.querySelector('[role=alertdialog]'), [word('Fermer', 'Close'), word('Journal', 'Log'), word('Détails', 'Details')], word('Détails', 'Details'), word('Fermer', 'Close'), 'an error, with its log'); await P.shot('95-error'); document.querySelectorAll('[role=alertdialog] .key')[1].click(); await P.wait(300); P.ok((await did()).some(x => x[0] === 'open_logs'), 'the log opens'); await home();
   }
 
   // A finger (last: the page keeps its size for it).

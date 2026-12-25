@@ -10,7 +10,7 @@ captures: pictures, pictures, online-asked, online-found, online-results, integr
 
 ## Ouvre la page
 <!-- step open code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/Companion+Own.swift -->
-Dans les **Options** du jeu, choisis **Images et informations**.
+Dans les **Options** du jeu, choisis **Tous les réglages**, puis **Fiche et images**.
 
 ![Images et informations d’un programme inventé (capturé sous Windows)](../../media/windows/pictures.fr.webp)
 

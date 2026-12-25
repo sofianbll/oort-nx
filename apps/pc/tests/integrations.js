@@ -203,6 +203,14 @@ probe(async P => {
   await P.press('b'); P.same(P.id(), 'all-integrations', 'back to the Settings entry');
   await close();
 
+  // From Steam's page to its games: all of them, whatever Sort and filter kept. It still sorts them, and B shows every game.
+  const firstTab = () => P.text('.tabs [role=tab]'), choose = async id => { await P.press('rs'); const e = await P.until(() => document.querySelector(`.aside [data-id="${id}"]`), 5000, id); e.click(); await P.until(() => document.querySelector(`.aside [data-id="${id}"]`).getAttribute('aria-checked') === 'true', 5000, `${id} chosen`); await P.press('b'); await P.until(() => oort.layers.length === 1); };
+  await choose('Already played'); P.same([oort.library.games.length, P.text('.sift span')], [0, 'Already played'], 'only what was played: nothing');
+  await open(); await detail('steam'); [...visible().querySelectorAll('button')].find(b => b.textContent.includes(en['Open Steam games'])).click();
+  await P.until(() => oort.layers.length === 1 && oort.library.games.length === 2, 5000, 'Steam’s games'); P.same([firstTab(), P.text('.sift span')], ['Steam', null], 'only Steam’s, and all of them');
+  await choose('name'); P.same([firstTab(), oort.library.games.map(g => g.name)], ['Steam', ['Glass Orchard', 'Quiet Harbour']], 'sorted, still Steam’s'); await choose('recent');
+  await P.press('b'); await P.until(() => firstTab() === 'All games', 5000, 'B shows every game again');
+
   // A page the row cannot open is refused, including a match page without a game.
   for (const route of ['not-a-real-destination', 'match']) {
     wrongRoute = route; await open(); wrongRoute = null;
@@ -230,10 +238,12 @@ probe(async P => {
   await P.until(() => document.querySelector('[role=alertdialog]'), 3000, 'asked first');
   P.same([P.text('[role=alertdialog] h1'), P.text('[role=alertdialog] p'), [...document.querySelectorAll('[role=alertdialog] .keys button')].map(b => b.textContent.trim())],
     [en['Information online'], en[ONLINE], [en['No'], en['Yes, look online']]], 'the game’s page asks the core’s question');
+  P.same(P.focus(), en['No'], 'going online is never the answer already chosen');
   document.querySelector('[role=alertdialog] .keys button').click(); await P.wait(300);
   P.same([(await ask('online')).on, !!document.querySelector('[role=alertdialog]')], [false, false], 'No changes nothing');
   document.querySelector('.shell [data-id=online]').click();
-  document.querySelectorAll('[role=alertdialog] .keys button')[1].click();
+  // The gesture online.js makes on Windows: right, then A.
+  await P.press('right'); await P.press('a');
   await P.until(() => document.querySelector('.sheet [data-id=none]'), 5000, 'Yes opens the match page');
   P.same((await ask('online')).on, true, 'Yes enables online before matching');
   await ask('online.set', { on: false });

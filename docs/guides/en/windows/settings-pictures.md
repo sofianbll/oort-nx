@@ -10,7 +10,7 @@ captures: pictures, pictures, online-asked, online-found, online-results, integr
 
 ## Open the page
 <!-- step open checked 7b5fad9f:apps/pc/tests/online.js 7b5fad9f:apps/pc/companion/Companion+Own.swift -->
-In the game’s **Options**, choose **Pictures and information**.
+In the game’s **Options**, choose **All settings**, then **Details and artwork**.
 
 ![An invented program’s pictures and information (picture in French)](../../media/windows/pictures.fr.webp)
 

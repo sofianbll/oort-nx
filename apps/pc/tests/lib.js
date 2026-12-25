@@ -24,7 +24,9 @@
       if (window.oortHost && !document.hasFocus()) await host('front');
       await P.until(() => !document.hidden && document.hasFocus(), 4000, 'foreground for controller polling');
     },
-    async button(i, ms = 70) { if (window.oortHost && !document.hasFocus()) { await host('front'); await wait(300); } window.PAD.buttons[i].pressed = true; await wait(ms); window.PAD.buttons[i].pressed = false; await wait(120); },
+    /* The page reads the controller once a frame: on a busy computer, a press shorter than two frames would never be seen. */
+    read: () => Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), wait(1000)]),
+    async button(i, ms = 70) { if (window.oortHost && !document.hasFocus()) { await host('front'); await wait(300); } window.PAD.buttons[i].pressed = true; await wait(ms); await P.read(); window.PAD.buttons[i].pressed = false; await wait(120); await P.read(); },
     /* The middle of something on the page; a real mouse or finger there (through the debugging port only). */
     at: (s, dx = 0) => { const e = typeof s === 'string' ? document.querySelector(s) : s, r = e.getBoundingClientRect(); return [r.left + r.width / 2 + dx, r.top + r.height / 2]; },
     /* Settings, as a keyboard opens them. */
@@ -54,6 +56,25 @@
       P.same(P.focus(), first, `${what}: safe action focused first`);
       P.covered(behind, what);
     },
+    /* A short question of three answers at most, as the Mac's: centred, its keys side by side, its hints on the card, all of it in the window. */
+    question(dialog, labels, focus, back, what) {
+      const keys = [...dialog.querySelectorAll('.keys .key')], box = e => e.getBoundingClientRect(), card = box(dialog.firstElementChild);
+      const middle = r => (r.left + r.right) / 2, near = (a, b, by = 1.5) => Math.abs(a - b) <= by;
+      P.same(keys.map(k => k.textContent), labels, `${what}: the answers, from left to right`);
+      P.same(P.focus(), focus, `${what}: the answer chosen first`);
+      P.ok(!document.activeElement.classList.contains('danger'), `${what}: never one that loses something`);
+      P.ok(keys.every((k, i) => !i || near(box(k).top, box(keys[0]).top) && box(k).left > box(keys[i - 1]).right), `${what}: side by side`);
+      P.ok(keys.every(k => k.scrollWidth <= k.clientWidth && box(k).left >= card.left && box(k).right <= card.right), `${what}: no answer is cut`);
+      P.ok(near(middle(card), innerWidth / 2) && near((card.top + card.bottom) / 2, innerHeight / 2), `${what}: the card is in the middle`);
+      P.same([...dialog.querySelectorAll('h1,p')].map(e => getComputedStyle(e).textAlign), [...dialog.querySelectorAll('h1,p')].map(() => 'center'), `${what}: centred words`);
+      const hints = [...dialog.querySelectorAll('.screen-dialog-hints .hint')];
+      P.ok(hints.length === 2 && !document.querySelector('#hints .hint'), `${what}: Back and Select on the card, nowhere else`);
+      P.same(hints[0]?.lastElementChild.textContent, back, `${what}: B says the way back`);
+      P.ok(hints.every(e => box(e).top >= box(keys.at(-1)).bottom && box(e).bottom <= card.bottom), `${what}: the hints are under the keys`);
+      P.ok(card.top >= 0 && card.bottom <= innerHeight && card.left >= 0 && card.right <= innerWidth, `${what}: all of it is in the window`);
+    },
+    /* What the row of numbers says. */
+    stats: where => [...document.querySelectorAll(`${where} .stats > div`)].map(e => [e.querySelector('dt').textContent, e.querySelector('dd').textContent]),
     statusRegion(status, what) {
       P.ok(status === document.querySelector('#card-status') && status?.matches('[role=status][aria-atomic=true]') &&
         status.getClientRects().length && getComputedStyle(status).visibility === 'visible' &&

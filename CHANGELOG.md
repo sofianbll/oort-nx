@@ -7,6 +7,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Added
 
 - On Windows and Linux, go back to your library while a game runs: press B on the launch screen. The running game is marked, and its first button is **Resume**, beside **Close Game**. While Steam prepares a game, the first button is **Cancel**. Starting another game, quitting, changing profile, turning Steam off or removing the running game asks you to close it first.
+- On Windows and Linux, a game's page has a **Mods** row. It opens the mods folder the game declares, says when that folder does not exist yet, or says that the source does not support mods.
 
 ### Changed
 
@@ -18,12 +19,21 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Windows and Linux, a Steam shortcut leads to that game in your library, without a second copy. Any other link is refused with a sentence.
 - On Windows and Linux, **Choose the program** keeps the options and the game file you gave, even while the drive of the file is unplugged. Only the options of the old shortcut are replaced.
 - On Windows and Linux, **Add a program** first shows the programs found on your computer: the Start menu, or your installed applications. Choose one and its page opens with the program, its options and its name filled in; nothing is added until you say so. **Browse the computer** stays below for the others. The list is read each time you open the page, and is not saved, logged or sent.
+- On Windows and Linux, short questions look like the Mac's: centered, with the way back on the left, the main answer on the right and the button hints inside. An answer that loses something is never selected in advance.
+- On Windows and Linux, a game's page follows the Mac's layout: the name, the buttons, what is missing, the numbers, then the description.
+- On Windows and Linux, a game you have not started yet shows **Not played yet** once, instead of a dash and **Never**.
+- On Windows and Linux, a game's **Options** open in a short panel beside it. **All settings** holds the rest: its settings, **Details and artwork** and **Files**, which now has **Open folder** and **Remove from the library**.
+- On Windows and Linux, the library has three tabs, as on the Mac: **All games**, **Installed** and **Favorites**. **Sort and filter**, beside them or on the right stick, sorts the games and shows only those you have or have not played. When no game is left, the library says so. If the app opened on **Recently played** or **Not played yet**, it now opens on **All games** with the same games.
 
 ### Fixed
 
 - On Windows and Linux, what you played before your first profile stays with that profile, even when the computer turned off while the profile was being created.
 - On Windows and Linux, **Quit** no longer closes Oort NX while a game is running or getting ready: it says which, as **Restart app** does. Closing the window still closes Oort NX.
 - On Windows, **Close game** closes only the game Oort NX started. A program that was already open from the same folder, or that you open beside the game, stays open; before, it was asked to close and then ended with the game. For a Steam game, only what started after you pressed Play counts as the game. A session no longer waits for another program of the same folder to end.
+
+### Security
+
+- On Windows and Linux, a recompiled game can no longer make Oort open a folder outside its own.
 
 ## 0.6.4 — 2026-12-25
 

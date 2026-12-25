@@ -34,6 +34,6 @@ In **Settings › Account**, choose **New profile**. The profile stays on this c
 
 ## A game’s settings
 <!-- step game checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/SettingRows.swift -->
-For a recompiled game, **Options** shows the game’s declared settings that Oort can read. For a program or Steam game, you can open its folder or change its pictures and information.
+For a recompiled game, **Options › All settings** shows the game’s declared settings that Oort can read. For a program or Steam game, you can open its folder or change its pictures and information.
 
 ![An invented game’s options](../../media/windows/game-options.en.webp)

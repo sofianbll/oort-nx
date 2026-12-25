@@ -59,7 +59,7 @@ extension Companion {
     }
 
     /// What a game's page says of information online, decided once from what is known of the game: the row, and the
-    /// sentence under « Pictures and information ». Off (A asks first: the question, then on), or Waiting until the game
+    /// sentence under « Details and artwork ». Off (A asks first: the question, then on), or Waiting until the game
     /// was looked for, then its title (or Found), None if the player chose none, Not found (A corrects what was found).
     func informationJSON(of game: Game) -> CatalogJSON {
         let on = choices.online == true, record = records[game.id]

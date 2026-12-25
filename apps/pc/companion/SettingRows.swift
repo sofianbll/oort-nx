@@ -68,7 +68,8 @@ struct SettingRow {
             choice("buttonNames", \.buttonNames, [(.automatic, "automatic", "Automatic"), (.nintendo, "nintendo", "Nintendo"),
                                                   (.xbox, "xbox", "Xbox"), (.playstation, "playstation", "PlayStation")]),
             toggle("viewButtonSwitches", \.viewButtonSwitches),
-            choice("startingTab", \.startingTab, tabs.map { ($0.rawValue, $0.rawValue, $0.rawValue) }),
+            choice("startingTab", \.startingTab, tabs.map { ($0.rawValue, $0.rawValue, $0.rawValue) }
+                + formerTabs.map { ($0.tab.rawValue, $0.tab.rawValue, $0.played.rawValue) }),
             choice("librarySort", \.librarySort, LibrarySort.allCases.map { ($0, $0.rawValue, $0.title) }),
             toggle("showsSessionCard", \.showsSessionCard),
         ]
@@ -80,8 +81,13 @@ struct SettingRow {
         (.moonlit, "Moonlit"), (.wave, "Wave"), (.descent, "Descent"),
     ]
 
-    /// The tabs a library without a cloud has, five at most.
-    static let tabs: [LibraryFilter] = [.all, .installed, .favorites, .recentlyPlayed, .notPlayed]
+    /// The tabs a library without a cloud has, as on the Mac: play history is in Sort and filter.
+    static let tabs: [LibraryFilter] = [.all, .installed, .favorites]
+
+    /// Tabs this app had before Sort and filter. One a player starts on opens All games, narrowed to the same games.
+    static let formerTabs: [(tab: LibraryFilter, played: LibraryPlayed)] = [(.recentlyPlayed, .played), (.notPlayed, .notPlayed)]
+
+    static func played(startingOn tab: String) -> LibraryPlayed? { formerTabs.first { $0.tab.rawValue == tab }?.played }
 
     /// Categories with something on this system, in the Mac app's order and groups.
     static let categories: [SettingsCategory] = [.general, .appearance, .sound, .controllers, .account, .home, .library, .integrations, .about]
@@ -94,7 +100,9 @@ struct SettingRow {
         case .toggle: out["kind"] = "toggle"
         case .choice(let options):
             out["kind"] = "choice"
-            out["options"] = .array(options.map { ["value": .string($0.value), "label": .string($0.label)] })
+            // A former tab is named while it is the one kept, and not offered again after.
+            let offered = options.filter { id != "startingTab" || Self.played(startingOn: $0.value) == nil || $0.value == saved.startingTab }
+            out["options"] = .array(offered.map { ["value": .string($0.value), "label": .string($0.label)] })
         case .slider(let range, let step):
             out["kind"] = "slider"
             out["min"] = .number(range.lowerBound)
