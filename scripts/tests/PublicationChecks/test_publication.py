@@ -109,6 +109,28 @@ class PublicationChecks(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("runtime", result.stdout.lower())
 
+    def test_runtime_python_must_have_nothing_to_write(self):
+        data = json.dumps({"python": {"version": "3.14.6"}, "wheels": [], "brew": []}).encode()
+        (self.root / "engines/nxnative/runtime.lock").write_bytes(data)
+        runtime = self.root / "runtime"
+        for path in ["python/bin/python3", "bin/zstd", "bin/glslangValidator", "python/lib/python3.14/json/tool.py"]:
+            file = runtime / path
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text("fixture")
+            file.chmod(0o755)
+        (runtime / "licenses").mkdir()
+        (runtime / "versions.json").write_text(json.dumps({"python": "3.14.6", "lock": hashlib.sha256(data).hexdigest()}))
+        bytecode = runtime / "python/lib/python3.14/json/__pycache__/tool.cpython-314.pyc"
+        bytecode.parent.mkdir()
+        # The flags word after the magic number: absent, dated, checked hash, then unchecked hash.
+        for header, accepted in [(None, False), (0, False), (3, False), (1, True)]:
+            with self.subTest(header=header):
+                if header is not None:
+                    bytecode.write_bytes(b"\x2b\x0e\r\n" + header.to_bytes(4, "little") + bytes(8))
+                result = self.scan("--runtime", str(runtime))
+                self.assertEqual(result.returncode == 0, accepted, result.stdout)
+                self.assertEqual("signed app" in result.stdout, not accepted)
+
     def test_runtime_must_carry_gpl_sources(self):
         lock = {"python": {"version": "3.14.6"}, "wheels": [], "brew": [],
                 "sources": [{"name": "zbic", "file": "zbic-1.0.1.post1.tar.gz"}]}

@@ -39,6 +39,8 @@ jobs:
           echo "e72dc90b70f4947a7b72b61bde4a4fbba5777b2874fb448951ffdde67ebd0ab7  $archive" | shasum -a 256 -c
           unzip -q "$archive"
           echo "OORT_PROBE_RCLONE=$dir/${archive%.zip}/rclone" >> "$GITHUB_ENV"
+          # The Swift cloud tests look for rclone on PATH and skip without it.
+          echo "$dir/${archive%.zip}" >> "$GITHUB_PATH"
       - name: Python tests on the Mac
         if: ${{ !inputs.swift_core_only }}
         run: python3 scripts/check python

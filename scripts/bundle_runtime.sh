@@ -140,7 +140,10 @@ versions["lock"] = sys.argv[2]
 print(json.dumps(versions, indent=2))
 PY
 
-# 9. Audit.
+# 9. Bytecode Python never rewrites, so that no start of this Python breaks the app's signature.
+"$PY" -I -B "$ROOT/scripts/seal_runtime_python.py" "$STAGE/python/lib" || fail "the bundled Python could not be sealed."
+
+# 10. Audit. The import runs without -B: a sealed Python writes nothing by itself.
 STAMP="$WORK/audit.stamp"
 touch "$STAMP"
 sleep 1
@@ -151,14 +154,14 @@ while IFS= read -r -d '' file; do
     fi
   fi
 done < <(find "$STAGE" -type f -print0)
-"$PY" -I -B -c "import capstone, lz4.block, fontTools, zbic, nsz; assert capstone.cs_version()[0] == 5; assert zbic.decompress(zbic.compress(b'nx')) == b'nx'" \
+"$PY" -I -c "import capstone, lz4.block, fontTools, zbic, nsz; assert capstone.cs_version()[0] == 5; assert zbic.decompress(zbic.compress(b'nx')) == b'nx'" \
   || fail "audit: the Python packages do not import."
 env -i PATH=/usr/bin:/bin "$STAGE/bin/zstd" --version >/dev/null || fail "audit: zstd does not run."
 env -i PATH=/usr/bin:/bin "$STAGE/bin/glslangValidator" --version >/dev/null || fail "audit: glslangValidator does not run."
-[ -z "$(find "$STAGE" -name '*.pyc' -newer "$STAMP")" ] || fail "audit: the import wrote .pyc files."
+[ -z "$(find "$STAGE" -type f -newer "$STAMP")" ] || fail "audit: the import wrote files into the runtime."
 rm -f "$STAMP"
 
-# 10. Swap in.
+# 11. Swap in.
 rm -rf "$OUT.old"
 [ -d "$OUT" ] && mv "$OUT" "$OUT.old"
 mv "$STAGE" "$OUT"

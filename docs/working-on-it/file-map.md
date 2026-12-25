@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 24 dicembre 2026. Il repository versiona **2407 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 25 dicembre 2026. Il repository versiona **2415 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -78,7 +78,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [.github/ISSUE_TEMPLATE/game.yml](../../.github/ISSUE_TEMPLATE/game.yml) | Modulo di compatibilità per un gioco, senza file di gioco né chiavi. |
 | [.github/ISSUE_TEMPLATE/controller.yml](../../.github/ISSUE_TEMPLATE/controller.yml) | Modulo per manette e comandi. |
 | [.github/CODEOWNERS](../../.github/CODEOWNERS) | Designa il maintainer come revisore delle aree sensibili: dati, accesso, release, pacchetto, motore. |
-| [.github/dependabot.yml](../../.github/dependabot.yml) | Controlla ogni settimana azioni, Swift e (sui rami alpha) Cargo, npm e Gradle; apre solo pull request. |
+| [.github/dependabot.yml](../../.github/dependabot.yml) | Controlla ogni mese azioni, Swift, Cargo, npm (app PC, sito delle guide, OCR delle sonde), Gradle e pip; apre solo pull request. |
 | [.github/LABELS.md](../../.github/LABELS.md) | Propone le etichette da creare; nessuna è stata applicata su GitHub. |
 | [.github/workflows/ci.yml](../../.github/workflows/ci.yml) | Seleziona le piattaforme interessate; conserva le modalità manuali per il Core e la verifica dei sei pacchetti. |
 | [.github/workflows/ci-plan.yml](../../.github/workflows/ci-plan.yml) | Calcola le aree da controllare ed esegue le regole comuni. |
@@ -326,10 +326,11 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [FakeGame.m](../../mobile/UITests/FakeGame/FakeGame.m) | Provides a synthetic framework for the UI tests. |
 | [FakePad.m](../../mobile/UITests/FakePad/FakePad.m) | Provides virtual controller input to the UI-test harness. |
 | [NetCut.m](../../mobile/UITests/NetCut/NetCut.m) | Simulates offline operation and records connection attempts in tests. |
+| [NoDots.m](../../mobile/UITests/NoDots/NoDots.m) | Starts the app without the cloud's dots, for the accessibility audit of the Library. |
 | [OortCase.swift](../../mobile/UITests/OortCase.swift) | Provides shared launch, iPad sidebar fallback and checked screenshot writes for UI tests. |
 | [OortLooksTests.swift](../../mobile/UITests/OortLooksTests.swift) | Captures appearance variants outside the standard simulator tour. |
 | [OortTrialTests.swift](../../mobile/UITests/OortTrialTests.swift) | Exercises individual scenarios, including the French iPhone's reopening, offline and landscape Back trials. |
-| [OortUITests.swift](../../mobile/UITests/OortUITests.swift) | Runs the main tour, the accessibility audit with its narrow iPad exception and the large-text checks. |
+| [OortUITests.swift](../../mobile/UITests/OortUITests.swift) | Runs the main tour, the accessibility audit, which reads the Library again without the cloud's dots, and the large-text checks. |
 | [scripts/build_app.sh](../../mobile/scripts/build_app.sh) | Builds the mobile app for the requested SDKs. |
 | [scripts/capture.sh](../../mobile/scripts/capture.sh) | Runs the separate capture target. |
 | [scripts/check_ipa.py](../../mobile/scripts/check_ipa.py) | Checks that the unsigned IPA contains only its expected contents. |
@@ -1420,7 +1421,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/ci_complete.py](../../scripts/ci_complete.py) | Verifica il riferimento al candidato e l'esito esplicito delle suite previste. |
 | [scripts/ci_inventory.rb](../../scripts/ci_inventory.rb) | Confronta comandi, runner, matrici e prove dei job vecchi e nuovi. |
 | [scripts/check_mac_installed.swift](../../scripts/check_mac_installed.swift) | Verifica il completamento dell’avvio dell’app copiata dal DMG su un runner Mac GitHub. |
-| [scripts/ci_catalog_checks.py](../../scripts/ci_catalog_checks.py) | Divide le sonde tra build Debug condivisa e gruppi autonomi di due, esegue ciascuna con home isolata e ne registra l'esito e il tempo. |
+| [scripts/ci_catalog_checks.py](../../scripts/ci_catalog_checks.py) | Divide le sonde tra build Debug condivisa e gruppi autonomi di due, esegue ciascuna con home isolata e un limite di tempo (10 minuti, 20 per le autonome, che compilano) e ne registra l'esito e il tempo. |
 | [scripts/check_module_boundaries.py](../../scripts/check_module_boundaries.py) | Confronta con SwiftPM i moduli attesi sul sistema e verifica gli import di tutti i sorgenti, anche Mac su Linux. Solo il punto d'ingresso di un'app importa un motore (ADR 0002). |
 | [scripts/engine-import-debt.json](../../scripts/engine-import-debt.json) | Debito dell'ADR 0002: i file del Mac che importano ancora l'adattatore nxnative; la lista può solo scendere. |
 | [scripts/check_names.py](../../scripts/check_names.py) | Rifiuta un nome tecnico scritto a mano fuori da `architecture/names.json` e verifica i valori congelati dei giocatori. |
@@ -1492,6 +1493,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/tests/RepoChecks/test_site_release.py](../../scripts/tests/RepoChecks/test_site_release.py) | Note raggruppate, sezioni e lingue controllate, date e link, avviso nei due feed Atom, guide pubblicate invariate e rifiuto di bozze e prerelease. |
 | [scripts/tests/RepoChecks/test_site_docs.py](../../scripts/tests/RepoChecks/test_site_docs.py) | Verifica i confini della sostituzione delle guide e il controllo di sitemap assenti, vuote, con indirizzi validi o mancanti, e di link interni rotti. |
 | [scripts/tests/PublicationChecks/test_release_target.py](../../scripts/tests/PublicationChecks/test_release_target.py) | Verifica il preflight di pubblicazione senza rete e il packaging con un engine locale e strumenti sostitutivi. |
+| [scripts/tests/PublicationChecks/test_runtime_seal.py](../../scripts/tests/PublicationChecks/test_runtime_seal.py) | Avvia Python su un bundle sintetico, senza protezioni e con date cambiate, e verifica che nessun file compaia o cambi. |
 | [scripts/tests/PublicationChecks/test_update_archive.py](../../scripts/tests/PublicationChecks/test_update_archive.py) | Verifica il controllo ZIP reale con bundle sintetici, symlink, percorsi non sicuri, collisioni Unicode, header incoerenti e dimensioni eccessive. |
 
 | File | Responsabilità |
@@ -1586,6 +1588,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [core/Tests/OortLibraryTests/LibraryPathsTests.swift](../../core/Tests/OortLibraryTests/LibraryPathsTests.swift) | Copia e riparazione dei percorsi su cartelle sintetiche: URL, accenti composti e decomposti, altro account, lock, interruzioni, rimozione in sospeso e collegamenti morti. |
 | [core/Tests/OortLibraryTests/DowngradeCheckpointTests.swift](../../core/Tests/OortLibraryTests/DowngradeCheckpointTests.swift) | Prova avviso singolo, verifica, rotazione, conservazione dei file essenziali al limite, link rifiutati e dati esclusi. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/EngineLocationTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/EngineLocationTests.swift) | Percorso predefinito, cartella scelta e fallback quando scompare. |
+| [engines/nxnative/Tests/NxnativeAdapterTests/BundledPythonSealTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/BundledPythonSealTests.swift) | Esegue con un Python vero ogni avvio dell'adattatore su un bundle sintetico: nessun file nuovo nell'app. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/EngineToolchainTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/EngineToolchainTests.swift) | Rilevamento del runtime incluso e fallback a Python e strumenti del checkout. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/EnvironmentTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/EnvironmentTests.swift) | Parsing di Metal e controlli dell’ambiente mediante runner sintetico. |
 | [core/Tests/OortCoreTests/FocusIndexTests.swift](../../core/Tests/OortCoreTests/FocusIndexTests.swift) | Movimento limitato agli elementi della lista e liste vuote. |
@@ -1765,6 +1768,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [CatalogPreservationTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/CatalogPreservationTests.swift) | Giochi e fonti di un’integrazione sconosciuta: letti, invisibili, riscritti uguali, controlli di forma e duplicati, catalogo noto scritto come prima. |
 | [CatalogModelTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/CatalogModelTests.swift) | Conservazione del record precedente, proprietà comuni e separazione delle azioni per integrazione. |
 | [CatalogStoreTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/CatalogStoreTests.swift) | Conversione, backup, corruzione, versioni, input cambiati, scrittori concorrenti, guasti di pubblicazione e tipi noti disattivati in un nuovo profilo. |
+| [CatalogDecodeCountTests.swift](../../core/Tests/OortLibraryTests/CatalogDecodeCountTests.swift) | Quante volte un preferito legge l’intero catalogo da JSON con 500 giochi; il backup si decodifica solo se il principale non si legge. |
 | [MacShortcutTests.swift](../../core/Tests/OortLibraryTests/MacShortcutTests.swift) | Aggiunta e deduplicazione, persistenza, app spostate o sostituite, ricollegamento e rimozione con bundle sintetici compilati. |
 | [MacShortcutProbe.swift](../../apps/mac/Tests/CatalogAppChecks/MacShortcutProbe.swift) | Sorgenti, libreria e dialoghi EN/FR fuori schermo; Play mediante Launch Services della sola fixture compilata, senza sessioni né modifiche al bundle; l’app sostituita durante l’attesa della prenotazione è rifiutata. |
 | [ControllerIdentityProbe.swift](../../apps/mac/Tests/CatalogAppChecks/ControllerIdentityProbe.swift) | Twin, duplicati HID/GameController, pressioni, identificazione, sospensione e riconnessione con sorgenti sintetiche; ripiego HID senza refresh manuale. |
@@ -1878,6 +1882,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [CatalogLibraryQueryTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/CatalogLibraryQueryTests.swift) | Visibilità, ricerca/filtri misti e selezione per UUID senza sessioni simulate. |
 | [SteamOptionsTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SteamOptionsTests.swift) | Righe delle opzioni Steam come quelle comuni nxnative, niente di nxnative, Play e Finder spenti senza installazione, artwork e impostazione «Keep Steam in the background». |
 | [SteamMetadataTests.swift](../../core/Tests/OortLibraryTests/SteamMetadataTests.swift) | Identità, lingue, offline, URL, concorrenza, tratti correlati in cache ed esito del salvataggio. |
+| [SteamImageCacheTests.swift](../../core/Tests/OortLibraryTests/SteamImageCacheTests.swift) | Immagine Steam in cache: nessuna codifica per cento richieste, nuova richiesta dopo una settimana, copia tenuta offline e byte danneggiati riscaricati. |
 | [SteamArtworkRequestTests.swift](../../core/Tests/OortLibraryTests/SteamArtworkRequestTests.swift) | Quadrato dall’icona originale e mai dalla copertina, scelta personale prima, link che escono dal bundle ignorati, icona automatica solo senza app. |
 | [SteamAutomaticIconTests.swift](../../core/Tests/OortLibraryTests/SteamAutomaticIconTests.swift) | Quadrato LaunchBox della voce PC preso intero, scaricato una volta e conservato; nessun quadrato non si richiede di nuovo nella sessione. |
 | [SteamBackdropChoiceTests.swift](../../core/Tests/OortLibraryTests/SteamBackdropChoiceTests.swift) | Solo arte in formato schermo, ordine store → screenshot → banner, fan art LaunchBox fra store e screenshot, ripiego sulla prima immagine che si carica. |
@@ -1898,6 +1903,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/make_dmg_background.swift](../../scripts/make_dmg_background.swift) | Disegna il fondo Oort del DMG a 1× e 2×. |
 | [scripts/dmg-requirements.txt](../../scripts/dmg-requirements.txt) | Versioni e SHA-256 dei tool Python usati solo per confezionare il DMG. |
 | [scripts/bundle_runtime.sh](../../scripts/bundle_runtime.sh) | Prepara e firma il runtime dalle versioni bloccate, verifica hash e avvio, scarta il percorso home del costruttore Python. |
+| [scripts/seal_runtime_python.py](../../scripts/seal_runtime_python.py) | Dà a ogni modulo del Python incluso un bytecode che Python non riscrive mai, così nessun avvio rompe la firma dell'app. |
 | [scripts/release](../../scripts/release) | Verifica versione e changelog prima del tag, oppure genera ZIP di aggiornamento e DMG firmati con il pin verificato; non pubblica. |
 | [scripts/site_release.py](../../scripts/site_release.py) | Porta il checkout di `gh-pages` a una release stabile: link, numeri, dimensioni e impronte correnti, scheda e pagina della versione (fr, en), feed Atom e sitemap. Esclude i file delle guide definiti in `site_docs.py`. |
 | [scripts/site_docs.py](../../scripts/site_docs.py) | Mette la build di `site/docs` in un checkout di `gh-pages` (solo `guides/`, `en/guides/`, `_astro/`, `pagefind/`). Verifica che la sitemap contenga indirizzi, che nessuno sia vuoto o senza pagina e che ogni link interno porti a un file. |
@@ -2106,6 +2112,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [docs/history/reviews/2026-11-26-mac-ci.md](../history/reviews/2026-11-26-mac-ci.md) | Tempi dei runner, compilazioni indipendenti e diagnosi dell'errore OCR. |
 | [docs/history/reviews/2026-11-30-windows-arm64-alpha-1.md](../history/reviews/2026-11-30-windows-arm64-alpha-1.md) | Risultati delle prove dell’installer ARM64 e decisione per 0.6.0-alpha.1. |
 | [docs/history/reviews/2026-12-19-pc-localizations.md](../history/reviews/2026-12-19-pc-localizations.md) | Confronto delle traduzioni PC, controlli su catalogo e bundle web e lacune di selezione della lingua. |
+| [docs/history/reviews/2026-12-25-catalog-and-steam-image-reads.md](../history/reviews/2026-12-25-catalog-and-steam-image-reads.md) | Letture del catalogo per un preferito e codifiche di un’immagine Steam in cache, prima e dopo, con limiti. |
 
 ## Aggiornare questo catalogo
 

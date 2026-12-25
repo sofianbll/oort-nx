@@ -198,7 +198,8 @@ public actor SteamMetadataService {
         let token = remote.map { SHA256.hash(data: Data($0.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined() }
         let file = directory.appendingPathComponent("\(appID)/images/\(token ?? slot.rawValue).png")
         let cached = try? InstallationFileSnapshot.read(at: file, maximumBytes: 12_582_912).data
-        let validCache = cached.flatMap { ArtworkStore.downsample($0, maxPixelSize: slot.kind.maxPixelSize, png: true) } != nil
+        // Its header is enough: the file was decoded and written whole when it was downloaded.
+        let validCache = cached.flatMap(ImageHeader.pixelSize) != nil
         let modified = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
         if validCache, let modified, Date().timeIntervalSince(modified) < 604800 { return file }
         let candidates = remote.map { [ArtworkCandidate(slot: slot, source: "Steam", url: $0)] }

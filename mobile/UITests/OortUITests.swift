@@ -5,36 +5,32 @@ final class OortUITests: OortCase {
     /// Everything the system's audit finds, written down with what was on the screen then. What has one answer fails the test;
     /// contrast, text size and clipping are read beside the pictures (the audit also reports words that only wrap or sit on the tab bar).
     private var auditing = false
-    private func look(_ screen: String) throws {
+    private static let answered: XCUIAccessibilityAuditType = [.hitRegion, .sufficientElementDescription, .elementDetection, .trait]
+    private func look(_ screen: String, _ audits: [XCUIAccessibilityAuditType] = [answered, .contrast, [.dynamicType, .textClipped]]) throws {
         shot(screen)
         guard auditing else { return }
-        let answered: XCUIAccessibilityAuditType = [.hitRegion, .sufficientElementDescription, .elementDetection, .trait]
         func run(_ types: XCUIAccessibilityAuditType) throws {
-            var dots = 0
             try app.performAccessibilityAudit(for: types) { issue in
                 let element = issue.element
                 let words = element?.label.prefix(60).replacingOccurrences(of: "\n", with: " ") ?? "-"
                 self.note("\(Self.lang)-\(self.pad ? "ipad" : "iphone")-\(screen) | \(issue.auditType.rawValue) \(issue.compactDescription) | \(words) | \(element.map { "\($0.frame)" } ?? "-")", in: "audit.txt")
                 // On an iPad the audit reads the cloud's dots behind the Library's titles as text ("Le phare de Br4me •") and names
-                // no element; without the dots it says nothing. That one finding, with exactly that text, is let through, once, and
-                // written as such: the tour checks the titles itself, and the iPhone's audit of the same screen lets nothing through.
-                if self.pad, screen == "a15-library", issue.auditType == .elementDetection, element == nil,
-                   issue.compactDescription == "Potentially inaccessible text" {
-                    dots += 1
-                    if dots == 1 { self.note("\(screen) | let through once: \(issue.compactDescription)", in: "audit.txt") }
-                    return dots == 1
+                // no element. Text missed with the dots there proves nothing: test14 asks again without them, and lets nothing through.
+                if self.pad, screen == "a15-library", issue.auditType == .elementDetection, element == nil {
+                    self.note("\(screen) | left to test14: \(issue.compactDescription)", in: "audit.txt")
+                    return true
                 }
-                return !answered.contains(issue.auditType)
+                return !Self.answered.contains(issue.auditType)
             }
         }
         // A long screen on a loaded machine can stop the audit before its end: in parts, and each once more.
-        for types in [answered, .contrast, [.dynamicType, .textClipped]] as [XCUIAccessibilityAuditType] {
+        for types in audits {
             do { try run(types) } catch {
                 note("\(screen) \(types.rawValue): \(error.localizedDescription)", in: "audit-again.txt")
                 // What is only read beside the pictures may stay unfinished, and says so; what fails the test may not.
                 do { try run(types) } catch {
                     note("\(screen) \(types.rawValue) unfinished", in: "audit-again.txt")
-                    if types == answered { throw error }
+                    if types == Self.answered { throw error }
                 }
             }
         }
@@ -73,6 +69,17 @@ final class OortUITests: OortCase {
         try look("a30-home-landscape")
         tap(button(say("Game page")), "the game page")
         try look("a31-game-landscape")
+    }
+    /// The Library with nothing drawn behind its titles: text the audit misses here is the app's own fault, and fails the test.
+    func test14AuditOfTheLibraryWithoutItsDots() throws {
+        auditing = true
+        app.launchEnvironment = ["DYLD_INSERT_LIBRARIES": try inserted("NoDots")]
+        try start(.invented)
+        tab("Library")
+        for game in CaptureGames.all.prefix(pad ? CaptureGames.all.count : 1) {
+            XCTAssertTrue(app.buttons[game.name].firstMatch.waitForExistence(timeout: 15), "\(game.name) is read")
+        }
+        try look("a16-library-without-dots", [Self.answered])
     }
 
     private func tour() throws {

@@ -262,6 +262,7 @@ d'installazione negli stati non disponibili.
 - `SteamMetadataService`: dati pubblici dello store per AppID e lingua, separati da installazioni e scelte personali.
   Solo HTTPS, niente redirect, al massimo sei trasferimenti insieme (gli altri aspettano in coda e si annullano se
   la loro vista sparisce), 20 s per richiesta, ripiego sui dati validi già in cache.
+  Un'immagine in cache si riconosce dall'intestazione (`ImageHeader`), senza decodificarla: una riga ne chiede molte insieme.
 - Sfondo automatico (`SteamBackdropChoice`): immagini in formato schermo (Xbox, GOG, TheGamesDB, poi la fan art
   LaunchBox), poi il primo screenshot, per ultimo il banner della libreria Steam ritagliato. La scelta del giocatore
   vince sempre; svuotare la cache artwork ricalcola la scelta automatica.
