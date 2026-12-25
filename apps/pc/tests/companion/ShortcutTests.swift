@@ -127,7 +127,7 @@ final class ShortcutTests: XCTestCase {
     func testOptionsChangedOnThePageLeaveWithTheirShortcut() throws {
         let (c, a, b, server) = try twoShortcuts()
         let own = try XCTUnwrap(try ask(c, "programs.about", ["path": path("A.lnk"), "link": a])["args"]?.stringValue)
-        for (typed, after) in [("--mine \(own)", ["-x", "--mine"]), ("-w --mine '\(server)' --last", ["-x", "--mine", "--last"]), ("--mine", ["-x", "--mine"]), ("", ["-x"])] {
+        for (typed, after) in [("--mine \(own)", ["-x", "--mine"]), ("--mine \(own) --last", ["-x", "--mine", "--last"]), ("-w 1920", ["-x", "-w", "1920"]), ("--mine", ["-x", "--mine"]), ("", ["-x"])] {
             let added = try ask(c, "programs.add", ["program": path("A.lnk"), "link": a, "args": .string(typed)])
             func game() throws -> CatalogJSON { try ask(c, "game", ["id": added["added"]!]) }
             XCTAssertEqual(try game()["cover"], false, "added: " + typed)
@@ -164,13 +164,14 @@ final class ShortcutTests: XCTestCase {
         for (file, more) in [("B", ["-x"]), ("A", ["-w", rom]), ("B", ["-x"])] {
             _ = try ask(c, "programs.relink", ["key": try ask(c, "game", ["id": added["added"]!])["key"]!, "program": path(file + ".lnk"), "link": link("jeu/\(file.lowercased()).exe", more)])
             XCTAssertEqual(try plan(try companion(), added)["args"].strings, more + ["--mine", rom])
-            XCTAssertEqual(try ask(c, "game.art", ["id": added["added"]!, "kind": "cover"]), path("copies/a.png"))
+            XCTAssertEqual(try ask(c, "game.art", ["id": added["added"]!, "kind": "cover"]), .string(Paths.native(root + "/copies/a.png")))
         }
     }
 
     func testTheOptionsOfAShortcutAreTakenOutOfThePlayers() {
-        for (words, given, own) in [("--mine -w 1", "-w 1", "--mine"), ("--speed 1 --mine -w 1", "-w 1", "--speed 1 --mine"), ("--speed 1 -w --mine 1", "-w 1", "--speed 1 --mine"),
-                                    ("1 --mine -w", "-w 1", "--mine"), ("--mine", "-w 1", "--mine"), ("-w 1", "-w 1", ""), ("-w 1", "", "-w 1"), ("", "-w", "")] {
+        for (words, given, own) in [("--mine -w 1", "-w 1", "--mine"), ("--speed 1 --mine -w 1", "-w 1", "--speed 1 --mine"), ("--speed 1", "-w 1", "--speed 1"), ("-w 1920", "-w 1280", "-w 1920"),
+                                    ("-w 2 --speed 1", "-w 1", "-w 2 --speed 1"), ("--speed 1 -w 2", "-w 1", "--speed 1 -w 2"), ("/w 1920", "/w 1280", "/w 1920"), ("-a -c --mine", "-a -b -c", "--mine"),
+                                    ("-w 1920 -h 720", "-w 1280 -h 720 -full", "-w 1920"), ("run org.example.Sail --mine", "run --branch=stable org.example.Sail", "--mine"), ("--mine", "-w 1", "--mine"), ("-w 1", "-w 1", ""), ("-w 1", "", "-w 1"), ("", "-w", "")] {
             XCTAssertEqual(Arguments.own(Arguments.split(words), without: Arguments.split(given)), Arguments.split(own), "\(words) without \(given)")
         }
     }
@@ -183,11 +184,11 @@ final class ShortcutTests: XCTestCase {
         try put("data/library.json", #"{"folders":[],"games":{},"shared":{},"programs":[{"key":"k1","name":"Sail","program":"\#(root)/gone/emu.exe","args":["\#(rom)"]}]}"#)
         let c = try companion(), game = try XCTUnwrap(try ask(c, "library")["games"].items.first?["id"])
         for _ in 0..<2 {
-            XCTAssertEqual(try ask(c, "game.art", ["id": game, "kind": "cover"]), path("copies/a.png"))
+            XCTAssertEqual(try ask(c, "game.art", ["id": game, "kind": "cover"]), .string(Paths.native(root + "/copies/a.png")))
             _ = try ask(c, "programs.relink", ["key": "k1", "program": path("B.lnk"), "link": link("jeu/b.exe", ["-x"])])
             XCTAssertEqual(try ask(c, "launch.plan", ["id": game])["args"].strings, ["-x", rom])
         }
-        XCTAssertEqual(try ask(c, "game.art", ["id": game, "kind": "cover"]), path("copies/a.png"))
+        XCTAssertEqual(try ask(c, "game.art", ["id": game, "kind": "cover"]), .string(Paths.native(root + "/copies/a.png")))
     }
 
     // A library of 0.6.4 has no working folder: it reads, starts and is written as it was.

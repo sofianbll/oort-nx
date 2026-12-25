@@ -162,17 +162,22 @@ enum Arguments {
     }
 
     /// The player's own among `words`, once the ones a shortcut gave are taken out: as they were given if they still
-    /// follow each other, else one by one, in their order.
+    /// follow each other. Else the player changed them: an option leaves with its value, or both stay.
     static func own(_ words: [String], without given: [String]) -> [String] {
-        var left = words, from = 0
+        var left = words
         if let run = (0...max(0, words.count - given.count)).first(where: { words[$0...].starts(with: given) }) {
             left.removeSubrange(run..<(run + given.count))
             return left
         }
-        for word in given {
-            guard let at = left[from...].firstIndex(of: word) ?? left.firstIndex(of: word) else { continue }
-            left.remove(at: at)
-            from = at
+        // "-w", "/w", but neither "--w=1", which holds its value, nor a path.
+        func wantsValue(_ word: String) -> Bool { !word.contains("=") && (word.hasPrefix("-") || word.hasPrefix("/") && !word.dropFirst().contains("/")) }
+        var rest = given[...]
+        while let word = rest.popFirst() {
+            var part = [word]
+            if wantsValue(word), let value = rest.first, !value.hasPrefix("-") { part.append(rest.removeFirst()) }
+            // A word of its own is not taken from an option of the player's.
+            let at = left.indices.first { left[$0...].starts(with: part) && (part.count > 1 || word.hasPrefix("-") || $0 == 0 || !wantsValue(left[$0 - 1])) }
+            if let at { left.removeSubrange(at..<(at + part.count)) }
         }
         return left
     }

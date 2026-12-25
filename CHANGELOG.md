@@ -12,6 +12,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Windows and Linux, a Steam shortcut leads to that game in your library, without a second copy. Any other link is refused with a sentence.
 - On Windows and Linux, **Choose the program** keeps the options and the game file you gave, even while the drive of the file is unplugged. Only the options of the old shortcut are replaced.
 - On Windows and Linux, **Add a program** first shows the programs found on your computer: the Start menu, or your installed applications. Choose one and its page opens with the program, its options and its name filled in; nothing is added until you say so. **Browse the computer** stays below for the others. The list is read each time you open the page, and is not saved, logged or sent.
+- On Windows and Linux, a game you add takes the picture beside its file only if you chose that file in **Game file**. A path typed in **Arguments** no longer gives one. Games already in your library keep their picture.
 
 ## 0.6.4 — 2026-12-25
 
