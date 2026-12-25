@@ -35,6 +35,8 @@ Use `-f swift_core_only=true` instead to run Swift tests on Mac, Linux and Windo
 
 The SwiftPM resource bundle ships beside `oort-core` in NSIS, the `.deb` and AppImage. The installed proof checks for the catalogue there, so a resource left in the build folder cannot satisfy it. The final AppImage's bundled licence text is checked against the libraries actually present.
 
+The tools that make the AppImage come from the CI cache, or from GitHub when the cache is empty. [`scripts/ci/appimage_tools.py`](../../scripts/ci/appimage_tools.py) checks each one against a pinned SHA-256 on every run and points Tauri's own downloads at a closed port, so a package never takes a tool nobody reviewed. After a Tauri upgrade, a build that stops on `http://127.0.0.1:9` names the tool to add there. "SHA-256 …, expected …" means the file was replaced at its address: review the new one before you change its pin.
+
 The desktop jobs of [CI](../../.github/workflows/ci.yml) build the packages, then prove them on machines without Swift or Rust:
 
 | Where | What |

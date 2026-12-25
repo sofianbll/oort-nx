@@ -58,6 +58,7 @@ class ChangedAreasTests(unittest.TestCase):
                 ("apps/pc/tests/companion/CompanionTests.swift", {"mac", "linux", "linux_desktop", "windows"}),
                 ("core/CSystem/csystem.c", {"mac", "linux", "linux_desktop", "windows"}),
                 ("scripts/ci/install_swift.ps1", {"windows"}),
+                ("scripts/ci/appimage_tools.py", {"mac", "linux", "linux_desktop"}),
             ):
                 with self.subTest(path=path):
                     self.assertEqual({area for area, on in areas.decide([path], root).items() if on}, expected)

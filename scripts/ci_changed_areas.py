@@ -20,10 +20,10 @@ SWIFT = ("core/", "apps/pc/companion/", "apps/pc/cli/", "apps/pc/tests/companion
 PC = ("apps/pc/", "screens/web/", "core/", "Package.swift", "Package.resolved", "VERSION", "architecture/names.json",
       "design/*", "design/Selene/palettes.json", "design/Selene/Fonts/", "design/Brands/Credits/", "scripts/generate",
       "scripts/generate_pc.py", "scripts/generate_oort_tokens.py", "scripts/generate_credits.py",
-      "scripts/ci/install_swift.ps1")
+      "scripts/ci/install_swift.ps1", "scripts/ci/appimage_tools.py")
 WINDOWS_ONLY = ("apps/pc/src-tauri/windows/", "apps/pc/src-tauri/src/session_windows.rs",
                 "apps/pc/scripts/runtime_windows.py", "apps/pc/tests/windows/", "scripts/ci/install_swift.ps1")
-LINUX_ONLY = ("apps/pc/scripts/licenses_linux.py", "apps/pc/tests/linux/")
+LINUX_ONLY = ("apps/pc/scripts/licenses_linux.py", "apps/pc/tests/linux/", "scripts/ci/appimage_tools.py")
 AREAS = {
     "mac": SWIFT + ("engines/", "apps/mac/", "design/Brands/", "design/Selene/",
                     "design/SoundPacks/", "design/ThirdPartyLicenses/", "design/Icons/"),

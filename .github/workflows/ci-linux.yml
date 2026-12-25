@@ -87,6 +87,13 @@ jobs:
           fi
         env:
           PACKAGES_ONLY: ${{ inputs.packages_only }}
+      - name: AppImage tools, from the last run
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/oort-appimage-tools
+          key: appimage-tools-${{ hashFiles('scripts/ci/appimage_tools.py') }}
+      - name: AppImage tools, checked
+        run: python3 scripts/ci/appimage_tools.py ~/.cache/oort-appimage-tools
       - name: Packages
         working-directory: apps/pc
         env:
