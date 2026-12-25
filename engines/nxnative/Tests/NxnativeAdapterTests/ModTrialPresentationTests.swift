@@ -83,6 +83,38 @@ final class ModTrialPresentationTests: XCTestCase {
         XCTAssertEqual(tiles(Array(mods.prefix(4)), []), [.manage, .status(.allMods)], "an empty filter leads back to All")
     }
 
+    func testTheFilterCanAlwaysBeLeft() {
+        var trials = ModsBandTrials()
+        XCTAssertFalse(trials.canFilter(mods: [], available: []), "nothing to sort")
+        XCTAssertTrue(trials.canFilter(mods: [mod("Skin")], available: []))
+        XCTAssertTrue(trials.canFilter(mods: [], available: [available(6)]))
+        trials.verifiedOnly = true
+        XCTAssertTrue(trials.canFilter(mods: [], available: []), "the last mod is gone, the filter is still on")
+    }
+
+    func testAReasonThatHoldsForTheWholeGameIsSaidOnce() {
+        var trials = ModsBandTrials()
+        trials.isRead = true
+        XCTAssertNil(trials.refusal)
+        trials.installed = ["Good": state(.verified), "Gone": .untried(.unreadableMod)]
+        XCTAssertNil(trials.refusal, "one unreadable mod does not stop the others")
+        XCTAssertEqual(trials.reason(of: "Gone"), ModTrialState.untried(.unreadableMod).reason())
+        for reason in [ModTrialState.Reason.unknownGameVersion, .unreadableTrials] {
+            trials.installed = ["Good": .untried(reason), "Other": .untried(reason)]
+            XCTAssertEqual(trials.refusal, ModTrialState.untried(reason).reason())
+            XCTAssertNil(trials.reason(of: "Good"), "not repeated on each row")
+        }
+    }
+
+    func testAnAnswerOnlineThatChangesNoBadgeIsSaid() {
+        var trials = ModsBandTrials()
+        trials.isRead = true
+        trials.installed = ["Both": state(.verified), "Skin": state(.verified)]
+        trials.answeredOnline = ["Both"]
+        XCTAssertEqual(trials.reason(of: "Both", now: day), "Essayé le 8 décembre · Essayé en ligne, sans son code.")
+        XCTAssertEqual(trials.reason(of: "Skin", now: day), "Essayé le 8 décembre")
+    }
+
     func testAnAnswerIsRefusedWhenThePlayerCannotHaveSeenTheMod() {
         func refusal(_ mod: LocalMod, _ state: ModTrialState? = .untried(.never), rebuild: Bool = false, online: Bool = false) -> String? {
             ModTrialQuestion.refusal(for: mod, state: state, needsRebuild: rebuild, online: online)

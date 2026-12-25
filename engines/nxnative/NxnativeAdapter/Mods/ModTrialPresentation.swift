@@ -113,6 +113,9 @@ public struct ModsBandTrials: Equatable, Sendable {
     public var installed: [String: ModTrialState] = [:]
     /// Tried, then removed, by GameBanana mod id.
     public var removed: [Int: ModTrialState] = [:]
+    /// Mods with files and code whose last answer was given online, by folder name: it is for the files only, so the
+    /// badge still comes from an older trial.
+    public var answeredOnline: Set<String> = []
     /// False while this game's trials are read, the first time or again: until then, nothing is said. The filter keeps
     /// its last tiles meanwhile, so the focus stays where it is.
     public var isRead = false
@@ -122,6 +125,28 @@ public struct ModsBandTrials: Equatable, Sendable {
 
     /// The state an installed mod shows.
     public func badge(of folderName: String) -> ModTrialState? { isRead ? installed[folderName] : nil }
+
+    /// Why no answer can be kept for any mod of this game: said once, above the list. It stays while the trials are read
+    /// again, so the list does not jump.
+    public var refusal: String? {
+        installed.values.first {
+            switch $0 {
+            case .untried(.unknownGameVersion), .untried(.unreadableTrials): true
+            default: false
+            }
+        }?.reason()
+    }
+
+    /// Why an installed mod has its badge, unless `refusal` says it for all.
+    public func reason(of folderName: String, now: Date = Date()) -> String? {
+        guard refusal == nil, let why = badge(of: folderName)?.reason(now: now) else { return nil }
+        return answeredOnline.contains(folderName) ? "\(why) · \(L10n.text("Tried online, without its code."))" : why
+    }
+
+    /// "All" and "Verified for your version", once there is a mod to sort; a filter that is on can always be left.
+    public func canFilter(mods: [LocalMod], available: [AvailableMod]) -> Bool {
+        verifiedOnly || !mods.isEmpty || !available.isEmpty
+    }
 
     /// The state of a GameBanana mod: its installed copy's, or its last trial's once removed; nil when there is
     /// nothing to say.

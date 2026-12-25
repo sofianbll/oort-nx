@@ -35,6 +35,8 @@ final class ModsBandHost: ObservableObject {
     /// What the player's trials say of these mods, and the band's filter.
     @Published private(set) var trials = ModsBandTrials()
     private var trialsRead: Task<Void, Never>?
+    /// The installed game's version, as the trials read it; nil when the app does not say.
+    @Published private(set) var gameVersion: String?
 
     init() {
         // The band's tile count (focus, scrolling) follows the mods found and the status tiles; download progress
@@ -66,6 +68,7 @@ final class ModsBandHost: ObservableObject {
             trials = ModsBandTrials()
         }
         self.game = game
+        gameVersion = ModTrials.gameVersion(of: game.url)
         let store = viewModel.modStore(for: game)
         if let store { _ = viewModel.performModChange { try store.sync() } }
         localMods = store?.mods()
@@ -114,12 +117,12 @@ final class ModsBandHost: ObservableObject {
         localMods = nil
         records = [:]
         trials = ModsBandTrials()
+        gameVersion = nil
     }
 
     // MARK: - Trials
 
-    /// "All" and "Verified for your version", once there is a mod to sort.
-    var canFilter: Bool { localMods?.isEmpty == false || !gameBanana.displayedMods.isEmpty }
+    private var canFilter: Bool { trials.canFilter(mods: localMods ?? [], available: gameBanana.displayedMods) }
 
     func showVerifiedOnly(_ on: Bool) {
         guard canFilter, trials.verifiedOnly != on else { return }

@@ -214,6 +214,33 @@ final class ModTrialsTests: XCTestCase {
         await expect("Hat", .verified, otherModsChanged: false)
     }
 
+    func testAnAnswerOnlineThatChangesNoBadgeIsReported() async throws {
+        try add("Both", files: ["a.byml": "one"], code: ["a.pchtxt": "one"])
+        try add("Hat", files: ["b.bfres": "one"])
+        func reported() async throws -> Set<String> {
+            let read = await trials.read(store, app: app, build: nil)
+            return try XCTUnwrap(read).answeredOnline
+        }
+        try await answer("Both", works: false, online: true)
+        try await answer("Hat", works: true, online: true)
+        var found = try await reported()
+        XCTAssertEqual(found, [], "its state says it already, and a mod without code was seen whole")
+        try await answer("Both", works: true)
+        found = try await reported()
+        XCTAssertEqual(found, [], "an older answer online says nothing more")
+        try await answer("Both", works: false, online: true)
+        await expect("Both", .verified)
+        found = try await reported()
+        XCTAssertEqual(found, ["Both"])
+        try install(version: "1.3.0", engine: engineA)
+        found = try await reported()
+        XCTAssertEqual(found, [], "it was for another version of the game")
+        try await answer("Both", works: true, online: true)
+        await expect("Both", .recheck([.gameVersion]))
+        found = try await reported()
+        XCTAssertEqual(found, ["Both"])
+    }
+
     // MARK: - The file
 
     func testADamagedOrNewerFileStaysAsItIsAndBlocksNothing() async throws {

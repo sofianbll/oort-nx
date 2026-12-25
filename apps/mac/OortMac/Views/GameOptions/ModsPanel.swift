@@ -26,6 +26,8 @@ struct ModsPanel: View {
     @State private var confirmFocus: SeleneConfirmButton = .cancel
     /// The player's trials; a mod has no badge until its own is read.
     @State private var trials = ModsBandTrials()
+    /// The installed game's version, as the trials read it; nil when the app does not say.
+    @State private var gameVersion: String?
     @State private var trialsRead: Task<Void, Never>?
     @State private var question: Question?
     @State private var answer = ModTrialQuestion.Answer.works
@@ -86,10 +88,11 @@ struct ModsPanel: View {
                     .seleneFont(.text, .semibold)
                     .foregroundColor(SeleneTheme.ink60)
                     .padding(.leading, canvas.u(SeleneTokens.Space.compact))
-                Text(game.name)
+                Text([game.name, gameVersion].compactMap { $0 }.joined(separator: " "))
                     .seleneFont(.screen)
                     .foregroundColor(SeleneTheme.ink)
                     .lineLimit(1)
+                    .truncationMode(.middle) // A long name keeps the version in sight.
                     .padding(.leading, canvas.u(SeleneTokens.Space.tight))
             } content: {
                 Text(ModsCopy.header(on: mods.filter(\.isOn).count, total: mods.count))
@@ -139,7 +142,7 @@ struct ModsPanel: View {
     private var hints: [HintItem] {
         guard let mod = focusedMod else { return [HintItem(.a, L10n.text("Select"))] }
         var items = [HintItem(.move, "Move"), HintItem(.y, L10n.text("Delete"), action: askRemove)]
-        if mod.isMod, mod.isOn { items.append(HintItem(.x, L10n.text("Does it work?"), action: askWorks)) }
+        if mod.isMod, mod.isOn, trials.refusal == nil { items.append(HintItem(.x, L10n.text("Does it work?"), action: askWorks)) }
         items.append(HintItem(.a, !mod.isMod ? L10n.text("Select") : mod.isOn ? L10n.text("Turn off") : L10n.text("Turn on")))
         return items
     }
@@ -147,6 +150,7 @@ struct ModsPanel: View {
     @ViewBuilder private func noticeArea(hasInactiveOnlineMods: Bool) -> some View {
         let notices = (hasInactiveOnlineMods ? [L10n.text("Code mods off", context: locale)] : [])
             + (running ? [ModsCopy.running(gameName: game.name)] : [])
+            + [trials.refusal].compactMap { $0 }
             + (needsRebuild ? [L10n.text("Rebuild to apply code mod changes.", context: locale)] : [])
         if !notices.isEmpty || message != nil || !conflicts.isEmpty {
             VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.compact)) {
@@ -243,7 +247,7 @@ struct ModsPanel: View {
         } else {
             inactiveBadge = nil
         }
-        let trial = trialState(row), reason = text.about == nil ? trial?.reason() : nil
+        let trial = trialState(row), reason = text.about == nil ? reason(row) : nil
         return SeleneOptionRow(icon: text.icon, title: text.title, about: text.about ?? reason, focused: focused,
                                enabled: text.enabled, aboutIsHelp: reason == nil) {
             if let trial { ModTrialTag(mark: trial.mark, title: trial.rowTitle).fixedSize() }
@@ -261,13 +265,18 @@ struct ModsPanel: View {
 
     private func rowHints(_ row: Row) -> [HintItem] {
         guard case .mod(let name) = row else { return [] }
-        return (trialState(row) == nil ? [] : [HintItem(.x, "Does it work?") { askWorks(name) }])
+        return (trialState(row) == nil || trials.refusal != nil ? [] : [HintItem(.x, "Does it work?") { askWorks(name) }])
             + [HintItem(.y, "Delete") { askRemove(name) }]
     }
 
     private func trialState(_ row: Row) -> ModTrialState? {
         guard case .mod(let name) = row else { return nil }
         return trials.badge(of: name)
+    }
+
+    private func reason(_ row: Row) -> String? {
+        guard case .mod(let name) = row else { return nil }
+        return trials.reason(of: name)
     }
 
     /// The bin on a row asks for that row, wherever the focus was.
@@ -352,6 +361,8 @@ struct ModsPanel: View {
     private func askWorks() {
         guard let mod = focusedMod, mod.isMod else { return }
         message = nil
+        // The sentence above the list already says why no mod can be answered about.
+        guard trials.refusal == nil else { return SoundEffectService.shared.play(.error) }
         guard let version = ModTrials.gameVersion(of: game.url) else { return refuse(ModTrialError.unknownGameVersion.message) }
         if let refusal = refusal(for: mod) { return refuse(refusal) }
         answer = .works
@@ -375,10 +386,10 @@ struct ModsPanel: View {
             SoundEffectService.shared.play(.focus)
             return
         }
-        // The game was updated while the question was up: it is asked again, for the version that is there.
-        guard ModTrials.gameVersion(of: game.url) == asked.version else { return askWorks() }
         // The mods were read again if the app came back from the Finder meanwhile.
         guard let mod = mods.first(where: { $0.folderName == asked.mod }) else { return refuse(ModTrialError.unreadableMod.message) }
+        // The game was updated while the question was up: it is asked again, for the version that is there.
+        guard ModTrials.gameVersion(of: game.url) == asked.version else { return askWorks(asked.mod) }
         if let refusal = refusal(for: mod) { return refuse(refusal) }
         trialsRead?.cancel()
         // Not one of the screen's tasks: an answer given just before leaving is kept too.
@@ -398,6 +409,7 @@ struct ModsPanel: View {
         let previousRow = preservingFocus ? focusedRow : nil
         running = RunningGameMonitor.runningApplication(for: game) != nil
         let store = store
+        gameVersion = ModTrials.gameVersion(of: game.url)
         mods = store?.mods() ?? []
         needsRebuild = store?.codeModsNeedRebuild(app: game.url, build: game.lastBuild) == true
         let rows = presentation.rows

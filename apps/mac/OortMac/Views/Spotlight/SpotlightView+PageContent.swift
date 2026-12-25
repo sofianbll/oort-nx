@@ -227,6 +227,7 @@ extension SpotlightView {
                     records: modsHost.records,
                     gameBanana: modsHost.gameBanana,
                     trials: modsHost.trials,
+                    gameVersion: modsHost.gameVersion,
                     focusedIndex: state.focus == .mods ? state.modsIndex : nil,
                     onFocus: { index in
                         guard !isGliding else { return }

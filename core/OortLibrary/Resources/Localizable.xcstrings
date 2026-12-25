@@ -100661,6 +100661,16 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "全部"}}
       }
     },
+    "Your game version: %@": {"comment":"Under the Mods band, the version its badges speak of.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Your game version: %@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ta version du jeu : %@"}},
+        "it": {"stringUnit": {"state": "translated", "value": "La tua versione del gioco: %@"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Deine Spielversion: %@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tu versión del juego: %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Sua versão do jogo: %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的游戏版本：%@"}}
+      }
+    },
     "All mods": {"comment":"The tile that leaves an empty filter.","localizations":{
         "en": {"stringUnit": {"state": "translated", "value": "All mods"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Tous les mods"}},

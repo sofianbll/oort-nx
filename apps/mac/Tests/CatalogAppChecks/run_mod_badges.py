@@ -134,6 +134,11 @@ final class FakeGameBanana: URLProtocol {
             let said = spoken(view)
             precondition(said.contains { line in parts.allSatisfy(line.contains) } != absent, "\(why): \(parts) in\n" + said.joined(separator: "\n"))
         }
+        /// Said once: a sentence about the whole game is not repeated on each mod.
+        func expectOnce(_ view: NSView, _ sentence: String, _ why: String) {
+            let count = spoken(view).reduce(0) { $0 + $1.components(separatedBy: sentence).count - 1 }
+            precondition(count == 1, "\(why): \"\(sentence)\" said \(count) times")
+        }
         func press(_ name: Notification.Name, _ actions: GamepadAction...) async {
             for action in actions {
                 NotificationCenter.default.post(name: name, object: action)
@@ -144,13 +149,14 @@ final class FakeGameBanana: URLProtocol {
         let options = Notification.Name.nxGameOptionsGamepadAction, page = Notification.Name.nxDetailGamepadAction
 
         // MARK: Options › Mods
-        func panel(_ locale: AppLocale, small: Bool = false, _ body: (NSView) async throws -> Void) async throws {
+        func panel(_ locale: AppLocale, small: Bool = false, online: Bool = false, _ body: (NSView) async throws -> Void) async throws {
             vm.gameForSettingsSheet = game
-            try await show(ModsPanel(viewModel: vm, game: game, online: false, onRebuild: {}, onClose: {}), locale,
+            try await show(ModsPanel(viewModel: vm, game: game, online: online, onRebuild: {}, onClose: {}), locale,
                            small ? .init(width: 1120, height: 630) : .init(width: 1280, height: 800), zoom: small ? 1.25 : 1, body)
             vm.gameForSettingsSheet = nil
         }
         try await panel(french) { view in
+            expect(view, ["Amber Station 1.2.0"], "the title says the version")
             expect(view, ["Tall grass", "Vérifié · 1.2.0", "Essayé le 8 décembre"], "verified")
             expect(view, ["60 FPS", "À revérifier", "Le jeu est passé de 1.1.0 à 1.2.0 depuis ton essai"], "to check again")
             expect(view, ["Red sails", "Pas essayé"], "never tried")
@@ -194,12 +200,39 @@ final class FakeGameBanana: URLProtocol {
         try store.setOn(false, folderName: "Other camera")
         try install(nil)
         try await panel(french) { view in
-            expect(view, ["Red sails", "La version de ce jeu est inconnue"], "the row says why")
+            let why = "La version de ce jeu est inconnue"
+            expectOnce(view, why, "above the list, not on each row")
             await press(options, .secondaryAction)
+            expectOnce(view, why, "X does not repeat it")
             expect(view, ["Ça marche ?"], "no question without a version", absent: true)
             try shot(view, "options-sans-version")
         }
         try install("1.2.0")
+        try Data("damaged".utf8).write(to: ModTrials.file(for: store))
+        try await panel(french) { view in
+            await press(options, .secondaryAction)
+            expectOnce(view, "Tes réponses pour ce jeu sont illisibles", "answers that can't be read")
+            expect(view, ["Ça marche ?"], "no question then either", absent: true)
+        }
+        try kept.write(to: ModTrials.file(for: store))
+        // The mod leaves, or the game is updated, while the question is up: no other mod is asked about.
+        let sails = store.modsFolder.appendingPathComponent("Red sails"), aside = root.appendingPathComponent("Red sails")
+        try await panel(french) { view in
+            await press(options, .navigateDown, .navigateDown, .secondaryAction)
+            expect(view, ["Red sails, avec Amber Station 1.2.0."], "the question")
+            try install("1.3.0")
+            await press(options, .confirm)
+            expect(view, ["Red sails, avec Amber Station 1.3.0."], "asked again for the version that is there")
+            try install("1.2.0")
+            try fm.moveItem(at: sails, to: aside)
+            NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: nil)
+            await settle(0.6)
+            await press(options, .confirm)
+            expect(view, [", avec Amber Station"], "no question about another mod", absent: true)
+            expect(view, ["Les fichiers de ce mod sont illisibles."], "the mod is gone")
+        }
+        try fm.moveItem(at: aside, to: sails)
+        try store.sync()
         try await panel(french, small: true) { view in
             await press(options, .navigateDown, .navigateDown)
             try shot(view, "options-125")
@@ -208,14 +241,20 @@ final class FakeGameBanana: URLProtocol {
         }
 
         // MARK: The band and a mod's page
-        for locale in [french, english] {
-            func say(_ fr: String, _ en: String) -> String { locale == french ? fr : en }
-            let verified = say("Vérifié", "Verified")
+        func details(_ locale: AppLocale, _ body: (NSView) async throws -> Void) async throws {
             try await show(GameDetailView(viewModel: vm, setup: vm.setup, store: vm.store, router: AppRouter(), settings: settings,
                                           playSessions: PlaySessionStore(), runningGames: RunningGameMonitor(), artwork: ArtworkStore(), game: game),
                            locale, .init(width: 1920, height: 1080)) { view in
                 await press(page, .navigateDown, .navigateDown) // Past Details, onto the band.
                 await settle(1.5)
+                try await body(view)
+            }
+        }
+        for locale in [french, english] {
+            func say(_ fr: String, _ en: String) -> String { locale == french ? fr : en }
+            let verified = say("Vérifié", "Verified")
+            try await details(locale) { view in
+                expect(view, [say("Ta version du jeu", "Your game version"), "1.2.0"], "the version the filter speaks of")
                 expect(view, ["Tall grass,", ", \(verified)"], "an installed mod's tile")
                 expect(view, ["60 FPS", say("À revérifier", "Check again")], "a mod to check again")
                 expect(view, ["Other camera", say("Ne marche pas", "Does not work")], "a mod that does not work")
@@ -244,6 +283,42 @@ final class FakeGameBanana: URLProtocol {
                 expect(view, ["Winter clothes"], "its tile leads back to All")
                 try fm.moveItem(at: root.appendingPathComponent("trials.json"), to: ModTrials.file(for: store))
                 try store.setOn(false, folderName: "Other camera")
+            }
+        }
+        // The last mod leaves while the filter is on: X, then the tile, still lead back to All.
+        try GameBananaServices.shared.matches.set(.noPage, titleID: title)
+        let gone = root.appendingPathComponent("Mods aside")
+        for way in [[GamepadAction.secondaryAction], [.navigateRight, .confirm]] {
+            try await details(french) { view in
+                await press(page, .secondaryAction)
+                expect(view, ["60 FPS"], "the filter is on", absent: true)
+                try fm.moveItem(at: store.modsFolder, to: gone)
+                NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: nil)
+                await settle(1)
+                expect(view, ["Tous les mods"], "the way out is offered")
+                expect(view, ["Vérifiés pour ta version"], "the tabs stay while the filter is on")
+                for action in way { await press(page, action) }
+                expect(view, ["Tous les mods"], "the filter is left with \(way)", absent: true)
+                expect(view, ["Ajouter des mods"], "All")
+            }
+            try fm.moveItem(at: gone, to: store.modsFolder)
+        }
+        // A mod with files and code, seen whole, then answered online: the badge stays, and the row says why.
+        for tree in ["romfs", "exefs"] {
+            try fm.createDirectory(at: root.appendingPathComponent("files/Night sky/\(tree)"), withIntermediateDirectories: true)
+        }
+        try Data("sky".utf8).write(to: root.appendingPathComponent("files/Night sky/romfs/sky.bin"))
+        try Data("@nsobid-0000\n".utf8).write(to: root.appendingPathComponent("files/Night sky/exefs/sky.pchtxt"))
+        try store.adopt(romfs: root.appendingPathComponent("files/Night sky/romfs"), exefs: root.appendingPathComponent("files/Night sky/exefs"),
+                        name: "Night sky", record: nil)
+        try await tried("Night sky", works: true)
+        try await ModTrials.shared.record(works: false, folderName: "Night sky", in: store, app: app, build: nil, online: true)
+        for locale in [french, english] {
+            try await panel(locale, online: true) { view in
+                expect(view, locale == french ? ["Night sky", "Vérifié · 1.2.0", "Essayé le 8 décembre · Essayé en ligne, sans son code."]
+                    : ["Night sky", "Verified · 1.2.0", "Tried on December 8 · Tried online, without its code."], "an answer online changes no badge")
+                for _ in 0..<4 { await press(options, .navigateDown) }
+                try shot(view, "options-en-ligne")
             }
         }
         print("Mod badges: four states, the filter, the mod's page and the question, as VoiceOver reads them.")

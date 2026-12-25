@@ -128,6 +128,8 @@ struct DetailsModsBand: View {
     @ObservedObject var gameBanana: GameBananaBandModel
     /// The player's trials and the filter.
     let trials: ModsBandTrials
+    /// The installed game's version, under the tiles; nil when it is unknown.
+    let gameVersion: String?
     let focusedIndex: Int?
     let onFocus: (Int) -> Void
     let onOpen: (Int) -> Void
@@ -142,6 +144,10 @@ struct DetailsModsBand: View {
     static let thumbnailPixels = 600
     /// GameBanana's mods fade in as a group (`GameBananaBandModel` shows two at most).
     private static let arrival = Animation.easeOut(duration: 0.3)
+    /// The game's version hangs this far under the tiles. The band's height leaves it out, so the pages place their
+    /// tiles as without it: Spotlight has the room before its next band, Details adds `versionLine`.
+    private static let versionGap = SeleneTokens.Space.medium
+    static let versionLine: CGFloat = 36
     /// How much taller than one row of tiles the band is, for the pages that place the bands below it.
     static func extraHeight(tileCount: Int) -> CGFloat {
         CGFloat(max(ModsBandLayout.rows(count: tileCount) - 1, 0)) * (style.tileHeight + style.gap)
@@ -188,7 +194,7 @@ struct DetailsModsBand: View {
                         .seleneFont(.text)
                         .foregroundColor(SeleneTheme.ink60)
                 }
-                if !mods.isEmpty || !gameBanana.displayedMods.isEmpty {
+                if trials.canFilter(mods: mods, available: gameBanana.displayedMods) {
                     OortTabs(items: [.init(id: false, title: L10n.text("Mods: All", context: localization)),
                                      .init(id: true, title: L10n.text("Verified for your version", context: localization))],
                              selected: trials.verifiedOnly, select: onFilter)
@@ -217,6 +223,16 @@ struct DetailsModsBand: View {
                    height: canvas.u(CGFloat(max(rows, 1)) * pitchY - style.gap), alignment: .topLeading)
             .padding(.top, canvas.u(SeleneTokens.Space.line))
             .animation(reduceMotion ? nil : SpotlightScreenshotStrip.motion, value: focusedIndex)
+            .overlay(alignment: .bottomLeading) {
+                if let gameVersion {
+                    Text(L10n.format("Your game version: %@", [gameVersion], context: localization))
+                        .seleneFont(.text)
+                        .foregroundColor(SeleneTheme.ink60)
+                        .fixedSize()
+                        .frame(height: 0, alignment: .top)
+                        .offset(y: canvas.u(Self.versionGap))
+                }
+            }
         }
     }
 
@@ -252,7 +268,7 @@ struct DetailsModsBand: View {
         case .status(let action):
             tile(index: index, focused: focused) { statusFace(action) }
                 .accessibilityLabel(statusText(action).title)
-                .accessibilityHint(statusText(action).about)
+                .accessibilityHint(statusText(action).about ?? "")
                 .accessibilityAction { onOpen(index) }
         }
     }
@@ -329,7 +345,7 @@ struct DetailsModsBand: View {
         }
     }
 
-    private func statusText(_ action: ModsBandAction) -> (icon: MaterialIcon, title: String, about: String) {
+    private func statusText(_ action: ModsBandAction) -> (icon: MaterialIcon, title: String, about: String?) {
         switch action {
         case .retry: return (.sync, L10n.text("Retry"), L10n.text("Ask GameBanana again"))
         case .openPage: return (.link, L10n.text("Open on GameBanana"), L10n.text("See every mod for this game"))
@@ -348,7 +364,7 @@ struct DetailsModsBand: View {
             case .available, .hidden: title = L10n.text("Show more", context: localization)
             }
             return (.add, title, L10n.text("More mods", context: localization))
-        case .allMods: return (.puzzle, L10n.text("All mods", context: localization), L10n.text("Mods", context: localization))
+        case .allMods: return (.puzzle, L10n.text("All mods", context: localization), nil)
         }
     }
 
@@ -362,10 +378,12 @@ struct DetailsModsBand: View {
                 .seleneFont(.text, .semibold)
                 .foregroundColor(SeleneTheme.ink)
                 .lineLimit(2)
-            Text(text.about)
-                .seleneFont(.text, .medium)
-                .foregroundColor(SeleneTheme.ink60)
-                .lineLimit(1)
+            if let about = text.about {
+                Text(about)
+                    .seleneFont(.text, .medium)
+                    .foregroundColor(SeleneTheme.ink60)
+                    .lineLimit(1)
+            }
         }
     }
 
@@ -407,7 +425,7 @@ struct ModTrialTag: View {
 
     private var tone: Color? {
         switch mark {
-        case .verified: SeleneTheme.success
+        case .verified: SeleneTheme.statusOK
         case .needsRecheck: SeleneTheme.untested
         case .notWorking: SeleneTheme.danger
         case .untried: nil

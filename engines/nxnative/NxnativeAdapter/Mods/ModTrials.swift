@@ -85,10 +85,15 @@ public actor ModTrials {
     }
 
     public func state(of folderName: String, in store: ModStore, app: URL, build: BuildRecord?) -> ModTrialState {
+        known(of: folderName, in: store, app: app, build: build).state
+    }
+
+    private func known(of folderName: String, in store: ModStore, app: URL, build: BuildRecord?) -> (state: ModTrialState, answeredOnline: Bool) {
         do throws(Obstacle) {
             let trials = try load(for: store)
-            return try subject(folderName, in: store, app: app, build: build).state(from: trials)
-        } catch { return .untried(error.reason) }
+            let subject = try subject(folderName, in: store, app: app, build: build)
+            return (subject.state(from: trials), subject.answeredOnline(in: trials))
+        } catch { return (.untried(error.reason), false) }
     }
 
     /// GameBanana mods the player tried, then removed, by mod id. Their folder is gone, so each is told from its last
@@ -113,7 +118,9 @@ public actor ModTrials {
         var found = ModsBandTrials()
         for mod in store.mods() where mod.isMod {
             guard !Task.isCancelled else { return nil }
-            found.installed[mod.folderName] = state(of: mod.folderName, in: store, app: app, build: build)
+            let known = known(of: mod.folderName, in: store, app: app, build: build)
+            found.installed[mod.folderName] = known.state
+            if known.answeredOnline { found.answeredOnline.insert(mod.folderName) }
         }
         found.removed = removedMods(in: store, app: app, build: build)
         found.isRead = true
@@ -250,8 +257,20 @@ public actor ModTrials {
             if let trial = whole.last(where: { $0.covered == content }) ?? whole.last {
                 return .needsRecheck(trial, changes(since: trial), gameVersion: gameVersion, otherModsChanged: otherModsChanged(since: trial))
             }
-            let files = related.last { $0.gameVersion == gameVersion && $0.covered == content.filesOnly }
+            let files = related.last(where: isForFiles)
             return .untried(files.map { .filesOnly($0) } ?? .never)
+        }
+
+        /// The last answer was given online, for the files of this mod as they are, and its state comes from an older one.
+        func answeredOnline(in trials: [ModTrial]) -> Bool {
+            let related = trials.filter { $0.covered == content || isSameMod(as: $0) }
+            guard let last = related.last, isForFiles(last) else { return false }
+            return related.contains { !coversFilesOnly($0) }
+        }
+
+        /// The answer holds for this version of the game and these files, not for the code.
+        private func isForFiles(_ trial: ModTrial) -> Bool {
+            coversFilesOnly(trial) && trial.gameVersion == gameVersion && trial.covered == content.filesOnly
         }
 
         /// GameBanana's number tells two mods apart; without one on both sides, the folder's name does.

@@ -36,7 +36,7 @@ enum SeleneTheme {
     static let focus = Color.red
     static let glassSolid = Color.gray
     static let ink = Color.white
-    static let ink60 = Color.gray, ink75 = Color.gray, ink82 = Color.gray, success = Color.green, untested = Color.orange, danger = Color.pink, artShade = Color.black, artInk = Color.white
+    static let ink60 = Color.gray, ink75 = Color.gray, ink82 = Color.gray, statusOK = Color.green, untested = Color.orange, danger = Color.pink, artShade = Color.black, artInk = Color.white
 }
 struct OortTag: View {
     enum Preset { case quiet, panel, art }
@@ -159,7 +159,7 @@ struct SpotlightView {
                 let bands = DetailsFocus.Bands(mods: tiles.count)
                 let last = tiles.count - 1
                 for index in indices {
-                    let band = DetailsModsBand(mods: [], records: [:], gameBanana: model, trials: .init(),
+                    let band = DetailsModsBand(mods: [], records: [:], gameBanana: model, trials: .init(), gameVersion: "1.2.0",
                                                focusedIndex: index, onFocus: { _ in }, onOpen: { _ in }, onFilter: { _ in })
                     let height = render(band, canvas: canvas).height
                     let spotlight = SpotlightView(canvas: canvas, blocks: [
