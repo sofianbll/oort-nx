@@ -692,6 +692,89 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(try ask(c, "folders")["programs"].items[0]["id"], id["id"])
     }
 
+    /// Two programs, the first one played and a favorite: what a removal could lose.
+    private func twoPrograms(_ c: Companion) throws -> [CatalogJSON] {
+        for name in ["lamp", "kite"] {
+            FileManager.default.createFile(atPath: root + "/" + name, contents: Data("x".utf8))
+            _ = try ask(c, "programs.add", ["program": .string(root + "/" + name)])
+        }
+        let programs = try ask(c, "folders")["programs"].items
+        _ = try ask(c, "game.favorite", ["id": programs[0]["id"] ?? .null, "on": true])
+        return programs
+    }
+
+    private func kept(_ c: Companion) throws -> [String] { try ask(c, "folders")["programs"].items.compactMap { $0["name"]?.stringValue } }
+
+    private func libraryFile() throws -> Data { try Data(contentsOf: URL(fileURLWithPath: root + "/data/library.json")) }
+
+    func testAProgramLeavesOnlyWhenItsTimeIsUp() throws {
+        let c = try companion(), programs = try twoPrograms(c), key = try XCTUnwrap(programs[0]["key"]), before = try libraryFile()
+        XCTAssertEqual(try ask(c, "programs.leave", ["key": key])["seconds"], 10, "ten seconds unless the player says otherwise")
+        XCTAssertEqual(try libraryFile(), before, "nothing is written while it can be undone")
+        XCTAssertEqual(try kept(c), ["lamp", "kite"])
+        // Stopped at that moment (power, crash): the next start still has it, whole.
+        let restarted = try companion()
+        XCTAssertEqual(try ask(restarted, "library")["total"], 2)
+        XCTAssertEqual(try ask(restarted, "game", ["id": programs[0]["id"] ?? .null])["favorite"], true)
+        XCTAssertEqual(try ask(restarted, "programs.left"), .null, "a stop does not finish it later")
+        // Undone: the time that runs out afterwards removes nothing.
+        _ = try ask(c, "programs.stay")
+        XCTAssertEqual(try ask(c, "programs.left"), .null)
+        XCTAssertEqual(try libraryFile(), before)
+        // Its time is up: once.
+        _ = try ask(c, "programs.leave", ["key": key])
+        XCTAssertEqual(try ask(c, "programs.left")["programs"].items.count, 1)
+        _ = try ask(c, "programs.add", ["program": .string(root + "/lamp")])
+        XCTAssertEqual(try ask(c, "programs.left"), .null, "one added again stays")
+        XCTAssertEqual(try kept(c), ["kite", "lamp"])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: root + "/lamp"), "the program itself is not touched")
+        XCTAssertEqual(code(c, "programs.leave", ["key": "unknown"]), "program-missing")
+    }
+
+    func testTheNextRemovalFinishesTheOneBeforeAndAWindowThatStartsAgainForgetsIt() throws {
+        let c = try companion(), keys = try twoPrograms(c).compactMap { $0["key"] }
+        _ = try ask(c, "programs.leave", ["key": keys[0]])
+        _ = try ask(c, "programs.leave", ["key": keys[1]])
+        XCTAssertEqual(try kept(c), ["kite"], "the first one left, the second one waits")
+        _ = try ask(c, "hello")
+        XCTAssertEqual(try ask(c, "programs.left"), .null, "a page that starts again shows no time: nothing leaves behind its back")
+        XCTAssertEqual(try kept(c), ["kite"])
+    }
+
+    func testTheTimeToUndoIsTheSettingAndNoneRemovesAtOnce() throws {
+        let c = try companion(), keys = try twoPrograms(c).compactMap { $0["key"] }
+        let page = try ask(c, "settings"), rows = page["categories"].items.first { $0["id"] == "library" }.map { $0["rows"].items + $0["subjects"].items.flatMap { $0["rows"].items } }
+        let row = try XCTUnwrap(rows?.first { $0["id"] == "removeUndoDelay" })
+        XCTAssertEqual(row["value"], "10")
+        XCTAssertEqual(row["options"].items.map { $0["value"] }, ["0", "5", "10", "20", "30", "60"])
+        _ = try ask(c, "settings.set", ["id": "removeUndoDelay", "value": "60"])
+        XCTAssertEqual(try ask(c, "programs.leave", ["key": keys[0]])["seconds"], 10, "one tried and not saved is not the setting yet")
+        _ = try ask(c, "programs.stay")
+        _ = try ask(c, "settings.save")
+        XCTAssertEqual(try ask(c, "programs.leave", ["key": keys[0]])["seconds"], 60)
+        _ = try ask(c, "programs.stay")
+        _ = try ask(c, "settings.set", ["id": "removeUndoDelay", "value": "0"])
+        _ = try ask(c, "settings.save")
+        XCTAssertEqual(try ask(c, "programs.leave", ["key": keys[0]])["seconds"], 0)
+        XCTAssertEqual(try kept(c), ["kite"], "None: gone at once")
+        XCTAssertEqual(code(c, "settings.set", ["id": "removeUndoDelay", "value": "7"]), "value")
+    }
+
+    func testARemovalThatCannotBeWrittenKeepsTheProgram() throws {
+        let c = try companion(), programs = try twoPrograms(c), key = try XCTUnwrap(programs[0]["key"])
+        for method in ["programs.left", "programs.remove"] {
+            if method == "programs.left" { _ = try ask(c, "programs.leave", ["key": key]) }
+            // Changed by something else since it was read: the store refuses to write over it.
+            let other = try libraryFile() + Data("\n".utf8)
+            try other.write(to: URL(fileURLWithPath: root + "/data/library.json"))
+            XCTAssertEqual(code(c, method, ["key": key]), "disk", method)
+            XCTAssertEqual(try kept(c), ["lamp", "kite"], method + ": still in the library")
+            XCTAssertEqual(try ask(c, "game", ["id": programs[0]["id"] ?? .null])["favorite"], true)
+            XCTAssertEqual(try libraryFile(), other, method + ": what was there is as it was")
+            XCTAssertEqual(try ask(c, "programs.left"), .null, "not tried again behind the player's back")
+        }
+    }
+
     func testAFolderThatIsNotThereIsNamed() throws {
         try install("Here", #"{"format":1,"start":{"program":["run"]}}"#)
         let c = try companion()

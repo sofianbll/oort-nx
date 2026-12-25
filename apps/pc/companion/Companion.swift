@@ -52,6 +52,9 @@ public final class Companion {
     /// The menu while it is read (Menu.swift), and how long that may take.
     var menuReading: MenuReading?
     var menuSeconds = 3.0
+    /// The program whose removal can still be undone, by its key. Only here: nothing is written before `programs.left`, so an
+    /// Oort that stops meanwhile still has it.
+    private var leaving: String?
     /// The rows about integrations (Companion+Integrations): requests done since the start, wherever the page shows them;
     /// a row shown before the last one done is not done again.
     var integrationTurn = 0
@@ -113,6 +116,8 @@ public final class Companion {
         if let answer = try runIntegrations(method, p) { return answer }
         switch method {
         case "hello":
+            // A page that starts again shows no time left: nothing leaves behind its back.
+            leaving = nil
             if setup.languages.isEmpty { setup.languages = p["languages"].strings }
             return hello()
         case "view": return view()
@@ -124,9 +129,12 @@ public final class Companion {
             shelf.folders.removeAll { $0 == p["path"]?.stringValue }
             return try keepShelf()
         case "programs.add": return try addProgram(p)
-        case "programs.remove":
-            shelf.programs.removeAll { $0.key == p["key"]?.stringValue }
-            return try keepShelf()
+        case "programs.remove": return try removeProgram(p["key"]?.stringValue)
+        case "programs.leave": return try leave(try text(p, "key"))
+        case "programs.stay":
+            leaving = nil
+            return .null
+        case "programs.left": return try endLeaving()
         case "programs.relink": return try relinkProgram(p)
         case "programs.found": return menuPrograms(p)
         case "game": return try details(try game(p))
@@ -407,6 +415,33 @@ public final class Companion {
         guard !shelf.programs.contains(where: { $0.key == key }) else { throw Manifest.Failure(code: "program-known") }
         shelf.programs.append(Program(key: key, name: name.isEmpty ? (base as NSString).deletingPathExtension : name, program: start.program, args: args, directory: start.directory, fromShortcut: start.args))
         return added(Paths.uuid("program:" + key), try keepShelf())
+    }
+
+    /// Removed once the time to undo it is up, which the page counts; at once when the setting is None. The one before ends first.
+    private func leave(_ key: String) throws -> CatalogJSON {
+        guard shelf.programs.contains(where: { $0.key == key }) else { throw Manifest.Failure(code: "program-missing") }
+        if leaving != key { _ = try endLeaving() }
+        leaving = key
+        let seconds = settings.removeUndoDelay.rawValue
+        if seconds == 0 { _ = try endLeaving() }
+        return ["seconds": .number(seconds)]
+    }
+
+    /// Once: refused by the disk, it is not tried again unless the player asks.
+    private func endLeaving() throws -> CatalogJSON {
+        guard let key = leaving else { return .null }
+        leaving = nil
+        return try removeProgram(key)
+    }
+
+    /// The program and the game's file stay where they are. Not written, the program is still in the library.
+    private func removeProgram(_ key: String?) throws -> CatalogJSON {
+        let before = shelf
+        shelf.programs.removeAll { $0.key == key }
+        do { return try keepShelf() } catch {
+            shelf = before
+            throw error
+        }
     }
 
     func keepShelf() throws -> CatalogJSON {

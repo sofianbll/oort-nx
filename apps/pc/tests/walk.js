@@ -38,6 +38,10 @@ probe(async P => {
       await P.until(() => !lunar().favorite, 5000, 'the delayed change is saved');
       P.same(P.id(), lunar().id, 'a delayed favorite does not steal focus from the tile');
     } finally { release(); core.invoke = invoke; }
+  } else {
+    // The installed app's answers cannot be held back: taken off all the same, so that what follows starts from one state.
+    await P.key('ArrowDown'); await P.press('right', 2); P.same(P.id(), 'heart', 'the heart again'); await P.press('a');
+    await P.until(() => !lunar().favorite, 5000, 'taken off'); await P.press('b');
   }
   // Before the first game played: one number says so, wherever the numbers are.
   const never = [[word('Temps de jeu', 'Playtime'), word('Pas encore joué', 'Not played yet')], [word('Type', 'Kind'), word('Recompilation', 'Recompilation')]];
@@ -175,7 +179,7 @@ probe(async P => {
   P.same([P.text('.aside h1'), ids()], ['Lunar Observatory', ['play', 'files', 'fav', 'all']], 'a game’s options: the few that serve'); atEdge('Options');
   P.same([P.id(), says()], ['play', word('Choisis d’abord les fichiers dont ce jeu a besoin.', 'Choose the files this game needs first.')], 'why it cannot be played yet, on the help line'); await P.shot('19-game-options');
   await P.press('down', 2); P.same(says(), word('Dans ton onglet Favoris.', 'On your Favorites tab.'), 'the help follows the row');
-  const under = () => document.querySelector('.info [data-id=heart] .icon')?.textContent, heart = under(); await P.press('a'); await P.until(() => under() !== heart, 4000, 'the library behind follows'); P.same([P.id(), lunar().favorite], ['fav', true], 'a favorite, and the row keeps the focus'); await P.press('a'); await P.until(() => under() === heart);
+  const under = () => document.querySelector('.info [data-id=heart] .icon')?.textContent, heart = under(); P.same(lunar().favorite, false, 'not a favorite yet'); await P.press('a'); await P.until(() => under() !== heart, 4000, 'the library behind follows'); P.same([P.id(), lunar().favorite], ['fav', true], 'a favorite, and the row keeps the focus'); await P.press('a'); await P.until(() => under() === heart);
   const everything = async (id, extra) => {
     const d = await oort.ask('game', { id }), want = ['play', 'fav', 'open', 'pic-cover', 'pic-icon', 'pic-hero', 'pic-logo', 'online', ...(d.actions || []).map(a => 'do-' + a.id), ...(d.settings || []).map(s => 's-' + s.id), ...extra], seen = [];
     await P.until(() => document.querySelector('[data-id=all]')); document.querySelector('.aside [data-id=all]').focus(); await P.press('a'); await P.until(() => document.querySelector('.shell')); await P.wait(200);

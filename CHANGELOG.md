@@ -28,6 +28,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Windows and Linux, a game you have not started yet shows **Not played yet** once, instead of a dash and **Never**.
 - On Windows and Linux, a game's **Options** open in a short panel beside it. **All settings** holds the rest: its settings, **Details and artwork** and **Files**, which now has **Open folder** and **Remove from the library**.
 - On Windows and Linux, the library has three tabs, as on the Mac: **All games**, **Installed** and **Favorites**. **Sort and filter**, beside them or on the right stick, sorts the games and shows only those you have or have not played. When no game is left, the library says so. If the app opened on **Recently played** or **Not played yet**, it now opens on **All games** with the same games.
+- On Windows and Linux, removing a program leaves time to undo, as on the Mac: it stays in the library, dimmed, until the countdown on the notice ends, 10 seconds by default. The countdown stops while you are on the notice. **Undo** is on the notice, on `Ctrl+Z`, on X held and in the activity center. Settings → Library → **Time to undo a removal** sets the time, or None.
 
 ### Fixed
 

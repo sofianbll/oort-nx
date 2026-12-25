@@ -28,7 +28,7 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter, Manager, State, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewWindowBuilder};
 
 /// A sign of life for the session, so a power cut loses less than this.
 const BEAT: Duration = Duration::from_secs(30);
@@ -927,7 +927,13 @@ pub fn run() {
         })
         .build(tauri::generate_context!());
     match app {
-        Ok(app) => app.run(|_, _| {}),
+        Ok(app) => app.run(|app, event| {
+            // The window's own close button, Alt F4, Quit: a program whose removal was waiting leaves now, as the player
+            // confirmed. The page did it already when it asked to quit; a crash comes through none of these.
+            if let (RunEvent::Exit, Some(host)) = (event, app.try_state::<Arc<Host>>()) {
+                let _ = host.core.ask("programs.left", json!({}));
+            }
+        }),
         Err(e) => {
             eprintln!("oort: {e}");
             std::process::exit(1);

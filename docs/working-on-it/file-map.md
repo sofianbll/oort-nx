@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 25 dicembre 2026. Il repository versiona **2435 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 25 dicembre 2026. Il repository versiona **2437 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -157,6 +157,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/ui/pads.js` | Controller names, shapes and state. |
 | `apps/pc/ui/padview.js` | Controller help drawing. |
 | `apps/pc/ui/answers.js` | Order of a question's answers: a row up to three, a column from four, as on the Mac. |
+| `apps/pc/ui/removal.js` | The notice of a removed program: its countdown, its pause and its way back. |
 | `apps/pc/ui/sound.js` | Play optional output from the companion. |
 | `screens/web/nav.js` | Browser focus and controller navigation. |
 | `screens/web/input.js` | Pointer, keyboard and controller input. |
