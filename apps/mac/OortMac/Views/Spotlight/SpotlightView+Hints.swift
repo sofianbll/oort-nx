@@ -71,7 +71,7 @@ extension SpotlightView {
                 }
                 if let record = model.selectedCatalogGame, record.macShortcut != nil {
                     return (viewModel.macShortcuts.canEdit ? [optionsHint("Options") { viewModel.openCatalogOptions(record, from: .spotlight) }] : [])
-                        + [HintItem(.a, "Open") { activate(.game(record.id)) }]
+                        + [HintItem(.a, viewModel.macShortcuts.actionTitle(record, link: macLink)) { activate(.game(record.id)) }]
                 }
                 guard let game = model.selectedGame else { return [] }
                 let pills = viewModel.portingPills(game)

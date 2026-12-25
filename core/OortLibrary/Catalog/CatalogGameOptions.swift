@@ -41,6 +41,11 @@ public struct CatalogOptionsPresentation: Equatable, Sendable {
         }
     }
 
+    /// The picture **Choose image…** changes on an app of this Mac: the one of the screen Options was opened from.
+    public static func macAppImage(from origin: GameOptionsOrigin) -> ArtworkSlot {
+        origin == .spotlight ? .icon : .cover
+    }
+
     public func title(_ row: GameOptionsRow) -> String {
         switch (source, row) {
         case (.macApp, .play): return L10n.text("Open")

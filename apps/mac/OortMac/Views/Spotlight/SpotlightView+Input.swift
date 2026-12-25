@@ -95,7 +95,7 @@ extension SpotlightView {
             if selectedItem == .card(.activity) {
                 settings.settings.showsRecentBuilds.toggle()
                 SoundEffectService.shared.play(.click)
-            } else if selectedGame != nil || selectedCatalogGame?.integration == .steam {
+            } else if selectedCatalogGame != nil {
                 // X scrolls to the game's page (the pills), like Down from the row.
                 mutate { if $0.focus == .row { moved = $0.showGameDetails() } }
             }
@@ -140,7 +140,7 @@ extension SpotlightView {
 
     func pressCatalogPill(_ index: Int, game: CatalogGame) {
         if game.macShortcut != nil {
-            if index == 0 { SoundEffectService.shared.play(.click); viewModel.pressPlay(game) }
+            if index == 0 { SoundEffectService.shared.play(.click); viewModel.macShortcuts.press(game, link: macLink) }
             else if index == 1 { viewModel.openCatalogOptions(game, from: .spotlight) }
             return
         }
@@ -235,6 +235,8 @@ extension SpotlightView {
             titleID = viewModel.personalizationKey(for: game); all = store.storeMetadata[game.id]?.screenshotURLs ?? []
         } else if let game = selectedCatalogGame, game.integration == .steam {
             titleID = game.personalizationReference.key; all = steamFacts.metadata(for: game)?.screenshots ?? []
+        } else if let game = selectedCatalogGame, game.macShortcut != nil {
+            titleID = game.personalizationKey; all = MacAppPage(game: game).screenshots
         } else { return }
         let urls = Array(all.prefix(SpotlightScreenshotStrip.maxCount))
         guard !urls.isEmpty else { return }
@@ -346,7 +348,10 @@ extension SpotlightView {
         case .game(let id):
             if let record = viewModel.visibleCatalogGames.first(where: { $0.id == id }), record.nxnativeGame == nil,
                viewModel.engine.supports(record.integration) {
-                SoundEffectService.shared.play(.click); viewModel.pressPlay(record); return
+                SoundEffectService.shared.play(.click)
+                if record.macShortcut != nil { viewModel.macShortcuts.press(record, link: macLink) }
+                else { viewModel.pressPlay(record) }
+                return
             }
             guard let game = viewModel.libraryGames.first(where: { $0.id == id }) else { return }
             let pills = viewModel.portingPills(game)

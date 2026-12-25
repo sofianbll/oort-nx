@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 24 dicembre 2026. Il repository versiona **2407 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 25 dicembre 2026. Il repository versiona **2410 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -634,6 +634,7 @@ Cartella `core/OortLibrary/Catalog/`.
 | [core/OortLibrary/Catalog/CatalogRepository.swift](../../core/OortLibrary/Catalog/CatalogRepository.swift) | Modifiche tipizzate del catalogo, inclusi i collegamenti Mac; delega la rimozione di file alla transazione dello store. |
 | [core/OortLibrary/Catalog/CatalogStore+Removal.swift](../../core/OortLibrary/Catalog/CatalogStore+Removal.swift) | Salva il solo catalogo se non ci sono file; ripristina separatamente i file verificabili e segnala al chiamante un percorso occupato o non disponibile. Non ripete i registri ereditati. |
 | [core/OortLibrary/Catalog/MacShortcutRecord.swift](../../core/OortLibrary/Catalog/MacShortcutRecord.swift) | UUID, percorso canonico, bundle ID e verifica in sola lettura di un’app Mac scelta; ricollega solo la stessa identità. |
+| [core/OortLibrary/Catalog/MacAppPage.swift](../../core/OortLibrary/Catalog/MacAppPage.swift) | Contenuto della pagina di un’app Mac dalle sole scelte del giocatore: piattaforma, data, genere, descrizione e screenshot; niente per un dato assente. |
 | [core/OortLibrary/Catalog/CatalogRecovery.swift](../../core/OortLibrary/Catalog/CatalogRecovery.swift) | Offerte di recupero e conflitto legacy con impronte degli input, rivalidate all’accettazione. |
 | [core/OortLibrary/Catalog/CatalogPersonalizations.swift](../../core/OortLibrary/Catalog/CatalogPersonalizations.swift) | Lookup personali immutabili per identità. |
 | [core/OortLibrary/Catalog/CatalogErrorCopy.swift](../../core/OortLibrary/Catalog/CatalogErrorCopy.swift) | Errori recuperabili del catalogo nelle sei lingue. |
@@ -750,6 +751,7 @@ Cartella `core/OortLibrary/Artwork/`.
 | [core/OortLibrary/Artwork/ArtworkStore.swift](../../core/OortLibrary/Artwork/ArtworkStore.swift) | Scarica, ridimensiona (tramite `ImageResizer`) e conserva immagini e screenshot nella cache per titolo e tipo. |
 | [core/OortLibrary/Artwork/ImageHeader.swift](../../core/OortLibrary/Artwork/ImageHeader.swift) | Dimensioni in pixel dichiarate da PNG, JPEG, WebP, GIF e ICO, lette dall'intestazione in Swift puro; nessuna se il file non arriva ai dati dell'immagine. Sul Mac, le stesse di ImageIO. |
 | [core/OortLibrary/Artwork/ArtworkPicker.swift](../../core/OortLibrary/Artwork/ArtworkPicker.swift) | Aggrega candidati per cover, sfondo, icona e logo (quelli Steam qui, quelli Switch in `NxnativeAdapter/Store/ArtworkCandidates+Porting.swift`) e conserva le scelte manuali. |
+| [core/OortLibrary/Artwork/ArtworkPicks+MacApp.swift](../../core/OortLibrary/Artwork/ArtworkPicks+MacApp.swift) | Immagini di un’app Mac: copia unica della vecchia immagine nell’icona e screenshot conservati accanto. |
 | [core/OortLibrary/Artwork/MetadataPicker.swift](../../core/OortLibrary/Artwork/MetadataPicker.swift) | Campi alternativi e override per campo: `MetadataPicks` scrive atomicamente prima di pubblicare la modifica. |
 | [core/OortLibrary/Artwork/GameTitleKey.swift](../../core/OortLibrary/Artwork/GameTitleKey.swift) | Un titolo come parole da confrontare (minuscole, senza ™ ® © né punteggiatura, "&" come "and"), per le ricerche di artwork online e GameTDB. |
 | [core/OortLibrary/Artwork/HTMLPlainText.swift](../../core/OortLibrary/Artwork/HTMLPlainText.swift) | Una descrizione HTML (store, Steam, database, mod) come testo semplice: righe ed elenchi tenuti, altri tag tolti, entità decodificate. |
@@ -1377,9 +1379,9 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [CatalogPersonalizationsEnvironment.swift](../../apps/mac/OortMac/Views/Theme/CatalogPersonalizationsEnvironment.swift) | Dipendenza SwiftUI esplicita per le chiavi personali stabili. |
 | [AppViewModel+Sources.swift](../../apps/mac/OortMac/ViewModels/AppViewModel+Sources.swift) | Proiezione visibile, selezione comune e modifiche personali tipizzate. |
 | [SettingsSourcesSection.swift](../../apps/mac/OortMac/Views/Settings/SettingsSourcesSection.swift) | Aggiunta manuale di un’app Mac; disegna e pubblica le righe Steam decise da `SteamSourceEntries` e passa ogni richiesta al suo proprietario (bozza, fonte, selettore). |
-| [CatalogNativeArtwork.swift](../../apps/mac/OortMac/Views/Catalog/CatalogNativeArtwork.swift) | Icona nativa in sola lettura; testata dei collegamenti Mac e immagine scelta localmente. |
+| [CatalogNativeArtwork.swift](../../apps/mac/OortMac/Views/Catalog/CatalogNativeArtwork.swift) | Immagine di un’app Mac secondo il suo posto, con l’icona nativa in sola lettura se manca; pagina dell’app e controllo di dove si trova (`MacAppLink`). |
 | [MacShortcutAdapter.swift](../../apps/mac/OortMac/Services/MacShortcutAdapter.swift) | Selettore, esito del trascinamento, ricollegamento, immagine e rimozione della tessera; Play consegna a macOS senza osservare sessioni. |
-| [CatalogSteamInfo.swift](../../apps/mac/OortMac/Views/Catalog/CatalogSteamInfo.swift) | Intestazione condivisa nelle due librerie: Play/Riprendi/Annulla/Riprova, Opzioni e preferito, con la nota di stato. |
+| [CatalogSteamInfo.swift](../../apps/mac/OortMac/Views/Catalog/CatalogSteamInfo.swift) | Intestazione condivisa nelle due librerie: Play/Riprendi/Annulla/Riprova, Opzioni e preferito, con la nota di stato; `CatalogPageHead`, la testata comune con le app Mac. |
 | [SteamPlayCoordinator.swift](../../apps/mac/OortMac/Services/SteamPlayCoordinator.swift) | Play tramite il client verificato; distingue consegna e apertura, e registra sessioni dal processo dell’app installata. Gestisce l’attribuzione al profilo anche quando macOS risponde dopo l’annullamento. La fonte spenta lascia finire le sessioni, senza aprirne altre. |
 | [SteamPlaytimeCoordinator.swift](../../apps/mac/OortMac/Services/SteamPlaytimeCoordinator.swift) | Aggiorna le ore Steam fuori dal thread principale; conserva il totale se una sessione Steam appartiene a un profilo secondario. |
 | [CatalogOptionsView.swift](../../apps/mac/OortMac/Views/GameOptions/CatalogOptionsView.swift) | Opzioni di un gioco Steam o di un’app Mac: lo stesso pannello laterale dei giochi Switch, poi **All settings** con General, Details and artwork e Mac app. |

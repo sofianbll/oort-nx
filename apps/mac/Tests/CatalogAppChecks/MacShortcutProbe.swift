@@ -212,10 +212,63 @@ extension ProfileScreenProbe {
         let picked = await GameArtLoader.decode(at: pick, maxPixelSize: 900)
         precondition(picked != nil)
         // ImageRenderer does not run view tasks; seed the same decoded image read by the real tile on first draw.
-        TileArtMemo.store(picked!, for: "mac|\(game.personalizationKey)|\(picks.revision)" as NSString)
+        TileArtMemo.store(picked!, for: "mac|\(game.personalizationKey)|\(LibraryArtworkRole.cover.rawValue)|\(picks.revision)" as NSString)
         let (_, locale, size, buttons) = variants.last!
         try render("mac-collection-custom-fr-narrow", collection().environment(\.nxAppLocale, locale),
                    in: out, refs, "none", names: buttons, size: size)
+
+        // The cover above never became the icon or the background.
+        let key = game.personalizationKey
+        precondition(picks.url(titleID: key, slot: .icon) == nil && picks.url(titleID: key, slot: .background) == nil)
+        SpotlightGameInfoView.oortProbeAtRest = true
+        CollectionInfoView.oortProbeAtRest = true
+        defer {
+            SpotlightGameInfoView.oortProbeAtRest = false
+            CollectionInfoView.oortProbeAtRest = false
+        }
+        /// Hosted, so the pictures load as in the app; `state` is bare, filled or moved.
+        func pages(_ state: String) throws {
+            for (label, locale, size, buttons) in variants {
+                L10n.setContext(locale)
+                for (name, view) in [("spotlight", AnyView(spotlight())), ("collection", AnyView(collection()))] {
+                    try render("mac-page-\(state)-\(name)-\(label)", view.environment(\.nxAppLocale, locale),
+                               in: out, refs, "none", names: buttons, size: size, native: true)
+                }
+            }
+        }
+        picks.remove(titleID: key, slot: .cover)
+        vm.spotlight.select(.game(game.id))
+        try pages("bare")
+        expect(spotlight().screenshotCount == 0, "A bare page has no screenshots")
+        func picture(_ symbol: String, _ colors: [Color], _ size: CGSize) throws -> Data {
+            let file = data.appendingPathComponent("picture.png")
+            try save(bitmap(ZStack {
+                LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+                Image(systemName: symbol).font(.system(size: size.height / 3)).foregroundStyle(.white)
+            }.frame(width: size.width, height: size.height)), to: file)
+            return try Data(contentsOf: file)
+        }
+        // A wide icon: it must show whole in its square.
+        try picks.save(picture("paperplane.fill", [.orange, .red], .init(width: 480, height: 300)), titleID: key, slot: .icon)
+        try picks.save(picture("flag.checkered", [.pink, .purple], .init(width: 600, height: 900)), titleID: key, slot: .cover)
+        try picks.save(picture("mountain.2.fill", [.teal, .indigo], .init(width: 1600, height: 900)), titleID: key, slot: .background)
+        for index in 0..<3 {
+            try picture("\(index + 1).circle.fill", [.green, .blue], .init(width: 960, height: 540))
+                .write(to: picks.directory.appendingPathComponent("\(key)/screen-\(index).jpg"))
+        }
+        let details = MetadataPicks.shared
+        try details.set("2024-06-14", titleID: key, field: .releaseDate)
+        try details.set("Racing, Adventure", titleID: key, field: .genres)
+        try details.set("Fold a plane, pick a line and race it over the paper city before the rain comes.",
+                        titleID: key, field: .description)
+        try pages("filled")
+        expect(spotlight().screenshotCount == 3, "The screenshots of a Mac app must be reachable")
+        let page = spotlight()
+        vm.spotlight.setPillLimit(page.selectedPillCount)
+        page.handle(.navigateDown)
+        page.handle(.navigateDown)
+        expect(vm.spotlight.focus == .strip, "Down from the actions reaches the screenshots")
+        vm.spotlight.select(.game(game.id))
 
         let moved = data.appendingPathComponent("Moved Paper Racer.app", isDirectory: true)
         try fm.moveItem(at: original, to: moved)
@@ -229,9 +282,12 @@ extension ProfileScreenProbe {
                        in: out, refs, "none", names: buttons, size: size)
             vm.settingsNotice = nil
         }
+        expect(vm.macShortcuts.actionTitle(game, link: MacAppLink(game)) == "Locate the app…", "A moved app offers to be found")
+        try pages("moved")
         vm.macShortcuts.relink(game.id, at: moved)
         let sameTile = vm.visibleCatalogGames.first!
         precondition(sameTile.id == game.id && sameTile.personalizationKey == game.personalizationKey)
+        expect(vm.macShortcuts.actionTitle(sameTile, link: MacAppLink(sameTile)) == "Open", "A found app opens again")
         let handedOff = await CheckMacHandoff.openOnlyFixture(vm, game: sameTile, marker: marker)
         precondition(handedOff)
         precondition(history.sessions.isEmpty && history.totalDuration(for: game.id) == 0 && history.lastPlayed(for: game.id) == nil)

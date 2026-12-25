@@ -152,7 +152,8 @@ struct CatalogOptionsView: View {
     private func isOn(_ row: GameOptionsRow) -> Bool { row == .favorite ? current.isFavorite : current.isHidden }
 
     private func value(_ row: GameOptionsRow) -> String? {
-        row.isToggle ? L10n.text(isOn(row) ? "On" : "Off") : nil
+        if isMacApp, row == .changeArtwork { return CatalogOptionsPresentation.macAppImage(from: origin).title }
+        return row.isToggle ? L10n.text(isOn(row) ? "On" : "Off") : nil
     }
 
     private var fullSettingsItems: [GameSettingsCategory: [GameSettingsItem]] {
@@ -202,7 +203,7 @@ struct CatalogOptionsView: View {
         case .showInFinder:
             if let appURL { viewModel.revealInFinder(url: appURL) }
         case .changeArtwork:
-            if isMacApp { viewModel.macShortcuts.chooseImage(for: game) } else { artworkOpen = true }
+            if isMacApp { viewModel.macShortcuts.chooseImage(for: game, slot: CatalogOptionsPresentation.macAppImage(from: origin)) } else { artworkOpen = true }
         case .changeMetadata:
             metadataOpen = true
         case .storePage:
@@ -266,13 +267,4 @@ struct CatalogOptionsView: View {
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
     }
-}
-
-/// Where a Mac app tile's app is now, nil once it moved. It reads the app's files, so not on every draw.
-private final class MacAppLink: ObservableObject {
-    @Published private(set) var url: URL?
-
-    init(_ game: CatalogGame) { read(game) }
-
-    func read(_ game: CatalogGame) { url = game.macShortcut?.verifiedURL() }
 }
