@@ -72,6 +72,8 @@ struct SettingRow {
                 + formerTabs.map { ($0.tab.rawValue, $0.tab.rawValue, $0.played.rawValue) }),
             choice("librarySort", \.librarySort, LibrarySort.allCases.map { ($0, $0.rawValue, $0.title) }),
             toggle("showsSessionCard", \.showsSessionCard),
+            // The page writes the time: "10" is 10 s.
+            choice("removeUndoDelay", \.removeUndoDelay, RemovalUndoDelay.allCases.map { ($0, String($0.rawValue), String($0.rawValue)) }),
         ]
     }
 
