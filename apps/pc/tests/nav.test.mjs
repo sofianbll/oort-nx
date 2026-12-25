@@ -46,9 +46,9 @@ test('standard and raw controllers read the same', () => {
   raw.axes[9] = 1.28; assert.ok(!readPad(raw).b.down);
 });
 const idle = { s: false, e: false, w: false, n: false, l1: false, r1: false, l2: false, r2: false, minus: false, plus: false, l: false, r: false, h: false, up: false, down: false, left: false, right: false };
-const playing = (name = 'Xbox Controller') => {
+const playing = (name = 'Xbox Controller', more = {}) => {
   const out = []; let now = 0;
-  const read = reader({ act: x => out.push(x), hold: x => out.push('hold ' + x), found: p => out.push(p ? 'found ' + p.brand + (p.pressed ? ' pressed' : '') : 'gone'), scroll: () => {}, live: () => {} });
+  const read = reader({ act: x => out.push(x), hold: x => out.push('hold ' + x), found: p => out.push(p ? 'found ' + p.brand + (p.pressed ? ' pressed' : '') : 'gone'), scroll: () => {}, live: () => {}, ...more });
   return { out, step: (b = {}, ms = 16, ax = [0, 0, 0, 0]) => { now += ms; read(b === null ? null : { name, b: { ...idle, ...b }, ax }, now); return out.splice(0); } };
 };
 test('+, Home and − act when let go, and hold for something else', () => {
@@ -57,6 +57,16 @@ test('+, Home and − act when let go, and hold for something else', () => {
     assert.deepEqual(p.step({ [key]: true }), [], key + ' waits to be let go');
     assert.deepEqual(p.step({}), [role]);
     p.step({ [key]: true }); assert.deepEqual(p.step({ [key]: true }, 500), ['hold ' + role]); assert.deepEqual(p.step({}), [], 'a hold is not a press too');
+  }
+});
+test('X acts at once, and waits to be let go only while holding it means something', () => {
+  for (const [name, x] of [['Xbox Controller', 'w'], ['Pro Controller (Vendor: 057e)', 'n']]) {
+    const plain = playing(name); plain.step(); assert.deepEqual(plain.step({ [x]: true }), ['x']); assert.deepEqual(plain.step({ [x]: true }, 500), []); assert.deepEqual(plain.step({}), []);
+    let holds = true; const p = playing(name, { holdsX: () => holds }); p.step();
+    assert.deepEqual(p.step({ [x]: true }), []); assert.deepEqual(p.step({}), ['x'], 'a short press is still X');
+    p.step({ [x]: true }); assert.deepEqual(p.step({ [x]: true }, 500), ['hold x']); assert.deepEqual(p.step({}), []);
+    p.step({ [x]: true }); p.step(null); assert.deepEqual(p.step({}), [], 'not one the window lost');
+    holds = false; assert.deepEqual(p.step({ [x]: true }), ['x']); assert.deepEqual(p.step({}), []);
   }
 });
 test('a button held as the window goes behind does nothing on return', () => {

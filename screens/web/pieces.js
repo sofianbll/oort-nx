@@ -16,7 +16,7 @@ export const glyph = char => h('i', { cls: 'icon', 'aria-hidden': 'true' }, char
 export const dot = cls => h('i', { cls: 'dot ' + cls, 'aria-hidden': 'true' });
 
 export const controls = deny => ({
-  key: (label, act, { ic, cls = '', off, id, aria, pressed } = {}) => h('button', { cls: 'key ' + cls, 'aria-disabled': off ? true : null, 'aria-pressed': pressed, 'data-id': id, 'aria-label': aria, onclick: e => off ? deny(e.currentTarget, off) : act(e) }, ic && icon(ic), label && h('span', {}, label)),
+  key: (label, act, { ic, cls = '', off, id, aria, pressed } = {}) => h('button', { cls: 'key ' + cls, 'aria-disabled': off ? true : null, 'aria-pressed': pressed, 'data-id': id, 'aria-label': aria, onclick: e => off ? deny(e.currentTarget, off === true ? '' : off) : act(e) }, ic && icon(ic), label && h('span', {}, label)),
   row: (what, value, act, o = {}) => h(o.range ? 'div' : 'button', {
     cls: 'row ' + (o.cls || ''), 'data-id': o.id, 'data-help': o.help, 'data-idle': !act && !o.range, 'data-pick': o.pick,
     role: o.range ? 'slider' : o.role, tabindex: o.range ? '0' : null,

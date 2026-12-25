@@ -8,6 +8,7 @@ import { handOf, stepper as wheelOf, swiper } from './gen/input.js';
 import { menuOf } from './menu.js';
 import { KINDS, KIND_NAMES, padKind, kindNames, liveOf } from './pads.js';
 import { padMap } from './padview.js';
+import { removal } from './removal.js';
 import { gameWord } from './gen/words.js';
 import { controls as pieces, dot, fill, glyph, h, icon, shown } from './gen/pieces.js';
 import { screenLayer, screenWords as sayScreen, translate } from './gen/screen.js';
@@ -111,6 +112,7 @@ const settle = () => {
   $('#hints').classList.toggle('veil', !!layer.over);
   // Drawn while out of sight, the tabs have no width to mark.
   requestAnimationFrame(() => layer.el.querySelectorAll('.tabs').forEach(pill));
+  removing.tick();
   hints();
 };
 /* A redraw keeps the current row unless navigation names the next row. */
@@ -156,7 +158,7 @@ const hints = () => {
   // Turned off, the hints still leave a way back and the menu to a mouse, a finger or a keyboard.
   const keep = list => V.hints ? list : inPad() ? [] : list.filter(x => x && x[2] && (x[0] === 'b' || x[0] === 'home'));
   const render = target => {
-    const entries = (layer.hints?.() ?? [[], []]).map(list => keep(list).filter(Boolean));
+    const entries = (removing.focused() ? [[['b', t('Back'), () => act('b')]], [['a', t('Undo'), () => act('a')]]] : layer.hints?.() ?? [[], []]).map(list => keep(list).filter(Boolean));
     target.replaceChildren(...entries.map(list => h('div', {}, list.map(([b, label, run, sub]) =>
       h(run ? 'button' : 'span', { cls: 'hint', tabindex: run ? '-1' : null, onclick: run },
         badge(b), h('span', {}, label, sub && h('small', {}, sub)))))));
@@ -192,6 +194,12 @@ const move = dir => {
 };
 const act = name => {
   const layer = top();
+  // On the notice, asked for with Tab: A undoes, the rest gives the screen its focus back.
+  if (removing.focused()) {
+    if (name === 'a') return removing.undo();
+    removing.leave(); hints();
+    if (['up', 'down', 'left', 'right', 'b'].includes(name)) return S.play('back');
+  }
   if (['up', 'down', 'left', 'right'].includes(name)) return move(name);
   if (name === 'a') {
     const e = document.activeElement;
@@ -214,7 +222,10 @@ addEventListener('keydown', e => {
   if (!['Control', 'Shift'].includes(e.key)) hand.keys();
   const arrows = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
   const letters = { x: 'x', y: 'y', q: 'lb', e: 'rb', v: 'view', m: 'menu', h: 'home' }, others = { Escape: 'b', F3: 'rs', Home: 'lt', End: 'rt' };
+  if (e.key === 'Tab' && removing.shown()) { e.preventDefault(); if (removing.focused()) removing.leave(); else removing.focus(); return hints(); }
   if (e.ctrlKey) {
+    // In a field, Ctrl Z is the field's.
+    if (e.key.toLowerCase() === 'z') return typing || e.shiftKey || e.repeat || !removing.undo() ? null : e.preventDefault();
     const run = shortcuts[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (run && !e.repeat) { e.preventDefault(); if (isPage() || 'fk'.includes(e.key.toLowerCase())) run(); }
     return;
@@ -256,7 +267,8 @@ const live = liveOf();
 const padding = controller({
   act: name => { hand.pad(); if (name === 'home') homeSeen = true; if (name === 'a') S.play('select', document.activeElement); act(name); },
   // Held: View searches, + opens the menu where Home is out of reach, Home goes to Settings.
-  hold: name => { hand.pad(); if (name === 'view') act('ls'); else if (name === 'menu') act('home'); else { homeSeen = true; if (isPage() && !top().settings) openSettings(); } },
+  hold: name => { hand.pad(); if (name === 'view') act('ls'); else if (name === 'menu') act('home'); else if (name === 'x') removing.undo(); else { homeSeen = true; if (isPage() && !top().settings) openSettings(); } },
+  holdsX: () => removing.shown(),
   live: s => live.feed(s),
   found: p => { pad = p; if (p?.pressed) hand.pad(); else if (!p && hand.now === 'pad') hand.keys(); S.warm(); if (p) ask('pad', { kind: p.brand }).catch(() => {}); hints(); padChanged(); top()?.padChanged?.(); },
   scroll: dy => { const e = top()?.el.querySelector('.list,.detail,.scroll,.found'); if (e) e.scrollTop += dy; },
@@ -264,9 +276,9 @@ const padding = controller({
 let full = false;
 const setFullscreen = on => { full = on; invoke('set_fullscreen', { on }).catch(() => {}); for (const l of layers) l.fullChanged?.(); };
 const leaving = () => layers.some(l => l.pending?.()) ? t('Changes you did not save are lost.') : t('Your library and your settings are kept.');
-/* Quit and Restart are asked first, "Cancel" chosen. */
-const askQuit = () => confirm(t('Quit Oort NX?'), leaving(), t('Quit'), () => invoke('quit'), '');
-const askRestart = () => confirm(t('Restart Oort NX?'), leaving(), t('Restart app'), () => invoke('restart').catch(e => deny(null, because(e))), '');
+/* Quit and Restart are asked first, "Cancel" chosen. A removal that waits happens before; refused, Oort stays to say so. */
+const askQuit = () => confirm(t('Quit Oort NX?'), leaving(), t('Quit'), async () => { if (await removing.finish()) invoke('quit'); }, '');
+const askRestart = () => confirm(t('Restart Oort NX?'), leaving(), t('Restart app'), async () => { if (await removing.finish()) invoke('restart').catch(e => deny(null, because(e))); }, '');
 const openLogs = () => invoke('open_logs').catch(e => deny(document.activeElement, because(e)));
 
 /* ---------- The library ---------- */
@@ -294,7 +306,7 @@ const picture = (g, kind) => h('img', { src: artURL(g, kind), alt: '', draggable
 /* A program's icon is small and square: it sits on Oort's halftone, at its own size, never stretched to fill. */
 const plate = (g, kind, named) => h('span', { cls: 'plate' + (named ? ' named' : '') }, picture(g, kind), named && h('b', {}, g.name));
 const faced = (g, kind) => g[kind] ? picture(g, kind) : kind === 'cover' ? g.mark || g.icon ? plate(g, g.mark ? 'mark' : 'icon', true) : h('b', {}, g.name) : g.mark ? plate(g, 'mark') : g.cover ? picture(g, 'cover') : h('b', {}, g.name);
-const face = (g, kind) => h('span', { cls: 'face' }, faced(g, kind), g.state !== 'ready' && h('span', { cls: 'todo' }, icon(g.state === 'prepare' ? 'build' : g.state === 'inputs' || g.state === 'missing' ? 'folder' : 'info')));
+const face = (g, kind) => h('span', { cls: 'face' + (removing.is(g.id) ? ' leaving' : '') }, faced(g, kind), g.state !== 'ready' && h('span', { cls: 'todo' }, icon(g.state === 'prepare' ? 'build' : g.state === 'inputs' || g.state === 'missing' ? 'folder' : 'info')));
 const heading = g => g.logo ? h('h1', {}, h('img', { cls: 'logo', src: artURL(g, 'logo'), alt: g.name })) : h('h1', { cls: 'hero' }, g.name);
 const kindText = g => ({ program: t('Program'), steam: t('Steam') })[g.kind] || t('Recompilation');
 /* Never played is one number, not a dash and a "Never". A first game of a few seconds counts: `last` says it, not the time. */
@@ -394,7 +406,7 @@ const homeLayer = (() => {
     if (x.run) return fill(box, h('h1', { cls: 'hero' }, x.name()), h('p', { cls: 'say' }, x.say ? x.say() : t('Games from Steam, any program, or a folder of recompiled games.')));
     if (home === 'collection') return fill(box, h('h1', { cls: 'hero' }, x.name), stats(x));
     const [label, run] = primary(x);
-    fill(box, heading(x), h('div', { cls: 'keys' }, key(label, run, { ic: x.state === 'ready' ? 'play' : null, id: 'primary' }), key(t('Options'), () => openOptions(x.id), { id: 'options' }), key('', async () => {
+    fill(box, heading(x), h('div', { cls: 'keys' }, key(label, run, { ic: x.state === 'ready' ? 'play' : null, id: 'primary', off: unplayable(x) }), key(t('Options'), () => openOptions(x.id), { id: 'options' }), key('', async () => {
       await favorite(x);
       if (current()?.id !== x.id) return;
       const active = document.activeElement, keep = box.contains(active) && active.dataset.id;
@@ -431,10 +443,34 @@ const homeLayer = (() => {
   layer.hints = () => {
     const x = current(), g = x && !x.run ? x : null, onTile = !document.activeElement?.classList.contains('key');
     return [[steamOnly && ['b', t('All games'), layer.actions.b], V.viewSwitches && L.total && ['view', home === 'spotlight' ? t('Collection') : t('Spotlight'), other, inPad() && t('Hold: %@', t('Search'))], L.total && ['y', t('Search'), openSearch], menuHint()],
-      [g && onTile && ['x', t('Details'), () => openDetail(g.id)], g && ['menu', t('Options'), () => openOptions(g.id)], x && ['a', g ? onTile ? primary(g)[0] : t('Select') : x.verb?.() || t('Open')], L.total && ['rs', t('Sort and filter'), openSort, t({ recent: 'Sort: Recent', name: 'Sort: Name', added: 'Sort: Recently added', playtime: 'Sort: Playtime' }[V.sort])]]];
+      [g && onTile && ['x', t('Details'), () => openDetail(g.id)], g && ['menu', t('Options'), () => openOptions(g.id)], x && !(g && unplayable(g)) && ['a', g ? onTile ? primary(g)[0] : t('Select') : x.verb?.() || t('Open')], L.total && ['rs', t('Sort and filter'), openSort, t({ recent: 'Sort: Recent', name: 'Sort: Name', added: 'Sort: Recently added', playtime: 'Sort: Playtime' }[V.sort])]]];
   };
   return layer;
 })();
+
+/* ---------- A program removed: it waits, with a way back, on the library and on a game's page ---------- */
+const removing = removal({
+  el: $('#leaving'), status: $('#leaving-status'), t, ask, key,
+  covered: () => { const l = top(); return !l || !isPage(l) || !!l.page; },
+  ways: () => inPad() ? [t('Undo: Activity center'), badgeText('x'), t('Hold: %@', t('Undo'))] : hand.now === 'touch' ? [t('Undo: Activity center')] : [t('Undo: Ctrl+Z or the activity center'), 'Tab', t('Choose')],
+  gave: () => restore(top()),
+  marked: g => {
+    for (const e of document.querySelectorAll(`.tile[data-id="${g.id}"] .face`)) e.classList.toggle('leaving', removing.is(g.id));
+    homeLayer.refreshed(g.id); layers.find(l => l.id === g.id)?.refresh();
+  },
+  gone: async (g, done) => {
+    const at = L.games.findIndex(x => x.id === g.id), key = document.activeElement?.dataset?.id, was = selected;
+    await reload();
+    // The game beside it takes its place.
+    if (done && selected === g.id) selected = L.games[Math.min(at, L.games.length - 1)]?.id ?? null;
+    while (done && layers.some(l => l.id === g.id)) pop();
+    homeLayer.redraw();
+    if (top() === homeLayer && selected === was && ['primary', 'options', 'heart'].includes(key)) $(`[data-id=${key}]`, homeLayer.el)?.focus({ preventScroll: true });
+  },
+  failed: (g, e) => { S.play('deny'); card(t('%@ is still in your library. %@', g.name, because(e))); },
+});
+/* Leaving, a program cannot be started; it can still be chosen again, when it moved. */
+const unplayable = g => g.state === 'ready' && removing.is(g.id);
 
 /* ---------- A game's page ---------- */
 const openDetail = async (id, section) => {
@@ -454,7 +490,7 @@ const openDetail = async (id, section) => {
   const draw = () => {
     const [label, run] = primary(d), busy = preparing?.id === id, place = waiting()?.place && waiting();
     // Each state's main key does what makes the game playable.
-    const main = d.state === 'ready' ? key(label, run, { ic: 'play', id: 'primary' })
+    const main = d.state === 'ready' ? key(label, run, { ic: 'play', id: 'primary', off: unplayable(d) })
       : d.state === 'prepare' ? key(busy ? t('Getting ready…') : t('Get ready'), () => prepare(id), { ic: 'build', id: 'primary', off: busy && because('already-preparing') })
       : d.state === 'inputs' || d.state === 'unsupported' && !place ? key(t('Choose files'), toFile, { ic: 'folder', id: 'primary' })
       : d.state === 'unsupported' ? key(t('Open folder'), () => openFolder(id, 'input:' + place.id), { ic: 'folder', id: 'primary' })
@@ -498,7 +534,7 @@ const optionRows = (d, { set, refresh, leave, icons }) => {
   const choosePicture = kind => pickFile({ title: t('Choose an image'), extensions: ['png', 'jpg', 'jpeg', 'webp'], done: path => ask('game.picture', { id, kind, path }).then(changed).catch(e => deny(document.activeElement, because(e))) });
   const kinds = [['cover', t('Cover')], ['icon', t('Icon')], ['hero', t('Background')], ['logo', t('Logo')]], blocked = d.state !== 'ready' && stateText(d);
   return {
-    play: row(t('Play'), '', () => { leave(); primary(d)[1](); }, { id: 'play', ic: icons && 'play', off: blocked, help: blocked }),
+    play: row(t('Play'), '', () => { leave(); primary(d)[1](); }, { id: 'play', ic: icons && 'play', off: blocked || unplayable(d), help: blocked }),
     // A program has no files to choose: its own line chooses the program instead.
     files: d.program ? row(t('Choose the program'), d.state === 'missing' ? [t('Not found'), dot('bad')] : icon('chevron'), () => relink(d), { id: 'relink', ic: icons && 'terminal', sub: d.program.path, help: t('The same game, with its play time and favorite.') })
       : row(t('Files and setup'), icon('chevron'), () => openDetail(id, 'inputs'), { id: 'files', ic: icons && 'build' }),
@@ -509,7 +545,7 @@ const optionRows = (d, { set, refresh, leave, icons }) => {
       entryRow({ ...d.information.online, icon: null }, null, { chevron: false, game: () => [id, d.name, changed], after: async () => { const n = await refresh(); if (n.information.online.open === 'match') openMatch(id, n.name, changed); } })],
     place: [row(t('Open folder'), icon('folder'), () => openFolder(id), { id: 'open', sub: d.folder }),
       ...(d.actions || []).map(a => row(word(a.label), icon('folder'), () => openFolder(id, a.open), { id: 'do-' + a.id, help: a.help }))],
-    remove: d.program && row(t('Remove from the library'), '', () => confirm(t('Remove %@?', d.name), t('The program and the game’s file stay where they are.'), t('Remove'), async () => { await ask('programs.remove', { key: d.program.key }); await reload(); while (layers.length > 1) pop(); homeLayer.redraw(); }), { id: 'remove', cls: 'danger', help: t('The program and the game’s file stay where they are.') }),
+    remove: d.program && row(t('Remove from the library'), '', () => confirm(t('Remove %@?', d.name), t('The program and the game’s file stay where they are.'), t('Remove'), () => { while (layers.length > 1) pop(); return removing.start(d, d.program.key); }), { id: 'remove', cls: 'danger', off: removing.is(d.id), help: t('The program and the game’s file stay where they are.') }),
     setting: s => s.kind === 'elsewhere' ? row(word(s.label), t('In the game’s own menu'), null, { id: 's-' + s.id, off: true, help: s.help })
       : s.kind === 'slider' ? stepper(word(s.label), s.value, s, v => set(s, v), { id: 's-' + s.id, help: s.help, text: s.text, off: !s.enabled })
       : chooser(word(s.label), s.choices.map((c, i) => [i, word(c)]), s.value, v => set(s, v), { id: 's-' + s.id, help: s.help, text: s.text, off: !s.enabled }),
@@ -734,7 +770,7 @@ const aside = (title, draw, more = {}) => {
 };
 
 /* ---------- Profiles ---------- */
-const selectProfile = (p, done) => { const take = async pin => { const list = await ask('profiles.select', { profile: p.id, pin }); await reload(); await done(list); }; if (p.locked) type(t('Use four digits.'), '', take, true); else take().catch(e => deny(document.activeElement, because(e))); };
+const selectProfile = (p, done) => { const take = async pin => { const list = await ask('profiles.select', { profile: p.id, pin }); await reload(); await done(list); await removing.finish(); }; if (p.locked) type(t('Use four digits.'), '', take, true); else take().catch(e => deny(document.activeElement, because(e))); };
 const openProfiles = async () => {
   let people = await ask('profiles');
   const layer = { el: h('section', { cls: 'veil dialog', role: 'dialog', 'aria-label': t('Switch profile') }), over: true };
@@ -761,7 +797,7 @@ const openMenu = async () => {
   let open = null;
   const choose = id => { S.play('confirm'); layer.close(); run[id](); };
   const orb = (x, i) => h('button', { cls: 'orb', 'data-id': x.id, 'aria-label': t(x.title), 'aria-haspopup': x.entries ? 'menu' : null, 'aria-expanded': x.entries ? false : null, onclick: () => x.entries ? (open === i ? shut() : show(i)) : choose(x.id) },
-    h('span', { cls: 'name' }, x.id === 'profile' && me ? [me.name, h('small', {}, t('Profile'))] : t(x.title)), h('span', { cls: 'circle' }, icon(x.icon), x.id === 'activity' && (preparing || working) && h('i', { cls: 'dot ok' })));
+    h('span', { cls: 'name' }, x.id === 'profile' && me ? [me.name, h('small', {}, t('Profile'))] : t(x.title)), h('span', { cls: 'circle' }, icon(x.icon), x.id === 'activity' && (preparing || working || removing.now) && h('i', { cls: 'dot ok' })));
   const bar = h('div', { cls: 'orbs' }, items.map(orb)), pills = h('div', { cls: 'pills', role: 'menu' });
   const orbs = () => [...bar.children];
   const label = x => x.id === 'fullscreen' && full ? t('Leave full screen') : t(x.title);
@@ -794,7 +830,9 @@ const openActivity = async () => {
   const read = async () => {
     // The core's rows: information still looked for online, what Steam still downloads.
     const [integrations, folders, recent] = [(await ask('integrations', { at: 'activity' }).catch(() => ({ entries: [] }))).entries, await ask('folders'), await ask('library', { tab: 'Recently played', sort: 'recent' })];
+    const leaves = removing.now;
     now = [
+      leaves && row(t('%@ leaves your library', leaves.name), t('Undo'), () => { if (removing.undo()) S.play('confirm'); layer.refresh(); }, { id: 'leaving', ic: 'delete', sub: t('%@ s', leaves.seconds) }),
       preparing && row(game(preparing.id)?.name || t('Getting ready…'), `${Math.round(preparing.value * 100)} %`, () => openDetail(preparing?.id ?? now.id), { id: 'preparing', ic: 'build', sub: preparing.text || t('Getting ready…') }),
       ...integrations.map(e => entryRow(e, null, { chevron: false })),
       ...folders.folders.filter(f => !f.found).map(f => row(f.path, [t('Not found'), dot('bad')], () => openSettings('home'), { id: 'f' + f.key, ic: 'folder' })),
@@ -842,12 +880,12 @@ const openSettings = async (start = 'general') => {
     finally { updating--; }
   };
   const set = (id, value) => take(ask('settings.set', { id, value })).catch(e => deny(document.activeElement, because(e)));
-  const label = (r, v) => r.id === 'colorThemeID' ? (PALETTES.find(p => p[0] === v) || [, v])[1] : t((r.options.find(o => o.value === v) || { label: String(v) }).label);
+  const label = (r, v) => r.id === 'removeUndoDelay' ? v === '0' ? t('None') : v === '60' ? t('%@ min', 1) : t('%@ s', v) : r.id === 'colorThemeID' ? (PALETTES.find(p => p[0] === v) || [, v])[1] : t((r.options.find(o => o.value === v) || { label: String(v) }).label);
   const draft = r => {
     const o = { id: r.id, help: [r.about && t(r.about), r.pending && t('Was: %@', r.kind === 'toggle' ? t(r.saved ? 'On' : 'Off') : r.kind === 'choice' ? label(r, r.saved) : show(r, r.saved))].filter(Boolean).join(' '), mark: r.pending };
     if (r.kind === 'toggle') return row(t(r.title), [r.pending && dot('mark'), h('span', { cls: 'sw' })], () => { S.play('confirm', document.activeElement); set(r.id, !r.value); }, { ...o, role: 'switch', checked: r.value });
     if (r.kind === 'slider') return stepper(t(r.title), r.value, r, v => set(r.id, v), { ...o, text: show(r, r.value) });
-    const options = r.id === 'colorThemeID' ? PALETTES.map(p => [p[0], p[1]]) : r.options.map(x => [x.value, t(x.label)]);
+    const options = r.id === 'colorThemeID' ? PALETTES.map(p => [p[0], p[1]]) : r.options.map(x => [x.value, label(r, x.value)]);
     return chooser(t(r.title), options, r.value, v => set(r.id, v), o);
   };
   const show = (r, v) => r.id === 'noteOctave' ? (v > 0 ? '+' : '') + v : Math.round(v * 100) + ' %';
@@ -1054,6 +1092,7 @@ let playing = null, preparing = null;
 const play = async id => {
   const g = game(id) || await ask('game', { id });
   if (playing) return openPlaying();
+  if (removing.is(id)) return deny(document.activeElement);
   S.play('play');
   dismissCard(); playing = g; g.phase = g.kind === 'steam' ? 'waiting' : null; openPlaying();
   try { await invoke('launch', { id, fullscreen: full }); } catch (e) { playing = null; const l = top(); if (l?.launch) pop(); dialog(t('%@ did not start', g.name), because(e), [[t('Details'), () => openDetail(id)], [t('Close'), () => {}]]); }

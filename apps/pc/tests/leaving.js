@@ -1,0 +1,124 @@
+/* A removed program waits before it leaves the library: what is shown, every way back, and every way it ends. Headless only
+   (stays=1): the clock of the countdown is moved by hand, so nothing waits ten seconds. */
+probe(async P => {
+  const word = (a, b) => document.documentElement.lang === 'fr' ? a : b, $ = s => document.querySelector(s);
+  // The countdown reads performance.now(): stopped, then moved. Waiting for the page keeps the real time.
+  let now = performance.now(); performance.now = () => now;
+  P.until = async (f, ms = 8000, what = '') => { const t0 = Date.now(); for (;;) { let v; try { v = await f(); } catch { } if (v) return v; if (Date.now() - t0 > ms) throw new Error('never: ' + (what || f)); await P.wait(40); } };
+  const pass = async s => { now += s * 1000; await P.wait(260); };
+  // What the core is asked, in order; `refuse` is an answer the core could give.
+  const core = window.__TAURI__.core, invoke = core.invoke, calls = []; let refuse = null;
+  core.invoke = async (name, args) => {
+    const what = name === 'core' ? args.method : name;
+    if (/^programs\.|^profiles\.select|^quit|^restart|^launch$/.test(what)) calls.push(what);
+    if (refuse?.[0] === what) { const e = refuse[1]; refuse = null; throw e; }
+    return invoke(name, args);
+  };
+  const notice = () => $('#leaving:not([hidden])'), digits = () => P.text('#leaving .left'), key = () => $('#leaving .key');
+  const names = async () => (await oort.ask('folders')).programs.map(p => p.name);
+  const find = name => oort.library.games.find(g => g.name === name), tile = name => $(`.shelf .tile[data-id="${find(name)?.id}"]`);
+  const add = async name => { await oort.ask('programs.add', { program: P.program(RUN + '/programs/lb_x64'), args: name.replace(/\W/g, ''), name }); };
+  const again = async () => { dispatchEvent(new Event('focus')); await P.wait(400); };
+  const goTo = async name => { const g = find(name); await P.press('lt'); for (let k = 0; k <= oort.library.games.indexOf(g); k++) { oort.act('right'); await P.wait(25); } await P.wait(200); P.same(P.id(), g.id, 'on ' + name); return g; };
+  const home = async () => { while (oort.layers.length > 1) { const n = oort.layers.length; oort.act('b'); await P.until(() => oort.layers.length < n || !document.activeElement.closest('.col')); } await P.wait(100); };
+  const askRemove = async name => {
+    await goTo(name); await P.press('menu'); (await P.until(() => $('.aside [data-id=all]'))).click(); (await P.until(() => $('.side [data-id=g-place]'))).click();
+    (await P.until(() => $('.list [data-id=remove]'))).click(); await P.until(() => $('.dialog')); P.same(P.focus(), word('Annuler', 'Cancel'), 'asked first, the way back chosen');
+  };
+  const remove = async name => { await askRemove(name); $('.dialog .key').click(); await P.until(() => oort.layers.length === 1, 4000, 'back in the library'); await P.wait(320); };
+
+  await oort.ask('folders.add', { path: RUN + '/games' });
+  for (const name of ['Solar Garden', 'Paper Kite', 'Tin Boat']) await add(name);
+  await again(); await P.until(() => tile('Solar Garden') || find('Solar Garden'));
+  // Played once, and a favorite: what Undo gives back.
+  const solar = find('Solar Garden').id;
+  await oort.ask('game.favorite', { id: solar, on: true });
+  await oort.ask('session.end', { session: await oort.ask('session.start', { id: solar }), code: 0, closed: false }); await again(); await P.press('rt'); await P.press('lt');
+  const before = JSON.stringify(oort.library.games.map(g => [g.id, g.favorite, g.last, g.seconds]));
+  const same = what => P.same(JSON.stringify(oort.library.games.map(g => [g.id, g.favorite, g.last, g.seconds])) === before, true, `${what}: place, favorite and play time as before`);
+  calls.length = 0;
+
+  // What is shown.
+  await remove('Solar Garden');
+  P.ok(notice(), 'a notice says it leaves'); P.same(digits(), '10 s', 'ten seconds, whole');
+  P.same(P.text('#leaving .words b'), word('Solar Garden quitte la bibliothèque', 'Solar Garden leaves your library'), 'which one');
+  P.same(P.text('#leaving .words span'), word('Annuler : Ctrl+Z ou centre d’activité', 'Undo: Ctrl+Z or the activity center'), 'the ways back');
+  P.same(P.text('#leaving .words span').includes('⌘'), false, 'no Mac key'); P.same(key().textContent, word('Annuler', 'Undo'), 'its key');
+  P.same(await names(), ['Solar Garden', 'Paper Kite', 'Tin Boat'], 'the core still has it'); P.ok(!calls.includes('programs.left') && !calls.includes('programs.remove'), 'nothing was removed');
+  P.same(P.id(), solar, 'the focus stays on the game');
+  const u = Math.min(innerWidth / 1920, innerHeight / 1080), r = notice().getBoundingClientRect();
+  P.ok(Math.abs(innerWidth - r.right - 64 * u) <= 1.5 && Math.abs(r.top - 112 * u) <= 1.5, 'top right, where the cards are'); P.ok(r.left >= 0 && r.bottom < innerHeight, 'all of it in the window');
+  await P.until(() => getComputedStyle(tile('Solar Garden').querySelector('.face')).opacity === '0.5', 3000, 'its tile is dimmed');
+  P.same(getComputedStyle(tile('Paper Kite').querySelector('.face')).opacity, '1', 'the others are not');
+  P.same($('.info [data-id=primary]').getAttribute('aria-disabled'), 'true', 'Play is off');
+  await P.key('Enter', { ctrlKey: true }); $('.info [data-id=primary]').click(); tile('Solar Garden').click(); await P.wait(200);
+  P.ok(!calls.includes('launch') && oort.layers.length === 1, 'and refused, however it is asked');
+  const status = $('#leaving-status'), said = status.textContent; P.statusRegion = null;
+  P.ok(status.matches('[role=status][aria-atomic=true]') && said.includes('Solar Garden') && said.includes('10 s') && said.includes('Ctrl+Z'), 'said once: ' + said);
+  P.ok(!notice().matches('[aria-live],[role=status]') && $('#leaving .left').getAttribute('aria-hidden') === 'true', 'the seconds are not read one by one');
+  P.same(P.stats('.info').length > 1, true, 'its numbers stay');
+  await P.shot('80-leaving-10');
+  const bar = () => new DOMMatrix(getComputedStyle($('#leaving .drain i')).transform).a;
+  await pass(7); P.same(digits(), '3 s', 'seven seconds later'); P.ok(Math.abs(bar() - .3) < .02, 'the bar empties with the time: ' + bar().toFixed(2)); P.same(status.textContent, said, 'nothing more is said');
+  await P.shot('81-leaving-3');
+
+  // Every way back, and nothing left of it after.
+  const back = async (how, run) => {
+    if (!notice()) await remove('Solar Garden');
+    await run(); await P.until(() => !notice(), 3000, how); await pass(30);
+    P.same(await names(), ['Solar Garden', 'Paper Kite', 'Tin Boat'], how + ': still there after its time'); same(how); P.same(P.id(), solar, how + ': the same focus');
+    await P.until(() => getComputedStyle(tile('Solar Garden').querySelector('.face')).opacity === '1', 3000, how + ': not dimmed'); P.same($('.info [data-id=primary]').getAttribute('aria-disabled'), null, how + ': Play is back');
+  };
+  await back('Ctrl+Z', () => P.key('z', { ctrlKey: true }));
+  await back('a click', async () => key().click());
+  await back('the activity center', async () => { await P.press('home'); (await P.until(() => $('.orb[data-id=activity]'))).click(); const line = await P.until(() => $('.sheet [data-id=leaving]')); P.ok(line.textContent.includes('Solar Garden'), 'a line of its own in the activity center'); await P.shot('82-activity'); line.click(); await P.until(() => !$('.sheet [data-id=leaving]')); await home(); });
+  P.pad(); await P.foreground(); await P.button(5); await P.wait(300); oort.act('lb'); await P.wait(400);
+  await back('X held', async () => {
+    P.same(P.text('#leaving .words span'), word('Annuler : centre d’activité', 'Undo: Activity center'), 'with a controller, no key of a keyboard'); P.ok($('#leaving .how').textContent.includes(word('Maintenir', 'Hold')), 'and what to hold');
+    await P.shot('83-leaving-pad');
+    await P.button(2); await P.until(() => $('.detail'), 3000, 'X, short, still opens the page'); P.ok(notice(), 'the notice is there too'); P.same($('.detail [data-id=primary]').getAttribute('aria-disabled'), 'true', 'Play is off on its page');
+    await P.press('b'); await P.until(() => oort.layers.length === 1); await P.wait(300); await P.button(2, 700); P.same(oort.layers.length, 1, 'held, X opens nothing');
+  });
+  window.PAD = null; await P.wait(400); await P.key('ArrowLeft'); await P.key('ArrowRight');
+
+  // The time stands still while the player is on it, or cannot see it.
+  await remove('Solar Garden'); await pass(2); P.same(digits(), '8 s', 'before the pause');
+  const paused = word('En pause tant que tu es sur l’avis.', 'Paused while you are on this notice.');
+  await P.key('Tab'); P.ok(document.activeElement === key(), 'Tab goes to Undo'); await pass(40); P.same([digits(), P.text('#leaving .words span')], ['8 s', paused], 'chosen: paused, and it says so'); await P.shot('84-paused');
+  await P.key('Escape'); P.same(P.id(), solar, 'Esc gives the game its focus back'); P.ok(notice(), 'and undoes nothing'); await pass(1); P.same(digits(), '7 s', 'the time goes on');
+  notice().dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' })); await pass(40); P.same([digits(), P.text('#leaving .words span')], ['7 s', paused], 'under the pointer: paused');
+  notice().dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' })); await pass(1); P.same(digits(), '6 s', 'and on again');
+  await P.press('home'); await P.until(() => $('.menu')); P.ok(!notice(), 'covered by the control center: not shown'); await pass(40); await P.press('home'); await P.until(() => notice()); P.same(digits(), '6 s', 'and not counted');
+
+  // It cannot be written: the game stays, and the player is told.
+  refuse = ['programs.left', 'disk']; await pass(6); await P.until(() => !notice());
+  await P.until(() => $('#card.on'), 3000, 'a message'); P.ok($('#card-status').textContent.startsWith(word('Solar Garden est toujours dans ta bibliothèque.', 'Solar Garden is still in your library.')), 'it says which one, and why: ' + $('#card-status').textContent); await P.shot('85-refused');
+  P.same(await names(), ['Solar Garden', 'Paper Kite', 'Tin Boat'], 'refused: still there'); same('refused'); await P.until(() => getComputedStyle(tile('Solar Garden').querySelector('.face')).opacity === '1');
+
+  // Another one removed: the first leaves at once. Then the time runs out: once.
+  await remove('Solar Garden'); calls.length = 0; await remove('Paper Kite');
+  P.same(await names(), ['Paper Kite', 'Tin Boat'], 'the next removal ends the one before'); P.ok(notice().textContent.includes('Paper Kite'), 'and the notice is the new one’s'); P.same(digits(), '10 s', 'with its own time');
+  calls.length = 0; await pass(10); await P.until(() => !notice()); await pass(30); P.same(calls.filter(c => c === 'programs.left').length, 1, 'removed once'); P.same(await names(), ['Tin Boat'], 'gone when its time is up');
+  P.ok(!find('Paper Kite') && document.activeElement.matches('.shelf .tile') && P.id() !== 'add', 'the tile is gone, the focus is on a game beside it');
+
+  // Another profile, Quit, Restart: it ends first.
+  const { list } = await oort.ask('profiles.add', { name: 'Two' });
+  await remove('Tin Boat'); calls.length = 0; await P.press('home'); (await P.until(() => $('.orb[data-id=profile]'))).click(); (await P.until(() => $('.pills [data-id=switch]'))).click(); (await P.until(() => $(`.dialog [data-id="${list.at(-1).id}"]`))).click();
+  await P.until(async () => !(await names()).length, 4000, 'another profile ends it'); P.same(calls.filter(c => c === 'programs.left').length, 1, 'once'); P.ok(!notice(), 'no notice for the next player');
+  for (const [id, label] of [['quit', word('Quitter', 'Quit')], ['restart', word('Redémarrer l’app', 'Restart app')]]) {
+    await add('Tin Boat'); await again(); await remove('Tin Boat'); calls.length = 0;
+    await P.press('home'); (await P.until(() => $('.orb[data-id=power]'))).click(); (await P.until(() => $(`.pills [data-id=${id}]`))).click(); await P.until(() => $('.dialog')); P.same($('.dialog .key').textContent, label, id); $('.dialog .key').click();
+    await P.until(() => calls.includes(id)); P.same(calls, ['programs.left', id], `${id}: it leaves first, then the app`); P.same(await names(), [], id + ': gone'); await home();
+  }
+
+  // Less motion: no bar. None: at once, as before.
+  await oort.ask('settings.set', { id: 'reduceMotion', value: true }); oort.apply((await oort.ask('settings.save')).view);
+  await add('Tin Boat'); await again(); await remove('Tin Boat'); P.same([getComputedStyle($('#leaving .drain')).display, digits()], ['none', '10 s'], 'less motion: the seconds, no bar'); await P.shot('86-still');
+  await P.key('z', { ctrlKey: true }); await P.until(() => !notice());
+  await P.settings(); $('.side [data-id="c-library"]').click(); let line = await P.until(() => $('.list [data-id=removeUndoDelay]') || ($('.list [data-id^=sub-]')?.click(), null)); line.focus(); line.scrollIntoView({ block: 'center' });
+  P.ok(line.textContent.includes(word('Temps pour annuler un retrait', 'Time to undo a removal')) && line.textContent.includes('10 s'), 'the setting: ' + line.textContent); await P.shot('87-setting');
+  const seen = []; for (let i = 0; i < 6; i++) { line = $('.list [data-id=removeUndoDelay]'); seen.push(line.querySelector('.chip').textContent); line.click(); await P.wait(350); }
+  P.same(seen, ['10 s', '20 s', '30 s', '1 min', word('Aucun', 'None'), '5 s'], 'its values'); await oort.ask('settings.set', { id: 'removeUndoDelay', value: '0' }); oort.apply((await oort.ask('settings.save')).view); await oort.ask('settings.discard');
+  while (oort.layers.length > 1) { oort.act('b'); await P.wait(250); const leave = $('.dialog .danger'); if (leave) { leave.click(); await P.wait(300); } }
+  await remove('Tin Boat'); P.ok(!notice(), 'None: no notice'); P.same(await names(), [], 'None: gone at once');
+});

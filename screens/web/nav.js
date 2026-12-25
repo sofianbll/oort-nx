@@ -40,9 +40,10 @@ export const readPad = g => {
 const strongest = () => { let g = null; try { for (const p of navigator.getGamepads ? navigator.getGamepads() : []) if (p && p.connected !== false && (!g || p.timestamp > g.timestamp)) g = p; } catch { } return g && readPad(g); };
 
 /* `act(name)` gets a direction or a button by its role: a, b, x, y, lb, rb, lt, rt, view, menu, home, ls, rs. View, Menu
-   and Home act when let go, and `hold(name)` is told when they are kept down. `live` gets every state. */
+   and Home act when let go, and `hold(name)` is told when they are kept down; so does X, only while `holdsX()` says that
+   holding it means something. `live` gets every state. */
 const HOLD = 450, HELD = { view: 'minus', menu: 'plus', home: 'h' };
-export const reader = ({ act, hold, found, scroll, live }) => {
+export const reader = ({ act, hold, found, scroll, live, holdsX }) => {
   let was = {}, name = null, since = {};
   const turn = repeater(act);
   const read = (s, now) => {
@@ -52,11 +53,11 @@ export const reader = ({ act, hold, found, scroll, live }) => {
     const N = brand(name) === 'nintendo', b = s.b, ax = s.ax.map(v => Math.abs(v) < .35 ? 0 : v), dn = k => b[k] && !was[k], up = k => !b[k] && was[k];
     turn(b.up || ax[1] < -.55 ? 'up' : b.down || ax[1] > .55 ? 'down' : b.left || ax[0] < -.55 ? 'left' : b.right || ax[0] > .55 ? 'right' : null, now);
     const map = { a: N ? 'e' : 's', b: N ? 's' : 'e', x: N ? 'n' : 'w', y: N ? 'w' : 'n', lb: 'l1', rb: 'r1', lt: 'l2', rt: 'r2', ls: 'l', rs: 'r' };
-    for (const k in map) if (dn(map[k])) act(k);
-    for (const k in HELD) {
-      if (dn(HELD[k])) since[k] = now;
-      if (since[k] != null && b[HELD[k]] && now - since[k] > HOLD) { since[k] = null; hold(k); }
-      if (up(HELD[k]) && since[k] != null) { since[k] = null; act(k); }
+    for (const k in map) if (dn(map[k])) k === 'x' && holdsX?.() ? since.x = now : act(k);
+    for (const k in HELD) if (dn(HELD[k])) since[k] = now;
+    for (const [k, key] of Object.entries({ ...HELD, x: map.x })) {
+      if (since[k] != null && b[key] && now - since[k] > HOLD) { since[k] = null; hold(k); }
+      if (up(key) && since[k] != null) { since[k] = null; act(k); }
     }
     if (ax[3]) scroll(ax[3] * 22);
     was = { ...b };
