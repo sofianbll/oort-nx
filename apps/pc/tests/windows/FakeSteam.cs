@@ -34,8 +34,17 @@ static class FakeSteam {
         if (does.ContainsKey("nothing")) return 0;
         if (does.ContainsKey("update")) { state("1026"); Thread.Sleep(does["update"] * 1000); state("4"); }
         var start = new ProcessStartInfo(game) { WorkingDirectory = folder, UseShellExecute = false };
-        start.EnvironmentVariables["OORT_FAKE_TRACE"] = Path.Combine(here, "trace-game.txt");
-        if (does.ContainsKey("again")) { var first = Process.Start(start); Thread.Sleep(1000); first.Kill(); Thread.Sleep(does["again"] * 1000); }
+        string games = Path.Combine(here, "trace-game.txt");
+        start.EnvironmentVariables["OORT_FAKE_TRACE"] = games;
+        if (does.ContainsKey("again")) {
+            // Oort looks once a second, and its own work comes on top: the first game lives two, to be seen. Its start is
+            // written here, since it may be ended before it writes its own.
+            var first = Process.Start(start);
+            try { File.AppendAllText(games, DateTime.UtcNow.ToString("o") + " game pid=" + first.Id + " created=" + first.StartTime.ToUniversalTime().ToString("o") + "\n"); } catch (IOException) { }
+            Thread.Sleep(2000);
+            first.Kill();
+            Thread.Sleep(does["again"] * 1000);
+        }
         mark("start " + name);
         var started = Process.Start(start);
         mark("started " + name + " pid=" + started.Id);

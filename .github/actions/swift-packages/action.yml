@@ -1,0 +1,8 @@
+name: Swift packages
+description: Clone the pinned Swift packages once, with bounded attempts; every later build of the job reads that copy.
+runs:
+  using: composite
+  steps:
+    - name: Clone the pinned Swift packages
+      shell: bash
+      run: python3 scripts/ci/mirror_packages.py "$RUNNER_TEMP/swift-packages"
