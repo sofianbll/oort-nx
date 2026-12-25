@@ -1154,6 +1154,9 @@
   "apps/mac/OortMac/Views/OortUI/ScreenView.swift": {
    "PromptButton(rawValue:key.rawValue) say(gesture.title)": "each gesture of a node is also its click: A the row or the button, X the row's switch; B stays for the mouse (SeleneHintsBar.mouseBack)"
   },
+  "apps/mac/OortMac/ViewModels/ModsBandHost.swift": {
+   "x All mods": "the tabs at the end of the band's title are clickable"
+  },
   "apps/mac/OortMac/Views/Collection/CollectionView.swift": {
    "lb Previous": "the tabs are clickable",
    "rb Next": "the tabs are clickable"
@@ -1245,6 +1248,7 @@
    "y Edit profile": "the key under the portraits, and the right click"
   },
   "apps/mac/OortMac/Views/GameOptions/ModsPanel.swift": {
+   "x Does it work?": "a right click on the mod's row",
    "y Delete": "the bin on the row and the right click"
   },
   "apps/mac/OortMac/Views/Players/PlayersScreen+Input.swift": {

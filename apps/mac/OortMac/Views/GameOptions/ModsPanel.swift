@@ -6,8 +6,8 @@ import NxnativeAdapter
 /// Game options → Mods: file mods apply on Play; code mods may require Rebuild.
 ///
 /// Input: Up/Down move, A (Return, Space) switches a mod or activates an action, Left/Right move the focused mod up or
-/// down, Y (Delete, or a click on the Remove hint) moves it to the Trash after a confirmation, B (or Esc) returns. A
-/// click activates a row.
+/// down, Y (Delete, or a click on the Remove hint) moves it to the Trash after a confirmation, X asks whether the
+/// focused mod works, B (or Esc) returns. A click activates a row.
 struct ModsPanel: View {
     @ObservedObject var viewModel: AppViewModel
     let game: PortedGame
@@ -24,6 +24,13 @@ struct ModsPanel: View {
     @State private var focus = FocusIndex()
     @State private var confirmRemove: String?
     @State private var confirmFocus: SeleneConfirmButton = .cancel
+    /// The player's trials; a mod has no badge until its own is read.
+    @State private var trials = ModsBandTrials()
+    /// The installed game's version, as the trials read it; nil when the app does not say.
+    @State private var gameVersion: String?
+    @State private var trialsRead: Task<Void, Never>?
+    @State private var question: Question?
+    @State private var answer = ModTrialQuestion.Answer.works
     /// The last refusal or failed write, one sentence; cleared by the next action.
     @State private var message: String?
     @State private var keyMonitor: Any?
@@ -33,6 +40,9 @@ struct ModsPanel: View {
     @Environment(\.nxAppLocale) private var locale
 
     private typealias Row = ModsPanelPresentation.Row
+
+    /// "Does it work?", for a mod on the game's version when it was asked.
+    private struct Question: Equatable { let mod: String, version: String }
 
     init(viewModel: AppViewModel, game: PortedGame, online: Bool,
          onRebuild: @escaping () -> Void, onClose: @escaping () -> Void) {
@@ -73,15 +83,16 @@ struct ModsPanel: View {
             if embedding == nil {
                 SeleneTheme.scrim65.ignoresSafeArea().contentShape(Rectangle()).onTapGesture { close() }
             }
-            OortSettingsPaneLayout(back: close, hints: hints, locked: confirmRemove != nil) {
+            OortSettingsPaneLayout(back: close, hints: hints, locked: asksSomething) {
                 Text(L10n.text("MODS"))
                     .seleneFont(.text, .semibold)
                     .foregroundColor(SeleneTheme.ink60)
                     .padding(.leading, canvas.u(SeleneTokens.Space.compact))
-                Text(game.name)
+                Text([game.name, gameVersion].compactMap { $0 }.joined(separator: " "))
                     .seleneFont(.screen)
                     .foregroundColor(SeleneTheme.ink)
                     .lineLimit(1)
+                    .truncationMode(.middle) // A long name keeps the version in sight.
                     .padding(.leading, canvas.u(SeleneTokens.Space.tight))
             } content: {
                 Text(ModsCopy.header(on: mods.filter(\.isOn).count, total: mods.count))
@@ -92,21 +103,28 @@ struct ModsPanel: View {
                 noticeArea(hasInactiveOnlineMods: !inactiveOnline.isEmpty)
                 list(presentation, inactiveOnline: inactiveOnline)
             }
-            .seleneOverlayOwnership(confirmRemove == nil)
+            .seleneOverlayOwnership(!asksSomething)
 
             if let name = confirmRemove {
                 confirmOverlay(name)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
                     .zIndex(1)
             }
+            if let question {
+                questionOverlay(question)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
+                    .zIndex(1)
+            }
         }
         .animation(reduceMotion ? nil : SeleneTheme.quick, value: confirmRemove)
+        .animation(reduceMotion ? nil : SeleneTheme.quick, value: question)
         .onAppear {
             sync(preservingFocus: false)
             installKeyMonitor()
         }
         .onDisappear {
             conflictRefresh?.cancel()
+            trialsRead?.cancel()
             removeKeyMonitor()
         }
         .onReceive(NotificationCenter.default.publisher(for: .nxGameOptionsGamepadAction)) { note in
@@ -119,9 +137,12 @@ struct ModsPanel: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in sync() }
     }
 
+    private var asksSomething: Bool { confirmRemove != nil || question != nil }
+
     private var hints: [HintItem] {
         guard let mod = focusedMod else { return [HintItem(.a, L10n.text("Select"))] }
         var items = [HintItem(.move, "Move"), HintItem(.y, L10n.text("Delete"), action: askRemove)]
+        if mod.isMod, mod.isOn, trials.refusal == nil { items.append(HintItem(.x, L10n.text("Does it work?"), action: askWorks)) }
         items.append(HintItem(.a, !mod.isMod ? L10n.text("Select") : mod.isOn ? L10n.text("Turn off") : L10n.text("Turn on")))
         return items
     }
@@ -129,6 +150,7 @@ struct ModsPanel: View {
     @ViewBuilder private func noticeArea(hasInactiveOnlineMods: Bool) -> some View {
         let notices = (hasInactiveOnlineMods ? [L10n.text("Code mods off", context: locale)] : [])
             + (running ? [ModsCopy.running(gameName: game.name)] : [])
+            + [trials.refusal].compactMap { $0 }
             + (needsRebuild ? [L10n.text("Rebuild to apply code mod changes.", context: locale)] : [])
         if !notices.isEmpty || message != nil || !conflicts.isEmpty {
             VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.compact)) {
@@ -225,23 +247,36 @@ struct ModsPanel: View {
         } else {
             inactiveBadge = nil
         }
-        return SeleneOptionRow(icon: text.icon, title: text.title, about: text.about, focused: focused,
-                               enabled: text.enabled) {
+        let trial = trialState(row), reason = text.about == nil ? reason(row) : nil
+        return SeleneOptionRow(icon: text.icon, title: text.title, about: text.about ?? reason, focused: focused,
+                               enabled: text.enabled, aboutIsHelp: reason == nil) {
+            if let trial { ModTrialTag(mark: trial.mark, title: trial.rowTitle).fixedSize() }
             if let inactiveBadge { SeleneValueChip(text: inactiveBadge) }
             if let isOn = text.isOn {
                 SeleneSwitch(isOn: .constant(isOn)).allowsHitTesting(false)
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel([text.title, inactiveBadge, text.about].compactMap { $0 }.joined(separator: ". "))
+        .accessibilityLabel([text.title, trial?.rowTitle, inactiveBadge, text.about ?? reason].compactMap { $0 }.joined(separator: ". "))
         .accessibilityValue(text.isOn.map { $0 ? L10n.text("On") : L10n.text("Off") } ?? "")
         .accessibilityAddTraits(.isButton)
-        .oortItemMenu(deleteHint(row), deletes: [.y])
+        .oortItemMenu(rowHints(row), deletes: [.y])
     }
 
-    private func deleteHint(_ row: Row) -> [HintItem] {
+    private func rowHints(_ row: Row) -> [HintItem] {
         guard case .mod(let name) = row else { return [] }
-        return [HintItem(.y, "Delete") { askRemove(name) }]
+        return (trialState(row) == nil || trials.refusal != nil ? [] : [HintItem(.x, "Does it work?") { askWorks(name) }])
+            + [HintItem(.y, "Delete") { askRemove(name) }]
+    }
+
+    private func trialState(_ row: Row) -> ModTrialState? {
+        guard case .mod(let name) = row else { return nil }
+        return trials.badge(of: name)
+    }
+
+    private func reason(_ row: Row) -> String? {
+        guard case .mod(let name) = row else { return nil }
+        return trials.reason(of: name)
     }
 
     /// The bin on a row asks for that row, wherever the focus was.
@@ -286,15 +321,99 @@ struct ModsPanel: View {
         }
     }
 
+    private func questionOverlay(_ question: Question) -> some View {
+        ZStack {
+            SeleneTheme.scrim45
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture { reply(.cancel) }
+            SeleneChoiceDialog(title: "Does it work?",
+                               message: L10n.format("%1$@, with %2$@ %3$@.", [question.mod, game.name, question.version])
+                                   + "\n" + L10n.text("Your answer stays on this computer."),
+                               answers: Self.answers, focus: $answer, onCancel: { reply(.cancel) }, onAnswer: reply)
+        }
+    }
+
+    private static let answers: [DialogAnswer<ModTrialQuestion.Answer>] = ActionBarOrder.sorted([
+        DialogAnswer(.works, "It works", .primary), DialogAnswer(.fails, "It does not work", .secondary),
+        DialogAnswer(.cancel, "Cancel", .back)
+    ], role: \.role)
+
+    // MARK: - Trials
+
+    /// Off the main thread: a large mod takes a while the first time.
+    private func readTrials() {
+        trialsRead?.cancel()
+        guard let store else { return }
+        trialsRead = Task { @MainActor in
+            guard let read = await ModTrials.shared.read(store, app: game.url, build: game.lastBuild),
+                  !Task.isCancelled else { return }
+            trials = read
+        }
+    }
+
+    private func askWorks(_ name: String) {
+        guard let index = presentation.rows.firstIndex(of: .mod(name)) else { return }
+        focus.index = index
+        askWorks()
+    }
+
+    private func askWorks() {
+        guard let mod = focusedMod, mod.isMod else { return }
+        message = nil
+        // The sentence above the list already says why no mod can be answered about.
+        guard trials.refusal == nil else { return SoundEffectService.shared.play(.error) }
+        guard let version = ModTrials.gameVersion(of: game.url) else { return refuse(ModTrialError.unknownGameVersion.message) }
+        if let refusal = refusal(for: mod) { return refuse(refusal) }
+        answer = .works
+        question = Question(mod: mod.folderName, version: version)
+        SoundEffectService.shared.play(.click)
+    }
+
+    private func refusal(for mod: LocalMod) -> String? {
+        ModTrialQuestion.refusal(for: mod, state: trials.badge(of: mod.folderName), needsRebuild: needsRebuild, online: online)
+    }
+
+    private func refuse(_ why: String) {
+        message = why
+        SoundEffectService.shared.play(.error)
+    }
+
+    private func reply(_ answer: ModTrialQuestion.Answer) {
+        guard let asked = question else { return }
+        question = nil
+        guard answer != .cancel, let store else {
+            SoundEffectService.shared.play(.focus)
+            return
+        }
+        // The mods were read again if the app came back from the Finder meanwhile.
+        guard let mod = mods.first(where: { $0.folderName == asked.mod }) else { return refuse(ModTrialError.unreadableMod.message) }
+        // The game was updated while the question was up: it is asked again, for the version that is there.
+        guard ModTrials.gameVersion(of: game.url) == asked.version else { return askWorks(asked.mod) }
+        if let refusal = refusal(for: mod) { return refuse(refusal) }
+        trialsRead?.cancel()
+        // Not one of the screen's tasks: an answer given just before leaving is kept too.
+        Task { @MainActor in
+            do throws(ModTrialError) {
+                trials.installed[asked.mod] = try await ModTrials.shared.record(
+                    works: answer == .works, folderName: asked.mod, in: store, app: game.url, build: game.lastBuild, online: online)
+                SoundEffectService.shared.play(.success)
+            } catch { refuse(error.message) }
+            readTrials()
+        }
+    }
+
     // MARK: - Actions
 
     private func reload(preservingFocus: Bool = true) {
         let previousRow = preservingFocus ? focusedRow : nil
         running = RunningGameMonitor.runningApplication(for: game) != nil
         let store = store
+        gameVersion = ModTrials.gameVersion(of: game.url)
         mods = store?.mods() ?? []
         needsRebuild = store?.codeModsNeedRebuild(app: game.url, build: game.lastBuild) == true
         let rows = presentation.rows
+        readTrials()
         focus.index = previousRow.flatMap { rows.firstIndex(of: $0) } ?? GameOptionsFocus.clamped(focus.index, count: rows.count)
         conflictRefresh?.cancel()
         guard let store else { conflicts = []; return }
@@ -311,6 +430,8 @@ struct ModsPanel: View {
     private func sync(preservingFocus: Bool = true) {
         guard !importing else { return }
         if let store, let failure = viewModel.performModChange({ try store.sync() }) { message = failure }
+        // The folder may hold other files than those a badge was read from.
+        trials.isRead = false
         reload(preservingFocus: preservingFocus)
     }
 
@@ -440,6 +561,18 @@ struct ModsPanel: View {
 
     private func handleGamepad(_ action: GamepadAction) {
         guard embedding?.active.wrappedValue != false else { return }
+        if question != nil {
+            switch action {
+            case .navigateLeft, .navigateRight:
+                let next = ActionBarOrder.move(answer, by: action == .navigateLeft ? -1 : 1, in: Self.answers.map(\.id))
+                if next != answer { SoundEffectService.shared.play(.focus) }
+                answer = next
+            case .confirm: reply(answer)
+            case .cancel: reply(.cancel)
+            default: break
+            }
+            return
+        }
         if confirmRemove != nil {
             switch action {
             case .navigateLeft: moveConfirmFocus(.left)
@@ -460,6 +593,7 @@ struct ModsPanel: View {
         case .confirm:
             if let focusedRow { activate(focusedRow) }
         case .contextAction: askRemove()
+        case .secondaryAction: askWorks()
         case .cancel: close()
         default: break
         }
@@ -482,6 +616,7 @@ struct ModsPanel: View {
             case 124: action = .navigateRight
             case 36, 76, 49: action = .confirm
             case 16, 51, 117: action = .contextAction   // Y, as the hint says, or Delete
+            case 7: action = .secondaryAction           // X
             case 53: action = .cancel
             default: return event
             }

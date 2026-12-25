@@ -230,6 +230,8 @@ extension SpotlightView {
                     mods: mods,
                     records: modsHost.records,
                     gameBanana: modsHost.gameBanana,
+                    trials: modsHost.trials,
+                    gameVersion: modsHost.gameVersion,
                     focusedIndex: state.focus == .mods ? state.modsIndex : nil,
                     onFocus: { index in
                         guard !isGliding else { return }
@@ -238,7 +240,8 @@ extension SpotlightView {
                     onOpen: { index in
                         mutate { $0.focus = .mods; $0.modsIndex = index }
                         modsHost.activate(index, viewModel: viewModel, openMods: openMods)
-                    })
+                    },
+                    onFilter: modsHost.showVerifiedOnly)
                     .padding(.top, canvas.u(Self.moreGap))
                     .spotlightBlock(.mods)
             }

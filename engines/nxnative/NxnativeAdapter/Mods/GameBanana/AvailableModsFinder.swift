@@ -24,11 +24,13 @@ public struct AvailableMod: Equatable, Identifiable, Sendable {
     public let added: Date?
     /// The author's requirements worth showing (game versions, other mods); never a loader, which hides the mod.
     public let requirements: [GameBananaRequirement]
+    /// The game version the author writes on the page: their word, shown apart from the player's trials.
+    public let gameVersion: GameBananaGameVersion?
 
     public init(id: Int, rank: Int, name: String, author: String, avatarURL: URL?, images: [URL], thumbnailURL: URL?,
                 version: String, updated: Date, pageURL: URL, description: String, likes: Int, downloads: Int,
                 files: [GameBananaFile], category: String = "", added: Date? = nil,
-                requirements: [GameBananaRequirement] = []) {
+                requirements: [GameBananaRequirement] = [], gameVersion: GameBananaGameVersion? = nil) {
         self.id = id
         self.rank = rank
         self.name = name
@@ -46,6 +48,7 @@ public struct AvailableMod: Equatable, Identifiable, Sendable {
         self.category = category
         self.added = added
         self.requirements = requirements
+        self.gameVersion = gameVersion
     }
 }
 
@@ -184,7 +187,7 @@ public struct AvailableModsFinder: Sendable {
             likes: max(profile.likes, summary.likes), downloads: profile.downloads,
             files: files.sorted { ($0.dateAdded ?? .distantPast) > ($1.dateAdded ?? .distantPast) },
             category: summary.rootCategory, added: profile.dateAdded ?? summary.dateAdded,
-            requirements: ModRequirements.shown(profile.requirements))
+            requirements: ModRequirements.shown(profile.requirements), gameVersion: profile.gameVersion)
     }
 }
 

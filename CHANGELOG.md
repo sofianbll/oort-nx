@@ -4,6 +4,12 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Added
+
+- On Mac, a Switch game's mods now carry a badge: **Verified**, **Check again**, **Does not work** or **Not tried**. It comes from what you saw with your version of the game, and a mod's page says when, with which version and which other mods.
+- On Mac, in Game options → Mods, press **X** on a mod that is on and answer **Does it work?**. You can change your answer at any time. It stays on this computer.
+- On Mac, the Mods band of a game shows **All** or **Verified for your version**. Press **X** to switch. Your version of the game is written under the band and in the title of Game options → Mods.
+
 ### Changed
 
 - On Mac, **Options** opens the same panel for a Switch game, a Steam game and an app of your Mac, with **All settings** at the end. **General**, **Details and artwork** and **Mac app** are in the same place for all three; only the actions differ. For an app of your Mac, you can now set **Favorite** and **Hidden**, and **Show in Finder**. If the app was moved, **Locate the app…** comes first.

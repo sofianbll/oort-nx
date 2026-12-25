@@ -10,11 +10,13 @@ struct OortTag: View {
     var icon: MaterialIcon? = nil
     var preset: Preset = .quiet
     var tone: Color? = nil
+    /// The icon's own color, the word keeping the preset's: a state over art stays readable.
+    var iconTone: Color? = nil
     var monospaced = false
 
     var body: some View {
         HStack(spacing: canvas.u(SeleneTokens.Space.hairline)) {
-            if let icon { MaterialIconView(icon, size: SeleneTokens.Space.medium) }
+            if let icon { MaterialIconView(icon, size: SeleneTokens.Space.medium).foregroundStyle(iconTone ?? ink) }
             Text(verbatim: text).seleneFont(.badge, .semibold, design: monospaced ? .monospaced : .default)
         }
         .lineLimit(1)

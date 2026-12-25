@@ -126,9 +126,15 @@ struct DetailsModsBand: View {
     /// GameBanana records of installed mods, by GameBanana mod id.
     let records: [Int: ModRecord]
     @ObservedObject var gameBanana: GameBananaBandModel
+    /// The player's trials and the filter.
+    let trials: ModsBandTrials
+    /// The installed game's version, under the tiles; nil when it is unknown.
+    let gameVersion: String?
     let focusedIndex: Int?
     let onFocus: (Int) -> Void
     let onOpen: (Int) -> Void
+    /// "Verified for your version" (true) or "All".
+    let onFilter: (Bool) -> Void
 
     /// Selene DetailsStage's band tiles, as the screenshot strip draws them in Details.
     private static let style = SpotlightScreenshotStrip.Style.details
@@ -138,6 +144,10 @@ struct DetailsModsBand: View {
     static let thumbnailPixels = 600
     /// GameBanana's mods fade in as a group (`GameBananaBandModel` shows two at most).
     private static let arrival = Animation.easeOut(duration: 0.3)
+    /// The game's version hangs this far under the tiles. The band's height leaves it out, so the pages place their
+    /// tiles as without it: Spotlight has the room before its next band, Details adds `versionLine`.
+    private static let versionGap = SeleneTokens.Space.medium
+    static let versionLine = versionGap + SeleneTokens.Space.panel
     /// How much taller than one row of tiles the band is, for the pages that place the bands below it.
     static func extraHeight(tileCount: Int) -> CGFloat {
         CGFloat(max(ModsBandLayout.rows(count: tileCount) - 1, 0)) * (style.tileHeight + style.gap)
@@ -150,9 +160,10 @@ struct DetailsModsBand: View {
         return (bottom - canvas.u(style.tileHeight) - outset)...(bottom + outset)
     }
 
-    static func tiles(mods: [LocalMod], gameBanana: GameBananaBandModel) -> [ModsBandTile] {
-        ModsBandLayout.tiles(installed: mods.count, available: gameBanana.displayedMods.map(\.id),
-                             status: gameBanana.statusTiles, canSearch: gameBanana.canSearchMods)
+    static func tiles(mods: [LocalMod], records: [Int: ModRecord], gameBanana: GameBananaBandModel,
+                      trials: ModsBandTrials) -> [ModsBandTile] {
+        trials.tiles(mods: mods, records: records, available: gameBanana.displayedMods,
+                     status: gameBanana.statusTiles, canSearch: gameBanana.canSearchMods)
     }
 
     /// A tile and the identity it is drawn under: its own, or for a status tile also its place.
@@ -162,7 +173,7 @@ struct DetailsModsBand: View {
     }
 
     var body: some View {
-        let tiles = Self.tiles(mods: mods, gameBanana: gameBanana).enumerated().map { index, tile -> Placed in
+        let tiles = Self.tiles(mods: mods, records: records, gameBanana: gameBanana, trials: trials).enumerated().map { index, tile -> Placed in
             if case .status = tile { return Placed(tile: tile, id: "\(tile)@\(index)") }
             return Placed(tile: tile, id: "\(tile)")
         }
@@ -172,7 +183,7 @@ struct DetailsModsBand: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: canvas.u(SeleneTokens.Space.medium)) {
                 DetailsBandTitle(text: title)
-                if let line = gameBanana.statusLine(context: localization) {
+                if let line = filterLine(tiles.map(\.tile)) ?? gameBanana.statusLine(context: localization) {
                     Text(line)
                         .seleneFont(.text, .medium)
                         .foregroundColor(SeleneTheme.ink60)
@@ -182,6 +193,14 @@ struct DetailsModsBand: View {
                     Text(L10n.text("Mod data provided by GameBanana"))
                         .seleneFont(.text)
                         .foregroundColor(SeleneTheme.ink60)
+                }
+                if trials.canFilter(mods: mods, available: gameBanana.displayedMods) {
+                    OortTabs(items: [.init(id: false, title: L10n.text("Mods: All", context: localization)),
+                                     .init(id: true, title: L10n.text("Verified for your version", context: localization))],
+                             selected: trials.verifiedOnly, select: onFilter)
+                        .fixedSize()
+                        // On the title's line without making it taller: the tiles stay where they were.
+                        .frame(height: 0)
                 }
             }
             .frame(width: canvas.u(1700), alignment: .leading)
@@ -204,12 +223,28 @@ struct DetailsModsBand: View {
                    height: canvas.u(CGFloat(max(rows, 1)) * pitchY - style.gap), alignment: .topLeading)
             .padding(.top, canvas.u(SeleneTokens.Space.line))
             .animation(reduceMotion ? nil : SpotlightScreenshotStrip.motion, value: focusedIndex)
+            .overlay(alignment: .bottomLeading) {
+                if let gameVersion {
+                    Text(L10n.format("Your game version: %@", [gameVersion], context: localization))
+                        .seleneFont(.text)
+                        .foregroundColor(SeleneTheme.ink60)
+                        .fixedSize()
+                        .frame(height: 0, alignment: .top)
+                        .offset(y: canvas.u(Self.versionGap))
+                }
+            }
         }
     }
 
     private var title: String {
         let on = mods.filter(\.isOn).count
         return on == 0 ? L10n.text("Mods") : L10n.format("Mods · %@ on", [String(describing: on)])
+    }
+
+    /// Under "Verified for your version", why there is no mod.
+    private func filterLine(_ tiles: [ModsBandTile]) -> String? {
+        guard tiles.contains(.status(.allMods)) else { return nil }
+        return L10n.text(trials.isRead ? "No mod is verified for your version yet." : "Loading…", context: localization)
     }
 
     static func state(_ mod: LocalMod) -> String { !mod.isMod ? L10n.text("Not a mod") : mod.isOn ? "On" : "Off" }
@@ -220,19 +255,20 @@ struct DetailsModsBand: View {
         case .installed(let i):
             let mod = mods[i]
             tile(index: index, focused: focused) { installedFace(mod) }
-                .accessibilityLabel("\(mod.folderName), \(Self.state(mod))")
+                .accessibilityLabel([mod.folderName, Self.state(mod), trials.badge(of: mod.folderName)?.mark.title]
+                    .compactMap { $0 }.joined(separator: ", "))
         case .manage:
             tile(index: index, focused: focused) { manageFace }
                 .accessibilityLabel(mods.isEmpty ? L10n.text("Add mods") : L10n.text("Manage mods"))
         case .available(let id):
             if let mod = gameBanana.displayedMods.first(where: { $0.id == id }) {
                 tile(index: index, focused: focused, bleed: true) { availableFace(mod) }
-                    .accessibilityLabel(L10n.format("%@, by %@%@", [String(describing: mod.name), String(describing: mod.author), String(describing: chip(for: mod).map { ", \($0)" } ?? "")]))
+                    .accessibilityLabel(L10n.format("%@, by %@%@", [String(describing: mod.name), String(describing: mod.author), [mark(of: mod)?.title, chip(for: mod)].compactMap { $0 }.map { ", \($0)" }.joined()]))
             }
         case .status(let action):
             tile(index: index, focused: focused) { statusFace(action) }
                 .accessibilityLabel(statusText(action).title)
-                .accessibilityHint(statusText(action).about)
+                .accessibilityHint(statusText(action).about ?? "")
                 .accessibilityAction { onOpen(index) }
         }
     }
@@ -241,6 +277,10 @@ struct DetailsModsBand: View {
         VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.compact)) {
             MaterialIconView(.puzzle, size: 26)
                 .foregroundColor(mod.isOn ? SeleneTheme.focus : SeleneTheme.ink60)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .trailing) {
+                    if let state = trials.badge(of: mod.folderName) { ModTrialTag(mark: state.mark).fixedSize() }
+                }
             Spacer(minLength: 0)
             Text(mod.folderName)
                 .seleneFont(.text, .semibold)
@@ -265,6 +305,8 @@ struct DetailsModsBand: View {
                 .foregroundColor(SeleneTheme.ink60)
         }
     }
+
+    private func mark(of mod: AvailableMod) -> ModTrialMark? { trials.badge(of: mod, record: records[mod.id])?.mark }
 
     /// Installed / Update / the install in progress, for an available mod.
     private func chip(for mod: AvailableMod) -> String? {
@@ -298,9 +340,12 @@ struct DetailsModsBand: View {
             }
             .padding(canvas.u(SeleneTokens.Space.medium))
         }
+        .overlay(alignment: .topLeading) {
+            if let mark = mark(of: mod) { ModTrialTag(mark: mark, preset: .art).padding(canvas.u(SeleneTokens.Space.small)) }
+        }
     }
 
-    private func statusText(_ action: ModsBandAction) -> (icon: MaterialIcon, title: String, about: String) {
+    private func statusText(_ action: ModsBandAction) -> (icon: MaterialIcon, title: String, about: String?) {
         switch action {
         case .retry: return (.sync, L10n.text("Retry"), L10n.text("Ask GameBanana again"))
         case .openPage: return (.link, L10n.text("Open on GameBanana"), L10n.text("See every mod for this game"))
@@ -319,6 +364,7 @@ struct DetailsModsBand: View {
             case .available, .hidden: title = L10n.text("Show more", context: localization)
             }
             return (.add, title, L10n.text("More mods", context: localization))
+        case .allMods: return (.puzzle, L10n.text("All mods", context: localization), nil)
         }
     }
 
@@ -332,10 +378,12 @@ struct DetailsModsBand: View {
                 .seleneFont(.text, .semibold)
                 .foregroundColor(SeleneTheme.ink)
                 .lineLimit(2)
-            Text(text.about)
-                .seleneFont(.text, .medium)
-                .foregroundColor(SeleneTheme.ink60)
-                .lineLimit(1)
+            if let about = text.about {
+                Text(about)
+                    .seleneFont(.text, .medium)
+                    .foregroundColor(SeleneTheme.ink60)
+                    .lineLimit(1)
+            }
         }
     }
 
@@ -364,6 +412,24 @@ struct DetailsModsBand: View {
         .simultaneousGesture(TapGesture().onEnded { onFocus(index) })
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(focused ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// A mod's badge: its word and its shape. The color repeats them, on the shape only.
+struct ModTrialTag: View {
+    let mark: ModTrialMark
+    var title: String? = nil
+    var preset: OortTag.Preset = .quiet
+
+    var body: some View { OortTag(text: title ?? mark.title, icon: mark.icon, preset: preset, iconTone: tone) }
+
+    private var tone: Color? {
+        switch mark {
+        case .verified: SeleneTheme.statusOK
+        case .needsRecheck: SeleneTheme.untested
+        case .notWorking: SeleneTheme.danger
+        case .untried: nil
+        }
     }
 }
 

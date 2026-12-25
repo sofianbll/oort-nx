@@ -368,6 +368,8 @@ flowchart TD
     G -->|"ExeFS"| C3{"Selezione vuota o uguale al gruppo nel bundle?"}
     C3 -->|"sì"| I
     C3 -->|"no"| R["Mostra Rebuild"]
+    G --> T["ModsPanel, X: Does it work?<br/>ModTrials scrive mods/TID.trials.json"]
+    T --> TB["Distintivo in Options, fascia e pagina della mod<br/>fascia, X: Verified for your version"]
     G -->|"Play together = Online"| NX["Code mods off; la riga Turn off for online play disattiva RomFS dati o incerto"]
     R --> P["BuildService: patch accese in ordine → --mods"]
 ```

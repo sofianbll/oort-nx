@@ -36,13 +36,22 @@ enum SeleneTheme {
     static let focus = Color.red
     static let glassSolid = Color.gray
     static let ink = Color.white
-    static let ink60 = Color.gray, ink75 = Color.gray, ink82 = Color.gray, artShade = Color.black, artInk = Color.white
+    static let ink60 = Color.gray, ink75 = Color.gray, ink82 = Color.gray, statusOK = Color.green, untested = Color.orange, danger = Color.pink, artShade = Color.black, artInk = Color.white
 }
 struct OortTag: View {
     enum Preset { case quiet, panel, art }
     let text: String
+    var icon: MaterialIcon? = nil
     var preset: Preset = .quiet
+    var iconTone: Color? = nil
     var body: some View { Text(text) }
+}
+struct OortTabs<ID: Hashable>: View {
+    struct Item { let id: ID, title: String }
+    let items: [Item]
+    let selected: ID?
+    let select: (ID) -> Void
+    var body: some View { HStack { ForEach(items, id: \.id) { Text($0.title).padding(12) } } }
 }
 extension View { func oortRing(_ on: Bool, radius: CGFloat, gap: CGFloat) -> some View { overlay(RoundedRectangle(cornerRadius: radius + gap).strokeBorder(Color.red, lineWidth: on ? 3 : 0).padding(-gap)) } }
 enum SpotlightScreenshotStrip {
@@ -145,13 +154,13 @@ struct SpotlightView {
             let canvas = SeleneCanvas(size: .init(width: size.width, height: size.height))
             for (count, indices) in [(1, [0]), (24, [0, 26, 27]), (60, [0, 26, 63])] {
                 let model = GameBananaBandModel(onlineCount: count)
-                let tiles = DetailsModsBand.tiles(mods: [], gameBanana: model)
+                let tiles = DetailsModsBand.tiles(mods: [], records: [:], gameBanana: model, trials: .init())
                 let modsHost = ModsBandHost(tiles: tiles)
                 let bands = DetailsFocus.Bands(mods: tiles.count)
                 let last = tiles.count - 1
                 for index in indices {
-                    let band = DetailsModsBand(mods: [], records: [:], gameBanana: model,
-                                               focusedIndex: index, onFocus: { _ in }, onOpen: { _ in })
+                    let band = DetailsModsBand(mods: [], records: [:], gameBanana: model, trials: .init(), gameVersion: "1.2.0",
+                                               focusedIndex: index, onFocus: { _ in }, onOpen: { _ in }, onFilter: { _ in })
                     let height = render(band, canvas: canvas).height
                     let spotlight = SpotlightView(canvas: canvas, blocks: [
                         .description: canvas.u(520), .mods: CGFloat(height) + canvas.u(72)
