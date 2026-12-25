@@ -263,6 +263,8 @@ d'installazione negli stati non disponibili.
   Solo HTTPS, niente redirect, al massimo sei trasferimenti insieme (gli altri aspettano in coda e si annullano se
   la loro vista sparisce), 20 s per richiesta, ripiego sui dati validi già in cache.
   Un'immagine in cache si riconosce dall'intestazione (`ImageHeader`), senza decodificarla: una riga ne chiede molte insieme.
+  L'icona di un achievement resta come Steam l'ha inviata: se `ImageHeader` non ne conosce il formato, si decodifica
+  invece di riscaricarla.
 - Sfondo automatico (`SteamBackdropChoice`): immagini in formato schermo (Xbox, GOG, TheGamesDB, poi la fan art
   LaunchBox), poi il primo screenshot, per ultimo il banner della libreria Steam ritagliato. La scelta del giocatore
   vince sempre; svuotare la cache artwork ricalcola la scelta automatica.
