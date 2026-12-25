@@ -223,8 +223,9 @@ import NxnativeAdapter
         func check(_ met: Bool, _ gap: String) { if !met { gaps.append(gap) } }
         let steam = samples.first { $0.name == "Station Boréale" }!.id
 
+        // Reduced motion: an animated scroll does not advance in a window that is never shown.
         let large = try Screen(samples, root: root, wallpaper: wallpaper, name: "steam-125-\(code)",
-                               size: .init(width: 1440, height: 810), zoom: 1.25)
+                               size: .init(width: 1440, height: 810), reduced: true, zoom: 1.25)
         large.press(.rightStickPress)
         check(large.panelScroll?.top == true, "the panel opens on its first rows")
         for _ in 0..<12 { large.press(.navigateDown, settle: 0.02) }

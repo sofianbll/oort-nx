@@ -141,7 +141,8 @@ struct LibrarySortMenu: View {
             SeleneTheme.scrim45.contentShape(Rectangle()).onTapGesture(perform: close)
             OortSidePanel(title: L10n.text("Sort and filter"), focus: focused) {
                 SettingsSubheading(L10n.text("Sort games"))
-                ForEach(LibrarySort.allCases, id: \.self) { row(.sort($0)) }
+                // Every row is known by its item: the panel finds the one in focus.
+                ForEach(LibrarySort.allCases.map(LibraryMenuItem.sort), id: \.self) { row($0) }
                 SettingsSubheading(L10n.text("Games shown"))
                 ForEach(LibraryMenuItem.gamesShown(steam: offersSteam, in: query), id: \.self) { row($0) }
             }
