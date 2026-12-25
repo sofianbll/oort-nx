@@ -157,7 +157,8 @@ Write-Host "installed in $($folder.Replace($env:USERPROFILE, '%USERPROFILE%'))"
 Check ($folder.StartsWith($env:LOCALAPPDATA, 'OrdinalIgnoreCase')) 'for this user only, without administrator rights'
 Get-ChildItem $folder -Recurse -File | ForEach-Object { '{0,10} {1}' -f $_.Length, $_.FullName.Substring($folder.Length + 1) }
 & $python "$desktop\scripts\runtime_windows.py" check $folder --imports; Check ($LASTEXITCODE -eq 0) 'every library is in the folder or in Windows'
-foreach ($file in 'NOTICE', 'LICENSE.txt', 'licenses\Swift-LICENSE.txt', 'licenses\ICU-LICENSE.txt', 'licenses\WebView2-SDK-LICENSE.txt', 'licenses\THIRD-PARTY-RUST.txt') { Check (Test-Path "$folder\$file") "$file is there" }
+foreach ($file in 'NOTICE', 'LICENSE.txt', 'licenses\Swift-LICENSE.txt', 'licenses\ICU-LICENSE.txt', 'licenses\NotoSansSC-OFL.txt', 'licenses\WebView2-SDK-LICENSE.txt', 'licenses\THIRD-PARTY-RUST.txt') { Check (Test-Path "$folder\$file") "$file is there" }
+Check ((Get-Content "$folder\NOTICE" -Raw).Contains('Noto Sans SC')) 'NOTICE names the Chinese font'
 Check (Test-Path "$folder\OortNX_OortLibrary.resources\Localizable.xcstrings" -PathType Leaf) 'the sidecar has the SwiftPM catalogue'
 $app = Get-ChildItem $folder -Filter *.exe | Where-Object { $_.Name -notin 'oort-core.exe', 'uninstall.exe' }
 Check (@($app).Count -eq 1) "the program: $($app.Name)"
@@ -202,9 +203,17 @@ $env:PATH = $path
 
 # --- The scenarios, each with a data folder of its own
 foreach ($one in @(
-    @('add', '1440x900', 'fr'), @('add', '760x480', 'fr'), @('walk', '1440x900', 'fr'), @('play', '1440x900', 'fr'), @('pad', '1440x900', 'fr'), @('input', '1440x900', 'fr'), @('input', '1280x720', 'en'), @('look', '1280x720', 'fr'), @('look', '760x480', 'fr'), @('walk', '1280x720', 'en'))) {
+    @('add', '1440x900', 'fr'), @('add', '760x480', 'fr'), @('walk', '1440x900', 'fr'), @('play', '1440x900', 'fr'), @('pad', '1440x900', 'fr'), @('input', '1440x900', 'fr'), @('input', '1280x720', 'en'), @('look', '1280x720', 'fr'), @('look', '760x480', 'fr'), @('walk', '1280x720', 'en'), @('languages', '1440x900', 'fr'))) {
   $tag = if ($one[0] -eq 'look' -and $one[1] -eq '760x480') { 'small-' } else { "$($one[0])-$($one[1])-$($one[2])-" }
   Drive "$desktop\tests\$($one[0]).js" @("data=$env:RUNNER_TEMP\data-$tag", "tag=$tag", "size=$($one[1])", "language=$($one[2])", 'limit=420')
+}
+# Every screen in every language, for minutes: once is enough, on x64.
+if ($Installer -like '*-x64-setup.exe') {
+  foreach ($size in '1440x900', '800x600', '760x480') {
+    Drive "$desktop\tests\texts.js" @("data=$env:RUNNER_TEMP\data-texts-$size", 'tag=texts-', "size=$size", 'language=fr', 'limit=600')
+  }
+  $pictures = @(Get-ChildItem "$Out\pictures" -Filter 'texts-*.png' | Where-Object Name -match '^texts-(de|en|es|fr|it|pt-BR|zh-Hans)-\d\d-').Count
+  Check ($pictures -eq 84) "twelve pictures in each of seven languages: $pictures"
 }
 Drive "$here\windows.js" @("data=$env:RUNNER_TEMP\data-play-1440x900-fr-", 'tag=windows-', 'size=1440x900', 'language=fr')
 

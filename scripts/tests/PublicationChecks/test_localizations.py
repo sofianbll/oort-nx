@@ -105,7 +105,7 @@ class LocalizationChecks(unittest.TestCase):
                              'pt-BR: placeholder mismatch', 'ja: not a language'):
                 self.assertTrue(any(error.startswith(expected) for error in errors), expected)
 
-    def test_only_pc_drafts_in_unshipped_languages_can_wait_for_review(self):
+    def test_only_pc_drafts_outside_english_and_french_can_wait_for_review(self):
         module = self.module()
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / 'Localizable.xcstrings'
@@ -136,14 +136,43 @@ class LocalizationChecks(unittest.TestCase):
             for expected in ('fr: unfinished', 'de: incomplete plurals', 'es: both a string and plural',
                              'it: missing plural forms'):
                 self.assertTrue(any(error.startswith(expected) for error in errors), expected)
-            module.PC_LANGUAGES += ('de',)
-            self.assertTrue(any(error.startswith('de: unfinished') for error in module.check_catalog(path)))
 
-    def test_pc_projection_only_exports_english_and_french(self):
+    def test_shipped_pc_drafts_are_counted_but_never_missing_or_changed(self):
+        module = self.module()
+        self.assertEqual(set(module.PC_LANGUAGES), set(module.LANGUAGES))
+        drafts = ('de', 'es', 'it', 'pt-BR', 'zh-Hans')
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / 'Localizable.xcstrings'
+
+            def errors(change, key='PC: Copy %@ into %@', counts=None):
+                translations = {language: {'stringUnit': {'state': 'needs_review' if language in drafts else 'translated',
+                                                          'value': 'Copy %@ into %@'}} for language in module.LANGUAGES}
+                change(translations)
+                path.write_text(json.dumps({'sourceLanguage': 'en', 'strings': {key: {'localizations': translations}}}))
+                return module.check_catalog(path, counts)
+
+            counts = Counter()
+            self.assertEqual(errors(lambda _: None, counts=counts), [])
+            self.assertEqual(counts, {language: 1 for language in drafts})
+            for language in drafts:
+                with self.subTest(language=language):
+                    self.assertEqual(errors(lambda all: all.pop(language)),
+                                     [f"{language}: missing translation for 'PC: Copy %@ into %@'"])
+                    self.assertEqual(errors(lambda all: all[language]['stringUnit'].update(value='Copy %@')),
+                                     [f"{language}: placeholder mismatch for 'PC: Copy %@ into %@'"])
+            for language in ('en', 'fr'):
+                with self.subTest(language=language):
+                    self.assertEqual(errors(lambda all: all[language]['stringUnit'].update(state='needs_review')),
+                                     [f"{language}: unfinished translation for 'PC: Copy %@ into %@'"])
+            self.assertEqual(len(errors(lambda _: None, key='Copy %@ into %@')), len(drafts), 'a shared key is never a draft')
+
+    def test_pc_projection_exports_the_seven_languages(self):
         import generate_pc
 
         projected = generate_pc.translations(['%lld games in your library'])
-        self.assertEqual(set(projected), {'en', 'fr'})
+        self.assertEqual(set(projected), set(self.module().LANGUAGES))
+        for language, texts in projected.items():
+            self.assertEqual(set(texts), set(projected['en']), language)
         self.assertEqual(projected['en']['%lld games in your library']['one'], '%lld game in your library')
         self.assertEqual(projected['fr']['%lld games in your library']['other'], '%lld jeux dans ta bibliothèque')
 

@@ -11,6 +11,8 @@ const { arrange } = await import('../ui/answers.js');
 const { KINDS, SHAPES, padKind, kindNames, pressed, liveOf, sides, crosses } = await import('../ui/pads.js');
 const { STRINGS, GAME_WORDS } = await import('../ui/gen/strings.js');
 const { gameWord } = await import('../ui/gen/words.js');
+const { translate, screenWords } = await import('../ui/gen/screen.js');
+const { languageFor } = await import('../ui/language.js');
 const box = (left, top, width = 100, height = 40) => ({ getBoundingClientRect: () => ({ left, top, width, height, right: left + width, bottom: top + height }) });
 
 test('the nearest element is the one a hand expects', () => {
@@ -161,9 +163,47 @@ test('the state sent by the host has the same buttons', () => {
   const b = readPad({ id: 'x', mapping: 'standard', buttons: Array.from({ length: 17 }, () => ({})), axes: [0, 0, 0, 0] }).b;
   assert.deepEqual(names, Object.keys(b).sort());
 });
-test('every text has its French, with the same holes', () => {
+test('every text has its seven languages, with the same holes', () => {
   const holes = s => (String(typeof s === 'object' ? s.other : s).match(/%(?:\d+\$)?(?:lld|@|d)/g) || []).length;
-  for (const [key, en] of Object.entries(STRINGS.en)) { assert.ok(key in STRINGS.fr, key); assert.equal(holes(STRINGS.fr[key]), holes(en), key); }
+  assert.deepEqual(Object.keys(STRINGS).sort(), ['de', 'en', 'es', 'fr', 'it', 'pt-BR', 'zh-Hans']);
+  for (const [language, texts] of Object.entries(STRINGS)) {
+    assert.deepEqual(Object.keys(texts), Object.keys(STRINGS.en), language);
+    for (const [key, en] of Object.entries(STRINGS.en)) assert.equal(holes(texts[key]), holes(en), `${language}: ${key}`);
+  }
+});
+test('without the core, the page picks the language the core would', () => {
+  // CompanionTests.swift reads the same cases.
+  for (const { preferred, language } of JSON.parse(readFileSync(new URL('./languages.json', import.meta.url), 'utf8')))
+    assert.equal(languageFor(preferred, Object.keys(STRINGS)), language, JSON.stringify(preferred));
+});
+test('numbers and plurals follow the language', () => {
+  const games = (language, n) => translate(STRINGS, language, '%lld games in your library', n);
+  assert.equal(games('en', 1), '1 game in your library');
+  assert.equal(games('en', 12345), '12,345 games in your library');
+  assert.match(games('de', 12345), /^12\.345 /);
+  assert.match(games('fr', 12345), /^12\u202f345 /);
+  for (const [language, form] of [['fr', 'one'], ['pt-BR', 'one'], ['de', 'other'], ['es', 'other'], ['it', 'other'], ['zh-Hans', 'other']])
+    assert.equal(games(language, 0), STRINGS[language]['%lld games in your library'][form].replace('%lld', '0'), language);
+  assert.equal(translate({ en: {} }, 'de', 'Code %@', 12345), 'Code 12345', 'a code or a year is no quantity');
+});
+test('the words follow the order of each language', () => {
+  const say = (value, ...args) => translate({ en: { key: value } }, 'en', 'key', ...args);
+  assert.equal(say('%@ into %@', 'a.iso', 'Games'), 'a.iso into Games', 'without a number, in turn');
+  assert.equal(say('Into %2$@, %1$@', 'a.iso', 'Games'), 'Into Games, a.iso');
+  assert.equal(say('%1$@ and %2$@: %1$@ first', 'One', 'Two'), 'One and Two: One first', 'a value said twice');
+  const plural = { one: '%2$@: %1$lld game', other: '%2$@: %1$lld games' };
+  assert.equal(say(plural, 1, 'Coast'), 'Coast: 1 game');
+  assert.equal(say(plural, 1234, 'Coast'), 'Coast: 1,234 games');
+  assert.equal(say('%1$@ by %2$@ now', '', 'Two'), 'by Two now');
+  assert.equal(say('One %@ two', ''), 'One two', 'an empty value leaves no double space');
+  assert.equal(say('%2$@ stopped', 'One'), 'stopped', 'a value that is not there');
+  // The shared screens say their texts with the same function.
+  const t = (key, ...args) => translate({ en: { key: '%2$@ of %1$@' } }, 'en', key, ...args);
+  assert.equal(screenWords({ key: 'key', args: ['Steam', '3'] }, t, 'en'), '3 of Steam');
+});
+test('the previous tab and the way back are two words', () => {
+  for (const [language, texts] of Object.entries(STRINGS)) assert.notEqual(texts['Previous tab'], texts.Back, language);
+  assert.equal(STRINGS.de['Previous tab'], 'Vorige Rubrik');
 });
 test('the page loads nothing from outside and holds no colour of its own', () => {
   const ui = new URL('../ui/', import.meta.url);

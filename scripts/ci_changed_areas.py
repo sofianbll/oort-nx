@@ -19,7 +19,7 @@ SWIFT = ("core/", "apps/pc/companion/", "apps/pc/cli/", "apps/pc/tests/companion
          "scripts/", "Package.swift", "Package.resolved", "VERSION", "architecture/names.json")
 PC = ("apps/pc/", "screens/web/", "core/", "Package.swift", "Package.resolved", "VERSION", "architecture/names.json",
       "design/*", "design/Selene/palettes.json", "design/Selene/Fonts/", "design/Brands/Credits/", "scripts/generate",
-      "scripts/generate_pc.py", "scripts/generate_oort_tokens.py", "scripts/generate_credits.py",
+      "scripts/generate_pc.py", "scripts/chinese_font.py", "scripts/generate_oort_tokens.py", "scripts/generate_credits.py",
       "scripts/ci/install_swift.ps1")
 WINDOWS_ONLY = ("apps/pc/src-tauri/windows/", "apps/pc/src-tauri/src/session_windows.rs",
                 "apps/pc/scripts/runtime_windows.py", "apps/pc/tests/windows/", "scripts/ci/install_swift.ps1")

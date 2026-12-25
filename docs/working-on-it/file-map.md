@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 25 dicembre 2026. Il repository versiona **2417 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 25 dicembre 2026. Il repository versiona **2427 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -150,6 +150,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/ui/app.js` | Render the shell and the active layer’s hints; announce status cards and route slider, alert and file-picker actions. |
 | `apps/pc/ui/app.css` | Shared-token style for the PC shell, including visual cards and their visually hidden status region. |
 | `apps/pc/ui/cloud.js` | Draw the animated field. |
+| `apps/pc/ui/language.js` | Pick the page's language from the computer's when the companion cannot answer. |
 | `apps/pc/ui/menu.js` | Control center structure. |
 | `apps/pc/ui/pads.js` | Controller names, shapes and state. |
 | `apps/pc/ui/padview.js` | Controller help drawing. |
@@ -165,12 +166,21 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/tests/lib.js` | Shared page probe controls and assertions for covered controls, alerts and status announcements. |
 | `apps/pc/tests/integration-screens.js` | Capture the French Integrations screens in WebView2 or Chromium; check consent, covered controls, focus, return and keyboard hints. |
 | `apps/pc/tests/input.js` | Exercise desktop inputs, slider semantics, refresh announcements and focus restoration in the folder picker and Settings. |
+| `apps/pc/tests/languages.js` | Try each language from Settings; check the open pages, the focus and the unsaved changes, also after the size shortcuts and the guide. |
+| `apps/pc/tests/languages.json` | Languages a computer asks for and the one Oort NX takes, checked in the companion and in the page. |
+| `apps/pc/tests/texts.js` | Open every screen in the seven languages and a longer invented one; fail on a cut text and take twelve pictures per language. |
+| `apps/pc/tests/chinese.js` | Ask the browser which font draws each Chinese text: Oort's own without a system font, never otherwise. |
+| `apps/pc/tests/linux/texts.sh` | Run `texts.js` at three sizes with the core of the .deb, in Chrome without a window; keep the page's console and the core's exchanges. |
 | `apps/pc/tests/play.js` | Exercise synthetic play, refusal without a session, focus restoration, preparation progress and announcements. |
 | `apps/pc/tests/resume.js` | Exercise the library while a game runs: keys, mark, refusals, Steam's wait, an end that moves nothing, silence behind another window. |
 | `apps/pc/tests/measure-integration-screens.swift` | Measure vertical landmarks in the French SwiftUI, WebView2 and WebKitGTK captures. |
 | `apps/pc/tests/integration_screens_fixture.py` | Prepare a silent synthetic library and stamp each expected installed-app screenshot with the CI SHA. |
 | `apps/pc/tests/screen-tree.js` | Compare the web renderer's DOM and forwarded gestures with every reviewed French reference tree. |
-| `scripts/generate_pc.py` | Project shared and companion catalogues; stage the Web renderer, style, fonts and marks. |
+| `scripts/generate_pc.py` | Project shared and companion catalogues; stage the Web renderer, style, fonts and marks; refuse a Chinese text the PC app's font cannot draw. |
+| `scripts/chinese_font.py` | Make `NotoSansSC-Oort.ttf` from a pinned Noto Sans SC, and list the characters it lacks. |
+| `scripts/tests/PublicationChecks/test_chinese_font.py` | Check that the font draws every Chinese text, that a missing character is named, and that its licence is packaged. |
+| `apps/pc/ui/NotoSansSC-Oort.ttf` | Noto Sans SC cut down to the characters of the Simplified Chinese texts, for a computer without a Chinese font. |
+| `apps/pc/ui/NotoSansSC-OFL.txt` | Its licence, packaged with the app. |
 | `scripts/ci/install_swift.ps1` | Install the pinned, verified Swift toolchain in Windows CI. |
 | `.github/workflows/parite-pc.yml` | Run the PC alpha.3 source parity check and unchanged Mac screen check on the import branch. |
 | `.github/workflows/seance-parcours.yml` | Run the eight Mac Parcours scenarios and upload the verdict, captures and logs. |
@@ -1917,7 +1927,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/brand_icons.py](../../scripts/brand_icons.py) | Genera le varianti a trama e a particelle, con i loro progetti Icon Composer. |
 | [scripts/import_selene_palettes.py](../../scripts/import_selene_palettes.py) | Converte le palette Selene nel catalogo JSON usato dall’app. |
 | [scripts/check_vocabulary.py](../../scripts/check_vocabulary.py) | Confronta le traduzioni di Mac, desktop, Android, iOS e sito con il vocabolario, da cartelle o ref Git. |
-| [scripts/check_localizations.py](../../scripts/check_localizations.py) | Verifica sette lingue, segnaposto anche del motore, plurali, il « tu » francese e l’identità del catalogo nel bundle; conta le bozze nelle lingue PC non distribuite. |
+| [scripts/check_localizations.py](../../scripts/check_localizations.py) | Verifica sette lingue, segnaposto anche del motore, plurali, il « tu » francese e l’identità del catalogo nel bundle; conta per lingua le bozze PC distribuite in attesa di rilettura. |
 | [scripts/extract_downgrade_checkpoint.py](../../scripts/extract_downgrade_checkpoint.py) | Verifica le impronte della copia di compatibilità e la estrae in una cartella privata nuova; non modifica i dati attivi. |
 | [scripts/check_selene_tokens.py](../../scripts/check_selene_tokens.py) | Blocca misure e stili letterali e nuovi componenti duplicati. |
 | [design/oort.tokens.json](../../design/oort.tokens.json) | Fonte DTCG dei token Selene e della palette predefinita Oort. |

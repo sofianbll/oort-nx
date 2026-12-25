@@ -63,7 +63,9 @@ SOFTWARE.
 
 --------------------------------------------------------------------------------
 Inter, by Rasmus Andersson and contributors: SIL Open Font License 1.1, in
-ui/Inter-OFL.txt. Material Icons, by Google: Apache License 2.0, in
+ui/Inter-OFL.txt. Noto Sans SC, by Adobe and Google, cut down to the characters of
+Oort NX's Chinese texts (scripts/chinese_font.py): SIL Open Font License 1.1, in
+ui/NotoSansSC-OFL.txt. Material Icons, by Google: Apache License 2.0, in
 ui/MaterialIcons-LICENSE.txt.
 
 --------------------------------------------------------------------------------

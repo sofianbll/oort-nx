@@ -13,9 +13,19 @@ The Windows installer removes the obsolete bundled project list on update. It do
 | Interface | `apps/pc/ui`, `screens/web` (no framework) | The shell and reusable browser pieces |
 | Generated | `apps/pc/ui/gen` | Shared tokens, fonts, palette, texts and game-setting vocabulary, staged by `scripts/generate` |
 
-`scripts/generate_pc.py` projects `Localizable.xcstrings` into `apps/pc/ui/gen/strings.js`. The PC interface ships English and French. The `PC: ` entries override shared keys. They have seven languages in the source catalogue; German, Spanish, Italian, Brazilian Portuguese and Simplified Chinese drafts carry `needs_review` and stay out of the web bundle pending fluent review. The language setting offers Automatic, English and French. The page uses English if the companion returns a language without a web dictionary.
+`scripts/generate_pc.py` projects `Localizable.xcstrings` into `apps/pc/ui/gen/strings.js`. The PC interface ships the seven languages of the catalogue. The `PC: ` entries override shared keys. In German, Spanish, Italian, Brazilian Portuguese and Simplified Chinese a `PC: ` entry may ship as a draft (`needs_review`) until a fluent speaker has read it; `check_localizations.py` prints how many wait per language. A shared key, English and French are never drafts, and a missing translation or a changed placeholder fails the check in every language.
 
-See the [catalogue checks and locale gaps](../history/reviews/2026-12-19-pc-localizations.md) and the [validation list](validation.md).
+**App language** offers Automatic, then each language under its own name. In Settings it opens a list and stays unsaved like any other change; every open page is drawn again at once. Automatic follows `AppLocale` in the core, and names the language it takes (`view.automaticLanguage`). The page that says Oort could not start has no core to ask: `ui/language.js` holds the same rule, and `tests/languages.json` checks both. Quantities, percentages, dates and plurals follow the language shown.
+
+A translation may put its words in another order: `%2$@` takes the second value, and a value can be said twice. Without a number, values come in turn (`translate`, in `screens/web/screen.js`).
+
+No label has a fixed length. A button, a row, a chip or a hint goes to a second line; the tabs, and the settings pages in a small window, stay on one line that scrolls and keeps the chosen one in sight. `tests/texts.js` opens 106 screens in each language at 1440x900 and at 760x480, then in an invented language about 40% longer than English, and fails on a text cut in width or height, out of its button or of the window, over another text, under the hints, or that could not take a second line. It first checks that it sees a button held on one line. The names of games are left out. Below 1000 pixels wide the controller keeps its icon and loses its name, which has no room beside the tabs: the library alone is also measured at 800x600. No other size is measured, nor an interface size above 100%; the window goes down to 640x400. A new screen is added there; `look.js` uses the same measure (`P.cut`).
+
+Inter has no Chinese character. In Simplified Chinese, and for that language's name in the list, `app.css` names the usual system fonts first (Microsoft YaHei, Noto Sans CJK, Source Han Sans, WenQuanYi), then the font Oort carries, `ui/NotoSansSC-Oort.ttf`, which the web view reads only when none of them is there. It holds the characters of the Simplified Chinese catalogue and nothing else: a game's name or what the player types needs a whole font, so the `.deb` recommends one (WenQuanYi Micro Hei, 1.6 MB, unless Noto Sans CJK or WenQuanYi Zen Hei is there). After a new Chinese text, `scripts/generate --check` names the characters the font lacks; `uv run scripts/chinese_font.py` makes it again from a source pinned by address and SHA-256.
+
+While a system keyboard composes a word, Enter, Escape and the arrows belong to it: one listener in `app.js` keeps them from the fields and from the page, until the key that ended the word has passed (code 229, which WebKitGTK sends after the word is over).
+
+See the [catalogue review](../history/reviews/2026-12-19-pc-localizations.md) and the [validation list](validation.md).
 
 Settings and game-option sliders expose their name, bounds and formatted value alongside the same visual row. Left and Right adjust it with keyboard or controller; Home and End reach its bounds on the keyboard. Up and Down still move between rows. A game's preparation exposes its progress and announces stage changes without moving focus. A modal alert associates its message with its title and keeps the background inert.
 
@@ -40,7 +50,8 @@ The desktop jobs of [CI](../../.github/workflows/ci.yml) build the packages, the
 | Where | What |
 |---|---|
 | `tests/windows/prove.ps1` | Silent install, the installed app driven through WebView2 (`drive.mjs` and `windows.js`), the real window and keys (`Desk.cs`), games made of `FakeGame.cs`, updates from the published alphas (alpha.2 on x64, alpha.3 on x64 and ARM64), invented Steam and network services, a second install and uninstall |
-| `tests/linux/prove.sh` | The .deb and the AppImage on a virtual screen, real keys, the first steps, a followed game, a game an invented Steam starts, the library kept across the updates from alpha.2 and alpha.3 |
+| `tests/linux/prove.sh` | The .deb and the AppImage on a virtual screen, real keys, the first steps, a followed game, a game an invented Steam starts, the library kept across the updates from alpha.2 and alpha.3. Settings in Chinese with no Chinese font on the machine, then with one: the words are read on the installed window, and `tests/chinese.js` asks Chrome which font drew each text |
+| `tests/texts.js` | No text cut in the seven languages, at the sizes above. On Windows x64 it drives the installed WebView2 from `prove.ps1`, without the screens only a game or a failed start can show. On Linux `tests/linux/texts.sh` runs it in Chrome with the core of the .deb: WebKitGTK is not measured. |
 | `scripts/runtime_windows.py` | The libraries that travel with the core, and a check that none is missing |
 | `scripts/licenses.py --texts`, `scripts/licenses_linux.py` | Licence texts of the Rust libraries of each package, and of the Debian libraries an AppImage carries |
 
@@ -48,7 +59,7 @@ The Windows proof checks the first launch before reloading the page: the news di
 
 `apps/pc/tests/*.js` also walk the real window on a Mac (debug build) with invented games made by `apps/pc/scripts/fixtures.py`: `OORT_RUN=<folder> OORT_APP=<binary> apps/pc/tests/run.sh walk.js <pictures> 1440x900`.
 
-`tests/headless.mjs` runs the same scripts, and `input.js` (mouse, keyboard, controller, finger, the menu, the controls), without any window: Chromium's headless shell, the real `oort-core`, and a stand-in for the host. What the host itself does (games, the window, the network) stays with the proofs above.
+`tests/headless.mjs` runs the same scripts, and `input.js` (mouse, keyboard, controller, finger, the menu, the controls), without any window: Chromium's headless shell, the real `oort-core`, and a stand-in for the host. What the host itself does (games, the window, the network) stays with the proofs above. The page comes from the checkout, not from a package: run `scripts/generate` first, because part of `ui/gen` is not in Git. A missing file of the page or a core that stops is reported as `ERROR`; `logs=<path>` keeps the page's console and the core's exchanges, as `tests/linux/texts.sh` does in its output folder.
 
 `tests/resume.js` runs only there (`steam=<run>/Steam`): the stand-in lets a game start, wait, update and end exactly when the script says so. The real windows are checked by `windows.js` (a maximized game, one that minimizes itself when it loses the front, one without a window) and by `resume` in `prove.sh` under X11 (minimized, covered, without a window, beside a larger window of another program). Wayland, exclusive full screen and Steam Deck's game mode have no automatic proof.
 

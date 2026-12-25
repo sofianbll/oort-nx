@@ -24,7 +24,7 @@ dpkg -L oort-nx | grep -v '/hicolor/'
 core=/usr/bin/oort-core; app=/usr/bin/oort-desktop
 ldd $core; ! ldd $core | grep -qi 'swift\|not found'; check $? "the core needs no Swift library"
 ! ldd $app | grep -q 'not found'; check $? "the window finds its libraries"
-for file in NOTICE LICENSE.txt licenses/Swift-LICENSE.txt licenses/ICU-LICENSE.txt licenses/THIRD-PARTY-RUST.txt; do test -f "/usr/lib/Oort NX/$file"; check $? "$file is there"; done
+for file in NOTICE LICENSE.txt licenses/Swift-LICENSE.txt licenses/ICU-LICENSE.txt licenses/NotoSansSC-OFL.txt licenses/THIRD-PARTY-RUST.txt; do test -f "/usr/lib/Oort NX/$file"; check $? "$file is there"; done
 test -s /usr/bin/OortNX_OortLibrary.resources/Localizable.xcstrings; check $? 'the sidecar has the SwiftPM catalogue'
 env -i PATH=/usr/bin:/bin HOME="$run" $core --data "$run/core" --system linux <<< '{"id":1,"method":"hello"}' |
   python3 -c 'import json, sys; result = json.load(sys.stdin)["result"]; assert result["system"] == "linux" and result["version"] == sys.argv[1], result' "$candidate"
@@ -473,6 +473,43 @@ done
 try deb $app
 resume
 try appimage "$image"
+
+# Chinese. own: no font of the machine has a Chinese character, so what is read on the screen is drawn by the font Oort
+# carries. system: a Chinese font is there, the window opens its file, and Chrome never reads Oort's.
+sudo apt-get install -y --no-install-recommends fontconfig fonts-wqy-microhei tesseract-ocr-chi-sim || exit 1
+dpkg-deb -f "$deb" Recommends | grep -q 'fonts-wqy-microhei'; check $? "the .deb recommends a whole Chinese font"
+(cd "$run" && "$image" --appimage-extract 'usr/lib/Oort NX/*' > /dev/null)
+cmp "$run/squashfs-root/usr/lib/Oort NX/licenses/NotoSansSC-OFL.txt" "$here/../../ui/NotoSansSC-OFL.txt"; check $? "the AppImage has the licence of the Chinese font"
+for notice in "/usr/lib/Oort NX/NOTICE" "$run/squashfs-root/usr/lib/Oort NX/NOTICE"; do grep -q 'Noto Sans SC' "$notice"; check $? "$notice names it"; done
+cat > "$run/no-chinese.conf" <<'XML'
+<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig><include>/etc/fonts/fonts.conf</include>
+<selectfont><rejectfont><pattern><patelt name="charset"><charset><int>0x8BBE</int></charset></patelt></pattern></rejectfont></selectfont></fontconfig>
+XML
+chinese() {
+  local kind=$1 data="$run/data-chinese-$1" window="" pid text word fonts=/etc/fonts/fonts.conf browser
+  [ "$kind" = own ] && fonts="$run/no-chinese.conf"
+  text=$(FONTCONFIG_FILE=$fonts fc-list ':charset=8bbe' file)
+  if [ "$kind" = own ]; then [ -z "$text" ]; else [ -n "$text" ]; fi; check $? "chinese $kind: fonts of the machine with 设: ${text:-none}"
+  setup "$data"
+  env -i PATH=/usr/bin:/bin HOME="$run/home-chinese-$kind" DISPLAY=$DISPLAY FONTCONFIG_FILE=$fonts OORT_DATA="$data" OORT_LANGUAGE=zh-Hans dbus-run-session -- $app > "$out/chinese-$kind.txt" 2>&1 & pid=$!
+  for _ in $(seq 60); do window=$(xdotool search --onlyvisible --name '^Oort NX$' 2>/dev/null | head -1); [ -n "$window" ] && break; sleep 0.5; done
+  [ -n "$window" ]; check $? "chinese $kind: the window opens"; [ -z "$window" ] && { kill $pid; return; }
+  xdotool windowsize "$window" 1440 900 windowfocus "$window"; sleep 5; keys ctrl+comma; shot "chinese-$kind-settings"
+  text=$(convert "$out/chinese-$kind-settings.png" -resize 200% png:- | OMP_THREAD_LIMIT=1 tesseract stdin stdout -l chi_sim --psm 11 | tr -d ' ')
+  for word in 启动时显示 以全屏启动 个人资料; do grep -Fq "$word" <<<"$text"; check $? "chinese $kind: $word is read on the screen"; done
+  if [ "$kind" = system ]; then
+    text=$(for web in $(pgrep -f WebKitWebProcess); do grep -ohE '/usr/[^ ]*wqy-microhei[^ ]*' "/proc/$web/maps"; done | sort -u)
+    [ -n "$text" ]; check $? "chinese $kind: the window opened ${text:-no font of the system}"
+  fi
+  xdotool windowclose "$window" 2>/dev/null; sleep 3; kill $pid 2>/dev/null; wait $pid 2>/dev/null; pkill -x oort-desktop 2>/dev/null; sleep 1
+  # The browser's own word on the font of each text: WebKitGTK has none to give.
+  browser=$(command -v google-chrome || command -v chromium)
+  FONTCONFIG_FILE=$fonts node "$here/../headless.mjs" $core "$browser" "$here/../chinese.js" "$out" "run=$run" "data=$run/data-chinese-page-$kind" language=fr "font=$kind" "logs=$out/chinese-$kind-page" > "$out/chinese-$kind-page.txt" 2>&1
+  check $? "chinese $kind: $(grep 'drawn by' "$out/chinese-$kind-page.txt")"; grep -E '^(FAIL|ERROR|REJECTED|THROWN)' "$out/chinese-$kind-page.txt"
+}
+chinese own
+chinese system
 sudo apt-get remove -y oort-nx > /dev/null; test ! -e $app; check $? "the .deb is removed"
 test -f "$run/data-deb/library.json"; check $? "the player's library is left"
 kill $xvfb

@@ -8,6 +8,8 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 - On Windows and Linux, go back to your library while a game runs: press B on the launch screen. The running game is marked, and its first button is **Resume**, beside **Close Game**. While Steam prepares a game, the first button is **Cancel**. Starting another game, quitting, changing profile, turning Steam off or removing the running game asks you to close it first.
 - On Windows and Linux, a game's page has a **Mods** row. It opens the mods folder the game declares, says when that folder does not exist yet, or says that the source does not support mods.
+- On Windows and Linux, Oort NX is now also in German, Spanish, Italian, Brazilian Portuguese and Simplified Chinese. It opens in your computer's language when it has it. **Settings → General → App language** lists them all.
+- On a Linux computer without a Chinese font, Oort NX draws its own Simplified Chinese texts with a font it carries. Game names still need one: the `.deb` recommends it.
 
 ### Changed
 
@@ -30,6 +32,11 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Windows and Linux, what you played before your first profile stays with that profile, even when the computer turned off while the profile was being created.
 - On Windows and Linux, **Quit** no longer closes Oort NX while a game is running or getting ready: it says which, as **Restart app** does. Closing the window still closes Oort NX.
 - On Windows, **Close game** closes only the game Oort NX started. A program that was already open from the same folder, or that you open beside the game, stays open; before, it was asked to close and then ended with the game. For a Steam game, only what started after you pressed Play counts as the game. A session no longer waits for another program of the same folder to end.
+- On Windows and Linux, Enter, Escape and the arrows no longer reach Oort NX while you are composing a word with a Chinese keyboard.
+- On Windows and Linux, the guided setup opened from Settings and the shortcuts for the interface size no longer save the other changes you had not saved.
+- On Windows and Linux, long texts go to a second line instead of being cut, in every language and down to a 760 × 480 window at the usual interface size. In a window less than 1000 pixels wide, the library shows the controller's icon without its name. The tab and the settings page you are on stay in sight, and sentences keep the word order of your language.
+- On Windows and Linux, the button that goes to the tab before says **Previous tab**, so it no longer reads like **Back**.
+- On Windows and Linux, Oort NX opens when the drive that holds your only game folder is not connected, and offers to look again.
 
 ### Security
 

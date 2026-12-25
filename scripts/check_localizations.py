@@ -12,8 +12,10 @@ import names  # architecture/names.json
 
 LANGUAGES = ('en', 'it', 'fr', 'de', 'es', 'pt-BR', 'zh-Hans')
 PC_ONLY = "PC: "
-PC_LANGUAGES = ("en", "fr")  # Only these languages are exported to the PC interface.
+PC_LANGUAGES = LANGUAGES  # The languages exported to the PC interface.
 REVIEW_STATE = 'needs_review'
+# A PC text may ship as a draft, counted, until a fluent speaker read it. Never in the languages the maintainer reads.
+REVIEWED_LANGUAGES = ('en', 'fr')
 BUNDLE = names.RESOURCE_BUNDLE
 PLACEHOLDER = re.compile(r'%(?:(\d+)\$)?(lld|ld|d|@|(?:\.\d+)?f)')
 ENGINE_TOKEN = re.compile(r'\{\w+\}')
@@ -64,8 +66,7 @@ def check_catalog(path, review_counts=None):
                     errors.append(f'{language}: both a string and plural forms for {key!r}')
                 if not {'one', 'other'}.issubset(variants):
                     errors.append(f'{language}: incomplete plurals for {key!r}')
-            # A draft is acceptable only while the PC shell cannot display it.
-            states = ('translated', REVIEW_STATE) if pc_only and language not in PC_LANGUAGES else ('translated',)
+            states = ('translated', REVIEW_STATE) if pc_only and language not in REVIEWED_LANGUAGES else ('translated',)
             for unit in units:
                 value = unit.get('value', '')
                 if not value.strip() or unit.get('state') not in states:

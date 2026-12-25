@@ -7,7 +7,12 @@ probe(async P => {
   await step(1, 'the first steps open by themselves'); P.same(P.id(), 'continue', 'Continue has the focus'); await P.shot('50-welcome'); fits('welcome');
   // The language changes at once, and back.
   await P.press('up'); P.same(P.id(), 'appLanguage', 'up reaches the language'); const before = title(); await P.press('right'); await P.until(() => title() !== before || document.documentElement.lang === 'en', 4000, 'the language changes'); await P.shot('51-language');
-  while ((await ask('settings')).categories.flatMap(c => c.rows).find(r => r.id === 'appLanguage').value !== 'auto') { await P.press('right'); await P.wait(250); }
+  const { STRINGS } = await import(new URL('gen/strings.js', location.href).href), chosen = async () => (await ask('settings')).categories.flatMap(c => c.rows).find(r => r.id === 'appLanguage').value, seen = [];
+  for (let value; (value = await chosen()) !== 'auto' && seen.length < 9;) {
+    seen.push(value); await P.until(() => document.documentElement.lang === value && title() === STRINGS[value]['Welcome to Oort NX'], 4000, 'the page in ' + value); P.same(P.id(), 'appLanguage', value + ': the focus stays');
+    await P.press('right'); await P.until(async () => await chosen() !== value, 4000, 'the next language'); await P.wait(250);
+  }
+  P.same(seen, ['en', 'fr', 'de', 'es', 'it', 'pt-BR', 'zh-Hans'], 'each language in turn');
   await P.until(() => title() === before, 4000, 'and back'); P.same(P.id(), 'appLanguage', 'the focus stays'); await P.press('down'); P.same(P.id(), 'continue', 'down, to Continue'); await P.press('a');
   await step(2, 'the controller'); await P.shot('52-controller'); fits('controller');
   await P.foreground(); P.pad();

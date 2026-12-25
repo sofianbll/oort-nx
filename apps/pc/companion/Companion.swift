@@ -162,7 +162,7 @@ public final class Companion {
             return ["name": .text(game.name), "crashed": .bool(end.crashed), "message": .text(end.message)]
         case "settings": return settingsPage()
         case "settings.set": return try setSetting(p)
-        case "settings.save": return try saveSettings()
+        case "settings.save": return try saveSettings(p)
         case "settings.discard":
             restartDraft()
             return settingsPage()
@@ -205,9 +205,11 @@ public final class Companion {
     /// The settings the window applies, with what is being tried and not saved yet.
     private func view() -> CatalogJSON {
         let s = draft.displayed(over: settings, previewsOnly: true)
-        let language = AppLocale(language: s.appLanguage, region: nil, preferredLanguages: setup.languages).language
+        func resolved(_ language: AppLanguage) -> CatalogJSON {
+            .string(AppLocale(language: language, region: nil, preferredLanguages: setup.languages).language.rawValue)
+        }
         let played = SettingRow.played(startingOn: s.startingTab)
-        return ["language": .string(language.rawValue), "palette": .string(s.colorThemeID), "zoom": .number(s.interfaceZoom),
+        return ["language": resolved(s.appLanguage), "automaticLanguage": resolved(.automatic), "palette": .string(s.colorThemeID), "zoom": .number(s.interfaceZoom),
                 "reduceMotion": .bool(s.reduceMotion), "animated": .bool(s.animatedBackground), "keepCloud": .bool(s.keepWallpaperOnGames),
                 "clock": .bool(s.showClock), "sounds": .bool(s.interfaceSounds), "volume": .number(s.soundVolume), "pack": .string(s.soundPackID),
                 "figure": .string(s.noteFigure.rawValue), "octave": .number(s.noteOctave), "hints": .bool(s.showButtonHints),
@@ -575,13 +577,22 @@ public final class Companion {
         return settingsPage()
     }
 
-    private func restartDraft() { draft = AppSettingsDraft(settings, fields: settingRows.map(\.field)) }
+    private func restartDraft(trying values: AppSettings? = nil) {
+        draft = AppSettingsDraft(settings, fields: settingRows.map(\.field))
+        if let values { draft.values = values }
+    }
 
-    private func saveSettings() throws -> CatalogJSON {
-        let next = draft.displayed(over: settings, previewsOnly: false)
+    /// With an `id`, saves that setting alone (the guide opened from Settings): the others stay tried, not saved.
+    private func saveSettings(_ p: CatalogJSON) throws -> CatalogJSON {
+        let tried = draft.displayed(over: settings, previewsOnly: false)
+        var next = tried
+        if let id = p["id"]?.stringValue {
+            next = settings
+            guard let row = settingRows.first(where: { $0.id == id }), row.set(&next, row.get(tried)) else { throw Manifest.Failure(code: "value") }
+        }
         try store.write("settings", next)
         settings = next
-        restartDraft()
+        restartDraft(trying: tried)
         return settingsPage()
     }
 
@@ -598,9 +609,7 @@ public final class Companion {
         if let sort = p["sort"]?.stringValue.flatMap(LibrarySort.init) { settings.librarySort = sort }
         try store.write("settings", settings)
         // The draft follows, with what is being tried on top.
-        var next = AppSettingsDraft(settings, fields: settingRows.map(\.field))
-        next.values = draft.displayed(over: settings, previewsOnly: false)
-        draft = next
+        restartDraft(trying: draft.displayed(over: settings, previewsOnly: false))
         return .null
     }
 

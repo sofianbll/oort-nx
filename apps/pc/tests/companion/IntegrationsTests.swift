@@ -415,7 +415,7 @@ final class IntegrationsTests: XCTestCase {
         let generated = try String(contentsOf: repository.appendingPathComponent("ui/gen/strings.js"), encoding: .utf8)
         for key in keys.sorted() {
             let quoted = String(decoding: try JSONEncoder().encode(key), as: UTF8.self)
-            XCTAssertGreaterThanOrEqual(generated.components(separatedBy: quoted + ":").count - 1, 2, "en and fr: \(key)")
+            XCTAssertGreaterThanOrEqual(generated.components(separatedBy: quoted + ":").count - 1, 7, "in each language: \(key)")
         }
     }
 

@@ -1,0 +1,16 @@
+[
+  {"preferred": ["de-AT"], "language": "de"},
+  {"preferred": ["pt-PT"], "language": "pt-BR"},
+  {"preferred": ["pt_BR"], "language": "pt-BR"},
+  {"preferred": ["es-419"], "language": "es"},
+  {"preferred": ["zh"], "language": "zh-Hans"},
+  {"preferred": ["zh-CN"], "language": "zh-Hans"},
+  {"preferred": ["zh-Hans-HK"], "language": "zh-Hans"},
+  {"preferred": ["zh-Hant", "fr-FR"], "language": "fr"},
+  {"preferred": ["zh-TW", "it"], "language": "it"},
+  {"preferred": ["zh-HK", "zh-MO", "es"], "language": "es"},
+  {"preferred": ["zh-Hant"], "language": "en"},
+  {"preferred": ["ja-JP", "FR-ca", "de"], "language": "fr"},
+  {"preferred": [], "language": "en"},
+  {"preferred": ["", "auto", "tlh", "constructor"], "language": "en"}
+]

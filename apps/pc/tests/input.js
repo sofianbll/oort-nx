@@ -56,6 +56,27 @@ probe(async P => {
   await P.press('x'); await P.until(() => document.querySelector('.detail')); await P.wait(200); P.ok(/Y/.test(hint()), 'its page: ' + bar().join(' · ')); await P.button(9); await P.until(() => document.querySelector('.aside')); P.say('ok + there too'); await P.button(9); await P.until(() => !document.querySelector('.aside'), 3000, 'and + again closes them'); await P.button(3); await P.until(() => document.querySelector('.find')); P.say('ok Y there too'); await home();
   P.ok(document.querySelector('.facts') == null, 'home');
   for (const [k, s] of [['o', '.aside'], ['d', '.detail'], ['f', '.find'], ['k', '.menu'], [',', '.shell'], ['n', '.sheet']]) { await P.key(k, { ctrlKey: true }); await P.until(() => document.querySelector('.layer:not([hidden])' + s + ',.layer:not([hidden]) ' + s), 4000, 'Ctrl ' + k); await home(); } P.say('ok Ctrl O, D, F, K, comma, N');
+  // A word being composed (Chinese): its keys choose in the list of the system's keyboard. Then one Enter counts, once.
+  const composed = ['Enter', 'Escape', 'ArrowDown', 'ArrowUp', 'ArrowLeft'], field = () => document.activeElement, seen = [];
+  const composing = async (what, still) => {
+    const input = field(); P.ok(input.matches('input'), what + ': a field has the focus'); await host('compose', 'han');
+    for (const k of composed) for (const flags of [{}, { isComposing: true }]) { await P.key(k, flags); P.ok(field() === input && still(), `${what}: ${k} stays with the word${flags.isComposing ? '' : ', without its flag too'}`); }
+    // The key that gives the word up, then the one that ends it, as WebKit sends it: the word is over, the code is 229.
+    await host('compose', ''); await P.wait(60); P.same(input.value, '', what + ': the word is given up'); await P.key('Escape', { keyCode: 229 }); P.ok(still(), what + ': and its Escape closes nothing');
+    await host('compose', 'han'); await host('commit', '汉'); await P.wait(60); P.same(input.value, '汉', what + ': the word is there'); await P.key('Enter', { keyCode: 229 }); P.ok(still(), what + ': the Enter that chose it does nothing more');
+  };
+  await P.key('f', { ctrlKey: true }); await P.until(() => document.querySelector('.find'));
+  await composing('search', () => !!document.querySelector('.find') && oort.layers.length === 2);
+  const query = field(), type = text => { query.value = text; query.dispatchEvent(new Event('input', { bubbles: true })); }; type(g.name); await P.until(() => document.querySelector('.found button'));
+  document.querySelector('.found').addEventListener('click', e => { seen.push('open'); e.stopPropagation(); e.preventDefault(); }, true);
+  await P.key('Enter', { isComposing: true }); P.same(seen.length, 0, 'search: no result opens with a word under way'); await P.key('Enter'); P.same(seen.length, 1, 'search: then Enter opens one, once');
+  await P.key('Escape'); await P.until(() => oort.layers.length === 1, 3000, 'and Escape closes the search'); P.say('ok Escape closes the search');
+  await oort.dropped([P.program(RUN + '/emulator')]); await P.until(() => document.querySelector('.sheet [data-id=args]')); document.querySelector('.sheet [data-id=args]').click(); await P.until(() => document.querySelector('.typing') && field().matches('input'));
+  await composing('a line of text', () => !!document.querySelector('.typing'));
+  const deep = oort.layers.length; await P.key('Enter'); await P.until(() => !document.querySelector('.typing'), 3000, 'Enter saves the line'); await P.wait(200); P.same(oort.layers.length, deep - 1, 'a line of text: one Enter, one page closed'); P.ok(P.text('.layer:not([hidden]) [data-id=args]').includes('汉'), 'and the word is kept');
+  // The file picker's own field; on Windows it opens on the drives, where there is nothing to search.
+  if (window.SYSTEM !== 'windows') { document.querySelector('.sheet [data-id=program]').click(); await P.until(() => document.querySelector('.files [data-id=find]')); await P.press('y'); await P.until(() => field().matches('.files input')); await composing('a folder', () => !!document.querySelector('.files .field')); }
+  await home();
   const zoom = () => getComputedStyle(document.documentElement).getPropertyValue('--zoom'), z = zoom(); await P.key('+', { ctrlKey: true }); await P.until(() => zoom() !== z, 3000, 'Ctrl +'); await P.key('0', { ctrlKey: true }); await P.until(() => zoom() === z, 3000, 'Ctrl 0'); P.say('ok Ctrl + and Ctrl 0');
 
   // The menu: five icons, Power in the middle and first, Quit last and asked.
@@ -111,7 +132,8 @@ probe(async P => {
   P.same(zoomSlider().getAttribute('aria-label'), word('Taille de l’interface', 'Interface size'), 'Settings accessibility: slider name has no value suffix');
   P.same(['min', 'max'].map(bound => Number(zoomSlider().getAttribute('aria-value' + bound))), [0.8, 1.25], 'Settings accessibility: slider bounds');
   const initialZoom = zoomValue();
-  P.same(zoomSlider().getAttribute('aria-valuetext'), `${Math.round(initialZoom * 100)} %`, 'Settings accessibility: current zoom as a percentage');
+  const percent = v => new Intl.NumberFormat(document.documentElement.lang, { style: 'percent' }).format(v);
+  P.same(zoomSlider().getAttribute('aria-valuetext'), percent(initialZoom), 'Settings accessibility: current zoom as a percentage');
   const stepUp = initialZoom < 1.25;
   await P.key(stepUp ? 'ArrowRight' : 'ArrowLeft');
   await P.until(() => Math.abs(zoomValue() - initialZoom - (stepUp ? .05 : -.05)) < 1e-6, 3000, 'Settings accessibility: a keyboard step updates the exposed value');
@@ -188,7 +210,7 @@ probe(async P => {
 
   // What the host tells: a setup step under way is in the activity center; an error offers its log.
   if (window.HEADLESS) {
-    const some = oort.library.games[0]; hear('prepare', { id: some.id, progress: { value: .4, text: 'Unpacking' } }); await P.press('home'); await P.until(() => document.querySelector('.menu')); P.ok(document.querySelector('.orb[data-id=activity] .dot'), 'something is under way'); document.querySelector('.orb[data-id=activity]').click(); await P.until(() => document.querySelector('[data-id=preparing]')); P.ok(P.text('[data-id=preparing]').includes('40 %'), P.text('[data-id=preparing]')); hear('prepare', { id: some.id, progress: { value: .7, text: 'Unpacking' } }); await P.until(() => P.text('[data-id=preparing]').includes('70 %'), 4000, 'it follows'); await P.shot('94-preparing'); hear('prepare', { id: some.id, end: { done: true } }); await P.until(() => !document.querySelector('[data-id=preparing]'), 4000, 'and ends'); await home();
+    const some = oort.library.games[0]; hear('prepare', { id: some.id, progress: { value: .4, text: 'Unpacking' } }); await P.press('home'); await P.until(() => document.querySelector('.menu')); P.ok(document.querySelector('.orb[data-id=activity] .dot'), 'something is under way'); document.querySelector('.orb[data-id=activity]').click(); await P.until(() => document.querySelector('[data-id=preparing]')); P.ok(P.text('[data-id=preparing]').includes(percent(.4)), P.text('[data-id=preparing]')); hear('prepare', { id: some.id, progress: { value: .7, text: 'Unpacking' } }); await P.until(() => P.text('[data-id=preparing]').includes(percent(.7)), 4000, 'it follows'); await P.shot('94-preparing'); hear('prepare', { id: some.id, end: { done: true } }); await P.until(() => !document.querySelector('[data-id=preparing]'), 4000, 'and ends'); await home();
     await did(); hear('session', { id: some.id, name: some.name, crashed: true, seconds: 3, total: 3 }); await P.until(() => document.querySelector('[role=alertdialog]')); await P.wait(200); P.question(document.querySelector('[role=alertdialog]'), [word('Fermer', 'Close'), word('Journal', 'Log'), word('Détails', 'Details')], word('Détails', 'Details'), word('Fermer', 'Close'), 'an error, with its log'); await P.shot('95-error'); document.querySelectorAll('[role=alertdialog] .key')[1].click(); await P.wait(300); P.ok((await did()).some(x => x[0] === 'open_logs'), 'the log opens'); await home();
   }
 
