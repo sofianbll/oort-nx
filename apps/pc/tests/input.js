@@ -107,6 +107,18 @@ probe(async P => {
   P.same(P.id(), 'interfaceZoom', 'the slider keeps focus');
   await P.key(stepUp ? 'ArrowLeft' : 'ArrowRight');
   await P.until(() => Math.abs(zoomValue() - initialZoom) < 1e-6, 3000, 'Settings accessibility: restore the zoom');
+  for (const [key, bound] of [['End', 'max'], ['Home', 'min']]) {
+    await P.key(key);
+    await P.until(() => zoomValue() === Number(zoomSlider().getAttribute('aria-value' + bound)), 3000, `Settings accessibility: ${key} reaches the slider's ${bound}`);
+    P.same(P.id(), 'interfaceZoom', `${key} keeps focus on the slider`);
+  }
+  // Back up from the minimum, one step at a time.
+  for (let steps = Math.round((initialZoom - zoomValue()) / .05); steps > 0; steps--) {
+    const before = zoomValue();
+    await P.key('ArrowRight');
+    await P.until(() => zoomValue() > before, 3000, 'Settings accessibility: a step up from the minimum');
+  }
+  P.ok(Math.abs(zoomValue() - initialZoom) < 1e-6, 'Settings accessibility: the zoom is back to ' + initialZoom);
    document.querySelector('[data-id=c-general]').click(); await P.wait(250);
   const targetSwitch = document.querySelector('.list [role=switch]');
   targetSwitch.focus();
