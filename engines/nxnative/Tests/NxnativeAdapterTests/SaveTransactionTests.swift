@@ -355,4 +355,122 @@ final class SaveTransactionTests: XCTestCase {
         let other = SaveIdentity(titleID: "0100000000000002", gameName: "Other", version: nil, buildID: nil)
         XCTAssertThrowsError(try SaveTransaction(store: store, isRunning: { false }).restore(backup, location: location, identity: other))
     }
+
+    // The Finder may leave a .DS_Store in a backup the player opened: the backup still restores, without that file.
+    func testRestoreIgnoresFinderFileAddedToBackup() throws {
+        let h = try SaveTestHome(); defer { h.remove() }
+        let location = try h.location(); let store = SaveSnapshotStore(root: h.backups)
+        let folder = location.directory(.account), file = folder.appendingPathComponent("slot/progress")
+        try h.write("target", file)
+        try h.write("root", folder.appendingPathComponent("data"))
+        let value = Data("GuestName".utf8)
+        for url in [file, file.deletingLastPathComponent()] {
+            XCTAssertEqual(value.withUnsafeBytes { setxattr(url.path, "org.d2rmobile.guest-name", $0.baseAddress, $0.count, 0, XATTR_NOFOLLOW) }, 0)
+        }
+        XCTAssertEqual(chmod(file.deletingLastPathComponent().path, 0o750), 0)
+        let target = try store.create(location: location, identity: h.identity, reason: .manual)
+        try h.write("current", file)
+        let backup = try store.directory(snapshotID: target.id, titleID: h.tid).appendingPathComponent("save")
+        for path in [".DS_Store", "slot/.DS_Store"] { try h.write("finder", backup.appendingPathComponent(path)) }
+
+        try SaveTransaction(store: store, isRunning: { false }).restore(target, location: location, identity: h.identity)
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "target")
+        XCTAssertEqual(try SaveFiles.inventory(location), target.entries)
+        var info = stat()
+        XCTAssertEqual(lstat(file.deletingLastPathComponent().path, &info), 0)
+        XCTAssertEqual(info.st_mode & 0o777, 0o750)
+        XCTAssertFalse(SaveTransaction.needsRecovery(location: location))
+        XCTAssertEqual(try String(contentsOf: backup.appendingPathComponent(".DS_Store"), encoding: .utf8), "finder")
+    }
+
+    // Only the Finder's own file is ignored: any other addition still refuses the backup.
+    func testRestoreRefusesAnyOtherAdditionToBackup() throws {
+        for addition in ["notes.txt", ".hidden", ".DS_Store/file", "new/.DS_Store"] {
+            let h = try SaveTestHome(); defer { h.remove() }
+            let location = try h.location(); let store = SaveSnapshotStore(root: h.backups)
+            let file = location.directory(.account).appendingPathComponent("data")
+            try h.write("target", file)
+            let target = try store.create(location: location, identity: h.identity, reason: .manual)
+            try h.write("current", file)
+            let backup = try store.directory(snapshotID: target.id, titleID: h.tid)
+            try h.write("added", backup.appendingPathComponent("save/" + addition))
+
+            XCTAssertThrowsError(try store.stageRestore(target, location: location), addition) {
+                XCTAssertEqual($0 as? SaveFailure, .invalidSnapshot, addition)
+            }
+            XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "current", addition)
+        }
+    }
+
+    // The safety backup opened in the Finder between the interruption and the restart must still undo the change.
+    func testRollbackIgnoresFinderFileAddedToSafetyBackup() throws {
+        let h = try SaveTestHome(); defer { h.remove() }
+        let location = try h.location(); let store = SaveSnapshotStore(root: h.backups)
+        let safety = try interruptedRestore(at: "account", h, location, store)
+        try h.write("finder", safety.appendingPathComponent("save/.DS_Store"))
+
+        try SaveTransaction(store: store, isRunning: { false }).recover(location: location)
+        let folder = location.directory(.account)
+        XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent("data"), encoding: .utf8), "original")
+        XCTAssertFalse(SaveFiles.exists(folder.appendingPathComponent(".DS_Store")))
+        XCTAssertFalse(SaveTransaction.needsRecovery(location: location))
+    }
+
+    // The new save is already in place: a lost safety backup must not keep Play off. The previous save may then
+    // exist only in the transaction folder, so recovery leaves that folder as it is.
+    func testCommittedRecoveryFinishesWithoutSafetyBackupAndKeepsPreviousSave() throws {
+        for checkpoint in ["committed", "cleanup", "cleanup-item"] {
+            let h = try SaveTestHome(); defer { h.remove() }
+            let location = try h.location(); let store = SaveSnapshotStore(root: h.backups)
+            let safety = try interruptedRestore(at: checkpoint, h, location, store)
+            try FileManager.default.moveItem(at: safety, to: h.base.appendingPathComponent("moved by the player"))
+            let previous = try transactionFiles(location)
+            XCTAssertTrue(previous.contains { $0.hasSuffix("/account/data") }, checkpoint)
+
+            XCTAssertNoThrow(try SaveTransaction(store: store, isRunning: { false }).recover(location: location), checkpoint)
+            XCTAssertFalse(SaveTransaction.needsRecovery(location: location), checkpoint)
+            XCTAssertEqual(try String(contentsOf: location.directory(.account).appendingPathComponent("data"), encoding: .utf8), "target", checkpoint)
+            XCTAssertEqual(try transactionFiles(location), previous, checkpoint)
+        }
+    }
+
+    // Without its safety backup, recovery still never guesses: an unfinished change or a save changed since stays blocked.
+    func testRecoveryWithoutSafetyBackupStaysBlockedWhenResultIsNotTheCommittedSave() throws {
+        for (checkpoint, external) in [("account", false), ("committed", true)] {
+            let h = try SaveTestHome(); defer { h.remove() }
+            let location = try h.location(); let store = SaveSnapshotStore(root: h.backups)
+            let safety = try interruptedRestore(at: checkpoint, h, location, store)
+            try FileManager.default.moveItem(at: safety, to: h.base.appendingPathComponent("moved by the player"))
+            let file = location.directory(.account).appendingPathComponent("data")
+            if external { try h.write("external change", file) }
+            let previous = try transactionFiles(location)
+
+            XCTAssertThrowsError(try SaveTransaction(store: store, isRunning: { false }).recover(location: location), checkpoint)
+            XCTAssertTrue(SaveTransaction.needsRecovery(location: location), checkpoint)
+            XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), external ? "external change" : "target", checkpoint)
+            XCTAssertEqual(try transactionFiles(location), previous, checkpoint)
+        }
+    }
+
+    /// Restores "target" over "original" and stops at a checkpoint; returns the folder of the safety backup.
+    private func interruptedRestore(at checkpoint: String, _ h: SaveTestHome, _ location: SaveLocation,
+                                    _ store: SaveSnapshotStore) throws -> URL {
+        let folder = location.directory(.account)
+        try h.write("target", folder.appendingPathComponent("data"))
+        let target = try store.create(location: location, identity: h.identity, reason: .manual)
+        try h.write("original", folder.appendingPathComponent("data"))
+        try h.write("removed first", folder.appendingPathComponent("z"))
+        var io = SaveFileIO()
+        io.afterMutation = { if $0 == checkpoint { throw SaveFailure.io("Interrupted") } }
+        XCTAssertThrowsError(try SaveTransaction(store: store, isRunning: { false }, io: io)
+            .restore(target, location: location, identity: h.identity))
+        XCTAssertTrue(SaveTransaction.needsRecovery(location: location))
+        let safety = try XCTUnwrap(store.list(titleID: h.tid).first { $0.reason == .beforeRestore })
+        return try store.directory(snapshotID: safety.id, titleID: h.tid)
+    }
+
+    private func transactionFiles(_ location: SaveLocation) throws -> [String] {
+        try FileManager.default.subpathsOfDirectory(atPath: location.root.path)
+            .filter { $0.hasPrefix(".nxlibrary-save-transaction-") }.sorted()
+    }
 }
