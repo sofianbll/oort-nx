@@ -5,6 +5,7 @@ import { cloud as makeCloud } from './cloud.js';
 import { sounds as makeSounds } from './sound.js';
 import { still, focusable, nearest, controller, padName } from './gen/nav.js';
 import { handOf, stepper as wheelOf, swiper } from './gen/input.js';
+import { languageFor } from './language.js';
 import { menuOf } from './menu.js';
 import { KINDS, KIND_NAMES, padKind, kindNames, liveOf } from './pads.js';
 import { padMap } from './padview.js';
@@ -28,6 +29,10 @@ const duration = s => {
   const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
   return h ? t('%lld h %lld min', h, m) : t('%lld min', m);
 };
+const percent = v => new Intl.NumberFormat(language, { style: 'percent' }).format(v);
+/* A setting's choice in words. Automatic says which language it is, in the language shown: "Automatic (German)". */
+const optionText = (id, o) => id === 'appLanguage' && o.value === 'auto'
+  ? t('Automatic (%@)', new Intl.DisplayNames([language], { type: 'language' }).of(V.automaticLanguage.split('-')[0])) : t(o.label);
 const day = s => s == null ? t('Never') : new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(new Date(s * 1000));
 const reasons = {
   'inputs-missing': () => t('Choose the files this game needs first.'), 'prepare-first': () => t('Get this game ready first.'),
@@ -143,7 +148,7 @@ const menuHint = () => hasHome() ? ['home', t('Control center'), openMenu, inPad
 const aHint = () => {
   const e = document.activeElement;
   if (!e || !top()?.el.contains(e) || e.getAttribute('aria-disabled') === 'true' || e.hasAttribute('data-idle') || e.matches('input,.about,.box')) return null;
-  return e.slides ? ['move', t('Change')] : e.step || e.getAttribute('role') === 'switch' ? ['a', t('Change')] : e.matches('.key,[data-pick]') ? ['a', t('Select')] : ['a', t('Open')];
+  return e.slides ? ['move', t('Change')] : e.step || ['switch', 'radio'].includes(e.getAttribute('role')) ? ['a', t('Change')] : e.matches('.key,[data-pick]') ? ['a', t('Select')] : ['a', t('Open')];
 };
 const hints = () => {
   const bar = $('#hints'), layer = top();
@@ -296,7 +301,7 @@ const genres = g => g.genres?.length > 0 && h('div', { cls: 'chips' }, g.genres.
 const stateText = g => ({ inputs: () => t('Choose the files this game needs first.'), prepare: () => t('Get this game ready first.'), unsupported: () => because('unsupported-' + (g.reason || g.unsupported?.[0] || 'placing')),
   missing: () => t('The program is no longer where it was. Choose it again: the game keeps its play time and favorite.'), broken: () => because(g.reason || 'manifest-json') })[g.state]?.();
 /* The program found elsewhere: the same game, chosen again through the app's own picker. */
-const relink = g => pickFile({ title: t('Choose the program'), extensions: system === 'windows' ? ['exe', 'bat', 'cmd'] : [], done: async program => {
+const relink = g => pickFile({ title: () => t('Choose the program'), extensions: system === 'windows' ? ['exe', 'bat', 'cmd'] : [], done: async program => {
   try { await ask('programs.relink', { key: g.key ?? g.program?.key, program }); S.play('success'); await reload(); homeLayer.redraw(); top().refresh?.(); } catch (e) { deny(document.activeElement, because(e)); }
 } });
 const favorite = async g => { const n = await ask('game.favorite', { id: g.id, on: !g.favorite }); S.play('confirm', document.activeElement); Object.assign(g, n); };
@@ -459,7 +464,7 @@ const openDetail = async (id, section) => {
       d.about && [h('h2', {}, t('About this game')), h('div', { cls: 'about', tabindex: '0', 'data-id': 'about' }, d.about.split(/\n+/).map(x => h('p', {}, x)), d.source && h('small', {}, t('Source: %@', d.source)))],
       [h('h2', {}, t('Details')), h('dl', { cls: 'facts' }, [[t('Publisher'), d.publisher], [t('Developer'), d.developer], [t('Release date'), d.year], [t('Version'), d.version], [t('Installed in'), d.folder], [t('Saves and mods'), t('In the game')]].filter(x => x[1]).map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b)))), h('div', { cls: 'rows' }, d.page && row(t('Open the page this comes from'), icon('link'), () => link(d.page), { id: 'page', sub: d.page.replace(/^https:\/\//, '').split('/')[0] }), row(t('Pictures and information'), icon('chevron'), () => openOptions(id, 'look'), { id: 'look', ic: 'image', sub: wording(d.information.pictures) }))],
       d.inputs?.length && [h('h2', { 'data-part': 'inputs' }, t('Files')), h('div', { cls: 'rows' }, d.inputs.map(i => i.place ? placed(i)
-        : row(i.label || i.id, [i.path ? h('span', {}, i.path.split(/[\\/]/).pop()) : i.optional ? t('Optional') : t('Missing'), dot(i.path ? 'ok' : i.optional ? 'mark' : '')], () => pickFile({ title: i.label || t('Files'), extensions: i.extensions, folders: i.folder, files: i.file, done: path => change(ask('game.input', { id, input: i.id, path })) }), { id: 'input-' + i.id, ic: i.role === 'key' ? 'key' : 'folder', sub: i.path && i.unchecked ? t('Oort NX does not check this copy; the project does.') : i.shared ? t('Kept where it is. Only its path is remembered.') : null })))],
+        : row(i.label || i.id, [i.path ? h('span', {}, i.path.split(/[\\/]/).pop()) : i.optional ? t('Optional') : t('Missing'), dot(i.path ? 'ok' : i.optional ? 'mark' : '')], () => pickFile({ title: () => i.label || t('Files'), extensions: i.extensions, folders: i.folder, files: i.file, done: path => change(ask('game.input', { id, input: i.id, path })) }), { id: 'input-' + i.id, ic: i.role === 'key' ? 'key' : 'folder', sub: i.path && i.unchecked ? t('Oort NX does not check this copy; the project does.') : i.shared ? t('Kept where it is. Only its path is remembered.') : null })))],
       d.prepare && [h('h2', { 'data-part': 'prepare' }, t('Get ready')), h('div', { cls: 'rows' }, d.prepare.options.map(o => row(o.label, h('span', { cls: 'sw' }), () => change(ask('game.option', { id, option: o.id, on: !o.on })), { id: 'option-' + o.id, role: 'switch', checked: o.on, sub: [o.note, o.license && t('Turning this on accepts: %@', o.license.name), o.required && t('Required')].filter(Boolean).join(' ') })), d.prepare.options.filter(o => o.license?.url).map(o => row(t('Read: %@', o.license.name), icon('link'), () => link(o.license.url), { id: 'license-' + o.id })), row(d.prepare.needed ? t('Get ready') : t('Get ready again'), d.prepare.needed ? t('Needed') : t('Done'), () => prepare(id), { id: 'prepare', ic: 'build', sub: d.prepare.label, off: busy ? because('already-preparing') : d.state === 'inputs' || d.state === 'unsupported' ? stateText(d) : null }))],
       d.repo && [h('h2', {}, t('Project')), h('div', { cls: 'rows' }, row(d.repo, icon('link'), () => link('https://github.com/' + d.repo), { id: 'repo' }))]);
     return [h('div', { cls: 'detail' }, body)];
@@ -493,7 +498,7 @@ const openOptions = async (id, start) => {
     ].filter(Boolean) }];
     const kinds = [['cover', t('Cover')], ['icon', t('Icon')], ['hero', t('Background')], ['logo', t('Logo')]];
     const changed = n => { d = n; refresh(n); reload().then(() => refaces(id)); };
-    const choosePicture = kind => pickFile({ title: t('Choose an image'), extensions: ['png', 'jpg', 'jpeg', 'webp'], done: path => ask('game.picture', { id, kind, path }).then(changed).catch(e => deny(document.activeElement, because(e))) });
+    const choosePicture = kind => pickFile({ title: () => t('Choose an image'), extensions: ['png', 'jpg', 'jpeg', 'webp'], done: path => ask('game.picture', { id, kind, path }).then(changed).catch(e => deny(document.activeElement, because(e))) });
     out.push({ title: t('Pictures and information'), ic: 'image', rows: [
       ...kinds.map(([kind, label]) => row(label, [d.pictures?.includes(kind) ? t('Yours') : d[kind] || kind === 'icon' && d.mark ? t('Automatic') : t('No picture'), icon('chevron')], () => d.pictures?.includes(kind) ? dialog(label, t('Your own picture is copied into Oort NX’s folder. The file you chose is not changed.'), [[t('Cancel'), () => {}], [t('Put it away'), () => ask('game.picture', { id, kind }).then(changed)], [t('Choose another'), () => choosePicture(kind)]]) : choosePicture(kind), { id: 'pic-' + kind, ic: 'image', help: t('A PNG, JPEG or WebP of yours. It stays on this computer.') })),
       d.program && row(t('Name'), d.name, () => type(t('Name'), d.name, async name => { await ask('programs.rename', { key: d.program.key, name }); await reload(); await refresh(); }), { id: 'rename', ic: 'edit' }),
@@ -520,14 +525,14 @@ const openOptions = async (id, start) => {
 let onlineQuestion = null;
 const askOnline = after => dialog(wording(onlineQuestion.title), wording(onlineQuestion.text), [[wording(onlineQuestion.no), () => {}], [wording(onlineQuestion.yes), async () => { await ask('online.set', { on: true }); S.play('success'); await reload(); await after?.(); }]]);
 const openMatch = (id, name, done) => {
-  let text = name, list = null, said = t('Looking…'), turn = 0;
+  let text = name, list = null, said = () => t('Looking…'), turn = 0;
   const look = async () => {
-    const me = ++turn; list = null; said = t('Looking…'); layer.refresh();
-    try { const r = (await invoke('online_search', { id, text })).choices; if (me !== turn) return; list = r; said = r.length ? null : t('No game found with this name.'); } catch (e) { if (me !== turn) return; said = because(e); }
+    const me = ++turn; list = null; said = () => t('Looking…'); layer.refresh();
+    try { const r = (await invoke('online_search', { id, text })).choices; if (me !== turn) return; list = r; said = r.length ? null : () => t('No game found with this name.'); } catch (e) { if (me !== turn) return; said = () => because(e); }
     if (layers.includes(layer)) layer.refresh();
   };
-  const take = async run => { said = t('Looking…'); list = null; layer.refresh(); try { await run(); S.play('success'); const n = await ask('game', { id }); pop(); done(n); } catch (e) { said = because(e); layer.refresh(); } };
-  const layer = sheet(t('Choose the right game'), () => [h('p', { cls: 'say', 'aria-live': 'polite' }, said || t('Choose the game this is. Its cover and description replace the ones shown.')), h('div', { cls: 'rows' }, row(t('Name to look for'), text, () => type(t('Name to look for'), text, x => { if (x) { text = x; look(); } }), { id: 'text', ic: 'search' }), (list || []).map((c, i) => row(c.title, c.appID ? t('Steam store') : 'Wikipedia', () => take(() => invoke('online_pick', { id, choice: c })), { id: 'c' + i, ic: 'image' })), row(t('None of these'), '', () => take(() => ask('online.none', { id })), { id: 'none', ic: 'close', help: t('Nothing found online is shown for this game, and it is not looked for again.') }))]);
+  const take = async run => { said = () => t('Looking…'); list = null; layer.refresh(); try { await run(); S.play('success'); const n = await ask('game', { id }); pop(); done(n); } catch (e) { said = () => because(e); layer.refresh(); } };
+  const layer = sheet(() => t('Choose the right game'), () => [h('p', { cls: 'say', 'aria-live': 'polite' }, said?.() || t('Choose the game this is. Its cover and description replace the ones shown.')), h('div', { cls: 'rows' }, row(t('Name to look for'), text, () => type(t('Name to look for'), text, x => { if (x) { text = x; look(); } }), { id: 'text', ic: 'search' }), (list || []).map((c, i) => row(c.title, c.appID ? t('Steam store') : 'Wikipedia', () => take(() => invoke('online_pick', { id, choice: c })), { id: 'c' + i, ic: 'image' })), row(t('None of these'), '', () => take(() => ask('online.none', { id })), { id: 'none', ic: 'close', help: t('Nothing found online is shown for this game, and it is not looked for again.') }))]);
   look();
 };
 let redone = 0;
@@ -746,14 +751,14 @@ const openActivity = async () => {
     // The core's rows: information still looked for online, what Steam still downloads.
     const [integrations, folders, recent] = [(await ask('integrations', { at: 'activity' }).catch(() => ({ entries: [] }))).entries, await ask('folders'), await ask('library', { tab: 'Recently played', sort: 'recent' })];
     now = [
-      preparing && row(game(preparing.id)?.name || t('Getting ready…'), `${Math.round(preparing.value * 100)} %`, () => openDetail(preparing?.id ?? now.id), { id: 'preparing', ic: 'build', sub: preparing.text || t('Getting ready…') }),
+      preparing && row(game(preparing.id)?.name || t('Getting ready…'), percent(preparing.value), () => openDetail(preparing?.id ?? now.id), { id: 'preparing', ic: 'build', sub: preparing.text || t('Getting ready…') }),
       ...integrations.map(e => entryRow(e, null, { chevron: false })),
       ...folders.folders.filter(f => !f.found).map(f => row(f.path, [t('Not found'), dot('bad')], () => openSettings('home'), { id: 'f' + f.key, ic: 'folder' })),
     ].filter(Boolean);
     last = recent.games.slice(0, 5);
   };
   await read();
-  const layer = sheet(t('Activity center'), () => [h('div', {}, h('h2', {}, t('In progress')), now.length ? h('div', { cls: 'rows' }, now) : h('p', { cls: 'say' }, t('No activity'))), last.length > 0 && h('div', {}, h('h2', {}, t('Recently played')), h('div', { cls: 'rows' }, last.map(g => row(g.name, duration(g.seconds), () => openDetail(g.id), { id: g.id, ic: 'play', sub: day(g.last) }))))], { activity: true });
+  const layer = sheet(() => t('Activity center'), () => [h('div', {}, h('h2', {}, t('In progress')), now.length ? h('div', { cls: 'rows' }, now) : h('p', { cls: 'say' }, t('No activity'))), last.length > 0 && h('div', {}, h('h2', {}, t('Recently played')), h('div', { cls: 'rows' }, last.map(g => row(g.name, duration(g.seconds), () => openDetail(g.id), { id: g.id, ic: 'play', sub: day(g.last) }))))], { activity: true });
   const draw = layer.refresh;
   layer.refresh = async () => { await read(); if (layers.includes(layer)) draw(); };
   layer.redraw = layer.refresh;
@@ -770,7 +775,7 @@ const controlsMap = kind => padMap({ kind, entries: controls(kind), live, label:
 const openControls = () => {
   let kind = padKind(pad?.name);
   const facts = list => h('dl', { cls: 'facts' }, list.map(([a, b]) => h('div', {}, h('dt', {}, b), h('dd', {}, a))));
-  sheet(t('Controls'), layer => [
+  sheet(() => t('Controls'), layer => [
     h('div', { cls: 'rows' }, chooser(t('Controller'), KINDS.map(k => [k, KIND_NAMES[k]]), kind, k => { kind = k; layer.refresh(); }, { id: 'kind', ic: 'gamepad' })),
     controlsMap(kind),
     h('div', { cls: 'boxes' }, h('div', { tabindex: '0', cls: 'box panel', 'data-id': 'keys' }, h('h2', {}, t('Keyboard')), facts([[t('Move'), t('Arrow keys')], [t('Select'), '⏎'], [t('Back'), backKey()], [t('Details'), 'X, Ctrl D'], [t('Options'), 'Ctrl O, M'], [t('Search'), 'Y, Ctrl F'], [t('Control center'), 'Ctrl K, H'], [t('Settings'), 'Ctrl ,'], [t('Add game'), 'Ctrl N'], [t('Play'), 'Ctrl ⏎'], [t('Change view'), 'V'], [t('Sort'), 'F3'], [t('Interface size'), 'Ctrl +, Ctrl −, Ctrl 0'], abilities.includes('fullscreen') && [t('Fullscreen'), 'F11']].filter(Boolean))),
@@ -793,15 +798,21 @@ const openSettings = async (start = 'general') => {
     finally { updating--; }
   };
   const set = (id, value) => take(ask('settings.set', { id, value })).catch(e => deny(document.activeElement, because(e)));
-  const label = (r, v) => r.id === 'colorThemeID' ? (PALETTES.find(p => p[0] === v) || [, v])[1] : t((r.options.find(o => o.value === v) || { label: String(v) }).label);
+  const label = (r, v) => r.id === 'colorThemeID' ? (PALETTES.find(p => p[0] === v) || [, v])[1] : optionText(r.id, r.options.find(o => o.value === v) || { label: String(v) });
+  // The languages are a list of their own under General: trying them one after the other would redraw everything each time.
+  const LANGUAGES = 'appLanguage', languages = r => h('div', { cls: 'rows', role: 'radiogroup', 'aria-label': t(r.title) }, r.options.map(o => row(optionText(r.id, o), r.value === o.value && icon('done'),
+    () => { S.play('confirm', document.activeElement); set(r.id, o.value); }, { id: 'language-' + o.value, role: 'radio', checked: r.value === o.value, help: t('Automatic follows your PC’s language.') })));
+  const subject = c => sub === LANGUAGES ? { title: 'App language', rows: [] } : c.subjects.find(x => x.id === sub);
+  const openLanguages = value => { S.play('open'); sub = LANGUAGES; again(layer, draw, 'language-' + value); };
   const draft = r => {
     const o = { id: r.id, help: [r.about && t(r.about), r.pending && t('Was: %@', r.kind === 'toggle' ? t(r.saved ? 'On' : 'Off') : r.kind === 'choice' ? label(r, r.saved) : show(r, r.saved))].filter(Boolean).join(' '), mark: r.pending };
     if (r.kind === 'toggle') return row(t(r.title), [r.pending && dot('mark'), h('span', { cls: 'sw' })], () => { S.play('confirm', document.activeElement); set(r.id, !r.value); }, { ...o, role: 'switch', checked: r.value });
     if (r.kind === 'slider') return stepper(t(r.title), r.value, r, v => set(r.id, v), { ...o, text: show(r, r.value) });
+    if (r.id === LANGUAGES) return row(t(r.title), [r.pending && dot('mark'), h('span', {}, label(r, r.value)), icon('chevron')], () => openLanguages(r.value), o);
     const options = r.id === 'colorThemeID' ? PALETTES.map(p => [p[0], p[1]]) : r.options.map(x => [x.value, t(x.label)]);
     return chooser(t(r.title), options, r.value, v => set(r.id, v), o);
   };
-  const show = (r, v) => r.id === 'noteOctave' ? (v > 0 ? '+' : '') + v : Math.round(v * 100) + ' %';
+  const show = (r, v) => r.id === 'noteOctave' ? (v > 0 ? '+' : '') + v : percent(v);
   const extra = {
     home: () => [h('div', {}, h('h2', {}, t('Game folders')), h('div', { cls: 'rows' }, folders.folders.map(f => row(f.path, [f.found ? t('%lld games', f.games) : t('Not found'), dot(f.found ? 'ok' : 'bad')], () => confirm(t('Remove this folder?'), t('%@ leaves the library. Nothing is deleted from the disk.', f.path), t('Remove'), async () => { folders = await ask('folders.remove', { path: f.key }); await reload(); again(layer, draw); }), { id: 'f' + f.key, ic: 'folder', help: t('Select to remove it from the library.') })), row(t('Add a folder'), icon('add'), () => pickFolder(async () => { folders = await ask('folders'); again(layer, draw); }), { id: 'addfolder' }), row(t('Look again'), t('%lld games', L.total), async () => { await reload(true); folders = await ask('folders'); again(layer, draw); }, { id: 'rescan', ic: 'sync', help: t('Reads the game folders again.') }))),
       // The programs kept in the library, each to its options; Integrations' "Open programs" leads here (Settings, Home).
@@ -820,9 +831,9 @@ const openSettings = async (start = 'general') => {
   layer.go = to => { cat = to; sub = null; layer.keep = 'c-' + to; again(layer, draw); layer.focus(layer); };
   layer.fullChanged = () => cat === 'general' && again(layer, draw);
   const draw = () => {
-    const c = page.categories.find(x => x.id === cat), s = sub && c.subjects.find(x => x.id === sub);
+    const c = page.categories.find(x => x.id === cat), s = sub && subject(c);
     const title = s ? t(s.title) : section(cat);
-    const own = (s || c).rows, body = [own.length && h('div', { cls: 'rows' }, own.map(draft)), !s && c.subjects.length && h('div', { cls: 'rows' }, c.subjects.map(x => row(t(x.title), icon('chevron'), () => { S.play('open'); sub = x.id; layer.keep = null; again(layer, draw); layerRow()?.focus(); }, { id: 'sub-' + x.id }))), !s && extra[cat]?.()];
+    const own = (s || c).rows, body = [sub === LANGUAGES && languages(c.rows.find(r => r.id === sub)), own.length && h('div', { cls: 'rows' }, own.map(draft)), !s && c.subjects.length && h('div', { cls: 'rows' }, c.subjects.map(x => row(t(x.title), icon('chevron'), () => { S.play('open'); sub = x.id; layer.keep = null; again(layer, draw); layerRow()?.focus(); }, { id: 'sub-' + x.id }))), !s && extra[cat]?.()];
     const foot = page.pending && h('div', { cls: 'draft panel' }, h('p', {}, t('%lld changes to save', page.changes.length)), key(t('Leave without saving'), async () => { S.play('back'); await take(ask('settings.discard'), false); pop(); }, { id: 'discard' }), key(t('Save'), () => { S.play('success'); take(ask('settings.save')); }, { id: 'save' }));
     return shellOf(null, page.categories.map(x => ({ id: 'c-' + x.id, title: section(x.id), ic: icons[x.id], group: x.group && t(x.group), on: x.id === cat, pick: () => { cat = x.id; sub = null; again(layer, draw); } })), title, body, foot);
   };
@@ -831,10 +842,10 @@ const openSettings = async (start = 'general') => {
     dialog(t('Save your changes?'), page.changes.length === 1 ? t('One setting changed.') : t('%lld settings changed.', page.changes.length), [[t('Keep editing'), () => {}], [t('Leave without saving'), async () => { await take(ask('settings.discard'), false); pop(); }], [t('Save'), async () => { await take(ask('settings.save'), false); S.play('success'); pop(); }]]);
   });
   const b = layer.actions.b;
-  layer.actions.b = () => { if (sub && !document.activeElement.closest('.side')) { const was = 'sub-' + sub; sub = null; S.play('back'); layer.keep = was; again(layer, draw); $(`[data-id="${was}"]`, layer.el)?.focus(); } else b(); };
-  layer.actions.x = () => { const c = page.categories.find(x => x.id === cat), rows = (sub && c.subjects.find(x => x.id === sub) || c).rows, sections = [...new Set(rows.filter(r => r.changed).map(r => r.section))]; if (!sections.length) return S.play('deny'); (async () => { for (const section of sections) await take(ask('settings.reset', { section }), false); S.play('confirm'); again(layer, draw); })(); };
+  layer.actions.b = () => { if (sub && !document.activeElement.closest('.side')) { const was = sub === LANGUAGES ? sub : 'sub-' + sub; sub = null; S.play('back'); layer.keep = was; again(layer, draw); $(`[data-id="${was}"]`, layer.el)?.focus(); } else b(); };
+  layer.actions.x = () => { const c = page.categories.find(x => x.id === cat), rows = (sub && subject(c) || c).rows, sections = [...new Set(rows.filter(r => r.changed).map(r => r.section))]; if (!sections.length) return S.play('deny'); (async () => { for (const section of sections) await take(ask('settings.reset', { section }), false); S.play('confirm'); again(layer, draw); })(); };
   const baseHints = layer.hints;
-  layer.hints = () => { const [l, r] = baseHints(); const c = page.categories.find(x => x.id === cat), rows = (sub && c.subjects.find(x => x.id === sub) || c).rows; return [l, [rows.some(r => r.changed) && ['x', t('Reset group'), layer.actions.x], ...r]]; };
+  layer.hints = () => { const [l, r] = baseHints(); const c = page.categories.find(x => x.id === cat), rows = (sub && subject(c) || c).rows; return [l, [rows.some(r => r.changed) && ['x', t('Reset group'), layer.actions.x], ...r]]; };
   layer.redraw = () => again(layer, draw);
   layer.back = () => { restore(layer); (async () => { [folders, online] = await Promise.all([ask('folders'), ask('online')]); if (layers.includes(layer)) await take(ask('settings')); })(); };
   layer.gone = async () => { await reload(); TABS.includes(tab) || (tab = TABS[0]); homeLayer.redraw(); };
@@ -944,13 +955,14 @@ const pickFile = ({ title, extensions = [], folders = false, files = true, done 
   };
   const use = path => { S.play('confirm'); pop(); done(path); };
   const up = () => at.parent == null ? (S.play('back'), pop()) : (S.play('back'), openPath(at.parent, at.path));
-  const draw = () => h('div', { cls: 'sheet' }, h('h1', {}, title), h('p', { cls: 'sub' }, at.shown || at.path || ''), h('div', { cls: 'list' }, h('div', { cls: 'rows' }, folders && at.path && row(t('Choose this folder'), at.games ? t('%lld games', at.games) : '', () => use(at.path), { id: 'this', ic: 'done' }), at.parent != null && row(t('Up one folder'), '', up, { id: 'up', ic: 'folder' }), at.entries.length ? at.entries.map(e => row(e.name, e.folder && icon('chevron'), () => e.folder ? (S.play('open'), openPath(e.path)) : use(e.path), { id: e.path, ic: e.folder ? 'folder' : 'save' })) : h('p', { cls: 'say' }, t('No matching files or folders.')))), h('p', { cls: 'help', 'aria-live': 'polite' }));
+  const draw = () => h('div', { cls: 'sheet' }, h('h1', {}, title()), h('p', { cls: 'sub' }, at.shown || at.path || ''), h('div', { cls: 'list' }, h('div', { cls: 'rows' }, folders && at.path && row(t('Choose this folder'), at.games ? t('%lld games', at.games) : '', () => use(at.path), { id: 'this', ic: 'done' }), at.parent != null && row(t('Up one folder'), '', up, { id: 'up', ic: 'folder' }), at.entries.length ? at.entries.map(e => row(e.name, e.folder && icon('chevron'), () => e.folder ? (S.play('open'), openPath(e.path)) : use(e.path), { id: e.path, ic: e.folder ? 'folder' : 'save' })) : h('p', { cls: 'say' }, t('No matching files or folders.')))), h('p', { cls: 'help', 'aria-live': 'polite' }));
   layer.el.append(draw());
+  layer.redraw = () => again(layer, draw);
   layer.hints = () => [[['b', at.parent != null ? t('Up one folder') : t('Back'), up], ['menu', t('Close'), layer.actions.menu]], [folders && at.path && ['x', t('Choose this folder'), () => use(at.path)], ['a', t('Open')]]];
   layer.actions = { b: up, menu: () => { S.play('back'); pop(); }, x: () => folders && at.path && use(at.path) };
   push(layer); openPath('');
 };
-const pickFolder = after => pickFile({ title: t('Choose a folder of game files'), folders: true, files: false, done: path => addFolder(path, after) });
+const pickFolder = after => pickFile({ title: () => t('Choose a folder of game files'), folders: true, files: false, done: path => addFolder(path, after) });
 const addFolder = async (path, after) => { try { const f = await ask('folders.add', { path }); steamOnly = false; await reload(); if (after) await after(); else { selected = L.games[0]?.id ?? null; homeLayer.redraw(); } const n = f.folders.at(-1)?.games ?? 0; if (!n) dialog(t('No games were found in this folder.'), t('Games come as folders with a recomplauncher.json inside. The folder stays in the library and is read again at each start.'), [[t('Close'), () => {}]]); } catch (e) { deny(null, because(e)); } };
 /* A folder or a program dropped on the window: as if it had been chosen there. One at a time. */
 const dropped = async paths => {
@@ -971,8 +983,9 @@ const dropped = async paths => {
 };
 
 /* ---------- Adding ---------- */
-const sheet = (title, draw, more = {}) => { const layer = { el: h('section'), page: true, ...more }; const body = () => h('div', { cls: 'sheet' }, h('h1', {}, title), h('div', { cls: 'list' }, draw(layer)), h('p', { cls: 'help', 'aria-live': 'polite' })); layer.refresh = () => again(layer, body); layer.redraw = layer.refresh; layer.move = layer.move || ((dir, a) => a.step && (dir === 'left' || dir === 'right') ? (a.step(dir === 'left' ? -1 : 1), true) : false); layer.el.append(body()); layer.hints = layer.hints || (() => [[['b', t('Back'), () => act('b')]], [aHint()]]); S.play('open'); return push(layer); };
-const openAdd = async () => { addable = (await ask('integrations', { at: 'add' }).catch(() => ({ entries: [] }))).entries; return sheet(t('Add game'), () => h('div', { cls: 'rows' }, addRows())); };
+/* A page over the library. Its title is asked for at each drawing: the language can change while it waits under Settings. */
+const sheet = (title, draw, more = {}) => { const layer = { el: h('section'), page: true, ...more }; const body = () => h('div', { cls: 'sheet' }, h('h1', {}, title()), h('div', { cls: 'list' }, draw(layer)), h('p', { cls: 'help', 'aria-live': 'polite' })); layer.refresh = () => again(layer, body); layer.redraw = layer.refresh; layer.move = layer.move || ((dir, a) => a.step && (dir === 'left' || dir === 'right') ? (a.step(dir === 'left' ? -1 : 1), true) : false); layer.el.append(body()); layer.hints = layer.hints || (() => [[['b', t('Back'), () => act('b')]], [aHint()]]); S.play('open'); return push(layer); };
+const openAdd = async () => { addable = (await ask('integrations', { at: 'add' }).catch(() => ({ entries: [] }))).entries; return sheet(() => t('Add game'), () => h('div', { cls: 'rows' }, addRows())); };
 const openProgram = async (first, after) => {
   if (typeof first !== 'string') first = '';
   const p = { program: first, target: '', args: '', name: '', about: first ? await ask('programs.about', { path: first }).catch(() => null) : null }, base = x => x.split(/[\\/]/).pop(), native = x => system === 'windows' ? x.replaceAll('/', '\\') : x;
@@ -991,9 +1004,9 @@ const openProgram = async (first, after) => {
   };
   // A game for this system, in what a folder holds.
   const programs = system === 'windows' ? ['exe', 'bat', 'cmd'] : [];
-  const program = sheet(t('Add a program'), layer => h('div', { cls: 'rows' },
-    row(t('Program'), p.program ? base(p.program) : t('Choose'), () => pickFile({ title: t('Program'), extensions: programs, done: async x => { p.program = x; p.about = await ask('programs.about', { path: x }).catch(() => null); layer.refresh(); } }), { id: 'program', ic: 'terminal', sub: p.program && [native(p.program), p.about?.publisher, p.about?.version && t('Version %@', p.about.version)].filter(Boolean).join(', ') }),
-    row(t('Game file'), p.target ? base(p.target) : t('Optional'), () => pickFile({ title: t('Game file'), done: x => { p.target = x; layer.refresh(); } }), { id: 'target', ic: 'save', sub: p.target && native(p.target), help: t('For an emulator: the game it opens. Passed to the program as its last argument.') }),
+  const program = sheet(() => t('Add a program'), layer => h('div', { cls: 'rows' },
+    row(t('Program'), p.program ? base(p.program) : t('Choose'), () => pickFile({ title: () => t('Program'), extensions: programs, done: async x => { p.program = x; p.about = await ask('programs.about', { path: x }).catch(() => null); layer.refresh(); } }), { id: 'program', ic: 'terminal', sub: p.program && [native(p.program), p.about?.publisher, p.about?.version && t('Version %@', p.about.version)].filter(Boolean).join(', ') }),
+    row(t('Game file'), p.target ? base(p.target) : t('Optional'), () => pickFile({ title: () => t('Game file'), done: x => { p.target = x; layer.refresh(); } }), { id: 'target', ic: 'save', sub: p.target && native(p.target), help: t('For an emulator: the game it opens. Passed to the program as its last argument.') }),
     row(t('Arguments'), p.args || t('Optional'), () => type(t('Arguments'), p.args, x => { p.args = x; layer.refresh(); }), { id: 'args', ic: 'tune', help: t('Put quotes around an argument with spaces.') }),
     row(t('Name'), p.name || (!p.target && p.about?.name) || base(p.target || p.program).replace(/\.[^.]+$/, '') || t('Automatic'), () => type(t('Name'), p.name || p.about?.name || '', x => { p.name = x; layer.refresh(); }), { id: 'name', ic: 'edit' }),
     row(t('Add to the library'), icon('add'), add, { id: 'add', off: !p.program && t('Choose the program first.') })));
@@ -1074,7 +1087,7 @@ const openGuide = async (at = 'welcome') => {
   let page = at, steam = null, take = null;
   const lookSteam = async () => { steam = null; take = null; steam = (await ask('integrations', { at: 'guide' }).catch(() => null))?.entries[0] ?? before.unanswered; take = steam.checked ?? null; };
   const layer = { el: h('section', { cls: 'veil guide' }), guide: true };
-  const set = async (id, value) => { await ask('settings.set', { id, value }); const p = await ask('settings.save'); apply(p.view); layer.refresh(); };
+  const set = async (id, value) => { await ask('settings.set', { id, value }); const p = await ask('settings.save', { id }); apply(p.view); layer.refresh(); };
   const turn = async d => {
     const to = pages[pages.indexOf(page) + d];
     if (!to) return end();
@@ -1088,7 +1101,7 @@ const openGuide = async (at = 'welcome') => {
   const end = async () => { await ask('guide', { done: true }).catch(() => {}); await reload(); S.play('success'); pop(); homeLayer.redraw(); };
   const online = async on => { await ask('online.set', { on }); if (on) await reload(); await turn(1); };
   const options = id => layer.settings?.categories.flatMap(c => [...c.rows, ...c.subjects.flatMap(x => x.rows)]).find(r => r.id === id);
-  const pick = (id, ic) => { const r = options(id); return r && chooser(t(r.title), r.options.map(o => [o.value, t(o.label)]), r.value, v => set(id, v), { id, ic }); };
+  const pick = (id, ic) => { const r = options(id); return r && chooser(t(r.title), r.options.map(o => [o.value, optionText(id, o)]), r.value, v => set(id, v), { id, ic }); };
   const faces = {
     welcome: () => ({ title: t('Welcome to Oort NX'), say: t('The games you already have, in one library. No account is needed.'), rows: [pick('appLanguage', 'language')] }),
     controller: () => ({ title: t('Your controller'), say: t('Plug one in or pair it, then press any button. Keyboard and mouse work everywhere too.'), rows: [row(pad ? padName(pad.name) || t('Controller') : plugged[0] || t('No Gamepad Connected'), pad ? [t('Controller recognised'), dot('ok')] : plugged.length ? t('Press any button') : t('Keyboard and mouse are ready'), () => {}, { id: 'pad', ic: 'gamepad' }), pick('buttonNames', 'tune')] }),
@@ -1148,7 +1161,7 @@ const start = async () => {
 /* Oort could not start: a sentence in the system's language, and the three ways out, by controller, keyboard or mouse. */
 const failed = e => {
   console.warn('oort: start', e);
-  if (!V.language) language = [...navigator.languages].map(l => l.split('-')[0]).find(l => STRINGS[l]) || 'en';
+  if (!V.language) root.lang = language = languageFor(navigator.languages, Object.keys(STRINGS));
   const open = String(e) === 'already-open', layer = { el: h('section'), actions: { b: () => {} } };
   layer.el.append(h('div', { cls: 'empty' }, h('h1', {}, open ? t('Oort NX is already open') : t('Oort NX could not start')), h('p', { cls: 'say' }, String(e).startsWith('core-') || open ? because(String(e).split(':')[0]) : t('That did not work. Try again.')),
     h('div', { cls: 'keys' }, key(t('Try again'), () => open ? invoke('restart').catch(() => {}) : location.reload(), { id: 'again' }), !open && key(t('Logs'), openLogs, { id: 'logs' }), key(t('Quit'), () => invoke('quit'), { id: 'quit' }))));

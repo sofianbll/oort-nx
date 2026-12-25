@@ -100,7 +100,8 @@ probe(async P => {
   P.same(zoomSlider().getAttribute('aria-label'), word('Taille de l’interface', 'Interface size'), 'Settings accessibility: slider name has no value suffix');
   P.same(['min', 'max'].map(bound => Number(zoomSlider().getAttribute('aria-value' + bound))), [0.8, 1.25], 'Settings accessibility: slider bounds');
   const initialZoom = zoomValue();
-  P.same(zoomSlider().getAttribute('aria-valuetext'), `${Math.round(initialZoom * 100)} %`, 'Settings accessibility: current zoom as a percentage');
+  const percent = v => new Intl.NumberFormat(document.documentElement.lang, { style: 'percent' }).format(v);
+  P.same(zoomSlider().getAttribute('aria-valuetext'), percent(initialZoom), 'Settings accessibility: current zoom as a percentage');
   const stepUp = initialZoom < 1.25;
   await P.key(stepUp ? 'ArrowRight' : 'ArrowLeft');
   await P.until(() => Math.abs(zoomValue() - initialZoom - (stepUp ? .05 : -.05)) < 1e-6, 3000, 'Settings accessibility: a keyboard step updates the exposed value');
@@ -177,7 +178,7 @@ probe(async P => {
 
   // What the host tells: a setup step under way is in the activity center; an error offers its log.
   if (window.HEADLESS) {
-    const some = oort.library.games[0]; hear('prepare', { id: some.id, progress: { value: .4, text: 'Unpacking' } }); await P.press('home'); await P.until(() => document.querySelector('.menu')); P.ok(document.querySelector('.orb[data-id=activity] .dot'), 'something is under way'); document.querySelector('.orb[data-id=activity]').click(); await P.until(() => document.querySelector('[data-id=preparing]')); P.ok(P.text('[data-id=preparing]').includes('40 %'), P.text('[data-id=preparing]')); hear('prepare', { id: some.id, progress: { value: .7, text: 'Unpacking' } }); await P.until(() => P.text('[data-id=preparing]').includes('70 %'), 4000, 'it follows'); await P.shot('94-preparing'); hear('prepare', { id: some.id, end: { done: true } }); await P.until(() => !document.querySelector('[data-id=preparing]'), 4000, 'and ends'); await home();
+    const some = oort.library.games[0]; hear('prepare', { id: some.id, progress: { value: .4, text: 'Unpacking' } }); await P.press('home'); await P.until(() => document.querySelector('.menu')); P.ok(document.querySelector('.orb[data-id=activity] .dot'), 'something is under way'); document.querySelector('.orb[data-id=activity]').click(); await P.until(() => document.querySelector('[data-id=preparing]')); P.ok(P.text('[data-id=preparing]').includes(percent(.4)), P.text('[data-id=preparing]')); hear('prepare', { id: some.id, progress: { value: .7, text: 'Unpacking' } }); await P.until(() => P.text('[data-id=preparing]').includes(percent(.7)), 4000, 'it follows'); await P.shot('94-preparing'); hear('prepare', { id: some.id, end: { done: true } }); await P.until(() => !document.querySelector('[data-id=preparing]'), 4000, 'and ends'); await home();
     await did(); hear('session', { id: some.id, name: some.name, crashed: true, seconds: 3, total: 3 }); await P.until(() => document.querySelector('[role=alertdialog]')); await P.wait(200); P.same([...document.querySelectorAll('[role=alertdialog] .key')].map(k => k.textContent), [word('Fermer', 'Close'), word('Détails', 'Details'), word('Journal', 'Log')], 'an error: its log'); await P.shot('95-error'); document.querySelectorAll('[role=alertdialog] .key')[2].click(); await P.wait(300); P.ok((await did()).some(x => x[0] === 'open_logs'), 'the log opens'); await home();
   }
 

@@ -745,6 +745,49 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(page["view"]?["language"], "fr")
     }
 
+    func testTheLanguageSettingOffersTheSevenLanguagesInTheirOwnNames() throws {
+        let c = try companion()
+        let rows = try ask(c, "settings")["categories"].items.flatMap { $0["rows"].items }
+        let options = try XCTUnwrap(rows.first { $0["id"] == "appLanguage" })["options"].items
+        XCTAssertEqual(options.map { $0["value"]?.stringValue }, ["auto", "en", "fr", "de", "es", "it", "pt-BR", "zh-Hans"])
+        XCTAssertEqual(options.map { $0["label"]?.stringValue },
+                       ["Automatic", "English", "Français", "Deutsch", "Español", "Italiano", "Português (Brasil)", "简体中文"])
+        for option in options.dropFirst() {
+            let page = try ask(c, "settings.set", ["id": "appLanguage", "value": option["value"] ?? .null])
+            XCTAssertEqual(page["view"]?["language"], option["value"], "tried at once")
+            XCTAssertEqual(page["pending"], true, "and kept only once saved")
+        }
+        XCTAssertEqual(try ask(c, "settings.discard")["view"]?["language"], "fr")
+        XCTAssertEqual(code(c, "settings.set", ["id": "appLanguage", "value": "pt"]), "value")
+    }
+
+    func testTheGuideSavesItsOwnSettingAndLeavesTheOthersToSave() throws {
+        let c = try companion()
+        _ = try ask(c, "settings.set", ["id": "interfaceZoom", "value": .number(1.1)])
+        _ = try ask(c, "settings.set", ["id": "appLanguage", "value": "de"])
+        let page = try ask(c, "settings.save", ["id": "appLanguage"])
+        XCTAssertEqual(page["changes"].items.compactMap { $0["id"]?.stringValue }, ["interfaceZoom"], "still to save")
+        XCTAssertEqual(page["view"]?["zoom"]?.double, 1.1, "still tried")
+        let next = try ask(try companion(), "hello")["view"]
+        XCTAssertEqual(next?["language"], "de")
+        XCTAssertEqual(next?["zoom"]?.double, 1)
+        XCTAssertEqual(code(c, "settings.save", ["id": "nope"]), "value")
+    }
+
+    func testAutomaticTakesTheFirstLanguageOfThePlayerThatOortKnows() throws {
+        // apps/pc/tests/nav.test.mjs reads the same cases for the page that says Oort could not start.
+        struct Case: Decodable { let preferred: [String], language: String }
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("languages.json")
+        for (index, one) in try JSONDecoder().decode([Case].self, from: Data(contentsOf: file)).enumerated() {
+            let c = try Companion(.init(data: "\(root)/language-\(index)", system: "windows", home: root + "/home"))
+            let hello = try ask(c, "hello", ["languages": .array(one.preferred.map(CatalogJSON.string))])
+            XCTAssertEqual(hello["view"]?["language"]?.stringValue, one.language, "\(one.preferred)")
+            _ = try ask(c, "settings.set", ["id": "appLanguage", "value": "it"])
+            XCTAssertEqual(try ask(c, "view")["language"], "it")
+            XCTAssertEqual(try ask(c, "view")["automaticLanguage"]?.stringValue, one.language, "still named beside Automatic")
+        }
+    }
+
     func testAFileThatDoesNotReadIsSetAside() throws {
         _ = try ask(try companion(), "settings.remember", ["home": "collection"])
         try Data("{".utf8).write(to: URL(fileURLWithPath: root + "/data/settings.json"))

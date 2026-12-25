@@ -13,9 +13,11 @@ The Windows installer removes the obsolete bundled project list on update. It do
 | Interface | `apps/pc/ui`, `screens/web` (no framework) | The shell and reusable browser pieces |
 | Generated | `apps/pc/ui/gen` | Shared tokens, fonts, palette, texts and game-setting vocabulary, staged by `scripts/generate` |
 
-`scripts/generate_pc.py` projects `Localizable.xcstrings` into `apps/pc/ui/gen/strings.js`. The PC interface ships English and French. The `PC: ` entries override shared keys. They have seven languages in the source catalogue; German, Spanish, Italian, Brazilian Portuguese and Simplified Chinese drafts carry `needs_review` and stay out of the web bundle pending fluent review. The language setting offers Automatic, English and French. The page uses English if the companion returns a language without a web dictionary.
+`scripts/generate_pc.py` projects `Localizable.xcstrings` into `apps/pc/ui/gen/strings.js`. The PC interface ships the seven languages of the catalogue. The `PC: ` entries override shared keys. In German, Spanish, Italian, Brazilian Portuguese and Simplified Chinese a `PC: ` entry may ship as a draft (`needs_review`) until a fluent speaker has read it; `check_localizations.py` prints how many wait per language. A shared key, English and French are never drafts, and a missing translation or a changed placeholder fails the check in every language.
 
-See the [catalogue checks and locale gaps](../history/reviews/2026-12-19-pc-localizations.md) and the [validation list](validation.md).
+**App language** offers Automatic, then each language under its own name. In Settings it opens a list and stays unsaved like any other change; every open page is drawn again at once. Automatic follows `AppLocale` in the core, and names the language it takes (`view.automaticLanguage`). The page that says Oort could not start has no core to ask: `ui/language.js` holds the same rule, and `tests/languages.json` checks both. Quantities, percentages, dates and plurals follow the language shown.
+
+See the [catalogue review](../history/reviews/2026-12-19-pc-localizations.md) and the [validation list](validation.md).
 
 Settings and game-option sliders expose their name, bounds and formatted value alongside the same visual row. Left and Right adjust it with keyboard or controller; Home and End reach its bounds on the keyboard. Up and Down still move between rows. A game's preparation exposes its progress and announces stage changes without moving focus. A modal alert associates its message with its title and keeps the background inert.
 

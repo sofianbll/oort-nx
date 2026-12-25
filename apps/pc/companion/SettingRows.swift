@@ -46,7 +46,7 @@ struct SettingRow {
         }
         let zoom = Double(InterfaceZoom.range.lowerBound)...Double(InterfaceZoom.range.upperBound)
         return [
-            choice("appLanguage", \.appLanguage, [(.automatic, "auto", "Automatic"), (.english, "en", "English"), (.french, "fr", "Français")]),
+            choice("appLanguage", \.appLanguage, [(.automatic, "auto", "Automatic")] + languages.map { ($0, $0.rawValue, $0.nativeName) }),
             choice("startOn", \.startOn, [(.spotlight, "spotlight", "Spotlight"), (.collection, "collection", "Collection"),
                                           (.last, "last", "Where I left")]),
             toggle("restoreLastGame", \.restoreLastGame),
@@ -73,6 +73,9 @@ struct SettingRow {
             toggle("showsSessionCard", \.showsSessionCard),
         ]
     }
+
+    /// Every language of the app, each under its own name.
+    private static let languages: [AppLanguage] = [.english, .french, .german, .spanish, .italian, .portugueseBrazil, .chineseSimplified]
 
     /// Named as in the Mac app (OortNotes).
     private static let figures: [(OortSynth.Figure, String)] = [

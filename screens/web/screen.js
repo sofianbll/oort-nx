@@ -5,7 +5,11 @@ const selector = id => `[data-id="${CSS.escape(id)}"]`;
 export function translate(catalog, language, key, ...args) {
   let s = catalog[language]?.[key] ?? catalog.en[key] ?? key;
   if (typeof s === 'object') s = s[new Intl.PluralRules(language).select(args[0])] ?? s.other;
-  return s.replace(/%(?:\d+\$)?(?:lld|@|d)/g, () => args.shift() ?? '').replace(/ {2,}/g, ' ');
+  // A quantity (%lld) is written as the language writes numbers; %@ is shown as it is.
+  return s.replace(/%(?:\d+\$)?(lld|@|d)/g, (_, kind) => {
+    const value = args.shift() ?? '';
+    return kind !== '@' && typeof value === 'number' ? new Intl.NumberFormat(language).format(value) : value;
+  }).replace(/ {2,}/g, ' ');
 }
 
 export function screenWords(text, t, locale) {
