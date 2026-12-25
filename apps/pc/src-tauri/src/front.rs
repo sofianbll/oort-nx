@@ -1,0 +1,84 @@
+//! The window of the game that runs, brought back in front. Only a window of the session's own processes is ever touched.
+
+/// The game's window among those of its processes, given front to back with the room each takes: the largest, since a
+/// launcher or a console may stay open beside the game, and the one in front between equals. One without room is no
+/// window a player sees.
+#[cfg(any(windows, target_os = "linux", test))]
+fn choose<T: Copy>(windows: &[(T, i64)]) -> Option<T> {
+    windows.iter().filter(|w| w.1 > 1).rev().max_by_key(|w| w.1).map(|w| w.0)
+}
+
+#[cfg(windows)]
+pub fn bring(pids: &[u32]) -> bool {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{IsIconic, SetForegroundWindow, ShowWindowAsync, SW_RESTORE};
+    // EnumWindows gives them front to back.
+    let windows: Vec<(isize, i64)> = crate::session::top_windows(pids).into_iter().map(|w| (w, room(w))).collect();
+    let Some(game) = choose(&windows).map(|w| HWND(w as _)) else { return false };
+    unsafe {
+        // Asked, not waited for: a game that hangs must not hang Oort.
+        if IsIconic(game).as_bool() {
+            let _ = ShowWindowAsync(game, SW_RESTORE);
+        }
+        SetForegroundWindow(game).as_bool()
+    }
+}
+
+/// The room a window takes once restored: a minimized one would say nothing of itself.
+#[cfg(windows)]
+fn room(window: isize) -> i64 {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetSystemMetrics, GetWindowPlacement, SM_CXSCREEN, SM_CYSCREEN, SW_SHOWMAXIMIZED, WINDOWPLACEMENT, WPF_RESTORETOMAXIMIZED,
+    };
+    let mut at = WINDOWPLACEMENT { length: std::mem::size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
+    if unsafe { GetWindowPlacement(HWND(window as _), &mut at) }.is_err() {
+        return 0;
+    }
+    if at.showCmd == SW_SHOWMAXIMIZED.0 as u32 || at.flags.contains(WPF_RESTORETOMAXIMIZED) {
+        return unsafe { i64::from(GetSystemMetrics(SM_CXSCREEN)) * i64::from(GetSystemMetrics(SM_CYSCREEN)) };
+    }
+    let r = at.rcNormalPosition;
+    i64::from(r.right - r.left) * i64::from(r.bottom - r.top)
+}
+
+/// `oort`: Oort's own window, whose clock dates the request, or the window manager takes it for a theft of focus.
+/// Under Wayland no window can ask for another: nothing is done. On the main thread, as all of GTK.
+#[cfg(target_os = "linux")]
+pub fn bring(oort: &gtk::gdk::Window, pids: &[u32]) -> bool {
+    use gtk::{gdk, prelude::*};
+    let Some(oort) = oort.downcast_ref::<gdkx11::X11Window>() else { return false };
+    // Given back to front.
+    let windows = oort.screen().window_stack();
+    let of_game: Vec<(&gdk::Window, i64)> = windows
+        .iter()
+        .rev()
+        .filter(|w| owner(w).is_some_and(|pid| pids.contains(&pid)))
+        .map(|w| (w, i64::from(w.width()) * i64::from(w.height())))
+        .collect();
+    let Some(game) = choose(&of_game) else { return false };
+    game.focus(gdkx11::x11_get_server_time(oort));
+    true
+}
+
+#[cfg(target_os = "linux")]
+fn owner(window: &gtk::gdk::Window) -> Option<u32> {
+    use gtk::gdk::{property_get, Atom};
+    let (_, format, value) = property_get(window, &Atom::intern("_NET_WM_PID"), &Atom::intern("CARDINAL"), 0, 4, 0)?;
+    // A 32-bit property comes as the system's long.
+    let long = value.get(..std::mem::size_of::<libc::c_ulong>())?.try_into().ok()?;
+    (format == 32).then(|| libc::c_ulong::from_ne_bytes(long) as u32)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::choose;
+
+    #[test]
+    fn the_window_gone_back_to_is_the_game_s_own() {
+        assert_eq!(choose::<u8>(&[]), None, "no window: Oort steps aside instead");
+        assert_eq!(choose(&[('a', 0), ('b', 1)]), None, "a helper nobody sees is not the game");
+        assert_eq!(choose(&[('l', 300 * 200), ('g', 1920 * 1080)]), Some('g'), "the game, not the launcher in front of it");
+        assert_eq!(choose(&[('f', 1920 * 1080), ('b', 1920 * 1080)]), Some('f'), "the one in front between equals");
+    }
+}

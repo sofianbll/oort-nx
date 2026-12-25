@@ -1059,7 +1059,7 @@ const openPlaying = () => {
 /* The library, on the game that runs. A setting not saved yet stays on screen: the library is under it. */
 const toLibrary = async () => {
   const g = playing;
-  S.play('back'); pop();
+  S.play('back'); invoke('stay').catch(() => {}); pop();
   while (layers.length > 1 && !top().pending?.()) pop();
   selected = g.id; if (!game(g.id)) { steamOnly = false; tab = TABS[0]; }
   await reload();

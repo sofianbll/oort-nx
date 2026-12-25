@@ -2,6 +2,8 @@
 //! Everything the app knows or decides is in oort-core (Swift), asked through `companion`.
 
 mod companion;
+#[cfg(any(windows, target_os = "linux", test))]
+mod front;
 mod online;
 mod pad;
 #[cfg(all(debug_assertions, target_os = "macos"))]
@@ -52,6 +54,8 @@ struct Host {
     pads: Mutex<Vec<String>>,
     /// The window stepped aside for a game, and has to come back.
     aside: AtomicBool,
+    /// The player went back to the library while the game starts: the window no longer steps aside by itself.
+    stay: AtomicBool,
     /// Held while this Oort runs on its library folder (`hold`).
     lock: Mutex<Option<std::fs::File>>,
 }
@@ -147,6 +151,7 @@ fn launch(app: AppHandle, host: State<'_, Arc<Host>>, id: String, fullscreen: bo
     let host = host.inner().clone();
     let mut playing = host.playing();
     busy(&playing)?;
+    host.stay.store(false, Ordering::SeqCst);
     let plan = host.core.ask("launch.plan", json!({ "id": id, "mode": if fullscreen { "bigpicture" } else { "desktop" } }))?;
     if let Some(number) = plan["steam"].as_u64().and_then(|n| u32::try_from(n).ok()) {
         let folder = plan["folder"].as_str().map(PathBuf::from).ok_or("folder-missing")?;
@@ -180,11 +185,11 @@ fn launch(app: AppHandle, host: State<'_, Arc<Host>>, id: String, fullscreen: bo
         }
     });
 
-    let (aside_app, aside_ended) = (app.clone(), ended.clone());
+    let (aside_app, aside_host, aside_game) = (app.clone(), host.clone(), tracked.clone());
     std::thread::spawn(move || {
         std::thread::sleep(STEP_ASIDE);
-        if !aside_ended.load(Ordering::Relaxed) {
-            step_aside(&aside_app);
+        if !aside_host.stay.load(Ordering::SeqCst) {
+            step_aside(&aside_app, &aside_host, &aside_game);
         }
     });
 
@@ -212,7 +217,7 @@ fn started_session(answer: Result<Value, String>) -> (Value, Option<String>) {
     }
 }
 
-/// `uncounted`: this play time was not kept, and why. The page does not say it yet.
+/// `uncounted`: this play time was not kept, and why. The page says so, and gives no time.
 fn ended_session(mut end: Value, uncounted: Option<String>) -> Value {
     if let Some(code) = uncounted {
         end["uncounted"] = json!(code);
@@ -223,7 +228,9 @@ fn ended_session(mut end: Value, uncounted: Option<String>) -> Value {
 fn come_back(app: &AppHandle, host: &Host, end: Value) {
     host.playing().game = None;
     let aside = host.aside.swap(false, Ordering::SeqCst);
-    if let Some(w) = app.get_webview_window("main") {
+    let here = |w: &tauri::WebviewWindow| w.is_focused().unwrap_or(false) && !w.is_minimized().unwrap_or(true);
+    // The player who already went back to the library sees no window move.
+    if let Some(w) = app.get_webview_window("main").filter(|w| !here(w)) {
         // GNOME leaves a minimized window where it is when it asks to come back (Wayland has no such request, and X11
         // refuses one that no key or click made): hidden, then shown anew, it is in front again.
         // shortcut: under X11 a full screen window comes back as a window (F11 twice); Wayland keeps it. Ceiling: asked
@@ -238,11 +245,61 @@ fn come_back(app: &AppHandle, host: &Host, end: Value) {
     let _ = app.emit("session", end);
 }
 
-fn step_aside(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window("main") {
-        app.state::<Arc<Host>>().aside.store(true, Ordering::SeqCst);
-        let _ = w.minimize();
+fn step_aside(app: &AppHandle, host: &Host, game: &Arc<Tracked>) {
+    leave_front(app, host, game, false);
+}
+
+/// Oort no longer in front, for this game only: the lock keeps its end, which brings Oort back, from coming in between.
+/// `covered`: the game's window already took the front.
+fn leave_front(app: &AppHandle, host: &Host, game: &Arc<Tracked>, covered: bool) {
+    let playing = host.playing();
+    if !playing.game.as_ref().is_some_and(|(now, _)| Arc::ptr_eq(now, game)) {
+        return;
     }
+    if let Some(w) = app.get_webview_window("main") {
+        host.aside.store(true, Ordering::SeqCst);
+        if !covered {
+            let _ = w.minimize();
+        }
+    }
+}
+
+/// The library while the game runs: the window stays, whatever was about to move it.
+#[tauri::command]
+fn stay(host: State<'_, Arc<Host>>) {
+    host.stay.store(true, Ordering::SeqCst);
+}
+
+/// Back to the game that runs: its own window in front. Where the system lets no window ask for another (Wayland), or
+/// the game has none to be found, Oort gives way instead. The page says nothing of which window.
+#[tauri::command(async)]
+fn resume_game(app: AppHandle, host: State<'_, Arc<Host>>) -> Result<(), String> {
+    let (game, _) = host.playing().game.clone().ok_or("not-playing")?;
+    // Not under the lock: under Linux this waits for the main thread, which may itself wait for the lock (`quit`).
+    let found = bring_forward(&app, &game);
+    leave_front(&app, &host, &game, found);
+    Ok(())
+}
+
+#[cfg(windows)]
+fn bring_forward(_app: &AppHandle, game: &Tracked) -> bool {
+    front::bring(&game.pids())
+}
+
+#[cfg(target_os = "linux")]
+fn bring_forward(app: &AppHandle, game: &Tracked) -> bool {
+    use gtk::prelude::WidgetExt;
+    let (pids, (tell, told), of) = (game.pids(), std::sync::mpsc::channel(), app.clone());
+    let asked = app.run_on_main_thread(move || {
+        let oort = of.get_webview_window("main").and_then(|w| w.gtk_window().ok()).and_then(|w| w.window());
+        let _ = tell.send(oort.is_some_and(|w| front::bring(&w, &pids)));
+    });
+    asked.is_ok() && told.recv_timeout(Duration::from_secs(2)).unwrap_or(false)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn bring_forward(_app: &AppHandle, _game: &Tracked) -> bool {
+    false
 }
 
 /// Looks at the game's own processes until they are gone for good. Play time counts from the first one to the last.
@@ -277,7 +334,9 @@ fn follow_steam(app: AppHandle, host: Arc<Host>, id: String, tracked: Arc<Tracke
             aside = Some(Instant::now());
         }
         if aside.is_some_and(|at| Instant::now() >= at) {
-            step_aside(&app);
+            if !host.stay.load(Ordering::SeqCst) {
+                step_aside(&app, &host, &tracked);
+            }
             aside = Some(from + Duration::from_secs(u32::MAX.into()));
         }
         if beat.elapsed() > BEAT && session.is_string() {
@@ -432,10 +491,10 @@ fn leave(playing: &Playing, exit: impl FnOnce()) -> Result<(), String> {
     Ok(())
 }
 
-/// What the Power card may offer, in its order. Steam Deck's own game mode keeps every window full screen and in front:
-/// there is nothing to change.
+/// What the page may offer here, the Power card in its order. Steam Deck's own game mode keeps every window full screen
+/// and goes from one to the other by itself: there is nothing to change, and no `resume`.
 fn abilities_of(game_mode: bool) -> Vec<&'static str> {
-    if game_mode { vec!["restart", "quit"] } else { vec!["fullscreen", "hide", "restart", "quit"] }
+    if game_mode { vec!["restart", "quit"] } else { vec!["resume", "fullscreen", "hide", "restart", "quit"] }
 }
 
 #[tauri::command]
@@ -759,7 +818,7 @@ fn environment_language() -> Option<String> {
 pub fn run() {
     let app = tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
-            core, launch, close_game, prepare, open_link, open_folder, set_fullscreen, pads, quit, abilities, hide, restart, open_logs, online_look, online_search, online_pick,
+            core, launch, stay, resume_game, close_game, prepare, open_link, open_folder, set_fullscreen, pads, quit, abilities, hide, restart, open_logs, online_look, online_search, online_pick,
             #[cfg(all(debug_assertions, target_os = "macos"))]
             probe::shot,
             #[cfg(all(debug_assertions, target_os = "macos"))]
@@ -831,6 +890,7 @@ mod tests {
             assert_eq!(abilities_of(game_mode).last(), Some(&"quit"));
         }
         assert!(!abilities_of(true).contains(&"fullscreen"));
+        assert_eq!([false, true].map(|mode| abilities_of(mode).contains(&"resume")), [true, false], "Steam Deck changes windows itself");
     }
 
     #[test]
