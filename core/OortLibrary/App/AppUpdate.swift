@@ -2,6 +2,9 @@
 // Copyright (c) 2026 LNPANDY and NX2Apple contributors. See NOTICE.
 
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import Crypto
 
 /// The rules of Arcane's self-update: which release, what may be installed, which copy may
@@ -187,10 +190,15 @@ public enum AppUpdate {
 
     /// Reads GitHub's answer to `releasesURL` and stops with `dataLengthExceedsMaximum` past `maximumAnswerBytes`.
     /// A repository that moved answers with a redirect: it is followed, inside GitHub's API only.
-    public static func releasesAnswer(for request: URLRequest, session: URLSession = .shared) async throws -> (Data, URLResponse) {
+    public static func releasesAnswer(for request: URLRequest, session: URLSession = .shared) async throws(URLError) -> (Data, URLResponse) {
         var request = request
         for _ in 0..<5 {
-            let (data, response) = try await BoundedDownload.data(for: request, session: session, limit: maximumAnswerBytes)
+            let data: Data, response: URLResponse
+            do {
+                (data, response) = try await BoundedDownload.data(for: request, session: session, limit: maximumAnswerBytes)
+            } catch {
+                throw error as? URLError ?? URLError(error is CancellationError ? .cancelled : .unknown)
+            }
             guard let next = answerRedirect(response) else { return (data, response) }
             request.url = next
         }
