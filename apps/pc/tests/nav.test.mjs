@@ -260,6 +260,7 @@ test('a Steam session counts the game, to the look, and never the wait before it
   assert.equal(page.playTime(busy, again.asked, start + 300, 2).ok, false, 'a prompt look loses less');
   assert.equal(page.playTime(busy, again.asked, start + 5000, 1).ok, false, 'and never more than two looks at the start');
   assert.equal(page.playTime(busy, again.asked, null, 5).ok, false, 'playing was never said');
+  assert.equal(page.playTime(busy, again.asked, start - 1000, 5).ok, false, 'playing said before the game came');
   // Steam ends the game after 2 s and starts it again 5 s later: one life, whether or not the first wrote anything more.
   const second = game(7, new Date(start + 7000).toISOString(), new Date(start + 10400).toISOString());
   const restarted = `${new Date(start).toISOString()} game pid=6 created=${new Date(start).toISOString()}\n${second}`;
