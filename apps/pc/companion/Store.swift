@@ -30,6 +30,10 @@ final class Store {
         }
     }
 
+    func readProfiles() throws -> Profiles {
+        try read("profiles", Profiles()) { Profiles(readableIn: $0) }
+    }
+
     private func read<Value: Codable>(_ name: String, _ empty: Value, salvage: (Data) -> Value?) throws -> Value {
         try OortSystem.withFileLock(at: lock) {
             let source = url(name)
@@ -176,5 +180,24 @@ struct GameState: Codable, Equatable {
 
 struct Profiles: Codable {
     var list: [LocalProfile] = []
+    /// Not in `list` when that profile did not read: its play time stays, and no other profile opens in its place.
     var active: UUID?
+}
+
+extension Profiles {
+    /// What still reads of a file where a profile does not; nothing when no profile reads and the active one cannot stay.
+    init?(readableIn data: Data) {
+        struct Saved: Decodable { var list: [Readable<LocalProfile>] }
+        guard let saved = try? Store.decoder.decode(Saved.self, from: data),
+              let raw = try? JSONDecoder().decode(CatalogJSON.self, from: data) else { return nil }
+        list = saved.list.compactMap(\.entry)
+        active = raw["active"]?.stringValue.flatMap(UUID.init)
+        if list.contains(where: { $0.id == active }) { return }
+        // The one that was open did not read. Without a code its play time can stay on screen. With one, or when that is not known,
+        // a new number shows nothing of it.
+        let entry = raw["list"].items.first { $0["id"]?.stringValue.flatMap(UUID.init) == active }
+        if active != nil, let entry, [nil, .null].contains(entry["pinDigest"]) { return }
+        guard !list.isEmpty else { return nil }
+        active = UUID()
+    }
 }

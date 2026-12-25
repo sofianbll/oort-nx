@@ -60,7 +60,7 @@ public final class Companion {
         settingRows = rows
         draft = AppSettingsDraft(settings, fields: rows.map(\.field))
         shelf = try store.read("library", Shelf())
-        profiles = try store.read("profiles", Profiles())
+        profiles = try store.readProfiles()
         sessions = try store.readList("sessions")
         choices = try store.read("choices", Choices())
         found = try store.read("found", [String: Found]())
@@ -574,7 +574,8 @@ public final class Companion {
 
     private func activeProfile() throws -> LocalProfile {
         if let profile { return profile }
-        let first = LocalProfile(name: "Oort", look: .init(settings))
+        // An active profile that did not read is made again under its number, so its play time stays.
+        let first = LocalProfile(id: profiles.active ?? UUID(), name: "Oort", look: .init(settings))
         var updated = profiles
         updated.list.append(first)
         // What was played before anyone had a profile belongs to the first one.

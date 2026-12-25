@@ -786,6 +786,113 @@ final class CompanionTests: XCTestCase {
         _ = try ask(next, "session.start", id)
     }
 
+    /// One game played 60 s by the first profile and 30 s by Ana, a favorite of both. Leo has nothing; the first profile is active.
+    private func threeProfiles() throws -> (game: CatalogJSON, ids: [CatalogJSON]) {
+        try install("Shared", #"{"format":1,"start":{"program":["run"]}}"#)
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        let game = try only(c)
+        for name in ["Ana", "Leo"] { _ = try ask(c, "profiles.add", ["name": .string(name)]) }
+        let ids = try ask(c, "profiles")["list"].items.compactMap { $0["id"] }
+        for (id, seconds) in [(ids[1], 30.0), (ids[0], 60.0)] {
+            _ = try ask(c, "profiles.select", ["profile": id])
+            _ = try ask(c, "game.favorite", merged(game, ["on": true]))
+            let session = try ask(c, "session.start", game)
+            clock += seconds
+            _ = try ask(c, "session.end", ["session": session])
+        }
+        return (game, ids)
+    }
+
+    /// Give each of these profiles a value from a later version. The file as it is now.
+    @discardableResult
+    private func spoil(_ ids: [CatalogJSON]) throws -> Data {
+        let path = URL(fileURLWithPath: root + "/data/profiles.json")
+        var saved = try JSONDecoder().decode(CatalogJSON.self, from: Data(contentsOf: path))
+        saved = merged(saved, ["list": .array(saved["list"].items.map { one in
+            ids.contains(one["id"] ?? .null) ? merged(one, ["look": merged(one["look"] ?? [:], ["sizing": "from a later version"])]) : one
+        })])
+        let written = try JSONEncoder().encode(saved)
+        try written.write(to: path)
+        return written
+    }
+
+    private func seen(_ c: Companion) throws -> [CatalogJSON?] {
+        let game = try ask(c, "library")["games"].items.first
+        return [game?["seconds"], game?["favorite"]]
+    }
+
+    func testAProfileThatDoesNotReadLeavesTheOthers() throws {
+        let (_, ids) = try threeProfiles()
+        var c = try companion()
+        _ = try ask(c, "profiles.select", ["profile": ids[1]])
+        _ = try ask(c, "profiles.pin", ["pin": "1234"])
+        _ = try ask(c, "profiles.select", ["profile": ids[0]])
+        let written = try spoil([ids[2]])
+
+        c = try companion()
+        XCTAssertEqual(try seen(c), [60, true])
+        let notices = try ask(c, "hello")["notices"].items
+        XCTAssertEqual(notices.map { $0["code"] }, ["data-partly-unreadable"])
+        XCTAssertEqual(notices.first?["data"], "profiles")
+        let kept = try XCTUnwrap(notices.first?["file"]?.stringValue)
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: root + "/data/" + kept)), written, "the file as it was")
+
+        c = try companion()
+        XCTAssertEqual(try ask(c, "hello")["notices"], .array([]))
+        let people = try ask(c, "profiles")
+        XCTAssertEqual(people["active"], ids[0])
+        XCTAssertEqual(people["list"].items.compactMap { $0["id"] }, [ids[0], ids[1]])
+        XCTAssertEqual(code(c, "profiles.select", ["profile": ids[1]]), "pin", "a code still stands")
+        _ = try ask(c, "profiles.select", ["profile": ids[1], "pin": "1234"])
+        XCTAssertEqual(try seen(c), [30, true])
+    }
+
+    // Its play time stays, alone or not, and nobody else's profile opens in its place.
+    func testAnActiveProfileThatDoesNotReadKeepsItsPlayTime() throws {
+        let (game, ids) = try threeProfiles()
+        for lost in [[ids[0]], ids] {
+            try spoil(lost)
+            var c = try companion()
+            XCTAssertEqual(try ask(c, "hello")["notices"].items.map { $0["code"] }, ["data-partly-unreadable"])
+            XCTAssertEqual(try seen(c), [60, false])
+            let people = try ask(c, "profiles")
+            XCTAssertEqual(people["active"], ids[0])
+            XCTAssertEqual(people["list"].items.compactMap { $0["id"] }, ids.filter { !lost.contains($0) })
+
+            // Made again at the first change, under the same number.
+            _ = try ask(c, "game.favorite", merged(game, ["on": true]))
+            c = try companion()
+            XCTAssertEqual(try seen(c), [60, true])
+            XCTAssertEqual(try ask(c, "profiles")["list"].items.count, ids.count - lost.count + 1)
+        }
+    }
+
+    // Without its code to ask for, nothing of it may show, now or once another profile is made.
+    func testAnActiveProfileWithACodeThatDoesNotReadStaysClosed() throws {
+        let (game, ids) = try threeProfiles()
+        _ = try ask(try companion(), "profiles.pin", ["pin": "1234"])
+        let locked = try Data(contentsOf: URL(fileURLWithPath: root + "/data/profiles.json"))
+        for (lost, notice) in [([ids[0]], "data-partly-unreadable"), (ids, "data-unreadable")] {
+            try locked.write(to: URL(fileURLWithPath: root + "/data/profiles.json"))
+            try spoil(lost)
+            var c = try companion()
+            XCTAssertEqual(try ask(c, "hello")["notices"].items.map { $0["code"] }, [.string(notice)])
+            XCTAssertEqual(try seen(c), [0, false])
+            let people = try ask(c, "profiles")
+            XCTAssertFalse(ids.contains(people["active"] ?? .null), "no other profile opens in its place")
+            XCTAssertEqual(people["list"].items.compactMap { $0["id"] }, ids.filter { !lost.contains($0) })
+
+            let session = try ask(c, "session.start", game)
+            clock += 5
+            _ = try ask(c, "session.end", ["session": session])
+            _ = try ask(c, "game.favorite", merged(game, ["on": true]))
+            c = try companion()
+            XCTAssertEqual(try seen(c), [5, true], "a new profile, with only what was played since")
+            XCTAssertEqual(try ask(c, "profiles")["list"].items.filter { ids.contains($0["id"] ?? .null) }.count, ids.count - lost.count)
+        }
+    }
+
     func testEachFileSetAsideIsAnnouncedUnderItsOwnName() throws {
         _ = try companion()
         for _ in 0..<2 {

@@ -11,7 +11,9 @@ An `error` is a short code the window puts into words, never the system's own te
 
 `hello.version` comes from the root `VERSION`, like the Rust host's User-Agent. The guide uses it to show What's New once per version without reopening the first steps.
 
-`hello.notices` lists the data files that did not read since the companion started, as `{code, data, file}`: `data` is the subject (`library`, `sessions`, `settings`…) and `file` the name, in `--data`, of the copy kept as it was. `data-unreadable` means the subject started empty. `data-partly-unreadable` means its readable entries stayed: `sessions.json` is a list, so one wrong session does not take the others with it. The window does not read them.
+`hello.notices` lists the data files that did not read since the companion started, as `{code, data, file}`: `data` is the subject (`library`, `sessions`, `settings`…) and `file` the name, in `--data`, of the copy kept as it was. `data-unreadable` means the subject started empty. `data-partly-unreadable` means its readable entries stayed: `sessions.json` is a list, so one wrong session does not take the others with it, and `profiles.json` keeps its readable profiles. The window does not read them.
+
+When the active profile is the one that did not read, `profiles.active` is in no entry of `list`, so that no other profile opens in its place. Without a code, it keeps its number and its play time, and the next change that needs a profile makes one again under that number. With a code, or when that is not known, the number is a new one: nothing of that profile shows.
 
 | Methods | What they do |
 |---|---|
