@@ -37,7 +37,8 @@ public struct ModConflict: Equatable, Sendable {
     public var message: String { L10n.format("%1$@ and %2$@ change the same files: %1$@ takes priority.", [upper, lower]) }
 }
 
-/// The code mods that are on and built into a game's app: playing online with Nextendo turns them off.
+/// The code mods a game's app runs offline, even in a version from before an update: playing online with Nextendo
+/// turns them off.
 public struct CodeModsOffOnline: Equatable, Sendable {
     /// Folder names, in list order.
     public let names: [String]
@@ -491,10 +492,20 @@ public struct ModStore: Sendable {
             let on = local.filter(\.isOn)
             identities = try zip(on, codeMods(on, stage: nil)).map { Self.codeModIdentity($1) }
         } catch { return nil } // ignored: unreadable mods are already off offline, and Rebuild says so
-        let inApp = Set(built.map(Self.codeModIdentity))
-        var active = zip(local.filter(\.isOn).map(\.folderName), identities).filter { inApp.contains($1) }
-        // An app from another Mac brings its code mods, on, without their folders.
-        if local.isEmpty && build == nil { active = built.map { (Self.codeModLabel($0), Self.codeModIdentity($0)) } }
+        let inApp = built.map { (label: Self.codeModLabel($0), identity: Self.codeModIdentity($0)) }
+        // A mod updated since the build: the app still has its patch from before, under the same name.
+        var active = zip(local.filter(\.isOn).map(\.folderName), identities).compactMap { name, identity in
+            (inApp.first { $0.identity == identity }
+                ?? inApp.first { $0.label == Self.codeModLabel(folderName: name) && !identities.contains($0.identity) })
+                .map { (name, $0.identity) }
+        }
+        // The app keeps its own code mods on offline until it is rebuilt with those that are on now. One from another
+        // Mac brings them without their folders.
+        if active.isEmpty, local.isEmpty ? build == nil : !identities.isEmpty {
+            active = inApp.map { mod in
+                (local.first { Self.codeModLabel(folderName: $0.folderName) == mod.label }?.folderName ?? mod.label, mod.identity)
+            }
+        }
         guard !active.isEmpty else { return nil }
         return .init(names: active.map(\.0), set: active.map { String($1) }.sorted().joined(separator: "\n"),
                      leavesOthersOn: mods().contains { $0.isOn && $0.exefs == nil })
@@ -530,6 +541,10 @@ public struct ModStore: Sendable {
         guard identity.startIndex != name.startIndex, identity.count > 25,
               identity.dropFirst(24).first == "-" else { return name }
         return String(identity.dropFirst(25))
+    }
+
+    private static func codeModLabel(folderName: String) -> String {
+        String(folderName.unicodeScalars.prefix(24))
     }
 
     func enabledCodeMods() throws -> [LocalMod] {
@@ -570,7 +585,7 @@ public struct ModStore: Sendable {
                 hash.update(data: Data(contents.finalize()))
             }
             let digest = hash.finalize().prefix(12).map { String(format: "%02x", $0) }.joined()
-            let label = String(mod.folderName.unicodeScalars.prefix(24))
+            let label = Self.codeModLabel(folderName: mod.folderName)
             let name = String(format: "%08d", index) + "-" + digest + "-" + label
             if let stage, let candidate { try fm.moveItem(at: candidate, to: stage.appendingPathComponent(name)) }
             names.append(name)
