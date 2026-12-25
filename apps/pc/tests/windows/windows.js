@@ -56,7 +56,11 @@ probe(async P => {
   const goTo = async name => { await P.wait(700); await P.press('lt'); for (let i = oort.library.games.indexOf(find(name)) + 1; i > 0; i--) { oort.act('right'); await P.wait(25); } P.same(P.id(), find(name).id, 'on ' + name); };
   const oortFront = async () => { await host('front'); await P.until(async () => { const w = await host('state'); return w.front && !w.minimized; }, 6000, 'Oort in front'); };
   const inLibrary = () => P.until(() => oort.layers.length === 1 && P.id() === 'primary', 4000, 'the library, on Resume');
-  const gameFront = async what => { await P.until(async () => (await host('state')).frontTitle === 'Invented game', 6000, what); P.same((await host('state')).minimized, false, what); };
+  const gameFront = async what => {
+    // A failure says which window has the front instead, and shows the screen.
+    try { await P.until(async () => (await host('state')).frontTitle === 'Invented game', 6000, what); } catch (e) { P.say('instead of the game', await host('state')); await host('desktop', '45-not-resumed'); throw e; }
+    P.same((await host('state')).minimized, false, what);
+  };
   const closed = async what => { await inv('close_game'); await P.until(() => ends.length, 15000, what); await P.wait(900); const w = await host('state'); P.same([w.minimized, w.front], [false, true], what + ': Oort in front'); ends.length = 0; };
   ends.length = 0; await goTo('Endless Garden'); await P.press('a'); await P.wait(300); await P.press('b'); await inLibrary(); await P.wait(2500);
   P.same((await host('state')).minimized, false, 'back in the library at once, Oort no longer steps aside');

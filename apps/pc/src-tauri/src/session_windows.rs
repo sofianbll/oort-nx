@@ -779,6 +779,31 @@ mod tests {
         assert!(t.with_windows(|windows, _| windows.is_empty()), "nothing to go back to once the game has left");
     }
 
+    // Asked by a program that has not the front, as Oort's own process while its page has the keyboard.
+    #[test]
+    fn the_game_comes_back_in_front() {
+        use windows::Win32::UI::WindowsAndMessaging::{IsIconic, ShowWindowAsync, SW_MINIMIZE};
+        let folder = room("front").join("Game");
+        let t = session(&put(&folder, "game", &["window=1", "seconds=300"]));
+        until("the game's window", || !top_windows(&[t.pid]).is_empty());
+        let other = start(&put(&folder, "other", &["window=1", "seconds=300"]));
+        until("the other program's window", || other.has_window());
+        // the windows of the other tests come and go meanwhile: it is asked again
+        until("the game covered by another window comes in front", || crate::front::bring(&t));
+
+        let game = || HWND(top_windows(&[t.pid])[0] as _);
+        let minimized = || unsafe { IsIconic(game()) }.as_bool();
+        let _ = unsafe { ShowWindowAsync(game(), SW_MINIMIZE) };
+        until("the game is minimized", minimized);
+        until("the minimized game comes in front", || crate::front::bring(&t));
+        assert!(!minimized(), "and is a window again");
+        t.close(Duration::from_secs(30));
+
+        let bare = session(&put(&folder, "bare", &["seconds=300"]));
+        assert!(!crate::front::bring(&bare), "a game without a window: Oort steps aside instead");
+        bare.close(Duration::from_secs(1));
+    }
+
     // Another program of the same folder, opened while the game runs. The game ignores its X button: it is ended.
     #[test]
     fn a_program_opened_beside_the_game_is_left_alone() {

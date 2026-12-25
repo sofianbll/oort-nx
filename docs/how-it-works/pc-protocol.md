@@ -41,7 +41,7 @@ While a game runs, the page has three commands of the host's own, none of which 
 | Command | What it does |
 |---|---|
 | `stay` | The player went back to the library: the window no longer steps aside for this launch |
-| `resume_game` | Brings forward the largest window of the session's own processes, restored if it was minimized (`front.rs`). On Windows those are the ones `close_game` would ask, held while the window is chosen; the window's owner is checked again before it is touched. Under Wayland, on a system without that request or for a game without a window, Oort is minimized instead. `not-playing` once the game ended |
+| `resume_game` | Brings forward the largest window of the session's own processes, restored if it was minimized (`front.rs`). On Windows those are the ones `close_game` would ask, held while the window is chosen; the window's owner is checked again before it is touched. There, while the page has the keyboard, the right to give the front away belongs to WebView2's process: Oort first sends an empty mouse event, then waits to see the game in front, whatever Windows answered. Under Wayland, on a system without that request, for a game without a window or one that does not come, Oort is minimized instead. `not-playing` once the game ended |
 | `close_game` | Asks the game to close, then ends it |
 
 `abilities` leaves `resume` out in Steam Deck's game mode, which changes windows itself.

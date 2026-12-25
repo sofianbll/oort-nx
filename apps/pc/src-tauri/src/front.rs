@@ -8,10 +8,17 @@ fn choose<T: Copy>(windows: &[(T, i64)]) -> Option<T> {
     windows.iter().filter(|w| w.1 > 1).rev().max_by_key(|w| w.1).map(|w| w.0)
 }
 
+/// How long a game has to open its window again, then to take the front.
+#[cfg(windows)]
+const ANSWER: std::time::Duration = std::time::Duration::from_millis(1500);
+
+/// True once a window of the game is in front, which is seen, not believed: Windows may refuse, and answers before the
+/// window is there. Waits up to twice `ANSWER`: never on the main thread, nor under a lock.
 #[cfg(windows)]
 pub fn bring(session: &crate::session::Tracked) -> bool {
     use windows::Win32::Foundation::HWND;
-    use windows::Win32::UI::WindowsAndMessaging::{IsIconic, SetForegroundWindow, ShowWindowAsync, SW_RESTORE};
+    use windows::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT, INPUT_MOUSE};
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, IsIconic, SetForegroundWindow, ShowWindowAsync, SW_RESTORE};
     session.with_windows(|windows, ours| {
         let windows: Vec<(isize, i64)> = windows.into_iter().map(|w| (w, room(w))).collect();
         // The one chosen may have closed since, and its number gone to another program's window.
@@ -20,10 +27,29 @@ pub fn bring(session: &crate::session::Tracked) -> bool {
             // Asked, not waited for: a game that hangs must not hang Oort.
             if IsIconic(game).as_bool() {
                 let _ = ShowWindowAsync(game, SW_RESTORE);
+                seen(ANSWER, || !IsIconic(game).as_bool());
             }
-            SetForegroundWindow(game).as_bool()
+            // While the page has the keyboard, the right to give the front away is WebView2's process's, not Oort's
+            // (MicrosoftEdge/WebView2Feedback#1526). It is also the last one's to have sent input: a mouse event that
+            // says nothing, as PowerToys sends before it switches windows. No key, which the game would hear.
+            SendInput(&[INPUT { r#type: INPUT_MOUSE, ..Default::default() }], std::mem::size_of::<INPUT>() as i32);
+            let _ = SetForegroundWindow(game);
+            seen(ANSWER, || ours(GetForegroundWindow().0 as isize) && !IsIconic(game).as_bool())
         }
     })
+}
+
+/// Whether `done` came true within `limit`.
+#[cfg(any(windows, test))]
+fn seen(limit: std::time::Duration, done: impl Fn() -> bool) -> bool {
+    let until = std::time::Instant::now() + limit;
+    while !done() {
+        if std::time::Instant::now() >= until {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    true
 }
 
 /// The room a window takes once restored: a minimized one would say nothing of itself.
@@ -74,7 +100,15 @@ fn owner(window: &gtk::gdk::Window) -> Option<u32> {
 
 #[cfg(test)]
 mod tests {
-    use super::choose;
+    use super::{choose, seen};
+
+    // The front changes some time after it was asked for, or never: Oort steps aside only in the second case.
+    #[test]
+    fn the_game_is_in_front_once_it_is_seen_there() {
+        let (asked, limit) = (std::cell::Cell::new(0), std::time::Duration::from_millis(100));
+        assert!(seen(std::time::Duration::from_secs(30), || asked.replace(asked.get() + 1) == 2), "in front a little later");
+        assert!(!seen(limit, || false), "never in front, whatever Windows answered");
+    }
 
     #[test]
     fn the_window_gone_back_to_is_the_game_s_own() {
