@@ -32,6 +32,11 @@ exec "{git}" "$@"
 @unittest.skipIf(os.name == "nt", "the stand-in for Git is a shell script; only Mac jobs use the mirror")
 class MirrorTests(unittest.TestCase):
     def setUp(self):
+        # A Mac job runs these tests after its own mirror, whose Git settings are then in the environment.
+        clean = {key: value for key, value in os.environ.items() if not key.startswith("GIT_CONFIG")}
+        environment = mock.patch.dict(os.environ, clean, clear=True)
+        environment.start()
+        self.addCleanup(environment.stop)
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
