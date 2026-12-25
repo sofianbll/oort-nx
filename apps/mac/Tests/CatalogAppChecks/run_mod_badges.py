@@ -106,14 +106,15 @@ final class FakeGameBanana: URLProtocol {
         try await tried("Tall grass", works: true)
         try await tried("Other camera", works: false)
         try await tried("Harbor music", works: true)
+        let kept = try Data(contentsOf: ModTrials.file(for: store))
         try fm.removeItem(at: store.modsFolder.appendingPathComponent("Harbor music")) // Removed in the Finder.
         try store.sync()
         try GameBananaServices.shared.matches.set(.game(id: 6376, name: "Amber Station", profileURL: URL(string: "https://gamebanana.com/games/6376")!), titleID: title)
 
-        func show(_ view: some View, _ locale: AppLocale, _ size: CGSize, _ body: (NSView) async throws -> Void) async throws {
+        func show(_ view: some View, _ locale: AppLocale, _ size: CGSize, zoom: CGFloat = 1, _ body: (NSView) async throws -> Void) async throws {
             L10n.setContext(locale)
             let host = NSHostingView(rootView: ZStack { Color.black; view }.environment(\.nxAppLocale, locale)
-                .environment(\.seleneReduceMotion, true).environment(\.colorScheme, .dark).seleneCanvasRoot())
+                .environment(\.seleneReduceMotion, true).environment(\.colorScheme, .dark).seleneCanvasRoot(zoom: zoom))
             host.frame.size = size
             let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
             window.contentView = host
@@ -143,9 +144,10 @@ final class FakeGameBanana: URLProtocol {
         let options = Notification.Name.nxGameOptionsGamepadAction, page = Notification.Name.nxDetailGamepadAction
 
         // MARK: Options › Mods
-        func panel(_ locale: AppLocale, _ body: (NSView) async throws -> Void) async throws {
+        func panel(_ locale: AppLocale, small: Bool = false, _ body: (NSView) async throws -> Void) async throws {
             vm.gameForSettingsSheet = game
-            try await show(ModsPanel(viewModel: vm, game: game, online: false, onRebuild: {}, onClose: {}), locale, .init(width: 1280, height: 800), body)
+            try await show(ModsPanel(viewModel: vm, game: game, online: false, onRebuild: {}, onClose: {}), locale,
+                           small ? .init(width: 1120, height: 630) : .init(width: 1280, height: 800), zoom: small ? 1.25 : 1, body)
             vm.gameForSettingsSheet = nil
         }
         try await panel(french) { view in
@@ -172,8 +174,8 @@ final class FakeGameBanana: URLProtocol {
             precondition(store.mods().allSatisfy(\.isOn) && store.mods().map(\.folderName)[2] == "60 FPS", "Right still moves the mod")
             await press(options, .navigateLeft)
         }
-        let kept = await ModTrials().state(of: "60 FPS", in: store, app: app, build: nil)
-        precondition(kept.mark == .verified, "the answer is on disk: \(kept)")
+        let answered = await ModTrials().state(of: "60 FPS", in: store, app: app, build: nil)
+        precondition(answered.mark == .verified, "the answer is on disk: \(answered)")
         try await panel(english) { view in
             expect(view, ["Tall grass", "Verified · 1.2.0", "Tried on December 8"], "verified")
             try shot(view, "options")
@@ -188,11 +190,7 @@ final class FakeGameBanana: URLProtocol {
         await settle(0.5)
         let last = await ModTrials().state(of: "Red sails", in: store, app: app, build: nil)
         precondition(last.mark == .verified, "leaving does not drop the answer: \(last)")
-        try fm.removeItem(at: ModTrials.file(for: store))
-        for (name, works, version) in [("60 FPS", true, "1.1.0"), ("Tall grass", true, "1.2.0"), ("Other camera", false, "1.2.0")] {
-            try install(version)
-            try await tried(name, works: works)
-        }
+        try kept.write(to: ModTrials.file(for: store))
         try store.setOn(false, folderName: "Other camera")
         try install(nil)
         try await panel(french) { view in
@@ -202,6 +200,12 @@ final class FakeGameBanana: URLProtocol {
             try shot(view, "options-sans-version")
         }
         try install("1.2.0")
+        try await panel(french, small: true) { view in
+            await press(options, .navigateDown, .navigateDown)
+            try shot(view, "options-125")
+            await press(options, .secondaryAction)
+            try shot(view, "options-dialogue-125")
+        }
 
         // MARK: The band and a mod's page
         for locale in [french, english] {
@@ -210,13 +214,14 @@ final class FakeGameBanana: URLProtocol {
             try await show(GameDetailView(viewModel: vm, setup: vm.setup, store: vm.store, router: AppRouter(), settings: settings,
                                           playSessions: PlaySessionStore(), runningGames: RunningGameMonitor(), artwork: ArtworkStore(), game: game),
                            locale, .init(width: 1920, height: 1080)) { view in
-                await press(page, .navigateDown)
+                await press(page, .navigateDown, .navigateDown) // Past Details, onto the band.
                 await settle(1.5)
                 expect(view, ["Tall grass,", ", \(verified)"], "an installed mod's tile")
                 expect(view, ["60 FPS", say("À revérifier", "Check again")], "a mod to check again")
                 expect(view, ["Other camera", say("Ne marche pas", "Does not work")], "a mod that does not work")
                 expect(view, ["Red sails", say("Pas essayé", "Not tried")], "a mod never tried")
                 expect(view, ["Winter clothes", say("Pas essayé", "Not tried")], "never tried nor installed: no badge", absent: true)
+                expect(view, ["Harbor music", verified], "a mod tried, then removed")
                 try shot(view, "bande")
                 await press(page, .secondaryAction)
                 expect(view, ["Tall grass,", ", \(verified)"], "the filter keeps what is verified")
