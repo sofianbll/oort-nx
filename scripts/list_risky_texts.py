@@ -12,7 +12,8 @@ from names import ROOT
 
 CATALOG = ROOT / "core/OortLibrary/Resources/Localizable.xcstrings"
 ENGLISH = re.compile(r"\b(?:delet|remov|eras|discard|los[et]|losing|trash|uninstall|clear|replac|overwrit|forget|reset|empty|"
-                     r"disconnect|cancel|wipe|undo|without saving|put away)\w*", re.IGNORECASE)
+                     r"disconnect|cancel|wipe|undo|without saving|put away|restor|gone\b|quitting stops|"
+                     r"back to (?:its|their|the) defaults|leaves? (?:your|the) library|leaves? this computer)\w*", re.IGNORECASE)
 FRENCH = re.compile(r"\b(?:supprim|retir|perd|effac|corbeille|désinstall|vide|remplac|écras|oubli|annul|réinitialis|"
                     r"abandonn|déconnect|sans enregistrer)\w*", re.IGNORECASE)
 

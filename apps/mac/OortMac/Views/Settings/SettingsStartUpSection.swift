@@ -73,10 +73,8 @@ struct SettingsStartUpSection: View {
     }
 
     private func publishActions() {
-        let report = reportPage.map { page in
-            SettingsRowAction(id: "reportTranslation", title: "Report a translation error", rowID: "reportTranslation") { OutsideOort.open(page) }
-        }
-        onActions([.init(id: "appLanguage", title: "App language", activate: onChooseLanguage)] + [report].compactMap { $0 } + [
+        var actions: [SettingsRowAction] = [
+            .init(id: "appLanguage", title: "App language", activate: onChooseLanguage),
             .init(id: "appRegion", title: L10n.text("Regional formats"), rowID: "Region", activate: onChooseRegion),
             .value("startOn", "Start on") { step in
                 settings.settings.startOn = settings.settings.startOn.stepped(step)
@@ -95,7 +93,13 @@ struct SettingsStartUpSection: View {
                 settings.settings.introAnimation.toggle()
             },
             .init(id: "onboarding", title: "Welcome setup", activate: onOpenOnboarding)
-        ])
+        ]
+        if let reportPage {
+            actions.insert(.init(id: "reportTranslation", title: "Report a translation error", rowID: "reportTranslation") {
+                OutsideOort.open(reportPage)
+            }, at: 1)
+        }
+        onActions(actions)
     }
 
     private var profileValue: String {

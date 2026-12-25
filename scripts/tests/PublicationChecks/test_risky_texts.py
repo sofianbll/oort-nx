@@ -17,6 +17,9 @@ def entry(**texts):
 class RiskyTextChecks(unittest.TestCase):
     def test_the_known_removals_are_listed_in_the_seven_languages(self):
         listed = dict(risky.listed(json.loads(risky.CATALOG.read_text(encoding="utf-8"))["strings"]))
+        # Said without the word: the game leaves, the covers go, a backup takes the place of the save.
+        for said in ("%@ leaves your library", "Covers and descriptions found online leave this computer", "Restore this backup?", "PC: Put it away"):
+            self.assertTrue(any(key.startswith(said) or any(text.startswith(said) for text in texts["en"]) for key, texts in listed.items()), said)
         # The Chinese button that once said "Collapse", then texts that remove, delete or lose something.
         self.assertEqual(listed["Remove"]["zh-Hans"], ["移除"])
         for key in ("Remove", "Delete", "PC: Anything not saved in the game is lost.", "PC: Changes you did not save are lost."):
