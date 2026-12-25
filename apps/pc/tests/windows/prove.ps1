@@ -55,6 +55,11 @@ if ($env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
       Set-ItemProperty $key Debugger "$env:SystemRoot\System32\systray.exe"
     } catch { Write-Warning "Runner setup: wsl.exe not redirected in $($software): $($_.Exception.Message)" }
   }
+  # One launched before that shows its prompt later, in the middle of a scenario.
+  Get-Process wsl -ErrorAction SilentlyContinue | Where-Object SessionId -eq (Get-Process -Id $PID).SessionId | ForEach-Object {
+    Write-Host "Ended the runner's wsl.exe (pid $($_.Id))"
+    $_ | Stop-Process -Force -ErrorAction SilentlyContinue
+  }
   Start-Process "$tools\Desk.exe" -ArgumentList 'watch-wsl', $PID -NoNewWindow | Out-Null
 }
 

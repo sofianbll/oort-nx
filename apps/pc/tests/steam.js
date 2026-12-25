@@ -5,12 +5,9 @@
  * second (LOOK, src-tauri/src/lib.rs): it may see the game a look late and lose it a look early, then rounds. So the
  * count is the game's life to that step, never more, and nothing of the wait before the game came. */
 function playTime(trace, asked, playing, seconds) {
-  const look = 1, marks = trace.split(/\r?\n/).map(l => /^(\S+) game pid=(\d+) (.*)$/.exec(l)).filter(Boolean);
-  const created = marks.map(m => ({ pid: m[2], at: Date.parse(/created=(\S+)/.exec(m[3])?.[1]) })).find(c => c.at >= asked);
-  const left = created && marks.find(m => m[2] === created.pid && m[3] === 'leaving');
-  if (!left) return { ok: false, why: created ? 'the game did not leave' : 'no game came after the request' };
-  const life = (Date.parse(left[1]) - created.at) / 1000, wait = (created.at - asked) / 1000;
-  const ok = playing >= created.at - 100 && seconds <= life + 0.5 && seconds >= life - 2 * look - 0.5;
+  const look = 1, { why, created, life, wait } = P.life(trace, asked);
+  if (why) return { ok: false, why };
+  const ok = playing >= created - 100 && seconds <= life + 0.5 && seconds >= life - 2 * look - 0.5;
   return { ok, seconds, life: Math.round(life * 10) / 10, wait: Math.round(wait * 10) / 10 };
 }
 probe(async P => {

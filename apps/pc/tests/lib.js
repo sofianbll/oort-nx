@@ -19,12 +19,37 @@
     async key(k, o = {}) { (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o })); await wait(90); },
     async press(name, n = 1) { for (let i = 0; i < n; i++) { window.oort.act(name); await wait(110); } },
     pad(id = 'Xbox Controller (STANDARD GAMEPAD)') { window.PAD = { id, mapping: 'standard', connected: true, timestamp: 1, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0] }; },
-    async foreground() {
-      await P.say('controller sample before foreground', { visible: !document.hidden, focused: document.hasFocus() });
-      if (window.oortHost && !document.hasFocus()) await host('front');
-      await P.until(() => !document.hidden && document.hasFocus(), 4000, 'foreground for controller polling');
+    /* Oort has the front since the script began. Lost, it is a failure that names who has it; the front is then taken
+       back so that the rest of the script still tells something. */
+    async foreground(what = 'controller polling') {
+      if (window.oortHost && !document.hasFocus()) {
+        P.ok(false, `Oort keeps the front, for ${what}: ${(await host('state'))?.frontTitle || 'another window'} has it`);
+        await host('front');
+      }
+      await P.until(() => !document.hidden && document.hasFocus(), 4000, 'foreground for ' + what);
     },
-    async button(i, ms = 70) { if (window.oortHost && !document.hasFocus()) { await host('front'); await wait(300); } window.PAD.buttons[i].pressed = true; await wait(ms); window.PAD.buttons[i].pressed = false; await wait(120); },
+    async button(i, ms = 70) { if (window.oortHost) await P.foreground('controller button ' + i); window.PAD.buttons[i].pressed = true; await wait(ms); window.PAD.buttons[i].pressed = false; await wait(120); },
+    /* The first invented game created after `asked`, from its own times (tests/windows/FakeGame.cs), until it left. */
+    life(trace, asked) {
+      const marks = trace.split(/\r?\n/).map(l => /^(\S+) game pid=(\d+) (.*)$/.exec(l)).filter(Boolean);
+      const created = marks.map(m => ({ pid: m[2], at: Date.parse(/created=(\S+)/.exec(m[3])?.[1]) })).find(c => c.at >= asked);
+      const left = created && marks.find(m => m[2] === created.pid && m[3] === 'leaving');
+      if (!left) return { why: created ? 'the game did not leave' : 'no game came after the request' };
+      return { created: created.at, life: (Date.parse(left[1]) - created.at) / 1000, wait: (created.at - asked) / 1000 };
+    },
+    /* Oort's count of a game it started itself, against that life. A slow machine makes a game live longer: that is its
+       time too. Oort counts whole seconds and waits for the process to be gone, a little after the game said it left. */
+    counted(trace, asked, seconds) {
+      const { why, life, wait } = P.life(trace, asked);
+      if (why) return { ok: false, why };
+      return { ok: seconds >= life - 1 && seconds <= life + 2, seconds, life: Math.round(life * 10) / 10, wait: Math.round(wait * 10) / 10 };
+    },
+    /* The same check in a script. Only the installed Windows proof has those times; elsewhere, fixed bounds. */
+    async played(asked, seconds, least, most) {
+      if (window.SYSTEM !== 'windows' || !window.oortHost) return P.ok(seconds >= least && seconds <= most, 'played ' + seconds + ' s');
+      const time = P.counted(await host('read', RUN + '/trace-play.txt') || '', asked, seconds);
+      P.ok(time.ok, 'played as long as the game lived: ' + JSON.stringify(time));
+    },
     /* The middle of something on the page; a real mouse or finger there (through the debugging port only). */
     at: (s, dx = 0) => { const e = typeof s === 'string' ? document.querySelector(s) : s, r = e.getBoundingClientRect(); return [r.left + r.width / 2 + dx, r.top + r.height / 2]; },
     /* Settings, as a keyboard opens them. */

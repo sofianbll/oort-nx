@@ -216,10 +216,53 @@ test('the Windows uninstaller deletes the previous data folders only when asked 
   assert.ok(!body.replace(guarded[0], '').includes('RmDir'), 'nothing is removed outside the guard');
 });
 
+// The probes' helpers, and the checks a script adds, read without a window.
+const probePage = (...scripts) => {
+  const page = { navigator: {}, addEventListener() {} };
+  page.window = page; vm.createContext(page);
+  for (const f of ['lib.js', ...scripts]) vm.runInContext(readFileSync(new URL('./' + f, import.meta.url), 'utf8'), page);
+  return page;
+};
+
+test('a session Oort starts itself counts the life of its game, however slow the machine', () => {
+  const { P } = probePage(), at = Date.parse, asked = at('2026-12-24T22:55:09.300Z');
+  const game = (created, left) => `${created} game pid=772 created=${created} main=${created}\n${left} game pid=772 leaving\n`;
+  // Lunar Observatory on ARM64, run 51678908568: three seconds asleep, 3.2 s from its creation to its end.
+  const usual = game('2026-12-24T22:55:09.4013339Z', '2026-12-24T22:55:12.6415199Z');
+  assert.deepEqual({ ...P.counted(usual, asked, 3) }, { ok: true, seconds: 3, life: 3.2, wait: 0.1 });
+  // The same game slow to end: eleven seconds are right if it lived eleven, and wrong if it lived three.
+  const slow = game('2026-12-24T22:55:09.4013339Z', '2026-12-24T22:55:20.4013339Z');
+  assert.equal(P.counted(slow, asked, 11).ok, true);
+  assert.equal(P.counted(usual, asked, 11).ok, false, 'time the game did not live');
+  assert.equal(P.counted(slow, asked, 3).ok, false, 'time the game lived, lost');
+  assert.equal(P.counted('', asked, 3).ok, false, 'no game, no time');
+  assert.equal(P.counted(usual.split('\n')[0], asked, 3).ok, false, 'a game that did not leave');
+});
+
+test('a controller button on a page that lost the front fails, and names who has it', async () => {
+  const page = probePage(), said = [];
+  let focused = true;
+  page.document = { hidden: false, hasFocus: () => focused };
+  page.performance = performance; page.setTimeout = setTimeout;
+  page.oortHost = payload => {
+    const { id, command, args } = JSON.parse(payload);
+    if (command === 'report') said.push(args[0]);
+    if (command === 'front') focused = true;
+    setTimeout(() => page.hostReply(id, command === 'state' ? { frontTitle: 'wsl.exe' } : null));
+  };
+  page.P.pad();
+  await page.P.button(0, 1);
+  assert.deepEqual([page.P.fails, said], [0, []], 'in front, nothing is said');
+  focused = false;
+  await page.P.button(0, 1);
+  assert.equal(page.P.fails, 1);
+  assert.match(said[0], /^FAIL .*wsl\.exe/);
+  assert.equal(focused, true, 'the front is taken back, so the rest of the script still tells something');
+});
+
 test('a Steam session counts the game, to the look, and never the wait before it', () => {
   // steam.js's own check, read without a window (its probe does not run here).
-  const page = { probe() {} };
-  vm.runInNewContext(readFileSync(new URL('./steam.js', import.meta.url), 'utf8'), page);
+  const page = probePage('steam.js');
   const at = Date.parse, game = (pid, created, left) => `${created} game pid=${pid} created=${created} main=${created}\n${left} game pid=${pid} leaving\n`;
   // Three first sessions measured on CI runners (run 47379375027): x64, then ARM64 with the game slow to start, then fast.
   const earlier = game(1, '2026-12-04T17:00:00.0000000Z', '2026-12-04T17:00:05.0000000Z');

@@ -19,18 +19,13 @@ const env = Object.fromEntries(keep.filter(k => process.env[k]).map(k => [k, pro
 env.PATH = `${env.SystemRoot}\\System32;${env.SystemRoot}`;
 env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = `--remote-debugging-port=${port} --remote-allow-origins=*`;
 if (o.data) env.OORT_DATA = o.data;
+// The invented games write there when they were created, shown and gone (FakeGame.cs); Steam's have their own file.
+if (o.run) env.OORT_FAKE_TRACE = path.join(o.run, 'trace-play.txt');
 if (o.online) env.OORT_ONLINE = o.online;
 if (o.language) env.OORT_LANGUAGE = o.language;
 
 const child = spawn(app, [], { env, cwd: path.dirname(app), stdio: ['ignore', 'inherit', 'inherit'] });
 let gone = null; child.on('exit', code => { gone = code ?? 'signal'; });
-const lunar = path.basename(script) === 'play.js' && o.data
-  ? spawn(o.desk, ['watch-exit', path.join(o.run, 'games', 'LunarObservatory', 'run.exe')], { stdio: 'inherit' })
-  : null;
-if (lunar) {
-  lunar.on('error', err => console.log('[DEBUG-arm64] lunar watcher:', err.message));
-  process.on('exit', () => lunar.kill());
-}
 const fail = text => { console.log('FAIL ' + text); try { desk('shot', path.join(out, `${o.tag || ''}failed-desktop.png`)); } catch { } child.kill(); process.exit(1); };
 const limit = setTimeout(() => fail('the script took too long'), +(o.limit || 240) * 1000);
 
@@ -69,16 +64,9 @@ const commands = {
   state: () => JSON.parse(desk('state', child.pid)),
   ...hands(send, wait),
   front: () => { try { desk('front', child.pid); return true; } catch { return false; } },
-  key: code => { console.log(desk('key', code, child.pid)); },
+  key: code => desk('key', code, child.pid).split(/\r?\n/).forEach(line => commands.report(line)),
   count: folder => +desk('count', folder.replace(/\//g, '\\')),
   read: file => { try { return readFileSync(file, 'utf8'); } catch { return null; } },
-  lunar_timing: id => {
-    if (!o.data || !/^[\da-f-]+$/i.test(id)) return;
-    const sessions = JSON.parse(readFileSync(path.join(o.data, 'sessions.json'), 'utf8'));
-    const session = sessions.findLast(s => s.gameID.toLowerCase() === id.toLowerCase() && s.endedAt);
-    console.log('[DEBUG-arm64] lunar session', JSON.stringify({ startedAt: session?.startedAt, endedAt: session?.endedAt }));
-    console.log(readFileSync(path.join(o.data, 'logs', id + '.log'), 'utf8').trim());
-  },
 };
 socket.onmessage = async e => {
   const m = JSON.parse(e.data);
@@ -108,7 +96,7 @@ if (firstStartSelector) {
   if (!ok) failures++;
 }
 if (o.size) { desk('size', child.pid, ...o.size.split('x')); await wait(400); }
-try { const said = desk('front', child.pid); if (said) console.log(said); } catch (e) { console.log(String(e.stdout || '').trim()); console.log('Windows kept another window in front'); }
+try { const said = desk('front', child.pid); if (said) console.log(said); } catch (e) { console.log(String(e.stdout || '').trim()); commands.report('FAIL Oort is in front at the start: Windows kept another window there'); }
 console.log('window', JSON.stringify(commands.state()));
 const bank = o.screenBank ? JSON.parse(readFileSync(o.screenBank, 'utf8')) : null;
 const first = `window.OUT=${JSON.stringify(slash(out))};window.RUN=${JSON.stringify(slash(o.run || ''))};window.TAG=${JSON.stringify(o.tag || '')};window.SYSTEM='windows';window.screenBank=${JSON.stringify(bank)};\n`;

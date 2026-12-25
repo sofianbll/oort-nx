@@ -50,6 +50,7 @@ probe(async P => {
   const set = await ask('game.setting', { id: lunar.id, setting: 'sens', value: 1.5 }); P.same(set.settings.find(s => s.id === 'sens').text, '1.5', 'a slider is kept');
   const lunarPage = oort.layers.at(-1), playButton = () => lunarPage.el.querySelector('.detail [data-id=primary]');
   const primary = playButton();
+  const asked = Date.now();
   primary.focus(); await P.press('a');
   const launch = await P.until(() => document.querySelector('.launch'));
   P.covered(primary, 'Launch screen');
@@ -62,12 +63,11 @@ probe(async P => {
     const restored = playButton();
     return status.textContent.includes(sessionEnded) && oort.layers.at(-1) === lunarPage &&
       restored && restored !== primary && restored === document.activeElement;
-  }, 12000, 'session status and focus on Play in the redrawn Lunar Observatory page');
-  P.same(ends.length, 1, 'the end is announced once'); P.ok(ends[0].seconds >= 2 && ends[0].seconds <= 6, 'played ' + ends[0].seconds + ' s'); P.same(ends[0].crashed, false, 'no crash');
+  }, 60000, 'session status and focus on Play in the redrawn Lunar Observatory page');
+  P.same(ends.length, 1, 'the end is announced once'); await P.played(asked, ends[0].seconds, 2, 6); P.same(ends[0].crashed, false, 'no crash');
   P.cardStatus(status, sessionEnded);
   await P.shot('23-session-card'); P.ok(document.querySelector('#card.on'), 'the session card shows');
   P.ok((await ask('game', { id: lunar.id })).seconds >= 2, 'the time is kept');
-  if (window.SYSTEM === 'windows' && window.oortHost) await P.host('lunar_timing', lunar.id);
   while (oort.layers.length > 1) await P.press('b');
   P.same(oort.library.games.find(g => g.id === lunar.id).last > 1e9, true, 'last played');
   // A stub that leaves at once: the session is the game's.
