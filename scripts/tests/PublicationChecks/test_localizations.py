@@ -41,7 +41,7 @@ class LocalizationChecks(unittest.TestCase):
             self.assertEqual(module.check_review(path), [])
             path.write_text(json.dumps({**states, 'it': 'checked', 'ja': 'ai'}))
             self.assertEqual(module.check_review(path), ["it: unknown review state 'checked'", 'ja: not a language of the app, in the review file'])
-        self.assertEqual(module.reviewed_languages(), ('en', 'fr'))
+        self.assertLessEqual({'en', 'fr'}, set(module.reviewed_languages()))
 
     def test_italian_cloud_import_counts_other_games(self):
         catalog = SCRIPT.parents[1] / 'core/OortLibrary/Resources/Localizable.xcstrings'

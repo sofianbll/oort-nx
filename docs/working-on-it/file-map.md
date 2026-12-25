@@ -1757,7 +1757,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [engines/nxnative/Tests/NxnativeAdapterTests/AppLocaleTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/AppLocaleTests.swift) | Preferenze, formati, traduzioni e nome Oort NX senza cambiare trofeo, argomenti o User-Agent. |
 | [scripts/tests/PublicationChecks/test_check_guides.py](../../scripts/tests/PublicationChecks/test_check_guides.py) | Le guide pubblicate passano; ogni regola rifiuta il suo errore. |
 | [scripts/tests/PublicationChecks/test_localizations.py](../../scripts/tests/PublicationChecks/test_localizations.py) | Cataloghi incompleti, segnaposto del motore, risorse del bundle e accordo italiano nell’import cloud; bozze PC e proiezione solo en/fr. |
-| [scripts/tests/PublicationChecks/test_risky_texts.py](../../scripts/tests/PublicationChecks/test_risky_texts.py) | Known removals are listed in the seven languages, found by their English or their French. |
+| [scripts/tests/PublicationChecks/test_risky_texts.py](../../scripts/tests/PublicationChecks/test_risky_texts.py) | Known removals are listed in the seven languages, found by their words or by the destructive dialog that shows them; a harmless dialog is not read. |
 | [scripts/tests/PublicationChecks/test_pc_installer.py](../../scripts/tests/PublicationChecks/test_pc_installer.py) | Languages of the Windows installer and of the Linux launcher entry. |
 | [scripts/tests/PublicationChecks/test_vocabulary.py](../../scripts/tests/PublicationChecks/test_vocabulary.py) | Prova le regole del vocabolario, il registro che può solo ridursi e le fonti lette per sistema. |
 | [DevelopmentProfileTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/DevelopmentProfileTests.swift) | Identità separate, copie e filtro dell’essai 2, sorgente intatta, symlink, sovrascrittura, sessioni e totali. |
@@ -1935,7 +1935,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/import_selene_palettes.py](../../scripts/import_selene_palettes.py) | Converte le palette Selene nel catalogo JSON usato dall’app. |
 | [scripts/check_vocabulary.py](../../scripts/check_vocabulary.py) | Confronta le traduzioni di Mac, desktop, Android, iOS e sito con il vocabolario, da cartelle o ref Git. |
 | [scripts/check_localizations.py](../../scripts/check_localizations.py) | Verifica sette lingue, segnaposto anche del motore, plurali, il « tu » francese e l’identità del catalogo nel bundle; conta per lingua le bozze PC distribuite in attesa di rilettura. |
-| [scripts/list_risky_texts.py](../../scripts/list_risky_texts.py) | Table of the texts that remove, delete or lose something, in the seven languages, to read before a release. |
+| [scripts/list_risky_texts.py](../../scripts/list_risky_texts.py) | Table of the texts that remove, delete or lose something, in the seven languages, to read before a release: by their words, and all that a destructive dialog shows in the Mac and PC code. |
 | [scripts/extract_downgrade_checkpoint.py](../../scripts/extract_downgrade_checkpoint.py) | Verifica le impronte della copia di compatibilità e la estrae in una cartella privata nuova; non modifica i dati attivi. |
 | [scripts/check_selene_tokens.py](../../scripts/check_selene_tokens.py) | Blocca misure e stili letterali e nuovi componenti duplicati. |
 | [design/oort.tokens.json](../../design/oort.tokens.json) | Fonte DTCG dei token Selene e della palette predefinita Oort. |
