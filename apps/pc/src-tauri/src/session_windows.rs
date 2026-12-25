@@ -448,4 +448,229 @@ mod tests {
         assert!(!trackable(Path::new("relative")));
         assert!(trackable(Path::new(r"C:\Games\Hades")));
     }
+
+    // ---------- with real programs ----------
+    // The invented game of the installed proofs (tests/windows/FakeGame.cs): it does what the .play file beside it says.
+
+    use std::io::Write;
+    use std::process::{Child, Stdio};
+    use std::sync::{Arc, OnceLock};
+    use std::time::Instant;
+
+    /// An empty folder of this test's own beside the test program, as the disk names it: the temporary folder may be
+    /// spelled with a short name (`RUNNER~1`), which a process image then carries and no folder matches.
+    fn room(name: &str) -> PathBuf {
+        let here = std::env::current_exe().unwrap();
+        let room = here.parent().unwrap().join(format!("oort-session-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&room);
+        std::fs::create_dir_all(&room).unwrap();
+        let real = std::fs::canonicalize(&room).unwrap();
+        let text = real.to_string_lossy();
+        // programs are started the way a player's are, without the `\\?\` in front
+        PathBuf::from(text.strip_prefix(r"\\?\").unwrap_or(&text).to_string())
+    }
+
+    /// The invented game, compiled once with the C# compiler Windows comes with, as the installed proof does.
+    fn game() -> &'static Path {
+        static GAME: OnceLock<PathBuf> = OnceLock::new();
+        GAME.get_or_init(|| {
+            let source = Path::new(env!("CARGO_MANIFEST_DIR")).join(r"..\tests\windows\FakeGame.cs");
+            let compiler = Path::new(&std::env::var("SystemRoot").unwrap()).join(r"Microsoft.NET\Framework64\v4.0.30319\csc.exe");
+            let out = room("tools").join("FakeGame.exe");
+            let done = Command::new(&compiler)
+                .args(["/nologo", "/target:winexe", "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll"])
+                .arg(format!("/out:{}", out.display()))
+                .arg(&source)
+                .output()
+                .unwrap_or_else(|e| panic!("{}: {e}", compiler.display()));
+            assert!(done.status.success(), "csc: {}", String::from_utf8_lossy(&done.stdout));
+            out
+        })
+    }
+
+    /// Puts the invented game in `folder` under `name`, with what it does.
+    fn put(folder: &Path, name: &str, does: &[&str]) -> PathBuf {
+        std::fs::create_dir_all(folder).unwrap();
+        let program = folder.join(format!("{name}.exe"));
+        std::fs::copy(game(), &program).unwrap();
+        std::fs::write(folder.join(format!("{name}.play")), does.join("\r\n")).unwrap();
+        program
+    }
+
+    /// A program the test starts itself, the way anything but the session would: nothing of it is the session's.
+    /// Ended with the test.
+    struct Other(Child);
+
+    fn start(program: &Path) -> Other {
+        let mut cmd = Command::new(program);
+        cmd.current_dir(program.parent().unwrap()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+        Other(cmd.spawn().unwrap())
+    }
+
+    impl Other {
+        fn runs(&mut self) -> bool {
+            matches!(self.0.try_wait(), Ok(None))
+        }
+        fn has_window(&self) -> bool {
+            !top_windows(&[self.0.id()]).is_empty()
+        }
+        /// Still open, window and all: neither asked to close nor ended.
+        fn is_untouched(&mut self) -> bool {
+            self.runs() && self.has_window()
+        }
+    }
+
+    impl Drop for Other {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    /// A session of `program`, started as the host starts a game: its folder is the program's.
+    fn session(program: &Path) -> Arc<Tracked> {
+        let mut cmd = Command::new(program);
+        cmd.current_dir(program.parent().unwrap()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+        Arc::new(Tracked::spawn(&mut cmd, program.parent().map(Path::to_path_buf)).unwrap())
+    }
+
+    /// Waits for the session on a thread of its own, as the host does. True if it ended within `limit`.
+    fn ends(t: &Arc<Tracked>, limit: Duration) -> bool {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let t = t.clone();
+        std::thread::spawn(move || {
+            t.wait();
+            let _ = tx.send(());
+        });
+        rx.recv_timeout(limit).is_ok()
+    }
+
+    fn until(what: &str, mut done: impl FnMut() -> bool) {
+        let limit = Instant::now() + Duration::from_secs(60);
+        while !done() {
+            assert!(Instant::now() < limit, "waited a minute for: {what}");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+
+    /// The pids of the programs run from `folder`, whoever started them.
+    fn run_from(folder: &Path) -> Vec<u32> {
+        processes_under(folder).iter().map(|p| p.pid).collect()
+    }
+
+    // The same program, already open from the same folder, with the same window.
+    #[test]
+    fn a_program_already_open_is_left_alone() {
+        let folder = room("already-open").join("Game");
+        let program = put(&folder, "game", &["window=1", "seconds=300"]);
+        let mut other = start(&program);
+        until("the other program's window", || other.has_window());
+        let t = session(&program);
+        until("the game's window", || !top_windows(&[t.pid]).is_empty());
+
+        let asked = Instant::now();
+        t.close(Duration::from_secs(30));
+        assert!(ends(&t, Duration::from_secs(20)), "the session ends once its game has left");
+        assert!(asked.elapsed() < Duration::from_secs(25), "the game left when asked, before the 30 s it was given");
+        assert!(other.is_untouched(), "the program that was already open stays open");
+        assert_eq!(run_from(&folder), vec![other.0.id()], "nothing of the session is left");
+    }
+
+    // Another program of the same folder, opened while the game runs. The game ignores its X button: it is ended.
+    #[test]
+    fn a_program_opened_beside_the_game_is_left_alone() {
+        let folder = room("beside").join("Game");
+        let program = put(&folder, "game", &["window=1", "seconds=300", "ignore=1"]);
+        let beside = put(&folder, "other", &["window=1", "seconds=300"]);
+        let t = session(&program);
+        until("the game's window", || !top_windows(&[t.pid]).is_empty());
+        let mut other = start(&beside);
+        until("the other program's window", || other.has_window());
+
+        t.close(Duration::from_secs(2));
+        assert!(ends(&t, Duration::from_secs(20)), "a game that ignores its X button is ended, and the session with it");
+        assert!(other.is_untouched(), "the program opened beside the game stays open");
+        until("nothing of the session is left", || run_from(&folder) == vec![other.0.id()]);
+    }
+
+    // A launcher that leaves at once. In the first case it starts the game outside its job (CREATE_BREAKAWAY_FROM_JOB).
+    #[test]
+    fn a_game_its_launcher_started_is_the_session() {
+        for (name, launcher) in [("let-go", &["start=game", "breakaway=1"][..]), ("kept", &["start=game"][..])] {
+            let folder = room(name).join("Game");
+            let launcher = put(&folder, "launcher", launcher);
+            put(&folder, "game", &["window=1", "seconds=300", "ignore=1"]);
+            let t = session(&launcher);
+            until("the launcher leaves", || t.exit_code().is_some());
+            assert_eq!(t.exit_code(), Some(0), "{name}: the launcher started its game");
+            until("the game's window", || !top_windows(&run_from(&folder)).is_empty());
+            assert!(!ends(&t, Duration::from_secs(3)), "{name}: the session lasts as long as the game");
+            assert!(t.is_running(), "{name}");
+
+            t.close(Duration::from_secs(2));
+            assert!(ends(&t, Duration::from_secs(20)), "{name}: closing ends the game the launcher started");
+            until("nothing of the session is left", || run_from(&folder).is_empty());
+        }
+    }
+
+    // Steam starts its games itself: the session is given the game's folder, nothing else.
+    #[test]
+    fn of_a_steam_game_only_what_started_after_is_the_session() {
+        let folder = room("steam").join("Game");
+        let program = put(&folder, "game", &["window=1", "seconds=300"]);
+        let mut other = start(&program);
+        until("the other program's window", || other.has_window());
+
+        let t = Tracked::of_folder(folder, 7).unwrap();
+        assert!(!t.is_running(), "a program that was already open is not the game Steam is about to start");
+        // Steam takes longer than this; a process created in the very instant the session began may carry an earlier time
+        std::thread::sleep(Duration::from_millis(200));
+        let mut game = start(&program);
+        until("the session sees the game", || t.is_running());
+        until("the game's window", || game.has_window());
+
+        t.close(Duration::from_secs(30));
+        assert!(!game.runs(), "the game is closed");
+        assert!(!t.is_running());
+        assert!(other.is_untouched(), "the program that was already open stays open");
+    }
+
+    // NTFS tells `Game` from `game` in a directory marked case sensitive: two folders, two games.
+    #[test]
+    fn a_folder_that_differs_by_case_is_another_folder() {
+        let room = room("case");
+        let marked = Command::new("fsutil.exe").args(["file", "setCaseSensitiveInfo"]).arg(&room).arg("enable").output().unwrap();
+        if !marked.status.success() || std::fs::create_dir(room.join("Game")).and(std::fs::create_dir(room.join("game"))).is_err() {
+            // written past the test harness, which hides what a passing test prints
+            let said = String::from_utf8_lossy(&marked.stdout);
+            let _ = writeln!(std::io::stderr(), "oort: a_folder_that_differs_by_case_is_another_folder was NOT RUN, no case-sensitive directory here: {}", said.trim());
+            return;
+        }
+        let does = ["window=1", "seconds=300"];
+        let (upper, lower) = (put(&room.join("Game"), "game", &does), put(&room.join("game"), "game", &does));
+        let t = Tracked::of_folder(room.join("Game"), 7).unwrap();
+        std::thread::sleep(Duration::from_millis(200));
+        let (mut game, mut other) = (start(&upper), start(&lower));
+        until("both windows", || game.has_window() && other.has_window());
+        assert!(t.is_running());
+
+        t.close(Duration::from_secs(30));
+        assert!(!game.runs(), "the game of `Game` is closed");
+        assert!(other.is_untouched(), "the program of `game` stays open");
+    }
+
+    // Windows itself does not tell `Game` from `GAME`: however the path is spelled, it is the same folder.
+    #[test]
+    fn a_folder_spelled_in_other_letters_is_the_same_folder() {
+        let room = room("spelled");
+        put(&room.join("Game"), "game", &["window=1", "seconds=300"]);
+        let t = Tracked::of_folder(room.join("GAME"), 7).unwrap();
+        std::thread::sleep(Duration::from_millis(200));
+        let mut game = start(&room.join("game").join("GAME.EXE"));
+        until("the session sees the game", || t.is_running());
+        until("the game's window", || game.has_window());
+
+        t.close(Duration::from_secs(30));
+        assert!(!game.runs(), "the game is closed");
+    }
 }
