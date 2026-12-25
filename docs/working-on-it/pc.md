@@ -55,7 +55,7 @@ The Windows proof checks the first launch before reloading the page: the news di
 
 `apps/pc/tests/*.js` also walk the real window on a Mac (debug build) with invented games made by `apps/pc/scripts/fixtures.py`: `OORT_RUN=<folder> OORT_APP=<binary> apps/pc/tests/run.sh walk.js <pictures> 1440x900`.
 
-`tests/headless.mjs` runs the same scripts, and `input.js` (mouse, keyboard, controller, finger, the menu, the controls), without any window: Chromium's headless shell, the real `oort-core`, and a stand-in for the host. What the host itself does (games, the window, the network) stays with the proofs above.
+`tests/headless.mjs` runs the same scripts, and `input.js` (mouse, keyboard, controller, finger, the menu, the controls), without any window: Chromium's headless shell, the real `oort-core`, and a stand-in for the host. What the host itself does (games, the window, the network) stays with the proofs above. The page comes from the checkout, not from a package: run `scripts/generate` first, because part of `ui/gen` is not in Git. A missing file of the page or a core that stops is reported as `ERROR`; `logs=<path>` keeps the page's console and the core's exchanges, as `tests/linux/texts.sh` does in its output folder.
 
 Both installed proofs capture the French Integrations catalog, details and delete confirmation in dark and light palettes. The fixture has three invented Steam games, two synthetic metadata records, no sound and no external service. Windows checks the DOM and focus against the frozen trees, whose Mac-only words are injected by `generate_pc.py --screen-bank` instead of shipped in the app. Linux checks the text of each native WebKitGTK capture before stamping it. The PNG sidecars record the exact CI commit and each image's SHA-256.
 
