@@ -753,6 +753,186 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(kept.count, 1)
     }
 
+    // A wrong entry must not take the player's whole play time with it, nor leave without a word.
+    func testASessionThatDoesNotReadLeavesTheOthers() throws {
+        try install("Played", #"{"format":1,"start":{"program":["run"]}}"#)
+        let first = try companion()
+        _ = try ask(first, "folders.add", ["path": .string(root + "/games")])
+        let id = try only(first)
+        for _ in 0..<2 {
+            let session = try ask(first, "session.start", id)
+            clock += 60
+            _ = try ask(first, "session.end", ["session": session])
+        }
+        XCTAssertEqual(try ask(first, "hello")["notices"], .array([]))
+        let path = URL(fileURLWithPath: root + "/data/sessions.json")
+        var entries = try JSONDecoder().decode(CatalogJSON?.self, from: Data(contentsOf: path)).items
+        entries.insert(["id": "from a later version"], at: 1)
+        let written = try JSONEncoder().encode(CatalogJSON.array(entries))
+        try written.write(to: path)
+
+        let c = try companion()
+        XCTAssertEqual(try ask(c, "library")["games"].items.first?["seconds"], 120)
+        let notices = try ask(c, "hello")["notices"].items
+        XCTAssertEqual(notices.map { $0["code"] }, ["data-partly-unreadable"])
+        XCTAssertEqual(notices.first?["data"], "sessions")
+        let kept = try XCTUnwrap(notices.first?["file"]?.stringValue)
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: root + "/data/" + kept)), written, "the file as it was")
+
+        // Before anything else is saved, the next start reads the same play time and has nothing to say.
+        let next = try companion()
+        XCTAssertEqual(try ask(next, "library")["games"].items.first?["seconds"], 120)
+        XCTAssertEqual(try ask(next, "hello")["notices"], .array([]))
+        _ = try ask(next, "session.start", id)
+    }
+
+    /// One game played 60 s by the first profile and 30 s by Ana, a favorite of both. Leo has nothing; the first profile is active.
+    private func threeProfiles() throws -> (game: CatalogJSON, ids: [CatalogJSON]) {
+        try install("Shared", #"{"format":1,"start":{"program":["run"]}}"#)
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        let game = try only(c)
+        for name in ["Ana", "Leo"] { _ = try ask(c, "profiles.add", ["name": .string(name)]) }
+        let ids = try ask(c, "profiles")["list"].items.compactMap { $0["id"] }
+        for (id, seconds) in [(ids[1], 30.0), (ids[0], 60.0)] {
+            _ = try ask(c, "profiles.select", ["profile": id])
+            _ = try ask(c, "game.favorite", merged(game, ["on": true]))
+            let session = try ask(c, "session.start", game)
+            clock += seconds
+            _ = try ask(c, "session.end", ["session": session])
+        }
+        return (game, ids)
+    }
+
+    /// Give each of these profiles a value from a later version, or these values. The file as it is now.
+    @discardableResult
+    private func spoil(_ ids: [CatalogJSON], with values: CatalogJSON? = nil) throws -> Data {
+        let path = URL(fileURLWithPath: root + "/data/profiles.json")
+        var saved = try JSONDecoder().decode(CatalogJSON.self, from: Data(contentsOf: path))
+        saved = merged(saved, ["list": .array(saved["list"].items.map { one in
+            ids.contains(one["id"] ?? .null) ? merged(one, values ?? ["look": merged(one["look"] ?? [:], ["sizing": "from a later version"])]) : one
+        })])
+        let written = try JSONEncoder().encode(saved)
+        try written.write(to: path)
+        return written
+    }
+
+    private func seen(_ c: Companion) throws -> [CatalogJSON?] {
+        let game = try ask(c, "library")["games"].items.first
+        return [game?["seconds"], game?["favorite"]]
+    }
+
+    func testAProfileThatDoesNotReadLeavesTheOthers() throws {
+        let (_, ids) = try threeProfiles()
+        var c = try companion()
+        _ = try ask(c, "profiles.select", ["profile": ids[1]])
+        _ = try ask(c, "profiles.pin", ["pin": "1234"])
+        _ = try ask(c, "profiles.select", ["profile": ids[0]])
+        let written = try spoil([ids[2]])
+
+        c = try companion()
+        XCTAssertEqual(try seen(c), [60, true])
+        let notices = try ask(c, "hello")["notices"].items
+        XCTAssertEqual(notices.map { $0["code"] }, ["data-partly-unreadable"])
+        XCTAssertEqual(notices.first?["data"], "profiles")
+        let kept = try XCTUnwrap(notices.first?["file"]?.stringValue)
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: root + "/data/" + kept)), written, "the file as it was")
+
+        c = try companion()
+        XCTAssertEqual(try ask(c, "hello")["notices"], .array([]))
+        let people = try ask(c, "profiles")
+        XCTAssertEqual(people["active"], ids[0])
+        XCTAssertEqual(people["list"].items.compactMap { $0["id"] }, [ids[0], ids[1]])
+        XCTAssertEqual(code(c, "profiles.select", ["profile": ids[1]]), "pin", "a code still stands")
+        _ = try ask(c, "profiles.select", ["profile": ids[1], "pin": "1234"])
+        XCTAssertEqual(try seen(c), [30, true])
+    }
+
+    // Its play time stays, alone or not, and nobody else's profile opens in its place.
+    func testAnActiveProfileThatDoesNotReadKeepsItsPlayTime() throws {
+        let (game, ids) = try threeProfiles()
+        for lost in [[ids[0]], ids] {
+            try spoil(lost)
+            var c = try companion()
+            XCTAssertEqual(try ask(c, "hello")["notices"].items.map { $0["code"] }, ["data-partly-unreadable"])
+            XCTAssertEqual(try seen(c), [60, false])
+            let people = try ask(c, "profiles")
+            XCTAssertEqual(people["active"], ids[0])
+            XCTAssertEqual(people["list"].items.compactMap { $0["id"] }, ids.filter { !lost.contains($0) })
+
+            // Made again at the first change, under the same number.
+            _ = try ask(c, "game.favorite", merged(game, ["on": true]))
+            c = try companion()
+            XCTAssertEqual(try seen(c), [60, true])
+            XCTAssertEqual(try ask(c, "profiles")["list"].items.count, ids.count - lost.count + 1)
+        }
+    }
+
+    // Changing profile before anything else must not leave it out of reach.
+    func testAnActiveProfileThatDoesNotReadCanBeChosenAgain() throws {
+        let (_, ids) = try threeProfiles()
+        try spoil([ids[0]])
+        var c = try companion()
+        _ = try ask(c, "profiles.select", ["profile": ids[1]])
+        XCTAssertEqual(try seen(c), [30, true])
+
+        c = try companion()
+        _ = try ask(c, "profiles.select", ["profile": ids[0]])
+        XCTAssertEqual(try seen(c), [60, false])
+
+        // Leo never played: there is nothing to come back to, and no profile is made.
+        _ = try ask(c, "profiles.select", ["profile": ids[2]])
+        try spoil([ids[2]])
+        c = try companion()
+        _ = try ask(c, "profiles.select", ["profile": ids[1]])
+        XCTAssertEqual(try ask(c, "profiles")["list"].items.compactMap { $0["id"] }, [ids[1], ids[0]])
+    }
+
+    // Without its code to ask for, nothing of it may show, now or once another profile is made.
+    func testAnActiveProfileWithACodeThatDoesNotReadStaysClosed() throws {
+        let (game, ids) = try threeProfiles()
+        _ = try ask(try companion(), "profiles.pin", ["pin": "1234"])
+        let locked = try Data(contentsOf: URL(fileURLWithPath: root + "/data/profiles.json"))
+        for (lost, notice) in [([ids[0]], "data-partly-unreadable"), (ids, "data-unreadable")] {
+            try locked.write(to: URL(fileURLWithPath: root + "/data/profiles.json"))
+            try spoil(lost)
+            var c = try companion()
+            XCTAssertEqual(try ask(c, "hello")["notices"].items.map { $0["code"] }, [.string(notice)])
+            XCTAssertEqual(try seen(c), [0, false])
+            let people = try ask(c, "profiles")
+            XCTAssertFalse(ids.contains(people["active"] ?? .null), "no other profile opens in its place")
+            if lost.count < ids.count { XCTAssertNotNil(people["active"]?.stringValue, "what is played next is somebody's") }
+            XCTAssertEqual(people["list"].items.compactMap { $0["id"] }, ids.filter { !lost.contains($0) })
+
+            let session = try ask(c, "session.start", game)
+            clock += 5
+            _ = try ask(c, "session.end", ["session": session])
+            _ = try ask(c, "game.favorite", merged(game, ["on": true]))
+            c = try companion()
+            XCTAssertEqual(try seen(c), [5, true], "a new profile, with only what was played since")
+            XCTAssertEqual(try ask(c, "profiles")["list"].items.filter { ids.contains($0["id"] ?? .null) }.count, ids.count - lost.count)
+        }
+        // Its number does not read either: nothing says whether it had a code.
+        try locked.write(to: URL(fileURLWithPath: root + "/data/profiles.json"))
+        try spoil([ids[0]], with: ["id": "not a number"])
+        XCTAssertEqual(try seen(try companion()), [0, false])
+    }
+
+    func testEachFileSetAsideIsAnnouncedUnderItsOwnName() throws {
+        _ = try companion()
+        for _ in 0..<2 {
+            for name in ["library", "sessions"] { try Data("{".utf8).write(to: URL(fileURLWithPath: root + "/data/\(name).json")) }
+            let notices = try ask(try companion(), "hello")["notices"].items
+            XCTAssertEqual(notices.map { $0["code"] }, ["data-unreadable", "data-unreadable"])
+            XCTAssertEqual(notices.map { $0["data"] }, ["library", "sessions"])
+            for file in notices.compactMap({ $0["file"]?.stringValue }) {
+                XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: root + "/data/" + file)), Data("{".utf8))
+            }
+        }
+        // Twice in the same second or not, no kept file replaces another.
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root + "/data").filter { $0.contains("unreadable") }.count, 4)
+    }
+
     func testFilesShowNamesOnly() throws {
         let c = try companion()
         try install("One", #"{"format":1}"#)
