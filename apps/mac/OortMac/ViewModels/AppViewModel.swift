@@ -453,6 +453,7 @@ final class AppViewModel: ObservableObject {
         self.localProfiles = localProfiles
         self.cloudLibrary = CloudLibraryModel(activation: settingsStore.settings.launcherChoices.cloudActivation)
         applyCatalog(catalog)
+        localProfiles?.onPlayerChange = { [weak self] in self?.librarySelection.query.source = nil }
         saveGate.onActivityChange = { [weak self] in
             DispatchQueue.main.async {
                 guard let self else { return }

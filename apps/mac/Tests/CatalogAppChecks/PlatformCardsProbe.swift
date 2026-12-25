@@ -11,6 +11,9 @@ import NxnativeAdapter
     static func main() throws {
         assertFixtureHome()
         suppressProbeNotifications()
+        NSApplication.shared.setActivationPolicy(.prohibited)
+        // SwiftUI builds the tree VoiceOver reads only when an assistive client asks: `topBar` is that client.
+        (NSApp as NSObject).perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true, with: "AXEnhancedUserInterface")
         SpotlightView.platformSettleClock = Screen.clock
         AppData.preferences.register(defaults: [AppViewModel.StorageKeys.setupCompleted: true])
         L10n.setContext(locale)
@@ -98,6 +101,31 @@ import NxnativeAdapter
             precondition(fixture.app.spotlight.selectedGameID != nil)
             precondition(fixture.profiles.active?.spotlightPlatform == .nxnative, "The fallback does not overwrite the preference")
         }
+
+        var gaps: [String] = []
+        for (code, language) in [("fr", locale), ("en", AppLocale(language: .english, region: "US")), ("de", AppLocale(language: .german, region: "DE"))] {
+            locale = language
+            L10n.setContext(language)
+            gaps += try steamBar(code, samples, root: root, wallpaper: wallpaper, output: output)
+        }
+        locale = AppLocale(language: .french, region: "FR")
+        L10n.setContext(locale)
+        // Another player takes over while Spotlight is away: the filter was the previous one's.
+        let players = try Screen(samples, root: root, wallpaper: wallpaper, name: "autre-joueur", size: .init(width: 1440, height: 810))
+        let second = LocalProfile(name: "Deuxième", look: players.profiles.active!.look), first = players.profiles.active!.id
+        precondition(players.profiles.update(second) && players.profiles.choose(second.id))
+        precondition(players.profiles.rememberSpotlightPlatform(.nxnative, for: players.app.playProfile) && players.profiles.choose(first))
+        players.choose(.steam)
+        precondition(players.shown == .steam)
+        players.leave()
+        precondition(players.profiles.choose(second.id))
+        players.reopen()
+        players.press(.jumpToEnd)
+        if players.shown != nil || players.app.spotlight.selectedGameID != id("Éclipse") {
+            gaps.append("the previous player's Steam filter hides the next player's platform")
+        }
+        precondition(players.savedPlatform() == .nxnative)
+        precondition(gaps.isEmpty, "\(gaps.count) gaps: " + gaps.joined(separator: "; "))
 
         for (code, language) in [("fr", locale), ("en", AppLocale(language: .english, region: "US"))] {
             locale = language
@@ -215,6 +243,40 @@ import NxnativeAdapter
         precondition(endOfRail(4) != endOfRail(24), "The settled choice must replace the covers")
         precondition(ButtonPrompts.keyboardKey(.vertical) == .text("↑ ↓"))
         print("Spotlight: mixed/empty/single source, modal input, separate filters, debounce then immediate close, removal fallback, saved Steam choice, search scope, Steam filter; French PNGs and video frames.")
+    }
+
+    /// The top bar with the avatar and the clock: Steam's state stays between the tabs and them, whatever it says.
+    static func steamBar(_ code: String, _ samples: [CatalogGame], root: URL, wallpaper: URL, output: URL) throws -> [String] {
+        var gaps: [String] = []
+        for size in [CGSize(width: 1100, height: 700), CGSize(width: 1440, height: 810), CGSize(width: 1512, height: 982)] {
+            for zoom in [1, 1.25] {
+                let name = "barre-\(code)-\(Int(size.width))x\(Int(size.height))-\(Int(zoom * 100))"
+                let screen = try Screen(samples, root: root, wallpaper: wallpaper, name: name, size: size, reduced: true, zoom: zoom, player: true)
+                func check(_ status: CatalogSourceStatus) {
+                    precondition(screen.sources.status == status && screen.app.steamShelf(screen.sources)?.pill.key != "Steam")
+                    let (tab, pill, avatar, clock) = screen.topBar()
+                    if pill.minX < tab.maxX || pill.maxX > avatar.minX || avatar.maxX > clock.minX || clock.maxX > screen.host.bounds.maxX {
+                        gaps.append("\(name) \(status): tab \(tab), pill \(pill), avatar \(avatar), clock \(clock)")
+                    }
+                    if pill.width < pill.height * 4 { gaps.append("\(name) \(status): no room left for the words, \(pill)") }
+                }
+                screen.choose(.steam)
+                check(.idle)
+                screen.sources.refresh()
+                screen.advance()
+                check(.scanning)
+                try screen.save(name, to: output)
+                screen.sources.cancel()
+                screen.answer(.games(0))
+                check(.cancelled)
+                for (answer, status) in [(Screen.Answer.partial, CatalogSourceStatus.partial), (.failure, .failed)] {
+                    screen.sources.refresh()
+                    screen.answer(answer)
+                    check(status)
+                }
+            }
+        }
+        return gaps
     }
 
     /// The Steam filter in a panel taller than the window, after another screen, and from Integrations on another tab.
@@ -417,7 +479,7 @@ import NxnativeAdapter
 
         init(_ games: [CatalogGame], root: URL, wallpaper: URL, name: String, size: CGSize, reduced: Bool = false,
              saved: CatalogIntegration? = nil, steam: Bool = true, opens: CatalogIntegration? = nil,
-             collection: Bool = false, zoom: Double = 1) throws {
+             collection: Bool = false, zoom: Double = 1, player: Bool = false) throws {
             // Every mounted screen hears the presses: only the newest is played.
             Self.played?.rootView = AnyView(EmptyView())
             self.collection = collection
@@ -425,7 +487,7 @@ import NxnativeAdapter
             self.size = size
             settings = AppSettingsStore(fileURL: self.root.appendingPathComponent("settings.json"))
             settings.settings.interfaceSounds = false
-            settings.settings.showClock = false
+            settings.settings.showClock = player
             settings.settings.gameInboxEnabled = false
             settings.settings.refreshLibraryAtLaunch = false
             settings.settings.checkEngineAtLaunch = false
@@ -453,7 +515,7 @@ import NxnativeAdapter
                 router.openIntegrations()
                 router.browseIntegrationLibrary(opens)
             }
-            view = { [app, router, settings, sources] in
+            view = { [app, router, settings, sources, profiles] in
                 let screen = collection
                     ? AnyView(CollectionView(viewModel: app, router: router, settings: settings, playSessions: PlaySessionStore(),
                                              artwork: ArtworkStore()))
@@ -462,6 +524,7 @@ import NxnativeAdapter
                 return AnyView(screen
                     .environment(sources)
                     .environment(\.nxAppLocale, locale)
+                    .environment(\.profilePortrait, player ? profiles.active : nil)
                     .environment(\.seleneBackdropStyle, .init(palette: ThemeStore.shared.palette, wallpaperURL: wallpaper,
                                                               animated: false, brightness: .bright))
                     .environment(\.seleneReduceMotion, reduced)
@@ -499,6 +562,39 @@ import NxnativeAdapter
         func reopen() {
             host.rootView = view()
             advance(0.8)
+        }
+
+        /// Another screen takes the place of this one.
+        func leave() {
+            host.rootView = AnyView(EmptyView())
+            advance()
+        }
+
+        /// Where the top bar puts its last tab, Sort and filter, the avatar and the clock, as VoiceOver finds them.
+        func topBar() -> (tab: CGRect, pill: CGRect, avatar: CGRect, clock: CGRect) {
+            // SwiftUI's nodes answer the accessibility selectors without the Swift protocol.
+            func read(_ node: NSObject, _ key: String) -> Any? {
+                node.responds(to: NSSelectorFromString(key)) ? node.value(forKey: key) : nil
+            }
+            func nodes(_ node: NSObject) -> [NSObject] {
+                [node] + ((read(node, "accessibilityChildren") as? [NSObject]) ?? []).flatMap(nodes)
+            }
+            let all = nodes(host).map { node in
+                (words: ["accessibilityLabel", "accessibilityValue"].compactMap { read(node, $0) as? String },
+                 frame: (read(node, "accessibilityFrame") as? NSValue)?.rectValue ?? .zero)
+            }
+            func only(_ what: String, _ matches: (String) -> Bool, beside other: CGRect? = nil) -> CGRect {
+                let found = Set(all.filter { node in
+                    node.words.contains(where: matches) && !node.frame.isEmpty && (other.map { node.frame.minY < $0.midY && node.frame.maxY > $0.midY } ?? true)
+                }.map { [$0.frame.minX, $0.frame.minY, $0.frame.width, $0.frame.height] })
+                precondition(found.count == 1, "\(what): \(found) in \(all)")
+                let one = found.first!
+                return CGRect(x: one[0], y: one[1], width: one[2], height: one[3])
+            }
+            let avatar = only("avatar", { $0 == profiles.active?.name })
+            return (only("tab", { $0 == L10n.text(LibraryFilter.favorites.rawValue) }, beside: avatar),
+                    only("pill", { $0 == L10n.text("Sort and filter") }, beside: avatar), avatar,
+                    only("clock", { $0.range(of: #"^\d{1,2}:\d{2}"#, options: .regularExpression) != nil }, beside: avatar))
         }
 
         /// Whether the panel at the right edge stands at the top or at the end of its rows; nil when it has no scroll view.

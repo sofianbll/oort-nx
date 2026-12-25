@@ -31,6 +31,33 @@ final class LocalProfileStoreTests: XCTestCase {
         }
     }
 
+    func testSteamsFilterLeavesWithItsPlayer() throws {
+        try withDirectory { url in
+            let store = LocalProfileStore(directory: url, settings: .init(), name: "Host")
+            var host = try XCTUnwrap(store.active)
+            let other = LocalProfile(name: "Other", look: host.look)
+            var query = LibraryQuery(sort: .name)
+            store.onPlayerChange = { query.source = nil }
+            func keepsSteam(_ step: () -> Bool) -> Bool {
+                query.show(.steam)
+                XCTAssertTrue(step())
+                return query.source == .steam
+            }
+            // The same player: a new profile, a new name, a favorite, their own card again.
+            host.rename(to: "Renamed")
+            XCTAssertTrue(keepsSteam { store.update(other) })
+            XCTAssertTrue(keepsSteam { store.update(host) })
+            XCTAssertTrue(keepsSteam { store.toggleFavorite(UUID()) })
+            XCTAssertTrue(keepsSteam { store.choose(host.id) })
+            // Another one: chosen, a guest, back from the guest, and the next profile once theirs is removed.
+            XCTAssertFalse(keepsSteam { store.choose(other.id) })
+            XCTAssertFalse(keepsSteam { store.beginGuest(LocalProfile(name: "Guest", look: host.look)) })
+            XCTAssertFalse(keepsSteam { store.choose(other.id) })
+            XCTAssertFalse(keepsSteam { store.remove(other.id) })
+            XCTAssertEqual(store.active?.id, host.id)
+        }
+    }
+
     func testGuestDoesNotReplaceLastProfileOrShareFavorites() throws {
         try withDirectory { url in
             let store = LocalProfileStore(directory: url, settings: .init(), name: "Host")

@@ -32,33 +32,44 @@ struct SpotlightTopBar: View {
                 integrationBar
                 Spacer()
             }
+            // Two sides of one width keep the tabs in the middle, whatever stands on the right.
             HStack(spacing: 0) {
-                badge(.lb)
-                OortTabs(items: LibraryFilter.tabs(tabs + [filter]).map { .init(id: $0, title: L10n.text($0.rawValue)) },
-                         selected: filter, select: onSelect)
-                badge(.rb)
-                // Beside the tabs, which stay where they are: it takes no width of its own.
-                if let onFilters {
-                    activeFilter(onFilters).fixedSize().frame(width: 0, alignment: .leading)
+                Color.clear.frame(height: 0)
+                HStack(spacing: 0) {
+                    badge(.lb)
+                    OortTabs(items: LibraryFilter.tabs(tabs + [filter]).map { .init(id: $0, title: L10n.text($0.rawValue)) },
+                             selected: filter, select: onSelect)
+                    badge(.rb)
                 }
-            }
-            // Selene's order, right to left: the clock, then the profile's avatar just before it.
-            HStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
-                Spacer()
-                if let profile { profileButton(profile) }
-                if showClock {
-                    TimelineView(.everyMinute) { context in
-                        Text(context.date, format: .dateTime.hour().minute())
-                            .seleneFont(.heading)
-                            .foregroundColor(SeleneTheme.ink)
-                            .monospacedDigit()
-                    }
+                .layoutPriority(1)
+                HStack(spacing: 0) {
+                    // Its words are cut before they reach the avatar.
+                    if let onFilters { activeFilter(onFilters) }
+                    Spacer(minLength: canvas.u(SeleneTokens.Space.medium))
+                    player.layoutPriority(1)
                 }
+                .frame(minWidth: 0, maxWidth: .infinity)
             }
         }
         .accessibilityValue(L10n.text(sort.title, context: locale))
         .padding(.horizontal, canvas.u(SeleneTokens.Space.chromeGutter))
         .frame(height: canvas.u(110))
+    }
+
+    /// Selene's order, right to left: the clock, then the profile's avatar just before it.
+    private var player: some View {
+        HStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
+            if let profile { profileButton(profile) }
+            if showClock {
+                TimelineView(.everyMinute) { context in
+                    Text(context.date, format: .dateTime.hour().minute())
+                        .seleneFont(.heading)
+                        .foregroundColor(SeleneTheme.ink)
+                        .monospacedDigit()
+                }
+            }
+        }
+        .fixedSize()
     }
 
     private func profileButton(_ profile: LocalProfile) -> some View {
@@ -85,7 +96,7 @@ struct SpotlightTopBar: View {
             HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
                 MaterialIconView(.tune, size: 20)
                 if steam != nil || played != .any {
-                    Text(L10n.text(shown, context: locale)).seleneFont(.text, .medium)
+                    Text(L10n.text(shown, context: locale)).seleneFont(.text, .medium).lineLimit(1)
                 }
             }
             .foregroundStyle(SeleneTheme.ink)

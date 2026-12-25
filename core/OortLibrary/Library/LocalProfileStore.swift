@@ -106,6 +106,8 @@ public final class LocalProfileStore {
     public var profiles: [LocalProfile] { document?.profiles ?? [] }
     public var active: LocalProfile? { guest ?? profiles.first { $0.id == document?.activeID } }
     public var originalID: UUID? { document?.originalID }
+    /// Another player took over, whatever screen is open: what the previous one had set for the session ends.
+    @ObservationIgnored public var onPlayerChange: (() -> Void)?
 
     /// Resolve before applying the active profile's appearance and play history.
     public func startupSelection(_ preference: ProfileStartup) -> UUID? {
@@ -148,7 +150,11 @@ public final class LocalProfileStore {
         }
     }
 
+    private func announce(after previous: UUID?) { if active?.id != previous { onPlayerChange?() } }
+
     @discardableResult public func choose(_ id: UUID) -> Bool {
+        let previous = active?.id
+        defer { announce(after: previous) }
         guard var next = document, next.profiles.contains(where: { $0.id == id }) else { return false }
         if next.activeID == id { guest = nil; return true }
         do {
@@ -167,6 +173,7 @@ public final class LocalProfileStore {
     @discardableResult public func beginGuest(_ profile: LocalProfile) -> Bool {
         guard document != nil, !failed, guest == nil, !profiles.contains(where: { $0.id == profile.id }) else { return false }
         guest = profile
+        onPlayerChange?()
         return true
     }
 
@@ -200,6 +207,8 @@ public final class LocalProfileStore {
     }
 
     @discardableResult public func remove(_ id: UUID) -> Bool {
+        let previous = active?.id
+        defer { announce(after: previous) }
         guard var next = document, id != next.originalID, next.profiles.count > 1,
               let index = next.profiles.firstIndex(where: { $0.id == id }) else { return false }
         next.profiles.remove(at: index)
