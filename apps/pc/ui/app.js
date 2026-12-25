@@ -336,6 +336,7 @@ const addRows = () => [
 const lookAgain = async () => { await reload(true); S.play(L.missing?.length ? 'deny' : 'success'); homeLayer.redraw(); };
 const missingCard = () => L.missing?.length ? [{ id: 'missing', ic: 'folder', name: () => t('Game folder not found'), say: () => t('Connect the drive that holds %@, then look again.', L.missing.join(', ')), verb: () => t('Look again'), run: lookAgain }] : [];
 const cards = [{ id: 'add', ic: 'add', name: () => t('Add game'), run: () => openAdd() }];
+const againCard = () => row(t('Look again'), icon('sync'), lookAgain, { id: 'again', ic: 'folder' });
 const addCard = () => row(t('Add game'), icon('chevron'), () => openAdd(), { id: 'add', ic: 'add' });
 
 /* The shelf: one row of tiles, one ring, one camera (SpotlightRowGeometry). */
@@ -377,7 +378,7 @@ const homeLayer = (() => {
     return [topBar(), h('div', { cls: 'gridpage' }, box, h('div', { cls: 'scroll' }, grid))];
   };
   const empty = () => [topBar(), h('div', { cls: 'empty' }, L.total ? [h('h1', {}, t('No games in %@', t(tab)))]
-    : L.missing?.length ? [h('h1', {}, t('Game folder not found')), h('p', { cls: 'say' }, missingCard()[0].say()), h('div', { cls: 'rows' }, row(t('Look again'), icon('sync'), lookAgain, { id: 'again', ic: 'folder' }), addCard())]
+    : L.missing?.length ? [h('h1', {}, t('Game folder not found')), h('p', { cls: 'say' }, missingCard()[0].say()), h('div', { cls: 'rows' }, againCard(), addCard())]
     : [h('h1', {}, t('Add your first game')), h('p', { cls: 'say' }, t('Oort NX shows the games you already have. Nothing is moved or changed.')), h('div', { cls: 'rows' }, addCard())])];
   const draw = () => !L.games.length && (home === 'collection' || !L.total) ? (row = grid = null, empty()) : home === 'spotlight' ? spotlight() : collection();
   layer.refreshed = id => { row?.refreshed(); const x = current(); if (layer === top() && x && !x.run && (!id || x.id === id)) { const keep = document.activeElement?.dataset?.id, inside = box?.contains(document.activeElement); layer.info(true); if (inside) box.querySelector(`[data-id="${keep}"]`)?.focus({ preventScroll: true }); settle(); } };
