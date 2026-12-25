@@ -44,7 +44,7 @@ import CoreText
 import SwiftUI
 @testable import OortMac
 import OortLibrary
-import NxnativeAdapter
+@testable import NxnativeAdapter
 
 final class FakeSource: ControllerSource {
     var onEvent: ((ControllerSourceEvent) -> Void)?
@@ -80,22 +80,30 @@ final class Pad {
     var asks = true
     var keyboardAlone = false
     var failWrite = false
-    var unlocked: [UUID] = []
+    /// The app's own, with the plan in the settings: it decides which codes still count when a game starts.
+    let library: PlayerPlanLibrary
     var key: ((NSEvent) -> NSEvent?)?
 
-    init(viewModel: AppViewModel, profiles: LocalProfileStore) {
+    init(viewModel: AppViewModel, profiles: LocalProfileStore, library: PlayerPlanLibrary) {
         self.viewModel = viewModel
         self.profiles = profiles
+        self.library = library
         gamepad = GameControllerService(gcSource: source, hidSource: FakeSource())
-        question.source = .init(read: { self.plan }, write: {
+        question.source = .init(read: { try await library.load(committed: self.plan) }, write: {
             if self.failWrite { throw CocoaError(.fileWriteNoPermission) }
             self.plan = $0
+            _ = try await library.load(committed: $0)
         }, unlock: { id, pin, plan in
             precondition(plan == self.plan, "The code must open the plan that was saved")
-            guard self.profiles.profiles.first(where: { $0.id == id })?.matchesPIN(pin) == true else { return false }
-            self.unlocked.append(id)
-            return true
+            guard let profile = self.profiles.profiles.first(where: { $0.id == id }) else { return false }
+            return try await library.authorize(profile, pin: pin, for: plan, committed: self.plan)
         }, profiles: { self.profiles }, asks: { self.asks }, keyboardOwnsPlayerOne: { self.keyboardAlone })
+    }
+
+    /// What a game that starts now may show of a player.
+    func accessAtLaunch(_ number: Int) async throws -> PlayerProfileAccess? {
+        let launch = try await library.launchPlan(profiles: profiles.profiles, committed: plan)
+        return launch.plan?.slot(number)?.profileAccess(in: profiles.profiles, unlockedProfileIDs: launch.unlocked)
     }
 
     func connect(_ pad: Pad) {
@@ -209,7 +217,8 @@ struct ShellView: View {
         }
         let viewModel = AppViewModel(settingsStore: settings, catalog: .init(), repository: .init(store: .init(directory: data)),
                                      localProfiles: profiles)
-        let state = ShellState(viewModel: viewModel, profiles: profiles)
+        let state = ShellState(viewModel: viewModel, profiles: profiles,
+                               library: .init(url: data.appendingPathComponent("players.json")))
         // As the shell does with every action of the controllers while the profile layer owns input.
         state.gamepad.onAction = { action in
             if viewModel.profileOwnsInput { NotificationCenter.default.post(name: .nxProfileInput, object: action) }
@@ -383,7 +392,10 @@ struct ShellView: View {
         precondition(state.question.submitPIN("2468") == nil)
         try await until("Camille's answer") { !state.isAsking }
         let camille = state.profiles.profiles.first { $0.name == "Camille" }!
-        precondition(state.plan?.slot(2)?.profileID == camille.id && state.unlocked == [camille.id] && camille.isLocked)
+        precondition(state.plan?.slot(2)?.profileID == camille.id && camille.isLocked)
+        precondition(camille.knownControllers?.count == 1, "The code lets Camille's profile remember the controller")
+        let access = try await state.accessAtLaunch(2)
+        precondition(access == .ready(camille), "The code must still count when the game starts: \(access.map { "\($0)".prefix(8) } ?? "nil")")
         state = try shell()
         try await ask(state)
         try await key(state, 124)

@@ -171,12 +171,13 @@ import OortLibrary
                     try await source.write(next)
                     plan = next
                 }
+                // Before the unlock: it counts only for the profile as it is then, and this changes the profile.
+                if let id {
+                    source.profiles()?.rememberController(pad, for: id, unlockedProfileIDs: pin == nil ? [] : [id])
+                }
                 if let id, let pin, let plan {
                     // ignored: refused, the profile stays locked and the game starts without its name.
                     _ = try? await source.unlock(id, pin, plan)
-                }
-                if let id {
-                    source.profiles()?.rememberController(pad, for: id, unlockedProfileIDs: pin == nil ? [] : [id])
                 }
                 close()
             } catch {
