@@ -3,7 +3,7 @@ import Foundation
 /// The platform choices come from the visible catalog, not from the current top filter.
 public struct SpotlightPlatforms: Equatable {
     public struct Card: Equatable {
-        /// nil is All.
+        /// nil is All. `.macShortcut` is the Mac platform: the key profiles already hold.
         public let integration: CatalogIntegration?
         public let count: Int
     }
@@ -14,8 +14,11 @@ public struct SpotlightPlatforms: Equatable {
     /// Records unknown to this reader are preserved by CatalogDocument, outside that projection.
     public init(listedGames: [CatalogGame], preferredOrder: [CatalogIntegration]) {
         var counts: [CatalogIntegration: Int] = [:]
-        for game in listedGames where !game.isHidden { counts[game.integration, default: 0] += 1 }
-        let total = counts.values.reduce(0, +)
+        var total = 0
+        for game in listedGames where !game.isHidden {
+            total += 1
+            if let platform = Self.platform(of: game) { counts[platform, default: 0] += 1 }
+        }
         var ordered = preferredOrder.compactMap { integration in
             counts.removeValue(forKey: integration).map { Card(integration: integration, count: $0) }
         }
@@ -23,6 +26,14 @@ public struct SpotlightPlatforms: Equatable {
         cards = [Card(integration: nil, count: total)] + ordered
     }
 
+    /// The card that holds a game. A Steam game is a Mac game only when an installation on record has its Mac app, on a
+    /// connected disk or not: the AppID names the game, not its system. Without that proof it has no card (nil).
+    private static func platform(of game: CatalogGame) -> CatalogIntegration? {
+        guard let steam = game.steamGame else { return game.integration }
+        return steam.installations.contains { $0.primaryApplication != nil } ? .macShortcut : nil
+    }
+
+    /// An absent platform, such as a Steam choice saved by an earlier version, reads as All.
     public func card(for requested: CatalogIntegration?) -> Card {
         cards.first { $0.integration == requested } ?? cards[0]
     }
@@ -30,7 +41,7 @@ public struct SpotlightPlatforms: Equatable {
     /// Scope an already-filtered and sorted result without disturbing its order.
     public func games(_ queried: [CatalogGame], on requested: CatalogIntegration?) -> [CatalogGame] {
         guard let integration = card(for: requested).integration else { return queried }
-        return queried.filter { $0.integration == integration }
+        return queried.filter { Self.platform(of: $0) == integration }
     }
 
     public func adjacent(to requested: CatalogIntegration?, by direction: Int) -> Card {

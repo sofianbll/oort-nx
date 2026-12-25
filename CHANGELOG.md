@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Changed
+
+- On Mac, the platform ribbon in Spotlight has one **Mac** card for your local Mac apps and the Steam games whose Mac version was found on this Mac, even if their disk is unplugged. Steam no longer has its own card: its other games stay under **All** and in search. If you had chosen Steam, Spotlight opens on **All**.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added

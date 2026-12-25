@@ -6385,6 +6385,9 @@
     "Coming later": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Coming later"}}, "fr": {"stringUnit":{"state":"translated","value":"À venir"}}, "it": {"stringUnit":{"state":"translated","value":"In arrivo"}}, "de": {"stringUnit":{"state":"translated","value":"Später verfügbar"}}, "es": {"stringUnit":{"state":"translated","value":"Más adelante"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Em breve"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"未来推出"}}
     }},
+    "Mac": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Mac"}}, "fr": {"stringUnit":{"state":"translated","value":"Mac"}}, "it": {"stringUnit":{"state":"translated","value":"Mac"}}, "de": {"stringUnit":{"state":"translated","value":"Mac"}}, "es": {"stringUnit":{"state":"translated","value":"Mac"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Mac"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Mac"}}
+    }},
     "Mac app": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Mac app"}}, "fr": {"stringUnit":{"state":"translated","value":"App Mac"}}, "it": {"stringUnit":{"state":"translated","value":"App Mac"}}, "de": {"stringUnit":{"state":"translated","value":"Mac-App"}}, "es": {"stringUnit":{"state":"translated","value":"App de Mac"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"App do Mac"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Mac 应用"}}
     }},
