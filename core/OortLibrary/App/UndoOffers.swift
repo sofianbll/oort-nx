@@ -80,6 +80,10 @@ public final class UndoOffers {
     /// There is a way back to take now: while a game's Options are open (`game`), only one made there.
     public func answers(inOptionsOf game: UUID?) -> Bool { offer.map { game == nil || $0.optionsOf == game } ?? false }
 
+    /// Command Z takes back the last gesture. One made in a game's Options may no longer be the last once its notice
+    /// is gone: the Activity center, which names it, still offers it.
+    public var answersCommandZ: Bool { offer.map { $0.optionsOf == nil || isShown } ?? false }
+
     private func present(_ next: Offer, _ undo: @escaping () -> Void) {
         offer = next
         self.undo = undo
@@ -91,6 +95,13 @@ public final class UndoOffers {
     public func retract(_ id: UUID) {
         if deferred?.offer.id == id { deferred = nil }
         else if offer?.id == id, commit == nil { drop() }
+    }
+
+    /// The player picked something else for that game: what its Options offered to undo, shown or waiting, goes.
+    public func retract(inOptionsOf game: UUID) {
+        for made in [deferred?.offer, offer] {
+            if let made, made.optionsOf == game { retract(made.id) }
+        }
     }
 
     /// A gesture that happens only when `seconds` have run: `commit` then, or `undo` if the player asks first.

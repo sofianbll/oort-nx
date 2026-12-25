@@ -161,6 +161,6 @@ struct MacShortcutInfo: View {
             .oortShadow(.text)
     }
     private var offlineMessage: String {
-        L10n.format("The latest information and your local pictures stay visible. You can open %@.", [game.name])
+        MacAppPage.offlineMessage(name: game.name, canOpen: canEdit && !isMissing)
     }
 }

@@ -14,7 +14,7 @@ extension ChangeArtworkView {
         case .automatic:
             guard hasPick || slot == .icon else { return }
             if hasPick {
-                do { try subject.removeArtwork(slot) } catch {
+                do { try subject.removeArtwork(slot, viewModel: viewModel) } catch {
                     message = error.localizedDescription
                     SoundEffectService.shared.play(.error)
                     return
@@ -69,7 +69,7 @@ extension ChangeArtworkView {
 
     private func save(_ data: Data, source: String? = nil) {
         do {
-            try subject.saveArtwork(data, slot: slot, source: source)
+            try subject.saveArtwork(data, slot: slot, source: source, viewModel: viewModel)
             applied()
             // The check moves to Your pick, second in the grid.
             focus = 1

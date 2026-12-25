@@ -35,6 +35,12 @@ public struct MacAppPage: Equatable, Sendable {
         self.init(values: values, screenshots: artwork.macAppScreenshots(key: key))
     }
 
+    /// What the page says without a connection. An app that moved, or that this profile cannot open, is not promised.
+    public static func offlineMessage(name: String, canOpen: Bool, context: AppLocale = L10n.context) -> String {
+        guard canOpen else { return L10n.text("The latest information and your local pictures stay visible.", context: context) }
+        return L10n.format("The latest information and your local pictures stay visible. You can open %@.", [name], context: context)
+    }
+
     /// "2024-06-14" written out in the player's language; nil for a date in any other form.
     static func day(_ raw: String, locale: Locale) -> String? {
         // A release date has no time zone: read and written in UTC.

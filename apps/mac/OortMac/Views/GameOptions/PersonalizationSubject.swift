@@ -55,14 +55,16 @@ struct PersonalizationSubject {
     }
 
     /// `source`: the site it came from, said again in the Options of an app of this Mac.
-    func saveArtwork(_ data: Data, slot: ArtworkSlot, source: String? = nil) throws {
+    func saveArtwork(_ data: Data, slot: ArtworkSlot, source: String? = nil, viewModel: AppViewModel) throws {
         if steam != nil { try steamArt.save(fields: [:], images: [slot: data], automatic: [], titleID: key) }
         else { _ = try ArtworkPicks.shared.save(data, titleID: key, slot: slot, source: macApp == nil ? nil : source) }
+        viewModel.undoOffers.retract(inOptionsOf: id)
     }
 
-    func removeArtwork(_ slot: ArtworkSlot) throws {
+    func removeArtwork(_ slot: ArtworkSlot, viewModel: AppViewModel) throws {
         if steam != nil { try steamArt.save(fields: [:], images: [:], automatic: [slot], titleID: key) }
         else { ArtworkPicks.shared.remove(titleID: key, slot: slot) }
+        viewModel.undoOffers.retract(inOptionsOf: id)
     }
 
     // MARK: Metadata picks
@@ -76,6 +78,7 @@ struct PersonalizationSubject {
         if steam != nil { try steamFields.save(fields: [field: value ?? ""], images: [:], automatic: [], titleID: key) }
         else if let ported { try viewModel.store.pickMetadata(value, field: field, for: ported) }
         else { try MetadataPicks.shared.set(value ?? "", titleID: key, field: field, source: source) }
+        viewModel.undoOffers.retract(inOptionsOf: id)
     }
 }
 

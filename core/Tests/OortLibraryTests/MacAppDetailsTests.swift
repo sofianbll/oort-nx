@@ -127,7 +127,7 @@ import FoundationNetworking
         XCTAssertEqual(later[.launchBox]?.issue, .unavailable, "The row offers Retry")
     }
 
-    func testIconAndBackgroundSayTheirOwnSourceAndForgetItWithThePicture() throws {
+    func testIconAndBackgroundSayTheirOwnSourceAndForgetItWithThePicture() async throws {
         let folder = folder(), picks = MetadataPicks(directory: folder), artwork = ArtworkPicks(directory: folder)
         func rows() -> [String] {
             let choices = MacAppChoices(key: key, picks: picks, artwork: .init(directory: folder))
@@ -149,7 +149,7 @@ import FoundationNetworking
     }
 
     /// Without it, a wrong first link had no way back.
-    func testAFirstLinkCanBeUndoneToo() throws {
+    func testAFirstLinkCanBeUndoneToo() async throws {
         let matches = GameMatches(directory: folder()), offers = UndoOffers()
         try matches.link(launchBox, key: key, game: tile, offers: offers) {}
         XCTAssertEqual(offers.offer?.message, "Game linked. Your text and pictures are kept.")
@@ -158,7 +158,44 @@ import FoundationNetworking
         XCTAssertNil(matches.match(key))
     }
 
-    func testOptionsListFourRowsThatSayWhatIsKept() throws {
+    /// Command Z takes back the last gesture: never a link behind a genre picked since.
+    func testCommandZLeavesALinkOnceSomethingElseIsPickedOrItsNoticeIsGone() async throws {
+        let matches = GameMatches(directory: folder()), offers = UndoOffers()
+        try matches.link(launchBox, key: key, game: tile, offers: offers) {}
+        XCTAssertTrue(offers.answersCommandZ)
+        offers.hide(try XCTUnwrap(offers.offer?.id))
+        XCTAssertFalse(offers.answersCommandZ)
+        XCTAssertNotNil(offers.offer, "The Activity center names it, and still offers it")
+        offers.retract(inOptionsOf: UUID())
+        XCTAssertNotNil(offers.offer, "Another game's Options")
+        offers.retract(inOptionsOf: tile)
+        XCTAssertFalse(offers.perform())
+        XCTAssertEqual(matches.match(key), launchBox)
+
+        // Any other gesture keeps its way back after its notice.
+        offers.offer("hidden") {}
+        offers.hide(try XCTUnwrap(offers.offer?.id))
+        offers.retract(inOptionsOf: tile)
+        XCTAssertTrue(offers.answersCommandZ)
+
+        // A link that waits behind a removal leaves without touching the removal.
+        offers.offer("leaves", about: UUID(), lasting: 10, undo: {}, commit: {})
+        offers.offer("linked", optionsOf: tile) {}
+        offers.retract(inOptionsOf: tile)
+        XCTAssertTrue(offers.finish())
+        XCTAssertNil(offers.offer)
+    }
+
+    /// An app that moved, or a guest, cannot open it: the page does not promise it.
+    func testOfflineOnlyPromisesToOpenAnAppThatCanOpen() async {
+        let french = AppLocale(language: .french, region: "FR")
+        XCTAssertEqual(MacAppPage.offlineMessage(name: "Atlas", canOpen: true, context: french),
+                       "Les dernières informations et tes images locales restent visibles. Tu peux ouvrir Atlas.")
+        XCTAssertEqual(MacAppPage.offlineMessage(name: "Atlas", canOpen: false, context: french),
+                       "Les dernières informations et tes images locales restent visibles.")
+    }
+
+    func testOptionsListFourRowsThatSayWhatIsKept() async throws {
         let folder = folder(), picks = MetadataPicks(directory: folder)
         func options() -> CatalogOptionsPresentation {
             .init(source: .macApp, canPlay: true, hasApp: true, choices: .init(key: key, picks: picks, artwork: .init(directory: folder)))

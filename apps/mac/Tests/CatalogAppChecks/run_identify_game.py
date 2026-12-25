@@ -203,7 +203,10 @@ import NxnativeAdapter
             try await press(.tabNext, .tabNext, .tabNext, .tabNext, .confirm)
             expect(loads == ["LaunchBox: Paper Racer"] && matches.wasSearched(key), "\(label): a row asks its source once: \(loads)")
             try await shot("9-date")
+            model.undoOffers.offer("A link made in these Options", optionsOf: game.id) {}
+            expect(shell.canUndoLastChange, "\(label): Command Z takes back the link just made")
             try await press(.confirm)
+            expect(!shell.canUndoLastChange, "\(label): not once a date is picked")
             expect(picks.value(titleID: key, field: .releaseDate) == "2024-06-14", "\(label): LaunchBox gives the date")
             isDown = true
             try await press(.tabPrevious, .tabPrevious, .tabPrevious, .navigateDown, .confirm)
@@ -217,7 +220,9 @@ import NxnativeAdapter
             try await shot("11-genres")
             try await press(.cancel, .navigateDown, .confirm)
             try await shot("12-icon")
-            try pictures.save(picture(.systemIndigo, 512, 512), titleID: key, slot: .icon, source: "LaunchBox")
+            model.undoOffers.offer("A link made in these Options", optionsOf: game.id) {}
+            try PersonalizationSubject(catalog: game).saveArtwork(picture(.systemIndigo, 512, 512), slot: .icon, source: "LaunchBox", viewModel: model)
+            expect(!shell.canUndoLastChange, "\(label): nor once a picture is")
             try await press(.cancel, .navigateDown, .confirm)
             try await shot("13-background")
             try pictures.save(picture(.systemTeal, 1600, 900), titleID: key, slot: .background)

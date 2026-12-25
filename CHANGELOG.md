@@ -11,8 +11,8 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, an app of your Mac has the same page as your other games in Spotlight and Collection. If the app moved, the main button becomes **Locate the app…**.
 - On Mac, an app of your Mac now has a separate icon for Spotlight, cover for Collection and background. The picture you had chosen stays in both places. In **Details and artwork**, **Choose the icon…** and **Choose the background…** each change one picture, from a file, LaunchBox or SteamGridDB.
 - On Mac, **Choose the information…** fills in the page of an app of your Mac one field at a time: the date from one source, the genres from another, your own description. Each row says what you chose and where it came from. Only the page you linked is read when you open the screen; another source is asked when you choose it.
-- On Mac, the page of an app of your Mac says when you are offline. Your information and pictures stay visible, and **Open** works.
-- On Mac, **Identify the game** in the Options of an app of your Mac finds its page on LaunchBox, TheGamesDB or, if connected, IGDB. Nothing is sent before you press **Search**, only the source you chose is asked, and nothing is linked until you choose **Link**. A link and a corrected match can be undone. Your text and pictures do not change.
+- On Mac, the page of an app of your Mac says when you are offline. Your information and pictures stay visible, and **Open** works if the app is still in its place.
+- On Mac, **Identify the game** in the Options of an app of your Mac finds its page on LaunchBox, TheGamesDB or, if connected, IGDB. Nothing is sent before you press **Search**, only the source you chose is asked, and nothing is linked until you choose **Link**. A link and a corrected match can be undone until you choose other information or another picture. Your text and pictures do not change.
 
 ## 0.6.4 — 2026-12-25
 

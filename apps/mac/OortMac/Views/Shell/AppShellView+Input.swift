@@ -287,7 +287,7 @@ extension AppShellView {
     }
 
     /// The last reversible gesture can be undone here: no dialog, launch, Setup or text field comes first.
-    var canUndoLastChange: Bool { viewModel.undoOffers.offer != nil && leavesNoticesRoom }
+    var canUndoLastChange: Bool { viewModel.undoOffers.answersCommandZ && leavesNoticesRoom }
 
     /// Nothing that comes first is open.
     var leavesNoticesRoom: Bool {
