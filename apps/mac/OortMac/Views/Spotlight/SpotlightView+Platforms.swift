@@ -7,7 +7,7 @@ extension SpotlightView {
     @MainActor static var platformSettleClock: any Clock<Duration> = ContinuousClock()
 
     func platforms(in games: [CatalogGame]) -> SpotlightPlatforms {
-        SpotlightPlatforms(listedGames: games, preferredOrder: [.nxnative, .steam, .macShortcut])
+        SpotlightPlatforms(listedGames: games, preferredOrder: [.nxnative, .macShortcut])
     }
 
     var activePlatform: CatalogIntegration? {
@@ -76,9 +76,7 @@ extension SpotlightView {
     func showPlatformContaining(_ id: UUID) {
         platformPicker = nil
         let games = viewModel.visibleCatalogGames
-        let selected = platforms(in: games).card(for: activePlatform).integration
-        if let selected, games.contains(where: { $0.id == id && !$0.isHidden && $0.integration != selected }) {
-            platformChoice = nil
-        }
+        guard let game = games.first(where: { $0.id == id && !$0.isHidden }) else { return }
+        if platforms(in: games).games([game], on: activePlatform).isEmpty { platformChoice = nil }
     }
 }

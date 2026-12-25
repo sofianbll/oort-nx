@@ -9,13 +9,13 @@ final class SpotlightPlatformsTests: XCTestCase {
     func testChoicesAreCatalogCountsAndDoNotReorderTheQuery() {
         let z = game("Zelda", FixtureSwitch.self, favorite: true)
         let a = game("Adventure", FixtureSwitch.self, favorite: true)
-        let steam = game("Steam", FixtureSteam.self, installed: false)
+        let steam = steam("Steam", mac: true, .sourceUnavailable)
         let mac = game("Mac", FixtureMac.self, favorite: true)
         let hidden = game("Hidden", FixtureSwitch.self, favorite: true, hidden: true)
         let catalog = [z, steam, hidden, game("Zeta", FixtureZeta.self), mac, a, game("Alpha", FixtureAlpha.self)]
         let platforms = projection(catalog)
-        XCTAssertEqual(platforms.cards.map(\.integration), [nil, switchSource, .steam, .macShortcut, earlier, later])
-        XCTAssertEqual(platforms.cards.map(\.count), [6, 2, 1, 1, 1, 1])
+        XCTAssertEqual(platforms.cards.map(\.integration), [nil, switchSource, .macShortcut, earlier, later])
+        XCTAssertEqual(platforms.cards.map(\.count), [6, 2, 2, 1, 1])
         for (filter, cloud, expected): (LibraryFilter, Set<UUID>, [UUID]) in [
             (.favorites, [], [a.id, z.id]), (.cloud, [z.id, mac.id], [z.id]), (.installed, [], [a.id, z.id])
         ] {
@@ -23,8 +23,47 @@ final class SpotlightPlatformsTests: XCTestCase {
             XCTAssertEqual(platforms.games(queried, on: switchSource).map(\.id), expected)
         }
         let installed = LibraryQuery(filter: .installed).applyCatalog(to: catalog, history: NoPlayHistory())
-        XCTAssertTrue(platforms.games(installed, on: .steam).isEmpty)
-        XCTAssertEqual(platforms.card(for: .steam).count, 1)
+        XCTAssertEqual(platforms.games(installed, on: .macShortcut).map(\.id), [mac.id])
+        XCTAssertEqual(platforms.card(for: .macShortcut).count, 2)
+    }
+
+    func testMacGathersLocalAppsAndSteamGamesWithARecordedMacApp() {
+        let mac = game("Atlas", FixtureMac.self)
+        let unplugged = steam("Signal", mac: true, .sourceUnavailable)
+        var catalog = (1...16).map { game("Switch \($0)", FixtureSwitch.self) } + [mac]
+        XCTAssertEqual(projection(catalog).cards.map(\.count), [17, 16, 1])
+        catalog.append(unplugged)
+        var hidden = steam("Hidden", mac: true, .available)
+        hidden.setHidden(true)
+        let platforms = projection(catalog + [hidden])
+        XCTAssertEqual(platforms.cards.map(\.integration), [nil, switchSource, .macShortcut], "Steam never has a card")
+        XCTAssertEqual(platforms.cards.map(\.count), [18, 16, 2])
+        XCTAssertEqual(platforms.games(catalog, on: .macShortcut).map(\.id), [mac.id, unplugged.id])
+    }
+
+    func testASteamGameWithoutARecordedMacAppStaysUnderAll() {
+        let unknown = steam("Unknown", mac: false, .unavailable)
+        let toolOnly = steam("Tool only", mac: true, declaredGame: false, .requiresReview)
+        var never = SteamCatalogGame(appID: 9, name: "Never installed")
+        never.hasBeenRecognized = true
+        let catalog = [unknown, toolOnly, CatalogGame(steam: never), game("Atlas", FixtureMac.self)]
+        let platforms = projection(catalog)
+        XCTAssertEqual(platforms.cards.map(\.integration), [nil, .macShortcut])
+        XCTAssertEqual(platforms.cards.map(\.count), [4, 1])
+        XCTAssertEqual(platforms.games(catalog, on: nil), catalog)
+        XCTAssertEqual(platforms.games(catalog, on: .macShortcut).map(\.name), ["Atlas"])
+    }
+
+    func testASavedSteamChoiceShowsAllAndIsNotCommitted() {
+        let catalog = [game("Zelda", FixtureSwitch.self), steam("Signal", mac: true, .available)]
+        let platforms = projection(catalog)
+        XCTAssertNil(platforms.card(for: .steam).integration)
+        XCTAssertEqual(platforms.games(catalog, on: .steam), catalog)
+        var picker = SpotlightPlatformPicker(.steam, in: platforms)
+        XCTAssertNil(picker.cursor)
+        XCTAssertFalse(picker.wantsCommit, "Closing an untouched ribbon keeps the saved value")
+        XCTAssertTrue(picker.move(by: 1, in: platforms))
+        XCTAssertEqual(picker.cursor, switchSource)
     }
 
     func testEmptySinglePlatformUnknownAndPickerSettling() {
@@ -76,7 +115,22 @@ final class SpotlightPlatformsTests: XCTestCase {
     }
 
     private func projection(_ games: [CatalogGame]) -> SpotlightPlatforms {
-        SpotlightPlatforms(listedGames: games, preferredOrder: [switchSource, .steam, .macShortcut])
+        SpotlightPlatforms(listedGames: games, preferredOrder: [switchSource, .macShortcut])
+    }
+
+    private func steam(_ name: String, mac: Bool, declaredGame: Bool = true,
+                       _ availability: CatalogInstallationAvailability) -> CatalogGame {
+        let library = URL(fileURLWithPath: "/fixture/Steam")
+        let content = library.appendingPathComponent("steamapps/common/\(name)")
+        let app = content.appendingPathComponent("\(name).app")
+        let application = CatalogNativeApplication(NativeMacApplication(
+            url: app, executableURL: app.appendingPathComponent("Contents/MacOS/Fixture"), bundleIdentifier: "test.fixture",
+            name: name, architectures: [.arm64], isDeclaredGame: declaredGame, fileObservations: []))
+        var game = SteamCatalogGame(appID: 42, name: name)
+        game.hasBeenRecognized = true
+        game.installations = [.init(libraryURL: library, contentURL: content, applications: mac ? [application] : [],
+                                    availability: availability)]
+        return CatalogGame(steam: game)
     }
 
     private func game<T: FixtureSource>(_ name: String, _ type: T.Type, favorite: Bool = false,
@@ -91,7 +145,6 @@ private protocol FixtureSource {
 }
 
 private enum FixtureSwitch: FixtureSource { static let integration = CatalogIntegration(rawValue: "nxnative") }
-private enum FixtureSteam: FixtureSource { static let integration = CatalogIntegration.steam }
 private enum FixtureMac: FixtureSource { static let integration = CatalogIntegration.macShortcut }
 private enum FixtureAlpha: FixtureSource { static let integration = CatalogIntegration(rawValue: "alpha") }
 private enum FixtureZeta: FixtureSource { static let integration = CatalogIntegration(rawValue: "zeta") }

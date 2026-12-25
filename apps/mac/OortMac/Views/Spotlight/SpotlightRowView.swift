@@ -265,7 +265,6 @@ struct SpotlightRowView: View {
     private func platformKind(_ card: SpotlightPlatforms.Card) -> PlatformKind {
         switch card.integration {
         case .nxnative: .switch1
-        case .steam: .steam
         case .macShortcut: .mac
         default: .library
         }
@@ -274,7 +273,7 @@ struct SpotlightRowView: View {
     private func platformName(_ card: SpotlightPlatforms.Card) -> String {
         let kind = platformKind(card)
         if kind == .library, let integration = card.integration { return integration.rawValue }
-        return L10n.text(kind == .mac ? "Mac apps" : kind.rawValue, context: locale)
+        return L10n.text(kind == .mac ? "Mac" : kind.rawValue, context: locale)
     }
 
     private func platformCount(_ card: SpotlightPlatforms.Card) -> String {
