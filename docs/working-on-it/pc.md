@@ -13,7 +13,7 @@ The Windows installer removes the obsolete bundled project list on update. It do
 | Interface | `apps/pc/ui`, `screens/web` (no framework) | The shell and reusable browser pieces |
 | Generated | `apps/pc/ui/gen` | Shared tokens, fonts, palette, texts and game-setting vocabulary, staged by `scripts/generate` |
 
-`scripts/generate_pc.py` projects `Localizable.xcstrings` into `apps/pc/ui/gen/strings.js`. The PC interface ships the seven languages of the catalogue. The `PC: ` entries override shared keys. In German, Spanish, Italian, Brazilian Portuguese and Simplified Chinese a `PC: ` entry may ship as a draft (`needs_review`) until a fluent speaker has read it; `check_localizations.py` prints how many wait per language. A shared key, English and French are never drafts, and a missing translation or a changed placeholder fails the check in every language.
+`scripts/generate_pc.py` projects `Localizable.xcstrings` into `apps/pc/ui/gen/strings.js`. The PC interface ships the seven languages of the catalogue. The `PC: ` entries override shared keys. In German, Spanish, Italian, Brazilian Portuguese and Simplified Chinese a `PC: ` entry may ship as a draft (`needs_review`) until a fluent speaker has read it and `TranslationReview.json` says `reviewed`; `check_localizations.py` prints how many wait per language. A shared key, English and French are never drafts, and a missing translation or a changed placeholder fails the check in every language.
 
 **App language** offers Automatic, then each language under its own name. In Settings it opens a list and stays unsaved like any other change; every open page is drawn again at once. Automatic follows `AppLocale` in the core, and names the language it takes (`view.automaticLanguage`). The page that says Oort could not start has no core to ask: `ui/language.js` holds the same rule, and `tests/languages.json` checks both. Quantities, percentages, dates and plurals follow the language shown.
 
@@ -36,6 +36,8 @@ For a Windows core change on a work branch, `gh workflow run ci.yml --ref <branc
 Use `-f swift_core_only=true` instead to run Swift tests on Mac, Linux and Windows in parallel before full CI. The Mac job skips probes. Add `-f linux_installed=true` to also build and run the installed Linux proof, including both migrations.
 
 The SwiftPM resource bundle ships beside `oort-core` in NSIS, the `.deb` and AppImage. The installed proof checks for the catalogue there, so a resource left in the build folder cannot satisfy it. The final AppImage's bundled licence text is checked against the libraries actually present.
+
+The Windows installer holds the seven languages and takes Windows's own without asking, English otherwise. The Linux launcher entry (`linux/oort-nx.desktop`) keeps Tauri's fields and adds a translated description; its name stays Oort NX.
 
 The desktop jobs of [CI](../../.github/workflows/ci.yml) build the packages, then prove them on machines without Swift or Rust:
 

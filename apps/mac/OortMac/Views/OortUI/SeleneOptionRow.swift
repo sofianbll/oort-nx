@@ -27,6 +27,8 @@ struct SeleneOptionRow<Trailing: View>: View {
     var aboutIsHelp = true
     /// The line is read as body text (what an entry sends, before it is turned on), not discreet.
     var aboutIsBody = false
+    /// A state that stays under the title, whatever `about` is.
+    var note: String? = nil
     var formatBadges: [String] = []
     var detail: AnyView? = nil
     @ViewBuilder var trailing: () -> Trailing
@@ -47,7 +49,7 @@ struct SeleneOptionRow<Trailing: View>: View {
         .preference(key: OortRowHelpKey.self, value: grouped && aboutIsHelp && (focused || hovered) ? about : nil)
         .accessibilityHint(grouped && aboutIsHelp ? about ?? "" : "")
         .containerValue(\.oortSettingsRow, true)
-        .screenTrace(trace, [.init(kind: .row, text: title, about: grouped && aboutIsHelp ? nil : about, focused: focused,
+        .screenTrace(trace, [.init(kind: .row, text: title, about: grouped && aboutIsHelp ? note : about ?? note, focused: focused,
                                     role: aboutIsBody ? .body : .about)])
     }
 
@@ -69,6 +71,12 @@ struct SeleneOptionRow<Trailing: View>: View {
                     }
                     .foregroundColor(destructive ? SeleneTheme.danger : (enabled ? SeleneTheme.ink : SeleneTheme.ink60))
                     titleAccessory
+                }
+                if let note {
+                    Text(verbatim: note)
+                        .seleneFont(aboutFont)
+                        .foregroundColor(SeleneTheme.ink60)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let about, !(grouped && aboutIsHelp) {
                     Group {

@@ -7,6 +7,8 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Added
 
 - On Windows and Linux, Oort NX is now also in German, Spanish, Italian, Brazilian Portuguese and Simplified Chinese. It opens in your computer's language when it has it. **Settings → General → App language** lists them all.
+- When no person has read the translation you are using, **App language** says it was translated by AI, on Mac, Windows and Linux. **Report a translation error** opens a form on GitHub with only the language filled in; Oort NX sends nothing by itself.
+- The Windows installer speaks the seven languages and follows Windows. On Linux, the app menu describes Oort NX in your language.
 
 ### Fixed
 

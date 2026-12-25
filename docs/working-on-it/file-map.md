@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 25 dicembre 2026. Il repository versiona **2411 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 25 dicembre 2026. Il repository versiona **2419 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -77,6 +77,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [.github/ISSUE_TEMPLATE/bug-iphone-ipad.yml](../../.github/ISSUE_TEMPLATE/bug-iphone-ipad.yml) | Modulo di segnalazione per iPhone e iPad. |
 | [.github/ISSUE_TEMPLATE/game.yml](../../.github/ISSUE_TEMPLATE/game.yml) | Modulo di compatibilità per un gioco, senza file di gioco né chiavi. |
 | [.github/ISSUE_TEMPLATE/controller.yml](../../.github/ISSUE_TEMPLATE/controller.yml) | Modulo per manette e comandi. |
+| [.github/ISSUE_TEMPLATE/translation.yml](../../.github/ISSUE_TEMPLATE/translation.yml) | Form for a wrong or unclear text, opened by the apps with the language in the title. |
 | [.github/CODEOWNERS](../../.github/CODEOWNERS) | Designa il maintainer come revisore delle aree sensibili: dati, accesso, release, pacchetto, motore. |
 | [.github/dependabot.yml](../../.github/dependabot.yml) | Controlla ogni settimana azioni, Swift e (sui rami alpha) Cargo, npm e Gradle; apre solo pull request. |
 | [.github/LABELS.md](../../.github/LABELS.md) | Propone le etichette da creare; nessuna è stata applicata su GitHub. |
@@ -141,6 +142,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/src-tauri/src/session_windows.rs` | Observe native game processes on Windows. |
 | `apps/pc/src-tauri/src/steam.rs` | Launch Steam games and observe their processes. |
 | `apps/pc/src-tauri/tauri.conf.json` | Bundle identity, sidecar, assets and installer layouts. |
+| `apps/pc/src-tauri/linux/oort-nx.desktop` | Linux launcher entry of the `.deb` and AppImage, with its description in the seven languages. |
 | `apps/pc/ui/index.html` | Browser entry point and persistent live status region. |
 | `apps/pc/ui/app.js` | Render the shell and the active layer’s hints; announce status cards and route slider, alert and file-picker actions. |
 | `apps/pc/ui/app.css` | Shared-token style for the PC shell, including visual cards and their visually hidden status region. |
@@ -818,11 +820,13 @@ Cartella `core/OortLibrary/Settings/`. Il catalogo dei testi sta in `Resources/`
 | [core/OortLibrary/Settings/SettingsReset.swift](../../core/OortLibrary/Settings/SettingsReset.swift) | Reset group per sezione, anche Inbox con Game folders, Compilati di recente con Spotlight, Home in gioco e scelte Play together, non l'ID Nextendo né i percorsi delle cartelle di gioco. |
 | [core/OortLibrary/Settings/OnlinePlayersDisplay.swift](../../core/OortLibrary/Settings/OnlinePlayersDisplay.swift) | I quattro interruttori di Nextendo players, la conversione delle scelte precedenti e la condizione per leggere il conteggio. |
 | [core/OortLibrary/Settings/AppLocale.swift](../../core/OortLibrary/Settings/AppLocale.swift) | Sette lingue, risoluzione delle preferenze e regione indipendente; nomi e ricerca delle regioni. |
+| [core/OortLibrary/Settings/TranslationReview.swift](../../core/OortLibrary/Settings/TranslationReview.swift) | Whether a person has read a language, and the page where a mistake in it is reported. |
 | [core/OortLibrary/Settings/AppLocalization.swift](../../core/OortLibrary/Settings/AppLocalization.swift) | Il contesto di lingua e regione osservato dalle viste (`@Observable`). |
 | [core/OortLibrary/Settings/L10n.swift](../../core/OortLibrary/Settings/L10n.swift) | Legge `Localizable.xcstrings` così com'è (forme plurali CLDR), interpolazioni e nome Oort NX nei testi, per il contesto scelto; letto anche dal lavoro in background. |
 | [core/OortLibrary/Settings/GeneratedNames.swift](../../core/OortLibrary/Settings/GeneratedNames.swift) | Nome del bundle di risorse compilato, generato da `architecture/names.json`. |
 | [core/OortLibrary/Resources/credits.json](../../core/OortLibrary/Resources/credits.json) | Copia generata di `design/credits.json`. |
 | [core/OortLibrary/Resources/Localizable.xcstrings](../../core/OortLibrary/Resources/Localizable.xcstrings) | Testi in sette lingue, inclusi errori di avvio di Python, avvisi del Cestino, recupero degli spostamenti cloud, accessi di Integrations e bozze `needs_review` per il PC. |
+| [core/OortLibrary/Resources/TranslationReview.json](../../core/OortLibrary/Resources/TranslationReview.json) | The one record of each language: `reviewed` by a person, or `ai`. |
 
 ## Core · Steam
 
@@ -1733,11 +1737,14 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [engines/nxnative/Tests/NxnativeAdapterTests/ModStoreModelTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/ModStoreModelTests.swift) | Store delle mod da copia fresca o vecchia, abbinamenti incerti o sicuri, ordine della libreria, copie di un altro gioco, chiusura senza perdite. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/SessionSummaryTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SessionSummaryTests.swift) | Card di fine sessione: gioco, sessione e totale, meno di un minuto, sessioni troppo brevi o in corso, altri giochi, giochi Steam. |
 | [core/Tests/OortLibraryTests/SettingsRowButtonsTests.swift](../../core/Tests/OortLibraryTests/SettingsRowButtonsTests.swift) | Riga con due pulsanti: Sinistra/Destra fra i pulsanti, uscita dalla riga, riga con un solo pulsante, A preme quello in focus. |
+| [core/Tests/OortLibraryTests/TranslationReviewTests.swift](../../core/Tests/OortLibraryTests/TranslationReviewTests.swift) | State of each language, unknown states as `ai`, Automatic, and an address that holds only a title and the language. |
 | [core/Tests/OortLibraryTests/SpotlightRowGeometryTests.swift](../../core/Tests/OortLibraryTests/SpotlightRowGeometryTests.swift) | Posto a schermo = camera più posto nella riga, tessere che restano ferme durante lo scorrimento, distanze costanti e quattro tessere di riserva ai bordi. |
 | [core/Tests/OortLibraryTests/TileMotionTests.swift](../../core/Tests/OortLibraryTests/TileMotionTests.swift) | Curve di bagliore, ring e riflesso; continuità a 60 Hz tra raffiche, pausa, verifica, riavvio e movimento ridotto. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/AppLocaleTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/AppLocaleTests.swift) | Preferenze, formati, traduzioni e nome Oort NX senza cambiare trofeo, argomenti o User-Agent. |
 | [scripts/tests/PublicationChecks/test_check_guides.py](../../scripts/tests/PublicationChecks/test_check_guides.py) | Le guide pubblicate passano; ogni regola rifiuta il suo errore. |
 | [scripts/tests/PublicationChecks/test_localizations.py](../../scripts/tests/PublicationChecks/test_localizations.py) | Cataloghi incompleti, segnaposto del motore, risorse del bundle e accordo italiano nell’import cloud; bozze PC e proiezione solo en/fr. |
+| [scripts/tests/PublicationChecks/test_risky_texts.py](../../scripts/tests/PublicationChecks/test_risky_texts.py) | Known removals are listed in the seven languages, found by their English or their French. |
+| [scripts/tests/PublicationChecks/test_pc_installer.py](../../scripts/tests/PublicationChecks/test_pc_installer.py) | Languages of the Windows installer and of the Linux launcher entry. |
 | [scripts/tests/PublicationChecks/test_vocabulary.py](../../scripts/tests/PublicationChecks/test_vocabulary.py) | Prova le regole del vocabolario, il registro che può solo ridursi e le fonti lette per sistema. |
 | [DevelopmentProfileTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/DevelopmentProfileTests.swift) | Identità separate, copie e filtro dell’essai 2, sorgente intatta, symlink, sovrascrittura, sessioni e totali. |
 | [DevelopmentProfileEffectTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/DevelopmentProfileEffectTests.swift) | Isolamento Dev, staging e richieste esplicite. Verifica anche che la riconciliazione delle mod conservi record e overlay dopo un errore di lettura. |
@@ -1914,6 +1921,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/import_selene_palettes.py](../../scripts/import_selene_palettes.py) | Converte le palette Selene nel catalogo JSON usato dall’app. |
 | [scripts/check_vocabulary.py](../../scripts/check_vocabulary.py) | Confronta le traduzioni di Mac, desktop, Android, iOS e sito con il vocabolario, da cartelle o ref Git. |
 | [scripts/check_localizations.py](../../scripts/check_localizations.py) | Verifica sette lingue, segnaposto anche del motore, plurali, il « tu » francese e l’identità del catalogo nel bundle; conta per lingua le bozze PC distribuite in attesa di rilettura. |
+| [scripts/list_risky_texts.py](../../scripts/list_risky_texts.py) | Table of the texts that remove, delete or lose something, in the seven languages, to read before a release. |
 | [scripts/extract_downgrade_checkpoint.py](../../scripts/extract_downgrade_checkpoint.py) | Verifica le impronte della copia di compatibilità e la estrae in una cartella privata nuova; non modifica i dati attivi. |
 | [scripts/check_selene_tokens.py](../../scripts/check_selene_tokens.py) | Blocca misure e stili letterali e nuovi componenti duplicati. |
 | [design/oort.tokens.json](../../design/oort.tokens.json) | Fonte DTCG dei token Selene e della palette predefinita Oort. |
