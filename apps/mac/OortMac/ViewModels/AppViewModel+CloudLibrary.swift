@@ -2437,7 +2437,8 @@ extension AppViewModel {
                 cloudLibrary.update(id) {
                     $0.action = nil; $0.queued = false
                     $0.issue = (action.item(during: nil), reason, true)
-                    $0.failedTransferID = request.token
+                    // Retry keeps the folder approved before and would fail again: the panel offers Download instead.
+                    $0.failedTransferID = folderChanged ? nil : request.token
                 }
                 recordActivity(request.token, job: .cloud(request.entry), name: request.name, outcome: .failed(reason))
                 continue

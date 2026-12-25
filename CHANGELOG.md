@@ -4,6 +4,12 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Fixed
+
+- On Mac, downloading from the Cloud library to an external disk formatted exFAT or Mac OS Extended now works, for game files, apps and updates. An update stopped halfway on such a disk is put right the next time Oort NX opens.
+- On Mac, when a disk is unplugged during a transfer, Oort NX names the missing folder instead of saying that Google Drive did not answer.
+- On Mac, a download cut off on a nearly full disk can start again, and a very large file is no longer stopped while it is being checked.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added
@@ -37,9 +43,6 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Fixed
 
-- On Mac, downloading from the Cloud library to an external disk formatted exFAT or Mac OS Extended now works, for game files, apps and updates. An update stopped halfway on such a disk is put right the next time Oort NX opens.
-- On Mac, when a disk is unplugged during a transfer, Oort NX names the missing folder instead of saying that Google Drive did not answer.
-- On Mac, a download cut off on a nearly full disk can start again, and a very large file is no longer stopped while it is being checked.
 - On Mac, the in-game card for missing controllers appears in your language on compatible builds started from Oort NX. Custom text in the game's `env.txt` keeps priority.
 - The Android cloud check build keeps existing shared files, staging files and download sources when data placement cannot be verified.
 - On Windows and Linux, the confirmation for deleting online game information shows only its own shortcuts. The page shortcuts return when the confirmation closes.
