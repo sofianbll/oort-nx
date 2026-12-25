@@ -49,7 +49,17 @@ jobs:
         run: python3 scripts/check app-build
       - name: Application regressions without UI
         if: ${{ !inputs.swift_core_only }}
+        env:
+          OORT_PLAYERS_CAPTURES: ${{ runner.temp }}/oort-players-captures
         run: python3 scripts/check app-probes debug
+      - name: Keep the pictures of « Who is playing with this controller? »
+        if: ${{ always() && !inputs.swift_core_only }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: oort-controller-question-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/oort-players-captures/*-e1-*.png
+          if-no-files-found: ignore
+          retention-days: 14
 
   probe-order:
     if: ${{ !inputs.swift_core_only }}

@@ -28,7 +28,8 @@ I tipi con prefisso `Selene` restano disponibili per la migrazione.
 | `OortSearchField` | Cercare in una pagina o in una lista | `page`, `list`; focus, testo da cancellare | Un campo per schermata · non disegnare un'altra lente. |
 | `OortKeyboard`, `OortKeyboardLayer` | Scrivere col controller in qualunque campo di testo | Lettere, simboli, accenti; maiuscole; campo segreto | Nessun codice nel campo: usare un `TextField` con `focused` · non disegnare altri tasti. |
 | `OortTabs` | Passare tra viste sorelle | Scelta, focus, conteggio, simbolo | La scelta resta piena, il focus è un anello · non usarle per un'azione. |
-| `OortTag` | Un fatto breve | `quiet`, `panel`, `art`; tono con la sua parola | Mai un pulsante · mai il colore da solo. |
+| `OortTag` | Un fatto breve | `quiet`, `panel`, `art`, `accent` (il più importante di un gruppo); tono con la sua parola | Mai un pulsante · mai il colore da solo. |
+| `OortPersonTile` | Una persona da scegliere | Ritratto o posto tratteggiato con simbolo, nome, nota breve; focus ad anello, già scelta altrove in grigio con la nota che dice dove | In una fila centrata, dentro il pulsante di chi la usa. |
 | `OortMeter` | Avanzamento | Misurato o indeterminato | Accompagnarlo con il testo dello stato. |
 | `OortControllerView` | Mostrare il controller e ciò che preme | `ControllerShape.Kind` (Xbox, PlayStation, Switch Pro, Joy-Con), ingressi vivi, movimento ridotto | Dentro un pannello · non un elemento interattivo. |
 | `OortControllerCard` | Una manetta collegata (o la tastiera) con il suo giocatore | `OortControllerCardSize` secondo il numero di schede (1, 2, 3–4, 5–8; T8), numero, batteria o «?», collegamento, disegno vivo, giocatore collegato come azione principale, Identifica sul disegno | Una per manetta · nella taglia compatta le parole delle azioni passano nella barra dei suggerimenti, mai giocatore né batteria. |

@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Added
+
+- On Mac, from the second controller on, Oort asks **Who is playing with this controller?** when one connects: choose a profile, a new one or a guest, or answer later. A controller that a single unlocked profile knows goes back to that player without a question. The question waits for the end of a game or a dialog, never changes who uses Oort, and can be turned off in **Settings → Controllers → Ask who is playing**.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added

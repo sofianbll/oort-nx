@@ -64,6 +64,15 @@ extension AppViewModel {
                                                           committed: settingsStore?.settings.launcherChoices.players)
     }
 
+    @MainActor var controllerQuestionSource: ControllerQuestionModel.Source {
+        .init(read: { [weak self] in try await self?.readPlayerPlan() },
+              write: { [weak self] in try await self?.savePlayerPlan($0) },
+              unlock: { [weak self] in try await self?.unlockPlayerProfile($0, pin: $1, for: $2) == true },
+              profiles: { [weak self] in self?.localProfiles.flatMap { $0.failed ? nil : $0 } },
+              asks: { [weak self] in self?.settingsStore?.settings.askWhoIsPlaying == .severalControllers },
+              keyboardOwnsPlayerOne: { [weak self] in self?.settingsStore?.settings.keyboardPlays == .ownPlayer })
+    }
+
     @MainActor func acceptPlayerDraftGrants(_ grants: [PlayerPlanLibrary.DraftAuthorization], plan: PlayerPlan) async {
         guard settingsStore?.settings.launcherChoices.players == plan else { return }
         await Self.playerPlanLibrary.accept(grants, committed: plan, profiles: playerProfiles)

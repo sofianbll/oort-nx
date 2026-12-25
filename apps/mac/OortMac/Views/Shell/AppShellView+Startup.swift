@@ -179,6 +179,7 @@ extension AppShellView {
         updater.checkAtLaunch(enabled: viewModel.setupCompleted && settings.settings.checkAppUpdatesAtLaunch)
         installGestureKeyMonitor()
         viewModel.watchPlayerPads()
+        controllerQuestion.source = viewModel.controllerQuestionSource
         GameControllerService.shared.onPadUse = { [weak viewModel, weak router] in
             let controller = GameControllerService.shared
             let seenKey = "Oort.ControllerHomeNoticeSeen"
