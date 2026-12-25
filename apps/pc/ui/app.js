@@ -6,6 +6,7 @@ import { sounds as makeSounds } from './sound.js';
 import { still, focusable, nearest, controller, padName } from './gen/nav.js';
 import { handOf, stepper as wheelOf, swiper } from './gen/input.js';
 import { menuOf } from './menu.js';
+import { arrange } from './answers.js';
 import { KINDS, KIND_NAMES, padKind, kindNames, liveOf } from './pads.js';
 import { padMap } from './padview.js';
 import { gameWord } from './gen/words.js';
@@ -298,7 +299,7 @@ const face = (g, kind) => h('span', { cls: 'face' }, faced(g, kind), g.state !==
 const heading = g => g.logo ? h('h1', {}, h('img', { cls: 'logo', src: artURL(g, 'logo'), alt: g.name })) : h('h1', { cls: 'hero' }, g.name);
 const kindText = g => ({ program: t('Program'), steam: t('Steam') })[g.kind] || t('Recompilation');
 /* Never played is one number, not a dash and a "Never". A first game of a few seconds counts: `last` says it, not the time. */
-const stats = g => h('dl', { cls: 'stats' }, [[t('Playtime'), g.last ? duration(g.seconds) : t('Game page: Not played yet')], g.last && [t('Last played'), day(g.last)], [t('Kind'), kindText(g)], g.year && [t('Release date'), g.year]].filter(Boolean).map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', { cls: 'num' }, b))));
+const stats = g => h('dl', { cls: 'stats' }, [[t('Playtime'), g.last ? duration(g.seconds) : t('Game page: Not played yet')], g.last && [t('Last played'), day(g.last)], g.year && [t('Release date'), g.year], [t('Kind'), kindText(g)]].filter(Boolean).map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', { cls: 'num' }, b))));
 const genres = g => g.genres?.length > 0 && h('div', { cls: 'chips' }, g.genres.map(x => h('span', { cls: 'chip' }, x)));
 const stateText = g => ({ inputs: () => t('Choose the files this game needs first.'), prepare: () => t('Get this game ready first.'), unsupported: () => because('unsupported-' + (g.reason || g.unsupported?.[0] || 'placing')),
   missing: () => t('The program is no longer where it was. Choose it again: the game keeps its play time and favorite.'), broken: () => because(g.reason || 'manifest-json') })[g.state]?.();
@@ -447,8 +448,9 @@ const openDetail = async (id, section) => {
   // A file the project's own launcher would copy: the player copies it, and the row opens the folder it goes in.
   const placed = i => row(i.label || i.id, [i.place.found ? t('In the game’s folder') : i.optional ? t('Optional') : t('Missing'), dot(i.place.found ? 'ok' : i.optional ? 'mark' : '')], () => openFolder(id, 'input:' + i.id),
     { id: 'input-' + i.id, ic: i.role === 'key' ? 'key' : 'folder', sub: i.place.found ? i.place.folder : i.place.names.length ? t('Copy %@ into %@', i.place.names.join(', '), i.place.folder) : t('Copy its files into %@', i.place.folder) });
-  // Oort changes nothing in a game's mods: it opens the folder the game declares, or says there is none.
-  const mods = () => d.mods ? row(t('Open mods folder'), d.mods.found ? icon('chevron') : t('This folder does not exist yet.'), () => openFolder(id, 'mods'), { id: 'mods', ic: 'puzzle', sub: d.mods.folder, off: !d.mods.found && t('This folder does not exist yet.') })
+  // Oort changes nothing in a game's mods: it opens the folder the game declares, or says there is none. Not told (a manifest
+  // that cannot be read, a folder it does not know), it says nothing.
+  const mods = () => d.mods === undefined ? null : d.mods ? row(t('Open mods folder'), d.mods.found ? icon('chevron') : t('This folder does not exist yet.'), () => openFolder(id, 'mods'), { id: 'mods', ic: 'puzzle', sub: d.mods.folder, off: !d.mods.found && t('This folder does not exist yet.') })
     : row(t('Mods'), t('This source does not support mods'), () => {}, { id: 'mods', ic: 'puzzle', off: t('This source does not support mods') });
   const toFile = () => { const i = waiting(), r = i && $(`[data-id="input-${CSS.escape(i.id)}"]`, layer.el) || $('[data-id^="input-"]', layer.el); if (r) go(r); };
   const draw = () => {
@@ -592,9 +594,11 @@ const askEntry = (e, el, done, at, o = {}) => {
 
 /* ---------- Integrations: one shared description, desktop effects ---------- */
 const screenWords = text => sayScreen(text, t, language);
-const openScreenQuestion = (q, run) => dialog(screenWords(q.title), screenWords(q.message),
-  q.choices.map(c => [screenWords(c.title), c.role === 'destructive' ? run : () => {}, c.role === 'destructive' ? 'danger' : '']),
-  { abreast: true, focus: q.focus, cancel: screenWords(q.choices.find(c => c.role === 'cancel')?.title) });
+const openScreenQuestion = (q, run) => {
+  const choices = [...q.choices.filter(c => c.role !== 'cancel'), ...q.choices.filter(c => c.role === 'cancel')];
+  dialog(screenWords(q.title), screenWords(q.message),
+    choices.map(c => [screenWords(c.title), c.role === 'destructive' ? run : () => {}, c.role === 'destructive' ? 'danger' : '']), { focus: choices.indexOf(q.choices[q.focus]) });
+};
 
 const openIntegrations = async () => {
   const under = top();
@@ -959,25 +963,27 @@ const type = (title, value, done, digits) => {
   push(layer);
 };
 
-/* ---------- Dialog: a short question, as the Mac's. One answer a line, the advised one first and the way back last ----------
-   `focus` is the answer chosen first: never one that loses something. `abreast` is for a screen shared with the Mac, whose
-   answers stand side by side; `long` for a text to read rather than a question. */
-const dialog = (title, text, keys, { focus = 0, cancel, abreast, long } = {}) => {
+/* ---------- Dialog: a short question, as the Mac's ----------
+   `keys` go from the advised answer to the way back, last; answers.js says where each stands. `focus` is the one chosen first:
+   never one that loses something. `long` is for a text to read rather than a question. */
+const dialog = (title, text, keys, { focus = 0, long } = {}) => {
   const messageID = text ? `dialog-message-${layers.length}` : null;
-  const layer = { el: h('section', { cls: 'veil dialog' + (long ? '' : ' screen-question') + (long || abreast ? '' : ' stack'), role: 'alertdialog',
+  const answers = keys.map(([label, run, cls = '']) => ({ danger: cls === 'danger', el: key(label, async () => { pop(); await run(); }, { cls }) }));
+  const { column, groups } = arrange(answers), layer = { el: h('section', { cls: 'veil dialog' + (long ? '' : ' screen-question') + (column ? ' stack' : ''), role: 'alertdialog',
     'aria-modal': true, 'aria-label': title, 'aria-describedby': messageID }), over: true };
   if (!long) layer.dialogHints = h('div', { cls: 'screen-dialog-hints', 'aria-hidden': 'true', onmousedown: e => e.preventDefault() });
-  layer.el.append(h('div', {}, h('h1', {}, title), text && h('p', { id: messageID }, text), h('div', { cls: 'keys' }, keys.map(([label, run, cls]) => key(label, async () => { pop(); await run(); }, { cls: cls || '' }))), layer.dialogHints));
-  const buttons = [...layer.el.querySelectorAll('.keys button')];
-  layer.focus = () => buttons[focus]?.focus({ preventScroll: true });
-  if (abreast) layer.move = (dir, active) => {
-    if (dir === 'left' || dir === 'right') {
-      const next = buttons[buttons.indexOf(active) + (dir === 'left' ? -1 : 1)];
-      if (next) go(next);
-    }
+  layer.el.append(h('div', {}, h('h1', {}, title), text && h('p', { id: messageID }, text),
+    h('div', { cls: 'keys' }, long ? answers.map(a => a.el) : groups.map(group => h('div', {}, group.map(a => a.el)))), layer.dialogHints));
+  layer.focus = () => answers[focus]?.el.focus({ preventScroll: true });
+  // On two lines for want of room, a row still reads, and moves, from left to right.
+  const row = groups.flat().map(a => a.el);
+  if (!long && !column) layer.move = (dir, active) => {
+    if (dir !== 'left' && dir !== 'right') return false;
+    const next = row[row.indexOf(active) + (dir === 'left' ? -1 : 1)];
+    if (next) go(next); else S.play('deny', active);
     return true;
   };
-  layer.hints = () => [[['b', cancel || (long ? t('Back') : keys.at(-1)[0]), () => act('b')]], [['a', t('Select'), long ? null : () => act('a')]]];
+  layer.hints = () => [[['b', long ? t('Back') : keys.at(-1)[0], () => act('b')]], [['a', t('Select'), long ? null : () => act('a')]]];
   S.play('notification'); push(layer);
 };
 /* An action that is asked first: what it does, then the way back, already chosen. */

@@ -285,14 +285,16 @@ public final class Companion {
         if case .program(let p) = game.source {
             out["program"] = ["key": .string(p.key), "path": .string(Paths.native(p.program)), "args": .list(p.args)]
         }
+        // A program or a Steam game has no manifest to declare mods in.
+        if game.manifest == nil, out["state"] != "broken" { out["mods"] = false }
         if let m = game.manifest {
             let launcher = launcher(game)
             out["repo"] = .text(m.repo)
             out["unsupported"] = .list(launcher.unsupported)
-            // ignored: no mods folder declared, or one outside the game; without `mods`, the page says there is none
+            // ignored: a folder not known yet, or outside the game; without `mods`, the page says nothing of them
             if let mods = try? folder(game, "mods") {
                 out["mods"] = ["folder": .string(Paths.native(mods)), "found": .bool(isFolder(mods))]
-            }
+            } else if !m.declaresMods { out["mods"] = false }
             out["inputs"] = .array(launcher.inputs.map { input in
                 var row: [String: CatalogJSON] = [
                     "id": .string(input.id), "label": .string(input.label), "role": .string(input.role), "optional": .bool(input.optional),
