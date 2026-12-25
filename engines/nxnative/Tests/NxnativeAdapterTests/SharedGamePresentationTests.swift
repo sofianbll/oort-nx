@@ -101,13 +101,14 @@ final class SharedGamePresentationTests: XCTestCase {
         XCTAssertEqual(LibraryArtworkRole.logo.slot, .logo)
     }
     /// Every game shares General, Details and artwork, and Mac app: the rows they have in common keep one order.
+    /// Identify the game is a Mac app's own row: a Switch game already says which game it is.
     func testCommonOptionsKeepTheSwitchOrder() {
         let nx = GameOptionsPresentation(supportsRenderScale: false, isPlayable: true, sourcesDetached: false, hasStorePage: true)
         for source in [CatalogOptionsPresentation.Source.steam, .macApp] {
             let p = CatalogOptionsPresentation(source: source, canPlay: true, hasApp: true)
             for origin in [GameOptionsOrigin.spotlight, .collection, .details] {
                 for (section, level) in [(CatalogOptionsSection.general, GameOptionsLevel.main), (.details, .editDetails)] {
-                    let rows = p.rows(section, origin: origin)
+                    let rows = p.rows(section, origin: origin).filter { $0 != .identifyGame }
                     XCTAssertEqual(rows, nx.focusableRows(level: level, origin: origin).filter(rows.contains), "\(source) \(origin)")
                 }
             }
