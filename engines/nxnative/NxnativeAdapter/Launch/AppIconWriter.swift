@@ -104,6 +104,7 @@ public struct AppIconWriter {
     /// hashes the whole bundle, so call it off the main thread.
     public func apply(image: Data, to app: URL, key: String) throws {
         let info = try plist(app)
+        try requireOwnFiles(app, executable: info["CFBundleExecutable"], icon: info["CFBundleIconFile"])
         if info[Self.markKey] as? Bool != true { try keepOriginal(app, info: info, key: key) }
         let work = try temporaryFolder()
         defer { try? fileManager.removeItem(at: work) }
@@ -124,6 +125,7 @@ public struct AppIconWriter {
     public func restore(_ app: URL, key: String) throws {
         let info = try plist(app)
         guard info[Self.markKey] as? Bool == true else { return }
+        try requireOwnFiles(app, executable: info["CFBundleExecutable"], icon: info["CFBundleIconFile"])
         let folder = backups.appendingPathComponent(key)
         let original = folder.appendingPathComponent("original.icns")
         let hadIcon = fileManager.fileExists(atPath: original.path)
@@ -143,6 +145,26 @@ public struct AppIconWriter {
     }
 
     // MARK: - Steps
+
+    /// Refuses, before any write, an app whose Info.plist names a file outside its own folders. The rollback deletes
+    /// and copies back the executable by that name, so a path in it would delete a folder of the player's.
+    private func requireOwnFiles(_ app: URL, executable: Any?, icon: Any?) throws {
+        if let icon {
+            guard let name = icon as? String, name.isEmpty || Self.isFileName(name) else { throw Failure.notAnApp }
+        }
+        if let executable {
+            guard let name = executable as? String, Self.isFileName(name) else { throw Failure.notAnApp }
+            let file = app.appendingPathComponent("Contents/MacOS/\(name)")
+            // ignored: a file that cannot be read is refused like a missing one
+            let type = (try? fileManager.attributesOfItem(atPath: file.path))?[.type] as? FileAttributeType
+            guard type == .typeRegular else { throw Failure.notAnApp }
+        }
+    }
+
+    /// Reads bytes, not characters: a slash followed by a combining accent is another character, but still a separator.
+    private static func isFileName(_ name: String) -> Bool {
+        !["", ".", ".."].contains(name) && !name.utf8.contains { $0 == UInt8(ascii: "/") || $0 == 0 }
+    }
 
     /// Keeps the app's icon as packed by the engine, replacing what an earlier build left.
     private func keepOriginal(_ app: URL, info: [String: Any], key: String) throws {

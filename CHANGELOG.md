@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Fixed
+
+- On Mac, Oort NX leaves a game app as it is when its `Info.plist` names an executable or an icon outside the app, instead of changing its icon. When signing such an app failed, undoing the change deleted what it named, such as a folder beside the app, and copied it back.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added
