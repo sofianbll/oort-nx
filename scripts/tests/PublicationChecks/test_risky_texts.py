@@ -31,7 +31,14 @@ class RiskyTextChecks(unittest.TestCase):
              "Oort NX won’t automatically add this game from the cloud again.",
              "The next build may start from the beginning. Game files and any installed app stay.",
              "You will enter them again to reconnect. Cloud files stay where they are.",
-             "Your profile changes won’t be saved.", "The files on disk are not changed.")
+             "Your profile changes won’t be saved.", "The files on disk are not changed.",
+             # These dialogs take their words or their buttons from a variable: `WORDS` names them.
+             "Move app and build cache archives?",
+             "Pause uploads on other Macs. Drive cannot lock both folders; uploads during or after the final check may be missed.",
+             "Unsaved settings", "Review what will change before you save.",
+             " This build cache is also used by %@; their next rebuilds may take longer too.")
+    # Said after the fact, by no destructive dialog: only their words bring them.
+    ANNOUNCED = ("%@ left your library", "The save of %@ could not be recovered")
 
     def test_what_a_destructive_dialog_shows_is_found_in_the_code_whatever_its_words(self):
         strings = json.loads(risky.CATALOG.read_text(encoding="utf-8"))["strings"]
@@ -44,9 +51,9 @@ class RiskyTextChecks(unittest.TestCase):
             self.assertNotIn(key, words)
             self.assertIn(key, dict(risky.listed(strings, shown)))
 
-    def test_the_command_prints_those_dialogs_too(self):
+    def test_the_command_prints_those_texts_too(self):
         out = subprocess.run([sys.executable, str(ROOT / "scripts/list_risky_texts.py")], capture_output=True, text=True, check=True).stdout
-        for key in (*self.SHOWN, "The change is made now."):
+        for key in (*self.SHOWN, *self.ANNOUNCED, "The change is made now."):
             self.assertIn(f"\n| {key} |", out)
 
     def test_a_dialog_is_read_whole_and_a_harmless_one_is_not(self):

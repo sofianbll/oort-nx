@@ -15,9 +15,9 @@ from names import ROOT
 CATALOG = ROOT / "core/OortLibrary/Resources/Localizable.xcstrings"
 ENGLISH = re.compile(r"\b(?:delet|remov|eras|discard|los[et]|losing|trash|uninstall|clear|replac|overwrit|forget|reset|empty|"
                      r"disconnect|cancel|wipe|undo|without saving|put away|restor|gone\b|quitting stops|free up|unfollow|"
-                     r"back to (?:its|their|the) defaults|leaves? (?:your|the) library|leaves? this computer|"
+                     r"back to (?:its|their|the) defaults|(?:leaves?|left) (?:your|the) library|leaves? this computer|"
                      r"won[’']t be saved|won[’']t automatically|not saved|start from the beginning|stays?\b|kept\b|"
-                     r"unchanged|not changed)\w*", re.IGNORECASE)
+                     r"could not be recovered|unchanged|not changed)\w*", re.IGNORECASE)
 FRENCH = re.compile(r"\b(?:supprim|retir|perd|effac|corbeille|désinstall|vide|remplac|écras|oubli|annul|réinitialis|"
                     r"abandonn|déconnect|sans enregistrer)\w*", re.IGNORECASE)
 
@@ -40,7 +40,10 @@ WORDS = (("core/OortLibrary/Details/GameOptionsPresentation.swift", "struct Game
          (MAC + "ViewModels/PortingModel+StopQuestions.swift", "func quitDialogCopy("),
          (MAC + "Views/GameOptions/CheatsPanel.swift", "func confirmCopy("),
          (MAC + "Views/GameOptions/GameOptionsView+Confirmation.swift", "func confirmCopy("),
+         (MAC + "Views/Settings/CloudSetupAssistant.swift", "var question:"),
+         (MAC + "Views/Settings/SettingsPortingStorageSection.swift", "func confirmCacheCleanup("),
          (MAC + "Views/Settings/SettingsSoundSection.swift", "func removalQuestion("),
+         (MAC + "Views/Settings/SettingsView.swift", "var decisionOverlay:"),
          (MAC + "Views/Shell/AppShellView+Profiles.swift", "struct ProfileSwitchDialog"),
          (MAC + "Views/Theme/ThemePickerView+OwnWallpapers.swift", "func removalDialog("))
 
