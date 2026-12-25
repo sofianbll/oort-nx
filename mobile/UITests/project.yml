@@ -38,6 +38,16 @@ targets:
       GENERATE_INFOPLIST_FILE: YES
       CLANG_ENABLE_OBJC_ARC: YES
       CLANG_ENABLE_MODULES: YES
+  NoDots:
+    type: framework
+    platform: iOS
+    sources:
+      - path: ${OORT_MOBILE}/UITests/NoDots
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.sofianbll.oortnx.nodots
+      GENERATE_INFOPLIST_FILE: YES
+      CLANG_ENABLE_OBJC_ARC: YES
+      CLANG_ENABLE_MODULES: YES
   OortUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -60,6 +70,9 @@ targets:
       - target: NetCut
         embed: true
         link: false
+      - target: NoDots
+        embed: true
+        link: false
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: io.github.sofianbll.oortnx.uitests
       GENERATE_INFOPLIST_FILE: YES
@@ -68,7 +81,7 @@ targets:
 schemes:
   OortUITests:
     build:
-      targets: {OortNX: all, DmGame: all, FakePad: all, NetCut: all, OortUITests: all}
+      targets: {OortNX: all, DmGame: all, FakePad: all, NetCut: all, NoDots: all, OortUITests: all}
     run: {config: Release}
     test:
       config: Release

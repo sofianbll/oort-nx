@@ -73,6 +73,11 @@ class OortCase: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
     }
 
+    /// One of the tests' own libraries, for the app to load at its start.
+    func inserted(_ library: String) throws -> String {
+        try XCTUnwrap(Self.bundle.privateFrameworksURL).appendingPathComponent("\(library).framework/\(library)").path
+    }
+
     func shot(_ name: String) {
         Thread.sleep(forTimeInterval: 0.9)
         let file = "\(Self.lang)-\(pad ? "ipad" : "iphone")-\(name).png"
