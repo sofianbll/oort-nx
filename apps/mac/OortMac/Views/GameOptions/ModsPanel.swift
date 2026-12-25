@@ -267,7 +267,7 @@ struct ModsPanel: View {
 
     private func trialState(_ row: Row) -> ModTrialState? {
         guard case .mod(let name) = row else { return nil }
-        return trials.installed[name]
+        return trials.badge(of: name)
     }
 
     /// The bin on a row asks for that row, wherever the focus was.
@@ -353,11 +353,14 @@ struct ModsPanel: View {
         guard let mod = focusedMod, mod.isMod else { return }
         message = nil
         guard let version = ModTrials.gameVersion(of: game.url) else { return refuse(ModTrialError.unknownGameVersion.message) }
-        if let refusal = ModTrialQuestion.refusal(for: mod, state: trials.installed[mod.folderName], needsRebuild: needsRebuild,
-                                                  online: online) { return refuse(refusal) }
+        if let refusal = refusal(for: mod) { return refuse(refusal) }
         answer = .works
         question = Question(mod: mod.folderName, version: version)
         SoundEffectService.shared.play(.click)
+    }
+
+    private func refusal(for mod: LocalMod) -> String? {
+        ModTrialQuestion.refusal(for: mod, state: trials.badge(of: mod.folderName), needsRebuild: needsRebuild, online: online)
     }
 
     private func refuse(_ why: String) {
@@ -374,6 +377,9 @@ struct ModsPanel: View {
         }
         // The game was updated while the question was up: it is asked again, for the version that is there.
         guard ModTrials.gameVersion(of: game.url) == asked.version else { return askWorks() }
+        // The mods were read again if the app came back from the Finder meanwhile.
+        guard let mod = mods.first(where: { $0.folderName == asked.mod }) else { return refuse(ModTrialError.unreadableMod.message) }
+        if let refusal = refusal(for: mod) { return refuse(refusal) }
         trialsRead?.cancel()
         // Not one of the screen's tasks: an answer given just before leaving is kept too.
         Task { @MainActor in
@@ -412,6 +418,8 @@ struct ModsPanel: View {
     private func sync(preservingFocus: Bool = true) {
         guard !importing else { return }
         if let store, let failure = viewModel.performModChange({ try store.sync() }) { message = failure }
+        // The folder may hold other files than those a badge was read from.
+        trials.isRead = false
         reload(preservingFocus: preservingFocus)
     }
 

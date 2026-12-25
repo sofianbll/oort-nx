@@ -109,19 +109,25 @@ public extension GameBananaGameVersion {
 
 /// What the Mods band knows of the player's trials, and its filter.
 public struct ModsBandTrials: Equatable, Sendable {
-    /// By folder name. A mod still being read has no state yet, and no badge.
+    /// By folder name, as last read: `badge(of:)` is what a screen shows.
     public var installed: [String: ModTrialState] = [:]
     /// Tried, then removed, by GameBanana mod id.
     public var removed: [Int: ModTrialState] = [:]
-    /// False until this game's trials are read: until then, nothing is said.
+    /// False while this game's trials are read, the first time or again: until then, nothing is said. The filter keeps
+    /// its last tiles meanwhile, so the focus stays where it is.
     public var isRead = false
     public var verifiedOnly = false
 
     public init() {}
 
+    /// The state an installed mod shows.
+    public func badge(of folderName: String) -> ModTrialState? { isRead ? installed[folderName] : nil }
+
     /// The state of a GameBanana mod: its installed copy's, or its last trial's once removed; nil when there is
     /// nothing to say.
-    public func state(of mod: AvailableMod, record: ModRecord?) -> ModTrialState? {
+    public func badge(of mod: AvailableMod, record: ModRecord?) -> ModTrialState? { isRead ? state(of: mod, record: record) : nil }
+
+    private func state(of mod: AvailableMod, record: ModRecord?) -> ModTrialState? {
         if let record { return installed[record.folderName] }
         return removed[mod.id]?.against(updated: mod.updated)
     }

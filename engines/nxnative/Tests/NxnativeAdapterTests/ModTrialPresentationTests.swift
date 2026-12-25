@@ -69,11 +69,17 @@ final class ModTrialPresentationTests: XCTestCase {
         }
         XCTAssertEqual(tiles(mods, online), ModsBandLayout.tiles(installed: 7, available: [6, 7, 8, 9, 10], status: [.wrongGame], canSearch: true),
                        "All changes nothing")
-        XCTAssertNil(trials.state(of: online[0], record: nil), "never tried, not installed: no badge")
-        XCTAssertEqual(trials.state(of: online[4], record: records[10])?.mark, .verified)
+        XCTAssertNil(trials.badge(of: "Good"), "nothing is said while the trials are read")
+        XCTAssertNil(trials.badge(of: online[4], record: records[10]), "nor of a page")
+        trials.isRead = true
+        XCTAssertEqual(trials.badge(of: "Good")?.mark, .verified)
+        XCTAssertNil(trials.badge(of: online[0], record: nil), "never tried, not installed: no badge")
+        XCTAssertEqual(trials.badge(of: online[4], record: records[10])?.mark, .verified)
         trials.verifiedOnly = true
         XCTAssertEqual(tiles(mods, online), [.installed(6), .manage, .available(7), .available(10)],
                        "past the fifth mod too, never one whose page or game changed")
+        trials.isRead = false
+        XCTAssertEqual(tiles(mods, online).count, 4, "read again, the filter keeps its tiles and the focus its place")
         XCTAssertEqual(tiles(Array(mods.prefix(4)), []), [.manage, .status(.allMods)], "an empty filter leads back to All")
     }
 

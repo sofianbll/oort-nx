@@ -239,7 +239,7 @@ struct DetailsModsBand: View {
         case .installed(let i):
             let mod = mods[i]
             tile(index: index, focused: focused) { installedFace(mod) }
-                .accessibilityLabel([mod.folderName, Self.state(mod), trials.installed[mod.folderName]?.mark.title]
+                .accessibilityLabel([mod.folderName, Self.state(mod), trials.badge(of: mod.folderName)?.mark.title]
                     .compactMap { $0 }.joined(separator: ", "))
         case .manage:
             tile(index: index, focused: focused) { manageFace }
@@ -263,7 +263,7 @@ struct DetailsModsBand: View {
                 .foregroundColor(mod.isOn ? SeleneTheme.focus : SeleneTheme.ink60)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .trailing) {
-                    if let state = trials.installed[mod.folderName] { ModTrialTag(mark: state.mark).fixedSize() }
+                    if let state = trials.badge(of: mod.folderName) { ModTrialTag(mark: state.mark).fixedSize() }
                 }
             Spacer(minLength: 0)
             Text(mod.folderName)
@@ -290,7 +290,7 @@ struct DetailsModsBand: View {
         }
     }
 
-    private func mark(of mod: AvailableMod) -> ModTrialMark? { trials.state(of: mod, record: records[mod.id])?.mark }
+    private func mark(of mod: AvailableMod) -> ModTrialMark? { trials.badge(of: mod, record: records[mod.id])?.mark }
 
     /// Installed / Update / the install in progress, for an available mod.
     private func chip(for mod: AvailableMod) -> String? {

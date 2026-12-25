@@ -73,26 +73,18 @@ final class ModsBandHost: ObservableObject {
         readTrials(store)
     }
 
-    /// Reads the trials off the main thread. Until then a mod has no badge. The same game's last reading stays up
-    /// while it is read again, but not for long: a mod replaced in the Finder must not keep the badge of the old one.
+    /// Reads the trials off the main thread. Until then no mod has a badge: one replaced in the Finder must not keep
+    /// the badge of the old one.
     private func readTrials(_ store: ModStore?) {
         trialsRead?.cancel()
+        if trials.isRead { trials.isRead = false }
         guard let game, let store else { return }
         trialsRead = Task { [weak self] in
-            let late = Task { [weak self] in
-                guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return } // ignored: read in time
-                self?.show(ModsBandTrials())
-            }
             let read = await ModTrials.shared.read(store, app: game.url, build: game.lastBuild)
-            late.cancel()
-            if let read, !Task.isCancelled { self?.show(read) }
+            guard let self, var read, !Task.isCancelled else { return }
+            read.verifiedOnly = self.trials.verifiedOnly
+            self.trials = read
         }
-    }
-
-    private func show(_ read: ModsBandTrials) {
-        var next = read
-        next.verifiedOnly = trials.verifiedOnly
-        if next != trials { trials = next }
     }
 
     /// GameBanana's mods for this game, by its name and its official store name.
@@ -147,7 +139,7 @@ final class ModsBandHost: ObservableObject {
     /// The state on a mod's page: "Not tried" is said there, once the trials are read. A copy just installed waits.
     func pageState(of mod: AvailableMod) -> ModTrialState? {
         guard trials.isRead else { return nil }
-        return trials.state(of: mod, record: records[mod.id]) ?? (records[mod.id] == nil ? .untried(.never) : nil)
+        return trials.badge(of: mod, record: records[mod.id]) ?? (records[mod.id] == nil ? .untried(.never) : nil)
     }
 
     // MARK: - Tiles and panels
