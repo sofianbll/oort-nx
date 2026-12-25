@@ -396,7 +396,7 @@ export const STRINGS = {
 "Sound volume": "Klanglautstärke",
 "Source: %@": "Quelle: %@",
 "Sources": "Quellen",
-"Space": "Weltraum",
+"Space": "Leertaste",
 "Spotlight": "Spotlight",
 "Start in fullscreen": "Im Vollbild starten",
 "Start on": "Startansicht",

@@ -160,10 +160,10 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/tests/lib.js` | Shared page probe controls and assertions for covered controls, alerts and status announcements. |
 | `apps/pc/tests/integration-screens.js` | Capture the French Integrations screens in WebView2 or Chromium; check consent, covered controls, focus, return and keyboard hints. |
 | `apps/pc/tests/input.js` | Exercise desktop inputs, slider semantics, refresh announcements and focus restoration in the folder picker and Settings. |
-| `apps/pc/tests/languages.js` | Try each language from Settings; check the open pages, the focus and the unsaved changes. |
+| `apps/pc/tests/languages.js` | Try each language from Settings; check the open pages, the focus and the unsaved changes, also after the size shortcuts and the guide. |
 | `apps/pc/tests/languages.json` | Languages a computer asks for and the one Oort NX takes, checked in the companion and in the page. |
 | `apps/pc/tests/texts.js` | Open every screen in the seven languages and a longer invented one; fail on a cut text and take twelve pictures per language. |
-| `apps/pc/tests/linux/texts.sh` | Run `texts.js` at two sizes with the core of the .deb, in Chrome without a window. |
+| `apps/pc/tests/linux/texts.sh` | Run `texts.js` at three sizes with the core of the .deb, in Chrome without a window. |
 | `apps/pc/tests/play.js` | Exercise synthetic play, refusal without a session, focus restoration, preparation progress and announcements. |
 | `apps/pc/tests/measure-integration-screens.swift` | Measure vertical landmarks in the French SwiftUI, WebView2 and WebKitGTK captures. |
 | `apps/pc/tests/integration_screens_fixture.py` | Prepare a silent synthetic library and stamp each expected installed-app screenshot with the CI SHA. |

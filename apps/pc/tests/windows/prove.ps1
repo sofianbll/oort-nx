@@ -208,7 +208,7 @@ foreach ($one in @(
 }
 # Every screen in every language, for minutes: once is enough, on x64.
 if ($Installer -like '*-x64-setup.exe') {
-  foreach ($size in '1440x900', '760x480') {
+  foreach ($size in '1440x900', '800x600', '760x480') {
     Drive "$desktop\tests\texts.js" @("data=$env:RUNNER_TEMP\data-texts-$size", 'tag=texts-', "size=$size", 'language=fr', 'limit=600')
   }
   $pictures = @(Get-ChildItem "$Out\pictures" -Filter 'texts-*.png' | Where-Object Name -match '^texts-(de|en|es|fr|it|pt-BR|zh-Hans)-\d\d-').Count
