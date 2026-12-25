@@ -7,6 +7,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Fixed
 
 - On Windows, **Close game** closes only the game Oort NX started. A program that was already open from the same folder, or that you open beside the game, stays open; before, it was asked to close and then ended with the game. For a Steam game, only what started after you pressed Play counts as the game. A session no longer waits for another program of the same folder to end.
+- On Windows, pressing Play on a Steam game that is already open says at once that a game is already running, and leaves it open. If Steam does not report the running game, Oort NX still waits for it to start until you cancel.
 
 ## 0.6.4 — 2026-12-25
 

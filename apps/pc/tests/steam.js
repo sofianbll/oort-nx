@@ -41,6 +41,25 @@ probe(async P => {
   ends.length = 0; await goTo('Never Comes'); await P.press('a'); await P.until(() => document.querySelector('.launch [data-id=close]'), 9000); await P.shot('78-cancel'); document.querySelector('.launch [data-id=close]').click(); await back('the wait is stopped', 8000); P.same(ends[0].cancelled, true, 'cancelled'); P.ok(!document.querySelector('.dialog'), 'nothing to answer'); P.same((await ask('game', { id: find('Never Comes').id })).sessions, 0, 'no time is counted');
   // Closed from Oort.
   ends.length = 0; await inv('launch', { id: find('Quiet Harbour').id, fullscreen: false }); await P.until(() => phases.at(-1) === 'playing', 15000); await P.wait(1500); await inv('close_game'); await back('closed', 20000); P.ok(ends[0].seconds < 5, 'closed from Oort: ' + ends[0].seconds + ' s');
+  // Opened from Steam before Play: Oort says so at once, asks Steam nothing, and the game stays open.
+  const [own, other] = [990000010, 990000020], quiet = find('Quiet Harbour').id;
+  const read = async name => (await P.host('read', RUN + '/Steam/' + name)) || '', asks = async () => (await read('asked.txt')).trim().split(/\r?\n/).length;
+  const opened = Date.now(); await P.host('steam_opens', own, 240);
+  const pid = await P.until(async () => [...(await read('trace-game.txt')).matchAll(/ game pid=(\d+) created=(\S+)/g)].filter(m => Date.parse(m[2]) >= opened).map(m => +m[1])[0], 20000, 'a game opened from Steam');
+  P.same(await P.host('steam_runs'), own, 'Steam says which game runs'); await P.wait(1500); await P.host('front'); await goTo('Quiet Harbour');
+  ends.length = 0; phases.length = 0; const requests = await asks(), pressed = performance.now(); await P.press('a');
+  const refusal = await P.until(() => document.querySelector('[role=alertdialog]'), 10000, 'Play answers for a game that is already open'), took = (performance.now() - pressed) / 1000;
+  P.ok(took < 3, 'at once: ' + took.toFixed(1) + ' s'); P.ok(refusal.textContent.includes('Un jeu est déjà lancé.'), 'it says that a game is already running: ' + refusal.textContent); P.ok(!oort.layers.some(l => l.launch), 'nothing is waited for'); await P.shot('80-already-open');
+  await P.press('a'); await P.until(() => oort.layers.length === 1, 5000, 'the refusal closes'); await P.wait(1500);
+  P.same([await asks(), phases, ends.length, await P.host('runs', pid)], [requests, [], 0, true], 'Steam is asked nothing, no session starts, the game stays open');
+  // The same game still open, but Steam's value is absent or another game's: the launch is what it was.
+  const launches = async (id, what) => {
+    ends.length = 0; phases.length = 0; await inv('launch', { id, fullscreen: false }); await P.until(() => phases.at(-1) === 'playing', 20000, what + ': the game comes'); P.same(phases[0], 'waiting', what + ': Steam is asked'); await P.wait(1500); await inv('close_game'); await back(what + ': closed', 20000); P.same([ends[0].error ?? null, ends[0].seconds < 14], [null, true], what + ': one session, closed from Oort');
+  };
+  for (const [says, what] of [[null, 'no value'], [other, 'another game’s number']]) { await P.host('steam_says', says); P.same(await P.host('steam_runs'), says, what); await launches(quiet, what); P.same(await P.host('runs', pid), true, what + ': the game opened before stays open'); }
+  await P.host('end', pid); await P.until(async () => !(await P.host('runs', pid)), 10000, 'the game opened from Steam is ended');
+  // A value left behind by a game that is gone does not keep it from starting.
+  await P.host('steam_says', other); P.same(await P.host('steam_runs'), other, 'a value left behind'); await launches(find('Glass Orchard').id, 'a value left behind');
   // A picture of one's own, then Steam's again; then Steam off, and on.
   const q = find('Quiet Harbour'); let d = await ask('game.picture', { id: q.id, kind: 'cover', path: RUN + '/programs/mine.png' }); P.same(d.pictures, ['cover'], 'a picture of one’s own'); d = await ask('game.picture', { id: q.id, kind: 'cover' }); P.same([d.pictures, d.cover], [[], true], 'Steam’s again');
   await P.integrations(); await P.shot('79-settings'); await P.press('x'); await P.until(async () => (await ask('steam')).on === false, 5000);

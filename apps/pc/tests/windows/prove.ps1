@@ -19,7 +19,8 @@ $refs = '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll'
 & $csc /nologo /target:winexe "/out:$tools\FakeGame.exe" $refs "$here\FakeGame.cs"; if ($LASTEXITCODE) { throw 'FakeGame' }
 & $csc /nologo "/out:$tools\Desk.exe" $refs "$here\Desk.cs"; if ($LASTEXITCODE) { throw 'Desk' }
 & "$tools\Desk.exe" screen 1920 1080
-& $csc /nologo "/out:$tools\FakeSteam.exe" "$here\FakeSteam.cs"; if ($LASTEXITCODE) { throw 'FakeSteam' }
+# Without a console: it stays as long as its game, and a console window would take the foreground meanwhile.
+& $csc /nologo /target:winexe "/out:$tools\FakeSteam.exe" "$here\FakeSteam.cs"; if ($LASTEXITCODE) { throw 'FakeSteam' }
 $run = "$env:RUNNER_TEMP\oort-run"
 # A second drive, for Steam's second library.
 New-Item -ItemType Directory -Force "$run\second" | Out-Null
@@ -215,7 +216,7 @@ foreach ($one in @(@('guide', '1440x900', 'fr'), @('guide', '760x480', 'fr'), @(
   $tag = "$($one[0])-$($one[1])-$($one[2])-"
   Drive "$desktop\tests\guide.js" @("data=$env:RUNNER_TEMP\data-$tag", "tag=$tag", "size=$($one[1])", "language=$($one[2])", 'online=http://127.0.0.1:9555', 'limit=300')
 }
-Drive "$desktop\tests\steam.js" @("data=$env:RUNNER_TEMP\data-steam-", 'tag=steam-', 'size=1440x900', 'language=fr', 'limit=400')
+Drive "$desktop\tests\steam.js" @("data=$env:RUNNER_TEMP\data-steam-", 'tag=steam-', 'size=1440x900', 'language=fr', 'limit=480')
 foreach ($trace in 'trace.txt', 'trace-game.txt') { Write-Host "--- $trace (UTC)"; Get-Content "$run\Steam\$trace" -ErrorAction SilentlyContinue | Write-Host }
 Check ((Get-Content "$run\Steam\asked.txt" | Where-Object { $_ -notmatch '^steam://rungameid/[0-9]+/?$' }).Count -eq 0) 'Steam was given numbers, nothing else'
 Set-Content "$run\online-log.txt" ''

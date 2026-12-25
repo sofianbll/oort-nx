@@ -62,7 +62,9 @@ static class FakeGame {
             if (!CreateProcessW(child, new StringBuilder("\"" + child + "\""), IntPtr.Zero, IntPtr.Zero, false, does.ContainsKey("breakaway") ? Breakaway : 0, IntPtr.Zero, folder, ref startup, out info))
                 return 100;
         }
-        int seconds = number("seconds");
+        // A game opened outside Oort is given its own length (steam_opens, drive.mjs).
+        string longer = Environment.GetEnvironmentVariable("OORT_FAKE_SECONDS");
+        int seconds = longer != null ? int.Parse(longer) : number("seconds");
         if (does.ContainsKey("window")) {
             var form = new Form();
             form.Text = "Invented game";

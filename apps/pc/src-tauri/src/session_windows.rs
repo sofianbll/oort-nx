@@ -175,6 +175,12 @@ impl Tracked {
         }
     }
 
+    /// Whether any program run from the folder of a game Steam starts is open now, also one that was there before the
+    /// session began.
+    pub fn folder_in_use(&self) -> bool {
+        self.folder.as_ref().is_some_and(|folder| processes_under(folder).iter().any(|p| inside(&p.image, folder)))
+    }
+
     /// Blocks until the session is over: the job is empty or, outside a job, the child has exited; for a game Steam
     /// starts, none of its processes runs. An OS wait throughout.
     pub fn wait(&self) {
@@ -790,6 +796,7 @@ mod tests {
         until("the other program's window", || other.has_window());
 
         let t = Tracked::of_folder(folder, 7).unwrap();
+        assert!(t.folder_in_use(), "a program was already open there");
         assert!(!t.is_running(), "a program that was already open is not the game Steam is about to start");
         // Steam takes longer than this; a process created in the very instant the session began may carry an earlier time
         std::thread::sleep(Duration::from_millis(200));
@@ -833,6 +840,7 @@ mod tests {
         let room = room("spelled");
         put(&room.join("Game"), "game", &["window=1", "seconds=300"]);
         let t = Tracked::of_folder(room.join("GAME"), 7).unwrap();
+        assert!(!t.folder_in_use(), "nothing is open there yet");
         std::thread::sleep(Duration::from_millis(200));
         let mut game = start(&room.join("game").join("GAME.EXE"));
         until("the session sees the game", || t.is_running());

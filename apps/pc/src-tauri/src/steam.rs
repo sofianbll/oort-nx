@@ -86,6 +86,23 @@ fn text(root: windows::Win32::System::Registry::HKEY, key: windows::core::PCWSTR
     Some(String::from_utf16_lossy(&buffer[..letters])).filter(|t| !t.is_empty())
 }
 
+/// Whether Steam names this game as the one that runs now. Valve does not document the value: it may be absent, and other
+/// projects report that it stays after a game ended or Steam crashed. So yes is half of the answer, and no proves nothing.
+#[cfg(windows)]
+pub fn says_running(app: u32) -> bool {
+    running(windows::core::w!("Software\\Valve\\Steam")) == Some(app)
+}
+
+#[cfg(windows)]
+fn running(key: windows::core::PCWSTR) -> Option<u32> {
+    use windows::core::w;
+    use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
+    let mut app = 0u32;
+    let mut size = std::mem::size_of_val(&app) as u32;
+    let read = unsafe { RegGetValueW(HKEY_CURRENT_USER, key, w!("RunningAppID"), RRF_RT_REG_DWORD, None, Some(&mut app as *mut u32 as _), Some(&mut size)) };
+    read.ok().ok().map(|()| app)
+}
+
 /// On Linux the core knows the usual places; `OORT_STEAM` names one on a Mac, for the proofs.
 #[cfg(not(windows))]
 pub fn folder() -> Option<String> {
@@ -163,6 +180,26 @@ mod tests {
         }
         assert_eq!(s.look(S(1299), false, false), None);
         assert_eq!(s.look(S(1300), false, false), Some(Event::NeverCame));
+    }
+
+    // In a key of the test's own: Steam's is not touched.
+    #[cfg(windows)]
+    #[test]
+    fn the_running_game_is_read_or_unknown() {
+        use windows::core::{w, HSTRING, PCWSTR};
+        use windows::Win32::System::Registry::{RegDeleteTreeW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_DWORD, REG_SZ};
+        let name = HSTRING::from(format!("Software\\oort-steam-test-{}", std::process::id()));
+        let key = PCWSTR(name.as_ptr());
+        let write = |kind: u32, data: &[u8]| unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, key, w!("RunningAppID"), kind, Some(data.as_ptr() as _), data.len() as u32) }.ok().unwrap();
+        let absent = running(key);
+        write(REG_DWORD.0, &990000010u32.to_le_bytes());
+        let game = running(key);
+        write(REG_DWORD.0, &0u32.to_le_bytes());
+        let none = running(key);
+        write(REG_SZ.0, &[b'7', 0, 0, 0]);
+        let text = running(key);
+        let _ = unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, key) };
+        assert_eq!((absent, game, none, text), (None, Some(990000010), Some(0), None));
     }
 
     #[test]

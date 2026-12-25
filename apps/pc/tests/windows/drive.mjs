@@ -56,6 +56,8 @@ const send = (method, params = {}, ms = 10000) => new Promise((resolve, reject) 
   socket.send(JSON.stringify({ id, method, params }));
 });
 
+// The number of the game Steam says runs, in this user's registry.
+const running = (verb, ...a) => execFileSync('reg', [verb, 'HKCU\\Software\\Valve\\Steam', '/v', 'RunningAppID', ...a], { encoding: 'utf8', stdio: 'pipe' });
 let end = null, failures = 0; const finished = new Promise(r => { end = r; });
 const picture = async name => {
   // A minimized window draws nothing.
@@ -72,6 +74,12 @@ const commands = {
   key: code => { console.log(desk('key', code, child.pid)); },
   count: folder => +desk('count', folder.replace(/\//g, '\\')),
   read: file => { try { return readFileSync(file, 'utf8'); } catch { return null; } },
+  // A game opened from Steam itself, not from Oort: it stays that many seconds, unless it is ended.
+  steam_opens: (number, seconds) => { spawn(path.join(o.run, 'Steam', 'steam.exe'), [`steam://rungameid/${number}`], { env: { ...process.env, OORT_FAKE_SECONDS: String(seconds) }, detached: true, stdio: 'ignore' }).unref(); },
+  steam_runs: () => { try { return parseInt(/0x[\da-f]+/i.exec(running('query'))[0], 16); } catch { return null; } },
+  steam_says: number => { if (number !== null) running('add', '/t', 'REG_DWORD', '/d', String(number), '/f'); else if (commands.steam_runs() !== null) running('delete', '/f'); },
+  runs: pid => { try { return process.kill(pid, 0); } catch { return false; } },
+  end: pid => { process.kill(pid); },
   lunar_timing: id => {
     if (!o.data || !/^[\da-f-]+$/i.test(id)) return;
     const sessions = JSON.parse(readFileSync(path.join(o.data, 'sessions.json'), 'utf8'));

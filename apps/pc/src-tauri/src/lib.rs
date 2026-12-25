@@ -151,6 +151,11 @@ fn launch(app: AppHandle, host: State<'_, Arc<Host>>, id: String, fullscreen: bo
     if let Some(number) = plan["steam"].as_u64().and_then(|n| u32::try_from(n).ok()) {
         let folder = plan["folder"].as_str().map(PathBuf::from).ok_or("folder-missing")?;
         let tracked = Arc::new(Tracked::of_folder(folder, number)?);
+        // Already open before Play: it is not what this Play starts, and waiting for another one would end in an error.
+        #[cfg(windows)]
+        if steam::says_running(number) && tracked.folder_in_use() {
+            return Err("already-playing".into());
+        }
         steam::start(number)?;
         let closed = Arc::new(AtomicBool::new(false));
         playing.game = Some((tracked.clone(), closed.clone()));
