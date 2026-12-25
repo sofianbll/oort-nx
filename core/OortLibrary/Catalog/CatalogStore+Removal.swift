@@ -12,6 +12,12 @@ extension CatalogStore {
             LibraryMove.contains($0.source, in: old) || LibraryMove.contains($0.target, in: old)
         } == true
         guard targetsOld || (try? LibraryPaths.read(old.appendingPathComponent(LibraryPaths.removalJournal))) == data else { return }
+        try archiveRemoval(in: root)
+    }
+
+    /// Sets the record aside, whole, where nothing replays it.
+    private static func archiveRemoval(in root: URL) throws {
+        let journal = root.appendingPathComponent(LibraryPaths.removalJournal)
         var archive = root.appendingPathComponent(LibraryPaths.inheritedRemoval)
         if try RemovalIdentity.read(archive) != nil {
             archive = root.appendingPathComponent(UUID().uuidString + "-" + LibraryPaths.inheritedRemoval)
@@ -100,7 +106,7 @@ extension CatalogStore {
                 }
                 try verifyTrashed(items)
             } catch {
-                try recoverRemoval()
+                try recoverRemoval(concluding: false)
                 if error is CatalogStoreError || error is CatalogRemovalFailure { throw error }
                 throw CatalogRemovalFailure.writeFailed
             }
@@ -119,8 +125,10 @@ extension CatalogStore {
         }
     }
 
-    // Always undo an interrupted removal, including one that moved all files but still has its intent.
-    func recoverRemoval() throws {
+    /// Undoes an interrupted removal, including one that moved all files but still has its intent. When a file is
+    /// gone for good, the removal stands instead: no file moves, the catalog stays as it is and the record is kept
+    /// aside. `concluding` is false while that removal still runs, so that it reports its own failure.
+    func recoverRemoval(concluding: Bool = true) throws {
         do {
             guard try RemovalIdentity.read(removalJournal) != nil else { return }
             if LibraryMove.moved(directory) {
@@ -134,6 +142,10 @@ extension CatalogStore {
             guard intent.version == 1, intent.index >= 0,
                   [intent.original, intent.moved, intent.restored].contains(catalog.revision)
             else { throw CatalogStoreError.staleRevision }
+            if concluding, intent.cannotBeUndone {
+                try Self.archiveRemoval(in: directory)
+                return
+            }
             let counts = Dictionary(grouping: intent.items, by: \.identity).mapValues(\.count)
             var volumes = RemovalVolumes()
             func undo(_ item: RemovalIntent.Item, deferringAliases: Bool) throws -> Bool {
@@ -215,6 +227,18 @@ private struct RemovalIntent: Codable {
     let exclusions: Set<String>?
     let items: [Item]
 
+    /// One file at least is neither in its folder nor in the Trash, and every other one is accounted for.
+    var cannotBeUndone: Bool {
+        var volumes = RemovalVolumes(), left = Set<OortSystem.PersistentEntryIdentity>()
+        for item in items {
+            // ignored: what cannot be read is not known to be gone; the recovery that follows gives the reason
+            guard let isLeft = try? item.isLeft(&volumes) else { return false }
+            if isLeft { left.insert(item.identity) }
+        }
+        // By identity: an old record can name one file twice.
+        return items.contains { !left.contains($0.identity) }
+    }
+
     struct Item: Codable {
         let source: URL
         let target: URL
@@ -223,6 +247,18 @@ private struct RemovalIntent: Codable {
         let trash: OortSystem.PersistentEntryIdentity
         var bucket: URL { target.deletingLastPathComponent() }
         var trashRoot: URL { bucket.deletingLastPathComponent() }
+
+        /// Nil when neither folder of the record proves that its volume is connected.
+        func isLeft(_ volumes: inout RemovalVolumes) throws -> Bool? {
+            let folder = try RemovalIdentity.read(source.deletingLastPathComponent())
+            let foundTrash = try RemovalIdentity.read(trashRoot)
+            let device = volumes.matches(folder, origin) ? folder?.device
+                : volumes.matches(foundTrash, trash) ? foundTrash?.device : nil
+            guard let device, [folder, foundTrash].allSatisfy({ $0 == nil || $0?.device == device }) else { return nil }
+            // Whatever is in its place in the Trash, even another file, is left to the recovery's own checks.
+            if try RemovalIdentity.read(target) != nil { return true }
+            return volumes.matches(try RemovalIdentity.read(source), identity)
+        }
 
         func checkParents(_ volumes: inout RemovalVolumes) throws {
             let foundTrash = try RemovalIdentity.read(trashRoot)

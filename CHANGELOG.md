@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Fixed
+
+- On Mac, emptying the Trash after an interrupted game removal no longer leaves the whole library unavailable. When a removed file is neither in its folder nor in the Trash, the removal stands and the library opens. Oort NX moves and deletes nothing, and still waits for a drive that is not connected.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added

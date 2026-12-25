@@ -90,6 +90,97 @@ final class CatalogRemovalRestartTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: target), Data([0]))
     }
 
+    func testEmptiedTrashConcludesTheRemoval() throws {
+        for lost in ["bucket", "folder", "trash", "replaced folder"] {
+            let fixture = try interruptedRemoval(count: 2)
+            defer { fixture.cleanup() }
+            for index in 0...1 { try files.removeItem(at: try fixture.target(index).deletingLastPathComponent()) }
+            let games = fixture.sources[0].deletingLastPathComponent()
+            if lost == "trash" { try files.removeItem(at: fixture.trash) }
+            if lost.hasSuffix("folder") { try files.removeItem(at: games) }
+            if lost == "replaced folder" { try files.createDirectory(at: games, withIntermediateDirectories: false) }
+            try fixture.restart()
+            try assertConcluded(fixture)
+        }
+    }
+
+    func testOneFileGoneConcludesTheRemovalWithoutMovingTheOther() throws {
+        for trashed in [true, false] {
+            let fixture = try interruptedRemoval(count: 2)
+            defer { fixture.cleanup() }
+            let kept = trashed ? try fixture.target(1) : fixture.sources[1]
+            if !trashed { try fixture.bringBack(1) }
+            try files.removeItem(at: try fixture.target(0).deletingLastPathComponent())
+            try fixture.restart()
+            try assertConcluded(fixture)
+            XCTAssertEqual(try Data(contentsOf: kept), Data([1]))
+            XCTAssertEqual(files.fileExists(atPath: fixture.sources[1].path), !trashed)
+        }
+    }
+
+    func testAnotherFileInThePlaceOfAGoneOneIsLeftAlone() throws {
+        let fixture = try interruptedRemoval(count: 1)
+        defer { fixture.cleanup() }
+        // Written while the original still exists, so that the two never share an inode.
+        try Data([9]).write(to: fixture.sources[0])
+        try files.removeItem(at: try fixture.target(0).deletingLastPathComponent())
+        try fixture.restart()
+        try assertConcluded(fixture)
+        XCTAssertEqual(try Data(contentsOf: fixture.sources[0]), Data([9]))
+    }
+
+    // Cut between the record and the catalog: the game never left the library, and it stays there.
+    func testFileGoneBeforeTheCatalogChangedKeepsTheGame() throws {
+        let fixture = try interruptedRemoval(count: 1)
+        defer { fixture.cleanup() }
+        try files.removeItem(at: try fixture.target(0).deletingLastPathComponent())
+        let backup = fixture.catalog.appendingPathComponent("catalog.json.bak")
+        try Data(contentsOf: backup).write(to: fixture.catalog.appendingPathComponent("catalog.json"))
+        try assertConcluded(fixture, leaving: fixture.saved.games)
+    }
+
+    // A drive that is not connected hides its files and its Trash together: nothing says that they are gone.
+    func testDisconnectedDriveStillWaits() throws {
+        let fixture = try interruptedRemoval(count: 2)
+        defer { fixture.cleanup() }
+        let games = fixture.sources[0].deletingLastPathComponent()
+        let away = fixture.root.appendingPathComponent("away")
+        try files.createDirectory(at: away, withIntermediateDirectories: false)
+        try files.moveItem(at: games, to: away.appendingPathComponent("games"))
+        try files.moveItem(at: fixture.trash, to: away.appendingPathComponent("trash"))
+        assertRefused(fixture, blocker: .originalFolderUnavailable)
+        try files.moveItem(at: away.appendingPathComponent("games"), to: games)
+        try files.moveItem(at: away.appendingPathComponent("trash"), to: fixture.trash)
+        try assertRestored(fixture)
+    }
+
+    func testFolderGoneWithAFileStillInTheTrashStillRefuses() throws {
+        let fixture = try interruptedRemoval(count: 1)
+        defer { fixture.cleanup() }
+        try files.removeItem(at: fixture.sources[0].deletingLastPathComponent())
+        let target = try fixture.target(0)
+        assertRefused(fixture, blocker: .originalFolderUnavailable)
+        XCTAssertEqual(try Data(contentsOf: target), Data([0]))
+    }
+
+    // The removal under way reports its failure first; only the next opening may conclude it.
+    func testFileLostDuringTheRemovalIsReportedThenConcluded() throws {
+        let fixture = try interruptedRemoval(count: 2)
+        defer { fixture.cleanup() }
+        try assertRestored(fixture)
+        let store = store(fixture)
+        let current = try store.loadOrMigrate()
+        let game = try XCTUnwrap(current.games.first)
+        var draft = current
+        draft.games = []
+        XCTAssertThrowsError(try store.removeFiles(from: current, saving: draft, gameID: game.id,
+                                                   files: fixture.sources) {
+            if files.fileExists(atPath: fixture.sources[0].path) { try files.removeItem(at: fixture.sources[0]) }
+        }) { XCTAssertTrue($0 is CatalogRemovalRecovery, "\($0)") }
+        try assertConcluded(fixture)
+        XCTAssertEqual(try Data(contentsOf: fixture.sources[1]), Data([1]))
+    }
+
     // Without the rule that entries of one volume stay on one volume, this record would be accepted.
     func testRestartStillRefusesATrashOnAnotherVolume() throws {
         guard files.isExecutableFile(atPath: "/usr/bin/hdiutil") else {
@@ -116,6 +207,9 @@ final class CatalogRemovalRestartTests: XCTestCase {
         }
         assertRefused(fixture, blocker: .unknown)
         XCTAssertEqual(try Data(contentsOf: fixture.sources[0]), Data([0]))
+        // Another volume's Trash says nothing about a file that is no longer there either.
+        try files.removeItem(at: fixture.sources[0])
+        assertRefused(fixture, blocker: .unknown)
     }
 
     private func hdiutil(_ arguments: [String]) throws {
@@ -167,6 +261,26 @@ final class CatalogRemovalRestartTests: XCTestCase {
         XCTAssertFalse(files.fileExists(atPath: fixture.journal.path), file: file, line: line)
         allowOpening(fixture.trash)
         XCTAssertEqual(try files.contentsOfDirectory(atPath: fixture.trash.path), [], file: file, line: line)
+    }
+
+    private func store(_ fixture: Fixture) -> CatalogStore {
+        CatalogStore(directory: fixture.catalog, publication: .atomic, kinds: .base, legacy: nil,
+                     removalTrashDirectory: { _ in fixture.trash })
+    }
+
+    /// The library opens, the record is kept aside as it was, and a second opening finds nothing left to do.
+    private func assertConcluded(_ fixture: Fixture, leaving games: [CatalogGame] = [],
+                                 file: StaticString = #filePath, line: UInt = #line) throws {
+        let record = try Data(contentsOf: fixture.journal)
+        let before = try files.subpathsOfDirectory(atPath: fixture.root.path).filter { !$0.hasPrefix("catalog/") }
+        let opened = try store(fixture).loadOrMigrate()
+        XCTAssertEqual(opened.games, games, file: file, line: line)
+        XCTAssertEqual(try store(fixture).loadOrMigrate(), opened, file: file, line: line)
+        XCTAssertFalse(files.fileExists(atPath: fixture.journal.path), file: file, line: line)
+        let archive = fixture.catalog.appendingPathComponent(LibraryPaths.inheritedRemoval)
+        XCTAssertEqual(try Data(contentsOf: archive), record, file: file, line: line)
+        let after = try files.subpathsOfDirectory(atPath: fixture.root.path).filter { !$0.hasPrefix("catalog/") }
+        XCTAssertEqual(after.sorted(), before.sorted(), "No game file may move", file: file, line: line)
     }
 
     private func assertRefused(_ fixture: Fixture, blocker: CatalogRemovalRecovery.Blocker,
