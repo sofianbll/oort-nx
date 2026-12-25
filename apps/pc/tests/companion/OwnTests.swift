@@ -435,7 +435,7 @@ final class OwnCompanionTests: XCTestCase {
         put(root + "/games/broken/recomplauncher.json", "no")
         let c = try companion()
         _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
-        XCTAssertEqual(try ask(c, "hello")["tabs"].items.compactMap { $0.stringValue }, ["All games", "Installed", "Favorites", "Recently played", "Not played yet"])
+        XCTAssertEqual(try ask(c, "hello")["tabs"].items.compactMap { $0.stringValue }, ["All games", "Installed", "Favorites"])
         let states = try ask(c, "library", ["tab": "All games"])["games"].items.compactMap { $0["state"]?.stringValue }
         XCTAssertEqual(Set(states), ["ready", "inputs", "broken"])
         XCTAssertEqual(try ask(c, "library", ["tab": "Installed"])["games"].items.map { $0["state"] }, ["ready"])

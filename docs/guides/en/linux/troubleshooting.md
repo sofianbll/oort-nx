@@ -34,7 +34,7 @@ If Oort shows **Steam is not installed on this computer.**, open Steam. Then cho
 
 ## Wrong cover, or none
 <!-- step cover code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/Online.swift -->
-In **Options › Pictures and information**, choose the right game if online lookup is on, or add your own picture. For a program, you can also edit **Name**.
+In **Options › All settings › Details and artwork**, choose the right game if online lookup is on, or add your own picture. For a program, you can also edit **Name**.
 
 ![Choosing the right game (picture in French) (captured on Windows)](../../media/windows/online-results.fr.webp)
 

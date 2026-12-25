@@ -72,6 +72,7 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}button{background
 .top{position:absolute;inset:0 0 auto;height:var(--space-stage-header);min-height:56px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:var(--space-medium);padding:0 var(--edge)}.top .mid{display:flex;align-items:center;min-width:0}
 .tabs{position:relative;display:flex;padding:var(--space-hairline);border-radius:99px}.tabs button{position:relative;z-index:1;padding:calc(5*var(--u)) calc(20*var(--u)) calc(7*var(--u));min-height:max(30px,var(--target));margin:0 var(--space-seam);border-radius:99px;font-size:var(--s-text);color:var(--quiet);transition:color var(--t-quick);white-space:nowrap}.tabs [aria-selected=true]{color:var(--on-focus);font-weight:600}
 .tabs .pill{position:absolute;left:0;top:var(--space-hairline);bottom:var(--space-hairline);border-radius:99px;background:linear-gradient(var(--key),color-mix(in srgb,var(--key),var(--glyph) 22%));transition:transform var(--t-slow) var(--out),width var(--t-slow) var(--out)}
+.sift{display:inline-flex;align-items:center;gap:var(--space-compact);min-height:max(28px,var(--target));padding:var(--space-tight) var(--space-medium);border-radius:max(14px,var(--radius-hint) + var(--radius-hint));font-weight:500;white-space:nowrap;position:absolute;left:calc(100% + var(--space-small));top:50%;translate:0 -50%}.top .mid{position:relative}.sift .icon{font-size:max(14px,var(--space-panel))}:root:not([data-hand=pad]) .sift:hover{background:var(--p-raised)}
 .clock{grid-column:3;justify-self:end;font-size:var(--s-heading);color:var(--on-base)}
 .padname{display:flex;align-items:center;gap:var(--space-compact);max-width:calc(380*var(--u));font-size:var(--s-text);color:var(--on-base-quiet)}.padname>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .badge{display:inline-grid;place-items:center;min-width:max(22px,calc(30*var(--u)));height:max(22px,calc(30*var(--u)));padding:0 calc(8*var(--u));border-radius:max(11px,var(--radius-hint));font-size:max(11px,calc(13*var(--u)));font-weight:700;color:var(--scrim);background:var(--ink)}
@@ -113,7 +114,7 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}button{background
 /* Grid */
 .gridpage{position:absolute;inset:max(56px,calc(114*var(--u))) 0 0;display:flex;flex-direction:column}.gridinfo{flex:none;padding:0 calc(80*var(--u));display:grid;gap:var(--space-small);justify-items:start}.gridinfo .hero{font-size:var(--s-screen);max-width:100%;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .scroll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:calc(24*var(--u)) calc(80*var(--u)) calc(120*var(--u));mask:linear-gradient(transparent,#000 calc(20*var(--u)),#000 calc(100% - 130*var(--u)),transparent calc(100% - 60*var(--u)))}.scroll::-webkit-scrollbar{display:none}
-.grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(172*var(--u)),1fr));gap:calc(22*var(--u)) calc(14*var(--u))}
+.grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,calc(172*var(--u)));gap:calc(22*var(--u)) calc(14*var(--u))}
 .grid .tile{aspect-ratio:172/278;scroll-margin:calc(60*var(--u)) 0 calc(160*var(--u));transition:transform var(--t-move) var(--out)}.grid .tile:focus{transform:scale(1.04);z-index:2}[data-still] .grid .tile:focus{transform:none}
 .grid .ring{border-radius:var(--radius-card)}
 
@@ -129,6 +130,16 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}button{background
 .list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:grid;gap:var(--space-section);align-content:start;padding:calc(4*var(--u)) calc(4*var(--u)) calc(40*var(--u));margin:0 calc(-4*var(--u));mask:linear-gradient(#000 calc(100% - 40*var(--u)),transparent)}.list::-webkit-scrollbar{display:none}
 .list h2{font-size:var(--s-row);font-weight:600;margin-bottom:var(--space-small);color:var(--on-base)}
 .list .row{scroll-margin:calc(60*var(--u)) 0}
+/* Settings and options, as the Mac groups them (OortSettingsGroup): one card for a run of rows, a line between two, and what the
+   chosen row does on one card below. */
+:is(.shell,.aside) .rows{gap:0;border-radius:var(--radius-card);background:linear-gradient(var(--p-high),var(--p-low));box-shadow:inset 0 1px 0 var(--shine),0 0 0 1px var(--line)}
+:is(.shell,.aside) .rows>.row{background:none}:is(.shell,.aside) .rows>.row:not(:focus){box-shadow:none}:is(.shell,.aside) .rows>.row:focus{z-index:1}
+:is(.shell,.aside) .rows>.row+.row::before{content:"";position:absolute;inset:0 0 auto var(--space-row-leading);height:max(1px,var(--space-thin-stroke));background:var(--line)}
+:root:not([data-hand=pad]) :is(.shell,.aside) .rows>.row:hover{background:var(--shine)}
+:is(.shell,.aside) .help{display:flex;align-items:center;flex:none;max-width:none;min-height:max(44px,var(--space-action-pill-height));padding:var(--space-compact) var(--space-row-leading);border-radius:var(--radius-card);color:var(--ink);background:linear-gradient(var(--p-high),var(--p-low));box-shadow:inset 0 1px 0 var(--shine),0 0 0 1px var(--line)}:is(.shell,.aside) .help:empty{visibility:hidden}
+/* The short panel at the right edge (OortSidePanel): what it belongs to stays in view under it. */
+.aside{background:color-mix(in srgb,var(--scrim) calc(var(--effect-panel-veil)*100%),transparent)}
+.aside>.col{position:absolute;inset:0 0 0 auto;width:min(100%,max(360px,var(--space-side-panel)));gap:var(--space-large);padding:var(--space-stage-header) var(--space-section) var(--foot);background:linear-gradient(var(--p-high),var(--p-low));box-shadow:calc(-1*var(--space-thin-stroke)) 0 0 var(--line-2)}
 .help{min-height:2.8em;color:var(--on-base-quiet);max-width:75ch}
 .draft{display:flex;align-items:center;gap:var(--space-medium);padding:var(--space-small) var(--space-small) var(--space-small) var(--space-large);border-radius:var(--radius-field)}.draft p{flex:1;color:var(--quiet)}.draft .key{min-height:max(38px,calc(48*var(--u)),var(--target));min-width:0;padding:0 var(--space-large)}
 .sheet{position:absolute;inset:0;display:flex;flex-direction:column;gap:var(--space-control);width:min(100% - 2*var(--edge),var(--space-page-measure));margin:0 auto;padding:var(--space-stage-header) 0 var(--foot)}
@@ -197,5 +208,5 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}button{background
 [data-hand=touch] :is(#hints,.top) .badge{display:none}[data-hand=touch] #hints{padding-bottom:calc(12*var(--u))}[data-hand=touch] #hints span.hint{display:none}[data-hand=touch] #hints button{padding:0 var(--space-medium);border-radius:var(--radius-card);color:var(--ink);background:linear-gradient(var(--p-raised),var(--p-low));box-shadow:0 0 0 1px var(--line-2)}
 
 /* Small windows: the row of tiles and the panels keep their place, the side list goes above. */
-@media(max-width:760px){.top{display:flex}.top .mid{flex:1}.shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.side{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;padding:4px}.side h3,.side p{display:none}.side button{flex:none;white-space:nowrap}.draft p{display:none}.row>.value{max-width:60%}.top{justify-content:flex-start}.clock{display:none}.padname{order:2}.padname>span{display:none}.tabs{overflow-x:auto;scrollbar-width:none}.gridinfo{flex-wrap:wrap}}
+@media(max-width:760px){.top{display:flex}.top .mid{flex:1}.shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.side{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;padding:4px}.side h3,.side p{display:none}.side button{flex:none;white-space:nowrap}.draft p{display:none}.row>.value{max-width:60%}.top{justify-content:flex-start}.sift{position:static;translate:none;margin-left:var(--space-small)}.clock{display:none}.padname{order:2}.padname>span{display:none}.tabs{overflow-x:auto;scrollbar-width:none}.gridinfo{flex-wrap:wrap}}
 @media(prefers-contrast:more){:root{--line:var(--quiet);--line-2:var(--quiet)}}

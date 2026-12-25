@@ -73,8 +73,20 @@ probe(async P => {
   await P.press('y'); await P.until(() => document.querySelector('.find input')); P.ok(document.activeElement.matches('input'), 'search is ready to type');
   const q = document.querySelector('.find input'); q.value = 'harb'; q.dispatchEvent(new Event('input')); await P.until(() => document.querySelectorAll('.found .tile').length === 2); await P.shot('08-search');
   await P.press('b');
-  // Sort.
-  await P.press('rs'); await P.until(() => document.querySelector('.dialog')); await P.shot('09-sort'); await P.press('b');
+  // Sort and filter: beside the tabs and on the right stick. A choice applies at once, and the panel stays.
+  P.same([...document.querySelectorAll('.tabs [role=tab]')].map(e => e.textContent), [word('Tous les jeux', 'All games'), word('Installés', 'Installed'), word('Favoris', 'Favorites')], 'three tabs');
+  const sift = () => document.querySelector('.top .sift'), panel = () => document.querySelector('.aside > .col'), place = (e = panel()) => e.getBoundingClientRect(), choice = id => document.querySelector(`.aside [data-id="${id}"]`);
+  P.ok(sift() && place(sift()).left >= place(document.querySelector('.tabs')).right && place(sift()).right <= innerWidth, 'its key is beside the tabs'); P.same([sift()?.getAttribute('aria-label'), sift()?.textContent.length], [word('Trier et filtrer', 'Sort and filter'), 1], 'named, and only its icon while nothing is hidden');
+  sift().click(); await P.until(panel); await P.wait(200);
+  P.same([P.text('.aside h1'), ...[...document.querySelectorAll('.aside h2')].map(e => e.textContent)], [word('Trier et filtrer', 'Sort and filter'), word('Trier les jeux', 'Sort games'), word('Jeux affichés', 'Games shown')], 'the panel and its two parts');
+  P.same([...document.querySelectorAll('.aside .row')].map(e => e.dataset.id), ['recent', 'name', 'added', 'playtime', 'All games', 'Not played yet', 'Already played'], 'what it offers');
+  const atEdge = what => { P.ok(Math.abs(place().right - innerWidth) < 1 && place().top <= 0 && place().bottom >= innerHeight && place().left > innerWidth * .4, `${what}: a panel at the right edge`); P.ok(!oort.layers[0].el.hidden && oort.layers[0].el.inert, `${what}: the library stays in view, out of reach`); };
+  atEdge('Sort and filter'); P.same(P.id(), 'recent', 'on the sort in use'); await P.shot('09-sort');
+  const chosen = () => [...document.querySelectorAll('.aside [aria-checked=true]')].map(e => e.dataset.id), names = () => oort.library.games.map(g => g.name);
+  await P.press('down'); await P.press('a'); await P.until(() => chosen().includes('name')); P.same([P.id(), oort.layers.length, names()[0]], ['name', 2, 'Amber Station'], 'sorted at once, the panel still open');
+  const every = names().length; await P.press('down', 5); await P.press('a'); await P.until(() => names().length === 0, 4000, 'only what was played');
+  P.same([chosen(), oort.layers.length, sift().textContent.slice(1)], [['name', 'Already played'], 2, word('Déjà joués', 'Already played')], 'filtered at once, and the key says so'); await P.shot('09-filter');
+  await P.press('b'); P.same(oort.layers.length, 1, 'B closes it'); await P.press('rs'); await P.until(panel); choice('Not played yet').click(); await P.until(() => names().length === every, 4000, 'none was played'); choice('All games').click(); await P.until(() => chosen().includes('All games')); choice('recent').click(); await P.until(() => chosen().includes('recent')); await P.press('rs'); P.same(oort.layers.length, 1, 'the right stick closes it too');
   // Settings, two levels.
   await P.settings(); await P.shot('10-settings');
   const zoom0 = getComputedStyle(document.documentElement).getPropertyValue('--zoom');
@@ -89,7 +101,36 @@ probe(async P => {
   await P.press('b'); while (oort.layers.length > 1) await P.press('b');
   // Adding.
   await P.press('lt'); await P.press('a'); await P.until(() => document.querySelector('.sheet')); await P.shot('16-add'); document.querySelector('.sheet [data-id=program]').click(); await P.until(() => document.querySelectorAll('.sheet').length > 1); await P.shot('17-program'); while (oort.layers.length > 1) await P.press('b');
-  await goTo('Damaged'); await P.shot('18-damaged'); await goTo('Lunar Observatory'); await P.key('ArrowDown'); await P.press('right'); await P.press('a'); await P.until(() => document.querySelector('.shell')); await P.press('down'); await P.shot('19-game-options'); await P.press('b');
+  await goTo('Damaged'); await P.shot('18-damaged'); await goTo('Lunar Observatory'); await P.key('ArrowDown'); await P.press('right'); await P.press('a'); await P.until(panel); await P.wait(200);
+  // Options: the short panel beside its game, then everything on two levels. Nothing the page offered before is lost.
+  const says = () => P.text('.layer:not([inert]) .help'), rows = () => [...document.querySelectorAll('.layer:not([inert]) .list [data-id]')], ids = () => rows().map(e => e.dataset.id);
+  P.same([P.text('.aside h1'), ids()], ['Lunar Observatory', ['play', 'files', 'fav', 'all']], 'a game’s options: the few that serve'); atEdge('Options');
+  P.same([P.id(), says()], ['play', word('Choisis d’abord les fichiers dont ce jeu a besoin.', 'Choose the files this game needs first.')], 'why it cannot be played yet, on the help line'); await P.shot('19-game-options');
+  await P.press('down', 2); P.same(says(), word('Dans ton onglet Favoris.', 'On your Favorites tab.'), 'the help follows the row');
+  const under = () => document.querySelector('.info [data-id=heart] .icon')?.textContent, heart = under(); await P.press('a'); await P.until(() => under() !== heart, 4000, 'the library behind follows'); P.same([P.id(), lunar().favorite], ['fav', true], 'a favorite, and the row keeps the focus'); await P.press('a'); await P.until(() => under() === heart);
+  const everything = async (id, extra) => {
+    const d = await oort.ask('game', { id }), want = ['play', 'fav', 'open', 'pic-cover', 'pic-icon', 'pic-hero', 'pic-logo', 'online', ...(d.actions || []).map(a => 'do-' + a.id), ...(d.settings || []).map(s => 's-' + s.id), ...extra], seen = [];
+    await P.until(() => document.querySelector('[data-id=all]')); document.querySelector('.aside [data-id=all]').click(); await P.until(() => document.querySelector('.shell')); await P.wait(200);
+    const pages = [...document.querySelectorAll('.side button')].map(e => [e.dataset.id, e.textContent.slice(1)]);
+    for (const [page] of pages) {
+      document.querySelector(`.side [data-id="${page}"]`).click(); await P.wait(150); seen.push(...ids());
+      const card = document.querySelector('.shell .rows'), lines = [...card.children].map(e => e.getBoundingClientRect());
+      P.ok(document.querySelectorAll('.shell .rows').length === 1 && lines.every((r, i) => !i || Math.abs(r.top - lines[i - 1].bottom) < 1), `${page}: one card, its rows touching`);
+      if (page !== pages[0][0]) await P.shot('19-all-' + page);
+    }
+    P.same([...seen].sort(), [...want].sort(), d.name + ': nothing is lost, nothing twice');
+    return { pages: pages.map(x => x[1]), last: seen.at(-1) };
+  };
+  const lunarPages = await everything(lunar().id, ['files']);
+  P.same(lunarPages.pages, [word('Général', 'General'), word('Image', 'Picture'), word('Commandes', 'Controls'), word('Fiche et images', 'Details and artwork'), word('Fichiers', 'Files')], 'its pages, in the Mac’s order');
+  // A path and a state stay on their row; what a row is for goes to the help line.
+  const openRow = document.querySelector('.shell [data-id=open]'); openRow.focus(); P.ok(openRow.querySelector('small')?.textContent.endsWith('LunarObservatory'), 'the folder is on its row'); document.querySelector('.shell [data-id="do-logs"]').focus(); P.same([says(), !!document.activeElement.querySelector('small')], ['What the game wrote.', false], 'the help is below, not on the row');
+  const line = document.querySelector('.shell .help').getBoundingClientRect(), list = document.querySelector('.shell .list').getBoundingClientRect(); P.ok(line.top >= list.bottom && line.bottom <= document.querySelector('#hints .hint').getBoundingClientRect().top + 1, 'the help line is under the card, above the buttons');
+  await P.press('b'); P.ok(document.activeElement.closest('.side'), 'B: back to the pages'); await P.press('b'); P.same([P.id(), oort.layers.length], ['all', 2], 'B: back to the panel'); await P.press('b'); P.same([P.id(), oort.layers.length], ['options', 1], 'B: back to the game');
+  await oort.ask('programs.add', { program: P.program(RUN + '/emulator'), name: 'Lamp Keeper' }); dispatchEvent(new Event('focus')); const lamp = await P.until(() => oort.library.games.find(g => g.name === 'Lamp Keeper')); await P.wait(200);
+  await goTo('Lamp Keeper'); await P.press('menu'); await P.until(panel); P.same(ids(), ['play', 'relink', 'fav', 'all'], 'a program: its own line, no files to choose'); await P.shot('19-program');
+  const program = await everything(lamp.id, ['relink', 'rename', 'remove']); P.same(program.last, 'remove', 'leaving the library comes last'); await P.shot('19-program-files');
+  while (oort.layers.length > 1) await P.press('b');
   // Nothing on the page is cut or leaves the window.
   P.ok(document.documentElement.scrollWidth <= innerWidth, 'nothing leaves the window');
 });

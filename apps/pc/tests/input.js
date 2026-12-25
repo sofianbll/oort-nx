@@ -34,11 +34,11 @@ probe(async P => {
     if (third.dispatchEvent(new MouseEvent('mousedown', point))) third.focus();
     await P.wait(500);
     document.elementFromPoint(x, y).dispatchEvent(new MouseEvent('contextmenu', point));
-    await P.until(() => document.querySelector('.shell')); P.same(P.text('.side p'), name, 'right press keeps its game even before the menu event'); await home();
+    await P.until(() => document.querySelector('.aside')); P.same(P.text('.aside h1'), name, 'right press keeps its game even before the menu event'); await home();
     target.focus(); await P.wait(500);
   }
-  await host('click', ...P.at(third), 'right'); await P.until(() => document.querySelector('.shell')); P.same(P.text('.side p'), name, 'a right click: the options of that game'); await P.shot('73-right-click'); await home();
-  await P.press('x'); await P.until(() => document.querySelector('.detail')); await host('click', cx, cy, 'right'); await P.until(() => document.querySelector('.shell')); P.say('ok a right click on its page too'); await home();
+  await host('click', ...P.at(third), 'right'); await P.until(() => document.querySelector('.aside')); P.same(P.text('.aside h1'), name, 'a right click: the options of that game'); await P.shot('73-right-click'); await home();
+  await P.press('x'); await P.until(() => document.querySelector('.detail')); await host('click', cx, cy, 'right'); await P.until(() => document.querySelector('.aside')); P.say('ok a right click on its page too'); await home();
   // WIN-05: a notch of the wheel, a touchpad, a finger.
   const at = () => +document.activeElement.dataset.i; let i = at();
   await host('wheel', cx, cy, 0, 120); await P.wait(200); P.same(at(), i + 1, 'a notch: the next game'); await host('wheel', cx, cy, 0, -120); await P.wait(200); P.same(at(), i, 'and back');
@@ -51,11 +51,11 @@ probe(async P => {
 
   // WIN-03, and the keyboard's Ctrl as the Mac's ⌘.
   const g = oort.library.games.find(x => x.state === 'ready'); await P.press('lt'); for (let k = oort.library.games.indexOf(g) + 1; k > 0; k--) { oort.act('right'); await P.wait(20); } await P.wait(300);
-  await P.button(9); await P.until(() => document.querySelector('.shell')); P.same(P.text('.side p'), g.name, '+: the options of the chosen game'); await home();
+  await P.button(9); await P.until(() => document.querySelector('.aside')); P.same(P.text('.aside h1'), g.name, '+: the options of the chosen game'); await home();
   await P.button(3); await P.until(() => document.querySelector('.find')); P.say('ok Y searches'); await home();
-  await P.press('x'); await P.until(() => document.querySelector('.detail')); await P.wait(200); P.ok(/Y/.test(hint()), 'its page: ' + bar().join(' · ')); await P.button(9); await P.until(() => document.querySelector('.shell')); P.say('ok + there too'); await P.press('b'); await P.press('b'); await P.until(() => !document.querySelector('.shell')); await P.button(3); await P.until(() => document.querySelector('.find')); P.say('ok Y there too'); await home();
+  await P.press('x'); await P.until(() => document.querySelector('.detail')); await P.wait(200); P.ok(/Y/.test(hint()), 'its page: ' + bar().join(' · ')); await P.button(9); await P.until(() => document.querySelector('.aside')); P.say('ok + there too'); await P.button(9); await P.until(() => !document.querySelector('.aside'), 3000, 'and + again closes them'); await P.button(3); await P.until(() => document.querySelector('.find')); P.say('ok Y there too'); await home();
   P.ok(document.querySelector('.facts') == null, 'home');
-  for (const [k, s] of [['o', '.shell'], ['d', '.detail'], ['f', '.find'], ['k', '.menu'], [',', '.shell'], ['n', '.sheet']]) { await P.key(k, { ctrlKey: true }); await P.until(() => document.querySelector('.layer:not([hidden])' + s + ',.layer:not([hidden]) ' + s), 4000, 'Ctrl ' + k); await home(); } P.say('ok Ctrl O, D, F, K, comma, N');
+  for (const [k, s] of [['o', '.aside'], ['d', '.detail'], ['f', '.find'], ['k', '.menu'], [',', '.shell'], ['n', '.sheet']]) { await P.key(k, { ctrlKey: true }); await P.until(() => document.querySelector('.layer:not([hidden])' + s + ',.layer:not([hidden]) ' + s), 4000, 'Ctrl ' + k); await home(); } P.say('ok Ctrl O, D, F, K, comma, N');
   const zoom = () => getComputedStyle(document.documentElement).getPropertyValue('--zoom'), z = zoom(); await P.key('+', { ctrlKey: true }); await P.until(() => zoom() !== z, 3000, 'Ctrl +'); await P.key('0', { ctrlKey: true }); await P.until(() => zoom() === z, 3000, 'Ctrl 0'); P.say('ok Ctrl + and Ctrl 0');
 
   // The menu: five icons, Power in the middle and first, Quit last and asked.
@@ -142,9 +142,9 @@ probe(async P => {
 
   // Back, pressed with the mouse: from a row to the list, then out; in a game's options too. A hint never takes the focus.
   const back = () => P.at([...document.querySelectorAll('#hints .hint')].find(x => x.textContent.includes(word('Retour', 'Back'))));
-  for (const [what, enter] of [['Settings', () => P.settings()], ['a game’s options', async () => { await P.press('lt'); await P.press('right', 3); await P.key('o', { ctrlKey: true }); await P.until(() => document.querySelector('.shell')); }]]) {
-    await enter(); await P.press('right'); P.ok(document.activeElement.closest('.list'), what + ': on a row'); await host('click', ...back()); await P.wait(200); P.ok(document.activeElement.closest('.side') && oort.layers.length === 2, what + ': Back goes to the list'); P.ok(!document.activeElement.closest('#hints'), 'the hint did not take the focus');
-    await host('click', ...back()); await P.wait(300); P.same(oort.layers.length, 1, what + ': Back again leaves'); await home();
+  for (const [what, enter] of [['Settings', () => P.settings()], ['a game’s options', async () => { await P.press('lt'); await P.press('right', 3); await P.key('o', { ctrlKey: true }); await P.until(() => document.querySelector('.aside')); document.querySelector('.aside [data-id=all]').click(); await P.until(() => document.querySelector('.shell')); }]]) {
+    await enter(); const depth = oort.layers.length; await P.press('right'); P.ok(document.activeElement.closest('.list'), what + ': on a row'); await host('click', ...back()); await P.wait(200); P.ok(document.activeElement.closest('.side') && oort.layers.length === depth, what + ': Back goes to the list'); P.ok(!document.activeElement.closest('#hints'), 'the hint did not take the focus');
+    await host('click', ...back()); await P.wait(300); P.same(oort.layers.length, depth - 1, what + ': Back again leaves'); await home();
   }
   await host('click', ...P.at([...document.querySelectorAll('#hints .hint')].find(x => x.textContent.includes(word('Centre de contrôle', 'Control center'))))); await P.until(() => document.querySelector('.menu')); await P.wait(200); await host('click', ...P.at('#hints .hint')); await P.until(() => oort.layers.length === 1, 3000, 'Close, with the mouse'); P.ok(document.activeElement.matches('.shelf .tile'), 'the focus is on its game again');
 

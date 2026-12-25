@@ -16,6 +16,6 @@ Oort does not read, copy or move saves. They stay wherever the game stores them.
 
 ## Make a backup
 <!-- step copy code 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/src-tauri/src/lib.rs -->
-Choose **Options › General › Open folder** to open the game’s folder. Copy its saves yourself; some games keep them elsewhere.
+Choose **Options › All settings › Files › Open folder** to open the game’s folder. Copy its saves yourself; some games keep them elsewhere.
 
 ![An invented game’s options](../../media/windows/game-options.en.webp)

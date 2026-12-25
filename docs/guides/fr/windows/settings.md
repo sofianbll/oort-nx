@@ -34,6 +34,6 @@ Dans **Réglages › Compte**, choisis **Nouveau profil**. Le profil reste sur c
 
 ## Réglages d’un jeu
 <!-- step game checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/companion/SettingRows.swift -->
-Pour une recompilation, **Options** affiche les réglages déclarés par le jeu que l’app sait lire. Pour un programme ou un jeu Steam, tu peux y ouvrir son dossier ou changer ses images et ses informations.
+Pour une recompilation, **Options › Tous les réglages** affiche les réglages déclarés par le jeu que l’app sait lire. Pour un programme ou un jeu Steam, tu peux y ouvrir son dossier ou changer ses images et ses informations.
 
 ![Les options d’un jeu inventé](../../media/windows/game-options.fr.webp)

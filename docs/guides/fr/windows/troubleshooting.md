@@ -34,7 +34,7 @@ Si Oort affiche **Steam n’est pas installé sur cet ordinateur.** ou **Steam n
 
 ## Mauvaise jaquette, ou aucune
 <!-- step cover checked 7b5fad9f:apps/pc/tests/online.js 7b5fad9f:apps/pc/companion/Online.swift -->
-Dans **Options › Images et informations**, choisis le bon jeu si la recherche en ligne est activée, ou ajoute une image à toi. Pour un programme, tu peux aussi modifier **Nom**.
+Dans **Options › Tous les réglages › Fiche et images**, choisis le bon jeu si la recherche en ligne est activée, ou ajoute une image à toi. Pour un programme, tu peux aussi modifier **Nom**.
 
 ![Le choix du bon jeu](../../media/windows/online-results.fr.webp)
 

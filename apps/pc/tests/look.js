@@ -16,6 +16,13 @@ probe(async P => {
     await P.press('home'); await P.until(() => document.querySelector('.menu')); await P.wait(250); await P.press('a'); await P.wait(200); await set('menu'); await P.press('home'); await P.until(() => oort.layers.length === 1);
     await P.settings(); document.querySelector('[data-id=c-controllers]').click(); await P.until(() => document.querySelector('.padmap')); await P.wait(300); await set('pads'); padFits(name); while (oort.layers.length > 1) await P.press('b');
     await P.press('x'); await P.until(() => document.querySelector('.detail')); await P.wait(200); await set('detail'); await P.press('b'); await P.until(() => oort.layers.length === 1);
+    // The panels: the row chosen is always in view, above the help line, however large the interface.
+    for (const [button, tag] of [['menu', 'options'], ['rs', 'sort']]) {
+      await P.press(button); await P.until(() => document.querySelector('.aside')); await P.wait(200); await set(tag);
+      const count = document.querySelectorAll('.aside .row').length, hidden = [];
+      for (let k = 0; k < count; k++) { const r = document.activeElement.getBoundingClientRect(), list = document.querySelector('.aside .list').getBoundingClientRect(); if (r.top < list.top - 1 || r.bottom > list.bottom + 1) hidden.push(P.id()); if (k < count - 1) { await P.press('down'); await P.wait(250); } }
+      P.same([hidden, P.id()], [[], [...document.querySelectorAll('.aside .row')].at(-1).dataset.id], `${name} ${tag}: every row comes into view`); await set(tag + '-end'); await P.press('b'); await P.until(() => oort.layers.length === 1);
+    }
     // The tallest short question: a game's own words, a long name and three answers.
     const long = oort.library.games.reduce((a, b) => a.name.length > b.name.length ? a : b);
     if (window.HEADLESS) { hear('session', { id: long.id, name: long.name, crashed: true, seconds: 3, total: 3, message: 'It could not read your copy of the game. Choose it again, then check that the whole file was copied. '.repeat(3) }); const asked = await P.until(() => document.querySelector('[role=alertdialog]')); await P.wait(200); P.question(asked, [...asked.querySelectorAll('.key')].map(e => e.textContent), P.text('[role=alertdialog] .key'), `${name} question`); await set('question'); await P.press('b'); await P.until(() => oort.layers.length === 1); }

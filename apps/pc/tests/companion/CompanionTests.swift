@@ -335,6 +335,44 @@ final class CompanionTests: XCTestCase {
         XCTAssertEqual(try ask(c, "game.link", ["url": "https://github.com/other/unlisted"]), false)
     }
 
+    // Sort and filter replaced two tabs: whoever opened on one of them still finds the same games, from All games.
+    func testAFormerStartingTabOpensAllGamesWithItsHistory() throws {
+        for (saved, tab, played) in [("Recently played", "All games", "Already played"), ("Not played yet", "All games", "Not played yet"),
+                                     ("Favorites", "Favorites", "All games"), ("Cloud", "Cloud", "All games")] {
+            try FileManager.default.createDirectory(atPath: root + "/data", withIntermediateDirectories: true)
+            try Data(#"{"startingTab":"\#(saved)"}"#.utf8).write(to: URL(fileURLWithPath: root + "/data/settings.json"))
+            let c = try companion()
+            let view = try ask(c, "hello")["view"]
+            XCTAssertEqual([view?["startingTab"], view?["played"]], [.string(tab), .string(played)], saved)
+            // Settings names the choice kept, and nothing is rewritten before the player changes it.
+            func row() throws -> CatalogJSON? {
+                try ask(c, "settings")["categories"].items.flatMap { $0["rows"].items + $0["subjects"].items.flatMap { $0["rows"].items } }.first { $0["id"] == "startingTab" }
+            }
+            let offered = ["All games", "Installed", "Favorites"], former = tab == "All games"
+            XCTAssertEqual(try row()?["options"].items.compactMap { $0["label"]?.stringValue }, offered + (former ? [played] : []), saved)
+            XCTAssertEqual(try row()?["pending"], false)
+            _ = try ask(c, "settings.set", ["id": "startingTab", "value": "Installed"])
+            let after = try ask(c, "settings.save")["view"]
+            XCTAssertEqual([after?["startingTab"], after?["played"]], ["Installed", "All games"])
+            XCTAssertEqual(try row()?["options"].items.compactMap { $0["value"]?.stringValue }, offered, "a former tab is not offered again")
+        }
+    }
+
+    func testGamesShownNarrowsAnyTabByHistory() throws {
+        for name in ["Amber", "Birch", "Cedar"] { try install(name, #"{"format":1,"start":{"program":["run"]}}"#) }
+        let c = try companion()
+        _ = try ask(c, "folders.add", ["path": .string(root + "/games")])
+        func names(_ p: CatalogJSON) throws -> [String] { try ask(c, "library", p)["games"].items.compactMap { $0["name"]?.stringValue } }
+        let games = try ask(c, "library", ["sort": "name"])["games"].items
+        for game in games.prefix(2) { _ = try ask(c, "game.favorite", ["id": game["id"] ?? .null, "on": true]) }
+        _ = try ask(c, "session.end", ["session": try ask(c, "session.start", ["id": games[0]["id"] ?? .null]), "code": 0])
+        XCTAssertEqual(try names(["sort": "name", "played": "All games"]), ["Amber", "Birch", "Cedar"])
+        XCTAssertEqual(try names(["sort": "name", "played": "Already played"]), ["Amber"])
+        XCTAssertEqual(try names(["sort": "name", "played": "Not played yet"]), ["Birch", "Cedar"])
+        XCTAssertEqual(try names(["tab": "Favorites", "sort": "name", "played": "Not played yet"]), ["Birch"])
+        XCTAssertEqual(try names(["tab": "Recently played", "sort": "recent"]), ["Amber"], "Activity still asks for the last games")
+    }
+
     // The page offers the mods folder a game declares, says when it is not there yet, and says nothing of one it does not declare.
     func testTheModsFolderIsTheOneTheGameDeclares() throws {
         let folder = try install("Quiet Harbour", #"""

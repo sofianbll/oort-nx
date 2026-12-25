@@ -13,6 +13,8 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Windows and Linux, short questions look like the Mac's: centered, one answer per line, with the button hints inside. The suggested answer comes first, and the one that loses something is never selected in advance.
 - On Windows and Linux, a game's page follows the Mac's layout: the name, the buttons, what is missing, the numbers, then the description.
 - On Windows and Linux, a game you have not started yet shows **Not played yet** once, instead of a dash and **Never**.
+- On Windows and Linux, a game's **Options** open in a short panel beside it. **All settings** holds the rest: its settings, **Details and artwork** and **Files**, which now has **Open folder** and **Remove from the library**.
+- On Windows and Linux, the library has three tabs, as on the Mac: **All games**, **Installed** and **Favorites**. **Sort and filter**, beside them or on the right stick, sorts the games and shows only those you have or have not played. If the app opened on **Recently played** or **Not played yet**, it now opens on **All games** with the same games.
 
 ### Security
 
