@@ -157,7 +157,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `screens/web/screen.css` | Selene spacing and line metrics for Web screen nodes and questions. |
 | `screens/web/words.js` | Match a game-setting name to the vocabulary. |
 | `apps/pc/scripts/fixtures.py` | Create synthetic PC libraries and programs, including a readable file the host cannot start. |
-| `apps/pc/tests/lib.js` | Shared page probe controls and assertions for covered controls, alerts and status announcements. |
+| `apps/pc/tests/lib.js` | Shared page probe controls and assertions for covered controls, alerts, status announcements, a lost foreground and play time against the life of the invented game. |
 | `apps/pc/tests/integration-screens.js` | Capture the French Integrations screens in WebView2 or Chromium; check consent, covered controls, focus, return and keyboard hints. |
 | `apps/pc/tests/input.js` | Exercise desktop inputs, slider semantics, refresh announcements and focus restoration in the folder picker and Settings. |
 | `apps/pc/tests/play.js` | Exercise synthetic play, refusal without a session, focus restoration, preparation progress and announcements. |
