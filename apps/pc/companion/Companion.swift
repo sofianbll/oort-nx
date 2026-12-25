@@ -12,6 +12,10 @@ public final class Companion {
         public var local: String
         public var config: String
         public var languages: [String]
+        /// Where the system keeps these, for the file picker; `shared` is Windows' ProgramData.
+        public var desktop = "", downloads = "", shared = ""
+        /// Linux: the table of what is mounted, and the folders drives are mounted in.
+        var mounts = "/proc/self/mounts", driveFolders = ["/media", "/run/media", "/mnt"]
 
         public init(data: String, system: String, home: String = "", documents: String = "", local: String = "",
                     config: String = "", languages: [String] = []) {
@@ -38,6 +42,8 @@ public final class Companion {
     var steamCounts = SteamShelf.Found()
     var steamKnown = SteamShelf.Known()
     var lookup: (id: UUID, lookup: OnlineLookup)?
+    /// Drives the file picker showed: a folder of one that left is said to be on a drive that is gone.
+    var knownDrives: Set<String> = []
     var pickedNow = false
     /// The rows about integrations (Companion+Integrations): requests done since the start, wherever the page shows them;
     /// a row shown before the last one done is not done again.
@@ -159,7 +165,8 @@ public final class Companion {
         case "profiles.select": return try selectProfile(p)
         case "profiles.rename": return try renameProfile(p)
         case "profiles.pin": return try setPIN(p)
-        case "files": return try files(p)
+        case "files": return files(p)
+        case "files.places": return places()
         case "sound": return try sound(p)
         case "prompts": return prompts()
         default: throw Manifest.Failure(code: "method")
@@ -332,15 +339,27 @@ public final class Companion {
 
     /// The same program found elsewhere: the game keeps its key, so its play time, favorite and pictures stay.
     private func relinkProgram(_ p: CatalogJSON) throws -> CatalogJSON {
+        let path = try text(p, "program"), (start, steam) = try start(path, link: p["link"])
+        guard let start else { return added(steam?.id, folders()) }
         guard let index = shelf.programs.firstIndex(where: { $0.key == p["key"]?.stringValue }) else { throw Manifest.Failure(code: "program-missing") }
-        var program = Paths.real(try text(p, "program"))
-        if program.lowercased().hasSuffix(".desktop") {
-            guard let entry = DesktopEntry(program, languages: languages, folders: programFolders) else { throw Manifest.Failure(code: "program-missing") }
-            program = entry.program
+        var program = shelf.programs[index]
+        func file(_ path: String) -> String { (path as NSString).lastPathComponent.lowercased() }
+        // The same program at its new place, not through a shortcut, keeps every option. Else the options of the old
+        // shortcut leave with it, and the player's own stay, the game's file last, whether its drive is there or not.
+        if Paths.real(path) != start.program || file(start.program) != file(program.program) {
+            let old = program.fromShortcut ?? start.args
+            program.args = start.args + (program.args.starts(with: old) ? Array(program.args.dropFirst(old.count)) : program.args)
+            program.fromShortcut = start.args
         }
-        guard FileManager.default.isReadableFile(atPath: program), !isFolder(program) else { throw Manifest.Failure(code: "program-missing") }
-        shelf.programs[index].program = program
+        (program.program, program.directory) = (start.program, start.directory)
+        shelf.programs[index] = program
         return try keepShelf()
+    }
+
+    private func added(_ id: UUID?, _ out: CatalogJSON) -> CatalogJSON {
+        guard case .object(var out) = out else { return .null }
+        out["added"] = .text(id?.uuidString)
+        return .object(out)
     }
 
     private func addFolder(_ path: String) throws -> CatalogJSON {
@@ -352,29 +371,21 @@ public final class Companion {
     }
 
     private func addProgram(_ p: CatalogJSON) throws -> CatalogJSON {
-        var program = Paths.real(try text(p, "program"))
-        var isFolder: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: program, isDirectory: &isFolder), !isFolder.boolValue else { throw Manifest.Failure(code: "program-missing") }
-        var args = Arguments.split(p["args"]?.stringValue ?? ""), called = ""
-        // A menu entry stands for the program it starts.
-        if program.lowercased().hasSuffix(".desktop") {
-            guard let entry = DesktopEntry(program, languages: languages, folders: programFolders) else { throw Manifest.Failure(code: "program-missing") }
-            (program, args, called) = (entry.program, entry.args + args, entry.name ?? "")
-        }
+        let (start, steam) = try start(try text(p, "program"), link: p["link"])
+        guard let start else { return added(steam?.id, folders()) }
+        var args = start.args + Arguments.split(p["args"]?.stringValue ?? "")
         // The game's file goes last, as one argument whatever its name holds.
         let target = p["target"]?.stringValue.map(Paths.real)
         if let target {
             guard FileManager.default.fileExists(atPath: target) else { throw Manifest.Failure(code: "file-missing") }
             args.append(Paths.native(target))
         }
-        let base = ((target ?? program) as NSString).lastPathComponent
-        let name = p["name"]?.stringValue?.trimmingCharacters(in: .whitespaces).nonEmpty ?? called
-        let key = Paths.uuid(([program] + args).joined(separator: "\u{0}")).uuidString.lowercased()
+        let base = ((target ?? start.program) as NSString).lastPathComponent
+        let name = p["name"]?.stringValue?.trimmingCharacters(in: .whitespaces).nonEmpty ?? (target == nil ? start.name : nil) ?? ""
+        let key = Paths.uuid(([start.program] + args).joined(separator: "\u{0}")).uuidString.lowercased()
         guard !shelf.programs.contains(where: { $0.key == key }) else { throw Manifest.Failure(code: "program-known") }
-        shelf.programs.append(Program(key: key, name: name.isEmpty ? (base as NSString).deletingPathExtension : name, program: program, args: args))
-        guard case .object(var out) = try keepShelf() else { return .null }
-        out["added"] = .string(Paths.uuid("program:" + key).uuidString)
-        return .object(out)
+        shelf.programs.append(Program(key: key, name: name.isEmpty ? (base as NSString).deletingPathExtension : name, program: start.program, args: args, directory: start.directory, fromShortcut: start.args))
+        return added(Paths.uuid("program:" + key), try keepShelf())
     }
 
     func keepShelf() throws -> CatalogJSON {
@@ -650,32 +661,7 @@ public final class Companion {
         return profileList()
     }
 
-    // MARK: - Files, sounds, prompts
-
-    /// A folder for the file picker: only names, never what files hold.
-    private func files(_ p: CatalogJSON) throws -> CatalogJSON {
-        var path = p["path"]?.stringValue ?? ""
-        #if os(Windows)
-        if path.isEmpty {
-            let drives = (65...90).map { "\(Character(UnicodeScalar($0)!)):/" }.filter { FileManager.default.fileExists(atPath: $0) }
-            return ["path": "", "parent": .null, "entries": .array(drives.map { ["name": .string(Paths.native($0)), "path": .string($0), "folder": true] })]
-        }
-        #endif
-        if path.isEmpty { path = setup.home.isEmpty ? "/" : setup.home }
-        path = Paths.real(path)
-        guard isFolder(path) else { throw Manifest.Failure(code: "folder-missing") }
-        guard let names = try? Library.read(path) else { throw Manifest.Failure(code: "folder-closed") }
-        let wanted = Set(p["extensions"].strings.map { $0.lowercased() }), onlyFolders = p["folders"]?.boolValue ?? false
-        let entries = names.filter { !$0.hasPrefix(".") }.prefix(4000).compactMap { name -> CatalogJSON? in
-            let full = Paths.join(path, name), folder = isFolder(full)
-            if !folder, onlyFolders || (!wanted.isEmpty && !wanted.contains((name as NSString).pathExtension.lowercased())) { return nil }
-            return ["name": .string(name), "path": .string(full), "folder": .bool(folder)]
-        }
-        // Above a drive is the list of drives.
-        let up: CatalogJSON = Paths.parent(path).map(CatalogJSON.string) ?? (setup.system == "windows" ? "" : .null)
-        return ["path": .string(path), "shown": .string(Paths.native(path)), "parent": up, "entries": .array(Array(entries)),
-                "games": .number(Library.scan(Shelf(folders: [path]), favorites: []).count)]
-    }
+    // MARK: - Sounds, prompts
 
     /// A 16-bit WAV, as text. Silent events have none.
     private func sound(_ p: CatalogJSON) throws -> CatalogJSON {

@@ -12,6 +12,11 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 - On Windows and Linux, Oort NX makes no sound while another window is in front.
 - On Windows and Linux, when a game's play time cannot be saved, Oort NX says so and shows no time for it. If the game also stopped with an error, the same message says it and opens its log.
+- On Windows and Linux, choosing a program, a folder of games, a game's file or a picture now opens one page in two columns: the places of your computer on the left (Start menu, Desktop, Downloads, applications, each drive), the folder on the right. You can search the folder, show hidden files, open it in Explorer or Files and come back to the same place. An empty folder, a refused one and a drive that was unplugged each say so, with a way out. Past 4,000 names the page says that some are missing, and a search finds them.
+- On Linux, an installed application shows by its own name when you choose a program, Flatpak ones included, and starts with the options and in the folder its menu entry gives. An entry that cannot be read, or whose program is gone, is greyed out. A Flatpak application you add has its own icon.
+- On Windows, you can choose the shortcuts of the Start menu and the Desktop, or drop one on the window. The game starts with the options and in the folder the shortcut gives. Each says what it opens; one whose program is gone is greyed out, and one that opens a program on the network is refused with a sentence.
+- On Windows and Linux, a Steam shortcut leads to that game in your library, without a second copy. Any other link is refused with a sentence.
+- On Windows and Linux, **Choose the program** keeps the options and the game file you gave, even while the drive of the file is unplugged. Only the options of the old shortcut are replaced.
 
 ### Fixed
 

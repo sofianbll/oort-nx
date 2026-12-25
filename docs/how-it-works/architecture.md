@@ -45,6 +45,8 @@ Il [modello LikeC4](../../architecture/model.c4) descrive i sistemi, i confini d
 
 On PC, the shell keeps a live status region in the page before any transient card appears. The card supplies the same text to that region once; showing or hiding the visual card does not move focus. The folder picker passes the path of the folder being left when it redraws its parent, so that navigation can override the ordinary redraw rule of keeping the current row.
 
+`pickFile` in `app.js` is the only file picker on PC: a program, a folder of games, a game's file and a picture all use it. The companion (`Files.swift`) reads folders and names the places; the page draws two columns and remembers the focused line of each. The search runs in the companion, because the page never holds more than 4,000 names.
+
 On iPhone and iPad, [`mobile/Package.swift`](../../mobile/Package.swift) depends on `OortCore`, keeping the desktop library, processes and Trash out of the app. `ShellModel` holds the mobile data types, `ShellControllers` maps input, `ShellHost` owns the catalog and prepares launches, and `OortMobile` draws the SwiftUI screens. The Xcode app and the capture app use separate targets. Shared Selene tokens, Moonlight shaders and sound synthesis live in `OortCore`.
 
 The portable [`Shelf`](../../core/OortCore/Shelf) code reads library metadata through an injected source. It checks consent, paths, manifest size and signatures before offering a compatible build. A Mac app/cache archive supplies display metadata only; without a phone target it cannot be offered as a phone build. The apps do not register a provider for this Swift reader.

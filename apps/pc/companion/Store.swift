@@ -91,6 +91,11 @@ struct Program: Codable, Equatable {
     var name: String
     var program: String
     var args: [String]
+    /// Where it starts, when a shortcut says so; else its own folder.
+    var directory: String?
+    /// The options a shortcut or a menu entry gave, as it gave them; the others in `args` are the player's. Nil in a
+    /// library of 0.6.4, which did not say.
+    var fromShortcut: [String]?
 
     /// What it is called before anyone knows better: its file's name.
     var stem: String { ((program as NSString).lastPathComponent as NSString).deletingPathExtension }

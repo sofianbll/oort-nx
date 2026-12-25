@@ -2,7 +2,7 @@ import Foundation
 import OortCompanion
 
 /// oort-core --data <folder> --system windows|linux|macos [--home …] [--documents …] [--local …]
-/// [--config …] [--languages fr,en]. Reads one JSON request per line, writes one JSON reply per line, ends with its input.
+/// [--config …] [--desktop …] [--downloads …] [--shared …] [--languages fr,en]. Reads one JSON request per line, writes one JSON reply per line, ends with its input.
 @main struct OortCoreProgram {
     static func main() {
         var options: [String: String] = [:]
@@ -11,10 +11,12 @@ import OortCompanion
         func folder(_ name: String) -> String { (options[name] ?? "").replacingOccurrences(of: "\\", with: "/") }
         do {
             guard !folder("data").isEmpty else { throw CocoaError(.fileNoSuchFile) }
-            let companion = try Companion(.init(
+            var setup = Companion.Setup(
                 data: folder("data"), system: options["system"] ?? "linux", home: folder("home"),
                 documents: folder("documents"), local: folder("local"), config: folder("config"),
-                languages: (options["languages"] ?? "").split(separator: ",").map(String.init)))
+                languages: (options["languages"] ?? "").split(separator: ",").map(String.init))
+            (setup.desktop, setup.downloads, setup.shared) = (folder("desktop"), folder("downloads"), folder("shared"))
+            let companion = try Companion(setup)
             while let line = readLine(strippingNewline: true) {
                 if line.isEmpty { continue }
                 // The window may be gone before the answer.

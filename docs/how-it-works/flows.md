@@ -4,7 +4,7 @@ Ogni flusso segue un'azione dall'input all'effetto, nominando i tipi che se ne o
 
 These flows describe the Mac. On PC, the [companion protocol](pc-protocol.md) follows the steps from the Tauri window through library queries and launch plans. The Rust host, not the companion, starts and observes the game.
 
-On PC, refreshing the library shows the result and announces it without taking focus. In a file or folder picker, **Up one folder** shows the parent and focuses the folder you left if it is still listed.
+On PC, refreshing the library shows the result and announces it without taking focus. In the file picker, **Up one folder** shows the parent and focuses the folder you left if it is still listed. **Open in Explorer…** or **Open in Files…** asks the host (`show_folder`) for the system's own window; back in Oort NX, the picker reads the places and the same folder again and keeps the focused line.
 
 On iPhone and iPad, `OortRootView` opens Home, Library, Controllers and Settings over `ShellHostModel`. Adding a game opens the framework picker; the host checks the selection and refreshes the local catalog. On **Play**, the host resolves the game and its data, prepares an `EngineLaunchPlan` and passes it to the app launcher. A refusal stays in the library with its reason.
 

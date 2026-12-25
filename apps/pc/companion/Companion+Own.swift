@@ -8,7 +8,7 @@ extension Companion {
         switch method {
         case "guide": return try setGuide(p)
         case "programs.rename": return try renameProgram(p)
-        case "programs.about": return programAbout(p)
+        case "programs.about": return try programAbout(p)
         case "game.picture": return try setPicture(p)
         case "steam.where":
             guard let path = p["path"]?.stringValue, path != steamFolder else { return .null }
@@ -75,14 +75,6 @@ extension Companion {
         return try keepShelf()
     }
 
-    /// What a program would be called, before it is added.
-    private func programAbout(_ p: CatalogJSON) -> CatalogJSON {
-        guard let path = p["path"]?.stringValue else { return .null }
-        if path.lowercased().hasSuffix(".desktop") { return ["name": .text(DesktopEntry(path, languages: languages, folders: programFolders)?.name)] }
-        let file = ProgramFile(path)
-        return ["name": .text(file?.name), "publisher": .text(file?.publisher), "version": .text(file?.version)]
-    }
-
     private func stamp(_ path: String) -> String {
         let attributes = try? FileManager.default.attributesOfItem(atPath: path)
         let date = (attributes?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
@@ -139,7 +131,7 @@ extension Companion {
         if !programFolders.contains(folder) {
             out.icon = [p.stem, "icon"].map { Paths.join(folder, $0 + ".png") }.first { Picture.check($0) != nil }
         }
-        if setup.system == "linux", let entry = DesktopEntry.entry(for: program, languages: languages, folders: programFolders, data: dataFolders) {
+        if setup.system == "linux", let entry = DesktopEntry.entry(for: program, args: p.args, chosen: p.fromShortcut?.isEmpty != false, languages: languages, folders: programFolders, data: dataFolders) {
             out.name = entry.name
             if out.icon == nil { out.icon = entry.icon.flatMap { DesktopEntry.icon($0, data: dataFolders) } }
         }

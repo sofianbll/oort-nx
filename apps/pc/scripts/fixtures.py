@@ -210,6 +210,8 @@ def main(root, fake=None):
         png(root / "programs/lb_x64.png", 256, 256, landscape("lamp"))
     png(root / "programs/mine.png", 300, 450, landscape("mine", 2 / 3))
     (root / "programs/not a picture.png").write_text("text")
+    if not fake:
+        menu(root.resolve())
     if sys.argv[-1:] == ["--steam"]:
         steam(root, program, lambda p: p)
     elif "--steam-second" in sys.argv:
@@ -218,6 +220,18 @@ def main(root, fake=None):
     if fake:
         windows_only(game, games)
     print(f"{len(list(games.rglob('recomplauncher.json')))} invented games in {games}")
+
+
+def menu(root):
+    """Entries of a Linux menu and links, as the file picker meets them: one that starts, one whose program left, one that
+    does not read, a game of the invented Steam's, a site."""
+    shortcuts = root / "shortcuts"
+    shortcuts.mkdir(exist_ok=True)
+    (shortcuts / "a.desktop").write_text(f'[Desktop Entry]\nType=Application\nName=Lantern Cove\nPath={root}/copies\nExec="{root}/emulator" --wide "two words" %U\n')
+    (shortcuts / "b.desktop").write_text("[Desktop Entry]\nType=Application\nName=Glass Lighthouse\nExec=/nowhere/lighthouse\n")
+    (shortcuts / "damaged.desktop").write_text("{ not an entry")
+    for name, address in (("Quiet Harbour", "steam://rungameid/990000010"), ("Site", "https://example.com/")):
+        (shortcuts / f"{name}.url").write_text(f"[InternetShortcut]\r\nURL={address}\r\n", newline="")
 
 
 def windows_only(game, games):

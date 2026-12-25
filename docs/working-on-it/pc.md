@@ -9,7 +9,7 @@ The Windows installer removes the obsolete bundled project list on update. It do
 | Part | Where | What |
 |---|---|---|
 | Logic | `apps/pc/companion`, `apps/pc/cli` (Swift 6) | PC facts, launch plans and manifests, using the Swift package's common library and settings. See [the JSON protocol](../how-it-works/pc-protocol.md). |
-| Host | `apps/pc/src-tauri` (Rust, Tauri 2) | The window, the controller, starting and following processes (`steam.rs` for what Steam starts), reading public addresses when asked (`online.rs`), packaging |
+| Host | `apps/pc/src-tauri` (Rust, Tauri 2) | The window, the controller, starting and following processes (`steam.rs` for what Steam starts), reading Windows shortcuts (`shortcut.rs`), reading public addresses when asked (`online.rs`), packaging |
 | Interface | `apps/pc/ui`, `screens/web` (no framework) | The shell and reusable browser pieces |
 | Generated | `apps/pc/ui/gen` | Shared tokens, fonts, palette, texts and game-setting vocabulary, staged by `scripts/generate` |
 
@@ -82,6 +82,6 @@ Credits: [NOTICE](../../NOTICE) and the [PC packaging notices](../../apps/pc/NOT
 
 | | |
 |---|---|
-| Read | The folders and programs the player added: manifests, a program's own icon and name (`ProgramFile.swift`, the file is never run for it). Steam's folder when it is on: `libraryfolders.vdf`, `appmanifest_*.acf`, `appinfo.vdf`, its picture cache |
+| Read | The folders and programs the player added: manifests, a program's own icon and name (`ProgramFile.swift`, the file is never run for it), the menu entries and links in a folder shown to choose a program (`Shortcut.swift`). Steam's folder when it is on: `libraryfolders.vdf`, `appmanifest_*.acf`, `appinfo.vdf`, its picture cache |
 | Written | The app's own folder; the settings files games declare inside the allowed folders. On Windows, junctions are refused in those paths. Never in Steam's folders |
 | Sent | Nothing, until the player turns on game information online. Then the game's name or its Steam number, and the language, to the Steam store, Wikidata and Wikipedia (https, no key, no cookie). Wikipedia and Wikidata are also told the project's public page, as the Mac app tells them (`identity` in `online.rs`): `Online.swift` names the addresses, `online.rs` checks them again, one at a time, with limits of time and size |
