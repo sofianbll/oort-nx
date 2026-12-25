@@ -82,14 +82,13 @@ extension Companion {
         let (start, steam) = try start(path, link: p["link"])
         var link = shown.link
         if let start, Self.ending(path) == "lnk" {
-            let words = [Paths.native(start.program)] + start.args.map { $0.isEmpty || $0.contains(where: \.isWhitespace) ? "\"\($0)\"" : $0 }
-            link = ["kind": "shortcut", "found": true, "opens": .string(words.joined(separator: " "))]
+            link = ["kind": "shortcut", "found": true, "opens": .string([Paths.native(start.program), Arguments.join(start.args)].filter { !$0.isEmpty }.joined(separator: " "))]
         }
-        return about(start.flatMap { ProgramFile($0.program) }, name: start?.name ?? steam?.name, link: link)
+        return about(start.flatMap { ProgramFile($0.program) }, name: start?.name ?? steam?.name, link: link, args: start?.args)
     }
 
-    private func about(_ file: ProgramFile?, name: String?, link: CatalogJSON) -> CatalogJSON {
-        ["name": .text(name ?? file?.name), "publisher": .text(file?.publisher), "version": .text(file?.version), "link": link]
+    private func about(_ file: ProgramFile?, name: String?, link: CatalogJSON, args: [String]? = nil) -> CatalogJSON {
+        ["name": .text(name ?? file?.name), "publisher": .text(file?.publisher), "version": .text(file?.version), "link": link, "args": .text(args.map(Arguments.join))]
     }
 
     /// How the file picker shows a shortcut: its name, its kind and whether what it opens is there. A link to anything but

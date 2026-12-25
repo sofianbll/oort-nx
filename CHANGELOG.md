@@ -10,6 +10,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Linux, an installed application shows by its own name when you choose a program, Flatpak ones included, and starts with the options and in the folder its menu entry gives. An entry that cannot be read, or whose program is gone, is greyed out. A Flatpak application you add has its own icon.
 - On Windows, you can choose the shortcuts of the Start menu and the Desktop, or drop one on the window. The game starts with the options and in the folder the shortcut gives. Each says what it opens; one whose program is gone is greyed out, and one that opens a program on the network is refused with a sentence.
 - On Windows and Linux, a Steam shortcut (`.url`) leads to that game in your library. Any other link is refused with a sentence.
+- On Windows and Linux, **Add a program** first shows the programs found on your computer: the Start menu, or your installed applications. Choose one and its page opens with the program, its options and its name filled in; nothing is added until you say so. **Browse the computer** stays below for the others. The list is read each time you open the page, and is not saved, logged or sent.
 
 ## 0.6.4 — 2026-12-25
 

@@ -160,6 +160,14 @@ enum Arguments {
         if open || !word.isEmpty { out.append(word) }
         return out
     }
+
+    /// The same arguments as a text that `split` reads back: a double quote is held by single ones.
+    static func join(_ words: [String]) -> String {
+        words.map { word in
+            guard word.isEmpty || word.contains(where: { $0.isWhitespace || $0 == "\"" || $0 == "'" }) else { return word }
+            return word.split(separator: "\"", omittingEmptySubsequences: false).map { "\"\($0)\"" }.joined(separator: "'\"'")
+        }.joined(separator: " ")
+    }
 }
 
 /// Play history for one profile, from the sessions on disk.

@@ -280,6 +280,8 @@ struct DesktopEntry {
     let args: [String]
     let directory: String?
     let icon: String?
+    /// False for an entry the menu does not show.
+    let isShown: Bool
     var isFlatpak: Bool { (command as NSString).lastPathComponent == "flatpak" }
 
     init?(_ path: String, languages: [String], folders: [String]) {
@@ -294,6 +296,7 @@ struct DesktopEntry {
         func value(_ key: String) -> String? { values[key].map(Self.unescape)?.nonEmpty }
         name = languages.compactMap { value("Name[\($0.prefix(2))]") }.first ?? value("Name")
         icon = value("Icon")
+        isShown = values["NoDisplay"] != "true"
         directory = value("Path").flatMap { $0.hasPrefix("/") ? $0 : nil }
         guard values["Type"] == nil || values["Type"] == "Application", values["Hidden"] != "true", let exec = value("Exec"),
               var words = Self.words(exec, name: name ?? "", icon: icon, path: path), !words.isEmpty else { return nil }

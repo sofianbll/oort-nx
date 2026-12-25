@@ -298,6 +298,24 @@ mod tests {
         assert!(from.elapsed() < Duration::from_secs(2), "{:?}", from.elapsed());
     }
 
+    // Add a program reads the Start menu by itself: what is not a program of this computer never reaches the core.
+    #[test]
+    fn a_part_of_the_start_menu_comes_back_without_the_network_and_what_does_not_read() {
+        let folder = Folder::new("menu");
+        let program = folder.program("run.cmd");
+        let (good, network, damaged) = (folder.shortcut("a.lnk", &program, "-w", ""), folder.written("b.lnk", r"\\192.0.2.1\games\run.exe"), folder.at("c.lnk"));
+        std::fs::write(&damaged, "x").unwrap();
+        let asked = std::cell::RefCell::new(Vec::new());
+        let core = |params: Value| {
+            asked.borrow_mut().push(params.clone());
+            Ok(if params["links"].is_null() { json!({ "more": true, "read": [good, network, damaged] }) } else { json!({ "programs": [] }) })
+        };
+        assert_eq!(crate::found(core, &json!({ "more": false, "links": "of the page" })), Ok(json!({ "programs": [] })));
+        let link = json!({ "program": program, "args": ["-w"], "directory": null });
+        assert_eq!(*asked.borrow(), [json!({ "more": false }), json!({ "links": [{ "path": good, "link": link }] })]);
+        assert_eq!(folder.ran(), None);
+    }
+
     #[test]
     fn a_letter_given_to_a_server_is_the_network() {
         let (letter, target) = (HSTRING::from("O:"), HSTRING::from(r"\??\UNC\192.0.2.1\games"));

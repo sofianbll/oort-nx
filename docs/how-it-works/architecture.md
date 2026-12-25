@@ -47,6 +47,8 @@ On PC, the shell keeps a live status region in the page before any transient car
 
 `pickFile` in `app.js` is the only file picker on PC: a program, a folder of games, a game's file and a picture all use it. The companion (`Files.swift`) reads folders and names the places; the page draws two columns and remembers the focused line of each. The search runs in the companion, because the page never holds more than 4,000 names.
 
+**Add a program** first lists the programs of the computer's menu (`Menu.swift`): the Start menu on Windows, the applications of the player, Flatpak and the system on Linux. The page asks `programs.found` again until it is all read, so the file picker answers between two parts. On Windows the companion names the shortcuts and the host reads them (`shortcut.rs`). The list lasts as long as the page that shows it, because it tells what is installed on the computer.
+
 On iPhone and iPad, [`mobile/Package.swift`](../../mobile/Package.swift) depends on `OortCore`, keeping the desktop library, processes and Trash out of the app. `ShellModel` holds the mobile data types, `ShellControllers` maps input, `ShellHost` owns the catalog and prepares launches, and `OortMobile` draws the SwiftUI screens. The Xcode app and the capture app use separate targets. Shared Selene tokens, Moonlight shaders and sound synthesis live in `OortCore`.
 
 The portable [`Shelf`](../../core/OortCore/Shelf) code reads library metadata through an injected source. It checks consent, paths, manifest size and signatures before offering a compatible build. A Mac app/cache archive supplies display metadata only; without a phone target it cannot be offered as a phone build. The apps do not register a provider for this Swift reader.

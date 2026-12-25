@@ -82,7 +82,20 @@ fn core(host: State<'_, Arc<Host>>, method: String, params: Value) -> Result<Val
         shortcut::describe(&mut page);
         return Ok(page);
     }
+    #[cfg(windows)]
+    if method == "programs.found" {
+        return found(|params| host.core.ask(&method, params), &params);
+    }
     host.core.ask(&method, params)
+}
+
+/// A part of the Start menu: the core names a few shortcuts, they are read here, and it says which programs to offer. One
+/// that does not read, or opens the network, is not given back. The page asks again until the core has no `more`.
+#[cfg(windows)]
+fn found(ask: impl Fn(Value) -> Result<Value, String>, params: &Value) -> Result<Value, String> {
+    let page = ask(json!({ "more": params["more"] }))?;
+    let Some(files) = page["read"].as_array().filter(|f| !f.is_empty()) else { return Ok(page) };
+    ask(json!({ "links": files.iter().filter_map(|f| shortcut::follow("programs.about", json!({ "path": f })).ok()).collect::<Vec<_>>() }))
 }
 
 /// Steam may be installed while Oort is open: the registry is asked each time it matters.
@@ -705,6 +718,8 @@ fn setup(app: &AppHandle) -> Result<Arc<Host>, Box<dyn std::error::Error>> {
         ("--downloads", paths.download_dir().ok().map(text)),
         // The Start menu of every player of a Windows computer is in it.
         ("--shared", std::env::var("ProgramData").ok()),
+        // An AppImage runs from a folder of the moment: the file the player has is the one it says.
+        ("--app", std::env::var("APPIMAGE").ok().or_else(|| Some(text(exe.clone())))),
         ("--languages", Some(languages())),
     ] {
         if let Some(value) = value {

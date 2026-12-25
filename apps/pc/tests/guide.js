@@ -16,7 +16,7 @@ probe(async P => {
   P.ok(document.querySelector('.steps [data-id=steam]').textContent.includes('5'), 'five games: ' + document.querySelector('.steps [data-id=steam] .value').textContent); P.same((await ask('library')).total, 0, 'nothing is read before the player goes on');
   // A program, with the controller, from the steps.
   const row = id => document.querySelector(`.layer:not([hidden]):not([inert]) [data-id="${id}"]`);
-  row('program').click(); await P.until(() => document.querySelector('.sheet [data-id=add]')); row('program').click(); await P.browse(RUN + '/programs');
+  row('program').click(); await P.until(() => row('browse')); row('browse').click(); await P.browse(RUN + '/programs');
   await P.until(() => P.rows().some(r => r.textContent.startsWith(P.program('lb_x64')) || r.querySelector('.what')?.firstChild.textContent === P.program('lb_x64'))); P.ok(!P.rows().some(r => r.textContent.includes('lamp.ico')) || window.SYSTEM !== 'windows', 'only programs are listed'); await P.shot('55-program-picker');
   P.rows().find(r => r.querySelector('.what').firstChild.textContent === P.program('lb_x64')).click(); await P.until(() => row('add')); await P.wait(300); await P.shot('56-program');
   if (window.SYSTEM === 'windows') P.ok(row('name').textContent.includes('Lamp Keeper'), 'its own name is offered: ' + row('name').textContent);
