@@ -67,15 +67,25 @@ public struct CloudSavesPreferences {
     }
 
     /// Remove any old folder before allowing local fallback. If that write fails, Play must not continue.
+    /// A picked folder that is gone is refused, not recreated: it was moved, renamed or unmounted with its saves, and an
+    /// empty one in its place would hide them.
     public func applyBeforeLaunch(_ choice: CloudSaves, domain: String) throws {
         let path: String?
         do {
+            if case .folder = choice, let folder = choice.folderURL(home: home), !isFolder(folder) {
+                throw Failure.folderUnavailable(folder.path)
+            }
             path = try prepare(choice)?.path
         } catch {
             try writeBeforeLaunch(nil, domain: domain)
             throw error
         }
         try writeBeforeLaunch(path, domain: domain)
+    }
+
+    private func isFolder(_ url: URL) -> Bool {
+        var isDirectory: ObjCBool = false
+        return fileManager.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue
     }
 
     private func writeBeforeLaunch(_ path: String?, domain: String) throws {

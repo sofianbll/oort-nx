@@ -73,6 +73,57 @@ final class CloudSavesTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: CloudSaves.iCloudDrive.folderURL(home: home)!.path))
     }
 
+    func testAPickedFolderThatIsGoneIsNotRecreatedAtLaunch() throws {
+        let moved = home.appendingPathComponent("Drive")
+        let folder = moved.appendingPathComponent("Saves")
+        var writes: [String: String?] = ["org.nxnative.a": folder.path]
+        let prefs = CloudSavesPreferences(write: { path, domain in writes[domain] = .some(path) }, home: home)
+
+        XCTAssertThrowsError(try prefs.applyBeforeLaunch(.folder(folder.path), domain: "org.nxnative.a")) {
+            XCTAssertEqual($0 as? CloudSavesPreferences.Failure, .folderUnavailable(folder.path))
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: moved.path))
+        XCTAssertEqual(writes["org.nxnative.a"], .some(nil))
+
+        // Back in place, the next launch takes it again.
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try prefs.applyBeforeLaunch(.folder(folder.path), domain: "org.nxnative.a")
+        XCTAssertEqual(writes["org.nxnative.a"], .some(folder.path))
+    }
+
+    func testAFileInPlaceOfThePickedFolderIsRefusedAtLaunch() throws {
+        let file = home.appendingPathComponent("Saves")
+        try Data("fixture".utf8).write(to: file)
+        var writes: [String: String?] = ["org.nxnative.a": file.path]
+        let prefs = CloudSavesPreferences(write: { path, domain in writes[domain] = .some(path) }, home: home)
+        XCTAssertThrowsError(try prefs.applyBeforeLaunch(.folder(file.path), domain: "org.nxnative.a")) {
+            XCTAssertEqual($0 as? CloudSavesPreferences.Failure, .folderUnavailable(file.path))
+        }
+        XCTAssertEqual(writes["org.nxnative.a"], .some(nil))
+        XCTAssertEqual(try Data(contentsOf: file), Data("fixture".utf8))
+    }
+
+    func testChoosingAMissingFolderStillCreatesIt() throws {
+        var writes: [String: String?] = [:]
+        let prefs = CloudSavesPreferences(write: { path, domain in writes[domain] = .some(path) }, home: home)
+        let folder = home.appendingPathComponent("Drive/Saves")
+        try prefs.apply(.folder(folder.path), to: ["org.nxnative.a"])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.path))
+        XCTAssertEqual(writes["org.nxnative.a"], .some(folder.path))
+    }
+
+    /// Nothing but a launch creates iCloud Drive › nxnative Saves, so the first one still has to.
+    func testLaunchStillCreatesTheICloudDriveFolder() throws {
+        var writes: [String: String?] = [:]
+        let prefs = CloudSavesPreferences(write: { path, domain in writes[domain] = .some(path) }, home: home)
+        try FileManager.default.createDirectory(at: CloudSaves.iCloudDriveRoot(home: home),
+                                                withIntermediateDirectories: true)
+        try prefs.applyBeforeLaunch(.iCloudDrive, domain: "org.nxnative.a")
+        let folder = CloudSaves.iCloudDrive.folderURL(home: home)!
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.path))
+        XCTAssertEqual(writes["org.nxnative.a"], .some(folder.path))
+    }
+
     func testOffBeforeLaunchClearsTheGamesPreviousChoice() throws {
         var writes: [String: String?] = ["org.nxnative.a": "old-folder"]
         let prefs = CloudSavesPreferences(write: { path, domain in writes[domain] = .some(path) }, home: home)

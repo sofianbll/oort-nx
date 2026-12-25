@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Fixed
+
+- On Mac, when the folder you picked for **Cloud saves** has been moved, renamed or disconnected, starting a game no longer recreates it empty. The game starts with the save on this Mac, and the **Cloud saves not updated** notice names the folder and opens the Saves settings.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added
