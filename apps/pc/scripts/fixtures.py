@@ -221,7 +221,10 @@ def main(root, fake=None):
 
 
 def windows_only(game, games):
-    """What only Windows does: a game outside the launcher's job, one that ignores its X button, a batch file, names."""
+    """What only Windows does: a game outside the launcher's job, one that ignores its X button, a batch file, names, a
+    window that minimizes itself when it loses the front, a game without one."""
+    game("Shy", {"name": "Paper Fleet", "start": {"program": ["run"]}}, {"run": {"seconds": 600, "window": 1, "shy": 1}})
+    game("Bare", {"name": "Silent Reef", "start": {"program": ["run"]}}, {"run": {"seconds": 600}})
     game("Breakaway", {"name": "Night Ferry", "start": {"program": ["launcher"]}}, {"launcher": {"start": "game", "breakaway": 1}, "game": {"seconds": 5}})
     game("Ignores", {"name": "Locked Gate", "start": {"program": ["run"]}}, {"run": {"seconds": 600, "window": 1, "ignore": 1}})
     game("Île d’Été (1)", {"name": "Winter Lantern", "start": {"program": ["run"], "args": ["--name", "Forêt & « neige »", "100%"]}}, {"run": {"log": 1, "seconds": 5, "window": 1}}, hero=True)
