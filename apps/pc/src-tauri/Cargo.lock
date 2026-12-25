@@ -2338,7 +2338,9 @@ name = "oort-desktop"
 version = "0.6.4"
 dependencies = [
  "block2",
+ "gdkx11",
  "gilrs",
+ "gtk",
  "libc",
  "objc2",
  "objc2-app-kit",
