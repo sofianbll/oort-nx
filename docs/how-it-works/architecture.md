@@ -821,7 +821,7 @@ Il percorso completo è in [flows.md](flows.md#6-importare-o-ripristinare-un-sal
 **Integrità e recupero.**
 - `SaveFileIO` centralizza copie, hash, metadati, controlli dei percorsi, scritture durevoli e punti di errore sostituibili nei test.
 - La verifica normalizza provenienza e label di accesso gestite da macOS, più il campo agente della quarantena. Confronta i metadati guest e il contenuto dei file. Manifest e journal precedenti passano dalla stessa normalizzazione.
-- La verifica di un backup ignora un `.DS_Store` assente dal manifest, perché il Finder può crearlo quando si apre la cartella; ogni altro file aggiunto rifiuta il backup. `SaveSnapshotStore.copySlot` copia allora solo ciò che il manifest registra: il file resta nel backup e non entra né nel salvataggio ripristinato né nel rollback.
+- La verifica di un backup ignora un `.DS_Store` assente dal manifest, perché il Finder può crearlo quando si apre la cartella; ogni altro file aggiunto rifiuta il backup. `SaveSnapshotStore.copySlot` copia la cartella intera e toglie quel file dalla copia: resta nel backup e non entra né nel salvataggio ripristinato né nel rollback. La copia intera conserva i byte dei nomi, perché il motore cerca un file accentato per byte esatti.
 - Prima e dopo ogni scambio si verificano contenuto live e originale spostato in staging; una modifica
   inattesa conserva journal e artefatti. La pulizia registra l’intenzione e l’inventario verificato nel journal prima di eliminare i residui, un elemento alla volta; si riprende anche dopo una cancellazione parziale e rifiuta dati nuovi o cambiati.
 - All’avvio o al refresh, un journal incompleto porta al rollback al salvataggio precedente verificato.
