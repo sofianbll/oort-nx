@@ -611,7 +611,8 @@ struct ChangeMetadataView: View {
             case 125: move(by: 1)
             case 123, 12: shiftField(by: -1)
             case 124, 14: shiftField(by: 1)
-            case 36, 76, 49: chooseFocused()
+            // Held from Options, it would search or replace a value before the player reads the screen.
+            case 36, 76, 49: if !event.isARepeat { chooseFocused() }
             case 53: close()
             default: return event
             }

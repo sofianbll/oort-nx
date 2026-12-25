@@ -44,6 +44,10 @@ class IntegrationContract(unittest.TestCase):
         self.assertRegex(settings, r"case 36, 49, 76:\s*if typing \{ return event \}\s*"
                                   r"guard !event.isARepeat else \{ return nil \}\s*action = \.confirm")
 
+    def test_choose_the_information_ignores_the_confirmation_held_from_options(self):
+        view = (VIEWS / "GameOptions/ChangeMetadataView.swift").read_text()
+        self.assertRegex(view, r"case 36, 76, 49: if !event.isARepeat \{ chooseFocused\(\) \}\n")
+
     def test_spotlight_leaves_header_focus_when_wheel_enters_content(self):
         input_view = (VIEWS / "Spotlight/SpotlightView+Input.swift").read_text()
         selection = (VIEWS / "Spotlight/SpotlightView+Selection.swift").read_text()
