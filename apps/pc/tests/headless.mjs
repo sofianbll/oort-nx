@@ -74,6 +74,8 @@ const commands = {
   shot: async name => { const { data } = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(path.join(out, `${o.tag || ''}${name}.png`), Buffer.from(data, 'base64')); },
   front: () => true, did: () => did.splice(0), abilities: list => { state.abilities = list; },
   key: async code => { const key = keyNames[code] || String.fromCharCode(code).toLowerCase(), text = key.length === 1 ? key : code === 13 ? '\r' : undefined; await send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, windowsVirtualKeyCode: code, text }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code }); },
+  // Kept down: half a second, then the keyboard repeats it.
+  held: async (code, times) => { const key = keyNames[code], text = code === 13 ? '\r' : undefined; for (let i = 0; i <= times; i++) { await send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, windowsVirtualKeyCode: code, text, autoRepeat: i > 0 }); await wait(i ? 40 : 500); } await send('Input.dispatchKeyEvent', { type: 'keyUp', key, windowsVirtualKeyCode: code }); },
   ...hands(send, wait),
 };
 socket.onmessage = async e => {

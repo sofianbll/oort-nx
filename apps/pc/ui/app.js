@@ -223,6 +223,8 @@ const shortcuts = { f: () => act('ls'), k: () => act('home'), o: () => act('menu
 addEventListener('keydown', e => {
   if (e.altKey || e.metaKey) return;
   const typing = e.target.matches?.('input');
+  // Held, Enter presses once: what takes the focus next is not pressed too.
+  if (e.key === 'Enter' && e.repeat && !typing) return e.preventDefault();
   if (!['Control', 'Shift'].includes(e.key)) hand.keys();
   const arrows = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
   const letters = { x: 'x', y: 'y', q: 'lb', e: 'rb', v: 'view', m: 'menu', h: 'home' }, others = { Escape: 'b', F3: 'rs', Home: 'lt', End: 'rt' };
@@ -421,7 +423,13 @@ const homeLayer = (() => {
       if (keep && layer === top()) $(`[data-id="${keep}"]`, box)?.focus();
     }, { ic: x.favorite ? 'favorite' : 'favoriteBorder', cls: 'round', id: 'heart', aria: x.favorite ? t('Remove from favorites') : t('Add to favorites') })), x.state !== 'ready' && h('p', { cls: 'say' }, stateText(x)), stats(x), genres(x));
   };
-  layer.redraw = () => { el.replaceChildren(...draw()); layer.info(); if (layer === top()) { if (!removing.focused()) layer.focus(); settle(); } };
+  layer.redraw = () => {
+    el.replaceChildren(...draw()); layer.info(); if (layer !== top()) return;
+    // On the notice, the focus stays there: the grid still shows the game chosen, with its ring.
+    const kept = removing.focused() && grid?.querySelector(`[data-id="${selected}"]`);
+    if (kept) { layer.onfocus(kept); kept.scrollIntoView({ block: 'nearest' }); } else if (!removing.focused()) layer.focus();
+    settle();
+  };
   layer.focus = () => { if (row) row.focus(); else if (grid) { const b = grid.querySelector(`[data-id="${selected}"]`); b && (b.focus({ preventScroll: true }), b.scrollIntoView({ block: 'nearest' })); } else first(layer); };
   layer.back = () => { if (!row && !grid) return restore(layer); if (layer.keep && ['primary', 'options', 'heart'].includes(layer.keep)) restore(layer); else layer.focus(); };
   layer.art = () => { const x = current(); return x && !x.run && x.hero ? artURL(x, 'hero') : null; };

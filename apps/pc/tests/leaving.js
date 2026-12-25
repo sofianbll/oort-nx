@@ -110,6 +110,9 @@ probe(async P => {
   await remove('Solar Garden'); await goTo(near); await P.press('x'); await P.until(() => $('.detail')); await P.wait(300); await P.key('Tab'); P.ok(document.activeElement === key(), 'its page: on Undo');
   const drawn = $('.detail [data-id=primary]'); await again(); await pass(1); P.same(drawn.isConnected, false, 'the window comes back: the page is drawn again'); P.same([document.activeElement === key(), digits()], [true, '10 s'], 'still on Undo, still paused');
   calls.length = 0; refuse = ['launch', 'start']; await P.host('key', 13); await P.wait(400); refuse = null; P.same([calls.includes('launch'), !!notice()], [false, false], 'Enter undoes, and starts nothing'); P.same(P.id(), 'primary', 'and goes back to the key of that page'); await home();
+  // Enter kept down on Undo: it presses once, not also the game that takes the focus back.
+  await remove('Solar Garden'); await goTo(near); await P.key('Tab'); P.ok(document.activeElement === key(), 'Enter held: on Undo');
+  calls.length = 0; refuse = ['launch', 'start']; await P.host('held', 13, 12); await P.wait(300); refuse = null; P.same([calls.includes('launch'), !!notice()], [false, false], 'Enter held undoes, and starts nothing'); if (calls.includes('launch')) throw new Error('a game was started'); await home();
 
   // Undone while its options are open: Play comes back there too.
   await remove('Solar Garden'); await P.press('menu'); const play = await P.until(() => $('.aside [data-id=play]')); P.same([play.getAttribute('aria-disabled'), !!notice()], ['true', false], 'Play is off in its options');
@@ -160,4 +163,18 @@ probe(async P => {
   P.same(seen, ['10 s', '20 s', '30 s', '1 min', word('Aucun', 'None'), '5 s'], 'its values'); await oort.ask('settings.set', { id: 'removeUndoDelay', value: '0' }); oort.apply((await oort.ask('settings.save')).view); await oort.ask('settings.discard');
   while (oort.layers.length > 1) { oort.act('b'); await P.wait(250); const leave = $('.dialog .danger'); if (leave) { leave.click(); await P.wait(300); } }
   await remove('Tin Boat'); P.ok(!notice(), 'None: no notice'); P.same(await names(), [], 'None: gone at once');
+
+  // A grid longer than the window, its last game chosen, then Undo: the library changes while the player is away. The focus
+  // stays on Undo, and the game chosen stays in sight, in its ring.
+  for (const [id, value] of [['removeUndoDelay', '10'], ['reduceMotion', false]]) await oort.ask('settings.set', { id, value }); oort.apply((await oort.ask('settings.save')).view);
+  await add('Solar Garden'); for (let i = 10; i < 40; i++) await add('Orchard ' + i); await again(); await P.until(() => find('Orchard 39')); await remove('Solar Garden');
+  await P.press('view'); await P.until(() => $('.grid')); const last = oort.library.games.at(-1); await P.press('rt'); await P.wait(900); P.same(P.id(), last.id, 'on the last game of the grid');
+  const inSight = () => {
+    const [t, s, r] = [`.grid .tile[data-id="${last.id}"]`, '.gridpage .scroll', '.grid .ring'].map(q => $(q).getBoundingClientRect()), mid = b => [b.left + b.width / 2, b.top + b.height / 2];
+    return { seen: t.top >= s.top - 1 && t.bottom <= s.bottom + 1, ring: r.width > 20 && mid(t).every((v, i) => Math.abs(v - mid(r)[i]) < 3) };
+  };
+  await P.key('Tab'); P.ok($('.gridpage .scroll').scrollTop > 0 && document.activeElement === key(), 'the grid has scrolled, and Undo is chosen'); P.same(inSight(), { seen: true, ring: true }, 'the game chosen is in sight, in its ring');
+  await invoke('core', { method: 'programs.add', params: { program: P.program(RUN + '/programs/lb_x64'), args: 'new', name: 'Zephyr' } }); await again(); await P.until(() => find('Zephyr')); await P.wait(600);
+  P.same([document.activeElement === key(), digits()], [true, '10 s'], 'the library changed: still on Undo, still paused'); P.same(inSight(), { seen: true, ring: true }, 'the game chosen is still in sight, in its ring');
+  await P.key('Escape'); await P.wait(500); P.same(P.id(), last.id, 'Esc goes back to it'); P.same(inSight(), { seen: true, ring: true }, 'and it is in sight, in its ring');
 });
