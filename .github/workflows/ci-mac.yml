@@ -28,6 +28,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/swift-packages
       - name: Install the pinned local-transport fixture (shared cloud probes)
         run: |
           dir="$RUNNER_TEMP/oort-rclone"
@@ -77,6 +78,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/swift-packages
       - uses: ./.github/actions/mac-probe-tools
       - name: Application regressions without UI
         run: python3 scripts/check app-probes "${{ matrix.batch }}"
@@ -92,6 +94,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/swift-packages
       - name: Release compilation
         run: python3 scripts/check release-build
 

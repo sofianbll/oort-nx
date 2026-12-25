@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 25 dicembre 2026. Il repository versiona **2415 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 25 dicembre 2026. Il repository versiona **2418 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -92,6 +92,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | [.github/workflows/site.yml](../../.github/workflows/site.yml) | Aggiorna versioni e download del sito pubblico con `scripts/site_release.py`, senza toccare le guide. Solo un avvio manuale con `docs_only=true` ricostruisce e sostituisce le guide con `scripts/site_docs.py`. Entrambi i percorsi rispettano la prova `dry_run`. |
 | [.github/workflows/docs-site.yml](../../.github/workflows/docs-site.yml) | Su una PR o su `main` che tocca guide, matrice, sito o token: costruisce la documentazione, la mette in una copia di `gh-pages` e verifica sitemap e link interni; non pubblica nulla. |
 | [.github/actions/mac-probe-tools/action.yml](../../.github/actions/mac-probe-tools/action.yml) | Prepara rclone e OCR per le sonde Mac nel workflow Checks. |
+| [.github/actions/swift-packages/action.yml](../../.github/actions/swift-packages/action.yml) | Clona i pacchetti Swift fissati all'inizio di ogni job Mac, con `scripts/ci/mirror_packages.py`. |
 | [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md) | Regole di condotta brevi e segnalazione privata al maintainer. |
 | [.gitignore](../../.gitignore) | Esclude output di build, bundle, cache, work e file personali dell’IDE dal versionamento. |
 | [AGENTS.md](../../AGENTS.md) | Definisce vincoli per gli agenti, procedura di upgrade del motore e verifiche assegnate all’utente. |
@@ -138,7 +139,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/src-tauri/src/pad.rs` | Read controllers. |
 | `apps/pc/src-tauri/src/probe.rs` | Drive an isolated debug window in a fixture. |
 | `apps/pc/src-tauri/src/session_unix.rs` | Observe native game processes on Unix. |
-| `apps/pc/src-tauri/src/session_windows.rs` | Observe native game processes on Windows. |
+| `apps/pc/src-tauri/src/session_windows.rs` | Follow and close a game's own processes on Windows: a job for what Oort starts, held handles for what Steam starts. |
 | `apps/pc/src-tauri/src/steam.rs` | Launch Steam games and observe their processes. |
 | `apps/pc/src-tauri/tauri.conf.json` | Bundle identity, sidecar, assets and installer layouts. |
 | `apps/pc/ui/index.html` | Browser entry point and persistent live status region. |
@@ -156,7 +157,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `screens/web/screen.css` | Selene spacing and line metrics for Web screen nodes and questions. |
 | `screens/web/words.js` | Match a game-setting name to the vocabulary. |
 | `apps/pc/scripts/fixtures.py` | Create synthetic PC libraries and programs, including a readable file the host cannot start. |
-| `apps/pc/tests/lib.js` | Shared page probe controls and assertions for covered controls, alerts and status announcements. |
+| `apps/pc/tests/lib.js` | Shared page probe controls and assertions for covered controls, alerts, status announcements, a lost foreground and play time against the life of the invented game. |
 | `apps/pc/tests/integration-screens.js` | Capture the French Integrations screens in WebView2 or Chromium; check consent, covered controls, focus, return and keyboard hints. |
 | `apps/pc/tests/input.js` | Exercise desktop inputs, slider semantics, refresh announcements and focus restoration in the folder picker and Settings. |
 | `apps/pc/tests/play.js` | Exercise synthetic play, refusal without a session, focus restoration, preparation progress and announcements. |
@@ -165,6 +166,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/tests/screen-tree.js` | Compare the web renderer's DOM and forwarded gestures with every reviewed French reference tree. |
 | `scripts/generate_pc.py` | Project shared and companion catalogues; stage the Web renderer, style, fonts and marks. |
 | `scripts/ci/install_swift.ps1` | Install the pinned, verified Swift toolchain in Windows CI. |
+| `scripts/ci/mirror_packages.py` | Clone each repository of `Package.resolved` once per Mac job, in at most four attempts, and point Git at the copies. |
 | `.github/workflows/parite-pc.yml` | Run the PC alpha.3 source parity check and unchanged Mac screen check on the import branch. |
 | `.github/workflows/seance-parcours.yml` | Run the eight Mac Parcours scenarios and upload the verdict, captures and logs. |
 | `scripts/ci/parcours/run.py` | Run the real window on an isolated GitHub Mac and write a verdict and evidence for each scenario and input. |
@@ -1436,6 +1438,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [architecture/views.c4](../../architecture/views.c4) | Ecosistema, percorso verso il motore, responsabilità dei domini e sequenza di gioco. |
 | [scripts/tests/RepoChecks/test_trash_guard.py](../../scripts/tests/RepoChecks/test_trash_guard.py) | Esempio rosso: un comando che scrive nel Cestino osservato fa fallire il passaggio. |
 | [scripts/tests/CIChecks/test_changed_areas.py](../../scripts/tests/CIChecks/test_changed_areas.py) | Verifica quali aree si accendono per documentazione, core, workflow e cartelle mancanti. |
+| [scripts/tests/CIChecks/test_mirror_packages.py](../../scripts/tests/CIChecks/test_mirror_packages.py) | Verifica i nuovi tentativi limitati, il rifiuto di un commit assente, la lettura della copia con un altro HOME e che ogni job Mac usi l'azione. |
 | [scripts/tests/CIChecks/test_catalog_checks.py](../../scripts/tests/CIChecks/test_catalog_checks.py) | Verifica che tutti i candidati siano assegnati una sola volta, che i gruppi autonomi siano limitati e che un errore non nasconda il risultato successivo. |
 | [scripts/tests/CIChecks/test_complete.py](../../scripts/tests/CIChecks/test_complete.py) | Verifica il rifiuto di candidati con SHA errato o prove mancanti. |
 | [scripts/tests/ModuleChecks/test_oort_core.py](../../scripts/tests/ModuleChecks/test_oort_core.py) | Esempi rossi di R3: import Apple dietro `#if`, libc fuori da `System/`, nomi solo Apple, test con AppKit, debito che scende. |
@@ -1798,7 +1801,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [run_credits.py](../../apps/mac/Tests/CatalogAppChecks/run_credits.py) | Apre About isolata, conserva i PNG e prova i crediti con il controller. |
 | [CreditsProbe.swift](../../apps/mac/Tests/CatalogAppChecks/CreditsProbe.swift) | Host della prova di About: tre lingue, tutte le schede, ordine delle righe e destinazione localizzata del finanziamento con browser simulato. |
 | [PlatformCardsProbe.swift](../../apps/mac/Tests/CatalogAppChecks/PlatformCardsProbe.swift) | Verifica input, filtro, chiusura e recupero su tre fonti, una fonte e libreria vuota; rende Spotlight in francese con sfondo chiaro. |
-| [run_steam_disabled_tracking.py](../../apps/mac/Tests/CatalogAppChecks/run_steam_disabled_tracking.py) | Disattiva una fonte Steam sintetica, chiude una sessione già aperta e verifica l'attribuzione dopo un rifiuto tardivo di macOS. |
+| [run_steam_disabled_tracking.py](../../apps/mac/Tests/CatalogAppChecks/run_steam_disabled_tracking.py) | Disattiva una fonte Steam sintetica, chiude una sessione già aperta e verifica l'attribuzione dopo un rifiuto tardivo di macOS e dopo un annullamento durante la prenotazione. |
 | [run_steam_scoped_playtime.py](../../apps/mac/Tests/CatalogAppChecks/run_steam_scoped_playtime.py) | Aggiorna le ore Steam dopo sessioni Switch secondarie, anche archiviate, e congela dopo una sessione Steam secondaria. |
 | [run_keymap_screens.py](../../apps/mac/Tests/CatalogAppChecks/run_keymap_screens.py) | Verifica tabelle Oort e Arcane, suggerimenti e glifi; rende le barre Selene senza aprire finestre. |
 | [run_inbox_screens.py](../../apps/mac/Tests/CatalogAppChecks/run_inbox_screens.py) | Usa la build Debug condivisa per rendere Inbox, menu e card e verificare Inbox disattivata, riletture, duplicati e sorgenti collegate durante il triage con preferenze e Cestino simulati. |
@@ -1882,7 +1885,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [CatalogLibraryQueryTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/CatalogLibraryQueryTests.swift) | Visibilità, ricerca/filtri misti e selezione per UUID senza sessioni simulate. |
 | [SteamOptionsTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SteamOptionsTests.swift) | Righe delle opzioni Steam come quelle comuni nxnative, niente di nxnative, Play e Finder spenti senza installazione, artwork e impostazione «Keep Steam in the background». |
 | [SteamMetadataTests.swift](../../core/Tests/OortLibraryTests/SteamMetadataTests.swift) | Identità, lingue, offline, URL, concorrenza, tratti correlati in cache ed esito del salvataggio. |
-| [SteamImageCacheTests.swift](../../core/Tests/OortLibraryTests/SteamImageCacheTests.swift) | Immagine Steam in cache: nessuna codifica per cento richieste, nuova richiesta dopo una settimana, copia tenuta offline e byte danneggiati riscaricati. |
+| [SteamImageCacheTests.swift](../../core/Tests/OortLibraryTests/SteamImageCacheTests.swift) | Immagine Steam e icona di un achievement in cache: nessuna codifica per cento richieste, copia tenuta offline e byte danneggiati riscaricati; nuova richiesta dell’immagine dopo una settimana, icona di un formato ignoto a `ImageHeader` conservata. |
 | [SteamArtworkRequestTests.swift](../../core/Tests/OortLibraryTests/SteamArtworkRequestTests.swift) | Quadrato dall’icona originale e mai dalla copertina, scelta personale prima, link che escono dal bundle ignorati, icona automatica solo senza app. |
 | [SteamAutomaticIconTests.swift](../../core/Tests/OortLibraryTests/SteamAutomaticIconTests.swift) | Quadrato LaunchBox della voce PC preso intero, scaricato una volta e conservato; nessun quadrato non si richiede di nuovo nella sessione. |
 | [SteamBackdropChoiceTests.swift](../../core/Tests/OortLibraryTests/SteamBackdropChoiceTests.swift) | Solo arte in formato schermo, ordine store → screenshot → banner, fan art LaunchBox fra store e screenshot, ripiego sulla prima immagine che si carica. |

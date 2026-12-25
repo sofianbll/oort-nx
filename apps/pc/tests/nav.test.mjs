@@ -216,10 +216,97 @@ test('the Windows uninstaller deletes the previous data folders only when asked 
   assert.ok(!body.replace(guarded[0], '').includes('RmDir'), 'nothing is removed outside the guard');
 });
 
+// The probes' helpers, and the checks a script adds, read without a window.
+const probePage = (...scripts) => {
+  const page = { navigator: {}, addEventListener() {} };
+  page.window = page; vm.createContext(page);
+  for (const f of ['lib.js', ...scripts]) vm.runInContext(readFileSync(new URL('./' + f, import.meta.url), 'utf8'), page);
+  return page;
+};
+
+test('a session Oort starts itself counts the life of its game, however slow the machine', () => {
+  const { P } = probePage(), at = Date.parse, asked = at('2026-12-24T22:55:09.300Z');
+  const game = (created, left) => `${created} game pid=772 created=${created} main=${created}\n${left} game pid=772 leaving\n`;
+  // Lunar Observatory on ARM64, run 51678908568: three seconds asleep, 3.2 s from its creation to its end.
+  const usual = game('2026-12-24T22:55:09.4013339Z', '2026-12-24T22:55:12.6415199Z');
+  assert.deepEqual({ ...P.counted(usual, asked, 3) }, { ok: true, seconds: 3, life: 3.2, wait: 0.1 });
+  // The same game slow to end: eleven seconds are right if it lived eleven, and wrong if it lived three.
+  const slow = game('2026-12-24T22:55:09.4013339Z', '2026-12-24T22:55:20.4013339Z');
+  assert.equal(P.counted(slow, asked, 11).ok, true);
+  assert.equal(P.counted(usual, asked, 11).ok, false, 'time the game did not live');
+  assert.equal(P.counted(slow, asked, 3).ok, false, 'time the game lived, lost');
+  assert.equal(P.counted('', asked, 3).ok, false, 'no game, no time');
+  assert.equal(P.counted(usual.split('\n')[0], asked, 3).ok, false, 'a game that did not leave');
+  // The tolerance itself: a second less, two more.
+  assert.deepEqual([2, 3, 5, 6].map(s => P.counted(usual, asked, s).ok), [false, true, true, false]);
+  // Windows gave the number of an earlier game again: its end is not this one's.
+  const earlier = game('2026-12-24T22:40:00.0000000Z', '2026-12-24T22:40:03.2000000Z');
+  assert.deepEqual({ ...P.counted(earlier + usual, asked, 3) }, { ok: true, seconds: 3, life: 3.2, wait: 0.1 });
+});
+
+test('a script keeps its fixed bounds beside the life of the game, and names the one that broke', async () => {
+  const at = Date.parse, asked = at('2026-12-24T22:55:09.300Z');
+  const broken = async (seconds, created, left) => {
+    const page = probePage(), said = [];
+    Object.assign(page, { SYSTEM: 'windows', RUN: 'run', setTimeout });
+    page.oortHost = payload => {
+      const { id, command, args } = JSON.parse(payload);
+      if (command === 'report') said.push(args[0]);
+      const trace = `${created} game pid=772 created=${created} main=${created}\n${left} game pid=772 leaving\n`;
+      setTimeout(() => page.hostReply(id, command === 'read' && args[0] === 'run/trace-play.txt' ? trace : null));
+    };
+    await page.P.played(asked, seconds, 2, 6);
+    assert.equal(page.P.fails, said.filter(l => l.startsWith('FAIL')).length);
+    return said.filter(l => l.startsWith('FAIL')).map(l => /played as long|played|lived|came/.exec(l)[0]);
+  };
+  assert.deepEqual(await broken(3, '2026-12-24T22:55:09.401Z', '2026-12-24T22:55:12.641Z'), []);
+  // Eleven seconds, as on 30 November: the game's own, or Oort's.
+  assert.deepEqual(await broken(11, '2026-12-24T22:55:09.401Z', '2026-12-24T22:55:20.401Z'), ['played', 'lived']);
+  assert.deepEqual(await broken(11, '2026-12-24T22:55:09.401Z', '2026-12-24T22:55:12.641Z'), ['played', 'played as long']);
+  // Within the bounds, and still not this game's time.
+  assert.deepEqual(await broken(6, '2026-12-24T22:55:09.401Z', '2026-12-24T22:55:12.641Z'), ['played as long']);
+  assert.deepEqual(await broken(3, '2026-12-24T22:55:49.401Z', '2026-12-24T22:55:52.641Z'), ['came']);
+});
+
+test('a session started by a stub ends with the game, however slow the two are to start', () => {
+  const { P } = probePage(), at = Date.parse;
+  // Coast Runner on ARM64, run 51710672185: 2.4 s for the stub to start, 1.4 s for the game, then its four seconds.
+  const stub = '2026-12-25T02:59:46.5768655Z game pid=8364 created=2026-12-25T02:59:44.0947143Z main=2026-12-25T02:59:46.4573604Z\n2026-12-25T02:59:46.6663871Z game pid=8364 leaving\n';
+  const game = '2026-12-25T02:59:48.2034472Z game pid=8104 created=2026-12-25T02:59:46.6409912Z main=2026-12-25T02:59:48.0725486Z\n';
+  const left = '2026-12-25T02:59:52.2516167Z game pid=8104 leaving\n', asked = at('2026-12-25T02:59:43.990Z');
+  const ended = (trace, when) => P.followed(trace, asked, at(when), 2);
+  assert.deepEqual({ ...ended(stub + game + left, '2026-12-25T02:59:52.690Z') }, { ok: true, programs: 2, life: 8.2, late: 0.4 });
+  assert.equal(ended(stub + game + left, '2026-12-25T02:59:53.300Z').ok, false, 'the end seen more than a second late');
+  assert.equal(ended(stub + game + left, '2026-12-25T02:59:50.000Z').ok, false, 'over while the game runs');
+  assert.equal(ended(stub + game, '2026-12-25T02:59:46.700Z').ok, false, 'over with the stub: the game did not leave');
+  assert.equal(ended(stub, '2026-12-25T02:59:46.700Z').ok, false, 'over with the stub, before the game could write');
+  assert.equal(ended('', '2026-12-25T02:59:46.700Z').ok, false, 'no game');
+});
+
+test('a controller button on a page that lost the front fails, and names who has it', async () => {
+  const page = probePage(), said = [];
+  let focused = true;
+  page.document = { hidden: false, hasFocus: () => focused };
+  page.performance = performance; page.setTimeout = setTimeout;
+  page.oortHost = payload => {
+    const { id, command, args } = JSON.parse(payload);
+    if (command === 'report') said.push(args[0]);
+    if (command === 'front') focused = true;
+    setTimeout(() => page.hostReply(id, command === 'state' ? { frontTitle: 'wsl.exe' } : null));
+  };
+  page.P.pad();
+  await page.P.button(0, 1);
+  assert.deepEqual([page.P.fails, said], [0, []], 'in front, nothing is said');
+  focused = false;
+  await page.P.button(0, 1);
+  assert.equal(page.P.fails, 1);
+  assert.match(said[0], /^FAIL .*wsl\.exe/);
+  assert.equal(focused, true, 'the front is taken back, so the rest of the script still tells something');
+});
+
 test('a Steam session counts the game, to the look, and never the wait before it', () => {
   // steam.js's own check, read without a window (its probe does not run here).
-  const page = { probe() {} };
-  vm.runInNewContext(readFileSync(new URL('./steam.js', import.meta.url), 'utf8'), page);
+  const page = probePage('steam.js');
   const at = Date.parse, game = (pid, created, left) => `${created} game pid=${pid} created=${created} main=${created}\n${left} game pid=${pid} leaving\n`;
   // Three first sessions measured on CI runners (run 47379375027): x64, then ARM64 with the game slow to start, then fast.
   const earlier = game(1, '2026-12-04T17:00:00.0000000Z', '2026-12-04T17:00:05.0000000Z');
@@ -241,17 +328,30 @@ test('a Steam session counts the game, to the look, and never the wait before it
     assert.equal(page.playTime(r.trace, at(r.asked), at(r.playing), Math.ceil((left - at(r.playing)) / 1000) + 2).ok, false, r.asked);
   }
   // The old bounds (3 to 9 s) refused the slow start the game itself took; the life it lived is what counts.
-  assert.deepEqual({ ...page.playTime(runs[1].trace, at(runs[1].asked), at(runs[1].playing), 26) }, { ok: true, seconds: 26, life: 26.5, wait: 7.2 });
+  assert.deepEqual({ ...page.playTime(runs[1].trace, at(runs[1].asked), at(runs[1].playing), 26) }, { ok: true, seconds: 26, life: 26.5, wait: 7.2, late: 0.3 });
   assert.equal(page.playTime(earlier, at(runs[0].asked), at(runs[0].playing), 4).ok, false, 'no game after the request');
   // The second session (Glass Orchard, another drive) reads the same trace, after the first game: the game it compares
   // is the one created after its own request. Times from run 47379375027 (ARM64): Steam asked at 17:12:08.66, the game
   // lived 17:12:09.695 to 17:12:14.967, Oort counted 4 s; the request and « playing » are put just before and after.
   const both = runs[1].trace + game(12076, '2026-12-04T17:12:09.6954290Z', '2026-12-04T17:12:14.9667721Z');
   const again = { asked: at('2026-12-04T17:12:07.600Z'), playing: at('2026-12-04T17:12:10.200Z') };
-  assert.deepEqual({ ...page.playTime(both, again.asked, again.playing, 4) }, { ok: true, seconds: 4, life: 5.3, wait: 2.1 });
+  assert.deepEqual({ ...page.playTime(both, again.asked, again.playing, 4) }, { ok: true, seconds: 4, life: 5.3, wait: 2.1, late: 0.5 });
   // Counted from the request, or more than the game lived: refused, as for the first session.
   assert.equal(page.playTime(both, again.asked, again.playing, Math.round((at('2026-12-04T17:12:14.9667721Z') - again.asked) / 1000)).ok, false, 'second session from the request');
   assert.equal(page.playTime(both, again.asked, again.playing, 7).ok, false, 'second session longer than its game');
-  // Its request taken before the first game: the first game (26.5 s) is compared instead, and 4 s is refused.
+  // Its request taken before the first game: both games are its life, and 4 s is refused.
   assert.equal(page.playTime(both, at(runs[1].asked), again.playing, 4).ok, false, 'the game after this request, not an earlier one');
+  // A busy runner: Oort said « playing » 1.4 s after the start, so 2 s of 5.3 is right. Said at once, 2 s is too little.
+  const start = again.asked + 1000, busy = game(5, new Date(start).toISOString(), new Date(start + 5300).toISOString());
+  assert.equal(page.playTime(busy, again.asked, start + 1400, 2).ok, true, 'what a late look lost is known');
+  assert.equal(page.playTime(busy, again.asked, start + 300, 2).ok, false, 'a prompt look loses less');
+  assert.equal(page.playTime(busy, again.asked, start + 5000, 1).ok, false, 'and never more than two looks at the start');
+  assert.equal(page.playTime(busy, again.asked, null, 5).ok, false, 'playing was never said');
+  assert.equal(page.playTime(busy, again.asked, start - 1000, 5).ok, false, 'playing said before the game came');
+  // Steam ends the game after 2 s and starts it again 5 s later: one life, whether or not the first wrote anything more.
+  const second = game(7, new Date(start + 7000).toISOString(), new Date(start + 10400).toISOString());
+  const restarted = `${new Date(start).toISOString()} game pid=6 created=${new Date(start).toISOString()}\n${second}`;
+  assert.equal(page.playTime(restarted, again.asked, start + 500, 10).ok, true, 'one session across the restart');
+  assert.equal(page.playTime(restarted, again.asked, start + 7400, 3).ok, false, 'only the second start is not the session');
+  assert.equal(page.playTime(restarted, again.asked, start + 500, 2).ok, false, 'only the first start is not the session');
 });

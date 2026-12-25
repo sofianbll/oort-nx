@@ -50,6 +50,7 @@ probe(async P => {
   const set = await ask('game.setting', { id: lunar.id, setting: 'sens', value: 1.5 }); P.same(set.settings.find(s => s.id === 'sens').text, '1.5', 'a slider is kept');
   const lunarPage = oort.layers.at(-1), playButton = () => lunarPage.el.querySelector('.detail [data-id=primary]');
   const primary = playButton();
+  const asked = Date.now();
   primary.focus(); await P.press('a');
   const launch = await P.until(() => document.querySelector('.launch'));
   P.covered(primary, 'Launch screen');
@@ -58,12 +59,15 @@ probe(async P => {
   await P.shot('22-launch');
   await refused(inv('launch', { id: find('Harbour').id, fullscreen: false }), 'already-playing', 'one game at a time');
   const sessionEnded = word('Session terminée', 'Session ended');
+  // Waited for longer than allowed, so that a late end is measured before it fails.
+  const running = performance.now();
   await P.until(() => {
     const restored = playButton();
     return status.textContent.includes(sessionEnded) && oort.layers.at(-1) === lunarPage &&
       restored && restored !== primary && restored === document.activeElement;
-  }, 12000, 'session status and focus on Play in the redrawn Lunar Observatory page');
-  P.same(ends.length, 1, 'the end is announced once'); P.ok(ends[0].seconds >= 2 && ends[0].seconds <= 6, 'played ' + ends[0].seconds + ' s'); P.same(ends[0].crashed, false, 'no crash');
+  }, 60000, 'session status and focus on Play in the redrawn Lunar Observatory page');
+  const back = (performance.now() - running) / 1000; P.ok(back <= 12, 'back on the page in ' + back.toFixed(1) + ' s, within 12');
+  P.same(ends.length, 1, 'the end is announced once'); await P.played(asked, ends[0].seconds, 2, 6); P.same(ends[0].crashed, false, 'no crash');
   P.cardStatus(status, sessionEnded);
   await P.shot('23-session-card'); P.ok(document.querySelector('#card.on'), 'the session card shows');
   P.ok((await ask('game', { id: lunar.id })).seconds >= 2, 'the time is kept');
@@ -71,9 +75,15 @@ probe(async P => {
   while (oort.layers.length > 1) await P.press('b');
   P.same(oort.library.games.find(g => g.id === lunar.id).last > 1e9, true, 'last played');
   // A stub that leaves at once: the session is the game's.
-  const coast = find('Coast Runner'); let t0 = performance.now(); ends.length = 0;
-  await inv('launch', { id: coast.id, fullscreen: false }); await P.until(() => ends.length, 15000); const took = (performance.now() - t0) / 1000;
-  P.ok(took > 3.5 && took < 8, 'the session lasts as long as the game the stub started: ' + took.toFixed(1) + ' s');
+  const coast = find('Coast Runner'), requested = Date.now(); await P.wait(100); let t0 = performance.now(); ends.length = 0;
+  await inv('launch', { id: coast.id, fullscreen: false }); await P.until(() => ends.length, 15000); const took = (performance.now() - t0) / 1000, over = Date.now();
+  // Two programs start one after the other: a loaded ARM64 runner took 2.4 s and 1.4 s for that, not 0.2 s, and 8.6 s in all.
+  const most = window.ARCH === 'arm64' ? 9 : 8;
+  P.ok(took > 3.5 && took < most, `the session lasts as long as the game the stub started: ${took.toFixed(1)} s, within 3.5 to ${most}`);
+  if (window.SYSTEM === 'windows' && window.oortHost) {
+    const session = P.followed(await P.host('read', RUN + '/trace-play.txt') || '', requested, over, 2);
+    P.ok(session.ok, 'the session ends with the game the stub started: ' + JSON.stringify(session));
+  }
   // A crash in the game's own words.
   ends.length = 0; await goTo('Broken Compass');
   const crashID = P.id();

@@ -55,6 +55,11 @@ if ($env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
       Set-ItemProperty $key Debugger "$env:SystemRoot\System32\systray.exe"
     } catch { Write-Warning "Runner setup: wsl.exe not redirected in $($software): $($_.Exception.Message)" }
   }
+  # One launched before that shows its prompt later, in the middle of a scenario.
+  Get-Process wsl -ErrorAction SilentlyContinue | Where-Object SessionId -eq (Get-Process -Id $PID).SessionId | ForEach-Object {
+    Write-Host "Ended the runner's wsl.exe (pid $($_.Id))"
+    $_ | Stop-Process -Force -ErrorAction SilentlyContinue
+  }
   Start-Process "$tools\Desk.exe" -ArgumentList 'watch-wsl', $PID -NoNewWindow | Out-Null
 }
 
@@ -102,10 +107,12 @@ function Quiet {
   }
 }
 
+# The architecture the installer is named after: one bound of play.js is wider on ARM64.
+$arch = if ($Installer -match '-arm64-setup\.exe$') { 'arm64' } else { 'x64' }
 function Drive([string]$script, [string[]]$pairs) {
   Write-Host "`n--- $script $pairs"
   Quiet; Debugging $true
-  & $node "$here\drive.mjs" $app $script "$Out\pictures" "run=$run" "desk=$tools\Desk.exe" @pairs
+  & $node "$here\drive.mjs" $app $script "$Out\pictures" "run=$run" "desk=$tools\Desk.exe" "arch=$arch" @pairs
   $code = $LASTEXITCODE
   Check ($code -eq 0) "$(Split-Path -Leaf $script) $pairs"
   Debugging $false
@@ -207,6 +214,7 @@ foreach ($one in @(
   Drive "$desktop\tests\$($one[0]).js" @("data=$env:RUNNER_TEMP\data-$tag", "tag=$tag", "size=$($one[1])", "language=$($one[2])", 'limit=420')
 }
 Drive "$here\windows.js" @("data=$env:RUNNER_TEMP\data-play-1440x900-fr-", 'tag=windows-', 'size=1440x900', 'language=fr')
+Write-Host '--- trace-play.txt (UTC)'; Get-Content "$run\trace-play.txt" -ErrorAction SilentlyContinue | Write-Host
 
 # --- The first steps, Steam and information online: an invented Steam, invented services on this computer
 $service = Start-Process $node -ArgumentList "`"$desktop\tests\online.mjs`"", '9555', "`"$run\online-log.txt`"" -PassThru -WindowStyle Hidden
