@@ -1,6 +1,6 @@
 /* Drives the installed app, unchanged: the scripts of apps/pc/tests run in its page through the debugging port of
    WebView2. Node 22, no package. usage: drive.mjs <app.exe> <script.js> <pictures> key=value…
-   keys: run (folder of fixtures.py), data (OORT_DATA), tag, size (WxH), language, desk (Desk.exe),
+   keys: run (folder of fixtures.py), data (OORT_DATA), tag, size (WxH), language, desk (Desk.exe), arch (x64, arm64),
    online (where the invented services answer), expect / expectAbsent (selector on the first start), screenBank */
 import { spawn, execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -113,7 +113,7 @@ if (o.size) { desk('size', child.pid, ...o.size.split('x')); await wait(400); }
 try { const said = desk('front', child.pid); if (said) console.log(said); } catch (e) { console.log(String(e.stdout || '').trim()); commands.report('FAIL Oort is in front at the start: Windows kept another window there'); }
 console.log('window', JSON.stringify(commands.state()));
 const bank = o.screenBank ? JSON.parse(readFileSync(o.screenBank, 'utf8')) : null;
-const first = `window.OUT=${JSON.stringify(slash(out))};window.RUN=${JSON.stringify(slash(o.run || ''))};window.TAG=${JSON.stringify(o.tag || '')};window.SYSTEM='windows';window.screenBank=${JSON.stringify(bank)};\n`;
+const first = `window.OUT=${JSON.stringify(slash(out))};window.RUN=${JSON.stringify(slash(o.run || ''))};window.TAG=${JSON.stringify(o.tag || '')};window.SYSTEM='windows';window.ARCH=${JSON.stringify(o.arch || '')};window.screenBank=${JSON.stringify(bank)};\n`;
 await send('Page.addScriptToEvaluateOnNewDocument', { source: first + readFileSync(path.join(here, '..', 'lib.js'), 'utf8') + readFileSync(script, 'utf8') });
 await send('Page.reload');
 const left = await finished; clearTimeout(limit);

@@ -200,6 +200,8 @@ static class Desk {
                             return 0;
                         } catch (System.ComponentModel.Win32Exception) { }
                         catch (InvalidOperationException) { }
+                        // A process only just created has no module yet: looked at again.
+                        catch (NullReferenceException) { }
                     }
                     Thread.Sleep(200);
                 }

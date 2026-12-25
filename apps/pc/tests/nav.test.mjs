@@ -268,6 +268,21 @@ test('a script keeps its fixed bounds beside the life of the game, and names the
   assert.deepEqual(await broken(3, '2026-12-24T22:55:49.401Z', '2026-12-24T22:55:52.641Z'), ['came']);
 });
 
+test('a session started by a stub ends with the game, however slow the two are to start', () => {
+  const { P } = probePage(), at = Date.parse;
+  // Coast Runner on ARM64, run 51710672185: 2.4 s for the stub to start, 1.4 s for the game, then its four seconds.
+  const stub = '2026-12-25T02:59:46.5768655Z game pid=8364 created=2026-12-25T02:59:44.0947143Z main=2026-12-25T02:59:46.4573604Z\n2026-12-25T02:59:46.6663871Z game pid=8364 leaving\n';
+  const game = '2026-12-25T02:59:48.2034472Z game pid=8104 created=2026-12-25T02:59:46.6409912Z main=2026-12-25T02:59:48.0725486Z\n';
+  const left = '2026-12-25T02:59:52.2516167Z game pid=8104 leaving\n', asked = at('2026-12-25T02:59:43.990Z');
+  const ended = (trace, when) => P.followed(trace, asked, at(when), 2);
+  assert.deepEqual({ ...ended(stub + game + left, '2026-12-25T02:59:52.690Z') }, { ok: true, programs: 2, life: 8.2, late: 0.4 });
+  assert.equal(ended(stub + game + left, '2026-12-25T02:59:53.300Z').ok, false, 'the end seen more than a second late');
+  assert.equal(ended(stub + game + left, '2026-12-25T02:59:50.000Z').ok, false, 'over while the game runs');
+  assert.equal(ended(stub + game, '2026-12-25T02:59:46.700Z').ok, false, 'over with the stub: the game did not leave');
+  assert.equal(ended(stub, '2026-12-25T02:59:46.700Z').ok, false, 'over with the stub, before the game could write');
+  assert.equal(ended('', '2026-12-25T02:59:46.700Z').ok, false, 'no game');
+});
+
 test('a controller button on a page that lost the front fails, and names who has it', async () => {
   const page = probePage(), said = [];
   let focused = true;

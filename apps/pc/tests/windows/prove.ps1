@@ -107,10 +107,12 @@ function Quiet {
   }
 }
 
+# The architecture the installer is named after: one bound of play.js is wider on ARM64.
+$arch = if ($Installer -match '-arm64-setup\.exe$') { 'arm64' } else { 'x64' }
 function Drive([string]$script, [string[]]$pairs) {
   Write-Host "`n--- $script $pairs"
   Quiet; Debugging $true
-  & $node "$here\drive.mjs" $app $script "$Out\pictures" "run=$run" "desk=$tools\Desk.exe" @pairs
+  & $node "$here\drive.mjs" $app $script "$Out\pictures" "run=$run" "desk=$tools\Desk.exe" "arch=$arch" @pairs
   $code = $LASTEXITCODE
   Check ($code -eq 0) "$(Split-Path -Leaf $script) $pairs"
   Debugging $false

@@ -29,14 +29,25 @@
       await P.until(() => !document.hidden && document.hasFocus(), 4000, 'foreground for ' + what);
     },
     async button(i, ms = 70) { if (window.oortHost) await P.foreground('controller button ' + i); window.PAD.buttons[i].pressed = true; await wait(ms); window.PAD.buttons[i].pressed = false; await wait(120); },
-    /* The first invented game created after `asked`, from its own times (tests/windows/FakeGame.cs), until it left. */
-    life(trace, asked) {
+    /* The invented games created after `asked`, from their own times (tests/windows/FakeGame.cs); `left` is not a number
+       for one that did not leave. */
+    games(trace, asked) {
       const marks = trace.split(/\r?\n/).map(l => /^(\S+) game pid=(\d+) (.*)$/.exec(l)).filter(Boolean);
-      const created = marks.map(m => ({ pid: m[2], at: Date.parse(/created=(\S+)/.exec(m[3])?.[1]) })).find(c => c.at >= asked);
-      // Windows gives a number again once its process is gone: an end before this start is another game's.
-      const left = created && marks.find(m => m[2] === created.pid && m[3] === 'leaving' && Date.parse(m[1]) >= created.at);
-      if (!left) return { why: created ? 'the game did not leave' : 'no game came after the request' };
-      return { created: created.at, life: (Date.parse(left[1]) - created.at) / 1000, wait: (created.at - asked) / 1000 };
+      return marks.map(m => ({ pid: m[2], created: Date.parse(/created=(\S+)/.exec(m[3])?.[1]) })).filter(g => g.created >= asked)
+        // Windows gives a number again once its process is gone: an end before this start is another game's.
+        .map(g => ({ ...g, left: Date.parse(marks.find(m => m[2] === g.pid && m[3] === 'leaving' && Date.parse(m[1]) >= g.created)?.[1]) }));
+    },
+    /* The first of them, until it left. */
+    life(trace, asked) {
+      const [game] = P.games(trace, asked);
+      if (!game?.left) return { why: game ? 'the game did not leave' : 'no game came after the request' };
+      return { created: game.created, life: (game.left - game.created) / 1000, wait: (game.created - asked) / 1000 };
+    },
+    /* A session of several programs, a stub then its game, is over when the last of them left: not before, and within a
+       second (0.4 s measured on a slow ARM64 runner). How long they lived is theirs, not Oort's. */
+    followed(trace, asked, ended, programs) {
+      const games = P.games(trace, asked), left = Math.max(...games.map(g => g.left)), tenth = ms => Math.round(ms / 100) / 10;
+      return { ok: games.length === programs && ended - left >= -100 && ended - left <= 1000, programs: games.length, life: tenth(left - games[0]?.created), late: tenth(ended - left) };
     },
     /* Oort's count of a game it started itself, against that life. A slow machine makes a game live longer: that is its
        time too. Oort counts whole seconds and waits for the process to be gone, a little after the game said it left. */

@@ -75,9 +75,15 @@ probe(async P => {
   while (oort.layers.length > 1) await P.press('b');
   P.same(oort.library.games.find(g => g.id === lunar.id).last > 1e9, true, 'last played');
   // A stub that leaves at once: the session is the game's.
-  const coast = find('Coast Runner'); let t0 = performance.now(); ends.length = 0;
-  await inv('launch', { id: coast.id, fullscreen: false }); await P.until(() => ends.length, 15000); const took = (performance.now() - t0) / 1000;
-  P.ok(took > 3.5 && took < 8, 'the session lasts as long as the game the stub started: ' + took.toFixed(1) + ' s');
+  const coast = find('Coast Runner'), requested = Date.now(); await P.wait(100); let t0 = performance.now(); ends.length = 0;
+  await inv('launch', { id: coast.id, fullscreen: false }); await P.until(() => ends.length, 15000); const took = (performance.now() - t0) / 1000, over = Date.now();
+  // Two programs start one after the other: a loaded ARM64 runner took 2.4 s and 1.4 s for that, not 0.2 s, and 8.6 s in all.
+  const most = window.ARCH === 'arm64' ? 9 : 8;
+  P.ok(took > 3.5 && took < most, `the session lasts as long as the game the stub started: ${took.toFixed(1)} s, within 3.5 to ${most}`);
+  if (window.SYSTEM === 'windows' && window.oortHost) {
+    const session = P.followed(await P.host('read', RUN + '/trace-play.txt') || '', requested, over, 2);
+    P.ok(session.ok, 'the session ends with the game the stub started: ' + JSON.stringify(session));
+  }
   // A crash in the game's own words.
   ends.length = 0; await goTo('Broken Compass');
   const crashID = P.id();
