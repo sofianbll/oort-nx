@@ -225,7 +225,7 @@
    "apps/mac/OortMac/ViewModels/AppViewModel+GameFiles.swift": 6,
    "apps/mac/OortMac/ViewModels/AppViewModel+Launch.swift": 2,
    "apps/mac/OortMac/ViewModels/AppViewModel+Saves.swift": 8,
-   "apps/mac/OortMac/ViewModels/AppViewModel.swift": 3,
+   "apps/mac/OortMac/ViewModels/AppViewModel.swift": 2,
    "apps/mac/OortMac/ViewModels/CheatsModel.swift": 3,
    "apps/mac/OortMac/ViewModels/CloudLibraryModel+KeptFolders.swift": 2,
    "apps/mac/OortMac/ViewModels/GameInboxModel.swift": 3,

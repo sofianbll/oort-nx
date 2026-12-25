@@ -537,11 +537,8 @@ final class AppViewModel: ObservableObject {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            self?.porting.buildService?.terminateNow()
+            self?.porting.buildService?.terminateNow(removing: self?.porting.buildTempDirectory)
             self?.cloudLibrary.stopRemoteControl()
-            if let temp = self?.porting.buildTempDirectory {
-                try? FileManager.default.removeItem(at: temp)
-            }
         }
 
         #if DEBUG

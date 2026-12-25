@@ -59,6 +59,8 @@ public final class BuildService: @unchecked Sendable {
     private var stdoutBuffer = Data()
     private var stderrBuffer = Data()
     private var cancelled = false
+    /// From the moment an installation starts until it succeeds, the build's temporary folder can hold the app it replaces.
+    private var tempFolderInUse = false
     private var eventHandler: ((BuildEvent) -> Void)?
     private var completion: ((BuildResult) -> Void)?
     private var sleepAssertion: IOPMAssertionID?
@@ -105,6 +107,7 @@ public final class BuildService: @unchecked Sendable {
         let alreadyRunning = process?.isRunning == true
         if !alreadyRunning {
             cancelled = false
+            tempFolderInUse = false
             self.eventHandler = eventHandler
             self.completion = completion
         }
@@ -212,16 +215,22 @@ public final class BuildService: @unchecked Sendable {
 
     /// Synchronous stop for app termination: the same SIGTERM as a cancel, so the engine stops its tools, waiting at
     /// most `stopGrace` (a build that stops normally ends in well under a second), then everything still running.
-    public func terminateNow() {
+    /// `tempFolder` is removed unless an installation is using it. `cancelled` and `tempFolderInUse` change under the same
+    /// lock, so an installation either has started, and the folder stays, or never will.
+    public func terminateNow(removing tempFolder: URL? = nil) {
         stateLock.lock()
         cancelled = true
         let process = self.process
+        let keepsFolder = tempFolderInUse
         stateLock.unlock()
-        guard let process, process.isRunning else { return }
-        killpg(process.processIdentifier, SIGTERM)
-        let deadline = Date().addingTimeInterval(stopGrace)
-        while process.isRunning, Date() < deadline { usleep(50_000) }
-        if process.isRunning { Self.kill(tree: process.processIdentifier) }
+        if let process, process.isRunning {
+            killpg(process.processIdentifier, SIGTERM)
+            let deadline = Date().addingTimeInterval(stopGrace)
+            while process.isRunning, Date() < deadline { usleep(50_000) }
+            if process.isRunning { Self.kill(tree: process.processIdentifier) }
+        }
+        // ignored: the app is closing, and what is left is only an unfinished build
+        if let tempFolder, !keepsFolder { try? fm.removeItem(at: tempFolder) }
     }
 
     /// SIGKILL to the build's process group and to every process descended from its leader, listed before any
@@ -306,6 +315,8 @@ public final class BuildService: @unchecked Sendable {
 
             self.stateLock.lock()
             let wasCancelled = self.cancelled
+            let installs = !wasCancelled && proc.terminationStatus == 0
+            self.tempFolderInUse = installs
             let done = self.completion
             self.completion = nil
             self.eventHandler = nil
@@ -316,7 +327,7 @@ public final class BuildService: @unchecked Sendable {
             var held: URL?
             var heldForSave = false
             var error: String?
-            if !wasCancelled && proc.terminationStatus == 0 {
+            if installs {
                 do {
                     guard self.fm.fileExists(atPath: tempApp.appendingPathComponent("Contents/Info.plist").path) else {
                         throw BuildInstallError.invalidApp(tempApp.path)
@@ -341,6 +352,11 @@ public final class BuildService: @unchecked Sendable {
                 }
             } else if !wasCancelled {
                 error = "Build exited with status \(proc.terminationStatus)"
+            }
+            if held == nil {
+                self.stateLock.lock()
+                self.tempFolderInUse = false
+                self.stateLock.unlock()
             }
             let result = BuildResult(
                 success: success, exitCode: proc.terminationStatus,

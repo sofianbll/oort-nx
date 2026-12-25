@@ -527,6 +527,155 @@ final class BuildServiceTests: XCTestCase {
         wait(for: [done], timeout: 10)
         assertGone(tool)
     }
+
+    // MARK: - Quitting around an installation
+
+    /// Quitting between the exchange of the two apps and the move of the old one: it is in the build's folder then.
+    func testQuitDuringTheInstallationKeepsTheReplacedApp() throws {
+        let files = QuitAfterExchange()
+        let build = try QuitFixture(files: files)
+        defer { build.clean() }
+        var atQuit: String?
+        files.quit = {
+            build.quit()
+            atQuit = build.mark(build.temp)
+        }
+        let result = try XCTUnwrap(build.run(self))
+        XCTAssertNil(files.quit, "the installation never reached the exchange")
+        XCTAssertEqual(atQuit, "old", "the replaced app is still on the disk if the process ends here")
+        XCTAssertTrue(result.success)
+        XCTAssertEqual(build.mark(build.final), "new")
+        XCTAssertEqual(try build.trashed(), ["old"])
+    }
+
+    /// The engine has finished, the installation has not started: quitting prevents it, and the build goes away.
+    func testQuitJustBeforeTheInstallationPreventsItAndRemovesTheBuild() throws {
+        let build = try QuitFixture()
+        defer { build.clean() }
+        // The last line has no newline, so it is delivered once the engine has exited.
+        let result = try XCTUnwrap(build.run(self, onLog: { if $0 == "last line" { build.quit() } }))
+        XCTAssertTrue(result.cancelled)
+        XCTAssertFalse(build.fm.fileExists(atPath: build.folder.path))
+        XCTAssertEqual(build.mark(build.final), "old")
+        XCTAssertEqual(try build.trashed(), [])
+    }
+
+    /// The build waits for its game to close: quitting before the library records it does not delete it.
+    func testQuitWithAnAppWaitingForItsGameKeepsIt() throws {
+        let build = try QuitFixture()
+        defer { build.clean() }
+        let result = try XCTUnwrap(build.run(self, gameOpen: true))
+        XCTAssertEqual(result.heldApp, build.temp)
+        build.quit()
+        XCTAssertEqual(build.mark(build.temp), "new")
+        XCTAssertEqual(build.mark(build.final), "old")
+    }
+
+    /// Once installed, nothing of the player is left in the folder: quitting still removes it.
+    func testQuitAfterTheInstallationRemovesTheFolder() throws {
+        let build = try QuitFixture()
+        defer { build.clean() }
+        XCTAssertEqual(try XCTUnwrap(build.run(self)).success, true)
+        XCTAssertTrue(build.fm.fileExists(atPath: build.folder.path))
+        build.quit()
+        XCTAssertFalse(build.fm.fileExists(atPath: build.folder.path))
+        XCTAssertEqual(build.mark(build.final), "new")
+        XCTAssertEqual(try build.trashed(), ["old"])
+    }
+
+    /// Quitting while the engine works still removes the unfinished build.
+    func testQuitDuringTheBuildRemovesItsFolder() throws {
+        let (command, root, pidFile) = try sessionToolBuild(stops: true)
+        defer { try? FileManager.default.removeItem(at: root) } // ignored: a temporary folder
+        let folder = root.appendingPathComponent("Temp")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let service = BuildService(stopGrace: 8)
+        let done = expectation(description: "stopped")
+        let tool = try start(service, command, root: root, pidFile: pidFile, done: done)
+        service.terminateNow(removing: folder)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+        wait(for: [done], timeout: 10)
+        assertGone(tool)
+    }
+}
+
+/// A game already installed ("old") and a build of it ("new") in a temporary folder of its own.
+// allowed: every stored value is a constant
+private final class QuitFixture: @unchecked Sendable {
+    let fm: FileManager
+    let root: URL
+    let folder: URL
+    let temp: URL
+    let final: URL
+    private let service: BuildService
+
+    init(files: FileManager = .default) throws {
+        fm = files
+        root = files.temporaryDirectory.appendingPathComponent("NXQuit-\(UUID())").resolvingSymlinksInPath()
+        let name = "Game-\(UUID()).app"
+        folder = root.appendingPathComponent("Temp/\(UUID())")
+        temp = folder.appendingPathComponent(name)
+        final = root.appendingPathComponent("Apps/\(name)")
+        service = BuildService(fileManager: files)
+        try files.createDirectory(at: final.appendingPathComponent("Contents"), withIntermediateDirectories: true)
+        try Data("old".utf8).write(to: final.appendingPathComponent("Contents/Info.plist"))
+    }
+
+    /// As the app does when it closes: on the main thread, where nothing sent to the main queue has run yet.
+    func quit() {
+        if Thread.isMainThread { service.terminateNow(removing: folder) }
+        else { DispatchQueue.main.sync { service.terminateNow(removing: folder) } }
+    }
+
+    func run(_ test: XCTestCase, gameOpen: Bool = false, onLog: @escaping (String) -> Void = { _ in }) -> BuildResult? {
+        let done = test.expectation(description: "build ended")
+        var result: BuildResult?
+        let script = "mkdir -p \"$1/Contents\"; printf new > \"$1/Contents/Info.plist\"; printf 'last line' >&2"
+        service.start(command: BuildCommand(executable: URL(fileURLWithPath: "/bin/sh"),
+                                            arguments: ["-c", script, "engine", temp.path],
+                                            environment: [:], workingDirectory: root),
+                      logURL: root.appendingPathComponent("build.log"), tempApp: temp, finalApp: final,
+                      holdInstall: { gameOpen },
+                      eventHandler: { if case .log(let line) = $0 { onLog(line) } },
+                      completion: { result = $0; done.fulfill() })
+        test.wait(for: [done], timeout: 10)
+        return result
+    }
+
+    func mark(_ app: URL) -> String? {
+        // ignored: an app that is not there has no mark
+        try? String(contentsOf: app.appendingPathComponent("Contents/Info.plist"), encoding: .utf8)
+    }
+
+    private func trashItems() throws -> [URL] {
+        let trash = try XCTUnwrap(OortSystem.currentTrash.root)
+        guard fm.fileExists(atPath: trash.path) else { return [] }
+        let name = final.deletingPathExtension().lastPathComponent
+        return try fm.contentsOfDirectory(at: trash, includingPropertiesForKeys: nil).filter { $0.lastPathComponent.hasPrefix(name) }
+    }
+
+    func trashed() throws -> [String] { try trashItems().compactMap(mark) }
+
+    func clean() {
+        do {
+            for item in try trashItems() { try fm.removeItem(at: item) }
+            try fm.removeItem(at: root)
+        } catch { XCTFail("the fixture was not cleaned: \(error)") }
+    }
+}
+
+/// Calls `quit` once, when the installer prepares the place of the replaced app: the exchange has just been made.
+// allowed: `quit` is set before the build starts, then used by the installer's queue alone
+private final class QuitAfterExchange: FileManager, @unchecked Sendable {
+    var quit: (() -> Void)?
+    override func createDirectory(at url: URL, withIntermediateDirectories createIntermediates: Bool,
+                                  attributes: [FileAttributeKey: Any]? = nil) throws {
+        if url.lastPathComponent.hasPrefix(".arcane-previous-"), let quit {
+            self.quit = nil
+            quit()
+        }
+        try super.createDirectory(at: url, withIntermediateDirectories: createIntermediates, attributes: attributes)
+    }
 }
 
 private final class DenyInstallDirectory: FileManager, @unchecked Sendable {

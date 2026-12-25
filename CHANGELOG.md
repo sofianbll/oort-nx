@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Fixed
+
+- On Mac, quitting Oort NX while a rebuilt game is being installed no longer risks deleting the app it replaces.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added
