@@ -2019,7 +2019,11 @@ extension AppViewModel {
                     current.buildCachePath == game.buildCachePath && current.workspacePath == game.workspacePath &&
                     current.modificationDate == game.modificationDate && current.sources == game.sources
             }
-            guard let copies, isCurrent() else { return }
+            // The app a replacement kept outlives the session that replaced it.
+            let kept = await Task.detached(priority: .utility) { CloudGameArchive.previousApp(for: target) }.value
+            guard isCurrent() else { return }
+            if let kept { self.cloudLibrary.update(id) { $0.previousApp = kept } }
+            guard let copies else { return }
             let own = (try? lookup.get()) ?? nil
             let appStatus = copies[.app]
             let store = self.cloudLibrary.personalAppReceipts

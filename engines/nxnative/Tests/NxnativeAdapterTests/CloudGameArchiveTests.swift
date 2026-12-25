@@ -459,6 +459,78 @@ final class CloudGameArchiveTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: f.app.appendingPathComponent(relative)), Data([1, 2, 3]))
     }
 
+    func testThePreviousAppIsFoundAgainFromTheDiskAlone() async throws {
+        let f = try fixture(useSyntheticBackend: true)
+        defer { try? FileManager.default.removeItem(at: f.root) } // ignored: best-effort fixture cleanup
+        let manifest = try await f.service.upload(f.game)
+        let marker = "Contents/Resources/msl/b-1234567890ab.img"
+        func replace(_ local: Data) async throws -> URL {
+            try local.write(to: f.app.appendingPathComponent(marker))
+            try command("/usr/bin/codesign", ["--force", "--sign", "-", f.app.path])
+            let previous = try await f.service.restore(.app, for: f.game, from: manifest, onlyIfMissing: false,
+                                                       progress: nil, beforeMutation: {})
+            return try XCTUnwrap(previous)
+        }
+        func found() throws -> Data? {
+            try CloudGameArchive.previousApp(for: f.game).map { try Data(contentsOf: $0.appendingPathComponent(marker)) }
+        }
+        XCTAssertNil(try found())
+        let first = try await replace(Data([4, 5, 6]))
+        XCTAssertEqual(CloudGameArchive.previousApp(for: f.game)?.resolvingSymlinksInPath(), first.resolvingSymlinksInPath())
+        XCTAssertEqual(try found(), Data([4, 5, 6]))
+        let latest = try await replace(Data([7, 8, 9]))
+        XCTAssertEqual(try found(), Data([7, 8, 9]), "Two replacements: the latest one is offered")
+        // The player looked at it in the Finder, then took it out.
+        try Data().write(to: latest.deletingLastPathComponent().appendingPathComponent(".DS_Store"))
+        XCTAssertEqual(try found(), Data([7, 8, 9]))
+        try FileManager.default.moveItem(at: latest, to: f.trash.appendingPathComponent("taken.app"))
+        XCTAssertEqual(try found(), Data([4, 5, 6]))
+    }
+
+    func testStagingFoldersThatHoldNoPreviousAppAreNeitherOfferedNorTouched() throws {
+        let f = try fixture(useSyntheticBackend: true)
+        let fm = FileManager.default
+        defer { try? fm.removeItem(at: f.root) } // ignored: best-effort fixture cleanup
+        let name = f.app.lastPathComponent
+        let kept = f.root.appendingPathComponent("kept.app", isDirectory: true)
+        try fm.copyItem(at: f.app, to: kept)
+        func stage(_ folder: String) throws -> URL {
+            let stage = f.root.appendingPathComponent(folder, isDirectory: true)
+            try fm.createDirectory(at: stage, withIntermediateDirectories: false)
+            return stage
+        }
+        func age(_ url: URL) {
+            var times = [timespec(tv_sec: 1_600_000_000, tv_nsec: 0), timespec(tv_sec: 1_600_000_000, tv_nsec: 0)]
+            XCTAssertEqual(utimensat(AT_FDCWD, url.path, &times, 0), 0)
+        }
+        // A replacement or a Free up space that a stop interrupted: its journal decides, not this.
+        for journal in ["free-recovery.json", "replace-recovery.json"] {
+            let interrupted = try stage(".arcane-cloud-\(UUID())")
+            try fm.moveItem(at: kept, to: interrupted.appendingPathComponent(name))
+            try Data("{}".utf8).write(to: interrupted.appendingPathComponent(journal))
+            XCTAssertNil(CloudGameArchive.previousApp(for: f.game), journal)
+            try fm.moveItem(at: interrupted.appendingPathComponent(name), to: kept)
+            try fm.createDirectory(at: interrupted.appendingPathComponent(name), withIntermediateDirectories: false)
+        }
+        // A download that a crash left before the swap: complete, with the old dates of its archive.
+        let download = try stage(".arcane-cloud-\(UUID())").appendingPathComponent(name, isDirectory: true)
+        try fm.createDirectory(at: download.appendingPathComponent("Contents"), withIntermediateDirectories: true)
+        try fm.copyItem(at: f.app.appendingPathComponent("Contents/Info.plist"),
+                        to: download.appendingPathComponent("Contents/Info.plist"))
+        age(download.appendingPathComponent("Contents"))
+        age(download)
+        // The previous app of another game, and a folder that is not one of ours.
+        try fm.copyItem(at: kept, to: f.root.appendingPathComponent("other.app"))
+        let other = try stage(".arcane-cloud-\(UUID())")
+        try fm.moveItem(at: f.root.appendingPathComponent("other.app"), to: other.appendingPathComponent("Other.app"))
+        let foreign = try stage(".arcane-cloud-files-abc")
+        try fm.copyItem(at: kept, to: f.root.appendingPathComponent("foreign.app"))
+        try fm.moveItem(at: f.root.appendingPathComponent("foreign.app"), to: foreign.appendingPathComponent(name))
+        let before = try fm.subpathsOfDirectory(atPath: f.root.path).sorted()
+        XCTAssertNil(CloudGameArchive.previousApp(for: f.game))
+        XCTAssertEqual(try fm.subpathsOfDirectory(atPath: f.root.path).sorted(), before)
+    }
+
     func testNewestReferenceDiffAndLegacyRestore() async throws {
         let f = try fixture(useSyntheticBackend: true)
         defer { try? FileManager.default.removeItem(at: f.root) }

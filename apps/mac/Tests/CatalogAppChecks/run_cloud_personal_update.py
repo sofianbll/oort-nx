@@ -251,7 +251,27 @@ SCENARIO = r'''
         for (size, width) in sizes {
             try render("kept-\(width)", s08, panel.environment(\.nxAppLocale, fr), size: size)
         }
-        print("Personal A → B: consent, refusal, failure, changed copy, wait, recovery and unchanged save verified.")
+
+        // Oort NX closes and opens again on the same folder: the app it kept is offered at the same place.
+        let folder = app.deletingLastPathComponent()
+        func reopen() async throws -> CloudLibraryState? {
+            let repository = CatalogRepository(store: .init(directory: folder))
+            let reopened = AppViewModel(settingsStore: .init(fileURL: folder.appendingPathComponent("settings.json")),
+                                        catalog: try repository.load(), repository: repository)
+            try reopened.cloudLibrary.oortProbeInstallPersonal(backend, scope: scope, profile: folder)
+            try require(reopened.cloudLibrary.states[game.id]?.previousApp == nil, "The new model must start without the kept app")
+            let shown = await snapshot(reopened)
+            let again = CloudLibraryPanel(viewModel: reopened, model: reopened.cloudLibrary, game: shown)
+            for (size, width) in sizes {
+                try render("reopened-\(width)", s08, again.environment(\.nxAppLocale, fr), size: size)
+            }
+            return reopened.cloudLibrary.states[game.id]
+        }
+        let found = try await reopen()?.previousApp
+        try require(found.flatMap { try version($0) } == "1.0"
+                    && found?.resolvingSymlinksInPath().path == backup?.resolvingSymlinksInPath().path,
+                    "The kept app is lost once Oort NX closes: \(found?.path ?? "none")")
+        print("Personal A → B: consent, refusal, failure, changed copy, wait, recovery, reopening and unchanged save verified.")
     }
 '''
 

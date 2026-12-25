@@ -1299,6 +1299,40 @@ public actor CloudGameArchive {
         }
     }
 
+    /// The app that the latest replacement of this game's app kept, found from the disk alone. Reads, never writes.
+    ///
+    /// A crash before the swap leaves the same folder with the new app in it. The two differ by one date that nothing
+    /// can set back: the contents of a kept app last changed before its staging folder existed, a download's after.
+    /// exFAT has no such date and gives the modification date: only an unpacked `.aar` sets that one back, and the
+    /// archive is then still beside it.
+    public nonisolated static func previousApp(for game: CloudArchiveGame) -> URL? {
+        guard let app = game.locations[.app], app.isFileURL else { return nil }
+        let prefix = ".arcane-cloud-", name = app.lastPathComponent
+        let parent = app.standardizedFileURL.deletingLastPathComponent().resolvingSymlinksInPath()
+        func node(_ url: URL) -> stat? {
+            try? CloudArchiveInventory.node(at: url) // ignored: an unreadable folder offers no previous app
+        }
+        func contents(_ url: URL, _ options: FileManager.DirectoryEnumerationOptions = []) -> [String] {
+            // ignored: an unreadable folder offers no previous app
+            let items = try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil, options: options)
+            return items?.map(\.lastPathComponent) ?? []
+        }
+        func isBefore(_ lhs: timespec, _ rhs: timespec) -> Bool {
+            (lhs.tv_sec, lhs.tv_nsec) < (rhs.tv_sec, rhs.tv_nsec)
+        }
+        return contents(parent).compactMap { folder -> (app: URL, stage: timespec)? in
+            guard folder.hasPrefix(prefix), UUID(uuidString: String(folder.dropFirst(prefix.count))) != nil else { return nil }
+            let stage = parent.appendingPathComponent(folder, isDirectory: true)
+            let kept = stage.appendingPathComponent(name, isDirectory: true)
+            // Anything else beside the app is the journal or the archive of an unfinished operation.
+            guard let created = node(stage), created.st_mode & S_IFMT == S_IFDIR,
+                  contents(stage, .skipsHiddenFiles) == [name],
+                  let changed = node(kept.appendingPathComponent("Contents")), changed.st_mode & S_IFMT == S_IFDIR,
+                  isBefore(changed.st_ctimespec, created.st_birthtimespec) else { return nil }
+            return (kept, created.st_birthtimespec)
+        }.max { isBefore($0.stage, $1.stage) }?.app
+    }
+
     private func moving(_ names: [String], from source: URL, to target: URL, keepStage: inout Bool,
                         publish: () throws -> Void) throws {
         guard !names.isEmpty else { return try publish() }
