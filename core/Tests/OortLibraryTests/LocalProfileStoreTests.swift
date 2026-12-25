@@ -95,6 +95,121 @@ final class LocalProfileStoreTests: XCTestCase {
         }
     }
 
+    // profiles.json exactly as Oort NX 0.6.4 wrote it, before profiles knew controllers. Alexis has no PIN, Sam's is 0427.
+    private let profilesFrom064 = #"{"originalID":"2B185D53-4D55-4424-A5BD-6FEF0396DD02","profiles":[{"id":"2B185D53-4D55-4424-A5BD-6FEF0396DD02","name":"Alexis","avatar":0,"createdAt":780000000,"favorites":[],"initialName":"Alex","look":{"sizing":"fill","theme":"oort","order":[]},"gamepadLayout":"oort"},{"id":"5A3E0000-0000-4000-8000-000000000002","spotlightPlatform":"steam","pageCards":{"order":["recent","achievements","friends","week","mostPlayed","resume","neverPlayed"],"hidden":[]},"showsCurrentGame":false,"avatar":3,"createdAt":780000001,"portrait":"AQID\/\/4=","look":{"wallpaper":"Custom\/One","order":["card:activity"],"sizing":"fill","theme":"oort"},"gamepadLayout":"arcane","pinDigest":"rUU6iizq9obQG1BO6Msq7Hc1bPs+rLyguFNvvCDSlKk=","appearsOnline":true,"name":"Sam","favorites":["FA000000-0000-4000-8000-000000000001"]}],"activeID":"5A3E0000-0000-4000-8000-000000000002"}"#
+
+    private struct SavedProfiles: Decodable, Equatable {
+        let originalID: UUID
+        let activeID: UUID
+        let profiles: [[String: CatalogJSON]]
+
+        init(_ url: URL) throws {
+            self = try JSONDecoder().decode(Self.self, from: Data(contentsOf: url.appendingPathComponent("profiles.json")))
+        }
+    }
+
+    private func pad(_ stableID: String?) -> ConnectedPlayerController {
+        .init(id: UUID().uuidString, stableID: stableID, modelKey: "pad")
+    }
+
+    // An older profile must open with every value, and stay the same file until something in it really changes.
+    func testProfilesFrom064KeepEveryValueWhenTheFirstControllerIsRemembered() throws {
+        try withDirectory { url in
+            let file = url.appendingPathComponent("profiles.json")
+            try Data(profilesFrom064.utf8).write(to: file)
+            let before = try SavedProfiles(url)
+            let store = LocalProfileStore(directory: url, settings: .init(), name: "Unused")
+            XCTAssertFalse(store.failed)
+            let alexis = try XCTUnwrap(store.profiles.first)
+            let sam = try XCTUnwrap(store.active)
+            XCTAssertEqual([alexis.name, alexis.defaultName, sam.name], ["Alexis", "Alex", "Sam"])
+            XCTAssertEqual(sam.avatar, 3)
+            XCTAssertEqual(sam.portrait, Data([1, 2, 3, 255, 254]))
+            XCTAssertEqual([sam.look.wallpaper, sam.gamepadLayout], ["Custom/One", "arcane"])
+            XCTAssertEqual(sam.createdAt, Date(timeIntervalSinceReferenceDate: 780_000_001))
+            XCTAssertEqual(sam.spotlightPlatform, .steam)
+            XCTAssertEqual(sam.favorites.count, 1)
+            XCTAssertTrue(sam.sharesPresence && !sam.sharesCurrentGame && sam.matchesPIN("0427"))
+            XCTAssertNil(alexis.knownControllers)
+            XCTAssertEqual(store.profiles(knowing: pad("hid:one")), [])
+            XCTAssertEqual(try Data(contentsOf: file), Data(profilesFrom064.utf8))
+
+            XCTAssertTrue(store.rememberController(pad("hid:one"), for: alexis.id))
+            let after = try SavedProfiles(url)
+            XCTAssertEqual([after.originalID, after.activeID], [before.originalID, before.activeID])
+            XCTAssertEqual(after.profiles.last, before.profiles.last)
+            var first = try XCTUnwrap(after.profiles.first)
+            XCTAssertNotNil(first.removeValue(forKey: "knownControllers"))
+            XCTAssertEqual(first, before.profiles.first)
+        }
+    }
+
+    func testLockedProfileIsNeverRewrittenWithoutItsPIN() throws {
+        try withDirectory { url in
+            let file = url.appendingPathComponent("profiles.json")
+            try Data(profilesFrom064.utf8).write(to: file)
+            let store = LocalProfileStore(directory: url, settings: .init(), name: "Unused")
+            let alexis = try XCTUnwrap(store.profiles.first)
+            let sam = try XCTUnwrap(store.active)
+            // Being the last profile used is no proof: the startup picker may still be waiting for the PIN.
+            XCTAssertFalse(store.rememberController(pad("hid:one"), for: sam.id))
+            XCTAssertFalse(store.rememberController(pad("hid:one"), for: sam.id, unlockedProfileIDs: [alexis.id]))
+            XCTAssertEqual(try Data(contentsOf: file), Data(profilesFrom064.utf8))
+            XCTAssertFalse(store.failed)
+
+            XCTAssertTrue(store.rememberController(pad("hid:one"), for: sam.id, unlockedProfileIDs: [sam.id]))
+            let locked = try XCTUnwrap(SavedProfiles(url).profiles.last)
+            // Someone else picks the same controller: the locked profile keeps its own, and the player is asked again.
+            XCTAssertTrue(store.rememberController(pad("hid:one"), for: alexis.id))
+            XCTAssertEqual(try SavedProfiles(url).profiles.last, locked)
+            XCTAssertEqual(store.profiles(knowing: pad("hid:one")).map(\.id), [alexis.id, sam.id])
+            XCTAssertTrue(store.rememberController(pad("hid:one"), for: alexis.id, unlockedProfileIDs: [sam.id]))
+            XCTAssertEqual(store.profiles(knowing: pad("hid:one")).map(\.id), [alexis.id])
+        }
+    }
+
+    func testControllerFollowsItsLastProfileAndSurvivesOtherEdits() throws {
+        try withDirectory { url in
+            let store = LocalProfileStore(directory: url, settings: .init(), name: "Alex")
+            let alex = try XCTUnwrap(store.active)
+            let jade = LocalProfile(name: "Jade", look: alex.look)
+            XCTAssertTrue(store.update(jade))
+            XCTAssertTrue(store.rememberController(pad("hid:one"), for: alex.id))
+            XCTAssertTrue(store.rememberController(pad("hid:two"), for: alex.id))
+            let file = url.appendingPathComponent("profiles.json")
+            let saved = try Data(contentsOf: file)
+            XCTAssertTrue(store.rememberController(pad("hid:one"), for: alex.id))
+            XCTAssertEqual(try Data(contentsOf: file), saved)
+
+            XCTAssertTrue(store.rememberController(pad("hid:one"), for: jade.id))
+            // A screen that read the profile earlier saves its own change.
+            var stale = alex
+            stale.avatar = 4
+            XCTAssertTrue(store.update(stale))
+            let reopened = LocalProfileStore(directory: url, settings: .init(), name: "Unused")
+            XCTAssertEqual(reopened.active?.avatar, 4)
+            XCTAssertEqual(reopened.profiles(knowing: pad("hid:one")).map(\.id), [jade.id])
+            XCTAssertEqual(reopened.profiles(knowing: pad("hid:two")).map(\.id), [alex.id])
+        }
+    }
+
+    func testGuestAndControllerWithoutIdentityAreNotRemembered() throws {
+        try withDirectory { url in
+            let store = LocalProfileStore(directory: url, settings: .init(), name: "Host")
+            let host = try XCTUnwrap(store.active)
+            let guest = LocalProfile(name: "Guest", look: host.look)
+            let file = url.appendingPathComponent("profiles.json")
+            let saved = try Data(contentsOf: file)
+            XCTAssertTrue(store.beginGuest(guest))
+            XCTAssertFalse(store.rememberController(pad("hid:one"), for: guest.id, unlockedProfileIDs: [guest.id]))
+            // The model alone cannot tell two controllers apart.
+            XCTAssertFalse(store.rememberController(pad(nil), for: host.id))
+            XCTAssertFalse(store.rememberController(pad(""), for: host.id))
+            XCTAssertEqual(store.profiles(knowing: pad(nil)), [])
+            XCTAssertEqual(try Data(contentsOf: file), saved)
+        }
+    }
+
     private func withDirectory(_ body: (URL) throws -> Void) throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
