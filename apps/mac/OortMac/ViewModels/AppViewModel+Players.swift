@@ -68,7 +68,8 @@ extension AppViewModel {
         .init(read: { [weak self] in try await self?.readPlayerPlan() },
               write: { [weak self] in try await self?.savePlayerPlan($0) },
               unlock: { [weak self] in try await self?.unlockPlayerProfile($0, pin: $1, for: $2) == true },
-              profiles: { [weak self] in self?.localProfiles.flatMap { $0.failed ? nil : $0 } },
+              // Even after a refused write: it keeps its players, and only another try can succeed.
+              profiles: { [weak self] in self?.localProfiles },
               asks: { [weak self] in self?.settingsStore?.settings.askWhoIsPlaying == .severalControllers },
               keyboardOwnsPlayerOne: { [weak self] in self?.settingsStore?.settings.keyboardPlays == .ownPlayer })
     }

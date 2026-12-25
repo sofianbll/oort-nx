@@ -97,7 +97,7 @@ final class Pad {
             precondition(plan == self.plan, "The code must open the plan that was saved")
             guard let profile = self.profiles.profiles.first(where: { $0.id == id }) else { return false }
             return try await library.authorize(profile, pin: pin, for: plan, committed: self.plan)
-        }, profiles: { self.profiles }, asks: { self.asks }, keyboardOwnsPlayerOne: { self.keyboardAlone })
+        }, profiles: viewModel.controllerQuestionSource.profiles, asks: { self.asks }, keyboardOwnsPlayerOne: { self.keyboardAlone })
     }
 
     /// What a game that starts now may show of a player.
@@ -189,6 +189,9 @@ struct ShellView: View {
 
         try await checkOpening()
         try await checkAnswers()
+        try await checkPlaces()
+        try await checkNewProfileRetry()
+        checkPortraits()
         try await checkPointer()
         try await checkCaptures()
         print("Controller question: opens for the second controller, waits for games and dialogs, answers to A, B, keys and pointer")
@@ -197,14 +200,16 @@ struct ShellView: View {
     static let one = Pad("Pro Controller", .nintendoSwitch, key: "hid:one", battery: 0.82)
     static let two = Pad("Xbox Wireless Controller", .xbox, key: "hid:two", battery: 0.57)
     static let three = Pad("DualSense Wireless Controller", .playstation, key: nil, transport: .usb)
+    static let reserved = Pad("DualSense Wireless Controller", .playstation, key: "hid:reserved")
 
     @MainActor static var made = 0
+    @MainActor static var folder: URL { AppData.supportRoot.appendingPathComponent("question-\(made)", isDirectory: true) }
 
     /// Alex uses Oort; Camille and Sam have profiles; Camille's asks for a code.
     @MainActor static func shell(names: [String] = ["Camille", "Sam"], locked: String? = "Camille", size: CGSize = .init(width: 1440, height: 810),
                                  locale: AppLocale = .init(language: .english, region: "US")) throws -> ShellState {
         made += 1
-        let data = AppData.supportRoot.appendingPathComponent("question-\(made)", isDirectory: true)
+        let data = folder
         try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
         let settings = AppSettingsStore(fileURL: data.appendingPathComponent("settings.json"))
         settings.settings.checkEngineAtLaunch = false
@@ -435,6 +440,71 @@ struct ShellView: View {
         try await press(state, two, .a)
         try await until("the second try") { !state.isAsking }
         precondition(state.plan?.slot(2)?.profileID != nil)
+    }
+
+    /// Others come and go while somebody answers: the question keeps its place, so nobody takes player 1's, and a
+    /// player whose controller the plan names keeps theirs.
+    @MainActor static func checkPlaces() async throws {
+        for (planned, creates, arrives) in [(false, false, false), (false, true, false), (true, false, false), (true, true, false),
+                                            (true, true, true)] {
+            let name = "\(planned ? "with a plan" : "without a plan"), \(creates ? "New profile" : "Sam")\(arrives ? ", and a reserved controller connects" : "")"
+            let state = try shell(locked: nil)
+            let alex = state.profiles.active!, camille = state.profiles.profiles[1], sam = state.profiles.profiles[2]
+            try await pass(0.1)
+            state.connect(one)
+            if planned {
+                var plan = PlayerPlan(mode: .inOrder)
+                try plan.set(.init(profileID: alex.id, controller: .init(stableID: one.key)), at: 1)
+                if arrives { try plan.set(.init(profileID: camille.id, controller: .init(stableID: reserved.key)), at: 2) }
+                state.plan = plan
+            }
+            state.connect(two)
+            try await until("the question, \(name)") { state.isAsking }
+            precondition(state.question.number == 2)
+            let before = state.plan
+            var player = sam.id, draft: LocalProfile?
+            if creates {
+                state.question.choose(.newProfile)
+                guard case .create(let new) = state.question.step else { fatalError("New profile asks for a name") }
+                (player, draft) = (new.id, new)
+                draft?.name = "Nour"
+            }
+            if arrives { state.connect(reserved) }
+            state.disconnect(one)
+            try await pass(0.1)
+            let place = arrives ? 3 : 2
+            precondition(state.question.number == place, "Asked about controller \(place), \(name): now \(state.question.number ?? 0)")
+            if let draft { precondition(state.question.create(draft)) } else { state.question.choose(.profile(sam.id)) }
+            try await until("the answer, \(name)") { !state.isAsking }
+            precondition(state.plan?.slot(place)?.profileID == player, "The player must be number \(place), \(name)")
+            for number in 1..<place {
+                precondition(state.plan?.slot(number) == before?.slot(number), "Player \(number) must keep their place, \(name)")
+            }
+        }
+    }
+
+    /// The disk refuses the new profile, then takes it: Done must work again, over the same players.
+    @MainActor static func checkNewProfileRetry() async throws {
+        let state = try shell()
+        try await ask(state)
+        state.question.choose(.newProfile)
+        guard case .create(var draft) = state.question.step else { fatalError("New profile asks for a name") }
+        draft.name = "Nour"
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        let refused = state.question.create(draft)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+        precondition(!refused && state.isAsking && state.plan == nil)
+        precondition(state.question.profiles.count == 3, "The players must stay after a refused write: \(state.question.profiles.count)")
+        let saved = state.question.create(draft)
+        precondition(saved, "Done must try again")
+        try await pass(0.3)
+        precondition(!state.isAsking && state.plan?.slot(2)?.profileID == draft.id, "The new player must hold the controller")
+    }
+
+    /// A name macOS does not know draws an empty circle.
+    @MainActor static func checkPortraits() {
+        let missing = ProfilePortrait.symbols.filter { NSImage(systemSymbolName: $0, accessibilityDescription: nil) == nil }
+        precondition(missing.isEmpty, "Portraits without a picture: \(missing)")
     }
 
     /// A hidden window receives no pointer events. What lies under the pointer is found by a hit test, as a click would,
