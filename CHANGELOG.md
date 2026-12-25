@@ -17,6 +17,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 - On Windows and Linux, what you played before your first profile stays with that profile, even when the computer turned off while the profile was being created.
 - On Windows and Linux, **Quit** no longer closes Oort NX while a game is running or getting ready: it says which, as **Restart app** does. Closing the window still closes Oort NX.
+- On Windows, **Close game** closes only the game Oort NX started. A program that was already open from the same folder, or that you open beside the game, stays open; before, it was asked to close and then ended with the game. For a Steam game, only what started after you pressed Play counts as the game. A session no longer waits for another program of the same folder to end.
 
 ## 0.6.4 — 2026-12-25
 

@@ -139,7 +139,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/src-tauri/src/pad.rs` | Read controllers. |
 | `apps/pc/src-tauri/src/probe.rs` | Drive an isolated debug window in a fixture. |
 | `apps/pc/src-tauri/src/session_unix.rs` | Observe native game processes on Unix. |
-| `apps/pc/src-tauri/src/session_windows.rs` | Observe native game processes on Windows. |
+| `apps/pc/src-tauri/src/session_windows.rs` | Follow and close a game's own processes on Windows: a job for what Oort starts, held handles for what Steam starts. |
 | `apps/pc/src-tauri/src/steam.rs` | Launch Steam games and observe their processes. |
 | `apps/pc/src-tauri/tauri.conf.json` | Bundle identity, sidecar, assets and installer layouts. |
 | `apps/pc/ui/index.html` | Browser entry point and persistent live status region. |
