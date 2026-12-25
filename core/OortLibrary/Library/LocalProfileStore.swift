@@ -24,6 +24,8 @@ public struct LocalProfile: Codable, Equatable, Identifiable, Sendable {
     public var createdAt: Date? = nil
     public var pageCards: ProfilePageCards? = nil
     public fileprivate(set) var spotlightPlatform: CatalogIntegration? = nil
+    /// The controllers this player chose. Absent, not empty, so a profile without one is saved as before.
+    public fileprivate(set) var knownControllers: [RememberedPlayerController]? = nil
     public var appearsOnline: Bool? = nil
     public var showsCurrentGame: Bool? = nil
     public var sharesPresence: Bool { appearsOnline == true }
@@ -178,6 +180,33 @@ public final class LocalProfileStore {
         return update(active)
     }
 
+    /// More than one when a locked profile kept a controller someone else chose since: ask who holds it.
+    public func profiles(knowing controller: ConnectedPlayerController) -> [LocalProfile] {
+        guard let key = controller.stableID, !key.isEmpty else { return [] }
+        return profiles.filter { $0.knownControllers?.contains { $0.stableID == key } == true }
+    }
+
+    /// The controller leaves the other profiles, so it returns to the last player who chose it. A locked profile changes
+    /// only when the caller lists it in `unlockedProfileIDs`, after its PIN or Touch ID; being active is no proof.
+    @discardableResult public func rememberController(_ controller: ConnectedPlayerController, for id: UUID,
+                                                      unlockedProfileIDs: Set<UUID> = []) -> Bool {
+        guard let key = controller.stableID, !key.isEmpty, let current = document,
+              current.profiles.contains(where: { $0.id == id && (!$0.isLocked || unlockedProfileIDs.contains(id)) }) else { return false }
+        var next = current
+        for index in next.profiles.indices {
+            let profile = next.profiles[index]
+            guard !profile.isLocked || unlockedProfileIDs.contains(profile.id) else { continue }
+            var controllers = profile.knownControllers ?? []
+            if profile.id != id {
+                controllers.removeAll { $0.stableID == key }
+            } else if !controllers.contains(where: { $0.stableID == key }) {
+                controllers.append(.init(stableID: key, modelKey: controller.modelKey))
+            }
+            next.profiles[index].knownControllers = controllers.isEmpty ? nil : controllers
+        }
+        return next.profiles == current.profiles || save(next)
+    }
+
     @discardableResult public func update(_ value: LocalProfile) -> Bool {
         guard var next = document else { return false }
         var profile = value
@@ -191,6 +220,7 @@ public final class LocalProfileStore {
         }
         if let index = next.profiles.firstIndex(where: { $0.id == value.id }) {
             profile.favorites = next.profiles[index].favorites
+            profile.knownControllers = next.profiles[index].knownControllers
             guard next.profiles[index] != profile else { return true }
             next.profiles[index] = profile
         } else {

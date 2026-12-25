@@ -235,7 +235,7 @@ struct OortPowerBadge: View {
             switch power {
             case let .battery(level, charging):
                 let low = level < 0.2 && charging != true
-                Image(systemName: charging == true ? "battery.100percent.bolt" : Self.symbol(level))
+                Image(systemName: Self.symbol(level, charging: charging))
                     .foregroundStyle(low ? SeleneTheme.dangerText : SeleneTheme.ink75)
                 Text(verbatim: Double(level).formatted(.percent.precision(.fractionLength(0)).locale(localization.formatLocale)))
                     .foregroundStyle(low ? SeleneTheme.dangerText : SeleneTheme.ink75)
@@ -246,7 +246,7 @@ struct OortPowerBadge: View {
                 Text(L10n.text("Plugged in", context: localization)).foregroundStyle(SeleneTheme.ink60)
             }
             if let link {
-                Image(systemName: link == .bluetooth ? "dot.radiowaves.left.and.right" : "cable.connector")
+                Image(systemName: Self.symbol(link))
                     .foregroundStyle(SeleneTheme.ink60)
             }
         }
@@ -257,8 +257,13 @@ struct OortPowerBadge: View {
         .accessibilityLabel(spoken)
     }
 
-    private static func symbol(_ level: Float) -> String {
-        switch level {
+    static func symbol(_ link: ControllerTransport) -> String {
+        link == .bluetooth ? "dot.radiowaves.left.and.right" : "cable.connector"
+    }
+
+    static func symbol(_ level: Float, charging: Bool?) -> String {
+        if charging == true { return "battery.100percent.bolt" }
+        return switch level {
         case ..<0.13: "battery.0percent"
         case ..<0.38: "battery.25percent"
         case ..<0.63: "battery.50percent"

@@ -53,6 +53,7 @@ public enum SettingsReset {
             next.inGameHomeButton = defaults.inGameHomeButton
             next.onScreenKeyboard = defaults.onScreenKeyboard
             next.keyboardPlays = defaults.keyboardPlays
+            next.askWhoIsPlaying = defaults.askWhoIsPlaying
         case .spotlight:
             next.visibleSpotlightCards = defaults.visibleSpotlightCards
             next.showsRecentBuilds = defaults.showsRecentBuilds
