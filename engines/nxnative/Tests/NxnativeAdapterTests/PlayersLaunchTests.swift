@@ -91,6 +91,44 @@ final class PlayersLaunchTests: XCTestCase {
         XCTAssertEqual(launch(f, players: unreadable, explicit: explicit), baseline)
     }
 
+    func testTheKeysAndButtonsReachTheGameWithOrWithoutAPlanUntilTheyAreReset() async throws {
+        let f = try fixture()
+        let library = PlayerPlanLibrary(url: f.plan)
+        let keys = GameControls.keyMapKey, pads = GameControls.padMapKey
+        var controls = GameControls()
+        controls.setKey(GameKeys.b, for: .a)
+        controls.move(.b, to: .a)
+        func maps(_ controls: GameControls, _ options: [String: String] = [:]) async -> [String?] {
+            let explicit = ["HOME": f.home.path].merging(options) { _, new in new }
+            let players = await PlayersLaunch.prepare(library: library, app: f.app, titleID: f.id, explicit: explicit,
+                                                      profiles: [], controls: controls, savedChoices: MemorySavedChoices())
+            let sent = launch(f, players: players, explicit: explicit)
+            return [sent[keys], sent[pads]]
+        }
+        try f.write("\0\(join)\0\(merge)\0", to: f.host)
+        var sent = await maps(controls)
+        XCTAssertEqual(sent, [nil, nil], "An engine that reads neither receives neither")
+
+        try f.write("\0\(join)\0\(merge)\0\(keys)\0\(pads)\0", to: f.host)
+        for state in ["no plan", "a plan", "an unreadable plan"] {
+            if state == "a plan" { try await library.save(.init(mode: .inOrder)) }
+            if state == "an unreadable plan" { try f.write("{", to: f.plan) }
+            sent = await maps(controls)
+            XCTAssertEqual(sent, ["A=40,B=38", "A=B,B=A"], state)
+            var reset = controls
+            reset.resetKeys()
+            reset.resetButtons()
+            sent = await maps(reset)
+            XCTAssertEqual(sent, [nil, nil], state)
+        }
+
+        sent = await maps(controls, [keys: "A=4"])
+        XCTAssertEqual(sent, ["A=4", "A=B,B=A"], "A game's own option wins")
+        try f.write("\(pads)=X=Y,Y=X\n", to: f.titleEnv)
+        sent = await maps(controls)
+        XCTAssertEqual(sent, ["A=40,B=38", nil], "Its env.txt keeps the map it sets")
+    }
+
     func testEveryStartReadsTheSavedPlanAndOnlyExactInstalledEngineKeysEnableIt() async throws {
         let f = try fixture()
         let library = PlayerPlanLibrary(url: f.plan)

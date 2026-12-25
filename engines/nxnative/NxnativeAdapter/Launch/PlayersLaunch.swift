@@ -34,6 +34,7 @@ public struct PlayersLaunchStatus: Equatable, Sendable {
 
 public struct PlayersLaunch: Sendable {
     static let controllerKeys: Set<String> = [PlayerLaunchEnvironment.pressToJoinKey, PlayerLaunchEnvironment.mergeKey]
+    private static let controlKeys: Set<String> = [GameControls.keyMapKey, GameControls.padMapKey]
     private static let nicknameKey = PlayerLaunchEnvironment.nicknameKey
     static let orderKey = "DM_PAD_ORDER"
     static func nameKey(_ slot: Int) -> String { "DM_USER_\(slot)_NAME" }
@@ -110,24 +111,37 @@ public struct PlayersLaunch: Sendable {
     public static func prepare(library: PlayerPlanLibrary, app: URL, titleID: String, explicit: [String: String],
                                profiles: [LocalProfile], ancestry: EngineAncestry? = nil, mergePlayer: Int = 1,
                                liveControllers: LiveControllers? = nil, avatarSymbols: [String] = [],
-                                portraitDirectory: URL? = nil, committedPlan: PlayerPlan? = nil) async -> Self {
-        let snapshot: (plan: PlayerPlan?, unlocked: Set<UUID>)
-        do { snapshot = try await library.launchPlan(profiles: profiles, committed: committedPlan) }
-        catch { return .init(plan: .unreadable) }
-        let features = EngineFeatures.cached(in: app, ancestry: ancestry)
-        guard let plan = snapshot.plan else { return .init(plan: .absent, supportsExtendedMerge: features.extendedMerge) }
+                               portraitDirectory: URL? = nil, committedPlan: PlayerPlan? = nil,
+                               controls: GameControls = .init(),
+                               savedChoices: SavedChoicesStore = SystemSavedChoices()) async -> Self {
         let environment = NSWorkspaceLauncher.gameEnvironment(
             inheriting: ProcessInfo.processInfo.environment, explicit: explicit, suppressInheritedPlayerMode: true)
         // Use the child's HOME; nxnative derives the per-title env.txt from it, not from the save path.
         let home = environment["HOME"] ?? ""
+        /// The player's keys and buttons apply to every game, with a plan or without.
+        func controlsAlone() -> [String: String] {
+            guard controls != .init(), home.hasPrefix("/"),
+                  let sources = OptionSources(app: app, titleID: titleID, home: URL(fileURLWithPath: home, isDirectory: true),
+                                              environment: environment, savedChoices: savedChoices) else { return [:] }
+            return PlayerLaunchEnvironment.values(plan: nil, capabilities: capabilities(in: app), networkMode: .automatic,
+                                                  envFileKeys: controlKeys.filter { sources.blocked($0) != nil },
+                                                  controls: controls)
+        }
+        let snapshot: (plan: PlayerPlan?, unlocked: Set<UUID>)
+        do { snapshot = try await library.launchPlan(profiles: profiles, committed: committedPlan) }
+        catch { return .init(plan: .unreadable, additions: controlsAlone()) }
+        let features = EngineFeatures.cached(in: app, ancestry: ancestry)
+        guard let plan = snapshot.plan else {
+            return .init(plan: .absent, additions: controlsAlone(), supportsExtendedMerge: features.extendedMerge)
+        }
         guard home.hasPrefix("/") else { return unreadableEnvironment(for: plan, features: features) }
         let live = features.order && plan.mode != .merge && plan.slots.values.contains(where: { $0.controller != nil })
             ? await liveControllers?() : nil
         return evaluate(plan: plan, app: app, titleID: titleID,
                         home: URL(fileURLWithPath: home, isDirectory: true), environment: environment,
-                        profiles: profiles, unlocked: snapshot.unlocked, features: features, mergePlayer: mergePlayer,
-                        connected: live?.connected ?? [], fingerprints: live?.fingerprints ?? [:],
-                        avatarSymbols: avatarSymbols, portraitDirectory: portraitDirectory)
+                        savedChoices: savedChoices, profiles: profiles, unlocked: snapshot.unlocked, features: features,
+                        mergePlayer: mergePlayer, connected: live?.connected ?? [], fingerprints: live?.fingerprints ?? [:],
+                        avatarSymbols: avatarSymbols, portraitDirectory: portraitDirectory, controls: controls)
     }
 
     static func evaluate(plan: PlayerPlan, app: URL, titleID: String, home: URL, environment: [String: String],
@@ -135,47 +149,18 @@ public struct PlayersLaunch: Sendable {
                          profiles: [LocalProfile] = [], unlocked: Set<UUID> = [],
                          features: EngineFeatures = .init(), mergePlayer: Int = 1,
                          connected: [ConnectedPlayerController] = [], fingerprints: [String: String] = [:],
-                         avatarSymbols: [String] = [], portraitDirectory: URL? = nil) -> Self {
+                         avatarSymbols: [String] = [], portraitDirectory: URL? = nil,
+                         controls: GameControls = .init()) -> Self {
         let mergePlayer = plan.mergePlayer ?? mergePlayer
         let access = plan.slot(1)?.profileAccess(in: profiles, unlockedProfileIDs: unlocked)
-        let info = ImportService.info(at: app)
-        let installedTitle = (info?["DMTitleID"] as? String) ?? titleID
-        let fileValues: [String: String]
-        do {
-            let hex = "0123456789abcdefABCDEF".utf8
-            guard installedTitle.utf8.count == 16, installedTitle.utf8.allSatisfy(hex.contains) else {
-                return unreadableEnvironment(for: plan, features: features)
-            }
-            let title = home.appendingPathComponent("Library/Application Support/nxnative")
-                .appendingPathComponent(installedTitle).appendingPathComponent("env.txt")
-            let bundled = app.appendingPathComponent("Contents/Resources/dm/env.txt")
-            fileValues = try readEnv(title).merging(readEnv(bundled)) { title, _ in title }
-        } catch {
+        guard let sources = OptionSources(app: app, titleID: titleID, home: home, environment: environment,
+                                          savedChoices: savedChoices) else {
             return unreadableEnvironment(for: plan, features: features)
         }
-
-        let rules = (info?["DMSettings"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
-        func saved(_ key: String) -> String? {
-            guard (environment["DM_SAVED_CHOICES"] ?? fileValues["DM_SAVED_CHOICES"]) != "0",
-                  let domain = info?["CFBundleIdentifier"] as? String, !domain.isEmpty,
-                  let rule = rules.first(where: { $0["env"] as? String == key }),
-                  let value = savedChoices.value(key, domain: domain), value.utf8.count < 256,
-                  !value.utf8.contains(0) else { return nil }
-            if let values = rule["values"] as? [Any] {
-                return values.contains { ($0 as? String) == value } ? value : nil
-            }
-            guard let min = rule["min"] as? Double, let max = rule["max"] as? Double,
-                  let number = LauncherSetting.number(value), number >= min, number <= max else { return nil }
-            return value
-        }
-        let fileKeys = Set(fileValues.keys)
-        func blocked(_ key: String) -> PlayersLaunchStatus.Omission? {
-            if fileKeys.contains(key) { return .environmentFile }
-            if environment[key] != nil || saved(key) != nil { return .gameOption }
-            return nil
-        }
-        func effective(_ key: String) -> String? { environment[key] ?? fileValues[key] ?? saved(key) }
-        let existing = Set(controllerKeys.union([nicknameKey]).filter { blocked($0) != nil })
+        let fileKeys = Set(sources.fileValues.keys)
+        func blocked(_ key: String) -> PlayersLaunchStatus.Omission? { sources.blocked(key) }
+        func effective(_ key: String) -> String? { sources.effective(key) }
+        let existing = Set(controllerKeys.union(controlKeys).union([nicknameKey]).filter { blocked($0) != nil })
         let network = networkMode(effective(NextendoLaunch.networkKey))
         let capabilities = capabilities(in: app)
         let mergeKey = PlayerLaunchEnvironment.mergeKey, joinKey = PlayerLaunchEnvironment.pressToJoinKey
@@ -183,7 +168,7 @@ public struct PlayersLaunch: Sendable {
         let joinEnabled = effective(joinKey).map { atoi($0) != 0 } ?? false
         var additions = PlayerLaunchEnvironment.values(
             plan: plan, capabilities: capabilities, networkMode: network,
-            envFileKeys: existing, profiles: profiles, unlockedProfileIDs: unlocked)
+            envFileKeys: existing, profiles: profiles, unlockedProfileIDs: unlocked, controls: controls)
 
         let controllerOverride: PlayersLaunchStatus.Omission?
         if features.order || features.extendedMerge {
@@ -299,6 +284,53 @@ public struct PlayersLaunch: Sendable {
                      supportsExtendedMerge: features.extendedMerge)
     }
 
+    /// What sets a game's options before Oort: this launch, its `env.txt` files, the choices the game saved.
+    private struct OptionSources {
+        let fileValues: [String: String]
+        private let environment: [String: String]
+        private let savedChoices: SavedChoicesStore
+        private let domain: String?
+        private let rules: [[String: Any]]
+
+        /// Nil when an `env.txt` cannot be read whole: nothing can then tell what it sets.
+        init?(app: URL, titleID: String, home: URL, environment: [String: String], savedChoices: SavedChoicesStore) {
+            let info = ImportService.info(at: app)
+            let installedTitle = (info?["DMTitleID"] as? String) ?? titleID
+            let hex = "0123456789abcdefABCDEF".utf8
+            guard installedTitle.utf8.count == 16, installedTitle.utf8.allSatisfy(hex.contains) else { return nil }
+            let title = home.appendingPathComponent("Library/Application Support/nxnative")
+                .appendingPathComponent(installedTitle).appendingPathComponent("env.txt")
+            let bundled = app.appendingPathComponent("Contents/Resources/dm/env.txt")
+            do { fileValues = try readEnv(title).merging(readEnv(bundled)) { title, _ in title } } catch { return nil }
+            self.environment = environment
+            self.savedChoices = savedChoices
+            domain = info?["CFBundleIdentifier"] as? String
+            rules = (info?["DMSettings"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
+        }
+
+        private func saved(_ key: String) -> String? {
+            guard (environment["DM_SAVED_CHOICES"] ?? fileValues["DM_SAVED_CHOICES"]) != "0",
+                  let domain, !domain.isEmpty,
+                  let rule = rules.first(where: { $0["env"] as? String == key }),
+                  let value = savedChoices.value(key, domain: domain), value.utf8.count < 256,
+                  !value.utf8.contains(0) else { return nil }
+            if let values = rule["values"] as? [Any] {
+                return values.contains { ($0 as? String) == value } ? value : nil
+            }
+            guard let min = rule["min"] as? Double, let max = rule["max"] as? Double,
+                  let number = LauncherSetting.number(value), number >= min, number <= max else { return nil }
+            return value
+        }
+
+        func blocked(_ key: String) -> PlayersLaunchStatus.Omission? {
+            if fileValues[key] != nil { return .environmentFile }
+            if environment[key] != nil || saved(key) != nil { return .gameOption }
+            return nil
+        }
+
+        func effective(_ key: String) -> String? { environment[key] ?? fileValues[key] ?? saved(key) }
+    }
+
     private static func unreadableEnvironment(for plan: PlayerPlan, features: EngineFeatures) -> Self {
         let profiles = plan.slots.filter { $0.value.profileID != nil }.mapValues { _ in PlayersLaunchStatus.Omission.environmentFileUnreadable }
         let controllers = plan.slots.filter { $0.value.controller != nil }.mapValues { _ in PlayersLaunchStatus.Omission.environmentFileUnreadable }
@@ -324,7 +356,8 @@ public struct PlayersLaunch: Sendable {
             host.range(of: Data("\0\(key)\0".utf8)) != nil || host.starts(with: Data("\(key)\0".utf8))
         }
         return .init(pressToJoin: supports(PlayerLaunchEnvironment.pressToJoinKey),
-                     merge: supports(PlayerLaunchEnvironment.mergeKey), nickname: supports(nicknameKey))
+                     merge: supports(PlayerLaunchEnvironment.mergeKey), nickname: supports(nicknameKey),
+                     keyMap: supports(GameControls.keyMapKey), padMap: supports(GameControls.padMapKey))
     }
 
     private static func readEnv(_ url: URL) throws -> [String: String] {
