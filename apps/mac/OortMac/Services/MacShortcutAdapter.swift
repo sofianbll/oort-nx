@@ -101,9 +101,16 @@ import NxnativeAdapter
         }
     }
 
-    /// The main action of a tile: open the app, or find it again once it moved.
+    /// The main action of a tile: open the app, or find it again once it moved. An app back at its old place changes
+    /// nothing in the catalog, so the page would not hear of it: read it here, before the picker and after the choice.
+    /// Open stays Open for an app that just left: its refusal says why.
     func press(_ game: CatalogGame, link: MacAppLink) {
-        if locates(game, link: link) { chooseApp(relinking: game.macShortcut) } else { app.pressPlay(game) }
+        if locates(game, link: link) { link.read(game) }
+        guard locates(game, link: link) else { return app.pressPlay(game) }
+        chooseApp(relinking: game.macShortcut) { [weak app] in
+            // The tile as it is now: the choice may have changed its path.
+            link.read(app?.visibleCatalogGames.first { $0.id == game.id })
+        }
     }
 
     func actionTitle(_ game: CatalogGame, link: MacAppLink) -> String {

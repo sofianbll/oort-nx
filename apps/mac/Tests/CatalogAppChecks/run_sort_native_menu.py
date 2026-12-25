@@ -29,10 +29,10 @@ final class Router {
 }
 struct Game {
     var isPlayableLocally = true
-    enum Integration { case steam, nxnative }
+    enum Integration { case steam, nxnative, macShortcut }
     var integration = Integration.nxnative
     var nxnativeGame: Game? { self }
-    let macShortcut: Int? = nil
+    var macShortcut: Int?
 }
 final class AppViewModel {
     var showSetupCheck = false
@@ -95,6 +95,18 @@ shell.router.sortMenu = nil
 shell.receivePlay()
 precondition(shell.viewModel.launches == 1)
 print("Sort overlay: native Game commands are unavailable and Play delivery is suppressed")
+for (name, game, inCollection) in [("a Switch game", Game(), true), ("a Steam game", Game(integration: .steam), false),
+                                   ("a Mac app", Game(integration: .macShortcut, macShortcut: 1), false)] {
+    shell.viewModel.currentFocusedCatalogGame = game
+    for (route, opens) in [(Route.library, true), (.collection, inCollection)] {
+        shell.router.route = route
+        guard shell.nativeMenuAvailability.details == opens else {
+            print("FAIL: Game details of \\(name) in \\(route) must be \\(opens ? "available" : "dim")")
+            exit(1)
+        }
+    }
+}
+print("Game details: every game has its page in Spotlight; Collection opens it for a Switch game only")
 '''
 with tempfile.TemporaryDirectory(prefix='oort-sort-native-menu-') as directory:
     source = Path(directory) / 'main.swift'

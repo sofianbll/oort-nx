@@ -1863,6 +1863,9 @@ extension NextendoSettings {
         (app / "ProfileScreenProbe.swift").write_text(host)
         if os.environ.get("OORT_MAC_SHORTCUT_PROBE") == "1":
             shutil.copyfile(ROOT / "apps/mac/Tests/CatalogAppChecks/MacShortcutProbe.swift", app / "MacShortcutProbe.swift")
+            replace(app / "Views/OortUI/OortFilePicker.swift",
+                    r"(completion: @escaping \(\[URL\]\) -> Void\) \{\n)(        Task \{ @MainActor in)",
+                    lambda m: m[1] + "        if let pick = ProfileScreenProbe.pickMacApp { completion([pick()]); return }\n" + m[2])
             replace(app / "ProfileScreenProbe.swift", r"        try await checkDeferredPlay\(vm, profiles: profiles, other: alex, game: game\)",
                     "        try await checkDeferredPlay(vm, profiles: profiles, other: alex, game: game)\n"
                     "        try await checkMacShortcuts(in: out, refs: refs)\n"

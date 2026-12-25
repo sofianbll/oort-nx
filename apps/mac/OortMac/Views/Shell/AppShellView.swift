@@ -161,11 +161,11 @@ struct AppShellView: View {
         let focused = gameCommands ? viewModel.currentFocusedCatalogGame : nil
         let steam = focused?.integration == .steam ? focused : nil
         let shortcut = focused?.macShortcut
-        // Steam only has a Spotlight page; a Mac shortcut has no details.
+        // A Steam game and a Mac app only have their Spotlight page.
         return NativeMenuAvailability(general: general, palette: paletteAvailable,
             addMacApp: general && viewModel.macShortcuts.canEdit,
             play: game?.isPlayableLocally == true || steam.map(SteamPlayCoordinator.shared.canPlay) == true || shortcut != nil,
-            details: isHomeRoute && focused != nil && shortcut == nil && (steam == nil || router.route == .library),
+            details: isHomeRoute && focused != nil && (steam == nil && shortcut == nil || router.route == .library),
             options: game != nil || steam != nil || shortcut != nil && viewModel.macShortcuts.canEdit,
             catalogRecovery: general && !viewModel.isBuilding && !viewModel.catalogBuildRecoveries.isEmpty,
             undo: canUndoLastChange)

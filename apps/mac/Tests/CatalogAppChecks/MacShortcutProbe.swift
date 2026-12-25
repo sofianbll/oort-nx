@@ -2,8 +2,12 @@ import AppKit
 import SwiftUI
 import OortLibrary
 import NxnativeAdapter
+import Vision
 
 extension ProfileScreenProbe {
+    /// The file picker answers at once with this app (injected by run_profiles.py).
+    nonisolated(unsafe) static var pickMacApp: (() -> URL)?
+
     @MainActor static func checkMacShortcuts(in out: URL, refs: URL) async throws {
         let data = AppData.supportRoot.appendingPathComponent("MacShortcutProbe", isDirectory: true)
         let fm = FileManager.default
@@ -222,30 +226,39 @@ extension ProfileScreenProbe {
             SpotlightGameInfoView.oortProbeAtRest = false
             CollectionInfoView.oortProbeAtRest = false
         }
-        /// `state` is bare, filled or moved. Hosted with real waits: the views' own tasks load the pictures, as in the
-        /// app (`hostedBitmap` holds the main actor, so they never run there).
+        /// Hosted with real waits: the views' own tasks load the pictures, as in the app (`hostedBitmap` holds the main
+        /// actor, so they never run there). `shot` waits, then saves what the page shows.
+        func onPage(_ view: some View, _ variant: (String, AppLocale, CGSize, ButtonNameStyle),
+                    _ check: (_ shot: (String) async throws -> CGImage) async throws -> Void) async throws {
+            let (label, locale, size, buttons) = variant
+            L10n.setContext(locale)
+            let host = NSHostingView(rootView: view
+                .environment(\.nxAppLocale, locale)
+                .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: size.width, height: size.height)))
+                .environment(\.seleneReduceMotion, true)
+                .environment(\.seleneButtonNames, buttons)
+                .frame(width: size.width, height: size.height))
+            host.frame.size = size
+            let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.contentView = host
+            defer { window.contentView = nil }
+            try await check { name in
+                for _ in 0..<40 {
+                    host.layoutSubtreeIfNeeded()
+                    try await Task.sleep(for: .milliseconds(50))
+                }
+                precondition(!window.isVisible)
+                guard let image = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw CocoaError(.fileWriteUnknown) }
+                host.cacheDisplay(in: host.bounds, to: image)
+                try save(image.cgImage!, to: out.appendingPathComponent("mac-page-\(name)-\(label).png"))
+                return image.cgImage!
+            }
+        }
+        /// `state` is bare, filled or moved.
         func pages(_ state: String) async throws {
-            for (label, locale, size, buttons) in variants {
-                L10n.setContext(locale)
+            for variant in variants {
                 for (name, view) in [("spotlight", AnyView(spotlight())), ("collection", AnyView(collection()))] {
-                    let host = NSHostingView(rootView: view
-                        .environment(\.nxAppLocale, locale)
-                        .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: size.width, height: size.height)))
-                        .environment(\.seleneReduceMotion, true)
-                        .environment(\.seleneButtonNames, buttons)
-                        .frame(width: size.width, height: size.height))
-                    host.frame.size = size
-                    let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-                    window.contentView = host
-                    for _ in 0..<40 {
-                        host.layoutSubtreeIfNeeded()
-                        try await Task.sleep(for: .milliseconds(50))
-                    }
-                    precondition(!window.isVisible)
-                    guard let image = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw CocoaError(.fileWriteUnknown) }
-                    host.cacheDisplay(in: host.bounds, to: image)
-                    window.contentView = nil
-                    try save(image.cgImage!, to: out.appendingPathComponent("mac-page-\(state)-\(name)-\(label).png"))
+                    try await onPage(view, variant) { shot in _ = try await shot("\(state)-\(name)") }
                 }
             }
         }
@@ -289,6 +302,48 @@ extension ProfileScreenProbe {
         vm.spotlight.select(.game(game.id))
 
         let moved = data.appendingPathComponent("Moved Paper Racer.app", isDirectory: true)
+        // The app leaves its place and comes back there: the catalog does not change, the button must.
+        func words(_ image: CGImage) throws -> String {
+            let request = VNRecognizeTextRequest()
+            request.recognitionLanguages = ["fr-FR"]
+            try VNImageRequestHandler(cgImage: image).perform([request])
+            return request.results?.compactMap { $0.topCandidates(1).first?.string }.joined(separator: " ") ?? ""
+        }
+        for (name, input, view) in [("spotlight", Notification.Name.nxSpotlightGamepadAction, AnyView(spotlight())),
+                                    ("collection", .nxCollectionGamepadAction, AnyView(collection()))] {
+            router.setInitialRoute(name == "spotlight" ? .library : .collection)
+            vm.spotlight.select(.game(game.id))
+            try fm.moveItem(at: original, to: moved)
+            var asked = 0
+            pickMacApp = { asked += 1; try! fm.moveItem(at: moved, to: original); return original }
+            defer { pickMacApp = nil }
+            try await onPage(view, variants[1]) { shot in
+                let left = try words(await shot("left-\(name)"))
+                precondition(left.contains("Retrouver"), "An app that left offers to be found: \(left)")
+                if name == "spotlight" { NotificationCenter.default.post(name: input, object: GamepadAction.navigateDown) }
+                NotificationCenter.default.post(name: input, object: GamepadAction.confirm)
+                let found = try words(await shot("found-\(name)"))
+                precondition(asked == 1 && vm.settingsNotice == nil && vm.catalogGames.contains(game))
+                expect(found.contains("Ouvrir") && !found.contains("Retrouver"),
+                       "\(name): an app chosen again at its old place must open again: \(found)")
+
+                // It comes back without a word while the button still offers to find it: A opens it, no picker.
+                try fm.moveItem(at: original, to: moved)
+                NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: nil)
+                let again = try words(await shot("left-again-\(name)"))
+                precondition(again.contains("Retrouver"), again)
+                try fm.moveItem(at: moved, to: original)
+                pickMacApp = { asked += 1; return original }
+                let before = sent.count
+                NotificationCenter.default.post(name: input, object: GamepadAction.confirm)
+                let back = try words(await shot("back-\(name)"))
+                expect(asked == 1 && sent.count == before + 1, "\(name): an app back in its place opens without the file picker")
+                expect(back.contains("Ouvrir") && !back.contains("Retrouver"), "\(name): the button of an app back in its place says Open: \(back)")
+                complete?(true); complete = nil
+                try await waitForReceipt()
+            }
+        }
+        router.setInitialRoute(.library)
         try fm.moveItem(at: original, to: moved)
         for (label, locale, size, buttons) in variants {
             L10n.setContext(locale)
