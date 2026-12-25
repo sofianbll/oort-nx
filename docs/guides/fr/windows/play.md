@@ -5,7 +5,7 @@ topic: play
 order: 6
 minutes: 3
 tried: Essayé sur une machine neuve de GitHub, avec des jeux inventés, un faux Steam et de faux services. Un joueur a lancé un jeu sur son PC avec l’alpha.1, pas encore avec celle-ci.
-captures: launch, session-card, running
+captures: launch, session-card, missing:library-playing, running
 ---
 
 ## Lance
@@ -19,6 +19,16 @@ Choisis **Jouer**. Oort affiche le nom du jeu au lancement et se réduit si le j
 Quitte le jeu pour revenir à Oort. Si **Fiche de session** est activée, Oort affiche **Session terminée** et le temps de jeu. Pour un lancement hors Steam, une erreur détectée remplace la fiche par un message.
 
 ![La fiche de session](../../media/windows/session-card.fr.webp)
+
+## Reviens à la bibliothèque pendant une partie
+<!-- step library code 9d232f3a:apps/pc/ui/app.js 77b2b4a1:apps/pc/src-tauri/src/lib.rs -->
+Affiche la fenêtre d’Oort depuis la barre des tâches, puis appuie sur **B**. La bibliothèque s’ouvre sur le jeu en cours, dont la tuile porte un repère. Choisis **Reprendre** pour retourner au jeu. Si Oort ne trouve pas sa fenêtre, Oort se réduit.
+
+Ferme le jeu avant d’en lancer un autre, de quitter Oort, de changer de profil, de désactiver Steam ou de retirer ce jeu ou son dossier. Oort te dit quel jeu fermer.
+
+Si le lanceur du jeu se ferme après avoir passé la main à un autre programme, Oort peut croire la partie terminée alors que tu joues encore.
+
+<!-- missing library-playing: La bibliothèque avec le jeu en cours repéré, Reprendre et Fermer le jeu. -->
 
 ## Ferme un jeu bloqué
 <!-- step close checked 7b5fad9f:apps/pc/ui/app.js 7b5fad9f:apps/pc/tests/play.js -->

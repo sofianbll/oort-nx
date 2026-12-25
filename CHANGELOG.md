@@ -4,6 +4,15 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Added
+
+- On Windows and Linux, go back to your library while a game runs: press B on the launch screen. The running game is marked, and its first button is **Resume**, beside **Close Game**. While Steam prepares a game, the first button is **Cancel**. Starting another game, quitting, changing profile, turning Steam off or removing the running game asks you to close it first.
+
+### Changed
+
+- On Windows and Linux, Oort NX makes no sound while another window is in front.
+- On Windows and Linux, when a game's play time cannot be saved, Oort NX says so and shows no time for it.
+
 ### Fixed
 
 - On Windows and Linux, what you played before your first profile stays with that profile, even when the computer turned off while the profile was being created.
