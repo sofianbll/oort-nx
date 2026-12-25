@@ -98,6 +98,8 @@ enum ScreenView { static func keyAction(_ code: UInt16) -> GamepadAction? { nil 
         var isGuidedSetupOpen = false
         var profileOwnsInput = false
         var isGameOptionsOpen = false
+        var optionsGameID: UUID?
+        let undoOffers = UndoOffers()
         var gameToClose: Int?
         var gameToRemove: Int?
         var cloudLibraryGameID: UUID?
