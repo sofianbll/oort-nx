@@ -7,6 +7,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Fixed
 
 - On Mac, when another copy of Oort NX already uses the same library, the startup screen asks you to close that copy instead of showing a technical error.
+- On Mac, when a game's `env.txt` sets the same option twice, moving it to the game's settings keeps the value the game was using, the first one.
 
 ## 0.6.4 — 2026-12-25
 

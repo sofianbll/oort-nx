@@ -389,6 +389,7 @@ Steam e informazioni online mostrano l’interruttore sulla riga e in Link. A ap
 | Controllers | Navigazione della libreria e tasto Home nei giochi nxnative compatibili. |
 
 - Options e Play passano da `RuntimeSettingsModel`. Un build con le scelte salvate usa `NXNativeGameSettings`; uno più vecchio ripiega su `GameRuntimeConfig.load`: prima le preferenze per titolo in UserDefaults, poi `env.txt` del titolo, poi quello nel bundle, infine i valori del modello.
+- `NXNativeGameSettings.migrate` sposta le righe gestite di `env.txt` nelle scelte salvate. Di una chiave ripetuta decide la prima riga, *perché* è la sola che il motore legge; le altre la seguono.
 - Il rebuild ricava `languageForBuild` dalla configurazione del titolo e non tiene una lingua separata dal wizard. I default globali cambiati non aggiornano da soli i giochi già aggiunti. Search e Changed attribuiscono la vibrazione a Porting · New games.
 - Settings → Switch → Defaults salva lo schermo globale; non lo copia nei giochi. In Next launch, Game Options offre le frecce Selene quando si può scegliere il valore globale, la finestra di Oort NX o un display. L'UUID di Core Graphics resta salvato quando il display si scollega. `InstalledEngineCapabilities` cerca il valore esatto `DM_SCREEN` nel `dmhost` installato: senza il marcatore la riga per gioco è nascosta e il lanciatore non passa la variabile. `env.txt` ha la precedenza.
 
