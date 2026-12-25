@@ -260,8 +260,10 @@ const padding = controller({
 let full = false;
 const setFullscreen = on => { full = on; invoke('set_fullscreen', { on }).catch(() => {}); for (const l of layers) l.fullChanged?.(); };
 const leaving = () => layers.some(l => l.pending?.()) ? t('Changes you did not save are lost.') : t('Your library and your settings are kept.');
-/* Quit and Restart are asked first, "Cancel" chosen. */
-const askQuit = () => dialog(t('Quit Oort NX?'), leaving(), [[t('Cancel'), () => {}], [t('Quit'), () => invoke('quit')]]);
+/* Quit and Restart are asked first, "Cancel" chosen. The host refuses both while a game runs or gets ready.
+   On the card, not the help line: Settings is drawn again on return, which empties that line. */
+const quit = () => invoke('quit').catch(e => { deny(); card(because(e)); });
+const askQuit = () => dialog(t('Quit Oort NX?'), leaving(), [[t('Cancel'), () => {}], [t('Quit'), quit]]);
 const askRestart = () => dialog(t('Restart Oort NX?'), leaving(), [[t('Cancel'), () => {}], [t('Restart app'), () => invoke('restart').catch(e => deny(null, because(e)))]]);
 const openLogs = () => invoke('open_logs').catch(e => deny(document.activeElement, because(e)));
 
@@ -1151,7 +1153,7 @@ const failed = e => {
   if (!V.language) language = [...navigator.languages].map(l => l.split('-')[0]).find(l => STRINGS[l]) || 'en';
   const open = String(e) === 'already-open', layer = { el: h('section'), actions: { b: () => {} } };
   layer.el.append(h('div', { cls: 'empty' }, h('h1', {}, open ? t('Oort NX is already open') : t('Oort NX could not start')), h('p', { cls: 'say' }, String(e).startsWith('core-') || open ? because(String(e).split(':')[0]) : t('That did not work. Try again.')),
-    h('div', { cls: 'keys' }, key(t('Try again'), () => open ? invoke('restart').catch(() => {}) : location.reload(), { id: 'again' }), !open && key(t('Logs'), openLogs, { id: 'logs' }), key(t('Quit'), () => invoke('quit'), { id: 'quit' }))));
+    h('div', { cls: 'keys' }, key(t('Try again'), () => open ? invoke('restart').catch(() => {}) : location.reload(), { id: 'again' }), !open && key(t('Logs'), openLogs, { id: 'logs' }), key(t('Quit'), quit, { id: 'quit' }))));
   layers.splice(0); host.replaceChildren(); layer.el.classList.add('layer'); layers.push(layer); host.append(layer.el); first(layer); hints();
   root.dataset.ready = 'error';
 };

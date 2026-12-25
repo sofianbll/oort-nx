@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Fixed
+
+- On Windows and Linux, **Quit** no longer closes Oort NX while a game is running or getting ready: it says which, as **Restart app** does. Closing the window still closes Oort NX.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added
