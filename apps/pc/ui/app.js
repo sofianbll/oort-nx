@@ -232,9 +232,9 @@ addEventListener('pointermove', e => { if (!e.buttons) hand.move(e); }, { passiv
 /* What is drawn for a mouse or a finger is drawn once the press is over: what is pressed stays where it is. */
 for (const kind of ['pointerup', 'pointercancel']) addEventListener(kind, e => hand.lifted(e, f => setTimeout(f, e.pointerType === 'touch' ? PRESS : 0)), true);
 addEventListener('click', e => { if (!e.detail && e.isTrusted) S.play('select', document.activeElement); }, true);
-/* Rows follow the pointer. The shelf, the grid and the list of pages do not: they only show it, so nothing slides under it
+/* Rows follow the pointer, except while the player types in the file picker: on a row, letters are commands. The shelf, the grid and the list of pages do not: they only show it, so nothing slides under it
    and the line marked is the page shown. */
-addEventListener('mouseover', e => { if (!e.movementX && !e.movementY || hand.now === 'pad') return; const b = e.target.closest('.row,.found .tile,.orb,.pills .key'); if (b && b !== document.activeElement && top()?.el.contains(b) && !b.closest('.holding')) b.focus({ preventScroll: true }); });
+addEventListener('mouseover', e => { if (!e.movementX && !e.movementY || hand.now === 'pad' || document.activeElement?.matches('.files input')) return; const b = e.target.closest('.row,.found .tile,.orb,.pills .key'); if (b && b !== document.activeElement && top()?.el.contains(b) && !b.closest('.holding')) b.focus({ preventScroll: true }); });
 addEventListener('focusin', e => { const layer = top(); if (layer?.el.contains(e.target)) { layer.onfocus && layer.onfocus(e.target); const p = $('.help', layer.el); if (p) p.textContent = e.target.dataset.help || ''; hints(); } });
 /* A right click, a long press, the keyboard's menu key: the options of what is under it. */
 addEventListener('mousedown', e => {
@@ -949,33 +949,36 @@ const PLACES = {
 };
 const FOLDER_ISSUES = { 'drive-missing': () => t('This drive is no longer there.'), 'folder-missing': () => t('Folder unavailable'), 'folder-closed': () => t('Oort NX cannot open this folder.') };
 const fileSize = n => {
-  const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte']; let i = 0;
+  const units = ['kilobyte', 'megabyte', 'gigabyte', 'terabyte']; let i = 0;
+  n = n && Math.max(1, n / 1000); // as Explorer does, a file that holds something is never said to be empty
   while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
-  return new Intl.NumberFormat(language, { style: 'unit', unit: units[i], maximumFractionDigits: i > 1 && n < 10 ? 1 : 0 }).format(n);
+  return new Intl.NumberFormat(language, { style: 'unit', unit: units[i], maximumFractionDigits: i > 0 && n < 10 ? 1 : 0 }).format(n);
 };
+const ofSteam = l => l?.kind === 'shortcut' && l.opens === 'Steam';
 /* A shortcut or an entry of the menu, by what it opens. */
 const linkText = l => l.kind === 'flatpak' ? t('Installed application · Flatpak') : l.found ? l.opens ? t('Shortcut · opens %@', l.opens) : t('Installed application')
-  : !l.opens ? t('This shortcut could not be read.') : l.opens === 'Steam' ? because('steam-gone') : t('Shortcut · the program is no longer there');
+  : !l.opens ? t('This shortcut could not be read.') : ofSteam(l) ? because('steam-gone') : t('Shortcut · the program is no longer there');
 const pickFile = ({ title, extensions = [], folders = false, files = true, programs = false, done }) => {
-  let at = { path: '', entries: [], parent: null }, places = [], hidden = false, searching = false, spelling = false, turn = 0, looking = Promise.resolve();
-  const last = { '.tools': folders ? 'this' : null }, layer = { el: h('section'), page: true, id: 'files' }, find = s => $(s, layer.el);
+  let at = { path: '', entries: [], parent: null }, places = [], hidden = false, waiting = false, searching = false, spelling = false, turn = 0, looking = Promise.resolve();
+  const last = {}, layer = { el: h('section'), page: true, id: 'files' }, find = s => $(s, layer.el);
   const input = h('input', { type: 'text', placeholder: t('Search this folder'), 'aria-label': t('Search this folder'), autocomplete: 'off', spellcheck: 'false', 'data-id': 'q' }), keys = h('div');
   // Only the last folder or search asked for is read: the ones it overtook are not waited for.
   const read = async (path, search = '') => {
-    const me = ++turn;
+    const me = ++turn, asked = hidden;
     await line.catch(() => {});
     if (me !== turn) return false;
     try {
       const next = await ask('files', { path, extensions, folders: folders && !files, programs, hidden, search });
       if (me !== turn) return false;
-      at = next; return true;
-    } catch (e) { if (me === turn) deny(document.activeElement, because(e)); return false; }
+      at = { ...next, hidden: asked }; return true;
+    } catch (e) { if (me === turn) { hidden = !!at.hidden; deny(document.activeElement, because(e)); } return false; }
   };
   const stop = () => { searching = spelling = false; input.value = ''; keys.replaceChildren(); };
   const openPath = async (path, from = null) => { if (!await read(path)) return; stop(); delete last['.list']; again(layer, draw, from); };
   const use = path => { S.play('confirm'); pop(); done(path); };
   const up = () => { S.play('back'); return openPath(at.parent, at.path); };
   const close = () => { S.play('back'); pop(); };
+  const canSearch = () => at.path && !at.problem; // the list of drives is no folder
   const useThis = () => folders && at.path && !at.problem && use(at.path);
 
   /* Search: the names of this folder, as they are typed. */
@@ -988,7 +991,7 @@ const pickFile = ({ title, extensions = [], folders = false, files = true, progr
     keys.replaceChildren(...(on ? [keyboard({ put: c => { input.value += c; look(); }, erase, done: results })] : [])); hints();
   };
   const search = () => {
-    if (at.problem) return S.play('deny', document.activeElement);
+    if (!canSearch()) return S.play('deny', document.activeElement);
     if (!searching) { searching = true; S.play('open'); again(layer, draw, 'q'); } else input.focus({ preventScroll: true });
     spell(wantsKeys());
     if (spelling && hand.now !== 'keys' && hand.now !== 'mouse') focusable(keys)[0]?.focus({ preventScroll: true });
@@ -1007,20 +1010,20 @@ const pickFile = ({ title, extensions = [], folders = false, files = true, progr
   const content = () => {
     const wayUp = at.parent != null && key(t('Up one folder'), up, { id: 'out' });
     if (at.entries.length) return [at.limit && h('p', { cls: 'say' }, t('Only the first %lld names show. Search to find the others.', at.limit.toLocaleString(language))), h('div', { cls: 'rows' }, at.entries.map(entry))];
-    if (!at.problem && !('empty' in at)) return []; // not read yet
+    if (!at.problem && !('empty' in at)) return waiting ? [h('p', { cls: 'say', role: 'status' }, t('Reading folder…'))] : []; // not read yet
     return [h('p', { cls: 'say', role: 'status' }, FOLDER_ISSUES[at.problem]?.() ?? (at.empty ? t('This folder is empty.') : t('No matching files or folders.'))),
       h('div', { cls: 'keys' }, searching && !at.problem ? key(t('Clear all'), () => { clear(); search(); }, { id: 'out' }) : wayUp)];
   };
   const draw = () => h('div', { cls: 'sheet files' + (spelling ? ' spelling' : '') }, h('h1', {}, title),
     h('div', { cls: 'where' }, h('p', { cls: 'sub' }, [at.place ? [PLACES[at.place.kind][1](), ...at.place.inside].join(' › ') : at.shown, folders && at.games > 0 && t('%lld games', at.games)].filter(Boolean).join(' · ')),
-      at.parent != null && key(t('Up one folder'), up, { id: 'up' }), !at.problem && key(t('Search this folder'), search, { id: 'find' })),
+      at.parent != null && key(t('Up one folder'), up, { id: 'up' }), canSearch() && key(t('Search this folder'), search, { id: 'find' })),
     searching && [h('label', { cls: 'field' }, icon('search'), input), keys],
     h('div', { cls: 'two' },
       h('div', { cls: 'places' }, h('h2', {}, t('Places')), h('div', { cls: 'scrolls' }, h('div', { cls: 'rows' }, places.map(p => row(PLACES[p.kind][1](p), null, () => { S.play('open'); openPath(p.path); }, { id: 'place:' + p.path, ic: PLACES[p.kind][0] }))))),
       h('div', { cls: 'inside' }, h('h2', {}, t('In this folder')), h('div', { cls: 'list' }, content()))),
     h('div', { cls: 'keys tools' }, key(t('Cancel'), close, { id: 'cancel' }),
       at.path && !at.problem && key(system === 'windows' ? t('Open in Explorer…') : t('Open in Files…'), () => invoke('show_folder', { path: at.path }).catch(e => deny(document.activeElement, because(e))), { id: 'show' }),
-      key(hidden ? t('Hide hidden files') : t('Show hidden files'), async () => { hidden = !hidden; if (await read(at.path, input.value)) again(layer, draw, 'hidden'); else hidden = !hidden; }, { id: 'hidden' }),
+      key(hidden ? t('Hide hidden files') : t('Show hidden files'), async () => { hidden = !hidden; if (await read(at.path, input.value)) again(layer, draw, 'hidden'); }, { id: 'hidden' }),
       folders && at.path && !at.problem && key(t('Choose this folder'), useThis, { id: 'this' })));
 
   /* Left and right change column; up and down stay in it, then reach the keys above and below. */
@@ -1046,11 +1049,13 @@ const pickFile = ({ title, extensions = [], folders = false, files = true, progr
     return true;
   };
   const end = which => () => { const list = document.activeElement.closest('.rows'), e = list?.[which]; if (e) go(e); };
-  layer.onfocus = e => { const zone = zoneOf(e); if (zone) last[zone] = e.dataset.id; if (searching && zone) spell(zone === '.field' && wantsKeys()); };
+  // What is pressed stays where it is: the keys on screen leave once its folder opens.
+  layer.onfocus = e => { const zone = zoneOf(e); if (zone) last[zone] = e.dataset.id; if (searching && zone && !e.matches(':active')) spell(zone === '.field' && wantsKeys()); };
   layer.padChanged = layer.handChanged = () => { if (document.activeElement === input) spell(wantsKeys()); };
   layer.focus = () => enter('.list', true) || enter('.places', true) || enter('.tools', true);
-  // Back from the system's own window: the same place, as it is now.
-  layer.refresh = async () => { places = (await ask('files.places').catch(() => ({ places }))).places; if (await read(at.path, input.value)) again(layer, draw); };
+  // Back from the system's own window: the same place, as it is now. Drawn again only if it changed, for the press that comes back may be on a line.
+  const seen = () => JSON.stringify([places, at], (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.entries(v).sort() : v);
+  layer.refresh = async () => { const before = seen(); places = (await ask('files.places').catch(() => ({ places }))).places; if (await read(at.path, input.value) && seen() !== before) again(layer, draw); };
   const typing = () => spelling && input.value;
   layer.actions = {
     b: () => searching ? leaveSearch() : at.parent != null ? up() : close(), menu: close, lt: end('firstElementChild'), rt: end('lastElementChild'), ls: search,
@@ -1058,11 +1063,16 @@ const pickFile = ({ title, extensions = [], folders = false, files = true, progr
   };
   layer.hints = () => {
     const e = document.activeElement, column = e?.closest?.('.places,.list');
-    return [[['b', searching ? t('Back') : at.parent != null ? t('Up one folder') : t('Close'), layer.actions.b], !spelling && !at.problem && e !== input && ['y', t('Search'), search], (searching || at.parent != null) && ['menu', t('Close'), close]],
+    return [[['b', searching ? t('Back') : at.parent != null ? t('Up one folder') : t('Close'), layer.actions.b], !spelling && canSearch() && e !== input && ['y', t('Search'), search], (searching || at.parent != null) && ['menu', t('Close'), close]],
       [column && ['move', t('Change column')], typing() && ['x', t('Erase'), erase], typing() && ['y', t('Clear all'), clear], !spelling && folders && at.path && !at.problem && ['x', t('Choose this folder'), useThis], e?.matches('.row,.key') && ['a', t('Select')]]];
   };
   layer.el.append(draw()); push(layer);
-  (async () => { places = (await ask('files.places').catch(() => ({ places }))).places; await openPath(''); })();
+  (async () => {
+    const wait = on => { waiting = on; if (!('empty' in at) && !at.entries.length) fill(find('.list'), content()); }, late = setTimeout(wait, 600, true);
+    places = (await ask('files.places').catch(() => ({ places }))).places; await openPath('');
+    clearTimeout(late); wait(false);
+    if (folders) last['.tools'] = 'this'; // until then only Cancel could have the focus
+  })();
 };
 const pickFolder = after => pickFile({ title: t('Choose a folder of game files'), folders: true, files: false, done: path => addFolder(path, after) });
 const addFolder = async (path, after) => { try { const f = await ask('folders.add', { path }); steamOnly = false; await reload(); if (after) await after(); else { selected = L.games[0]?.id ?? null; homeLayer.redraw(); } const n = f.folders.at(-1)?.games ?? 0; if (!n) dialog(t('No games were found in this folder.'), t('Games come as folders with a recomplauncher.json inside. The folder stays in the library and is read again at each start.'), [[t('Close'), () => {}]]); } catch (e) { deny(null, because(e)); } };
@@ -1134,10 +1144,11 @@ const openProgramPage = async (first, after) => {
     } catch (e) { deny(document.activeElement, because(e)); }
   };
   sheet(t('Add a program'), layer => h('div', { cls: 'rows' },
-    row(t('Program'), p.program ? base(p.program) : t('Choose'), () => pickFile({ title: t('Choose the program'), programs: true, extensions: programKinds(), done: async x => { const no = await choose(x); layer.refresh(); if (no) deny(document.activeElement, no); } }), { id: 'program', ic: 'terminal', sub: p.program && [p.about?.link ? linkText(p.about.link) : native(p.program), p.about?.publisher, p.about?.version && t('Version %@', p.about.version)].filter(Boolean).join(', ') }),
-    row(t('Game file'), p.target ? base(p.target) : t('Optional'), () => pickFile({ title: t('Game file'), done: x => { p.target = x; layer.refresh(); } }), { id: 'target', ic: 'save', sub: p.target && native(p.target), help: t('For an emulator: the game it opens. Passed to the program as its last argument.') }),
+    row(t('Program'), p.program ? (p.about?.link && p.about.name) || base(p.program) : t('Choose'), () => pickFile({ title: t('Choose the program'), programs: true, extensions: programKinds(), done: async x => { const no = await choose(x); layer.refresh(); if (no) deny(document.activeElement, no); } }), { id: 'program', ic: 'terminal', sub: p.program && [p.about?.link ? linkText(p.about.link) : native(p.program), p.about?.publisher, p.about?.version && t('Version %@', p.about.version)].filter(Boolean).join(', ') }),
+    // A game of Steam's keeps its own name and options.
+    ...ofSteam(p.about?.link) ? [] : [row(t('Game file'), p.target ? base(p.target) : t('Optional'), () => pickFile({ title: t('Game file'), done: x => { p.target = x; layer.refresh(); } }), { id: 'target', ic: 'save', sub: p.target && native(p.target), help: t('For an emulator: the game it opens. Passed to the program as its last argument.') }),
     row(t('Arguments'), p.args || t('Optional'), () => type(t('Arguments'), p.args, x => { p.args = x; layer.refresh(); }), { id: 'args', ic: 'tune', help: t('Put quotes around an argument with spaces.') }),
-    row(t('Name'), p.name || (!p.target && p.about?.name) || base(p.target || p.program).replace(/\.[^.]+$/, '') || t('Automatic'), () => type(t('Name'), p.name || p.about?.name || '', x => { p.name = x; layer.refresh(); }), { id: 'name', ic: 'edit' }),
+    row(t('Name'), p.name || (!p.target && p.about?.name) || base(p.target || p.program).replace(/\.[^.]+$/, '') || t('Automatic'), () => type(t('Name'), p.name || p.about?.name || '', x => { p.name = x; layer.refresh(); }), { id: 'name', ic: 'edit' })],
     row(t('Add to the library'), icon('add'), add, { id: 'add', off: !p.program && t('Choose the program first.') })), { adding: true });
   if (refused) deny(document.activeElement, refused);
 };

@@ -90,6 +90,30 @@ probe(async P => {
     P.pad(); await P.wait(350); await P.button(3); await P.until(() => document.querySelector('.files .keyboard')); for (const c of 'coast') { document.querySelector(`.files .keyboard [data-id=k${c.charCodeAt(0)}]`).focus(); await P.button(0); } await P.until(() => list().length && list().length < every); await P.shot('17-picker-keys'); document.querySelector('.files .keyboard [data-id=ok]').focus(); await P.button(0); await P.until(() => zone('.list') && !document.querySelector('.files .keyboard'), 4000, 'Done goes to what was found'); await P.button(1); await P.until(() => !document.querySelector('.files .field')); window.PAD = null; await P.wait(600);
   }
   document.querySelector('.files [data-id=cancel]').click(); await P.until(() => !document.querySelector('.files'), 4000, 'Cancel closes it'); while (oort.layers.length > 1) await P.press('b');
+  if (window.HEADLESS) {
+    const core = window.__TAURI__.core, invoke = core.invoke, field = () => document.querySelector('.files .field'), named = n => list().find(r => r.querySelector('.what').firstChild.textContent === n); let reply = null, hold = null;
+    core.invoke = async (name, args) => { const real = await invoke(name, args); if (name !== 'core' || args.method !== 'files') return real; if (hold) await hold; return { ...real, ...reply?.(args.params) }; };
+    const slow = () => { let go; hold = new Promise(r => { go = r; }); return () => { hold = null; go(); }; };
+    const toFolder = async () => { while (oort.layers.length > 1) document.querySelector('.layer:not([inert]) [data-id=cancel]')?.click() ?? await P.press('b'); await P.key('n', { ctrlKey: true }); await P.until(() => document.querySelector('.sheet [data-id=folder]')); document.querySelector('.sheet [data-id=folder]').click(); await P.until(() => document.querySelector('.files .list').childElementCount); };
+    try {
+      // As Windows opens it: the drives are no folder, so there is nothing to search.
+      reply = p => p.path ? {} : { path: '', parent: null, shown: undefined, empty: undefined, entries: ['C', 'D'].map(d => ({ name: d + ':\\', path: d + ':/', folder: true })) };
+      await toPicker(); P.same(list().length, 2, 'the drives'); P.ok(!document.querySelector('.files [data-id=find]') && ![...document.querySelectorAll('#hints .hint')].some(x => x.textContent.includes(word('Rechercher', 'Search'))), 'a list of drives offers no search');
+      await P.shot('17-picker-drives'); await P.key('f', { ctrlKey: true }); await P.press('y'); P.ok(!field(), 'and neither Ctrl F nor Y opens one');
+      // A folder that takes its time says so, then shows.
+      reply = null; while (oort.layers.length > 1) await P.press('b'); const go = slow(), opened = toPicker(); await P.until(() => P.text('.files .list .say') === word('Lecture du dossier…', 'Reading folder…'), 4000, 'a slow folder says it is being read'); await P.shot('17-picker-reading'); go(); await opened; await P.until(() => P.text('.files .list .say') !== word('Lecture du dossier…', 'Reading folder…'), 4000, 'then shows what it holds');
+      // Two presses on a slow folder: the second one counts.
+      await P.browse(RUN + '/games'); await P.until(() => named('CoastRunner')); const plain = secret(), read = slow(), other = () => document.querySelector('.files [data-id=hidden]').click(); other(); await P.wait(120); other(); await P.wait(120); read(); await P.wait(400); P.same([secret(), list().some(r => r.matches('.dim'))], [plain, false], 'hidden files shown, then hidden again');
+      // Back from the system's window by a click: it is not lost when the folder is read again during the press.
+      const place = () => P.text('.files .where .sub'), was = place(), [x, y] = P.at(named('CoastRunner')); const look = slow(); dispatchEvent(new Event('focus')); await P.host('down', x, y); look(); await P.wait(200); await P.host('up', x, y); await P.until(() => place() !== was, 3000, 'the click that comes back opens the folder'); await P.press('b'); await P.until(() => named('CoastRunner'));
+      reply = p => p.path === left ? { entries: [{ name: 'small.iso', path: '/small.iso', folder: false, size: 512 }], limit: undefined } : {}; named('CoastRunner').click(); await P.until(() => named('small.iso')); P.ok(/ISO · 1.(ko|kB)$/.test(named('small.iso').querySelector('small').textContent), 'a small file: ' + named('small.iso').querySelector('small').textContent); reply = null;
+      // A folder of games: down leads to its choice, and a line under the pointer does not take the keys from the search.
+      await toFolder(); await P.press('down'); P.same(P.id(), 'this', 'down, to Choose this folder');
+      await P.browse(RUN + '/games'); await P.until(() => named('CoastRunner')); const before = oort.library.folders; oort.hand.down({ pointerType: 'mouse' }); document.querySelector('.files [data-id=find]').click(); await P.until(() => document.activeElement.matches('.files input'));
+      named('CoastRunner').dispatchEvent(new MouseEvent('mouseover', { bubbles: true, movementX: 6, movementY: 2 })); await P.host('key', 88); await P.wait(400); P.same([field()?.querySelector('input').value, oort.library.folders], ['x', before], 'a letter typed over a line goes to the search');
+    } finally { core.invoke = invoke; }
+    while (oort.layers.length > 1) document.querySelector('.layer:not([inert]) [data-id=cancel]')?.click() ?? await P.press('b');
+  }
   await goTo('Damaged'); await P.shot('18-damaged'); await goTo('Lunar Observatory'); await P.key('ArrowDown'); await P.press('right'); await P.press('a'); await P.until(() => document.querySelector('.shell')); await P.press('down'); await P.shot('19-game-options'); await P.press('b');
   // Nothing on the page is cut or leaves the window.
   P.ok(document.documentElement.scrollWidth <= innerWidth, 'nothing leaves the window');
