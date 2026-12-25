@@ -177,6 +177,7 @@ Favorite, Hidden, Show in Finder.
   riusato non è il gioco. Disattivare la fonte non apre nuove sessioni. Una sessione in corso segue il processo che ha visto partire (pid e bundle) anche se il
   catalogo nel frattempo cambia. Un rifiuto di una generazione precedente non cambia lo stato corrente; annulla
   l'attribuzione al profilo che ha premuto Play solo se non c'è un nuovo avvio in attesa o una sessione in corso.
+  Lo stesso vale per un Play annullato mentre se ne prenota la consegna: a Steam non è arrivato nulla.
   Il coordinatore non osserva nulla prima di Play: `RunningGameMonitor` chiude le sessioni rimaste aperte
   all’ultimo heartbeat e un gioco ancora in esecuzione ne apre una nuova. I percorsi di ogni pid si risolvono una
   volta finché vive.
