@@ -83,6 +83,8 @@ final class AppViewModel: ObservableObject {
     @Published var cloudLibraryGameID: UUID?
     @Published var isCheckingCloudBuild = false
     let saveQueue = DispatchQueue(label: "io.github.sofianbll.oortnx.saves", qos: .userInitiated)
+    /// Library scans, one at a time, after whatever must be done to the folders they read.
+    static let libraryScanQueue = DispatchQueue(label: "io.github.sofianbll.oortnx.library-scan", qos: .userInitiated)
     let localAchievementStore = LocalAchievementStore(defaults: AppData.preferences)
     @Published var localAchievementRevision = 0
     let localAchievementUnlocks = PassthroughSubject<(profile: UUID, names: [String]), Never>()
@@ -505,12 +507,18 @@ final class AppViewModel: ObservableObject {
         recoverSavesAtStartup()
         if !AppData.profile.isDevelopment {
             let games = libraryGames
+            // A replacement stopped between its two renames (exFAT, Mac OS Extended) is finished just before
+            // the scan, on its queue: a disk that is slow to answer never delays the window.
+            let folders = [gameAppsFolder] + games.map { $0.url.deletingLastPathComponent() }
+                + games.flatMap(\.sources).map { $0.url.deletingLastPathComponent() }
+            Self.libraryScanQueue.async { CloudGameArchive.recoverInterruptedReplacements(in: folders) }
             DispatchQueue.global(qos: .utility).async { [weak self] in
                 let manager = StorageManager()
                 for game in games {
                     guard let cache = try? manager.cacheURL(for: game, protecting: games) else { continue }
                     let target = CloudArchiveGame(titleID: game.titleId ?? "", locations: [.cache: cache],
                                                   installedApp: game.cloudImportPending == true ? nil : game.url)
+                    CloudGameArchive.recoverInterruptedReplacements(in: [cache.deletingLastPathComponent()])
                     do { try CloudGameArchive.recoverInterruptedFree(at: cache, for: target) }
                     catch {
                         let message = error.localizedDescription

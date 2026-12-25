@@ -10,8 +10,8 @@ extension CloudGameArchive {
     }
 
     func restoreFiles(_ tree: CloudArtifactFiles.Tree, kind: CloudArtifactKind, titleID: String,
-                      destination: URL, incoming: URL, progress: Progress?, partialCache: Bool,
-                      beforePartial: () throws -> Void) async throws -> URL {
+                      destination: URL, progress: Progress?, partialCache: Bool,
+                      beforePartial: () throws -> Void) async throws -> (folder: URL, assembled: URL) {
         guard let downloader = backend as? RcloneStorageBackend else { throw StorageBackendError.backendUnavailable }
         let fm = FileManager.default
         let parent = destination.deletingLastPathComponent()
@@ -24,6 +24,9 @@ extension CloudGameArchive {
             guard existing.st_mode & S_IFMT == S_IFDIR, existing.st_uid == getuid(), existing.st_mode & 0o777 == 0o700
             else { throw CloudArchiveError.unsafePath }
         }
+        let assembly = resume.appendingPathComponent(".oort-assembled", isDirectory: true)
+        let incoming = assembly.appendingPathComponent(destination.lastPathComponent, isDirectory: true)
+        if existing != nil { try reclaim(tree, in: resume, from: assembly, assembled: incoming) }
         let local = Dictionary(uniqueKeysWithValues: (try localFiles(at: destination, kind: kind) ?? []).map { ($0.path, $0) })
         var pending: [CloudArtifactFiles.Entry] = []
         var reused: [String: URL] = [:]
@@ -69,9 +72,9 @@ extension CloudGameArchive {
                     for entry in ready {
                         let file = destination.appendingPathComponent(entry.path)
                         try SaveFiles.makeDirectory(file.deletingLastPathComponent())
-                        guard renamex_np(resume.appendingPathComponent(entry.path).path, file.path, UInt32(RENAME_EXCL)) == 0
-                            || errno == EEXIST else {
-                            if errno == ENOSPC { throw CloudLibraryFailure.diskFull(at: parent) }
+                        let code = CloudPublication.take(file, with: resume.appendingPathComponent(entry.path))
+                        guard code == 0 || code == EEXIST else {
+                            if code == ENOSPC { throw CloudLibraryFailure.diskFull(at: parent) }
                             throw CloudArchiveError.installFailed
                         }
                     }
@@ -80,7 +83,7 @@ extension CloudGameArchive {
             throw error
         }
         progress?(.init(.verifying, kind: kind, downloadComplete: true))
-        try fm.createDirectory(at: incoming, withIntermediateDirectories: false)
+        try fm.createDirectory(at: incoming, withIntermediateDirectories: true)
         for entry in tree.entries {
             try Task.checkCancellation()
             let raw = resume.appendingPathComponent(entry.path)
@@ -110,7 +113,8 @@ extension CloudGameArchive {
                 if entry.isLink {
                     try CloudArtifactFiles.restoreLink(raw, to: target, relative: entry.relative, kind: kind)
                 } else {
-                    guard link(raw.path, target.path) == 0 else {
+                    // exFAT has no hard links: the file is moved, and `reclaim` takes it back after a stop.
+                    guard link(raw.path, target.path) == 0 || errno == ENOTSUP && rename(raw.path, target.path) == 0 else {
                         if errno == ENOSPC { throw CloudLibraryFailure.diskFull(at: parent) }
                         throw CloudArchiveError.installFailed
                     }
@@ -123,6 +127,30 @@ extension CloudGameArchive {
             _ = try await verifiedApp(incoming, titleID: titleID)
         }
         progress?(.init(.restoring, kind: kind, downloadComplete: true))
-        return resume
+        return (resume, incoming)
+    }
+
+    /// Readies a download folder that a stop left: the files moved into an unfinished copy go back, and
+    /// rclone's partial files, which it rewrites from the start, stop counting against the free space.
+    private nonisolated func reclaim(_ tree: CloudArtifactFiles.Tree, in resume: URL,
+                                     from assembly: URL, assembled: URL) throws {
+        let fm = FileManager.default
+        if try existingNode(at: assembly) != nil {
+            for entry in tree.entries where !entry.isLink {
+                let raw = resume.appendingPathComponent(entry.path)
+                let moved = assembled.appendingPathComponent(entry.relative)
+                guard try existingNode(at: raw) == nil,
+                      (try? SaveFiles.safePath(moved)) != nil,
+                      let node = try? existingNode(at: moved), node.st_mode & S_IFMT == S_IFREG else { continue }
+                try SaveFiles.makeDirectory(raw.deletingLastPathComponent())
+                guard rename(moved.path, raw.path) == 0 else { throw CloudArchiveError.installFailed }
+            }
+            try fm.removeItem(at: assembly)
+        }
+        let wanted = Set(tree.entries.map(\.path))
+        let partials = (fm.enumerator(atPath: resume.path)?.allObjects as? [String] ?? []).filter {
+            $0.range(of: #"\.[0-9a-f]{8}\.partial$"#, options: .regularExpression) != nil && !wanted.contains($0)
+        }
+        for partial in partials { try fm.removeItem(at: resume.appendingPathComponent(partial)) }
     }
 }

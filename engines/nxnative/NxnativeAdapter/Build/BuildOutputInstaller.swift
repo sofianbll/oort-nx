@@ -6,25 +6,32 @@ import OortLibrary
 public enum BuildOutputInstaller {
     private static let installLock = NSLock()
 
-    fileprivate struct Identity: Codable, Equatable {
-        let device: UInt64
-        let inode: UInt64
-    }
+    fileprivate typealias Entry = OortSystem.RecordedEntry
+
     public struct DestinationExpectation: Codable, Equatable, Sendable {
-        fileprivate let identity: Identity?
+        fileprivate let identity: Entry?
         static let vacant = Self(identity: nil)
+
+        /// Also after a restart: a waiting build is saved with the library.
+        func isStill(at url: URL) -> Bool { matches(entry(url.standardizedFileURL)) }
+
+        fileprivate func matches(_ found: Entry?) -> Bool {
+            var volumes = OortSystem.RecordedVolumes()
+            return volumes.matches(found, identity)
+        }
     }
 
-    public static func expectedDestination(at url: URL, fileManager: FileManager = .default) -> DestinationExpectation {
-        DestinationExpectation(identity: identity(url.standardizedFileURL, fileManager))
+    public static func expectedDestination(at url: URL) -> DestinationExpectation {
+        DestinationExpectation(identity: entry(url.standardizedFileURL))
     }
+    /// Read again by the next attempt, possibly after a restart: compare it through `RecordedVolumes` only.
     private struct Receipt: Codable {
         var version = 1
         let sourcePath: String
-        let source: Identity
-        let previous: Identity?
+        let source: Entry
+        let previous: Entry?
         let copied: Bool
-        var prepared: Identity?
+        var prepared: Entry?
     }
 
     /// The app's CFBundleShortVersionString, if it has one.
@@ -77,32 +84,31 @@ public enum BuildOutputInstaller {
         guard source != copy else { throw BuildInstallError.invalidApp(tempApp.path) }
         let saved = try readReceipt(state, fileManager)
         if let saved, saved.sourcePath == source.path {
-            let currentSource = identity(source, fileManager)
-            let sameAttempt = currentSource == nil || currentSource == saved.source || currentSource == saved.previous
+            var volumes = OortSystem.RecordedVolumes()
+            let currentSource = entry(source), current = entry(destination)
+            let sameAttempt = currentSource == nil || volumes.matches(currentSource, saved.source)
+                || volumes.matches(currentSource, saved.previous)
             if sameAttempt {
-                if let prepared = saved.prepared, identity(destination, fileManager) == prepared {
+                if let prepared = saved.prepared, volumes.matches(current, prepared) {
                     try cleanup(saved, source: source, destination: destination, copy: copy, fileManager: fileManager)
                     return
                 }
-                guard identity(destination, fileManager) == saved.previous else {
+                guard volumes.matches(current, saved.previous) else {
                     throw BuildInstallError.replaceFailed("The destination changed since this installation started.")
                 }
-                if let prepared = saved.prepared,
-                   expectedDestination == nil || expectedDestination?.identity == saved.previous {
-                    let incoming = saved.copied ? copy : source
-                    if identity(incoming, fileManager) == prepared {
-                        try publish(saved, source: source, destination: destination, copy: copy,
-                                    fileManager: fileManager, io: io)
-                        return
-                    }
+                if let prepared = saved.prepared, expectedDestination?.matches(current) != false,
+                   volumes.matches(entry(saved.copied ? copy : source), prepared) {
+                    try publish(saved, source: source, destination: destination, copy: copy,
+                                fileManager: fileManager, io: io)
+                    return
                 }
             }
         }
 
         try validateApp(source, fileManager)
-        guard let sourceID = identity(source, fileManager) else { throw BuildInstallError.invalidApp(tempApp.path) }
-        let previous = identity(destination, fileManager)
-        if let expectedDestination, previous != expectedDestination.identity {
+        guard let sourceID = entry(source) else { throw BuildInstallError.invalidApp(tempApp.path) }
+        let previous = entry(destination)
+        if let expectedDestination, !expectedDestination.matches(previous) {
             let reason = expectedDestination == .vacant
                 ? "Move the app at the destination before retrying. This build cannot replace it safely."
                 : "Restore the original app at the destination before retrying. This build cannot replace a different app."
@@ -121,11 +127,13 @@ public enum BuildOutputInstaller {
         }
         let copied = try !io.sameVolume(source, parent)
         // Only a recorded cross-volume preparation owns the reserved incoming path.
-        if identity(copy, fileManager) != nil {
-            guard saved?.copied == true else {
+        if let waiting = entry(copy) {
+            guard let saved, saved.copied else {
                 throw BuildInstallError.replaceFailed("An unrecognized incoming app is already at the destination.")
             }
-            if let previous = saved?.previous, identity(copy, fileManager) == previous {
+            // Before `prepared` is recorded, only our own partial copy can be there. After it, the replaced app can.
+            var volumes = OortSystem.RecordedVolumes()
+            if let prepared = saved.prepared, !volumes.matches(waiting, prepared) {
                 try preservePrevious(copy, beside: destination, fileManager: fileManager)
             } else {
                 try fileManager.removeItem(at: copy)
@@ -140,7 +148,7 @@ public enum BuildOutputInstaller {
             do {
                 try fileManager.copyItem(at: source, to: copy)
                 try validateApp(copy, fileManager)
-                guard let prepared = identity(copy, fileManager) else { throw BuildInstallError.invalidApp(copy.path) }
+                guard let prepared = entry(copy) else { throw BuildInstallError.invalidApp(copy.path) }
                 receipt.prepared = prepared
                 try writeReceipt(receipt, to: state)
             } catch {
@@ -155,8 +163,9 @@ public enum BuildOutputInstaller {
     private static func publish(_ receipt: Receipt, source: URL, destination: URL, copy: URL,
                                 fileManager: FileManager, io: BuildInstallIO) throws {
         let incoming = receipt.copied ? copy : source
-        guard let prepared = receipt.prepared, identity(incoming, fileManager) == prepared,
-              identity(destination, fileManager) == receipt.previous else {
+        var volumes = OortSystem.RecordedVolumes()
+        guard let prepared = receipt.prepared, volumes.matches(entry(incoming), prepared),
+              volumes.matches(entry(destination), receipt.previous) else {
             throw BuildInstallError.replaceFailed("The app changed since this installation started.")
         }
         try io.publish(incoming, destination, receipt.previous != nil)
@@ -167,10 +176,11 @@ public enum BuildOutputInstaller {
     private static func cleanup(_ receipt: Receipt, source: URL, destination: URL, copy: URL,
                                 fileManager: FileManager) throws {
         let old = receipt.copied ? copy : source
-        if let previous = receipt.previous, identity(old, fileManager) == previous {
+        var volumes = OortSystem.RecordedVolumes()
+        if let previous = receipt.previous, volumes.matches(entry(old), previous) {
             try preservePrevious(old, beside: destination, fileManager: fileManager)
         }
-        if receipt.copied, identity(source, fileManager) == receipt.source {
+        if receipt.copied, volumes.matches(entry(source), receipt.source) {
             try? fileManager.removeItem(at: source)
         }
     }
@@ -185,12 +195,7 @@ public enum BuildOutputInstaller {
         try? OortSystem.trash(archived)
     }
 
-    private static func identity(_ url: URL, _ fileManager: FileManager) -> Identity? {
-        guard let attributes = try? fileManager.attributesOfItem(atPath: url.path),
-              let device = attributes[.systemNumber] as? NSNumber,
-              let inode = attributes[.systemFileNumber] as? NSNumber else { return nil }
-        return Identity(device: device.uint64Value, inode: inode.uint64Value)
-    }
+    private static func entry(_ url: URL) -> Entry? { try? Entry(at: url) }
 
     private static func validateApp(_ url: URL, _ fileManager: FileManager) throws {
         guard fileManager.fileExists(atPath: url.appendingPathComponent("Contents/Info.plist").path) else {

@@ -1614,6 +1614,100 @@ final class CloudGameArchiveTests: XCTestCase {
         XCTAssertTrue(fm.fileExists(atPath: journal.path))
     }
 
+    func testFreeInterruptedBeforeARestartIsPutBack() async throws {
+        let f = try await interruptedFree()
+        try StoredRecord.restart(f.journal)
+        XCTAssertNoThrow(try CloudGameArchive.recoverInterruptedFree(at: f.cache))
+        XCTAssertEqual(try f.contents(), f.before)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: f.stage.path))
+    }
+
+    func testFreeInterruptedBeforeARestartStillRefusesAReplacedCache() async throws {
+        let f = try await interruptedFree()
+        let fm = FileManager.default
+        try fm.moveItem(at: f.cache, to: f.stage.deletingLastPathComponent().appendingPathComponent("Previous"))
+        try fm.createDirectory(at: f.cache, withIntermediateDirectories: false)
+        try StoredRecord.restart(f.journal)
+        try assertRefused(f, visible: [])
+    }
+
+    func testFreeInterruptedBeforeARestartStillRefusesACacheOnAnotherVolume() async throws {
+        let f = try await interruptedFree()
+        let fm = FileManager.default, root = f.stage.deletingLastPathComponent()
+        try fm.moveItem(at: f.cache, to: root.appendingPathComponent("Previous"))
+        try fm.createDirectory(at: f.cache, withIntermediateDirectories: false)
+        try StoredRecord.mountDisk(root.appendingPathComponent("other-volume.dmg"), at: f.cache)
+        defer { StoredRecord.unmountDisk(at: f.cache) }
+        let visible = try f.contents()
+        // Give the record the other folder's number and date: only its volume tells them apart.
+        try StoredRecord.restart(f.journal, naming: ["target": f.cache])
+        try assertRefused(f, visible: visible)
+    }
+
+    // A record of an older version has no creation date to recognise its entries by: nothing is guessed.
+    func testFreeRecordedByAnOlderVersionIsPutBackOnlyDuringTheSameStart() async throws {
+        let f = try await interruptedFree()
+        let saved = try Data(contentsOf: f.journal)
+        try StoredRecord.restart(f.journal, withoutDates: true)
+        try assertRefused(f, visible: ["obsolete"])
+        try saved.write(to: f.journal)
+        try StoredRecord.rewrite(f.journal, withoutDates: true)
+        try CloudGameArchive.recoverInterruptedFree(at: f.cache)
+        XCTAssertEqual(try f.contents(), f.before)
+    }
+
+    private struct InterruptedFree {
+        let cache: URL
+        let stage: URL
+        let before: [String]
+        var journal: URL { stage.appendingPathComponent("free-recovery.json") }
+        var bucket: URL { stage.appendingPathComponent(cache.lastPathComponent) }
+        func contents() throws -> [String] { try FileManager.default.contentsOfDirectory(atPath: cache.path).sorted() }
+    }
+
+    /// Free up space stopped after it had emptied the cache folder, before the Trash. The record is the app's own.
+    private func interruptedFree() async throws -> InterruptedFree {
+        let f = try fixture(useSyntheticBackend: true)
+        let fm = FileManager.default
+        addTeardownBlock { try? FileManager.default.removeItem(at: f.root) }
+        let kept = f.cache.appendingPathComponent("obsolete")
+        try fm.createDirectory(at: kept, withIntermediateDirectories: false)
+        try Data([42]).write(to: kept.appendingPathComponent(".keep"))
+        _ = try await f.service.upload(f.game)
+        let seen = OSAllocatedUnfairLock<(stage: URL, record: Data)?>(initialState: nil)
+        let stopped = CloudGameArchive(backend: f.backend, trash: { bucket in
+            let stage = bucket.deletingLastPathComponent()
+            let record = try Data(contentsOf: stage.appendingPathComponent("free-recovery.json"))
+            seen.withLock { $0 = (stage, record) }
+            throw CancellationError()
+        })
+        do {
+            try await stopped.free(.cache, for: f.game, confirmed: true)
+            XCTFail("Stopped")
+        } catch is CancellationError {}
+        let (stage, record) = try XCTUnwrap(seen.withLock { $0 })
+        let result = InterruptedFree(cache: stage.deletingLastPathComponent().appendingPathComponent(f.cache.lastPathComponent),
+                                     stage: stage, before: ["nested", "obsolete", "run.key"])
+        XCTAssertEqual(try result.contents(), result.before)
+        try fm.createDirectory(at: result.bucket, withIntermediateDirectories: true)
+        try record.write(to: result.journal)
+        for name in ["nested", "run.key"] {
+            try fm.moveItem(at: result.cache.appendingPathComponent(name), to: result.bucket.appendingPathComponent(name))
+        }
+        return result
+    }
+
+    private func assertRefused(_ f: InterruptedFree, visible: [String], file: StaticString = #filePath,
+                               line: UInt = #line) throws {
+        XCTAssertThrowsError(try CloudGameArchive.recoverInterruptedFree(at: f.cache), file: file, line: line) {
+            XCTAssertEqual($0 as? CloudArchiveError, .localChanged, file: file, line: line)
+        }
+        XCTAssertEqual(try f.contents(), visible, file: file, line: line)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: f.bucket.path).sorted(), ["nested", "run.key"],
+                       file: file, line: line)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: f.journal.path), file: file, line: line)
+    }
+
     private struct Fixture {
         let root: URL
         let remote: URL
