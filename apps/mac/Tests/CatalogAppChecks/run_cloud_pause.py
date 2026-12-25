@@ -214,7 +214,52 @@ SCENARIO = r'''
         try await until("B succeeds after cancelling A") { model.active == nil && model.queue.isEmpty }
         precondition(fm.fileExists(atPath: b.url.path) && !fm.fileExists(atPath: changed.path))
         await model.stopForQuit()?.value
-        print("Pause persistence, FIFO, legacy consent, changed destination, cancellation, installation guard and offline checked.")
+
+        // Two games only in the cloud wait for the network while the player picks another game apps folder.
+        try fm.removeItem(at: b.url)
+        for game in [a, b] {
+            _ = try repository.updateNXNative(id: game.id) {
+                $0.url = game.url; $0.status = .appMissing; $0.cloudImportPending = true
+            }
+        }
+        AppData.preferences.set(destination.path, forKey: AppViewModel.StorageKeys.savedLibraryFolder)
+        let otherFolder = data.appendingPathComponent("other")
+        try fm.createDirectory(at: otherFolder, withIntermediateDirectories: true)
+        vm = try await reopen()
+        model = vm.cloudLibrary
+        transport.withLock { $0.offline = true }
+        let waiting = try [a, b].map { game in try require(vm.libraryGames.first { $0.id == game.id }, "No cloud-only game") }
+        for game in waiting { vm.performCloudLibrary(.restore(.app), for: game) }
+        try await until("Both wait for the network") { model.active == nil && model.queuePause != nil && model.queue.count == 2 }
+        AppData.preferences.set(otherFolder.path, forKey: AppViewModel.StorageKeys.savedLibraryFolder)
+        vm.useGameAppsPath(otherFolder.path)
+        transport.withLock { $0.offline = false }
+        vm.resumeCloudTransfer(model.queue[0].token)
+        try await until("Both leave the queue") { model.active == nil && model.queue.isEmpty && !vm.isScanningLibrary }
+        CloudLibraryPanel.oortProbeSkipsRead = true // Drawing the panel would read the cloud again and hide its buttons.
+        let destinationChanged = L10n.text("The download destination has changed. Review it in Cloud library.")
+        for game in waiting {
+            precondition(model.states[game.id]?.issue?.message == destinationChanged,
+                         "Wrong reason: \(String(describing: model.states[game.id]?.issue))")
+            await vm.refreshCloudLibrary(game)
+            // Scans and finished transfers start readings of their own; nothing below lets one in before the press.
+            try await until("The cloud readings end") {
+                model.states[game.id]?.refreshing != true && model.reads.isEmpty && model.catalogCheck == nil
+                    && vm.canChangeCloudLibrary(.restore(.app), for: game)
+            }
+            let panel = CloudLibraryPanel(viewModel: vm, model: model, game: game)
+            let offered = panel.oortProbeDiagnostic()
+            try render("fiche-dossier-change-\(game.titleId!)-fr", output, panel.environment(\.nxAppLocale, fr),
+                       size: .init(width: 1440, height: 920))
+            // The first button shown downloads to the new folder; a Retry would fail once more on the old one.
+            precondition(offered.contains("Control.download("), "The panel does not offer Download: \(offered)")
+            panel.oortProbeConfirm()
+            try await until("The shown button settles") { model.active == nil && model.queue.isEmpty && !vm.isScanningLibrary }
+            precondition(fm.fileExists(atPath: otherFolder.appendingPathComponent(game.url.lastPathComponent).path),
+                         "The shown button did not download: \(String(describing: model.states[game.id]?.issue)); \(offered)")
+        }
+        await model.stopForQuit()?.value
+        print("Pause persistence, FIFO, legacy consent, changed destination and folder, cancellation, installation guard and offline checked.")
     }
 
     static func require<T>(_ value: T?, _ message: String) throws -> T {

@@ -998,7 +998,8 @@ public actor CloudGameArchive {
         return signature.isSkippedOnly
     }
 
-    /// Publishes in one same-volume rename. An existing copy is retained in the private staging directory.
+    /// Publishes in one same-volume rename where the volume allows it (`CloudPublication`). An existing copy is
+    /// retained in the private staging directory.
     /// The UI only downloads missing artifacts; a caller that explicitly replaces gets the previous copy's location.
     @discardableResult
     public func restore(_ kind: CloudArtifactKind, for game: CloudArchiveGame,
@@ -1021,6 +1022,7 @@ public actor CloudGameArchive {
         try game.protectSaves(in: destination)
         if kind == .cache { try Self.recoverInterruptedFree(at: destination, for: game) }
         let parent = destination.deletingLastPathComponent()
+        CloudPublication.recover(in: parent)
         let volume = try CloudArchiveInventory.node(at: parent)
         let previous = try existingNode(at: destination)
         guard previous.map({ $0.st_mode & S_IFMT == S_IFDIR }) ?? true else {
@@ -1064,19 +1066,25 @@ public actor CloudGameArchive {
         }
         let stage = try staging(in: parent)
         var keepStage = false
-        defer { if !keepStage { try? FileManager.default.removeItem(at: stage) } }
+        defer {
+            if !keepStage && !CloudPublication.holdsPreviousCopy(stage) { try? FileManager.default.removeItem(at: stage) }
+        }
         let archive = stage.appendingPathComponent("item.aar")
         let incoming = stage.appendingPathComponent(destination.lastPathComponent, isDirectory: true)
         let resume: URL?
+        // Where the new copy is assembled: in the download folder when there is one, so that a stop keeps it.
+        var assembled = incoming
         if let files = artifact.files {
-            resume = try await restoreFiles(files, kind: kind, titleID: game.titleID, destination: destination,
-                                            incoming: incoming, progress: progress, partialCache: previous == nil || partial || skippedOnly,
-                                            beforePartial: {
+            let download = try await restoreFiles(files, kind: kind, titleID: game.titleID, destination: destination,
+                                                  progress: progress, partialCache: previous == nil || partial || skippedOnly,
+                                                  beforePartial: {
                 try beforeMutation()
                 try game.protectSaves(in: destination)
                 guard try self.sameDirectory(volume, at: parent), try self.sameNode(previous, at: destination)
                 else { throw CloudArchiveError.localChanged }
             })
+            resume = download.folder
+            assembled = download.assembled
         } else {
             resume = nil
             guard let legacy = artifact.legacyObject(titleID: game.titleID) else { throw CloudArchiveError.invalidManifest }
@@ -1116,31 +1124,37 @@ public actor CloudGameArchive {
         // leaves the original visible; the next launch sees either whole tree.
         let kept = existing?.skippedRoots ?? []
         if !kept.isEmpty {
-            let before = try CloudArchiveInventory.node(at: incoming)
+            let before = try CloudArchiveInventory.node(at: assembled)
             let copy = SaveFileIO().copy
             for name in kept {
                 try Task.checkCancellation()
-                try copy(destination.appendingPathComponent(name), incoming.appendingPathComponent(name))
+                try copy(destination.appendingPathComponent(name), assembled.appendingPathComponent(name))
             }
             var times = [before.st_atimespec, before.st_mtimespec]
-            guard utimensat(AT_FDCWD, incoming.path, &times, AT_SYMLINK_NOFOLLOW) == 0,
+            guard utimensat(AT_FDCWD, assembled.path, &times, AT_SYMLINK_NOFOLLOW) == 0,
                   try sameDirectory(volume, at: parent),
                   try sameNode(previous, at: destination) else { throw CloudArchiveError.localChanged }
             try beforeMutation()
         }
         try Task.checkCancellation()
-        try game.protectSaves(in: destination, incomingApp: kind == .app ? incoming : nil)
-        let flags = previous == nil ? RENAME_EXCL : RENAME_SWAP
-        guard renamex_np(incoming.path, destination.path, UInt32(flags)) == 0 else {
-            if errno == ENOSPC { throw CloudLibraryFailure.diskFull(at: parent) }
+        try game.protectSaves(in: destination, incomingApp: kind == .app ? assembled : nil)
+        if assembled != incoming, rename(assembled.path, incoming.path) != 0 { throw CloudArchiveError.installFailed }
+        let replaced: URL?
+        do {
+            replaced = try CloudPublication.publish(incoming, at: destination, replacing: previous != nil, stage: stage)
+        } catch {
+            // Whatever stopped it, a journal that cannot be written included, what arrived waits for the next try.
+            if assembled != incoming { _ = rename(incoming.path, assembled.path) }
+            guard let refused = error as? CloudPublication.Refused else { throw error }
+            if refused.code == ENOSPC { throw CloudLibraryFailure.diskFull(at: parent) }
             throw CloudArchiveError.installFailed
         }
         if let resume { try? FileManager.default.removeItem(at: resume) }
         // An external writer may have added data while the old directory was still live.
-        if previous != nil {
+        if let replaced {
             keepStage = true
             try? FileManager.default.removeItem(at: archive)
-            return incoming
+            return replaced
         }
         return nil
     }

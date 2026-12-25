@@ -466,7 +466,9 @@ final class CloudLibraryModel: ObservableObject {
     private(set) var scopeTask: Task<Void, Never>?
     var reads: [UUID: (token: UUID, task: Task<Void, Never>)] = [:]
     var queue: [Request] = []
-    @Published var queuePause: CloudLibraryFailure?
+    @Published var queuePause: CloudLibraryFailure? { didSet { queuePauseReason = nil } }
+    /// Why the queue waits when it is not Google Drive: a folder or a disk that left.
+    @Published var queuePauseReason: String?
     var active: (request: Request, task: Task<Void, Never>)?
     // Progress reaches SwiftUI asynchronously; only the producer can close the pause window in time.
     var pauseWindow: OSAllocatedUnfairLock<Bool>?
@@ -493,8 +495,8 @@ final class CloudLibraryModel: ObservableObject {
     private(set) var hasQueueWrites = false
     var isWorking: Bool { active != nil || !queue.isEmpty || libraryMove != nil }
 
-    func interruption(of token: UUID) -> CloudLibraryFailure? {
-        queue.first?.token == token ? queuePause : nil
+    func interruption(of token: UUID, context: AppLocale = L10n.context) -> String? {
+        queue.first?.token == token ? queuePause.map { queuePauseReason ?? $0.message(context: context) } : nil
     }
 
     func canResume(_ token: UUID) -> Bool {
@@ -2417,23 +2419,26 @@ extension AppViewModel {
                 }
                 return
             }
+            // The player chose another game apps folder while this download waited.
+            let folderChanged = request.importDestination.map { $0.deletingLastPathComponent().standardizedFileURL.path
+                != gameAppsFolder.standardizedFileURL.path } ?? false
             guard let game = libraryGames.first(where: { $0.id == id }),
                   (request.importDestination != nil) == (game.cloudImportPending == true && action == .restore(.app)),
-                  request.importDestination.map({ $0.deletingLastPathComponent().standardizedFileURL.path
-                      == gameAppsFolder.standardizedFileURL.path }) ?? true,
+                  !folderChanged,
                   (request.importDestination != nil || CloudWorkScope(game) == request.scope),
                   CloudSourceFiles(game) == request.sourceFiles else {
+                let destinationChanged = L10n.text("The download destination has changed. Review it in Cloud library.")
                 if request.isUserPaused {
-                    showSettingsNotice(title: L10n.text("Resume"),
-                        message: L10n.text("The download destination has changed. Review it in Cloud library."), cancelTitle: "Close")
+                    showSettingsNotice(title: L10n.text("Resume"), message: destinationChanged, cancelTitle: "Close")
                     return
                 }
                 cloudLibrary.queue.removeFirst()
-                let reason = cloudMessage(for: CloudArchiveError.busy)
+                let reason = folderChanged ? destinationChanged : cloudMessage(for: CloudArchiveError.busy)
                 cloudLibrary.update(id) {
                     $0.action = nil; $0.queued = false
                     $0.issue = (action.item(during: nil), reason, true)
-                    $0.failedTransferID = request.token
+                    // Retry keeps the folder approved before and would fail again: the panel offers Download instead.
+                    $0.failedTransferID = folderChanged ? nil : request.token
                 }
                 recordActivity(request.token, job: .cloud(request.entry), name: request.name, outcome: .failed(reason))
                 continue
@@ -2551,6 +2556,10 @@ extension AppViewModel {
                 guard request.entry.permitsTool(approvedTool.flatMap(RcloneDownload.identity(of:))) else { throw CloudToolChanged() }
                 try gameClosed()
             }
+            // What the transfer finds there: one of these gone after a failure means its drive left.
+            let foldersAtStart = Set(([request.sourceFiles?.files.first, CloudGameSources.importedFolder(for: id)]
+                + target.locations.values.map { $0 }).compactMap { $0?.deletingLastPathComponent().path }
+                .filter { FileManager.default.fileExists(atPath: $0) })
             do {
                 try Task.checkCancellation()
                 guard request.entry.permitsTool(approvedTool.flatMap(RcloneDownload.identity(of:))) else { throw CloudToolChanged() }
@@ -2729,21 +2738,28 @@ extension AppViewModel {
                 let item = action.item(during: self.cloudLibrary.states[id]?.progress)
                 let destination = item.artifact.flatMap { target.locations[$0] }
                     ?? request.sourceFiles?.files.first ?? CloudGameSources.importedFolder(for: id)
-                let failure = self.cloudFailure(for: error, destination: destination)
+                let lost = self.lostFolderMessage(for: destination, presentAtStart: foldersAtStart)
+                let failure = lost == nil ? self.cloudFailure(for: error, destination: destination) : nil
                 let copyChanged = (error as? CloudArchiveError) == .localChanged
                 let needsConsent = action == .restore(.app) && ((error as? CloudArchiveError) == .confirmationRequired
                     || request.appReplacement != nil && copyChanged)
                 let reason = request.personalAppUpdate != nil && copyChanged
                     ? L10n.text("The update could not be verified again. The installed app was kept.")
                     : needsConsent ? L10n.text("Open Cloud library to confirm replacing the app on this Mac.")
-                        : failure?.transferDetail() ?? self.cloudMessage(for: error)
+                        : lost ?? failure?.transferDetail() ?? self.cloudMessage(for: error)
+                // A lost disk holds the queue too, so that the games behind it do not fail one after the other.
                 if request.personalAppUpdate == nil, !Task.isCancelled,
-                   CloudTransferQueue.waitsForConnection(after: failure.map { $0 as Error } ?? error) {
+                   lost != nil || CloudTransferQueue.waitsForConnection(after: failure.map { $0 as Error } ?? error) {
                     deferred = true
                     let pause = failure ?? .offline
                     self.cloudLibrary.queuePause = pause
-                    self.showCloudFailure(pause, title: L10n.text("Cloud library"), structured: true) { [weak self] in
-                        self?.retryCloudCheck()
+                    self.cloudLibrary.queuePauseReason = lost
+                    let retry: () -> Void = { [weak self] in self?.retryCloudCheck() }
+                    if let lost {
+                        self.showSettingsNotice(title: L10n.text("Cloud library"), message: lost,
+                                                actionTitle: "Retry", cancelTitle: "Close", retry: retry)
+                    } else {
+                        self.showCloudFailure(pause, title: L10n.text("Cloud library"), structured: true, retry: retry)
                     }
                     return
                 }
@@ -3057,6 +3073,19 @@ extension AppViewModel {
                                     sourceSelection: sourceSelection,
                                     installedApp: game.cloudImportPending == true ? nil : game.url)
         }.value
+    }
+
+    /// The folder or drive a transfer used is gone: say which, instead of blaming Google Drive.
+    private func lostFolderMessage(for file: URL, presentAtStart: Set<String>) -> String? {
+        let folder = file.deletingLastPathComponent()
+        let fm = FileManager.default
+        guard !fm.fileExists(atPath: folder.path) else { return nil }
+        let parts = folder.pathComponents
+        let unmounted = parts.count > 2 && parts[1] == "Volumes" && !fm.fileExists(atPath: "/Volumes/" + parts[2])
+        guard unmounted || presentAtStart.contains(folder.path) else { return nil }
+        if folder.resolvingSymlinksInPath().path == gameAppsFolder.resolvingSymlinksInPath().path,
+           let problem = GameAppDestination.folderProblem(at: folder) { return problem }
+        return L10n.format("Cannot read %@. Reconnect it or choose another.", [folder.path])
     }
 
     private func cloudMessage(for error: Error) -> String {
