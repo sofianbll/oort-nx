@@ -274,17 +274,6 @@ final class ShortcutTests: XCTestCase {
         }
     }
 
-    // The page to add a program shows an entry's options: the player can take one away or put another between them.
-    func testOptionsChangedWhenAddedStillLeaveWithTheirEntry() throws {
-        for program in ["flatpak", "sail"] { try put("home/.local/bin/" + program, runs: true) }
-        try put("flat.desktop", "[Desktop Entry]\nName=Sail\nExec=flatpak run --branch=stable org.example.Sail\n")
-        let c = try companion("linux")
-        let added = try ask(c, "programs.add", ["program": path("flat.desktop"), "args": "run --mine org.example.Sail --wide"])
-        XCTAssertEqual(try plan(c, added)["args"].strings, ["run", "--mine", "org.example.Sail", "--wide"])
-        _ = try ask(c, "programs.relink", ["key": try ask(c, "game", ["id": added["added"]!])["key"]!, "program": path("home/.local/bin/sail")])
-        XCTAssertEqual(try plan(try companion("linux"), added)["args"].strings, ["--mine", "--wide"])
-    }
-
     // 0.6.4 kept an entry's options without saying whose they were: none is lost, none comes twice.
     func testAGameFrom064ChosenAgainKeepsItsOptionsOnce() throws {
         try put("home/.local/bin/flatpak", runs: true)

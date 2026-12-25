@@ -365,11 +365,7 @@ public final class Companion {
         // shortcut leave with it, and the player's own stay, the game's file last, whether its drive is there or not.
         if Paths.real(path) != start.program || file(start.program) != file(program.program) {
             let old = program.fromShortcut ?? start.args
-            if program.args.starts(with: old) { program.args.removeFirst(old.count) } else if program.fromShortcut != nil {
-                // The player changed them on the page to add it: the ones still there leave too.
-                for option in old { if let index = program.args.firstIndex(of: option) { program.args.remove(at: index) } }
-            }
-            program.args = start.args + program.args
+            program.args = start.args + (program.args.starts(with: old) ? Array(program.args.dropFirst(old.count)) : program.args)
             program.fromShortcut = start.args
         }
         (program.program, program.directory) = (start.program, start.directory)
