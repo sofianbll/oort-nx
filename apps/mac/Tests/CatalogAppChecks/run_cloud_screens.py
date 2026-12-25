@@ -1298,7 +1298,8 @@ def multiplayer_fixture(app, host, before):
         change(nextendo, r'    func publishPresence\(clientID: String, eligible: \(\) -> Bool\) async \{.*?\n    }',
                '    func publishPresence(clientID: String, eligible: () -> Bool) async {}')
     model = app / "ViewModels/RuntimeSettingsModel.swift"
-    change(model, r'NXNativeGameSettings\.forGame\(game\)', '''NXNativeGameSettings.forGame(game, store: MemorySavedChoices(),
+    # --before and a baseline stage an older revision, whose call has no store.
+    change(model, r'NXNativeGameSettings\.forGame\(game(?:, store: savedChoices)?\)', '''NXNativeGameSettings.forGame(game, store: MemorySavedChoices(),
             supportDirectory: AppData.supportRoot, preferences: AppData.preferences)''')
     section = app / "Views/Settings/SettingsAPISection.swift"
     change(section, r'remotePlayAdapters = \.current\(\)', 'remotePlayAdapters = ScreenVPN.adapters')

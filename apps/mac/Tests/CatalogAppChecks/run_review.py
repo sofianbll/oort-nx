@@ -63,7 +63,7 @@ host = r'''
 import Foundation
 import Combine
 import OortLibrary
-import NxnativeAdapter
+@testable import NxnativeAdapter
 
 @MainActor var failures = 0
 enum OortPulse { static let press = PassthroughSubject<Void, Never>() }
@@ -275,7 +275,7 @@ enum GameResourceState {
 }
 struct ModsPanelHost {
     var online: Bool
-    let mods: [LocalMod]
+    let offOnline: CodeModsOffOnline?
     var warningVisible: Bool { !inactiveOnlineCodeMods.isEmpty }
     var badgedMods: Set<String> { inactiveOnlineCodeMods }
     // ACTUAL_INACTIVE_ONLINE_MODS
@@ -786,18 +786,14 @@ func withAnimation(_ animation: Int?, _ update: () -> Void) { update() }
         require(RunningGameMonitor.effects == ["org.nxnative.resume.411", "activate 411"],
                 "Resume must recover a hidden host if Arcane missed the pause notification")
 
-        let mods = [
-            LocalMod(folderName: "On", folder: root, romfs: nil, exefs: root, isOn: true),
-            LocalMod(folderName: "Mixed", folder: root, romfs: root, exefs: root, isOn: true),
-            LocalMod(folderName: "Off", folder: root, romfs: nil, exefs: root, isOn: false),
-            LocalMod(folderName: "RomFS", folder: root, romfs: root, isOn: true)
-        ]
-        var modsPanel = ModsPanelHost(online: true, mods: mods)
+        // CodeModStoreTests holds which code mods the rule names; the panel shows exactly those, and only online.
+        let off = CodeModsOffOnline(names: ["On", "Mixed"], set: "fixture", leavesOthersOn: true)
+        var modsPanel = ModsPanelHost(online: true, offOnline: off)
         require(modsPanel.warningVisible && modsPanel.badgedMods == ["On", "Mixed"],
-                "Nextendo online must warn and badge only enabled code mods")
-        let noActiveCode = ModsPanelHost(online: true, mods: Array(mods.suffix(2)))
+                "Nextendo online must warn and badge the code mods it turns off")
+        let noActiveCode = ModsPanelHost(online: true, offOnline: nil)
         require(!noActiveCode.warningVisible && noActiveCode.badgedMods.isEmpty,
-                "Nextendo online without any enabled code mods must not warn")
+                "Nextendo online with no code mod to turn off must not warn")
         modsPanel.online = false
         require(!modsPanel.warningVisible && modsPanel.badgedMods.isEmpty,
                 "Offline mode must not warn or badge code mods")
