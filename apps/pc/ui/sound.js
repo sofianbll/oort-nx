@@ -13,7 +13,8 @@ export const sounds = ask => {
     return cache.get(key);
   };
   const play = async (event, el, i = 0) => {
-    if (!on || !boot()) return;
+    // Behind a game or another window, Oort is silent.
+    if (!on || !document.hasFocus() || !boot()) return;
     const t0 = performance.now(), buffer = await load(event, i);
     // Late is worse than silent: a first load that took too long is kept for next time.
     if (!buffer || performance.now() - t0 > 180 && event === 'move') return;

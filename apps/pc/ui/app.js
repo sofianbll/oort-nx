@@ -90,9 +90,18 @@ const pop = () => {
   const gone = layers.pop(); gone.el.remove(); gone.gone && gone.gone();
   const now = top(); now.el.inert = false; now.el.hidden = false; now.back ? now.back() : restore(now); settle();
 };
+/* Takes a layer away wherever it is: the ones above stay, with what the player does there. */
+const drop = layer => {
+  if (layer === top()) return pop();
+  const i = layers.indexOf(layer);
+  layers.splice(i, 1); layer.el.remove(); layer.gone?.();
+  layers[i - 1].el.hidden = !layers[i].over; settle();
+};
 const first = layer => (focusable(layer.el)[0])?.focus({ preventScroll: true });
+/* Close Game takes the place of Options while a game runs, and gives it back. */
+const TWIN = { close: 'options', options: 'close' };
 const restore = (layer, reveal = layer.integration) => {
-  const same = layer.keep && layer.el.querySelector(`[data-id="${CSS.escape(layer.keep)}"]`);
+  const find = id => id && layer.el.querySelector(`[data-id="${CSS.escape(id)}"]`), same = find(layer.keep) || find(TWIN[layer.keep]);
   const e = same || (layer.kept?.isConnected ? layer.kept : null);
   if (!e) return (layer.focus || first)(layer);
   e.focus({ preventScroll: true });
@@ -263,8 +272,8 @@ const leaving = () => layers.some(l => l.pending?.()) ? t('Changes you did not s
 /* Quit and Restart are asked first, "Cancel" chosen. The host refuses both while a game runs or gets ready.
    On the card, not the help line: Settings is drawn again on return, which empties that line. */
 const quit = () => invoke('quit').catch(e => { deny(); card(because(e)); });
-const askQuit = () => dialog(t('Quit Oort NX?'), leaving(), [[t('Cancel'), () => {}], [t('Quit'), quit]]);
-const askRestart = () => dialog(t('Restart Oort NX?'), leaving(), [[t('Cancel'), () => {}], [t('Restart app'), () => invoke('restart').catch(e => deny(null, because(e)))]]);
+const askQuit = () => held() || dialog(t('Quit Oort NX?'), leaving(), [[t('Cancel'), () => {}], [t('Quit'), quit]]);
+const askRestart = () => held() || dialog(t('Restart Oort NX?'), leaving(), [[t('Cancel'), () => {}], [t('Restart app'), () => invoke('restart').catch(e => deny(null, because(e)))]]);
 const openLogs = () => invoke('open_logs').catch(e => deny(document.activeElement, because(e)));
 
 /* ---------- The library ---------- */
@@ -282,15 +291,29 @@ const refaces = id => {
   homeLayer.refreshed(id);
 };
 const game = id => L.games.find(g => g.id === id);
+/* The game that runs, and what Steam does before it comes. */
+const running = g => !!playing && playing.id === g?.id;
+const steamSays = { waiting: () => t('Waiting for Steam to start the game…'), updating: () => t('Steam is updating this game. It starts after.') };
+const awaited = g => running(g) && steamSays[playing.phase]?.();
+const cancelGame = () => invoke('close_game').catch(() => {});
+const resume = () => { S.play('play', document.activeElement); return invoke('resume_game').catch(() => S.play('deny')); };
+/* The question is about this game only: `letGo` takes it away with it. */
+const askClose = () => { const g = playing; if (g) confirm(t('Close %@?', g.name), t('Anything not saved in the game is lost.'), t('Close Game'), () => playing === g && cancelGame()).of = g; };
+/* What would lose the game that runs, or its time, waits. */
+const held = () => !!playing && (deny(document.activeElement, t('Close %@ first.', playing.name)), true);
 /* What A does on a game: what makes it playable, never a page that only says it is not. */
-const primary = g => g.state === 'ready' ? [t('Play'), () => play(g.id)] : g.state === 'prepare' ? [t('Get ready'), () => openDetail(g.id, 'prepare')] : g.state === 'inputs' ? [t('Choose files'), () => openDetail(g.id, 'inputs')]
+const primary = g => awaited(g) ? [t('Cancel'), cancelGame] : running(g) ? abilities.includes('resume') ? [t('Resume'), resume, 'play'] : [t('Close Game'), askClose]
+  : g.state === 'ready' ? [t('Play'), () => play(g.id), 'play'] : g.state === 'prepare' ? [t('Get ready'), () => openDetail(g.id, 'prepare')] : g.state === 'inputs' ? [t('Choose files'), () => openDetail(g.id, 'inputs')]
   : g.state === 'missing' ? [t('Choose the program'), () => relink(g)] : g.state === 'broken' ? [t('Open folder'), () => openFolder(g.id)] : [t('Details'), () => openDetail(g.id, 'inputs')];
+/* The second key: Close Game beside Resume, else Options. */
+const second = g => running(g) && !awaited(g) && abilities.includes('resume') ? key(t('Close Game'), askClose, { id: 'close' }) : key(t('Options'), () => openOptions(g.id), { id: 'options' });
 const openFolder = (id, name = null) => invoke('open_folder', { id, name }).catch(e => deny(document.activeElement, because(e)));
 const picture = (g, kind) => h('img', { src: artURL(g, kind), alt: '', draggable: 'false' });
 /* A program's icon is small and square: it sits on Oort's halftone, at its own size, never stretched to fill. */
 const plate = (g, kind, named) => h('span', { cls: 'plate' + (named ? ' named' : '') }, picture(g, kind), named && h('b', {}, g.name));
 const faced = (g, kind) => g[kind] ? picture(g, kind) : kind === 'cover' ? g.mark || g.icon ? plate(g, g.mark ? 'mark' : 'icon', true) : h('b', {}, g.name) : g.mark ? plate(g, 'mark') : g.cover ? picture(g, 'cover') : h('b', {}, g.name);
-const face = (g, kind) => h('span', { cls: 'face' }, faced(g, kind), g.state !== 'ready' && h('span', { cls: 'todo' }, icon(g.state === 'prepare' ? 'build' : g.state === 'inputs' || g.state === 'missing' ? 'folder' : 'info')));
+const face = (g, kind) => h('span', { cls: 'face' }, faced(g, kind), running(g) ? h('span', { cls: 'todo live' }, icon('play')) : g.state !== 'ready' && h('span', { cls: 'todo' }, icon(g.state === 'prepare' ? 'build' : g.state === 'inputs' || g.state === 'missing' ? 'folder' : 'info')));
+const named = g => running(g) ? `${g.name}, ${t('Game running')}` : g.name;
 const heading = g => g.logo ? h('h1', {}, h('img', { cls: 'logo', src: artURL(g, 'logo'), alt: g.name })) : h('h1', { cls: 'hero' }, g.name);
 const kindText = g => ({ program: t('Program'), steam: t('Steam') })[g.kind] || t('Recompilation');
 const stats = g => h('dl', { cls: 'stats' }, [[t('Playtime'), duration(g.seconds)], [t('Last played'), day(g.last)], [t('Kind'), kindText(g)], g.year && [t('Release date'), g.year]].filter(Boolean).map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', { cls: 'num' }, b))));
@@ -343,7 +366,7 @@ const shelf = () => {
   el.append(ring, name);
   const u = n => `calc(${n.toFixed(1)}*var(--u))`;
   const place = i => START + i * PITCH + (i > at ? HOST * (GROW - 1) : 0) + 1 - Math.max(0, at - ANCHOR) * PITCH;
-  const tile = i => { const x = items[i], b = h('button', { cls: 'tile', role: 'option', 'data-id': x.id, 'data-i': i, 'aria-label': x.run ? x.name() : x.name, onclick: e => { if (e.detail && x.id !== chosen) return set(+b.dataset.i, true); x.run ? x.run() : primary(x)[1](); } }, x.run ? h('span', { cls: 'face' }, icon(x.ic)) : face(x, 'icon')); return b; };
+  const tile = i => { const x = items[i], b = h('button', { cls: 'tile', role: 'option', 'data-id': x.id, 'data-i': i, 'aria-label': x.run ? x.name() : named(x), onclick: e => { if (e.detail && x.id !== chosen) return set(+b.dataset.i, true); x.run ? x.run() : primary(x)[1](); } }, x.run ? h('span', { cls: 'face' }, icon(x.ic)) : face(x, 'icon')); return b; };
   const paint = () => {
     // Only the tiles near the screen exist, however long the library.
     const from = Math.max(0, at - 14), to = Math.min(items.length, at + 24);
@@ -370,7 +393,7 @@ const homeLayer = (() => {
   const collection = () => {
     row = null; ringGrid = h('span', { cls: 'ring' }); if (!game(selected)) selected = L.games[0]?.id ?? null;
     box = h('div', { cls: 'gridinfo' });
-    grid = h('div', { cls: 'grid', role: 'listbox', 'aria-label': t('Collection') }, ringGrid, L.games.map(g => h('button', { cls: 'tile', role: 'option', 'data-id': g.id, 'aria-label': g.name, onclick: e => { if (e.detail && g.id !== chosen) return e.currentTarget.focus({ preventScroll: true }); primary(g)[1](); } }, face(g, 'cover'))));
+    grid = h('div', { cls: 'grid', role: 'listbox', 'aria-label': t('Collection') }, ringGrid, L.games.map(g => h('button', { cls: 'tile', role: 'option', 'data-id': g.id, 'aria-label': named(g), onclick: e => { if (e.detail && g.id !== chosen) return e.currentTarget.focus({ preventScroll: true }); primary(g)[1](); } }, face(g, 'cover'))));
     return [topBar(), h('div', { cls: 'gridpage' }, box, h('div', { cls: 'scroll' }, grid))];
   };
   const empty = () => [topBar(), h('div', { cls: 'empty' }, L.total ? [h('h1', {}, t('No games in %@', t(tab)))]
@@ -385,19 +408,26 @@ const homeLayer = (() => {
     clearTimeout(layer.look); if (L.online && x?.look) layer.look = setTimeout(() => invoke('online_look', { ids: [x.id], front: true }).catch(() => {}), 700);
     if (!x) return box.replaceChildren();
     if (x.run) return fill(box, h('h1', { cls: 'hero' }, x.name()), h('p', { cls: 'say' }, x.say ? x.say() : t('Games from Steam, any program, or a folder of recompiled games.')));
-    if (home === 'collection') return fill(box, h('h1', { cls: 'hero' }, x.name), stats(x));
-    const [label, run] = primary(x);
-    fill(box, heading(x), h('div', { cls: 'keys' }, key(label, run, { ic: x.state === 'ready' ? 'play' : null, id: 'primary' }), key(t('Options'), () => openOptions(x.id), { id: 'options' }), key('', async () => {
+    if (home === 'collection') return fill(box, h('h1', { cls: 'hero' }, x.name), awaited(x) && h('p', { cls: 'say', role: 'status' }, awaited(x)), stats(x));
+    const [label, run, ic] = primary(x);
+    fill(box, heading(x), h('div', { cls: 'keys' }, key(label, run, { ic, id: 'primary' }), second(x), key('', async () => {
       await favorite(x);
       if (current()?.id !== x.id) return;
       const active = document.activeElement, keep = box.contains(active) && active.dataset.id;
       layer.info();
       if (keep && layer === top()) $(`[data-id="${keep}"]`, box)?.focus();
-    }, { ic: x.favorite ? 'favorite' : 'favoriteBorder', cls: 'round', id: 'heart', aria: x.favorite ? t('Remove from favorites') : t('Add to favorites') })), x.state !== 'ready' && h('p', { cls: 'say' }, stateText(x)), stats(x), genres(x));
+    }, { ic: x.favorite ? 'favorite' : 'favoriteBorder', cls: 'round', id: 'heart', aria: x.favorite ? t('Remove from favorites') : t('Add to favorites') })), awaited(x) ? h('p', { cls: 'say', role: 'status' }, awaited(x)) : x.state !== 'ready' && h('p', { cls: 'say' }, stateText(x)), stats(x), genres(x));
   };
   layer.redraw = () => { el.replaceChildren(...draw()); layer.info(); if (layer === top()) { layer.focus(); settle(); } };
+  // A game started, went on or ended: the same game, the same key, the same place in the grid.
+  layer.played = () => {
+    const a = document.activeElement, on = layer === top() && box?.contains(a) && a.dataset.id, at = $('.scroll', el)?.scrollTop;
+    layer.redraw(); box?.classList.add('quiet');
+    if (at) $('.scroll', el).scrollTop = at;
+    if (on) { layer.keep = on; restore(layer); }
+  };
   layer.focus = () => { if (row) row.focus(); else if (grid) { const b = grid.querySelector(`[data-id="${selected}"]`); b && (b.focus({ preventScroll: true }), b.scrollIntoView({ block: 'nearest' })); } else first(layer); };
-  layer.back = () => { if (!row && !grid) return restore(layer); if (layer.keep && ['primary', 'options', 'heart'].includes(layer.keep)) restore(layer); else layer.focus(); };
+  layer.back = () => { if (!row && !grid) return restore(layer); if (layer.keep && ['primary', 'options', 'close', 'heart'].includes(layer.keep)) restore(layer); else layer.focus(); };
   layer.art = () => { const x = current(); return x && !x.run && x.hero ? artURL(x, 'hero') : null; };
   layer.onfocus = e => {
     if (row && row.has(e)) { const i = row.index(e); if (row.item?.id !== e.dataset.id) row.set(i); }
@@ -442,9 +472,9 @@ const openDetail = async (id, section) => {
     { id: 'input-' + i.id, ic: i.role === 'key' ? 'key' : 'folder', sub: i.place.found ? i.place.folder : i.place.names.length ? t('Copy %@ into %@', i.place.names.join(', '), i.place.folder) : t('Copy its files into %@', i.place.folder) });
   const toFile = () => { const i = waiting(), r = i && $(`[data-id="input-${CSS.escape(i.id)}"]`, layer.el) || $('[data-id^="input-"]', layer.el); if (r) go(r); };
   const draw = () => {
-    const [label, run] = primary(d), busy = preparing?.id === id, place = waiting()?.place && waiting();
+    const [label, run, ic] = primary(d), busy = preparing?.id === id, place = waiting()?.place && waiting();
     // Each state's main key does what makes the game playable.
-    const main = d.state === 'ready' ? key(label, run, { ic: 'play', id: 'primary' })
+    const main = running(d) || d.state === 'ready' ? key(label, run, { ic, id: 'primary' })
       : d.state === 'prepare' ? key(busy ? t('Getting ready…') : t('Get ready'), () => prepare(id), { ic: 'build', id: 'primary', off: busy && because('already-preparing') })
       : d.state === 'inputs' || d.state === 'unsupported' && !place ? key(t('Choose files'), toFile, { ic: 'folder', id: 'primary' })
       : d.state === 'unsupported' ? key(t('Open folder'), () => openFolder(id, 'input:' + place.id), { ic: 'folder', id: 'primary' })
@@ -452,12 +482,12 @@ const openDetail = async (id, section) => {
       : key(t('Open folder'), () => openFolder(id), { ic: 'folder', id: 'primary' });
     const body = h('div', { cls: 'in' }, heading(d), d.project && d.project !== d.name && h('p', { cls: 'say' }, d.project),
       h('div', { cls: 'keys' }, main, d.state === 'unsupported' && d.repo && key(t('Open the project'), () => link('https://github.com/' + d.repo), { ic: 'link', id: 'project' }),
-        key(t('Options'), () => openOptions(id), { id: 'options' }), key('', async () => { await favorite(d); refresh(); }, { ic: d.favorite ? 'favorite' : 'favoriteBorder', cls: 'round', id: 'heart', aria: d.favorite ? t('Remove from favorites') : t('Add to favorites') }),
+        second(d), key('', async () => { await favorite(d); refresh(); }, { ic: d.favorite ? 'favorite' : 'favoriteBorder', cls: 'round', id: 'heart', aria: d.favorite ? t('Remove from favorites') : t('Add to favorites') }),
         key('', () => openFolder(id), { ic: 'folder', cls: 'round', id: 'folder', aria: t('Open folder') })),
       busy && h('div', { cls: 'wait' }, h('div', { cls: 'bar', role: 'progressbar', 'aria-label': t('Getting ready…'),
         'aria-valuemin': 0, 'aria-valuemax': 1, 'aria-valuenow': preparing.value, style: `--at:${preparing.value}` }, h('i')),
       h('p', { cls: 'say', role: 'status' }, preparing.text || d.prepare?.label || ''), key(t('Cancel'), () => invoke('close_game'), { id: 'stop' })),
-      stats(d), genres(d), d.state !== 'ready' && !busy && h('p', { cls: 'say' }, stateText(d)),
+      awaited(d) && h('p', { cls: 'say', role: 'status' }, awaited(d)), stats(d), genres(d), d.state !== 'ready' && !busy && h('p', { cls: 'say' }, stateText(d)),
       d.about && [h('h2', {}, t('About this game')), h('div', { cls: 'about', tabindex: '0', 'data-id': 'about' }, d.about.split(/\n+/).map(x => h('p', {}, x)), d.source && h('small', {}, t('Source: %@', d.source)))],
       [h('h2', {}, t('Details')), h('dl', { cls: 'facts' }, [[t('Publisher'), d.publisher], [t('Developer'), d.developer], [t('Release date'), d.year], [t('Version'), d.version], [t('Installed in'), d.folder], [t('Saves and mods'), t('In the game')]].filter(x => x[1]).map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b)))), h('div', { cls: 'rows' }, d.page && row(t('Open the page this comes from'), icon('link'), () => link(d.page), { id: 'page', sub: d.page.replace(/^https:\/\//, '').split('/')[0] }), row(t('Pictures and information'), icon('chevron'), () => openOptions(id, 'look'), { id: 'look', ic: 'image', sub: wording(d.information.pictures) }))],
       d.inputs?.length && [h('h2', { 'data-part': 'inputs' }, t('Files')), h('div', { cls: 'rows' }, d.inputs.map(i => i.place ? placed(i)
@@ -467,7 +497,7 @@ const openDetail = async (id, section) => {
     return [h('div', { cls: 'detail' }, body)];
   };
   layer.el.append(...draw());
-  layer.redraw = () => refresh(); layer.refresh = refresh; layer.id = id;
+  layer.redraw = layer.played = () => refresh(); layer.refresh = refresh; layer.id = id;
   layer.hints = () => [[['b', t('Back'), () => act('b')], ['y', t('Search'), openSearch], menuHint()], [['menu', t('Options'), () => openOptions(id)], aHint()]];
   layer.actions = { menu: () => openOptions(id), y: () => openSearch(), ls: () => openSearch() };
   layer.context = () => openOptions(id); layer.play = () => $('[data-id=primary]', layer.el)?.click();
@@ -484,14 +514,14 @@ const openOptions = async (id, start) => {
   let d = await ask('game', { id }), at = start === 'look' ? 1 : 0;
   const groups = () => {
     const out = [{ title: t('General'), ic: 'settings', rows: [
-      row(t('Play'), icon('play'), () => { pop(); primary(d)[1](); }, { id: 'play', off: d.state !== 'ready' && stateText(d) }),
+      row(running(d) ? primary(d)[0] : t('Play'), icon('play'), () => { pop(); primary(d)[1](); }, { id: 'play', off: !running(d) && d.state !== 'ready' && stateText(d) }),
       row(t('Favorite'), h('span', { cls: 'sw' }), async () => { await favorite(d); refresh(); }, { id: 'fav', role: 'switch', checked: !!d.favorite }),
       // A program has no files to choose: its own line chooses the program instead.
       !d.program && row(t('Files and setup'), icon('chevron'), () => openDetail(id, 'inputs'), { id: 'files' }),
       row(t('Open folder'), icon('folder'), () => invoke('open_folder', { id, name: null }), { id: 'open', sub: d.folder }),
       d.program && row(t('Choose the program'), d.state === 'missing' ? [t('Not found'), dot('bad')] : icon('chevron'), () => relink(d), { id: 'relink', ic: 'terminal', sub: d.program.path, help: t('The same game, with its play time and favorite.') }),
       ...(d.actions || []).map(a => row(word(a.label), icon('folder'), () => invoke('open_folder', { id, name: a.open }).catch(e => deny(null, because(e))), { id: 'do-' + a.id, help: a.help })),
-      d.program && row(t('Remove from the library'), '', () => confirm(t('Remove %@?', d.name), t('The program and the game’s file stay where they are.'), t('Remove'), async () => { await ask('programs.remove', { key: d.program.key }); await reload(); while (layers.length > 1) pop(); homeLayer.redraw(); }), { id: 'remove', cls: 'danger' }),
+      d.program && row(t('Remove from the library'), '', () => running(d) ? held() : confirm(t('Remove %@?', d.name), t('The program and the game’s file stay where they are.'), t('Remove'), async () => { await ask('programs.remove', { key: d.program.key }); await reload(); while (layers.length > 1) pop(); homeLayer.redraw(); }), { id: 'remove', cls: 'danger' }),
     ].filter(Boolean) }];
     const kinds = [['cover', t('Cover')], ['icon', t('Icon')], ['hero', t('Background')], ['logo', t('Logo')]];
     const changed = n => { d = n; refresh(n); reload().then(() => refaces(id)); };
@@ -511,7 +541,7 @@ const openOptions = async (id, start) => {
   const set = (s, value) => ask('game.setting', { id, setting: s.id, value }).then(n => { d = n; refresh(n); }).catch(e => deny(document.activeElement, because(e)));
   const refresh = async n => { d = n || await ask('game', { id }); again(layer, draw); };
   const draw = () => { const g = groups(); at = Math.min(at, g.length - 1); return shellOf(d.name, g.map((x, i) => ({ id: 'g' + i, title: x.title, ic: x.ic, on: i === at, pick: () => { at = i; again(layer, draw); } })), g[at].title, [h('div', { cls: 'rows' }, g[at].rows)]); };
-  const layer = { el: h('section'), page: true, back: () => refresh(), redraw: () => refresh() };
+  const layer = { el: h('section'), page: true, back: () => refresh(), redraw: () => refresh(), played: () => refresh() };
   shellActions(layer); layer.el.append(...draw());
   S.play('open'); push(layer);
 };
@@ -601,6 +631,7 @@ const openIntegrations = async () => {
       if (intent === 'back') { S.play('back'); return pop(); }
       if (busy) return deny(document.activeElement);
       if (intent === 'open') return show(`${data.screens[0].id}.${id}`);
+      if (intent === 'toggle' && id === 'steam' && node.on && held()) return;
       if (intent === 'toggle' || intent === 'owner' && id === 'clearOnline') return mutate(screen, node);
       // Programs already added are listed in Settings, Home; the first one is added from here.
       if (intent === 'owner' && id === 'programs') return ask('folders').then(f => f.programs.length ? openPrograms() : openProgram('', async () => display(await ask('integrations'))));
@@ -687,7 +718,7 @@ const shellActions = (layer, up) => {
 };
 
 /* ---------- Profiles ---------- */
-const selectProfile = (p, done) => { const take = async pin => { const list = await ask('profiles.select', { profile: p.id, pin }); await reload(); await done(list); }; if (p.locked) type(t('Use four digits.'), '', take, true); else take().catch(e => deny(document.activeElement, because(e))); };
+const selectProfile = (p, done) => { if (held()) return; const take = async pin => { const list = await ask('profiles.select', { profile: p.id, pin }); await reload(); await done(list); }; if (p.locked) type(t('Use four digits.'), '', take, true); else take().catch(e => deny(document.activeElement, because(e))); };
 const openProfiles = async () => {
   let people = await ask('profiles');
   const layer = { el: h('section', { cls: 'veil dialog', role: 'dialog', 'aria-label': t('Switch profile') }), over: true };
@@ -781,6 +812,8 @@ const openControls = () => {
 };
 
 /* ---------- Settings ---------- */
+/* Whether the game that runs is in this folder. */
+const inUse = async folder => { if (!playing) return false; const at = (await ask('game', { id: playing.id })).folder, sep = folder.includes('\\') ? '\\' : '/'; return (at + sep).startsWith(folder.endsWith(sep) ? folder : folder + sep); };
 const section = id => t(['Settings navigation', id].join(': '));
 const openSettings = async (start = 'general') => {
   if (typeof start !== 'string') start = 'general';
@@ -805,7 +838,7 @@ const openSettings = async (start = 'general') => {
   };
   const show = (r, v) => r.id === 'noteOctave' ? (v > 0 ? '+' : '') + v : Math.round(v * 100) + ' %';
   const extra = {
-    home: () => [h('div', {}, h('h2', {}, t('Game folders')), h('div', { cls: 'rows' }, folders.folders.map(f => row(f.path, [f.found ? t('%lld games', f.games) : t('Not found'), dot(f.found ? 'ok' : 'bad')], () => confirm(t('Remove this folder?'), t('%@ leaves the library. Nothing is deleted from the disk.', f.path), t('Remove'), async () => { folders = await ask('folders.remove', { path: f.key }); await reload(); again(layer, draw); }), { id: 'f' + f.key, ic: 'folder', help: t('Select to remove it from the library.') })), row(t('Add a folder'), icon('add'), () => pickFolder(async () => { folders = await ask('folders'); again(layer, draw); }), { id: 'addfolder' }), row(t('Look again'), t('%lld games', L.total), async () => { await reload(true); folders = await ask('folders'); again(layer, draw); }, { id: 'rescan', ic: 'sync', help: t('Reads the game folders again.') }))),
+    home: () => [h('div', {}, h('h2', {}, t('Game folders')), h('div', { cls: 'rows' }, folders.folders.map(f => row(f.path, [f.found ? t('%lld games', f.games) : t('Not found'), dot(f.found ? 'ok' : 'bad')], async () => await inUse(f.path) ? held() : confirm(t('Remove this folder?'), t('%@ leaves the library. Nothing is deleted from the disk.', f.path), t('Remove'), async () => { folders = await ask('folders.remove', { path: f.key }); await reload(); again(layer, draw); }), { id: 'f' + f.key, ic: 'folder', help: t('Select to remove it from the library.') })), row(t('Add a folder'), icon('add'), () => pickFolder(async () => { folders = await ask('folders'); again(layer, draw); }), { id: 'addfolder' }), row(t('Look again'), t('%lld games', L.total), async () => { await reload(true); folders = await ask('folders'); again(layer, draw); }, { id: 'rescan', ic: 'sync', help: t('Reads the game folders again.') }))),
       // The programs kept in the library, each to its options; Integrations' "Open programs" leads here (Settings, Home).
       folders.programs.length > 0 && h('div', {}, h('h2', { 'data-part': 'programs' }, t('Programs')), h('div', { cls: 'rows' }, folders.programs.map(p => row(p.name, p.found ? icon('chevron') : [t('Not found'), dot('bad')], () => p.id && openOptions(p.id), { id: 'prog-' + p.key, ic: 'terminal', sub: p.path })),
         row(t('Add a program'), icon('add'), () => openProgram('', async () => { folders = await ask('folders'); again(layer, draw); }), { id: 'addprog' })))],
@@ -930,7 +963,7 @@ const dialog = (title, text, keys, screen) => {
     };
   }
   layer.hints = () => [[['b', screen?.cancel || t('Back'), () => act('b')]], [['a', t('Select'), screen ? () => act('a') : null]]];
-  S.play('notification'); push(layer);
+  S.play('notification'); return push(layer);
 };
 const confirm = (title, text, label, run) => dialog(title, text, [[t('Cancel'), () => {}], [label, run, 'danger']]);
 
@@ -1003,31 +1036,50 @@ const openProgram = async (first, after) => {
 /* ---------- Playing ---------- */
 let playing = null, preparing = null;
 const play = async id => {
-  const g = game(id) || await ask('game', { id });
-  if (playing) return openPlaying();
+  const g = { ...(game(id) || await ask('game', { id })) };
+  if (playing) return running(g) ? primary(g)[1]() : held();
   S.play('play');
   dismissCard(); playing = g; g.phase = g.kind === 'steam' ? 'waiting' : null; openPlaying();
-  try { await invoke('launch', { id, fullscreen: full }); } catch (e) { playing = null; const l = top(); if (l?.launch) pop(); dialog(t('%@ did not start', g.name), because(e), [[t('Close'), () => {}], [t('Details'), () => openDetail(id)]]); }
+  try { await invoke('launch', { id, fullscreen: full }); } catch (e) {
+    const left = !layers.some(l => l.launch);
+    letGo(g); if (left) played();
+    dialog(t('%@ did not start', g.name), because(e), [[t('Close'), () => {}], [t('Details'), () => openDetail(id)]]);
+  }
 };
-/* Black, the game's name, its art: what the Mac app shows while a game starts. Coming back to Oort finds it here. */
+/* Black, the game's name, its art: what the Mac app shows while a game starts. Coming back to Oort finds it here, and
+   Back goes to the library, where the game can be gone back to or closed. */
 const openPlaying = () => {
   const g = playing, layer = { el: h('section', { cls: 'launch', role: 'status', 'aria-label': t('Starting %@', g.name) }), launch: true };
-  const steam = { waiting: () => t('Waiting for Steam to start the game…'), updating: () => t('Steam is updating this game. It starts after.') };
-  const draw = late => layer.el.replaceChildren(...[g.hero && h('div', { cls: 'bg', style: `background-image:url("${artURL(g, 'hero')}")` }), h('div', { cls: 'mid' }, g.logo ? h('img', { cls: 'logo', src: artURL(g, 'logo'), alt: g.name }) : [g.mark && !g.hero && h('img', { cls: 'mark', src: artURL(g, 'mark'), alt: '' }), h('h1', {}, g.name)], steam[g.phase] && h('p', { role: 'status' }, steam[g.phase]()), late && h('div', { cls: 'keys' }, steam[g.phase] ? key(t('Cancel'), () => invoke('close_game').catch(() => {}), { id: 'close' }) : key(t('Close Game'), () => confirm(t('Close %@?', g.name), t('Anything not saved in the game is lost.'), t('Close Game'), () => invoke('close_game').catch(() => {})), { id: 'close' })))].filter(Boolean));
-  draw(false); layer.actions = { b: () => {} }; layer.hints = () => layer.late ? [[], [['a', t('Select')]]] : [[], []];
+  const draw = late => layer.el.replaceChildren(...[g.hero && h('div', { cls: 'bg', style: `background-image:url("${artURL(g, 'hero')}")` }), h('div', { cls: 'mid' }, g.logo ? h('img', { cls: 'logo', src: artURL(g, 'logo'), alt: g.name }) : [g.mark && !g.hero && h('img', { cls: 'mark', src: artURL(g, 'mark'), alt: '' }), h('h1', {}, g.name)], awaited(g) && h('p', { role: 'status' }, awaited(g)), late && h('div', { cls: 'keys' }, awaited(g) ? key(t('Cancel'), cancelGame, { id: 'close' }) : key(t('Close Game'), askClose, { id: 'close' })))].filter(Boolean));
+  draw(false); layer.actions = { b: toLibrary }; layer.hints = () => [[['b', t('Library'), toLibrary]], layer.late ? [['a', t('Select')]] : []];
   layer.timer = setTimeout(() => { layer.late = true; draw(true); if (top() === layer) first(layer); hints(); }, 4000); layer.gone = () => clearTimeout(layer.timer);
-  layer.phase = () => { draw(layer.late); if (layer.late && top() === layer) first(layer); };
+  layer.played = () => { draw(layer.late); if (layer.late && top() === layer) first(layer); };
   push(layer);
 };
+/* The library, on the game that runs. A setting not saved yet stays on screen: the library is under it. */
+const toLibrary = async () => {
+  const g = playing;
+  S.play('back'); pop();
+  while (layers.length > 1 && !top().pending?.()) pop();
+  selected = g.id; if (!game(g.id)) { steamOnly = false; tab = TABS[0]; }
+  await reload();
+  if (playing !== g) return;
+  homeLayer.redraw(); if (top() === homeLayer) { homeLayer.keep = 'primary'; restore(homeLayer); }
+};
+/* What a game that is over takes with it: its launch screen and its question, never another layer. */
+const letGo = g => { playing = null; for (const l of layers.filter(l => l.launch || g && l.of === g).reverse()) drop(l); };
+const played = () => { for (const l of layers) l.played?.(); };
 const ended = async end => {
-  const g = playing; playing = null;
-  while (layers.some(l => l.launch)) { if (top().launch) { pop(); break; } pop(); }
-  await reload(); homeLayer.redraw(); top().refresh?.();
+  const g = playing, name = end.name || g?.name || '';
+  letGo(g); await reload(); played();
+  // The game ran, but its time could not be kept: that is said, and no time.
+  const lost = end.uncounted || end.error === 'disk' && 'disk';
+  if (lost) return dialog(t('Play time not saved'), [t('This session of %@ is not counted.', name), lost === 'disk' && because(lost)].filter(Boolean).join(' '), [[t('Close'), () => {}]]);
   if (end.cancelled) return S.play('back');
   S.play('resume');
-  if (end.error === 'steam-not-started') return dialog(t('%@ did not start', end.name || g?.name || ''), because(end.error), [[t('Close'), () => {}], [t('Details'), () => openDetail(end.id)]]);
+  if (end.error === 'steam-not-started') return dialog(t('%@ did not start', name), because(end.error), [[t('Close'), () => {}], [t('Details'), () => openDetail(end.id)]]);
   // A game's own words for its exit code are its own: said as such, in its language.
-  if (end.crashed || end.error) dialog(t('%@ stopped', end.name || g?.name || ''), end.message ? t('The game says: “%@”', end.message) : end.error ? because(end.error) : t('It closed with an error. Its last messages are kept with Oort NX’s logs.'), [[t('Close'), () => {}], [t('Details'), () => openDetail(end.id, 'inputs')], [t('Log'), openLogs]]);
+  if (end.crashed || end.error) dialog(t('%@ stopped', name), end.message ? t('The game says: “%@”', end.message) : end.error ? because(end.error) : t('It closed with an error. Its last messages are kept with Oort NX’s logs.'), [[t('Close'), () => {}], [t('Details'), () => openDetail(end.id, 'inputs')], [t('Log'), openLogs]]);
   else if (V.sessionCard) card(h('strong', {}, end.name || ''), t('Session ended'), t('This session: %@', duration(end.seconds)), t('In total: %@', duration(end.total)));
 };
 let carded = 0;
@@ -1095,7 +1147,7 @@ const openGuide = async (at = 'welcome') => {
     welcome: () => ({ title: t('Welcome to Oort NX'), say: t('The games you already have, in one library. No account is needed.'), rows: [pick('appLanguage', 'language')] }),
     controller: () => ({ title: t('Your controller'), say: t('Plug one in or pair it, then press any button. Keyboard and mouse work everywhere too.'), rows: [row(pad ? padName(pad.name) || t('Controller') : plugged[0] || t('No Gamepad Connected'), pad ? [t('Controller recognised'), dot('ok')] : plugged.length ? t('Press any button') : t('Keyboard and mouse are ready'), () => {}, { id: 'pad', ic: 'gamepad' }), pick('buttonNames', 'tune')] }),
     games: () => ({ title: t('Where are your games?'), say: t('Add what you want now, or later with the + tile. Nothing is moved or changed.'), rows: [
-      entryRow(steam ? { ...steam, checked: take ?? undefined } : before.looking, null, { press: () => { if (take == null) return; take = !take; S.play('confirm', document.activeElement); layer.refresh(); } }),
+      entryRow(steam ? { ...steam, checked: take ?? undefined } : before.looking, null, { press: () => { if (take == null || take && held()) return; take = !take; S.play('confirm', document.activeElement); layer.refresh(); } }),
       ...gameSources.map(e => entryRow(e, null, { after: () => layer.refresh() })),
     ], status: L.total ? t('%lld games in your library', L.total) : null }),
     online: () => ({ title: wording(question.title), say: wording(question.text), rows: [], keys: [key(wording(question.no), () => online(false), { id: 'continue' }), key(wording(question.yes), () => online(true), { id: 'yes' })], status: t('You can change this in Settings, Integrations.') }),
@@ -1133,7 +1185,7 @@ const start = async () => {
   if (hello.view.restore && hello.lastGame) selected = hello.lastGame;
   await reload();
   homeLayer.el.classList.add('layer'); layers.push(homeLayer); host.append(homeLayer.el); homeLayer.redraw();
-  T.event.listen('tauri://drag-drop', e => dropped(e.payload?.paths)); T.event.listen('session', e => ended(e.payload)); T.event.listen('prepare', e => prepared(e.payload)); T.event.listen('online', e => found(e.payload)); T.event.listen('steam', e => { if (playing?.id === e.payload.id) { playing.phase = e.payload.phase; layers.find(l => l.launch)?.phase(); } }); T.event.listen('pad', e => padding.feed(e.payload)); T.event.listen('pads', e => { plugged = e.payload; padChanged(); top()?.padChanged?.(); });
+  T.event.listen('tauri://drag-drop', e => dropped(e.payload?.paths)); T.event.listen('session', e => ended(e.payload)); T.event.listen('prepare', e => prepared(e.payload)); T.event.listen('online', e => found(e.payload)); T.event.listen('steam', e => { if (playing?.id === e.payload.id) { playing.phase = e.payload.phase; played(); } }); T.event.listen('pad', e => padding.feed(e.payload)); T.event.listen('pads', e => { plugged = e.payload; padChanged(); top()?.padChanged?.(); });
   // Games unzipped while Oort was behind show on return.
   addEventListener('focus', async () => {
     if (playing) return;

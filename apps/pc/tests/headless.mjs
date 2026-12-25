@@ -26,7 +26,7 @@ createInterface({ input: core.stdout }).on('line', line => { const m = JSON.pars
 const ask = (method, params = {}) => new Promise((done, fail) => { const id = ++number; asked.set(id, m => 'error' in m ? fail(m.error) : done(m.result)); core.stdin.write(JSON.stringify({ id, method, params }) + '\n'); });
 
 // What the window's host does, for the page; what it was asked to do is kept.
-const did = [], state = { abilities: (o.abilities || 'fullscreen,hide,restart,quit').split(',') };
+const did = [], state = { abilities: (o.abilities || 'fullscreen,hide,resume,restart,quit').split(',') };
 // One sound is made for all: a debug core takes its time, and nothing is heard.
 let sound = null;
 const invoke = {
