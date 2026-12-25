@@ -20,8 +20,10 @@ struct ProfileEditorView: View {
     var artwork: ArtworkStore? = nil
     let isNew: Bool
     let nameOnly: Bool
+    /// Its controller now; its number changes when the plan gives its place to another one.
+    private let pad: Pad?
     /// The one it opened with: the card stays when that controller falls asleep while its player types.
-    @State private var pad: Pad?
+    @State private var openedPad: Pad?
     let onCancel: () -> Void
     let onSave: (LocalProfile) -> Bool
     @State var step: Step = .name
@@ -60,7 +62,8 @@ struct ProfileEditorView: View {
         self.artwork = artwork
         self.isNew = isNew
         self.nameOnly = nameOnly
-        _pad = State(initialValue: pad)
+        self.pad = pad
+        _openedPad = State(initialValue: pad)
         self.onCancel = onCancel
         self.onSave = onSave
         _step = State(initialValue: step)
@@ -69,7 +72,7 @@ struct ProfileEditorView: View {
 
     var body: some View {
         Group {
-            if let pad { quickCard(pad) } else { wizard }
+            if let pad = pad ?? openedPad { quickCard(pad) } else { wizard }
         }
         .foregroundStyle(SeleneTheme.ink)
         .seleneOverlayOwnership(discardFocus == nil)
@@ -453,7 +456,7 @@ struct ProfileEditorView: View {
             guard !name.isEmpty && name.count <= 32 else { error = "Enter a name of 1 to 32 characters."; return }
             profile.name = name
             nameFocused = false
-            if nameOnly || pad != nil || saveOnName { save(); return }
+            if nameOnly || openedPad != nil || saveOnName { save(); return }
         case .avatar:
             if index < cachedPortraits.count {
                 profile.portrait = cachedPortraits[index].image

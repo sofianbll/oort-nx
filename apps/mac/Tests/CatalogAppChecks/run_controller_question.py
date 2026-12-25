@@ -156,6 +156,7 @@ struct ShellView: View {
         object.responds(to: NSSelectorFromString(key)) ? object.value(forKey: key) : nil
     }
     var label: String { (value("accessibilityLabel") as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (value("accessibilityTitle") as? String) ?? "" }
+    var text: String { label.isEmpty ? (value("accessibilityValue") as? String) ?? "" : label }
     var isEnabled: Bool { (value("accessibilityEnabled") as? Bool) ?? true }
     var frame: NSRect { (value("accessibilityFrame") as? NSValue)?.rectValue ?? .zero }
     var isButton: Bool { value("accessibilityRole") as? String == NSAccessibility.Role.button.rawValue }
@@ -497,12 +498,16 @@ struct ShellView: View {
                 guard case .create(let new) = state.question.step else { fatalError("New profile asks for a name") }
                 (player, draft) = (new.id, new)
                 draft?.name = "Nour"
+                // The card is on screen, with its number, before the others come and go.
+                try await pass(0.1)
             }
             if arrives { state.connect(reserved) }
             state.disconnect(one)
             try await pass(0.1)
             let place = arrives ? 3 : 2
             precondition(state.question.number == place, "Asked about controller \(place), \(name): now \(state.question.number ?? 0)")
+            let shown = Spoken(object: window.contentView!).all.map(\.text).filter { $0.hasPrefix("New profile · ") }
+            precondition(shown == (creates ? ["New profile · controller \(place)"] : []), "The card shows \(shown), \(name)")
             if let draft { precondition(state.question.create(draft)) } else { state.question.choose(.profile(sam.id)) }
             try await until("the answer, \(name)") { !state.isAsking }
             precondition(state.plan?.slot(place)?.profileID == player, "The player must be number \(place), \(name)")
