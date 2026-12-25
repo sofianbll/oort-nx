@@ -264,7 +264,7 @@ final class ShortcutTests: XCTestCase {
         try put("flat.desktop", "[Desktop Entry]\nName=Sail\nExec=flatpak run --branch=stable org.example.Sail\n")
         try put("native.desktop", "[Desktop Entry]\nName=Sail\nExec=sail --wide\n")
         let c = try companion("linux")
-        let added = try ask(c, "programs.add", ["program": path("flat.desktop"), "args": "--mine"])
+        let added = try ask(c, "programs.add", ["program": path("flat.desktop"), "args": "run --branch=stable org.example.Sail --mine"])
         let key = try XCTUnwrap(try ask(c, "game", ["id": added["added"]!])["key"])
         for (choice, args) in [("home/.local/bin/sail", ["--mine"]), ("flat.desktop", ["run", "--branch=stable", "org.example.Sail", "--mine"]), ("native.desktop", ["--wide", "--mine"]),
                                // The same program, moved: chosen itself, it is no other shortcut and keeps them all.
@@ -272,6 +272,17 @@ final class ShortcutTests: XCTestCase {
             _ = try ask(c, "programs.relink", ["key": key, "program": path(choice)])
             XCTAssertEqual(try plan(try companion("linux"), added)["args"].strings, args, choice)
         }
+    }
+
+    // The page to add a program shows an entry's options: the player can take one away or put another between them.
+    func testOptionsChangedWhenAddedStillLeaveWithTheirEntry() throws {
+        for program in ["flatpak", "sail"] { try put("home/.local/bin/" + program, runs: true) }
+        try put("flat.desktop", "[Desktop Entry]\nName=Sail\nExec=flatpak run --branch=stable org.example.Sail\n")
+        let c = try companion("linux")
+        let added = try ask(c, "programs.add", ["program": path("flat.desktop"), "args": "run --mine org.example.Sail --wide"])
+        XCTAssertEqual(try plan(c, added)["args"].strings, ["run", "--mine", "org.example.Sail", "--wide"])
+        _ = try ask(c, "programs.relink", ["key": try ask(c, "game", ["id": added["added"]!])["key"]!, "program": path("home/.local/bin/sail")])
+        XCTAssertEqual(try plan(try companion("linux"), added)["args"].strings, ["--mine", "--wide"])
     }
 
     // 0.6.4 kept an entry's options without saying whose they were: none is lost, none comes twice.
