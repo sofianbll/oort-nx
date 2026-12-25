@@ -16,9 +16,10 @@ import { screenLayer, screenWords as sayScreen, translate } from './gen/screen.j
 
 const T = window.__TAURI__, root = document.documentElement, $ = (s, r = document) => r.querySelector(s);
 const invoke = (name, args) => T.core.invoke(name, args);
-/* One question at a time, so an answer never overtakes a later change. Sounds do not wait in line. */
+/* One question at a time, so an answer never overtakes a later change. Sounds do not wait in line, nor does an undone removal:
+   a window that closes behind a slow disk would still take the program away. */
 let line = Promise.resolve();
-export const ask = (method, params = {}) => method === 'sound' ? invoke('core', { method, params }) : line = line.catch(() => {}).then(() => invoke('core', { method, params }));
+export const ask = (method, params = {}) => method === 'sound' || method === 'programs.stay' ? invoke('core', { method, params }) : line = line.catch(() => {}).then(() => invoke('core', { method, params }));
 
 /* ---------- Texts ---------- */
 let V = {}, language = 'en';
@@ -83,6 +84,8 @@ still.addEventListener('change', () => apply(V));
 const layers = [], host = $('#layers');
 const top = () => layers[layers.length - 1];
 const push = layer => {
+  // Opened from the notice: the screen under it keeps its own place, not the notice's.
+  if (removing.focused()) removing.leave();
   const under = top();
   if (under) { under.keep = document.activeElement?.dataset?.id ?? null; under.kept = document.activeElement; under.el.inert = true; if (!layer.over) for (const l of layers) l.el.hidden = true; }
   layer.el.classList.add('layer'); layers.push(layer); host.append(layer.el); settle(); (layer.focus || first)(layer); return layer;
@@ -223,7 +226,7 @@ addEventListener('keydown', e => {
   if (!['Control', 'Shift'].includes(e.key)) hand.keys();
   const arrows = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
   const letters = { x: 'x', y: 'y', q: 'lb', e: 'rb', v: 'view', m: 'menu', h: 'home' }, others = { Escape: 'b', F3: 'rs', Home: 'lt', End: 'rt' };
-  if (e.key === 'Tab' && removing.shown()) { e.preventDefault(); if (removing.focused()) removing.leave(); else removing.focus(); return hints(); }
+  if (e.key === 'Tab' && removing.shown()) { e.preventDefault(); if (removing.focused()) removing.leave(); else toNotice(); return hints(); }
   if (e.ctrlKey) {
     // In a field, Ctrl Z is the field's.
     if (e.key.toLowerCase() === 'z') return typing || e.shiftKey || e.repeat || !removing.undo() ? null : e.preventDefault();
@@ -454,14 +457,15 @@ const homeLayer = (() => {
 
 /* ---------- A program removed: it waits, with a way back, on the library and on a game's page ---------- */
 const removing = removal({
-  el: $('#leaving'), status: $('#leaving-status'), t, ask, key,
+  el: $('#leaving'), status: $('#leaving-status'), t, ask, key, pointing: () => hand.now === 'mouse',
   covered: () => { const l = top(); return !l || !isPage(l) || !!l.page; },
   ways: () => inPad() ? [t('Undo: Activity center'), badgeText('x'), t('Hold: %@', t('Undo'))] : hand.now === 'touch' ? [t('Undo: Activity center')] : [t('Undo: Ctrl+Z or the activity center'), 'Tab', t('Choose')],
   gave: () => restore(top()),
   marked: g => {
     for (const e of document.querySelectorAll(`.tile[data-id="${g.id}"] .face`)) e.classList.toggle('leaving', removing.is(g.id));
     if (top() === homeLayer) homeLayer.refreshed(g.id); else homeLayer.info(true);
-    layers.find(l => l.id === g.id)?.refresh();
+    // Its page, and its options when they are open: Play is there too.
+    for (const l of [...layers]) if (l.id === g.id || l.options === g.id) l.refresh();
   },
   gone: async (g, done) => {
     const at = L.games.findIndex(x => x.id === g.id), key = document.activeElement?.dataset?.id, was = selected;
@@ -474,6 +478,8 @@ const removing = removal({
   },
   failed: (g, e) => { S.play('deny'); card(t('%@ is still in your library. %@', g.name, because(e))); },
 });
+/* The notice is no layer: the screen remembers where the player was, as when one opens over it. */
+const toNotice = () => { const layer = top(), e = document.activeElement, inside = layer.el.contains(e); layer.keep = inside && e.dataset.id || null; layer.kept = inside ? e : null; removing.focus(); };
 /* Leaving, a program cannot be started; it can still be chosen again, when it moved. */
 const unplayable = g => g.state === 'ready' && removing.is(g.id);
 
@@ -576,7 +582,7 @@ const openOptions = async (id, start) => {
   if (!own) return;
   own.layer = aside(() => own.game.name, () => { const r = own.rows(); return h('div', { cls: 'rows' }, r.play, r.files, r.favorite, r.all); }, { back: () => own.refresh() });
   own.layer.refresh = own.layer.redraw = () => own.refresh();
-  own.layer.actions.menu = () => act('b');
+  own.layer.options = id; own.layer.actions.menu = () => act('b');
 };
 /* All settings (GameSettingsScreen): the pages at the side, one card for the page shown. */
 const openGameSettings = async (id, start) => {
@@ -591,7 +597,7 @@ const openGameSettings = async (id, start) => {
       { id: 'place', title: t('Files'), ic: 'folder', rows: [r.files, ...r.place, r.remove] }];
   };
   const draw = () => { const list = pages(), now = list.find(x => x.id === at) || list[0]; at = now.id; return shellOf(own.game.name, list.map(x => ({ id: 'g-' + x.id, title: x.title, ic: x.ic, on: x === now, pick: () => { at = x.id; layer.draw(); } })), now.title, [h('div', { cls: 'rows' }, now.rows)]); };
-  const layer = own.layer = { el: h('section'), page: true, draw: () => again(layer, draw) };
+  const layer = own.layer = { el: h('section'), page: true, options: id, draw: () => again(layer, draw) };
   layer.refresh = layer.redraw = layer.back = () => own.refresh();
   shellActions(layer); layer.el.append(...draw());
   S.play('open'); push(layer);

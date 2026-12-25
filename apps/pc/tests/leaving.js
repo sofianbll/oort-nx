@@ -7,11 +7,12 @@ probe(async P => {
   P.until = async (f, ms = 8000, what = '') => { const t0 = Date.now(); for (;;) { let v; try { v = await f(); } catch { } if (v) return v; if (Date.now() - t0 > ms) throw new Error('never: ' + (what || f)); await P.wait(40); } };
   const pass = async s => { now += s * 1000; await P.wait(260); };
   // What the core is asked, in order; `refuse` is an answer the core could give.
-  const core = window.__TAURI__.core, invoke = core.invoke, calls = []; let refuse = null, stays = false;
+  const core = window.__TAURI__.core, invoke = core.invoke, calls = []; let refuse = null, stays = false, slow = null;
   core.invoke = async (name, args) => {
     const what = name === 'core' ? args.method : name;
     if (/^programs\.|^profiles\.select|^quit|^restart|^launch$/.test(what)) calls.push(what);
     if (refuse?.[0] === what) { const e = refuse[1]; refuse = null; throw e; }
+    if (slow && what === 'library.rescan') await slow;
     return stays && (what === 'quit' || what === 'restart') ? null : invoke(name, args);
   };
   // French puts a hard space before its colons.
@@ -84,15 +85,43 @@ probe(async P => {
     await P.button(2); await P.until(() => $('.detail'), 3000, 'X, short, still opens the page'); P.ok(notice(), 'the notice is there too'); P.same($('.detail [data-id=primary]').getAttribute('aria-disabled'), 'true', 'Play is off on its page');
     await P.press('b'); await P.until(() => oort.layers.length === 1); await P.wait(300); await P.button(2, 700); P.same(oort.layers.length, 1, 'held, X opens nothing');
   });
+  // A real mouse, put down where the notice comes: it counts once it is the thing in hand.
+  const paused = word('En pause tant que tu es sur l’avis.', 'Paused while you are on this notice.'), hand = () => document.documentElement.dataset.hand;
+  const spot = [innerWidth - 200 * u, 150 * u], point = async (x, y) => { await P.host('move', x - 30, y); await P.host('move', x, y); await P.until(() => hand() === 'mouse', 3000, 'the mouse is in hand'); await P.wait(260); };
+  await point(...spot); await P.button(15); P.same(hand(), 'pad', 'the controller again'); await remove('Solar Garden');
+  P.ok(notice().matches(':hover'), 'the notice comes under the still mouse'); await pass(2); P.same([digits(), text('#leaving .words span').includes(paused)], ['8 s', false], 'with a controller, a still mouse does not stop the time');
+  await point(...spot); await pass(40); P.same([digits(), text('#leaving .words span')], ['8 s', paused], 'moved over it: paused');
+  await P.key('ArrowLeft'); await P.wait(260); await pass(1); P.same([hand(), digits()], ['keys', '7 s'], 'with the keyboard, on again');
+  await P.key('z', { ctrlKey: true }); await P.until(() => !notice()); await point(40, innerHeight / 2);
   window.PAD = null; await P.wait(400); await P.key('ArrowLeft'); await P.key('ArrowRight');
+
+  // Another game or key chosen meanwhile: to the notice and back, the player is where they were.
+  // A game whose tile is drawn together with the one that leaves: the shelf only draws the tiles near the one chosen.
+  const near = 'Amber Station', other = find(near).id, chosen = () => [P.id(), P.text('.info h1')], there = async what => { await P.key('Tab'); P.ok(document.activeElement === key(), what + ': on Undo'); await P.key('Escape'); };
+  await remove('Solar Garden'); await goTo(near); P.ok(tile('Solar Garden'), 'both tiles are drawn'); await there('another game'); P.same(chosen(), [other, near], 'another game: Esc goes back to it');
+  await goTo(near); document.activeElement.blur(); await there('nothing chosen'); P.same(chosen(), [other, near], 'nothing chosen: Esc goes to the game shown');
+  await goTo(near); $('.info [data-id=options]').focus(); await P.key('Tab'); oort.layers[0].info(true); await P.key('Escape'); P.same(chosen(), ['options', near], 'drawn again meanwhile: Esc goes back to the same key');
+  await goTo(near); await P.press('x'); await P.until(() => $('.detail')); await P.wait(300); $('.detail [data-id=folder]').focus(); await there('its page'); P.same(P.id(), 'folder', 'its page: Esc goes back to the same key');
+  $('.detail [data-id=folder]').focus(); await P.key('Tab'); await P.key(',', { ctrlKey: true }); await P.until(() => $('.shell')); await P.press('b'); await P.until(() => oort.layers.length === 2); await P.wait(400); P.same(P.id(), 'folder', 'Settings opened from the notice: back to the same key');
+  if (document.activeElement === key()) key().blur();
+  await home(); await goTo(near); await P.key('Tab'); await P.press('a'); await P.until(() => !notice()); P.same(chosen(), [other, near], 'Undo goes back to the other game');
+
+  // Undone while its options are open: Play comes back there too.
+  await remove('Solar Garden'); await P.press('menu'); const play = await P.until(() => $('.aside [data-id=play]')); P.same([play.getAttribute('aria-disabled'), !!notice()], ['true', false], 'Play is off in its options');
+  await P.key('z', { ctrlKey: true }); await P.wait(500); P.same($('.aside [data-id=play]').getAttribute('aria-disabled'), null, 'Ctrl+Z: Play is back in its options'); await home();
+
+  // Undone while the disk is slow, then the window closes: its host asks for the end without waiting for the page.
+  await remove('Solar Garden'); let read; slow = new Promise(r => { read = r; }); calls.length = 0; dispatchEvent(new Event('focus')); await P.wait(200);
+  await P.key('z', { ctrlKey: true }); P.same(calls, ['programs.stay'], 'Undo does not wait for the disk');
+  await invoke('core', { method: 'programs.left', params: {} }); slow = null; read(); await P.wait(400); P.same(await names(), ['Solar Garden', 'Paper Kite', 'Tin Boat'], 'and the window that closes takes nothing away');
+  if (!find('Solar Garden')) throw new Error('Undo was lost');
 
   // The time stands still while the player is on it, or cannot see it.
   await remove('Solar Garden'); await pass(2); P.same(digits(), '8 s', 'before the pause');
-  const paused = word('En pause tant que tu es sur l’avis.', 'Paused while you are on this notice.');
   await P.key('Tab'); P.ok(document.activeElement === key(), 'Tab goes to Undo'); await pass(40); P.same([digits(), text('#leaving .words span')], ['8 s', paused], 'chosen: paused, and it says so'); await P.shot('84-paused');
   await P.key('Escape'); P.same(P.id(), solar, 'Esc gives the game its focus back'); P.ok(notice(), 'and undoes nothing'); await pass(1); P.same(digits(), '7 s', 'the time goes on');
-  notice().dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' })); await pass(40); P.same([digits(), text('#leaving .words span')], ['7 s', paused], 'under the pointer: paused');
-  notice().dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' })); await pass(1); P.same(digits(), '6 s', 'and on again');
+  await point(...spot); await pass(40); P.same([digits(), text('#leaving .words span')], ['7 s', paused], 'under the pointer: paused');
+  await point(40, innerHeight / 2); await pass(1); P.same(digits(), '6 s', 'and on again');
   await P.press('home'); await P.until(() => $('.menu')); P.ok(!notice(), 'covered by the control center: not shown'); await pass(40); await P.press('home'); await P.until(() => notice()); P.same(digits(), '6 s', 'and not counted');
 
   // It cannot be written: the game stays, and the player is told.

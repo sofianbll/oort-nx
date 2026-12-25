@@ -5,9 +5,10 @@ import { fill, h } from './gen/pieces.js';
 
 const TICK = 100;
 
-/* covered: the notice cannot be seen now; ways: the ways back in words, then the badge and the word of the one that is held or
-   pressed; gave: the focus goes back to the screen; marked, gone and failed: what the library shows after each. */
-export const removal = ({ el, status, t, ask, key, covered, ways, gave, marked, gone, failed }) => {
+/* covered: the notice cannot be seen now; pointing: the mouse is in hand; ways: the ways back in words, then the badge and the
+   word of the one that is held or pressed; gave: the focus goes back to the screen; marked, gone and failed: what the library
+   shows after each. */
+export const removal = ({ el, status, t, ask, key, covered, pointing, ways, gave, marked, gone, failed }) => {
   let waiting = null, busy = null, over = false, timer = 0;
   const name = h('b'), detail = h('span'), seconds = h('span', { cls: 'left num', 'aria-hidden': 'true' }), badge = h('span', { cls: 'badge' }), how = h('span');
   const undoKey = key(' ', () => undo(), { id: 'undo' }), hint = h('p', { cls: 'how', 'aria-hidden': 'true' }, badge, how), level = h('i', { style: `transition-duration:${TICK}ms` });
@@ -26,8 +27,9 @@ export const removal = ({ el, status, t, ask, key, covered, ways, gave, marked, 
   const tick = () => {
     if (!waiting) return;
     el.hidden = covered();
-    // Nothing leaves before the player can see the time left, nor while they are on the notice.
-    const here = !el.hidden && (over || focused()), still = el.hidden || here;
+    // Nothing leaves before the player can see the time left, nor while they are on the notice. A mouse left there
+    // while they use a controller or the keys does not count.
+    const here = !el.hidden && (over && pointing() || focused()), still = el.hidden || here;
     if (still !== (waiting.since == null)) { waiting.left = left(); waiting.since = still ? null : performance.now(); }
     const [words, mark, way] = ways();
     say(name, t('%@ leaves your library', waiting.name)); say(detail, here ? t('Paused while you are on this notice.') : words);
