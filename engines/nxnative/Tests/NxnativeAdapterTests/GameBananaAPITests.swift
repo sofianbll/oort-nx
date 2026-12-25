@@ -105,6 +105,36 @@ final class GameBananaAPITests: XCTestCase {
         XCTAssertEqual(none.requirements, [])
     }
 
+    func testGameVersionReadsOneVersionOrARangeAndNothingElse() {
+        for (text, version) in [("1.4.3", GameBananaGameVersion.one("1.4.3")), (" v1.0 ", .one("1.0")),
+                                ("1.1.0 to 1.4.3", .range("1.1.0", "1.4.3")), ("1.1.0-1.4.3", .range("1.1.0", "1.4.3")),
+                                ("V1.9 – v1.10.0", .range("1.9", "1.10.0"))] {
+            XCTAssertEqual(GameBananaGameVersion(text), version, text)
+        }
+        for text in ["", " ", "all versions", "1", "1.4.3+", "1.4.3 or later", "1.4.3, 1.4.2", "1.x", "1.4.3 to", "to 1.4.3",
+                     "1.4.3 to 1.1.0", "1.4.3 to 1.4.3", "1.4.3-2", "1.1.0 to 1.2.0 to 1.4.3", "１.４", "1.4.3\n1.4.4"] {
+            XCTAssertNil(GameBananaGameVersion(text), text)
+        }
+    }
+
+    /// `_aTags` holds {_sTitle, _sValue}, free text; `_sVersion` is the mod's own version.
+    func testProfileDecodesTheAuthorsGameVersion() throws {
+        func version(_ tags: String) throws -> GameBananaGameVersion? {
+            try decode(GameBananaModProfile.self, #"{"_idRow": 1, "_sVersion": "1.8.1", "_aTags": \#(tags)}"#).gameVersion
+        }
+        XCTAssertEqual(try version(#"[{"_sTitle": "Game Version", "_sValue": "1.4.3"}, {"_sTitle": "Tool", "_sValue": "2.0"}, "tag", 7]"#),
+                       .one("1.4.3"))
+        XCTAssertEqual(try version(#"[{"_sTitle": "game versions", "_sValue": "1.1.0 to 1.4.3"}]"#), .range("1.1.0", "1.4.3"))
+        XCTAssertEqual(try version(#"[{"_sTitle": "Game Version (A)", "_sValue": "1.4.3"}, {"_sTitle": "Game Version (B)", "_sValue": "v1.4.3"}]"#),
+                       .one("1.4.3"))
+        for tags in [#"[{"_sTitle": "Game Versions (TKMM)", "_sValue": "1.1.0 to 1.4.3"}, {"_sTitle": "Game Version (no TKMM)", "_sValue": "1.4.3"}]"#,
+                     #"[{"_sTitle": "Game Version", "_sValue": "1.4.3"}, {"_sTitle": "Game Version", "_sValue": "latest"}]"#,
+                     #"[{"_sTitle": "Version", "_sValue": "1.4.3"}]"#, #"[{"_sTitle": "Game Version", "_sValue": "any"}]"#,
+                     #"[{"_sTitle": "Game Version"}]"#, "[]", "{}", "null"] {
+            XCTAssertNil(try version(tags), tags)
+        }
+    }
+
     func testImageURLJoinsBaseAndFile() throws {
         let image = try decode(GameBananaImage.self, """
         {"_sBaseUrl": "https://images.gamebanana.com/img/ss/mods", "_sFile": "x.jpg", "_sFile220": "220-90_x.jpg", "_sFile530": "530-90_x.jpg"}
