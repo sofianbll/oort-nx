@@ -291,7 +291,7 @@ final class GameOptionsPresentationTests: XCTestCase {
                 }
             }
         }
-        XCTAssertEqual(seen, Set(GameOptionsRow.allCases).subtracting([.allSettings, .locateApp, .removeTile]),
+        XCTAssertEqual(seen, Set(GameOptionsRow.allCases).subtracting([.allSettings, .identifyGame, .locateApp, .removeTile]),
                        "All settings closes both short panels; the other two are a Mac app tile's (SteamOptionsTests).")
     }
 

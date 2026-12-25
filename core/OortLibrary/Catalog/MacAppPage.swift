@@ -36,7 +36,7 @@ public struct MacAppPage: Equatable, Sendable {
     }
 
     /// "2024-06-14" written out in the player's language; nil for a date in any other form.
-    private static func day(_ raw: String, locale: Locale) -> String? {
+    static func day(_ raw: String, locale: Locale) -> String? {
         // A release date has no time zone: read and written in UTC.
         let utc = TimeZone(identifier: "UTC") ?? .current
         let parser = DateFormatter()

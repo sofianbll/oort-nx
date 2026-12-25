@@ -22,7 +22,7 @@ public enum GameOptionsRow: String, CaseIterable, Sendable {
     case cheats, mods, rebuild, showInFinder, openSaves, editDetails, removeGame
     case changeArtwork, changeMetadata, storePage, searchStore, attachSources, openLog, removeSources
     /// Only for an app of this Mac (`CatalogOptionsPresentation`).
-    case locateApp, removeTile
+    case identifyGame, locateApp, removeTile
 
     public var title: String {
         switch self {
@@ -61,6 +61,7 @@ public enum GameOptionsRow: String, CaseIterable, Sendable {
         case .attachSources: return L10n.text("Attach sources…")
         case .openLog: return L10n.text("Open log")
         case .removeSources: return L10n.text("Delete game files and build cache")
+        case .identifyGame: return L10n.text("Identify the game")
         case .locateApp: return L10n.text("Locate the app…")
         case .removeTile: return L10n.text("Remove tile")
         }
@@ -95,7 +96,7 @@ public enum GameOptionsRow: String, CaseIterable, Sendable {
         case .changeArtwork: return .image
         case .changeMetadata: return .edit
         case .storePage: return .store
-        case .searchStore: return .search
+        case .searchStore, .identifyGame: return .search
         case .attachSources, .locateApp: return .link
         case .openLog: return .terminal
         }
@@ -119,7 +120,7 @@ public enum GameOptionsRow: String, CaseIterable, Sendable {
 
     /// Opens a sub-list (chevron).
     public var opensSubmenu: Bool {
-        [.editDetails, .changeArtwork, .changeMetadata, .cheats, .mods, .openSaves, .moreSettings, .allSettings].contains(self)
+        [.editDetails, .identifyGame, .changeArtwork, .changeMetadata, .cheats, .mods, .openSaves, .moreSettings, .allSettings].contains(self)
     }
 
     /// The engine setting a row shows, for a build with saved choices.
@@ -358,6 +359,7 @@ public struct GameOptionsPresentation: Equatable {
         case .play: return canPlay ? L10n.text("Launch the installed Mac app.")
             : L10n.text("No app on this Mac yet. Build the game or download its app from the game's page.")
         case .multiplayer: return nil
+        case .identifyGame: return L10n.text("Not identified yet. You can open the app without it.")
         case .disableOnlineRiskMods: return L10n.text("File mods may block online trades. Re-enable them in Mods.")
         case .cheats: return L10n.text("Install and switch this game's cheats.")
         case .mods: return L10n.text("Manage RomFS and code mods for this game.")

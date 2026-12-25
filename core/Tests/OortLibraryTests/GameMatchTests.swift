@@ -13,11 +13,13 @@ import XCTest
         }
         func answer(_ result: Result<[GameMatchCandidate], GameMatchIssue>) async {
             for _ in 0..<100 where waiting.isEmpty { await Task.yield() }
+            guard !waiting.isEmpty else { return XCTFail("No source was asked") }
             waiting.removeFirst().resume(returning: result)
             for _ in 0..<20 { await Task.yield() }
         }
     }
 
+    private let tile = UUID()
     private func match(_ id: Int = 1, _ source: GameMatchSource = .launchBox, platform: String = "Apple Mac OS") -> GameMatch {
         .init(source: source, page: URL(string: "https://gamesdb.launchbox-app.com/games/details/\(id)-paper-racer")!,
               title: "Paper Racer", platform: platform)
@@ -62,8 +64,10 @@ import XCTest
 
     func testEveryMessageLeadsSomewhere() async {
         let service = Service(), screen = IdentifyGame(title: "Paper Racer", search: service.search)
-        for (result, issue, way) in [(Result.success([]), GameMatchIssue.notFound, IdentifyGame.Row.editTitle),
-                                     (.failure(.unavailable), .unavailable, .otherSource), (.failure(.limited), .limited, .otherSource)] {
+        let cases: [(Result<[GameMatchCandidate], GameMatchIssue>, GameMatchIssue, IdentifyGame.Row)] = [
+            (.success([]), .notFound, .editTitle), (.failure(.unavailable), .unavailable, .otherSource), (.failure(.limited), .limited, .otherSource),
+        ]
+        for (result, issue, way) in cases {
             screen.move(to: .search)
             screen.start()
             await service.answer(result)
@@ -81,20 +85,34 @@ import XCTest
         XCTAssertNil(candidate(platform: "Windows").releaseDate)
         XCTAssertNil(candidate(platform: "PC").releaseDate)
         XCTAssertEqual(candidate().releaseDate, "2024-06-14")
+        let french = AppLocale(language: .french, region: "FR")
+        XCTAssertEqual(candidate().summary(context: french), "Mac · 14 juin 2024 · Studio")
+        XCTAssertEqual(candidate(platform: "Windows").summary(context: french), "Édition Windows, sa date n’est pas reprise · Studio")
+    }
+
+    func testOptionsSayWhetherTheAppIsIdentifiedAndWhatWasSent() {
+        func row(_ match: GameMatch?, _ searched: Bool) -> [String?] {
+            let options = CatalogOptionsPresentation(source: .macApp, canPlay: true, hasApp: true, match: match, wasSearched: searched)
+            XCTAssertEqual(options.rows(.details, origin: .collection), [.identifyGame, .changeArtwork])
+            return [options.title(.identifyGame), options.about(.identifyGame)]
+        }
+        XCTAssertEqual(row(nil, false), [L10n.text("Identify the game"), L10n.text("Not identified yet. You can open the app without it. No title was sent.")])
+        XCTAssertEqual(row(nil, true), [L10n.text("Identify the game"), L10n.text("Not identified yet. You can open the app without it.")])
+        XCTAssertEqual(row(match(platform: "PC"), true), [L10n.text("Correct the match"), "Paper Racer · Windows · LaunchBox"])
     }
 
     func testALinkSurvivesRestartAndUndoRestoresTheOneBeforeACorrection() throws {
         let folder = folder(), offers = UndoOffers(), matches = GameMatches(directory: folder)
         try matches.noteSearch("tile")
-        try matches.link(match(1), key: "tile", offers: offers) {}
+        try matches.link(match(1), key: "tile", game: tile, offers: offers) {}
         XCTAssertNil(offers.offer, "A first link corrects nothing")
-        try matches.link(match(1), key: "tile", offers: offers) {}
+        try matches.link(match(1), key: "tile", game: tile, offers: offers) {}
         XCTAssertNil(offers.offer)
-        try matches.link(match(2), key: "tile", offers: offers) {}
+        try matches.link(match(2), key: "tile", game: tile, offers: offers) {}
         XCTAssertEqual(GameMatches(directory: folder).match("tile"), match(2))
         XCTAssertTrue(GameMatches(directory: folder).wasSearched("tile"))
         XCTAssertNil(matches.match("other"))
-        XCTAssertTrue(offers.answers(whileOptionsOpen: true))
+        XCTAssertTrue(offers.answers(inOptionsOf: tile))
         XCTAssertTrue(offers.perform())
         XCTAssertEqual(GameMatches(directory: folder).match("tile"), match(1))
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), ["game-matches.json"], "No text or picture is written")
@@ -116,14 +134,16 @@ import XCTest
 
     func testOnlyAnOfferMadeInOptionsAnswersThere() {
         let offers = UndoOffers()
-        XCTAssertFalse(offers.answers(whileOptionsOpen: false))
+        XCTAssertFalse(offers.answers(inOptionsOf: nil))
         offers.offer("hidden") {}
-        XCTAssertTrue(offers.answers(whileOptionsOpen: false))
-        XCTAssertFalse(offers.answers(whileOptionsOpen: true))
+        XCTAssertTrue(offers.answers(inOptionsOf: nil))
+        XCTAssertFalse(offers.answers(inOptionsOf: tile))
         offers.offer("leaves", about: UUID(), lasting: 10, undo: {}, commit: {})
-        offers.offer("corrected", overOptions: true) {}
-        XCTAssertFalse(offers.answers(whileOptionsOpen: true), "A removal that waits keeps its turn")
+        offers.offer("corrected", optionsOf: tile) {}
+        XCTAssertFalse(offers.answers(inOptionsOf: tile), "A removal that waits keeps its turn")
         offers.finish()
-        XCTAssertTrue(offers.answers(whileOptionsOpen: true))
+        XCTAssertTrue(offers.answers(inOptionsOf: tile))
+        XCTAssertTrue(offers.answers(inOptionsOf: nil))
+        XCTAssertFalse(offers.answers(inOptionsOf: UUID()), "Another game's Options")
     }
 }

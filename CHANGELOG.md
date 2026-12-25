@@ -10,6 +10,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, **Settings → Library → Games** also lists the Mac apps you hid, with **Show**.
 - On Mac, an app of your Mac has the same page as your other games in Spotlight and Collection. If the app moved, the main button becomes **Locate the app…**.
 - On Mac, an app of your Mac now has a separate icon for Spotlight, cover for Collection and background. The picture you had chosen stays in both places; from there, **Choose image…** changes the one of the screen you came from.
+- On Mac, **Identify the game** in the Options of an app of your Mac finds its page on LaunchBox, TheGamesDB or, if connected, IGDB. Nothing is sent before you press **Search**, only the source you chose is asked, and nothing is linked until you choose **Link**. A corrected match can be undone. Your text and pictures do not change.
 
 ## 0.6.4 — 2026-12-25
 

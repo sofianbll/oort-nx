@@ -154,6 +154,13 @@ import NxnativeAdapter
         return false
     }
 
+    /// The one question Identify the game asks, to the source the player chose. A probe answers it without a network.
+    var searchMatches: IdentifyGame.Search = { source, title async throws(GameMatchIssue) in
+        if let database = source.database { return try await DatabaseMetadataService.shared(database).search(title) }
+        guard let credentials = IGDBSettings.shared.credentials else { throw .unavailable }
+        return try await IGDBMetadataService.shared.search(title, credentials: credentials)
+    }
+
     /// The tile's own picture for one place, kept by Oort NX: the app and its icon are not touched.
     func chooseImage(for game: CatalogGame, slot: ArtworkSlot) {
         guard canEdit, game.macShortcut != nil else { return }

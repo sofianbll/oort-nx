@@ -44,6 +44,13 @@ public struct GameMatchCandidate: Equatable, Sendable {
         self.releaseDate = match.isWindows ? nil : releaseDate
         self.studio = studio
     }
+
+    /// "Mac · 14 June 2024 · Studio"; a Windows page says so where the date would be.
+    public func summary(context: AppLocale = L10n.context) -> String {
+        let date = releaseDate.map { MacAppPage.day($0, locale: context.formatLocale) ?? $0 }
+        return (match.isWindows ? [L10n.text("Windows edition, its date is left out", context: context), studio]
+            : [L10n.text("Mac", context: context), date, studio]).compactMap { $0 }.joined(separator: " · ")
+    }
 }
 
 public enum GameMatchIssue: Error, Equatable, Sendable {
@@ -94,13 +101,13 @@ public enum GameMatchIssue: Error, Equatable, Sendable {
         try save(next)
     }
 
-    /// Keeps the player's answer. A correction can be undone, also while Options are open.
-    public func link(_ match: GameMatch, key: String, offers: UndoOffers, undoFailed: @escaping @MainActor () -> Void) throws {
+    /// Keeps the player's answer. A correction can be undone, also while the Options of that `game` are open.
+    public func link(_ match: GameMatch, key: String, game: UUID, offers: UndoOffers, undoFailed: @escaping @MainActor () -> Void) throws {
         let previous = self.match(key)
         guard previous != match else { return }
         try set(match, key: key)
         guard let previous else { return }
-        offers.offer(L10n.text("Match corrected. Your text and pictures are kept."), overOptions: true) { [weak self] in
+        offers.offer(L10n.text("Match corrected. Your text and pictures are kept."), optionsOf: game) { [weak self] in
             do { try self?.set(previous, key: key) } catch { undoFailed() }
         }
     }

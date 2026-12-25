@@ -14,8 +14,8 @@ public final class UndoOffers {
         public let message: String
         /// The game the waiting gesture is about (a removal), nil for a gesture already done.
         public let subject: UUID?
-        /// Made inside a game's Options, so it shows and answers there too; every other notice waits until they close.
-        public var overOptions = false
+        /// The game whose Options it was made in: it shows and answers there too, where every other notice waits.
+        public var optionsOf: UUID?
     }
 
     /// The time left before a waiting gesture happens. It stops while the player is on the notice.
@@ -70,15 +70,15 @@ public final class UndoOffers {
     public var pendingSubject: UUID? { countdown == nil ? nil : offer?.subject }
 
     /// The id of this gesture's offer, which `retract` takes back: the same whether its notice shows now or waits.
-    @discardableResult public func offer(_ message: String, overOptions: Bool = false, undo: @escaping () -> Void) -> UUID {
-        let next = Offer(id: UUID(), message: message, subject: nil, overOptions: overOptions)
+    @discardableResult public func offer(_ message: String, optionsOf: UUID? = nil, undo: @escaping () -> Void) -> UUID {
+        let next = Offer(id: UUID(), message: message, subject: nil, optionsOf: optionsOf)
         // A removal that waits is final at its time, not before: this gesture's notice waits its turn behind it.
         if commit != nil { deferred = (next, undo) } else { present(next, undo) }
         return next.id
     }
 
-    /// There is a way back to take now: while a game's Options are open, only one made there.
-    public func answers(whileOptionsOpen open: Bool) -> Bool { offer.map { !open || $0.overOptions } ?? false }
+    /// There is a way back to take now: while a game's Options are open (`game`), only one made there.
+    public func answers(inOptionsOf game: UUID?) -> Bool { offer.map { game == nil || $0.optionsOf == game } ?? false }
 
     private func present(_ next: Offer, _ undo: @escaping () -> Void) {
         offer = next

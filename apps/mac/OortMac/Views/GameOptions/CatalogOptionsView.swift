@@ -20,6 +20,7 @@ struct CatalogOptionsView: View {
     @State private var pickedRow: GameOptionsRow?
     @State private var artworkOpen = false
     @State private var metadataOpen = false
+    @State private var identifyOpen = false
     @State private var fullSettingsOpen = false
     @State private var keyMonitor: Any?
     @State private var hover = SeleneHoverFocus()
@@ -50,7 +51,8 @@ struct CatalogOptionsView: View {
 
     private var presentation: CatalogOptionsPresentation {
         .init(source: isMacApp ? .macApp : .steam, canPlay: isMacApp ? link.url != nil : player.canPlay(current),
-              hasApp: appURL != nil)
+              hasApp: appURL != nil, match: GameMatches.shared.match(game.personalizationKey),
+              wasSearched: GameMatches.shared.wasSearched(game.personalizationKey))
     }
 
     private var rows: [GameOptionsRow] { presentation.quickRows(origin: origin) + [.allSettings] }
@@ -60,7 +62,7 @@ struct CatalogOptionsView: View {
         return GameOptionsFocus(row: pickedRow, in: rows).row(in: rows)
     }
 
-    private var editorOpen: Bool { artworkOpen || metadataOpen }
+    private var editorOpen: Bool { artworkOpen || metadataOpen || identifyOpen }
 
     /// Nothing over the whole app has the input.
     private var ownsInput: Bool {
@@ -95,6 +97,11 @@ struct CatalogOptionsView: View {
             }
             if metadataOpen {
                 ChangeMetadataView(viewModel: viewModel, subject: PersonalizationSubject(steam: current)) { metadataOpen = false }
+                    .transition(.opacity)
+                    .zIndex(2)
+            }
+            if identifyOpen {
+                IdentifyGameView(viewModel: viewModel, game: current) { identifyOpen = false }
                     .transition(.opacity)
                     .zIndex(2)
             }
@@ -206,6 +213,8 @@ struct CatalogOptionsView: View {
             if isMacApp { viewModel.macShortcuts.chooseImage(for: game, slot: CatalogOptionsPresentation.macAppImage(from: origin)) } else { artworkOpen = true }
         case .changeMetadata:
             metadataOpen = true
+        case .identifyGame:
+            identifyOpen = true
         case .storePage:
             if let appID = game.steamGame?.appID, let url = URL(string: "https://store.steampowered.com/app/\(appID)/") {
                 viewModel.openURL(url)

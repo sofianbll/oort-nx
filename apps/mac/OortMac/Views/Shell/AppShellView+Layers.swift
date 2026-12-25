@@ -251,6 +251,7 @@ extension AppShellView {
         .overlay {
             UndoNoticeLayer(offers: viewModel.undoOffers, tips: viewModel.tips,
                             isBlocked: !leavesNoticesRoom,
+                            blocksTips: viewModel.isGameOptionsOpen,
                             isBelowCard: sessionCard.shown != nil || !sessionCard.achievementNames.isEmpty,
                             focus: $viewModel.noticeFocus,
                             onUndo: undoLastChange,

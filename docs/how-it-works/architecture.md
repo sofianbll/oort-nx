@@ -1001,6 +1001,10 @@ Il percorso completo è in [flows.md](flows.md#6-importare-o-ripristinare-un-sal
   - Dati validi durano sette giorni, assenze e ambiguità un giorno. Un errore conserva la proposta precedente come copia salvata e non crea una cache negativa; Retry forza un nuovo tentativo senza cambiare i valori personali. La cache sta dentro `metadata` ed è compresa nei conteggi e nella pulizia delle informazioni del negozio.
   - `LaunchBoxArt.searchURL` genera direttamente la forma canonica in minuscolo, così si evita il redirect 301.
   - Se IGDB è configurato, un suo nome canonico verificato può affinare la ricerca pubblica, senza inviare account, percorsi o attività.
+- **Identify the game** (`IdentifyGameView`, solo per un’app Mac) cerca la pagina di un gioco in una sola fonte scelta dal giocatore.
+  - `IdentifyGame` tiene fonte, titolo, risultati e focus. Nessuna richiesta parte prima di **Search**, che vale consenso per quella fonte e quella ricerca; annullare, cambiare fonte o titolo scarta anche una risposta tardiva.
+  - `DatabaseMetadataService.search` e `IGDBMetadataService.search` leggono al massimo cinque pagine il cui nome contiene il titolo, senza cache. Una pagina Windows appare solo se lo stesso titolo non ha una pagina Mac, è dichiarata come tale e non dà la sua data. IGDB propone solo giochi Mac; il suo limite è un messaggio distinto, senza un’ora di ripresa che non conosciamo.
+  - Nemmeno un risultato unico si collega da solo. `GameMatches` scrive fonte, pagina, titolo e piattaforma per chiave personale, senza toccare testi né immagini. Una correzione si annulla con `UndoOffers`; un’offerta fatta nelle Opzioni è la sola a mostrarsi e rispondere mentre sono aperte.
 - `OnlineArtwork.find` riceve la piattaforma della richiesta. TheGamesDB cerca Mac OS (37), poi PC (1), oppure Switch (4971) / Switch 2 (5021). La scheda finale deve confermare titolo e piattaforma prima di proporre immagini, senza prendere il primo omonimo. LaunchBox e TheGamesDB sono attribuiti in About.
 - Le vecchie assenze di copertina Switch 2 si riprovano con un'identità del resolver distinta, conservando le immagini salvate e le assenze Switch valide.
 
@@ -1173,6 +1177,7 @@ I percorsi sono relativi alla home. `Application Support/NXLibrary` è `~/Librar
 | `Application Support/NXLibrary/ratings/` | Cache dei voti (Wikidata, IGDB). |
 | `Application Support/NXLibrary/descriptions/wikipedia/` | Cache delle introduzioni di Wikipedia per gioco e lingua. |
 | `Application Support/NXLibrary/artwork-picks/` e `metadata-picks.json` | Scelte manuali di immagini e campi. |
+| `Application Support/NXLibrary/game-matches.json` | Pagina collegata a ogni app Mac e app già cercate online. Un file illeggibile o più recente resta accanto come `game-matches.unreadable-<UUID>.json`. |
 | `Application Support/NXLibrary/app-icons/<TitleID>/` | Icona originale dell'app del gioco, conservata da `AppIconWriter`. |
 | `Application Support/NXLibrary/SeleneImports/` | Suoni, wallpaper, video e relativi crediti importati. |
 | `Application Support/NXLibrary/SaveBackups/<TID>/` | Snapshot datati, manifest e copie protettive. |

@@ -294,7 +294,8 @@ extension AppShellView {
         !router.isMenuPresented && !router.isPalettePresented && !router.isScreenshotViewerOpen
             && !router.route.isOverlay && !router.settingsOwnsInput
             && !isCloseGameOpen && !viewModel.showSetupCheck && !showsWelcome
-            && viewModel.launchOverlay == nil && !nativeDialogOwnsInput && !viewModel.profileOwnsInput && !viewModel.isGameOptionsOpen
+            && viewModel.launchOverlay == nil && !nativeDialogOwnsInput && !viewModel.profileOwnsInput
+            && (!viewModel.isGameOptionsOpen || viewModel.undoOffers.answers(inOptionsOf: viewModel.optionsGameID))
     }
 
     func undoLastChange() {
@@ -311,7 +312,7 @@ extension AppShellView {
     var noticeKeys: [() -> Void] {
         guard leavesNoticesRoom else { return [] }
         if viewModel.undoOffers.isShown { return [undoLastChange] }
-        return viewModel.tips.shown == nil ? [] : [viewModel.tips.dismiss, turnOffTips]
+        return viewModel.tips.shown == nil || viewModel.isGameOptionsOpen ? [] : [viewModel.tips.dismiss, turnOffTips]
     }
 
     func chooseNotice() {

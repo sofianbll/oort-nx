@@ -55,7 +55,7 @@ import Observation
         state = .searching
         task = Task { [weak self, search] in
             let answer: State
-            do {
+            do throws(GameMatchIssue) {
                 let results = try await search(source, words)
                 answer = results.isEmpty ? .failed(.notFound) : .found(results)
             } catch { answer = error == .cancelled ? .ready : .failed(error) }

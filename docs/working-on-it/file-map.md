@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 25 dicembre 2026. Il repository versiona **2410 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 25 dicembre 2026. Il repository versiona **2415 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -773,7 +773,9 @@ Cartella `core/OortLibrary/Artwork/`.
 | [core/OortLibrary/Artwork/IGDBMetadata.swift](../../core/OortLibrary/Artwork/IGDBMetadata.swift) | Proposte IGDB per campo: identità esatta, ruoli delle aziende e date complete della piattaforma corretta. |
 | [core/OortLibrary/Artwork/IGDBMetadataService.swift](../../core/OortLibrary/Artwork/IGDBMetadataService.swift) | Ricerca metadati su richiesta, ID Steam verificato, cache separata e ripiego offline; nessuna scrittura delle scelte personali. |
 | [core/OortLibrary/Artwork/DatabaseMetadata.swift](../../core/OortLibrary/Artwork/DatabaseMetadata.swift) | Proposte LaunchBox/TheGamesDB: identità e piattaforma verificate, campi separati, fonte esplicita e date della versione corretta. |
-| [core/OortLibrary/Artwork/DatabaseMetadataService.swift](../../core/OortLibrary/Artwork/DatabaseMetadataService.swift) | Letture pubbliche limitate e annullabili, richieste condivise, cache testuale per gioco/piattaforma e recupero offline. |
+| [core/OortLibrary/Artwork/DatabaseMetadataService.swift](../../core/OortLibrary/Artwork/DatabaseMetadataService.swift) | Letture pubbliche limitate e annullabili, richieste condivise, cache testuale per gioco/piattaforma e recupero offline; ricerca senza cache delle pagine da controllare. |
+| [core/OortLibrary/Artwork/IdentifyGame.swift](../../core/OortLibrary/Artwork/IdentifyGame.swift) | Schermata Identify the game: fonte, titolo, stato, righe e focus; una sola fonte interrogata, risposte tardive scartate. |
+| [core/OortLibrary/Artwork/GameMatch.swift](../../core/OortLibrary/Artwork/GameMatch.swift) | Pagina collegata a un’app Mac, risultato da controllare e `GameMatches`, che la conserva e annulla una correzione. |
 | [core/OortLibrary/Artwork/GameGenre.swift](../../core/OortLibrary/Artwork/GameGenre.swift) | Generi noti tradotti alla presentazione; dati originali e generi personali conservati. |
 
 ## Core · achievement
@@ -1203,6 +1205,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/OortMac/Views/GameOptions/ChangeArtworkView+Browse.swift](../../apps/mac/OortMac/Views/GameOptions/ChangeArtworkView+Browse.swift) | Sfoglia una fonte: apertura, ricerca, chiusura e pagina della fonte. |
 | [apps/mac/OortMac/Views/GameOptions/ChangeArtworkView+Input.swift](../../apps/mac/OortMac/Views/GameOptions/ChangeArtworkView+Input.swift) | Input: schede, focus, indietro e chiusura, scelta, controller e monitor dei tasti. |
 | [apps/mac/OortMac/Views/GameOptions/ChangeMetadataView.swift](../../apps/mac/OortMac/Views/GameOptions/ChangeMetadataView.swift) | Offre alternative per campo da store, Title DB, GameTDB e IGDB, oppure testo personale; anteprima, scelta, annullamento e retry con lo stesso input. |
+| [apps/mac/OortMac/Views/GameOptions/IdentifyGameView.swift](../../apps/mac/OortMac/Views/GameOptions/IdentifyGameView.swift) | Cerca e collega la pagina di un’app Mac: fonti, titolo modificabile, risultati e messaggi con la loro uscita, per mouse, tastiera e controller. |
 | [apps/mac/OortMac/Views/GameOptions/CheatsPanel.swift](../../apps/mac/OortMac/Views/GameOptions/CheatsPanel.swift) | Presenta file, master switch, codici, importazione, rimozione e stato di scrittura dei cheats. |
 | [apps/mac/OortMac/Views/GameOptions/ModsPanel.swift](../../apps/mac/OortMac/Views/GameOptions/ModsPanel.swift) | Righe File mods e Code mods, avvisi Online, focus, importazione ExeFS, Rebuild, interruttori, conflitti, ordine e Cestino. |
 | [apps/mac/OortMac/Views/Detail/ModDetailPanel.swift](../../apps/mac/OortMac/Views/Detail/ModDetailPanel.swift) | Dettaglio di una mod GameBanana: immagini, autore, versione, descrizione, Install/Update e link. |
@@ -1699,6 +1702,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [core/Tests/OortLibraryTests/CriticRatingTests.swift](../../core/Tests/OortLibraryTests/CriticRatingTests.swift) | Abbinamenti esatti, metriche e piattaforme, stelle proporzionali, cache offline, richieste seriali/condivise, errori e annullamento delle valutazioni. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/IGDBRatingTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/IGDBRatingTests.swift) | Credenziali 0600 sintetiche, isolamento degli host, voti critica/utenti, rinnovo accesso, annullamento, cache offline e ripiego Wikidata. |
 | [core/Tests/OortLibraryTests/IGDBMetadataTests.swift](../../core/Tests/OortLibraryTests/IGDBMetadataTests.swift) | Identità, ruoli, date precise per piattaforma, Steam, cache offline, retry, annullamento e token/coda condivisi. |
+| [core/Tests/OortLibraryTests/GameMatchTests.swift](../../core/Tests/OortLibraryTests/GameMatchTests.swift) | Nessuna richiesta prima di Search, risposta tardiva scartata, uscita di ogni messaggio, collegamento corretto e annullato, file illeggibile conservato, avviso nelle Opzioni. |
 | [core/Tests/OortLibraryTests/DatabaseMetadataTests.swift](../../core/Tests/OortLibraryTests/DatabaseMetadataTests.swift) | Parser pubblici, identità/ambiguità, date, conteggio richieste, letture concorrenti, cache, annullamento, risposte errate e retry. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/SourceCatalogTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SourceCatalogTests.swift) | Fixture PFS0/CNMT e riconoscimento di base, aggiornamenti e DLC. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/GameInboxTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/GameInboxTests.swift) | Nomi, chiavi mancanti, metadati ambigui, collisioni, duplicati, copia interrotta, ritrovamento e Cestino simulato. |
@@ -1842,6 +1846,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [run_true_texts.py](../../apps/mac/Tests/CatalogAppChecks/run_true_texts.py) | Rimuove un gioco in ognuno dei casi e confronta la frase della conferma con ciò che lascia il disco; Cestino proprio, nessuna finestra. |
 | [run_removal_undo.py](../../apps/mac/Tests/CatalogAppChecks/run_removal_undo.py) | Ritira giochi di prova con il tempo per annullare: nulla lascia il disco prima, Undo conserva tutto, una build o una voce cambiata trattengono il gioco, Aucun ritira subito, la pausa ferma il conto. |
 | [run_activity_navigation.py](../../apps/mac/Tests/CatalogAppChecks/run_activity_navigation.py) | Verifica che le azioni del Centro attività lascino visibili le destinazioni, senza aprire finestre. |
+| [run_identify_game.py](../../apps/mac/Tests/CatalogAppChecks/run_identify_game.py) | Percorre Identify the game con il solo controller nelle Opzioni reali e un servizio finto che conta le richieste: collegamento, correzione, Undo sopra le Opzioni, nessun risultato, fonte muta. Catture in inglese e francese, senza rete né finestra. |
 | [run_add_game_back.py](../../apps/mac/Tests/CatalogAppChecks/run_add_game_back.py) | Esegue le regole di Back e verifica che poco spazio per compilare non blocchi l'aggiunta alla libreria. Nessuna finestra. |
 | [run_add_game_discard.py](../../apps/mac/Tests/CatalogAppChecks/run_add_game_discard.py) | Rende la conferma di abbandono in francese. Verifica disposizione, geometria del focus con e senza movimento ridotto, ruolo distruttivo, distanza dai suggerimenti, titoli lunghi e un altro dialogo. |
 | [run_build_cache_thread.py](../../apps/mac/Tests/CatalogAppChecks/run_build_cache_thread.py) | Verifica che l’adozione della cache a fine porting non venga eseguita sul thread dell’interfaccia. |
