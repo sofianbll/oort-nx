@@ -234,5 +234,7 @@ button,input{font:inherit;color:inherit;letter-spacing:inherit}button{background
 [data-hand=touch] :is(#hints,.top) .badge{display:none}[data-hand=touch] #hints{padding-bottom:calc(12*var(--u))}[data-hand=touch] #hints span.hint{display:none}[data-hand=touch] #hints button{padding:0 var(--space-medium);border-radius:var(--radius-card);color:var(--ink);background:linear-gradient(var(--p-raised),var(--p-low));box-shadow:0 0 0 1px var(--line-2)}
 
 /* Small windows: the row of tiles and the panels keep their place, the side list goes above. */
+/* The name of a filter beside the tabs leaves no room for the clock in a window this narrow. */
+@media(max-width:900px){.top:has(.sift span) .clock{display:none}}
 @media(max-width:760px){.top{display:flex}.top .mid{flex:1}.shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.side{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;padding:4px}.side h3,.side p{display:none}.side button{flex:none;white-space:nowrap}.draft p{display:none}.row>.value{max-width:60%}.top{justify-content:flex-start}.sift{position:static;translate:none;margin-left:var(--space-small)}.clock{display:none}.padname{order:2}.gridinfo{flex-wrap:wrap}}
 @media(prefers-contrast:more){:root{--line:var(--quiet);--line-2:var(--quiet)}}
