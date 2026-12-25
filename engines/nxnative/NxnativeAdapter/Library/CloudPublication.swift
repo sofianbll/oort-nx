@@ -10,7 +10,8 @@ import os
 enum CloudPublication {
     struct Refused: Error { let code: Int32 }
 
-    private struct Journal: Codable { let name: String }
+    /// The name at the destination, and the one the previous copy takes in the staging folder.
+    private struct Journal: Codable { let name, incoming: String }
     private static let journalName = "replace-recovery.json"
     private static let parkedName = "previous"
     private static let stagePrefixes = [".arcane-cloud-", ".arcane-sources-"]
@@ -30,7 +31,8 @@ enum CloudPublication {
         lock.lock()
         defer { lock.unlock() }
         let journal = stage.appendingPathComponent(journalName)
-        try SaveFiles.durableWrite(Journal(name: destination.lastPathComponent), to: journal)
+        try SaveFiles.durableWrite(Journal(name: destination.lastPathComponent, incoming: incoming.lastPathComponent),
+                                   to: journal)
         let parked = stage.appendingPathComponent(parkedName)
         if replacing, rename(destination.path, parked.path) != 0 {
             let code = errno
@@ -46,10 +48,17 @@ enum CloudPublication {
             if !replacing || take(destination, with: parked) == 0 { unlink(journal.path) }
             throw Refused(code: code)
         }
+        guard replacing else {
+            unlink(journal.path)
+            return nil
+        }
+        #if DEBUG
+        try oortProbeBetweenRenames.withLock { try $0?(stage) }
+        #endif
+        // Same place as after a swap. The journal goes last: until then, `recover` can still give this name.
+        guard rename(parked.path, incoming.path) == 0 else { return parked }
         unlink(journal.path)
-        guard replacing else { return nil }
-        // Same place as after a swap.
-        return rename(parked.path, incoming.path) == 0 ? incoming : parked
+        return incoming
     }
 
     /// A staging folder that still holds the only previous copy must not be removed.
@@ -66,13 +75,20 @@ enum CloudPublication {
             guard let prefix = stagePrefixes.first(where: stage.lastPathComponent.hasPrefix),
                   UUID(uuidString: String(stage.lastPathComponent.dropFirst(prefix.count))) != nil,
                   let data = try? SaveFiles.readRegular(journal, limit: 4096),
-                  let name = try? JSONDecoder().decode(Journal.self, from: data).name,
-                  !name.isEmpty, !name.hasPrefix("."), !name.contains("/") else { continue }
-            let visible = folder.appendingPathComponent(name)
+                  let names = try? JSONDecoder().decode(Journal.self, from: data),
+                  [names.name, names.incoming].allSatisfy({ !$0.isEmpty && !$0.hasPrefix(".") && !$0.contains("/") })
+            else { continue }
+            let visible = folder.appendingPathComponent(names.name)
             release(visible)
             let parked = stage.appendingPathComponent(parkedName)
-            // With something at its place already, the previous copy stays here, as after a finished replacement.
-            if exists(parked), !exists(visible), take(visible, with: parked) != 0 { continue }
+            if exists(parked) {
+                if exists(visible) {
+                    // With something at its place already, the previous copy stays here, under the name it has after
+                    // a finished replacement. A download still there under that name is not replaced.
+                    let kept = stage.appendingPathComponent(names.incoming)
+                    if !exists(kept), rename(parked.path, kept.path) != 0 { continue }
+                } else if take(visible, with: parked) != 0 { continue }
+            }
             unlink(journal.path)
             rmdir(stage.path)
         }
