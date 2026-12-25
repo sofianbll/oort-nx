@@ -5,17 +5,27 @@ import UniformTypeIdentifiers
 import OortLibrary
 import NxnativeAdapter
 
+/// What this Play gesture already asked: resuming it does not ask again.
+struct LaunchAnswers {
+    var acceptsLocalFallback = false
+    var playersSeen = false
+    var buttonsSeen = false
+    /// The order shown before Play: the plan for the game, the lines for the buttons card.
+    var plan: PlayerPlan?
+    var lines: [PlayersBeforePlayModel.Line]?
+}
+
 /// Launching a Switch game: the launch screen, its checks and watching the launch.
 extension AppViewModel {
     @MainActor func preparePortedPlay(_ target: PlayTarget, profile: PlayProfile, gesture: PlayGesture,
-                                      timing: LaunchTiming, acceptsLocalFallback: Bool = false, buttonsSeen: Bool = false) -> PlayResult {
+                                      timing: LaunchTiming, answers: LaunchAnswers = .init()) -> PlayResult {
         // One launch at a time: the launch screen covers the library, and input reaching it changes nothing.
         guard !profile.blocksPlay else { return .refused(.profileLocked) }
         guard launchingGameId == nil, launchOverlay == nil else { return .refused(.launchInProgress) }
         guard target.installationAvailability != .unavailable(.sourceDisabled) else { return .refused(.sourceDisabled) }
         guard let requested = target.game.nxnativeGame else { return .refused(.invalidGame) }
         // Resume the same request after preparation, or report its refusal without trying to launch.
-        @MainActor func resume(acceptsLocalFallback: Bool, buttonsSeen: Bool) -> (PlayRefusal?) -> Void {
+        @MainActor func resume(_ answers: LaunchAnswers) -> (PlayRefusal?) -> Void {
             { [weak self] refusal in
                 if let refusal {
                     timing.record(.launchRefused)
@@ -34,15 +44,14 @@ extension AppViewModel {
                     return
                 }
                 let result = self.preparePortedPlay(self.playTarget(for: .init(nxnative: current)), profile: profile,
-                                                     gesture: gesture, timing: timing, acceptsLocalFallback: acceptsLocalFallback,
-                                                     buttonsSeen: buttonsSeen)
+                                                     gesture: gesture, timing: timing, answers: answers)
                 if case .refused(let reason) = result, reason != .confirmationRequired { timing.record(.launchRefused) }
                 if result != .accepted(.pending) { gesture.emit(.result(result)) }
             }
         }
         if !target.resumeOnly, let title = requested.titleId, cloudLibrary.appInstall?.title == title.uppercased() {
             guard cloudLibrary.playAfterAppInstall == nil else { return .refused(.launchInProgress) }
-            cloudLibrary.playAfterAppInstall = resume(acceptsLocalFallback: acceptsLocalFallback, buttonsSeen: buttonsSeen)
+            cloudLibrary.playAfterAppInstall = resume(answers)
             timing.record(.waitingForInstallation)
             return .accepted(.pending)
         }
@@ -92,7 +101,7 @@ extension AppViewModel {
         let game = installingPendingBuild(of: requested)
         // The app is being signed again with a new icon: starting it now could read a half-written bundle.
         guard !appIcon.appIconsInFlight.contains(game.id) else {
-            appIcon.waitForAppIconBeforeLaunching(game, play: resume(acceptsLocalFallback: acceptsLocalFallback, buttonsSeen: buttonsSeen))
+            appIcon.waitForAppIconBeforeLaunching(game, play: resume(answers))
             timing.record(.waitingForIcon)
             return .accepted(.pending)
         }
@@ -128,14 +137,27 @@ extension AppViewModel {
         let appSettings = settingsStore?.settings ?? AppSettings()
         let isGuest = profile.isGuest
         let multiplayer = isGuest ? nil : gameSettings?.multiplayerLaunch(settings: appSettings, adapters: .current())
-        if multiplayer?.warning != nil && !acceptsLocalFallback {
-            let playLocally = resume(acceptsLocalFallback: true, buttonsSeen: buttonsSeen)
+        if multiplayer?.warning != nil && !answers.acceptsLocalFallback {
+            var accepted = answers
+            accepted.acceptsLocalFallback = true
+            let playLocally = resume(accepted)
             timing.record(.waitingForConfirmation)
             showMultiplayerVPNFallback { playLocally(nil) }
             return .refused(.confirmationRequired)
         }
-        if !buttonsSeen, showsGameButtons(before: .init(nxnative: game),
-                                         launch: resume(acceptsLocalFallback: acceptsLocalFallback, buttonsSeen: true)) {
+        if !answers.playersSeen, showsPlayers(before: game, launch: { refusal, plan, lines in
+            var seated = answers
+            seated.playersSeen = true
+            seated.plan = plan
+            seated.lines = lines
+            resume(seated)(refusal)
+        }) {
+            timing.record(.waitingForConfirmation)
+            return .accepted(.pending)
+        }
+        var read = answers
+        read.buttonsSeen = true
+        if !answers.buttonsSeen, showsGameButtons(before: .init(nxnative: game), seated: answers.lines, launch: resume(read)) {
             timing.record(.waitingForConfirmation)
             return .accepted(.pending)
         }
@@ -202,7 +224,7 @@ extension AppViewModel {
                                             titleId: titleId, token: saveLaunchToken, gameSettings: gameSettings,
                                             overlayData: checkedOverlay,
                                             environment: multiplayerEnvironment.merging(network) { _, checked in checked },
-                                            gesture: gesture, timing: timing)
+                                            shown: answers.plan, gesture: gesture, timing: timing)
                 if case .refused = result {
                     timing.record(.launchRefused)
                     gesture.emit(.result(result))
@@ -213,7 +235,7 @@ extension AppViewModel {
         timing.record(.nextendoSkipped)
         return startGame(game, native: native, profile: profile, titleId: titleId, token: saveLaunchToken,
                           gameSettings: gameSettings, overlayData: overlayData, environment: multiplayerEnvironment,
-                          gesture: gesture, timing: timing)
+                          shown: answers.plan, gesture: gesture, timing: timing)
     }
 
     @MainActor private func observeEngineSave(for game: PortedGame) -> SaveStoreLock.Observation {
@@ -261,7 +283,7 @@ extension AppViewModel {
     /// The launch's notice, once the launch screen has gone. A notice already open is answered first: the shell asks
     /// again when it closes (`presentLegacyNotice`).
     func presentAfterLaunchNotice() {
-        guard launchOverlay == nil, gameButtons == nil, settingsNotice == nil, let notice = afterLaunchNotice else { return }
+        guard launchOverlay == nil, launchCard == nil, settingsNotice == nil, let notice = afterLaunchNotice else { return }
         afterLaunchNotice = nil
         notice()
     }
@@ -276,7 +298,7 @@ extension AppViewModel {
                                       titleId: String, token saveLaunchToken: UUID,
                                       gameSettings: NXNativeGameSettings?,
                                       overlayData: (snapshot: GameOverlaySnapshot, total: String?), environment: [String: String],
-                                      gesture: PlayGesture, timing: LaunchTiming) -> PlayResult {
+                                      shown: PlayerPlan?, gesture: PlayGesture, timing: LaunchTiming) -> PlayResult {
         guard playProfile == profile else {
             resetPlay(game, titleId: titleId, token: saveLaunchToken)
             return .refused(.profileLocked)
@@ -350,7 +372,7 @@ extension AppViewModel {
             if overrides[KeyboardPlays.engineKey] == nil {
                 overrides[KeyboardPlays.engineKey] = settingsStore?.settings.keyboardPlays.engineValue
             }
-            let players = await preparePlayers(for: game, titleID: titleId, environment: overrides)
+            let players = await preparePlayers(for: game, titleID: titleId, environment: overrides, shown: shown)
             timing.record(.preparationEnded)
             await openGame(game, native: native, profile: profile, titleId: titleId, token: saveLaunchToken, environment: overrides,
                            players: players, overlay: overlay, snapshot: overlayData.snapshot, gesture: gesture, timing: timing)

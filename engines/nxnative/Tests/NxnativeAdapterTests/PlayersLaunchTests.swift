@@ -462,6 +462,72 @@ final class PlayersLaunchTests: XCTestCase {
         XCTAssertFalse(run(.init()).status.supportsExtendedMerge)
     }
 
+    private struct EveryCommitGit: CommandRunning, Sendable {
+        func run(_ executable: URL, _ arguments: [String], environment: [String: String]?,
+                 currentDirectory: URL?) throws -> CommandResult { .init(status: 0, stdout: "", stderr: "") }
+    }
+
+    /// Two controllers, their places traded before Play: the game receives that order, not the order they connected
+    /// and not the saved plan.
+    func testTheOrderShownBeforePlayReachesTheGame() async throws {
+        let f = try fixture()
+        try f.writeRules([:], commit: "123abcd")
+        try f.write("", to: f.host)
+        let ancestry = EngineAncestry(runner: EveryCommitGit(), engineFolder: f.home)
+        await PlayersLaunch.warmEngine(in: f.app, ancestry: ancestry)
+        let pads = [ConnectedPlayerController(id: "first", stableID: "pad-one"),
+                    ConnectedPlayerController(id: "second", stableID: "pad-two")]
+        let one = String(repeating: "a", count: 64), two = String(repeating: "b", count: 64)
+        let explicit = ["HOME": f.home.path]
+        let library = PlayerPlanLibrary(url: f.plan)
+        func order(shown: PlayerPlan?) async -> String? {
+            let players = await PlayersLaunch.prepare(
+                library: library, app: f.app, titleID: f.id, explicit: explicit, profiles: [], ancestry: ancestry,
+                liveControllers: { (pads, ["pad-one": one, "pad-two": two]) }, shown: shown)
+            return launch(f, players: players, explicit: explicit)[PlayersLaunch.orderKey]
+        }
+        let connected = ControllerPlayerNumbers.assign(pads, plan: nil)
+        XCTAssertEqual(connected, ["first": 1, "second": 2])
+        let kept = PlayerPlan.seating(pads, numbers: connected, in: nil)
+        let traded = PlayerPlan.seating(pads, numbers: connected, in: nil, trading: (1, 2))
+        let nothingShown = await order(shown: nil)
+        XCTAssertNil(nothingShown, "Without a plan or a card, Play is as before")
+        let asShown = await order(shown: kept)
+        XCTAssertEqual(asShown, "1:\(one),2:\(two)")
+        let afterTrade = await order(shown: traded)
+        XCTAssertEqual(afterTrade, "1:\(two),2:\(one)")
+        try await library.save(kept)
+        let overSaved = await order(shown: traded)
+        XCTAssertEqual(overSaved, "1:\(two),2:\(one)")
+        let saved = await order(shown: nil)
+        XCTAssertEqual(saved, "1:\(one),2:\(two)", "The order shown is for one launch")
+    }
+
+    func testAnOrderIsOnlyPromisedWhenTheGameWouldPlayWithIt() async throws {
+        let f = try fixture()
+        try f.writeRules([:], commit: "123abcd")
+        try f.write("", to: f.host)
+        let ancestry = EngineAncestry(runner: EveryCommitGit(), engineFolder: f.home)
+        func keeps(_ options: [String: String] = [:]) async -> Bool {
+            await PlayersLaunch.keepsOrder(app: f.app, titleID: f.id,
+                                           explicit: ["HOME": f.home.path].merging(options) { _, option in option }, ancestry: ancestry)
+        }
+        let unproven = await keeps()
+        XCTAssertFalse(unproven, "An engine nothing proves yet promises no order")
+        await PlayersLaunch.warmEngine(in: f.app, ancestry: ancestry)
+        let proven = await keeps()
+        XCTAssertTrue(proven)
+        let keyboard = await keeps(["DM_KBD_PLAYER": "own"])
+        XCTAssertTrue(keyboard, "The keyboard on its own only takes player 1")
+        for options in [[PlayersLaunch.orderKey: "1:x"], ["DM_HID_PADS": "0"], [merge: "1"]] {
+            let decided = await keeps(options)
+            XCTAssertFalse(decided, "\(options)")
+        }
+        try f.write("\(PlayersLaunch.orderKey)=1:x\n", to: f.titleEnv)
+        let file = await keeps()
+        XCTAssertFalse(file, "The game's env.txt decides")
+    }
+
     func testOwnPlayerKeyboardOnlyDisplacesTheFirstController() throws {
         let f = try fixture()
         var plan = PlayerPlan(mode: .inOrder)

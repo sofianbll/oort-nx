@@ -3517,6 +3517,39 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "玩家：{joined} / {min}"}}
       }
     },
+    "Who plays %@?": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Who plays %@?"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Chi gioca a %@?"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Qui joue à %@ ?"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Wer spielt %@?"}},
+        "es": {"stringUnit": {"state": "translated", "value": "¿Quién juega a %@?"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Quem vai jogar %@?"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "谁来玩 %@？"}}
+      }
+    },
+    "Player 1 leads the game's menus. Press A on a line to change its place.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Player 1 leads the game's menus. Press A on a line to change its place."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Il giocatore 1 guida i menu del gioco. Premi A su una riga per cambiarne il posto."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le joueur 1 guide les menus du jeu. Appuie sur A sur une ligne pour changer sa place."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Spieler 1 steuert die Menüs des Spiels. Drücke A auf einer Zeile, um ihren Platz zu ändern."}},
+        "es": {"stringUnit": {"state": "translated", "value": "El jugador 1 maneja los menús del juego. Pulsa A en una línea para cambiar su plaza."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O jogador 1 controla os menus do jogo. Pressione A em uma linha para mudar o lugar dela."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "玩家 1 操作游戏菜单。在某一行按 A 可更改其位置。"}}
+      }
+    },
+    "Change the order": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Change the order"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Cambia l’ordine"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Changer l’ordre"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Reihenfolge ändern"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cambiar el orden"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Mudar a ordem"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "更改顺序"}}
+      }
+    },
     "Your buttons in %@": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Your buttons in %@"}},

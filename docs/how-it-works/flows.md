@@ -108,8 +108,11 @@ flowchart TD
     C -->|"icona in firma"| Y["Dialogo Preparing (IconLaunchWait)"]
     C -->|"sì"| V["Risolvi Play together e adattatore"]
     V -->|"VPN non disponibile"| W["Conferma o annulla il lancio sulla rete locale"]
-    W -->|"conferma"| T
-    V -->|"nessun avviso"| T{"C'è una manetta da presentare?"}
+    W -->|"conferma"| E5
+    V -->|"nessun avviso"| E5{"Due manette o più, non fuse?"}
+    E5 -->|"sì"| E6["Chi gioca a…?: Gioca, Cambia l'ordine o Indietro"]
+    E6 -->|"Gioca"| T
+    E5 -->|"no"| T{"C'è una manetta da presentare?"}
     T -->|"sì"| U["I tuoi pulsanti: Gioca o Indietro"]
     U -->|"Gioca"| D
     T -->|"no"| D["SaveOperationGate: lease del titolo"]
@@ -140,10 +143,12 @@ Play applica la scelta per gioco o il default globale. In Local usa l'adattatore
 
 Il registro della Console distingue la preparazione, il controllo dei lock del motore, la guardia dei salvataggi di Oort, Nextendo con ripiego offline, la consegna a macOS e l'attesa della finestra. Un lock di invio cloud è segnalato senza attribuire a Oort il tempo di attesa del motore; un lock di gioco concorrente chiude il tentativo prima della consegna. Riprendere un gioco già aperto non registra una nuova finestra. Il tempo della prima immagine e la cadenza non sono osservati da Oort.
 
-Dopo lo scambio dell’app, la firma dell’icona, la conferma VPN o la carta dei pulsanti, Play continua solo se il profilo iniziale è ancora attivo e sbloccato. Controlla l’installazione attuale e restituisce l’esito all’osservatore iniziale.
+Dopo lo scambio dell’app, la firma dell’icona, la conferma VPN, l'ordine dei giocatori o la carta dei pulsanti, Play continua solo se il profilo iniziale è ancora attivo e sbloccato. Controlla l’installazione attuale e restituisce l’esito all’osservatore iniziale.
 Se l’installazione cloud fallisce, viene annullata o torna in coda, Play è rifiutato senza aprire l’app precedente.
 
-La carta **I tuoi pulsanti** viene dopo la conferma VPN e prima del lease dei salvataggi. Una manetta Xbox o PlayStation non ancora presentata per quel gioco apre la carta; una Switch Pro da sola non ne ha bisogno. Con più manette riconosciute, Y o le spalle passano tra i giocatori (Y, Q ed E sulla tastiera); Sinistra/Destra sceglie Gioca o Non mostrare più, A/Invio conferma e B/Esc torna senza avviare. Non mostrare più vale per quel modello in ogni gioco; se altri modelli devono ancora vedere la carta, il prossimo prende il focus. Un dialogo già visibile resta davanti; l'avviso del lancio attende la fine della carta e della schermata d'avvio.
+La carta **Chi gioca a…?** viene dopo i rifiuti dei salvataggi e la conferma VPN, a ogni Play con almeno due manette. Una riga per manetta, nell'ordine del gioco: A prende la riga, A su un'altra riga scambia i due posti, ciascuno con la sua manetta; B lascia lo scambio, poi torna senza avviare. Menu (+ o = sulla tastiera) gioca da qualsiasi riga. Lo scambio si salva nel piano comune di Giocatori; Gioca senza scambi vale solo per quel lancio. Se il gioco non può tenere l'ordine, la carta lo dice e non salva nulla. Con una sola manetta, tutte le manette su un giocatore o un piano illeggibile, la carta non appare.
+
+La carta **I tuoi pulsanti** viene dopo l'ordine dei giocatori, di cui riprende posti e nomi, e prima del lease dei salvataggi. Una manetta Xbox o PlayStation non ancora presentata per quel gioco apre la carta; una Switch Pro da sola non ne ha bisogno. Con più manette riconosciute, Y o le spalle passano tra i giocatori (Y, Q ed E sulla tastiera); Sinistra/Destra sceglie Gioca o Non mostrare più, A/Invio conferma e B/Esc torna senza avviare. Non mostrare più vale per quel modello in ogni gioco; se altri modelli devono ancora vedere la carta, il prossimo prende il focus. Un dialogo già visibile resta davanti; l'avviso del lancio attende la fine della carta e della schermata d'avvio.
 
 Se il testo non entra, Su/Giù o il gesto di scorrimento muovono la parte da leggere. Le azioni della carta e le indicazioni in basso restano visibili.
 

@@ -2,10 +2,14 @@ import Foundation
 import OortLibrary
 
 extension AppViewModel {
-    /// Opens the help before taking a launch lock. The answer resumes the same Play gesture.
-    @MainActor func showsGameButtons(before game: CatalogGame, launch: @escaping (PlayRefusal?) -> Void) -> Bool {
+    /// Opens the help before taking a launch lock. The answer resumes the same Play gesture. `seated` is the order just
+    /// shown: the tabs follow it and carry its names.
+    @MainActor func showsGameButtons(before game: CatalogGame, seated: [PlayersBeforePlayModel.Line]? = nil,
+                                     launch: @escaping (PlayRefusal?) -> Void) -> Bool {
         guard let pad = engine.gamePad(for: game.integration) else { return false }
-        let controllers = connectedControllers()
+        let places = Dictionary((seated ?? []).map { ($0.id, $0.number) }) { first, _ in first }
+        let connected = connectedControllers()
+        let controllers = seated == nil ? connected : connected.sorted { places[$0.id] ?? .max < places[$1.id] ?? .max }
         let tabs = GameButtonsModel.tabs(controllers, pad: pad)
         let store = GameButtonsCardStore(defaults: AppData.preferences)
         let unseen = store.card.players(toShowIn: game.id, among: tabs.enumerated().map { index, tab in
@@ -14,8 +18,8 @@ extension AppViewModel {
         guard !unseen.isEmpty else { return false }
         let card = GameButtonsModel(gameName: game.name, tabs: tabs, unseen: unseen.map { tabs[$0].id },
                                     stop: { store.stop(model: $0) }) { [weak self] answer in
-            guard let self, self.gameButtons != nil else { return }
-            self.gameButtons = nil
+            guard let self, self.launchCard != nil else { return }
+            self.launchCard = nil
             self.launchingGameId = nil
             if answer == .play {
                 for model in Set(unseen.compactMap({ tabs[$0].model })) { store.markShown(game: game.id, model: model) }
@@ -24,10 +28,14 @@ extension AppViewModel {
             if self.launchingGameId == nil { self.presentAfterLaunchNotice() }
         }
         launchingGameId = game.id
-        gameButtons = card
+        launchCard = card
+        if let seated {
+            card.name(Dictionary(seated.map { ($0.id, $0.profile?.name ?? L10n.text("Guest")) }) { first, _ in first })
+            return true
+        }
         Task { [weak self, weak card] in
             // ignored: if the saved plan can't be read, the tabs keep their controller names
-            guard let self, let card, let plan = try? await self.readPlayerPlan(), self.gameButtons === card else { return }
+            guard let self, let card, let plan = try? await self.readPlayerPlan(), self.launchCard === card else { return }
             let resolved = plan.resolveControllers(controllers.map { .init(id: $0.id, stableID: $0.stableID, modelKey: $0.modelKey) })
             var names: [String: String] = [:]
             for (number, status) in resolved.slots {
