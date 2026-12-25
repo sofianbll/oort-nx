@@ -1069,7 +1069,7 @@ const toLibrary = async () => {
   while (layers.length > 1 && !top().pending?.()) pop();
   selected = g.id; await reload(false, g);
   if (playing !== g) return;
-  homeLayer.redraw(); if (top() === homeLayer) { homeLayer.keep = 'primary'; restore(homeLayer); }
+  selected = g.id; homeLayer.redraw(); if (top() === homeLayer) { homeLayer.keep = 'primary'; restore(homeLayer); }
 };
 /* What a game that is over takes with it: its launch screen and its question, never another layer. */
 const letGo = g => { playing = null; endNote(); for (const l of layers.filter(l => l.launch || g && l.of === g).reverse()) drop(l); };

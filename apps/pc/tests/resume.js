@@ -152,6 +152,14 @@ probe(async P => {
     await P.press('a'); P.same([await asked('resume_game'), $('#card.on.note')], [1, null], what + ': A resumes it');
     await ask('session.end', { session, code: 0 }); await end(); if (grid) { await P.press('view'); await P.wait(300); }
   }
+  // Started from the Activity Center, over a tab that does not hold it: the page that closes draws that tab again, without the game.
+  $game = { ...find('Coast Runner') }; const kept = find('Harbour').id; await ask('game.favorite', { id: kept, on: true }); await tab(word('Favoris', 'Favorites')); P.ok(!find($game.name), 'Favorites does not hold ' + $game.name);
+  await P.press('home'); await P.until(() => $('.menu'), 3000, 'the menu'); await P.press('right'); await P.wait(150); await P.press('a'); await P.until(() => onTop().activity, 3000, 'the Activity Center'); await P.wait(300);
+  for (let i = 0; i < 12 && P.id() !== $game.id; i++) await P.press('down');
+  await P.press('a'); await P.until(() => $('.detail'), 3000, 'the page of ' + $game.name); await P.wait(300); await P.press('a'); await P.until(() => onTop().launch, 3000, 'the launch screen of ' + $game.name);
+  session = await ask('session.start', { id: $game.id }); await P.press('b'); await P.until(() => depth() === 1, 3000, 'Back'); await P.wait(900);
+  P.same([chosen(), $('.info h1')?.textContent || $('.info h1 img')?.alt, keys()[0], P.id()], [all, $game.name, resuming, 'primary'], 'started from the Activity Center, over Favorites: Back shows the game that runs'); await P.shot('n1-from-activity');
+  await ask('session.end', { session, code: 0 }); await end(); await ask('game.favorite', { id: kept, on: false });
   // It ends before anything was read again: still there, on Play.
   $game = find('Twice Awake'); await tab(unplayed); await start($game.name); await P.press('b'); await P.until(() => P.id() === 'primary');
   session = await ask('session.start', { id: $game.id }); hear('steam', { id: $game.id, phase: 'playing' }); await P.wait(200); await ask('session.end', { session, code: 0 }); await end();
