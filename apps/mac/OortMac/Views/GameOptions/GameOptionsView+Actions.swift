@@ -210,6 +210,8 @@ extension GameOptionsView {
         case .removeSources:
             SoundEffectService.shared.play(.click)
             askConfirm(.removeSources)
+        case .identifyGame, .locateApp, .removeTile:
+            break // A Mac app tile's rows, never listed here (CatalogOptionsView).
         }
     }
 

@@ -18,6 +18,8 @@ struct AppShellView: View {
     @State var playSessions: PlaySessionStore
     var profiles: LocalProfileStore
     @State var profileFlow: ProfileFlow?
+    /// « Who is playing with this controller? », a page of the profile flow.
+    @StateObject var controllerQuestion = ControllerQuestionModel()
     @State var profilePageFocus: ProfilePage.Focus?
     @State var steamBlocksIdlePresence = false
     @State var onlinePlayers: [String: Int] = [:]
@@ -111,7 +113,7 @@ struct AppShellView: View {
     var isCloseGameOpen: Bool {
         viewModel.gameToClose != nil || viewModel.gameToRemove != nil || showsUpdateOffer || showsInstallFailure
             || showsSettingsNotice || viewModel.cloudLibraryGameID != nil || viewModel.cloudQuitRequested
-            || router.settingsDecision != nil || viewModel.gameButtons != nil
+            || router.settingsDecision != nil || viewModel.launchCard != nil
     }
     var showsInstallFailure: Bool {
         viewModel.gameWithInstallFailure != nil && !viewModel.showSetupCheck
@@ -131,8 +133,8 @@ struct AppShellView: View {
             && !showsInstallFailure && !showsUpdateOffer
     }
 
-    var showsGameButtons: Bool {
-        viewModel.gameButtons != nil && viewModel.launchOverlay == nil && !viewModel.cloudQuitRequested
+    var showsLaunchCard: Bool {
+        viewModel.launchCard != nil && viewModel.launchOverlay == nil && !viewModel.cloudQuitRequested
             && !showsSettingsNotice && !viewModel.showSetupCheck && router.settingsDecision == nil && !showsWelcome
             && !showsInstallFailure && !showsUpdateOffer && viewModel.gameToClose == nil && viewModel.gameToRemove == nil
             && !router.isScreenshotViewerOpen
@@ -166,7 +168,7 @@ struct AppShellView: View {
             addMacApp: general && viewModel.macShortcuts.canEdit,
             play: game?.isPlayableLocally == true || steam.map(SteamPlayCoordinator.shared.canPlay) == true || shortcut != nil,
             details: isHomeRoute && focused != nil && shortcut == nil && (steam == nil || router.route == .library),
-            options: game != nil || steam != nil,
+            options: game != nil || steam != nil || shortcut != nil && viewModel.macShortcuts.canEdit,
             catalogRecovery: general && !viewModel.isBuilding && !viewModel.catalogBuildRecoveries.isEmpty,
             undo: canUndoLastChange)
     }
@@ -203,7 +205,7 @@ struct AppShellView: View {
     static let profileOverlayBlur = SeleneOverlayStyle.deep.backdropBlur
 
     var contentBlur: CGFloat {
-        if let flow = profileFlow, !flow.atStartup { return Self.profileOverlayBlur }
+        if let flow = profileFlow, !flow.atStartup, flow.page == .picker { return Self.profileOverlayBlur }
         // A card or the Power pills open over the control center: the page behind must not read through them.
         if router.isMenuPresented, router.menuSelection.isSubmenuOpen { return Self.profileOverlayBlur }
         return !viewModel.isGameOptionsOpen && !router.route.isOverlay ? 0 : SeleneOverlayStyle.options.backdropBlur
@@ -305,8 +307,8 @@ struct AppShellView: View {
                 viewModel.dismissRemoveGame()
             } else if showsUpdateOffer {
                 updater.later()
-            } else if showsGameButtons {
-                viewModel.gameButtons?.handle(.cancel)
+            } else if showsLaunchCard {
+                viewModel.launchCard?.handle(.cancel)
             } else if viewModel.cloudLibraryGameID != nil {
                 viewModel.cloudLibraryGameID = nil
             } else if profileFlow != nil {

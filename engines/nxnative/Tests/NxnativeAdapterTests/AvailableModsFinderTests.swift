@@ -32,7 +32,7 @@ final class AvailableModsFinderTests: XCTestCase {
     }
 
     /// A profile whose files are `(fileID, paths)`; each file's listing is served too.
-    private func profile(_ id: Int, files: [(Int, [String])], requirements: String = "[]", gameID: Int = 6376) {
+    private func profile(_ id: Int, files: [(Int, [String])], requirements: String = "[]", tags: String = "[]", gameID: Int = 6376) {
         let list = files.map { file in
             #"{"_idRow": \#(file.0), "_sFile": "f\#(file.0).zip", "_nFilesize": 10, "_tsDateAdded": \#(1_700_000_000 + file.0), "_sDownloadUrl": "https://gamebanana.com/dl/\#(file.0)", "_sMd5Checksum": "x"}"#
         }.joined(separator: ",")
@@ -40,7 +40,7 @@ final class AvailableModsFinderTests: XCTestCase {
         {"_idRow": \#(id), "_sName": "Mod \#(id)", "_sProfileUrl": "https://gamebanana.com/mods/\#(id)", "_aGame": {"_idRow": \#(gameID)},
          "_sText": "Hello<br>world", "_aSubmitter": {"_sName": "Author \#(id)"},
          "_aPreviewMedia": {"_aImages": [{"_sBaseUrl": "https://images.gamebanana.com/img/ss/mods", "_sFile": "\#(id).jpg", "_sFile220": "220-\#(id).jpg"}]},
-         "_aRequirements": \#(requirements), "_aFiles": [\#(list)]}
+         "_aRequirements": \#(requirements), "_aTags": \#(tags), "_aFiles": [\#(list)]}
         """#)
         for file in files {
             let paths = file.1.map { "\"\($0)\"" }.joined(separator: ",")
@@ -56,7 +56,7 @@ final class AvailableModsFinderTests: XCTestCase {
 
     func testYieldsOnlyWorkingModsInRankOrder() async throws {
         page([1, 2, 3, 4], rated: [3], complete: true)
-        profile(1, files: [(11, ["romfs/a.bin"])])
+        profile(1, files: [(11, ["romfs/a.bin"])], tags: #"[{"_sTitle": "Game Version", "_sValue": "1.2.0"}]"#)
         profile(2, files: [(21, ["exefs/main.npdm"])])
         profile(3, files: [(31, ["romfs/a.bin"])])
         profile(4, files: [(41, ["romfs/b.bin"]), (42, ["60fps.pchtxt"])])
@@ -64,6 +64,7 @@ final class AvailableModsFinderTests: XCTestCase {
         XCTAssertEqual(mods.map(\.id), [1, 4])
         XCTAssertEqual(mods[1].files.map(\.id), [41])
         XCTAssertEqual(mods[0].author, "Author 1")
+        XCTAssertEqual(mods.map(\.gameVersion), [.one("1.2.0"), nil], "the author's word reaches the mod's page")
         XCTAssertEqual(mods[0].description, "Hello\nworld")
         XCTAssertEqual(mods[0].pageURL, URL(string: "https://gamebanana.com/mods/1"))
         XCTAssertEqual(mods[0].thumbnailURL, URL(string: "https://images.gamebanana.com/img/ss/mods/220-1.jpg"))

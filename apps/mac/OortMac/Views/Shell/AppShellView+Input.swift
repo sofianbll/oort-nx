@@ -187,20 +187,21 @@ extension AppShellView {
                 switch event.keyCode {
                 case 123: closeAction = .navigateLeft
                 case 124: closeAction = .navigateRight
-                case 125: closeAction = showsUpdateOffer || showsSettingsNotice || showsGameButtons || viewModel.cloudLibraryGameID != nil ? .navigateDown : nil
-                case 126: closeAction = showsUpdateOffer || showsSettingsNotice || showsGameButtons || viewModel.cloudLibraryGameID != nil ? .navigateUp : nil
-                case 12: closeAction = showsGameButtons ? .tabPrevious : nil
-                case 14, 16: closeAction = showsGameButtons ? .tabNext : nil
+                case 125: closeAction = showsUpdateOffer || showsSettingsNotice || showsLaunchCard || viewModel.cloudLibraryGameID != nil ? .navigateDown : nil
+                case 126: closeAction = showsUpdateOffer || showsSettingsNotice || showsLaunchCard || viewModel.cloudLibraryGameID != nil ? .navigateUp : nil
+                case 12: closeAction = showsLaunchCard ? .tabPrevious : nil
+                case 14, 16: closeAction = showsLaunchCard ? .tabNext : nil
                 case 36, 76, 49: closeAction = .confirm
                 case 53: closeAction = .cancel
-                default: closeAction = nil
+                default: closeAction = showsLaunchCard && ["+", "="].contains(event.charactersIgnoringModifiers) ? .menu : nil
                 }
                 if let closeAction {
-                    if (showsSettingsNotice || showsGameButtons) && closeAction == .confirm && event.isARepeat { return nil }
+                    if (showsSettingsNotice || showsLaunchCard) && (closeAction == .confirm || closeAction == .menu)
+                        && event.isARepeat { return nil }
                     GameControllerService.shared.onAction?(closeAction)
                     return nil
                 }
-                if viewModel.cloudLibraryGameID != nil || showsGameButtons { return nil }
+                if viewModel.cloudLibraryGameID != nil || showsLaunchCard { return nil }
             }
             // The open control center takes the keyboard: arrows, Return, Space and Esc go to the menu,
             // and no screen underneath sees them.
@@ -294,7 +295,8 @@ extension AppShellView {
         !router.isMenuPresented && !router.isPalettePresented && !router.isScreenshotViewerOpen
             && !router.route.isOverlay && !router.settingsOwnsInput
             && !isCloseGameOpen && !viewModel.showSetupCheck && !showsWelcome
-            && viewModel.launchOverlay == nil && !nativeDialogOwnsInput && !viewModel.profileOwnsInput && !viewModel.isGameOptionsOpen
+            && viewModel.launchOverlay == nil && !nativeDialogOwnsInput && !viewModel.profileOwnsInput
+            && (!viewModel.isGameOptionsOpen || viewModel.undoOffers.answers(inOptionsOf: viewModel.optionsGameID))
     }
 
     func undoLastChange() {
@@ -311,7 +313,7 @@ extension AppShellView {
     var noticeKeys: [() -> Void] {
         guard leavesNoticesRoom else { return [] }
         if viewModel.undoOffers.isShown { return [undoLastChange] }
-        return viewModel.tips.shown == nil ? [] : [viewModel.tips.dismiss, turnOffTips]
+        return viewModel.tips.shown == nil || viewModel.isGameOptionsOpen ? [] : [viewModel.tips.dismiss, turnOffTips]
     }
 
     func chooseNotice() {

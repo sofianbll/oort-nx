@@ -26,15 +26,18 @@ I tipi con prefisso `Selene` restano disponibili per la migrazione.
 | `OortPlayerSlot` | Una posizione di gioco, con ritratto e controller | Vuota o occupata; focus, selezione, indicatore | Conservare l'altezza e il nome accessibile · non ridimensionare la griglia al cambio di controller. |
 | `OortSegmented` | Scelta esclusiva e immediata | `compact`, `modeBar`; scelta e focus distinti | Muovere il focus senza cambiare modalità · attivare solo su conferma. |
 | `OortSearchField` | Cercare in una pagina o in una lista | `page`, `list`; focus, testo da cancellare | Un campo per schermata · non disegnare un'altra lente. |
-| `OortKeyboard`, `OortKeyboardLayer` | Scrivere col controller in qualunque campo di testo | Lettere, simboli, accenti; maiuscole; campo segreto | Nessun codice nel campo: usare un `TextField` con `focused` · non disegnare altri tasti. |
+| `OortKeyboard`, `OortKeyboardLayer`, `OortTypingCaret` | Scrivere col controller in qualunque campo di testo | Lettere, simboli, accenti; maiuscole; campo segreto; cursore dopo il testo quando il campo non ha il focus | Nessun codice nel campo: usare un `TextField` con `focused` · non disegnare altri tasti. |
 | `OortTabs` | Passare tra viste sorelle | Scelta, focus, conteggio, simbolo | La scelta resta piena, il focus è un anello · non usarle per un'azione. |
-| `OortTag` | Un fatto breve | `quiet`, `panel`, `art`; tono con la sua parola | Mai un pulsante · mai il colore da solo. |
+| `OortTag` | Un fatto breve | `quiet`, `panel`, `art`, `accent` (il più importante di un gruppo); tono con la sua parola | Mai un pulsante · mai il colore da solo. |
+| `OortPersonTile` | Una persona da scegliere | Ritratto o posto tratteggiato con simbolo, nome, nota breve; focus ad anello, già scelta altrove in grigio con la nota che dice dove | In una fila centrata, dentro il pulsante di chi la usa. |
 | `OortMeter` | Avanzamento | Misurato o indeterminato | Accompagnarlo con il testo dello stato. |
 | `OortControllerView` | Mostrare il controller e ciò che preme | `ControllerShape.Kind` (Xbox, PlayStation, Switch Pro, Joy-Con), ingressi vivi, movimento ridotto | Dentro un pannello · non un elemento interattivo. |
 | `OortControllerCard` | Una manetta collegata (o la tastiera) con il suo giocatore | `OortControllerCardSize` secondo il numero di schede (1, 2, 3–4, 5–8; T8), numero, batteria o «?», collegamento, disegno vivo, giocatore collegato come azione principale, Identifica sul disegno | Una per manetta · nella taglia compatta le parole delle azioni passano nella barra dei suggerimenti, mai giocatore né batteria. |
 | `OortFitWidth` | Una scheda larga quanto la sua frase | Larghezza minima e massima (T1) | Astuce e avvisi · l'altezza segue la larghezza ottenuta. |
 | `OortAddControllerCard`, `OortKeyboardBand`, `OortMacKeyboardDrawing` | Aggiungere una manetta; la tastiera del Mac che gioca col giocatore 1 | Tasti nominati come sul Mac, tasti di gioco accesi | Sotto le schede · la fascia della tastiera resta finché gioca col giocatore 1. |
-| `OortControllerMap` | Dire a ogni tasto cosa fa, con una linea | Tipo, voci (tasto, nome, azione, tenuta) | Pagina Comandi e guide · le linee non si incrociano. |
+| `OortControllerMap` | Dire a ogni tasto cosa fa, con una linea | Tipo, voci (tasto, nome, azione, tenuta); tasto scelto e clic facoltativi | Pagina Comandi, Tasti e pulsanti · le linee non si incrociano. |
+| `OortControllerPicker` | Scegliere un pulsante sul disegno | Tipo, ingressi vivi, pulsante scelto | Tasti e pulsanti · accanto serve un elenco o una tastiera con le stesse scelte per VoiceOver. |
+| `OortMacKeyboard` | La tastiera del Mac con ciò che ogni tasto manda | ISO o ANSI; tasti accesi, tasto scelto | Tasti e pulsanti · per un disegno piccolo usare `OortMacKeyboardDrawing`. |
 | `OortCreditCard`, `OortCreditGroup`, `OortCreditGrid` | Un progetto citato: segno, nome, autore e licenza, ruolo, freccia | Immagine, piattaforma o segno; focus | Dati solo da `design/credits.json` · mai un link colorato nel testo. |
 | `oortPanel`, `oortWell`, `oortRing` | Superficie, incavo e anello di focus condivisi | Sollevato, fluttuante; contrasto aumentato | Nessuna forma disegnata a mano in una schermata. |
 

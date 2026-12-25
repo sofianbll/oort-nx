@@ -43,7 +43,9 @@ extension SpotlightView {
             return [HintItem(.b, "Back"), HintItem(.a, cancels ? "Cancel" : "Select")]
         case .strip:
             return [HintItem(.b, L10n.text("Back")), HintItem(.a, L10n.text("View"))]
-        case .mods, .about, .actions:
+        case .mods:
+            return [HintItem(.b, L10n.text("Back"))] + [modsHost.filterHint].compactMap { $0 } + [HintItem(.a, L10n.text("Select"))]
+        case .about, .actions:
             return [HintItem(.b, L10n.text("Back")), HintItem(.a, L10n.text("Select"))]
         case .more:
             return [HintItem(.b, L10n.text("Back")), HintItem(.a, L10n.text("Show"))]
@@ -70,8 +72,8 @@ extension SpotlightView {
                     return [optionsHint("Options")] + SteamPlayCoordinator.shared.hint(for: steam)
                 }
                 if let record = model.selectedCatalogGame, record.macShortcut != nil {
-                    return (viewModel.macShortcuts.canEdit ? [optionsHint("Options") { viewModel.macShortcuts.showTileOptions(record) }] : [])
-                        + [HintItem(.a, "Open") { activate(.game(record.id)) }]
+                    return (viewModel.macShortcuts.canEdit ? [optionsHint("Options") { viewModel.openCatalogOptions(record, from: .spotlight) }] : [])
+                        + [HintItem(.a, viewModel.macShortcuts.actionTitle(record, link: macLink)) { activate(.game(record.id)) }]
                 }
                 guard let game = model.selectedGame else { return [] }
                 let pills = viewModel.portingPills(game)

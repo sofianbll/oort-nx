@@ -10,7 +10,7 @@ source = (root / 'apps/mac/OortMac/Views/Collection/CollectionView.swift').read_
 select = re.search(r'    (?:private )?func selected.*?(?=    // MARK: - Body)', source, re.S)[0]
 snapshot = source[source.index('        let games = self.games'):source.index('        let lifecycle = ')]
 hints = re.search(r'let hints = (contextHints\([^\n]*\))', source)[1]
-task_key = re.search(r'\.task\(id: (art\.steamHeroTaskKey\([^\n]*?\))\)', source)[1]
+task_key = re.search(r'\.task\(id: (art\.catalogHeroTaskKey\([^\n]*?\))\)', source)[1]
 hint_lookup = re.search(r'(    private func contextHints[^\n]*\{\n.*?)(?=        guard let game)', source, re.S)[1]
 host = '''
 import Foundation
@@ -35,7 +35,7 @@ struct SteamPlayCoordinator {
     static let shared = Self()
     func hint(for game: CatalogGame) -> [HintItem] { [] }
 }
-struct Art { func steamHeroTaskKey(_ game: CatalogGame?) -> UUID? { game?.id } }
+struct Art { func catalogHeroTaskKey(_ game: CatalogGame?) -> UUID? { game?.id } }
 final class Collection {
     let catalog = (0..<300).map { _ in CatalogGame() }
     lazy var viewModel = Model(librarySelection: .init(selectedGameID: catalog[0].id))
@@ -45,11 +45,14 @@ final class Collection {
         let macShortcuts = Shortcuts()
         struct Shortcuts {
             let canEdit = false
-            func showTileOptions(_ game: CatalogGame) {}
+            func actionTitle(_ game: CatalogGame, link: Int) -> String { "Open" }
         }
+        enum Origin { case collection }
+        func openCatalogOptions(_ game: CatalogGame, from origin: Origin) {}
     }
     func activateCatalog(_ game: CatalogGame) {}
     let art = Art()
+    let macLink = 0
     let settings = Settings()
     let controllerHomeAvailable = true
     var queryCount = 0

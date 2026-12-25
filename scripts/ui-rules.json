@@ -141,16 +141,22 @@
    "parent": "metadata-fields"
   },
   {
-   "id": "steam-options",
-   "count": "rows:CatalogGameOptions.commonRows/GameOptionsRow",
+   "id": "catalog-quick-panel",
+   "count": "rows:CatalogOptionsPresentation.quickRows/GameOptionsRow",
+   "alternatives": [
+    [
+     "play",
+     "locateApp"
+    ]
+   ],
    "added": [
     "allSettings"
    ]
   },
   {
    "id": "edit-details",
-   "count": "rows:SteamOptionsPresentation.entries/GameOptionsRow/editDetails",
-   "parent": "steam-options"
+   "count": "rows:CatalogOptionsPresentation.rows/GameOptionsRow/details",
+   "parent": "catalog-quick-panel"
   },
   {
    "id": "achievement-filters",
@@ -210,6 +216,7 @@
     "editDetails": "edit-details",
     "changeArtwork": "artwork-slots",
     "changeMetadata": "metadata-fields",
+    "identifyGame": "one search: a source, a title, its results",
     "cheats": "player content",
     "mods": "player content",
     "openSaves": "saves-actions",
@@ -227,9 +234,12 @@
   "AchievementTier": "four counts, not choices",
   "Figure": "values of the sound composer",
   "Place": "values of the sound composer",
+  "GameMatchSource": "the source of one search, values",
   "SoundPackEvent": "one sample per sound, values",
   "GamepadLayout": "values of one row",
-  "PaletteAction": "searched; the palette shows five of a group, then See all"
+  "PaletteAction": "searched; the palette shows five of a group, then See all",
+  "GameInput": "what a key or a button does in a game: places on the keyboard and controller drawings",
+  "ControllerButton": "the buttons of a controller, by their place on its drawing"
  },
  "english": [
   "Category: Application Integration. Client Type: Confidential.",
@@ -261,6 +271,7 @@
   "apps/mac/OortMac/Views/GameOptions/GameSettingsScreen.swift::OortSettingsSidebar": "Drawn from GameSettingsCategory (game-settings).",
   "apps/mac/OortMac/Views/GameOptions/ChangeMetadataView.swift::OortSettingsSidebar": "Drawn from MetadataField (metadata-fields).",
   "apps/mac/OortMac/Views/Settings/SettingsGamesSection.swift::Picker": "The languages an engine offers, a list of values.",
+  "apps/mac/OortMac/Views/KeysAndButtonsView.swift::OortSegmented": "The connected controllers, then the keyboard: as many as the player has.",
   "Integrations page": "Seven rows in two groups, three game sources and four services: counted by hand on bf0c3410.",
   "View menu": "Four commands added to the system's own menu: counted by hand on bf0c3410.",
   "apps/pc/ui/": "The Windows and Linux page draws the lists the companion sends; it has its own browser probes."
@@ -515,9 +526,6 @@
    "apps/mac/OortMac/Views/GameOptions/SavesPanel.swift": {
     "canvas.u(20)": 2,
     "canvas.u(24)": 1
-   },
-   "apps/mac/OortMac/Views/GameOptions/SteamOptionsView.swift": {
-    "canvas.u(1040)": 1
    },
    "apps/mac/OortMac/Views/Launch/DowngradeWarningView.swift": {
     "canvas.u(880)": 1
@@ -818,9 +826,6 @@
    },
    "apps/mac/OortMac/Views/GameOptions/SavesPanel.swift": {
     "saves-actions": 2
-   },
-   "core/OortLibrary/Catalog/CatalogGameOptions.swift": {
-    "steam-options": 2
    },
    "core/OortLibrary/Details/GameOptionsPresentation.swift": {
     "game-quick-panel": 4
@@ -1152,6 +1157,9 @@
   "apps/mac/OortMac/Views/OortUI/ScreenView.swift": {
    "PromptButton(rawValue:key.rawValue) say(gesture.title)": "each gesture of a node is also its click: A the row or the button, X the row's switch; B stays for the mouse (SeleneHintsBar.mouseBack)"
   },
+  "apps/mac/OortMac/ViewModels/ModsBandHost.swift": {
+   "x All mods": "the tabs at the end of the band's title are clickable"
+  },
   "apps/mac/OortMac/Views/Collection/CollectionView.swift": {
    "lb Previous": "the tabs are clickable",
    "rb Next": "the tabs are clickable"
@@ -1168,9 +1176,12 @@
    "binding?.prompt label": "a right click on the tile, or the macOS menu bar › Game Options (⌘O)"
   },
   "apps/mac/OortMac/Views/ControlsView.swift": {
-   "lb Library": "the segments are clickable",
    "rb In game": "the segments are clickable",
    "x Other controller": "the controller segments are clickable"
+  },
+  "apps/mac/OortMac/Views/KeysAndButtonsView.swift": {
+   "nil Cancel": "a click on another device ends the wait, as Esc does and 12 seconds without a button",
+   "rb Other controller": "the device segments are clickable"
   },
   "apps/mac/OortMac/Views/Detail/GameDetailView.swift": {
    "search.prompt Search": "the macOS menu bar › Search everywhere (⌘K)",
@@ -1222,6 +1233,7 @@
   },
   "apps/mac/OortMac/Views/Shell/ProfileEditorView.swift": {
    "menu menuLabel": "a click on a tile, or the keyboard's Done key",
+   "menu Done": "the keyboard's Done key",
    "nil Cancel": "Back, which stays shown with the hints off",
    "lb Zoom out": "the Zoom slider",
    "rb Zoom in": "the Zoom slider"
@@ -1243,6 +1255,7 @@
    "y Edit profile": "the key under the portraits, and the right click"
   },
   "apps/mac/OortMac/Views/GameOptions/ModsPanel.swift": {
+   "x Does it work?": "a right click on the mod's row",
    "y Delete": "the bin on the row and the right click"
   },
   "apps/mac/OortMac/Views/Players/PlayersScreen+Input.swift": {

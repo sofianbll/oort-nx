@@ -3517,6 +3517,105 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "玩家：{joined} / {min}"}}
       }
     },
+    "Your code mods are off online": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Your code mods are off online"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Le tue mod di codice sono disattivate online"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Tes mods de code sont coupés en ligne"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Deine Code-Mods sind online deaktiviert"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tus mods de código están desactivados en línea"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Seus mods de código ficam desativados online"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "联机时你的代码模组会关闭"}}
+      }
+    },
+    "“%@” does not work with Nextendo.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "“%@” does not work with Nextendo."}},
+        "it": {"stringUnit": {"state": "translated", "value": "«%@» non funziona con Nextendo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "« %@ » ne marche pas avec Nextendo."}},
+        "de": {"stringUnit": {"state": "translated", "value": "„%@“ funktioniert nicht mit Nextendo."}},
+        "es": {"stringUnit": {"state": "translated", "value": "«%@» no funciona con Nextendo."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "“%@” não funciona com o Nextendo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "“%@”无法与 Nextendo 一起使用。"}}
+      }
+    },
+    "%lld code mods do not work with Nextendo.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "%lld code mods do not work with Nextendo."}},
+        "it": {"stringUnit": {"state": "translated", "value": "%lld mod di codice non funzionano con Nextendo."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%lld mods de code ne marchent pas avec Nextendo."}},
+        "de": {"stringUnit": {"state": "translated", "value": "%lld Code-Mods funktionieren nicht mit Nextendo."}},
+        "es": {"stringUnit": {"state": "translated", "value": "%lld mods de código no funcionan con Nextendo."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%lld mods de código não funcionam com o Nextendo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "%lld 个代码模组无法与 Nextendo 一起使用。"}}
+      }
+    },
+    "Your other mods stay on.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Your other mods stay on."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Le altre mod restano attive."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Tes autres mods restent actifs."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Deine anderen Mods bleiben aktiv."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tus otros mods siguen activos."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Seus outros mods continuam ativos."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的其他模组保持启用。"}}
+      }
+    },
+    "Play offline with my mods": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Play offline with my mods"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Gioca offline con le mie mod"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Jouer hors ligne avec mes mods"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Offline mit meinen Mods spielen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Jugar sin conexión con mis mods"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Jogar offline com meus mods"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "使用我的模组离线游玩"}}
+      }
+    },
+    "Play online": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Play online"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Gioca online"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Jouer en ligne"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Online spielen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Jugar en línea"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Jogar online"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "联机游玩"}}
+      }
+    },
+    "Who plays %@?": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Who plays %@?"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Chi gioca a %@?"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Qui joue à %@ ?"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Wer spielt %@?"}},
+        "es": {"stringUnit": {"state": "translated", "value": "¿Quién juega a %@?"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Quem vai jogar %@?"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "谁来玩 %@？"}}
+      }
+    },
+    "Player 1 leads the game's menus. Press A on a line to change its place.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Player 1 leads the game's menus. Press A on a line to change its place."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Il giocatore 1 guida i menu del gioco. Premi A su una riga per cambiarne il posto."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le joueur 1 guide les menus du jeu. Appuie sur A sur une ligne pour changer sa place."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Spieler 1 steuert die Menüs des Spiels. Drücke A auf einer Zeile, um ihren Platz zu ändern."}},
+        "es": {"stringUnit": {"state": "translated", "value": "El jugador 1 maneja los menús del juego. Pulsa A en una línea para cambiar su plaza."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O jogador 1 controla os menus do jogo. Pressione A em uma linha para mudar o lugar dela."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "玩家 1 操作游戏菜单。在某一行按 A 可更改其位置。"}}
+      }
+    },
+    "Change the order": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Change the order"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Cambia l’ordine"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Changer l’ordre"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Reihenfolge ändern"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cambiar el orden"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Mudar a ordem"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "更改顺序"}}
+      }
+    },
     "Your buttons in %@": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Your buttons in %@"}},
@@ -6385,6 +6484,81 @@
     "Coming later": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Coming later"}}, "fr": {"stringUnit":{"state":"translated","value":"À venir"}}, "it": {"stringUnit":{"state":"translated","value":"In arrivo"}}, "de": {"stringUnit":{"state":"translated","value":"Später verfügbar"}}, "es": {"stringUnit":{"state":"translated","value":"Más adelante"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Em breve"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"未来推出"}}
     }},
+    "Mac": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Mac"}}, "fr": {"stringUnit":{"state":"translated","value":"Mac"}}, "it": {"stringUnit":{"state":"translated","value":"Mac"}}, "de": {"stringUnit":{"state":"translated","value":"Mac"}}, "es": {"stringUnit":{"state":"translated","value":"Mac"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Mac"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Mac"}}
+    }},
+    "Identify the game": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Identify the game"}}, "fr": {"stringUnit":{"state":"translated","value":"Identifier le jeu"}}, "it": {"stringUnit":{"state":"translated","value":"Identifica il gioco"}}, "de": {"stringUnit":{"state":"translated","value":"Spiel identifizieren"}}, "es": {"stringUnit":{"state":"translated","value":"Identificar el juego"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Identificar o jogo"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"识别游戏"}}
+    }},
+    "Correct the match": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Correct the match"}}, "fr": {"stringUnit":{"state":"translated","value":"Corriger la correspondance"}}, "it": {"stringUnit":{"state":"translated","value":"Correggi la corrispondenza"}}, "de": {"stringUnit":{"state":"translated","value":"Zuordnung korrigieren"}}, "es": {"stringUnit":{"state":"translated","value":"Corregir la correspondencia"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Corrigir a correspondência"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"更正匹配"}}
+    }},
+    "Not identified yet. You can open the app without it.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Not identified yet. You can open the app without it."}}, "fr": {"stringUnit":{"state":"translated","value":"Pas encore identifié. Tu peux ouvrir l’app sans cela."}}, "it": {"stringUnit":{"state":"translated","value":"Non ancora identificato. Puoi aprire l’app anche così."}}, "de": {"stringUnit":{"state":"translated","value":"Noch nicht identifiziert. Du kannst die App auch so öffnen."}}, "es": {"stringUnit":{"state":"translated","value":"Aún sin identificar. Puedes abrir la app igualmente."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Ainda não identificado. Você pode abrir o app mesmo assim."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"尚未识别。不识别也可以打开应用。"}}
+    }},
+    "Not identified yet. You can open the app without it. No title was sent.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Not identified yet. You can open the app without it. No title was sent."}}, "fr": {"stringUnit":{"state":"translated","value":"Pas encore identifié. Tu peux ouvrir l’app sans cela. Aucun titre n’a été envoyé."}}, "it": {"stringUnit":{"state":"translated","value":"Non ancora identificato. Puoi aprire l’app anche così. Nessun titolo è stato inviato."}}, "de": {"stringUnit":{"state":"translated","value":"Noch nicht identifiziert. Du kannst die App auch so öffnen. Es wurde kein Titel gesendet."}}, "es": {"stringUnit":{"state":"translated","value":"Aún sin identificar. Puedes abrir la app igualmente. No se ha enviado ningún título."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Ainda não identificado. Você pode abrir o app mesmo assim. Nenhum título foi enviado."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"尚未识别。不识别也可以打开应用。未发送任何标题。"}}
+    }},
+    "Where to search": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Where to search"}}, "fr": {"stringUnit":{"state":"translated","value":"Où chercher"}}, "it": {"stringUnit":{"state":"translated","value":"Dove cercare"}}, "de": {"stringUnit":{"state":"translated","value":"Wo suchen"}}, "es": {"stringUnit":{"state":"translated","value":"Dónde buscar"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Onde buscar"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"搜索来源"}}
+    }},
+    "What to search for": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"What to search for"}}, "fr": {"stringUnit":{"state":"translated","value":"Quoi chercher"}}, "it": {"stringUnit":{"state":"translated","value":"Cosa cercare"}}, "de": {"stringUnit":{"state":"translated","value":"Wonach suchen"}}, "es": {"stringUnit":{"state":"translated","value":"Qué buscar"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O que buscar"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"搜索内容"}}
+    }},
+    "Chosen for this search.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Chosen for this search."}}, "fr": {"stringUnit":{"state":"translated","value":"Choisi pour cette recherche."}}, "it": {"stringUnit":{"state":"translated","value":"Scelto per questa ricerca."}}, "de": {"stringUnit":{"state":"translated","value":"Für diese Suche gewählt."}}, "es": {"stringUnit":{"state":"translated","value":"Elegido para esta búsqueda."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Escolhido para esta busca."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"已选用于本次搜索。"}}
+    }},
+    "Select this row to search here.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Select this row to search here."}}, "fr": {"stringUnit":{"state":"translated","value":"Sélectionne cette ligne pour chercher ici."}}, "it": {"stringUnit":{"state":"translated","value":"Seleziona questa riga per cercare qui."}}, "de": {"stringUnit":{"state":"translated","value":"Wähle diese Zeile, um hier zu suchen."}}, "es": {"stringUnit":{"state":"translated","value":"Selecciona esta fila para buscar aquí."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Selecione esta linha para buscar aqui."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"选择此行即可在这里搜索。"}}
+    }},
+    "Nothing is sent to %@ before you start the search.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Nothing is sent to %@ before you start the search."}}, "fr": {"stringUnit":{"state":"translated","value":"Rien ne part vers %@ avant que tu lances la recherche."}}, "it": {"stringUnit":{"state":"translated","value":"Niente viene inviato a %@ prima che tu avvii la ricerca."}}, "de": {"stringUnit":{"state":"translated","value":"Es wird nichts an %@ gesendet, bevor du die Suche startest."}}, "es": {"stringUnit":{"state":"translated","value":"No se envía nada a %@ antes de que inicies la búsqueda."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Nada é enviado para %@ antes de você iniciar a busca."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"在你开始搜索之前，不会向 %@ 发送任何内容。"}}
+    }},
+    "Searching": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Searching"}}, "fr": {"stringUnit":{"state":"translated","value":"Recherche en cours"}}, "it": {"stringUnit":{"state":"translated","value":"Ricerca in corso"}}, "de": {"stringUnit":{"state":"translated","value":"Suche läuft"}}, "es": {"stringUnit":{"state":"translated","value":"Buscando"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Buscando"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"正在搜索"}}
+    }},
+    "%@ is looking for “%@” on Mac. Your page does not change.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"%@ is looking for “%@” on Mac. Your page does not change."}}, "fr": {"stringUnit":{"state":"translated","value":"%@ cherche « %@ » sur Mac. Ta fiche ne change pas."}}, "it": {"stringUnit":{"state":"translated","value":"%@ cerca “%@” su Mac. La tua scheda non cambia."}}, "de": {"stringUnit":{"state":"translated","value":"%@ sucht „%@“ für Mac. Deine Seite ändert sich nicht."}}, "es": {"stringUnit":{"state":"translated","value":"%@ busca «%@» en Mac. Tu ficha no cambia."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"%@ está buscando “%@” no Mac. Sua página não muda."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"%@ 正在查找 Mac 版“%@”。你的页面不会改变。"}}
+    }},
+    "Cancel the search": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Cancel the search"}}, "fr": {"stringUnit":{"state":"translated","value":"Annuler la recherche"}}, "it": {"stringUnit":{"state":"translated","value":"Annulla la ricerca"}}, "de": {"stringUnit":{"state":"translated","value":"Suche abbrechen"}}, "es": {"stringUnit":{"state":"translated","value":"Cancelar la búsqueda"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Cancelar a busca"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"取消搜索"}}
+    }},
+    "%lld results to check, nothing is linked yet": {"localizations": {
+      "en": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld result to check, nothing is linked yet"}},"other":{"stringUnit":{"state":"translated","value":"%lld results to check, nothing is linked yet"}}}}}, "fr": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld résultat à vérifier, rien n’est encore associé"}},"other":{"stringUnit":{"state":"translated","value":"%lld résultats à vérifier, rien n’est encore associé"}}}}}, "it": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld risultato da controllare, niente è ancora associato"}},"other":{"stringUnit":{"state":"translated","value":"%lld risultati da controllare, niente è ancora associato"}}}}}, "de": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld Ergebnis zu prüfen, noch nichts zugeordnet"}},"other":{"stringUnit":{"state":"translated","value":"%lld Ergebnisse zu prüfen, noch nichts zugeordnet"}}}}}, "es": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld resultado por comprobar, aún no hay nada asociado"}},"other":{"stringUnit":{"state":"translated","value":"%lld resultados por comprobar, aún no hay nada asociado"}}}}}, "pt-BR": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld resultado para conferir, nada foi associado ainda"}},"other":{"stringUnit":{"state":"translated","value":"%lld resultados para conferir, nada foi associado ainda"}}}}}, "zh-Hans": {"variations":{"plural":{"one":{"stringUnit":{"state":"translated","value":"%lld 个结果待确认，尚未关联"}},"other":{"stringUnit":{"state":"translated","value":"%lld 个结果待确认，尚未关联"}}}}}
+    }},
+    "Match: Link": {"comment":"Identify the game: keeps this result as the game's page.","localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Link"}}, "fr": {"stringUnit":{"state":"translated","value":"Associer"}}, "it": {"stringUnit":{"state":"translated","value":"Associa"}}, "de": {"stringUnit":{"state":"translated","value":"Zuordnen"}}, "es": {"stringUnit":{"state":"translated","value":"Asociar"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Associar"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"关联"}}
+    }},
+    "Windows edition, its date is left out": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Windows edition, its date is left out"}}, "fr": {"stringUnit":{"state":"translated","value":"Édition Windows, sa date n’est pas reprise"}}, "it": {"stringUnit":{"state":"translated","value":"Edizione Windows, la sua data non viene usata"}}, "de": {"stringUnit":{"state":"translated","value":"Windows-Ausgabe, ihr Datum wird nicht übernommen"}}, "es": {"stringUnit":{"state":"translated","value":"Edición de Windows, su fecha no se usa"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Edição para Windows, a data dela não é usada"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Windows 版，不采用其日期"}}
+    }},
+    "No result on Mac": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"No result on Mac"}}, "fr": {"stringUnit":{"state":"translated","value":"Aucun résultat sur Mac"}}, "it": {"stringUnit":{"state":"translated","value":"Nessun risultato su Mac"}}, "de": {"stringUnit":{"state":"translated","value":"Kein Ergebnis für Mac"}}, "es": {"stringUnit":{"state":"translated","value":"Ningún resultado en Mac"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Nenhum resultado no Mac"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"没有 Mac 版结果"}}
+    }},
+    "Refine the title or try another source.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Refine the title or try another source."}}, "fr": {"stringUnit":{"state":"translated","value":"Précise le titre ou essaie une autre source."}}, "it": {"stringUnit":{"state":"translated","value":"Precisa il titolo o prova un’altra fonte."}}, "de": {"stringUnit":{"state":"translated","value":"Präzisiere den Titel oder versuche eine andere Quelle."}}, "es": {"stringUnit":{"state":"translated","value":"Precisa el título o prueba otra fuente."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Refine o título ou tente outra fonte."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"请细化标题或尝试其他来源。"}}
+    }},
+    "Edit the search": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Edit the search"}}, "fr": {"stringUnit":{"state":"translated","value":"Modifier la recherche"}}, "it": {"stringUnit":{"state":"translated","value":"Modifica la ricerca"}}, "de": {"stringUnit":{"state":"translated","value":"Suche ändern"}}, "es": {"stringUnit":{"state":"translated","value":"Editar la búsqueda"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Editar a busca"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"修改搜索"}}
+    }},
+    "%@ does not answer": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"%@ does not answer"}}, "fr": {"stringUnit":{"state":"translated","value":"%@ ne répond pas"}}, "it": {"stringUnit":{"state":"translated","value":"%@ non risponde"}}, "de": {"stringUnit":{"state":"translated","value":"%@ antwortet nicht"}}, "es": {"stringUnit":{"state":"translated","value":"%@ no responde"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"%@ não responde"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"%@ 没有响应"}}
+    }},
+    "Your page has not changed. Check the connection or try another source.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Your page has not changed. Check the connection or try another source."}}, "fr": {"stringUnit":{"state":"translated","value":"Ta fiche n’a pas changé. Vérifie la connexion ou essaie une autre source."}}, "it": {"stringUnit":{"state":"translated","value":"La tua scheda non è cambiata. Controlla la connessione o prova un’altra fonte."}}, "de": {"stringUnit":{"state":"translated","value":"Deine Seite ist unverändert. Prüfe die Verbindung oder versuche eine andere Quelle."}}, "es": {"stringUnit":{"state":"translated","value":"Tu ficha no ha cambiado. Comprueba la conexión o prueba otra fuente."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Sua página não mudou. Verifique a conexão ou tente outra fonte."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"你的页面没有改变。请检查网络连接或尝试其他来源。"}}
+    }},
+    "IGDB limit reached": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"IGDB limit reached"}}, "fr": {"stringUnit":{"state":"translated","value":"Limite IGDB atteinte"}}, "it": {"stringUnit":{"state":"translated","value":"Limite di IGDB raggiunto"}}, "de": {"stringUnit":{"state":"translated","value":"IGDB-Limit erreicht"}}, "es": {"stringUnit":{"state":"translated","value":"Límite de IGDB alcanzado"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Limite do IGDB atingido"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"已达到 IGDB 限制"}}
+    }},
+    "When it starts again is unknown. Use another source or keep your page.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"When it starts again is unknown. Use another source or keep your page."}}, "fr": {"stringUnit":{"state":"translated","value":"L’heure de reprise est inconnue. Utilise une autre source ou garde ta fiche."}}, "it": {"stringUnit":{"state":"translated","value":"Non si sa quando riprenderà. Usa un’altra fonte o tieni la tua scheda."}}, "de": {"stringUnit":{"state":"translated","value":"Wann es weitergeht, ist unbekannt. Nutze eine andere Quelle oder behalte deine Seite."}}, "es": {"stringUnit":{"state":"translated","value":"No se sabe cuándo se reanudará. Usa otra fuente o conserva tu ficha."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Não se sabe quando volta. Use outra fonte ou mantenha sua página."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"恢复时间未知。请使用其他来源或保留你的页面。"}}
+    }},
+    "Choose a source": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Choose a source"}}, "fr": {"stringUnit":{"state":"translated","value":"Choisir une source"}}, "it": {"stringUnit":{"state":"translated","value":"Scegli una fonte"}}, "de": {"stringUnit":{"state":"translated","value":"Quelle wählen"}}, "es": {"stringUnit":{"state":"translated","value":"Elegir una fuente"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Escolher uma fonte"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"选择来源"}}
+    }},
+    "Match corrected. Your text and pictures are kept.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Match corrected. Your text and pictures are kept."}}, "fr": {"stringUnit":{"state":"translated","value":"Correspondance corrigée. Ton texte et tes images sont conservés."}}, "it": {"stringUnit":{"state":"translated","value":"Corrispondenza corretta. Il tuo testo e le tue immagini restano."}}, "de": {"stringUnit":{"state":"translated","value":"Zuordnung korrigiert. Dein Text und deine Bilder bleiben erhalten."}}, "es": {"stringUnit":{"state":"translated","value":"Correspondencia corregida. Tu texto y tus imágenes se conservan."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Correspondência corrigida. Seu texto e suas imagens foram mantidos."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"匹配已更正。你的文字和图片均已保留。"}}
+    }},
     "Mac app": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Mac app"}}, "fr": {"stringUnit":{"state":"translated","value":"App Mac"}}, "it": {"stringUnit":{"state":"translated","value":"App Mac"}}, "de": {"stringUnit":{"state":"translated","value":"Mac-App"}}, "es": {"stringUnit":{"state":"translated","value":"App de Mac"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"App do Mac"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Mac 应用"}}
     }},
@@ -6484,8 +6658,14 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "Oort NX 无法确定此游戏上次启动是否已完成。请确认游戏已关闭，然后重试。"}}
       }
     },
-    "Tile options": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Tile options"}}, "it": {"stringUnit":{"state":"translated","value":"Opzioni della tessera"}}, "fr": {"stringUnit":{"state":"translated","value":"Options de la tuile"}}, "de": {"stringUnit":{"state":"translated","value":"Kacheloptionen"}}, "es": {"stringUnit":{"state":"translated","value":"Opciones de la ficha"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Opções do bloco"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"磁贴选项"}}
+    "Open the app on this Mac.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Open the app on this Mac."}}, "it": {"stringUnit":{"state":"translated","value":"Apri l’app su questo Mac."}}, "fr": {"stringUnit":{"state":"translated","value":"Ouvrir l’app sur ce Mac."}}, "de": {"stringUnit":{"state":"translated","value":"Öffne die App auf diesem Mac."}}, "es": {"stringUnit":{"state":"translated","value":"Abre la app en este Mac."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Abra o app neste Mac."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"在这台 Mac 上打开应用。"}}
+    }},
+    "The app was moved. Choose it at its new location.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"The app was moved. Choose it at its new location."}}, "it": {"stringUnit":{"state":"translated","value":"L’app è stata spostata. Sceglila nella nuova posizione."}}, "fr": {"stringUnit":{"state":"translated","value":"L’app a été déplacée. Choisis-la à son nouvel emplacement."}}, "de": {"stringUnit":{"state":"translated","value":"Die App wurde verschoben. Wähle sie an ihrem neuen Ort."}}, "es": {"stringUnit":{"state":"translated","value":"La app se ha movido. Elígela en su nueva ubicación."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O app foi movido. Escolha-o no novo local."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"应用已移动。请在新位置选择它。"}}
+    }},
+    "The app stays installed. You can undo the removal.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"The app stays installed. You can undo the removal."}}, "it": {"stringUnit":{"state":"translated","value":"L’app resta installata. Puoi annullare la rimozione."}}, "fr": {"stringUnit":{"state":"translated","value":"L’app reste installée. Tu peux annuler le retrait."}}, "de": {"stringUnit":{"state":"translated","value":"Die App bleibt installiert. Du kannst das Entfernen rückgängig machen."}}, "es": {"stringUnit":{"state":"translated","value":"La app sigue instalada. Puedes deshacer la acción."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O app continua instalado. Você pode desfazer a remoção."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"应用仍保持安装。你可以撤销移除。"}}
     }},
     "Choose image…": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Choose image…"}}, "it": {"stringUnit":{"state":"translated","value":"Scegli immagine…"}}, "fr": {"stringUnit":{"state":"translated","value":"Choisir une image…"}}, "de": {"stringUnit":{"state":"translated","value":"Bild auswählen…"}}, "es": {"stringUnit":{"state":"translated","value":"Elegir imagen…"}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Escolher imagem…"}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"选择图片…"}}
@@ -22169,53 +22349,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "图片布局"
-          }
-        }
-      }
-    },
-    "Artwork, metadata and the store page.": {
-      "comment": "CatalogGameOptions.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artwork, metadata and the store page."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Immagini, metadati e pagina dello store."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Illustrations, métadonnées et page du magasin."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bilder, Metadaten und Store-Seite."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Imágenes, metadatos y página de la tienda."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Imagens, metadados e página da loja."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "图片、元数据和商店页面。"
           }
         }
       }
@@ -40230,53 +40363,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "全屏"
-          }
-        }
-      }
-    },
-    "GAME OPTIONS": {
-      "comment": "GameOptionsView.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Game options"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opzioni del gioco"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Options du jeu"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spieloptionen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opciones del juego"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opções do jogo"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "游戏选项"
           }
         }
       }
@@ -98763,6 +98849,36 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "选择打开 Arcane 时由谁游玩。"}}
       }
     },
+    "New profile · controller %lld": {"comment":"Over the only screen of a profile created for a controller: the controller's player number.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "New profile · controller %lld"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Nouveau profil · manette %lld"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Nuovo profilo · controller %lld"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Neues Profil · Controller %lld"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Nuevo perfil · mando %lld"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Novo perfil · controle %lld"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "新建个人资料 · 手柄 %lld"}}
+      }
+    },
+    "Your name": {"comment":"Title of the only question when a profile is created for a controller.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Your name"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ton nom"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Il tuo nome"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Dein Name"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tu nombre"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Seu nome"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的名字"}}
+      }
+    },
+    "Avatar and colors can wait: change them later in your profile.": {"comment":"Under « Your name », when a profile is created for a controller.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Avatar and colors can wait: change them later in your profile."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "L’avatar et les couleurs peuvent attendre : tu les changeras dans ton profil."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Avatar e colori possono aspettare: li cambierai nel tuo profilo."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Avatar und Farben können warten: Du änderst sie später in deinem Profil."}},
+        "es": {"stringUnit": {"state": "translated", "value": "El avatar y los colores pueden esperar: los cambiarás en tu perfil."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O avatar e as cores podem esperar: você muda depois no seu perfil."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "头像和颜色可以稍后在个人资料中更改。"}}
+      }
+    },
     "What should we call you?": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "What should we call you?"}},
@@ -99091,6 +99207,17 @@
         "es": {"stringUnit": {"state": "translated", "value": "Tu propia imagen"}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Sua própria imagem"}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "使用自己的图片"}}
+      }
+    },
+    "Your own picture.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Your own picture."}},
+        "it": {"stringUnit": {"state": "translated", "value": "La tua immagine."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ta propre image."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Dein eigenes Bild."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tu propia imagen."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Sua própria imagem."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "使用自己的图片。"}}
       }
     },
     "Choose another image": {
@@ -100521,6 +100648,96 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "Mac 键盘 · %@"}}
       }
     },
+    "Who is playing with this controller?": {"comment":"Title of the question shown when a second controller connects.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Who is playing with this controller?"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Qui joue avec cette manette ?"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Chi gioca con questo controller?"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Wer spielt mit diesem Controller?"}},
+        "es": {"stringUnit": {"state": "translated", "value": "¿Quién juega con este mando?"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Quem vai jogar com este controle?"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "谁在用这个手柄玩？"}}
+      }
+    },
+    "Controller %lld connected · %@": {"comment":"Over « Who is playing with this controller? »: its player number, then its model.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Controller %lld connected · %@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Manette %lld connectée · %@"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Controller %lld connesso · %@"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Controller %lld verbunden · %@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Mando %lld conectado · %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Controle %lld conectado · %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "手柄 %lld 已连接 · %@"}}
+      }
+    },
+    "New profile": {"comment":"An answer to « Who is playing with this controller? »: create a profile.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "New profile"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Nouveau profil"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Nuovo profilo"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Neues Profil"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Nuevo perfil"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Novo perfil"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "新建个人资料"}}
+      }
+    },
+    "New profile: name only": {"comment":"Under New profile, short: only a name is asked.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Name only"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Juste un nom"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Solo un nome"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Nur ein Name"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Solo un nombre"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Só um nome"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "只需名称"}}
+      }
+    },
+    "Nothing kept": {"comment":"Under Guest, short: Oort remembers neither the player nor the controller.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Nothing kept"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Rien de gardé"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Niente salvato"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Nichts bleibt"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Nada guardado"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Nada fica salvo"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "不保留任何内容"}}
+      }
+    },
+    "Shown when a second controller connects. Settings › Controllers › Ask who is playing.": {"comment":"Under the question « Who is playing with this controller? »: when it opens and where to turn it off.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Shown when a second controller connects. Settings › Controllers › Ask who is playing."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "S’ouvre quand une deuxième manette se connecte. Réglages › Manettes › Demander qui joue."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Si apre quando si connette un secondo controller. Impostazioni › Controller › Chiedi chi gioca."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Erscheint, wenn sich ein zweiter Controller verbindet. Einstellungen › Controller › Fragen, wer spielt."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Se abre cuando se conecta un segundo mando. Ajustes › Mandos › Preguntar quién juega."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Abre quando um segundo controle se conecta. Ajustes › Controles › Perguntar quem joga."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "连接第二个手柄时显示。设置 › 手柄 › 询问谁在玩。"}}
+      }
+    },
+    "Ask who is playing": {"comment":"Settings › Controllers and players: when a controller that connects opens « Who is playing with this controller? ».","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Ask who is playing"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Demander qui joue"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Chiedi chi gioca"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Fragen, wer spielt"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Preguntar quién juega"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Perguntar quem joga"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "询问谁在玩"}}
+      }
+    },
+    "With several controllers": {"comment":"Settings › Controllers and players › Ask who is playing: from the second controller on.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "With several controllers"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "À plusieurs manettes"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Con più controller"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Bei mehreren Controllern"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Con varios mandos"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Com vários controles"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "连接多个手柄时"}}
+      }
+    },
+    "From the second controller on, Oort asks who is holding it.": {"comment":"Help of Settings › Controllers and players › Ask who is playing, in the command palette.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "From the second controller on, Oort asks who is holding it."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Dès la deuxième manette, Oort demande qui la tient."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Dal secondo controller, Oort chiede chi lo tiene."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Ab dem zweiten Controller fragt Oort, wer ihn hält."}},
+        "es": {"stringUnit": {"state": "translated", "value": "A partir del segundo mando, Oort pregunta quién lo tiene."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "A partir do segundo controle, o Oort pergunta quem está com ele."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "从第二个手柄开始，Oort 会询问由谁使用。"}}
+      }
+    },
     "The keyboard plays": {"comment":"Settings › Controllers and players: who the Mac's keyboard plays for in a game.","localizations":{
         "en": {"stringUnit": {"state": "translated", "value": "The keyboard plays"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Le clavier joue"}},
@@ -100571,6 +100788,176 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "按键与按钮"}}
       }
     },
+    "What each button of %1$@’s %2$@ controller sends to the game. Press one: it lights up on the drawing and in its label.": {"comment":"Keys and buttons, a controller: who holds it, then its short name (Xbox, DualSense…).","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "What each button of %1$@’s %2$@ controller sends to the game. Press one: it lights up on the drawing and in its label."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ce que chaque bouton de la manette %2$@ de %1$@ envoie au jeu. Appuie sur l’un d’eux : il s’allume sur le dessin et dans son étiquette."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Cosa invia al gioco ogni pulsante del controller %2$@ di %1$@. Premine uno: si illumina sul disegno e nella sua etichetta."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Was jeder Knopf des %2$@-Controllers von %1$@ an das Spiel sendet. Drücke einen: Er leuchtet auf der Zeichnung und in seiner Beschriftung auf."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Lo que cada botón del mando %2$@ de %1$@ envía al juego. Pulsa uno: se ilumina en el dibujo y en su etiqueta."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O que cada botão do controle %2$@ de %1$@ envia ao jogo. Pressione um: ele acende no desenho e na etiqueta."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "%1$@ 的 %2$@ 手柄上每个按钮向游戏发送的内容。按下一个按钮：图示和标签会同时亮起。"}}
+      }
+    },
+    "What each button of this controller sends to the game. Press one: it lights up on the drawing and in its label.": {"comment":"Keys and buttons, a controller no profile holds.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "What each button of this controller sends to the game. Press one: it lights up on the drawing and in its label."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ce que chaque bouton de cette manette envoie au jeu. Appuie sur l’un d’eux : il s’allume sur le dessin et dans son étiquette."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Cosa invia al gioco ogni pulsante di questo controller. Premine uno: si illumina sul disegno e nella sua etichetta."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Was jeder Knopf dieses Controllers an das Spiel sendet. Drücke einen: Er leuchtet auf der Zeichnung und in seiner Beschriftung auf."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Lo que cada botón de este mando envía al juego. Pulsa uno: se ilumina en el dibujo y en su etiqueta."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O que cada botão deste controle envia ao jogo. Pressione um: ele acende no desenho e na etiqueta."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此手柄上每个按钮向游戏发送的内容。按下一个按钮：图示和标签会同时亮起。"}}
+      }
+    },
+    "Keys as printed on this Mac (%@). Each key that plays shows the button it presses.": {"comment":"Keys and buttons, the keyboard: its layout, such as AZERTY.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Keys as printed on this Mac (%@). Each key that plays shows the button it presses."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Les touches comme sur ce Mac (%@). Chaque touche qui joue montre le bouton qu’elle actionne."}},
+        "it": {"stringUnit": {"state": "translated", "value": "I tasti come stampati su questo Mac (%@). Ogni tasto usato nel gioco mostra il pulsante che preme."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die Tasten, wie sie auf diesem Mac stehen (%@). Jede Taste, die im Spiel zählt, zeigt den Knopf, den sie drückt."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Las teclas tal como están impresas en este Mac (%@). Cada tecla que juega muestra el botón que pulsa."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "As teclas como estão impressas neste Mac (%@). Cada tecla que joga mostra o botão que ela pressiona."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "按键与这台 Mac 上印刷的一致（%@）。游戏中使用的每个键都会显示它对应的按钮。"}}
+      }
+    },
+    "To change a button: choose it on the drawing, then press the new one.": {"comment":"Keys and buttons, a controller, beside Change and Reset.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "To change a button: choose it on the drawing, then press the new one."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Pour changer un bouton : choisis-le sur le dessin, puis appuie sur le nouveau."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Per cambiare un pulsante: sceglilo sul disegno, poi premi quello nuovo."}},
+        "de": {"stringUnit": {"state": "translated", "value": "So änderst du einen Knopf: Wähle ihn auf der Zeichnung und drücke dann den neuen."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Para cambiar un botón: elígelo en el dibujo y pulsa el nuevo."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Para mudar um botão: escolha-o no desenho e pressione o novo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "要更改按钮：先在图示上选择它，再按下新的按钮。"}}
+      }
+    },
+    "To change a key: choose a button on the controller drawing, then press the new key.": {"comment":"Keys and buttons, the keyboard, beside Change and Reset.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "To change a key: choose a button on the controller drawing, then press the new key."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Pour changer une touche : choisis un bouton sur le dessin de la manette, puis appuie sur la nouvelle touche."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Per cambiare un tasto: scegli un pulsante sul disegno del controller, poi premi il nuovo tasto."}},
+        "de": {"stringUnit": {"state": "translated", "value": "So änderst du eine Taste: Wähle einen Knopf auf der Controller-Zeichnung und drücke dann die neue Taste."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Para cambiar una tecla: elige un botón en el dibujo del mando y pulsa la nueva tecla."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Para mudar uma tecla: escolha um botão no desenho do controle e pressione a nova tecla."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "要更改按键：先在手柄图示上选择一个按钮，再按下新的键。"}}
+      }
+    },
+    "Change %@: press the new key…": {"comment":"Keys and buttons, the keyboard: waiting for the key that will press this button.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Change %@: press the new key…"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Changer %@ : appuie sur la nouvelle touche…"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Cambia %@: premi il nuovo tasto…"}},
+        "de": {"stringUnit": {"state": "translated", "value": "%@ ändern: Drücke die neue Taste…"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cambiar %@: pulsa la nueva tecla…"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Mudar %@: pressione a nova tecla…"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "更改 %@：请按下新的键…"}}
+      }
+    },
+    "%1$@ pressed → %2$@": {"comment":"Keys and buttons, under the keyboard: the key just pressed, then the button it presses.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "%1$@ pressed → %2$@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%1$@ appuyée → %2$@"}},
+        "it": {"stringUnit": {"state": "translated", "value": "%1$@ premuto → %2$@"}},
+        "de": {"stringUnit": {"state": "translated", "value": "%1$@ gedrückt → %2$@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "%1$@ pulsada → %2$@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%1$@ pressionada → %2$@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "按下 %1$@ → %2$@"}}
+      }
+    },
+    "%@ → left stick": {"comment":"Keys and buttons, under the keyboard: the four keys that lean the left stick.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "%@ → left stick"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%@ → stick gauche"}},
+        "it": {"stringUnit": {"state": "translated", "value": "%@ → stick sinistro"}},
+        "de": {"stringUnit": {"state": "translated", "value": "%@ → linker Stick"}},
+        "es": {"stringUnit": {"state": "translated", "value": "%@ → stick izquierdo"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%@ → analógico esquerdo"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "%@ → 左摇杆"}}
+      }
+    },
+    "Switch %@": {"comment":"Keys and buttons: the Switch button a controller's button sends, such as Switch A.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Switch %@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%@ Switch"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Switch %@"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Switch %@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Switch %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Switch %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "Switch %@"}}
+      }
+    },
+    "P%lld": {"comment":"Keys and buttons: a player's number after the controller's name, as short as it gets.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "P%lld"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "J%lld"}},
+        "it": {"stringUnit": {"state": "translated", "value": "G%lld"}},
+        "de": {"stringUnit": {"state": "translated", "value": "S%lld"}},
+        "es": {"stringUnit": {"state": "translated", "value": "J%lld"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "J%lld"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "P%lld"}}
+      }
+    },
+    "Key: Space": {"comment":"The keyboard's space bar.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Space"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Espace"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Spazio"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Leertaste"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Espacio"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Espaço"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "空格"}}
+      }
+    },
+    "Controls: Change": {"comment":"Keys and buttons: gives the chosen button another key. Nothing chosen yet.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Change"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Changer"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Cambia"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Ändern"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cambiar"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Mudar"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "更改"}}
+      }
+    },
+    "Controls: Change %@": {"comment":"Keys and buttons: gives the chosen button, such as A, another button or key.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Change %@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Changer %@"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Cambia %@"}},
+        "de": {"stringUnit": {"state": "translated", "value": "%@ ändern"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cambiar %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Mudar %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "更改 %@"}}
+      }
+    },
+    "Controls: Reset": {"comment":"Keys and buttons: back to the engine's own keys or buttons.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Reset"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Rétablir"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Ripristina"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Zurücksetzen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Restablecer"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Restaurar"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "恢复默认"}}
+      }
+    },
+    "Controls: D-pad": {"comment":"Keys and buttons: the D-pad's label beside the controller's drawing, as short as it gets.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "D-pad"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Croix"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Croce direzionale"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Steuerkreuz"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Cruceta"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Direcional"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "十字键"}}
+      }
+    },
+    "Controls: Default": {"comment":"Unsaved settings: the keys and buttons are the engine's own.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Default"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Par défaut"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Predefinito"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Standard"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Predeterminado"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Padrão"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "默认"}}
+      }
+    },
+    "⌘Q · Hold Home for 2 s, then A, in games built with the current engine": {"comment":"Keys and buttons: how to quit a game.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "⌘Q · Hold Home for 2 s, then A, in games built with the current engine"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "⌘Q · Maintiens Home 2 s, puis A, dans les jeux compilés avec le moteur actuel"}},
+        "it": {"stringUnit": {"state": "translated", "value": "⌘Q · Tieni premuto Home per 2 s, poi A, nei giochi compilati con il motore attuale"}},
+        "de": {"stringUnit": {"state": "translated", "value": "⌘Q · Home 2 s gedrückt halten, dann A, in Spielen, die mit der aktuellen Engine kompiliert wurden"}},
+        "es": {"stringUnit": {"state": "translated", "value": "⌘Q · Mantén Home 2 s y luego A, en juegos compilados con el motor actual"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "⌘Q · Segure Home por 2 s e depois A, em jogos compilados com o motor atual"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "⌘Q · 按住 Home 2 秒，再按 A（适用于用当前引擎编译的游戏）"}}
+      }
+    },
     "Controllers and keyboard, in game": {"comment":"Settings › Controllers and players › Keys and buttons, its subtitle.","localizations":{
         "en": {"stringUnit": {"state": "translated", "value": "Controllers and keyboard, in game"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Manettes et clavier, en jeu"}},
@@ -100589,6 +100976,346 @@
         "es": {"stringUnit": {"state": "translated", "value": "Tus mandos y sus jugadores, el teclado y los controles de la biblioteca."}},
         "pt-BR": {"stringUnit": {"state": "translated", "value": "Seus controles e os jogadores deles, o teclado e os controles da biblioteca."}},
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的手柄及其玩家、键盘，以及游戏库控制。"}}
+      }
+    },
+    "Verified": {"comment":"The badge of a mod the player saw work with the installed version.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Verified"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Vérifié"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Verificata"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Geprüft"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Verificado"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Verificado"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "已验证"}}
+      }
+    },
+    "Check again": {"comment":"The badge of a mod tried before the game or the mod changed.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Check again"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "À revérifier"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Da riverificare"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Erneut prüfen"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Por revisar"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Verificar de novo"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "需重新验证"}}
+      }
+    },
+    "Does not work": {"comment":"The badge of a mod the player saw fail with the installed version.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Does not work"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ne marche pas"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Non funziona"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Geht nicht"}},
+        "es": {"stringUnit": {"state": "translated", "value": "No funciona"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não funciona"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无效"}}
+      }
+    },
+    "Not tried": {"comment":"The badge of a mod nobody tried on this computer.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Not tried"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Pas essayé"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Non provata"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Nicht getestet"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Sin probar"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não testado"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "未试用"}}
+      }
+    },
+    "Verified with your version": {"comment":"A mod's page: the Verified badge, in full.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Verified with your version"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Vérifié avec ta version"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Verificata con la tua versione"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Mit deiner Version geprüft"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Verificado con tu versión"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Verificado com sua versão"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "已在你的版本上验证"}}
+      }
+    },
+    "Verified for your version": {"comment":"The Mods band's filter.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Verified for your version"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Vérifiés pour ta version"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Verificate per la tua versione"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Für deine Version geprüft"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Verificados para tu versión"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Verificados para sua versão"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "适用于你的版本"}}
+      }
+    },
+    "Mods: All": {"comment":"The Mods band's filter, off: every mod.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "All"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Tous"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Tutte"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Alle"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Todos"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Todos"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "全部"}}
+      }
+    },
+    "Your game version: %@": {"comment":"Under the Mods band, the version its badges speak of.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Your game version: %@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ta version du jeu : %@"}},
+        "it": {"stringUnit": {"state": "translated", "value": "La tua versione del gioco: %@"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Deine Spielversion: %@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tu versión del juego: %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Sua versão do jogo: %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的游戏版本：%@"}}
+      }
+    },
+    "All mods": {"comment":"The tile that leaves an empty filter.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "All mods"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Tous les mods"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Tutte le mod"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Alle Mods"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Todos los mods"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Todos os mods"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "所有模组"}}
+      }
+    },
+    "No mod is verified for your version yet.": {"comment":"The Mods band, its filter on with nothing to show.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "No mod is verified for your version yet."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Aucun mod n’est encore vérifié pour ta version."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Nessuna mod è ancora verificata per la tua versione."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Noch ist kein Mod für deine Version geprüft."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Aún no hay ningún mod verificado para tu versión."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Nenhum mod foi verificado para sua versão ainda."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "还没有适用于你的版本的已验证模组。"}}
+      }
+    },
+    "You saw it work on %1$@, with %2$@ %3$@.": {"comment":"A mod's page: date, game, game version.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "You saw it work on %1$@, with %2$@ %3$@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Tu l’as vu marcher le %1$@, avec %2$@ %3$@."}},
+        "it": {"stringUnit": {"state": "translated", "value": "L’hai vista funzionare in data %1$@, con %2$@ %3$@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Du hast ihn am %1$@ mit %2$@ %3$@ funktionieren sehen."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Lo viste funcionar el %1$@, con %2$@ %3$@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Você o viu funcionar em %1$@, com %2$@ %3$@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你在%1$@看到它在 %2$@ %3$@ 中有效。"}}
+      }
+    },
+    "It did not work on %1$@, with %2$@ %3$@.": {"comment":"A mod's page: date, game, game version.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "It did not work on %1$@, with %2$@ %3$@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Il ne marchait pas le %1$@, avec %2$@ %3$@."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Non funzionava in data %1$@, con %2$@ %3$@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Am %1$@ hat er mit %2$@ %3$@ nicht funktioniert."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No funcionaba el %1$@, con %2$@ %3$@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Ele não funcionava em %1$@, com %2$@ %3$@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "它在%1$@未能在 %2$@ %3$@ 中生效。"}}
+      }
+    },
+    "These other mods were on: %@.": {"comment":"A mod's page: the other mods that were on during the trial.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "These other mods were on: %@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ces autres mods étaient actifs : %@."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Erano attive anche queste mod: %@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Diese anderen Mods waren aktiv: %@."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Estos otros mods estaban activos: %@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Estes outros mods estavam ativos: %@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "当时还启用了这些模组：%@。"}}
+      }
+    },
+    "The mods you have on have changed since.": {"comment":"A mod's page: other mods are on now than during the trial.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The mods you have on have changed since."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Tes mods actifs ont changé depuis."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Da allora le mod attive sono cambiate."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Deine aktiven Mods haben sich seitdem geändert."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tus mods activos han cambiado desde entonces."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Seus mods ativos mudaram desde então."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "此后你启用的模组有所变化。"}}
+      }
+    },
+    "The author made it for %@.": {"comment":"A mod's page: the game version its author writes.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The author made it for %@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "L’auteur le prévoit pour la %@."}},
+        "it": {"stringUnit": {"state": "translated", "value": "L’autore l’ha pensata per la %@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Der Autor hat ihn für %@ gemacht."}},
+        "es": {"stringUnit": {"state": "translated", "value": "El autor lo hizo para la %@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O autor o fez para a %@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "作者为 %@ 版本制作。"}}
+      }
+    },
+    "The author made it for %1$@ to %2$@.": {"comment":"A mod's page: the game versions its author writes.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The author made it for %1$@ to %2$@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "L’auteur le prévoit pour les versions %1$@ à %2$@."}},
+        "it": {"stringUnit": {"state": "translated", "value": "L’autore l’ha pensata per le versioni da %1$@ a %2$@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Der Autor hat ihn für %1$@ bis %2$@ gemacht."}},
+        "es": {"stringUnit": {"state": "translated", "value": "El autor lo hizo para las versiones %1$@ a %2$@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O autor o fez para as versões %1$@ a %2$@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "作者为 %1$@ 至 %2$@ 版本制作。"}}
+      }
+    },
+    "Tried on %@": {"comment":"Options › Mods, under a verified mod: a date.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Tried on %@"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Essayé le %@"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Provata in data %@"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Am %@ getestet"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Probado el %@"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Testado em %@"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "试用于%@"}}
+      }
+    },
+    "Tried on %@, no effect": {"comment":"Options › Mods, under a mod that does not work: a date.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Tried on %@, no effect"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Essayé le %@, sans effet"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Provata in data %@, senza effetto"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Am %@ getestet, ohne Wirkung"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Probado el %@, sin efecto"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Testado em %@, sem efeito"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "试用于%@，没有效果"}}
+      }
+    },
+    "The game went from %1$@ to %2$@ since you tried it": {"comment":"Why a mod is to check again: two game versions.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The game went from %1$@ to %2$@ since you tried it"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le jeu est passé de %1$@ à %2$@ depuis ton essai"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Dalla tua prova il gioco è passato da %1$@ a %2$@"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Das Spiel ging seit deinem Test von %1$@ auf %2$@"}},
+        "es": {"stringUnit": {"state": "translated", "value": "El juego pasó de %1$@ a %2$@ desde tu prueba"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O jogo passou de %1$@ para %2$@ desde o seu teste"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你试用后，游戏已从 %1$@ 变为 %2$@"}}
+      }
+    },
+    "The mod changed since you tried it": {"comment":"Why a mod is to check again.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The mod changed since you tried it"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le mod a changé depuis ton essai"}},
+        "it": {"stringUnit": {"state": "translated", "value": "La mod è cambiata dalla tua prova"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Der Mod hat sich seit deinem Test geändert"}},
+        "es": {"stringUnit": {"state": "translated", "value": "El mod cambió desde tu prueba"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O mod mudou desde o seu teste"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你试用后，模组有变化"}}
+      }
+    },
+    "The game was rebuilt since you tried it": {"comment":"Why a code mod is to check again.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The game was rebuilt since you tried it"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Le jeu a été recompilé depuis ton essai"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Il gioco è stato ricompilato dalla tua prova"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Das Spiel wurde seit deinem Test neu kompiliert"}},
+        "es": {"stringUnit": {"state": "translated", "value": "El juego se recompiló desde tu prueba"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "O jogo foi recompilado desde o seu teste"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你试用后，游戏已重新编译"}}
+      }
+    },
+    "Does it work?": {"comment":"Options › Mods: the question, and its button.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Does it work?"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ça marche ?"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Funziona?"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Funktioniert er?"}},
+        "es": {"stringUnit": {"state": "translated", "value": "¿Funciona?"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Funciona?"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "有效吗？"}}
+      }
+    },
+    "It works": {"comment":"An answer to Does it work?","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "It works"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ça marche"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Funziona"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Funktioniert"}},
+        "es": {"stringUnit": {"state": "translated", "value": "Funciona"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Funciona"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "有效"}}
+      }
+    },
+    "It does not work": {"comment":"An answer to Does it work?","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "It does not work"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ça ne marche pas"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Non funziona"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Funktioniert nicht"}},
+        "es": {"stringUnit": {"state": "translated", "value": "No funciona"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não funciona"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无效"}}
+      }
+    },
+    "%1$@, with %2$@ %3$@.": {"comment":"Does it work?: the mod, the game and its version.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "%1$@, with %2$@ %3$@."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "%1$@, avec %2$@ %3$@."}},
+        "it": {"stringUnit": {"state": "translated", "value": "%1$@, con %2$@ %3$@."}},
+        "de": {"stringUnit": {"state": "translated", "value": "%1$@, mit %2$@ %3$@."}},
+        "es": {"stringUnit": {"state": "translated", "value": "%1$@, con %2$@ %3$@."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "%1$@, com %2$@ %3$@."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "%1$@，用于 %2$@ %3$@。"}}
+      }
+    },
+    "Your answer stays on this computer.": {"comment":"Under Does it work?","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Your answer stays on this computer."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ta réponse reste sur cet ordinateur."}},
+        "it": {"stringUnit": {"state": "translated", "value": "La tua risposta resta su questo computer."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Deine Antwort bleibt auf diesem Computer."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tu respuesta se queda en este equipo."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Sua resposta fica neste computador."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "你的回答只保存在这台电脑上。"}}
+      }
+    },
+    "The version of this game is unknown, so a trial can't be kept.": {"comment":"Options › Mods: why Does it work? does not open.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The version of this game is unknown, so a trial can't be kept."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "La version de ce jeu est inconnue, donc un essai ne peut pas être gardé."}},
+        "it": {"stringUnit": {"state": "translated", "value": "La versione di questo gioco è sconosciuta, quindi una prova non può essere salvata."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die Version dieses Spiels ist unbekannt, daher lässt sich kein Test speichern."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se conoce la versión de este juego, así que no se puede guardar una prueba."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "A versão deste jogo é desconhecida, então um teste não pode ser guardado."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法得知此游戏的版本，因此不能保存试用结果。"}}
+      }
+    },
+    "The files of this mod can't be read.": {"comment":"Options › Mods, under a mod.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "The files of this mod can't be read."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Les fichiers de ce mod sont illisibles."}},
+        "it": {"stringUnit": {"state": "translated", "value": "I file di questa mod non sono leggibili."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Die Dateien dieses Mods sind nicht lesbar."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se pueden leer los archivos de este mod."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Os arquivos deste mod não podem ser lidos."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法读取此模组的文件。"}}
+      }
+    },
+    "Your past answers for this game can't be read. The file stays as it is.": {"comment":"Options › Mods: the file of trials is damaged or newer.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Your past answers for this game can't be read. The file stays as it is."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Tes réponses pour ce jeu sont illisibles. Leur fichier reste tel quel."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Le tue risposte per questo gioco non sono leggibili. Il file resta com’è."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Deine Antworten zu diesem Spiel sind nicht lesbar. Die Datei bleibt, wie sie ist."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se pueden leer tus respuestas para este juego. El archivo queda como está."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Suas respostas para este jogo não podem ser lidas. O arquivo fica como está."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法读取你对此游戏的回答。文件保持原样。"}}
+      }
+    },
+    "Tried online, without its code.": {"comment":"Options › Mods, under a mod with files and code.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Tried online, without its code."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Essayé en ligne, sans son code."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Provata online, senza il suo codice."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Online getestet, ohne seinen Code."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Probado en línea, sin su código."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Testado online, sem o código dele."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "仅在线试用过，未包含其代码。"}}
+      }
+    },
+    "Turn this mod on and play before you answer.": {"comment":"Options › Mods: Does it work? on a mod that is off.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Turn this mod on and play before you answer."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Active ce mod et joue avant de répondre."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Attiva questa mod e gioca prima di rispondere."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Aktiviere diesen Mod und spiele, bevor du antwortest."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Activa este mod y juega antes de responder."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Ative este mod e jogue antes de responder."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请先启用此模组并游玩，再回答。"}}
+      }
+    },
+    "Rebuild the game and play before you answer.": {"comment":"Options › Mods: Does it work? on a code mod that waits for a rebuild.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Rebuild the game and play before you answer."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Recompile le jeu et joue avant de répondre."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Ricompila il gioco e gioca prima di rispondere."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Kompiliere das Spiel neu und spiele, bevor du antwortest."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Recompila el juego y juega antes de responder."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Recompile o jogo e jogue antes de responder."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "请先重新编译游戏并游玩，再回答。"}}
+      }
+    },
+    "Code mods are off online. Play offline before you answer.": {"comment":"Options › Mods: Does it work? on a code mod, the game set to online.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Code mods are off online. Play offline before you answer."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Les mods de code sont coupés en ligne. Joue hors ligne avant de répondre."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Le mod di codice sono disattivate online. Gioca offline prima di rispondere."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Code-Mods sind online deaktiviert. Spiele offline, bevor du antwortest."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Los mods de código están desactivados en línea. Juega sin conexión antes de responder."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Os mods de código ficam desativados online. Jogue offline antes de responder."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "联机时代码模组不生效。请先离线游玩，再回答。"}}
+      }
+    },
+    "Your answer couldn't be saved. Try again.": {"comment":"Options › Mods, after Does it work?","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Your answer couldn't be saved. Try again."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ta réponse n’a pas pu être gardée. Réessaie."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Non è stato possibile salvare la tua risposta. Riprova."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Deine Antwort konnte nicht gespeichert werden. Versuche es erneut."}},
+        "es": {"stringUnit": {"state": "translated", "value": "No se pudo guardar tu respuesta. Inténtalo de nuevo."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Não foi possível guardar sua resposta. Tente de novo."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无法保存你的回答。请重试。"}}
       }
     }
   },

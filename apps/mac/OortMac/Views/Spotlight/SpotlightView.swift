@@ -42,6 +42,8 @@ struct SpotlightView: View {
     @Environment(\.integrationBar) var integrationBar
 
     @StateObject var art = SeleneHeroArt()
+    /// Whether the selected Mac app is still where its tile says.
+    @StateObject var macLink: MacAppLink
     /// Art the player picks redraws the hero and logo (their task keys carry its revision).
     var picks = ArtworkPicks.shared
     /// Steam store facts and personal fields, shared with the Steam head.
@@ -135,6 +137,10 @@ struct SpotlightView: View {
         self.cloud = viewModel.cloudLibrary
         self.artwork = artwork
         self.storeHost = storeHost
+        // Read before the first frame, so a moved app never flashes Open.
+        _macLink = StateObject(wrappedValue: MacAppLink(viewModel.visibleCatalogGames.first {
+            SpotlightItem.game($0.id).key == viewModel.spotlight.selectedKey
+        }))
         _platformChoice = State(initialValue: viewModel.localProfiles?.active?.spotlightPlatform)
         // Held hidden from the first frame (the opening, or under the welcome); `entranceAppear` lands it when not due.
         _entrance = State(initialValue: viewModel.homeSeen ? .landed : .covered)
@@ -241,6 +247,9 @@ struct SpotlightView: View {
     var screenshotCount: Int {
         if let game = selectedCatalogGame, game.integration == .steam {
             return min(steamFacts.metadata(for: game)?.screenshots.count ?? 0, SpotlightScreenshotStrip.maxCount)
+        }
+        if let game = selectedCatalogGame, game.macShortcut != nil {
+            return min(MacAppPage(game: game).screenshots.count, SpotlightScreenshotStrip.maxCount)
         }
         guard let game = selectedGame else { return 0 }
         let urls = store.storeMetadata[game.id]?.screenshotURLs ?? []
@@ -398,7 +407,10 @@ struct SpotlightView: View {
         .onChange(of: state.focus) { _, focus in startModsOnline(focus) }
         // Game options (its Mods panel) closing, or Arcane coming back from Finder, re-reads the mods.
         .onChange(of: !viewModel.isGameOptionsOpen) { _, closed in if closed { reloadMods() } }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in reloadMods() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            reloadMods()
+            macLink.read(selectedCatalogGame)
+        }
         .onChange(of: blocks) { syncPage() }
         // Inside the store the page glides section to section on a shorter curve.
         .onChange(of: storeHost.focus) { syncPage(glide: Self.storeGlide) }
@@ -429,13 +441,14 @@ struct SpotlightView: View {
     /// Play history and the art of the selected game.
     private func tasks(_ model: Snapshot, on content: some View) -> some View {
         content
+        .onChange(of: model.selectedCatalogGame?.macShortcut) { macLink.read(model.selectedCatalogGame) }
         .task(id: model.platformCursor.map(\.integration)) { await settlePlatformPreview(model.platformCursor) }
         .onChange(of: platformPicker != nil) { _, open in SoundEffectService.shared.openPlace = open ? .ribbon : nil }
         .onChange(of: playSessions.sessions.count) { reconcile() }
         .onChange(of: playSessions.profileID) { reconcile() }
         .task(id: art.heroTaskKey(model.selectedGame, metadata: model.selectedGame.flatMap { store.storeMetadata[$0.id] })) { await loadHero(model.selectedGame) }
-        .task(id: art.steamHeroTaskKey(model.selectedCatalogGame)) {
-            await art.loadSteamHero(game: model.selectedCatalogGame, current: { selectedCatalogGame?.id }, artwork: artwork, settle: 420_000_000)
+        .task(id: art.catalogHeroTaskKey(model.selectedCatalogGame)) {
+            await art.loadCatalogHero(game: model.selectedCatalogGame, current: { selectedCatalogGame?.id }, artwork: artwork, settle: 420_000_000)
             if model.selectedCatalogGame?.integration == .steam, !Task.isCancelled { modsBackdrop = false }
         }
         .task(id: art.logoTaskKey(model.selectedGame, metadata: model.selectedGame.flatMap { store.storeMetadata[$0.id] })) { await loadLogo(model.selectedGame) }

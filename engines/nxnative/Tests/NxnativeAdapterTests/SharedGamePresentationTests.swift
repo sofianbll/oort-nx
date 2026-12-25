@@ -100,19 +100,19 @@ final class SharedGamePresentationTests: XCTestCase {
         XCTAssertEqual(LibraryArtworkRole.hero.slot, .background)
         XCTAssertEqual(LibraryArtworkRole.logo.slot, .logo)
     }
-    func testCommonOptionsHaveSameOrderAndSourceActionsStaySeparate() {
-        XCTAssertEqual(CatalogGameOptions.commonRows(origin: .spotlight),
-                       [.play, .editDetails, .move, .favorite, .hidden, .showInFinder])
-        XCTAssertEqual(CatalogGameOptions.commonRows(origin: .collection),
-                       [.play, .editDetails, .favorite, .hidden, .showInFinder])
-        let options = SteamOptionsPresentation(canPlay: true, hasApp: true)
-        let steam = Set([GameOptionsLevel.main, .editDetails].flatMap { level in
-            options.entries(level: level, origin: .spotlight).compactMap { entry -> GameOptionsRow? in
-                if case .row(let row) = entry { return row } else { return nil }
+    /// Every game shares General, Details and artwork, and Mac app: the rows they have in common keep one order.
+    /// Identify the game is a Mac app's own row: a Switch game already says which game it is.
+    func testCommonOptionsKeepTheSwitchOrder() {
+        let nx = GameOptionsPresentation(supportsRenderScale: false, isPlayable: true, sourcesDetached: false, hasStorePage: true)
+        for source in [CatalogOptionsPresentation.Source.steam, .macApp] {
+            let p = CatalogOptionsPresentation(source: source, canPlay: true, hasApp: true)
+            for origin in [GameOptionsOrigin.spotlight, .collection, .details] {
+                for (section, level) in [(CatalogOptionsSection.general, GameOptionsLevel.main), (.details, .editDetails)] {
+                    let rows = p.rows(section, origin: origin).filter { $0 != .identifyGame }
+                    XCTAssertEqual(rows, nx.focusableRows(level: level, origin: origin).filter(rows.contains), "\(source) \(origin)")
+                }
             }
-        })
-        XCTAssertTrue(steam.isDisjoint(with: [.fullscreen, .frameRate, .consoleMode, .rebuild, .openSaves, .removeSources,
-                                              .cheats, .mods, .attachSources, .openLog]))
+        }
     }
 
     /// Offline, a Steam page can show the text of another language: it says which, as a Switch page does.

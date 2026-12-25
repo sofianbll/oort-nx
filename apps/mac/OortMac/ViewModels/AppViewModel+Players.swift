@@ -64,13 +64,69 @@ extension AppViewModel {
                                                           committed: settingsStore?.settings.launcherChoices.players)
     }
 
+    @MainActor var controllerQuestionSource: ControllerQuestionModel.Source {
+        .init(read: { [weak self] in try await self?.readPlayerPlan() },
+              write: { [weak self] in try await self?.savePlayerPlan($0) },
+              unlock: { [weak self] in try await self?.unlockPlayerProfile($0, pin: $1, for: $2) == true },
+              profiles: { [weak self] in self?.localProfiles.flatMap { $0.failed ? nil : $0 } },
+              asks: { [weak self] in self?.settingsStore?.settings.askWhoIsPlaying == .severalControllers },
+              keyboardOwnsPlayerOne: { [weak self] in self?.settingsStore?.settings.keyboardPlays == .ownPlayer })
+    }
+
     @MainActor func acceptPlayerDraftGrants(_ grants: [PlayerPlanLibrary.DraftAuthorization], plan: PlayerPlan) async {
         guard settingsStore?.settings.launcherChoices.players == plan else { return }
         await Self.playerPlanLibrary.accept(grants, committed: plan, profiles: playerProfiles)
     }
 
-    @MainActor func playerLaunchStatus(for game: PortedGame) async -> PlayersLaunchStatus? {
-        guard let titleID = game.titleId, !titleID.isEmpty else { return nil }
+    /// Before a game with two controllers or more: who plays which place, and the way to change it. The answer resumes
+    /// the same Play gesture with the order shown and its lines; without a card, it resumes at once with neither.
+    @MainActor func showsPlayers(before game: PortedGame,
+                                 launch: @escaping @MainActor (PlayRefusal?, PlayerPlan?, [PlayersBeforePlayModel.Line]?) -> Void) -> Bool {
+        guard connectedControllers().count > 1, let titleID = game.titleId else { return false }
+        launchingGameId = game.id
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            @MainActor func answer(_ refusal: PlayRefusal?, _ plan: PlayerPlan?, _ lines: [PlayersBeforePlayModel.Line]?) {
+                launchCard = nil
+                launchingGameId = nil
+                launch(refusal, plan, lines)
+                if launchingGameId == nil { presentAfterLaunchNotice() }
+            }
+            let plan: PlayerPlan?
+            do { plan = try await readPlayerPlan() }
+            catch { return answer(nil, nil, nil) } // ignored: said where the plan is edited; the game starts without it
+            let environment = playerEnvironment(for: game)
+            let keepsOrder = await PlayersLaunch.keepsOrder(app: game.url, titleID: titleID, explicit: environment,
+                                                            ancestry: Self.playerEngineProof(for: setup.nxnativePath))
+            // With every controller on one player, there is no order to show.
+            guard plan?.mode != .merge, connectedControllers().count > 1 else { return answer(nil, nil, nil) }
+            let card = PlayersBeforePlayModel(
+                gameName: game.name, plan: plan,
+                keyboardOwnsPlayerOne: environment[KeyboardPlays.engineKey] == KeyboardPlays.ownPlayer.engineValue,
+                profiles: playerProfiles, active: playerProfiles.isEmpty ? nil : localProfiles?.active,
+                pads: connectedControllers(),
+                recognize: { pads in
+                    let (seats, fingerprints) = Self.playerPads.snapshot(pads)
+                    return seats.map { seat in
+                        let known = keepsOrder && seat.stableID.flatMap { fingerprints[$0] } != nil
+                        return known ? seat : .init(id: seat.id, modelKey: seat.modelKey)
+                    }
+                },
+                save: { [weak self] in try await self?.savePlayerPlan($0) },
+                answer: { choice in
+                    switch choice {
+                    case .play(let plan, let lines): answer(nil, plan, lines)
+                    case .back: answer(.notStarted, nil, nil)
+                    }
+                })
+            card.watch = GameControllerService.shared.$connectedControllers.dropFirst().sink { [weak card] in card?.update($0) }
+            launchCard = card
+        }
+        return true
+    }
+
+    /// The choices the game starts with that decide on its players.
+    @MainActor private func playerEnvironment(for game: PortedGame) -> [String: String] {
         var explicit = playProfile.isGuest ? NextendoLaunch.guestEnvironment() :
             runtimeSettings.gameSettings(for: game)?.multiplayerLaunch(
                 settings: settingsStore?.settings ?? AppSettings(), adapters: .current()).environment ?? [:]
@@ -78,11 +134,17 @@ extension AppViewModel {
         if explicit[KeyboardPlays.engineKey] == nil {
             explicit[KeyboardPlays.engineKey] = settingsStore?.settings.keyboardPlays.engineValue
         }
-        return await preparePlayers(for: game, titleID: titleID, environment: explicit, preview: true).status
+        return explicit
     }
 
+    @MainActor func playerLaunchStatus(for game: PortedGame) async -> PlayersLaunchStatus? {
+        guard let titleID = game.titleId, !titleID.isEmpty else { return nil }
+        return await preparePlayers(for: game, titleID: titleID, environment: playerEnvironment(for: game), preview: true).status
+    }
+
+    /// `shown` is the order seen before Play, for this launch only.
     @MainActor func preparePlayers(for game: PortedGame, titleID: String, environment: [String: String],
-                                   mergePlayer: Int = 1, preview: Bool = false) async -> PlayersLaunch {
+                                   mergePlayer: Int = 1, preview: Bool = false, shown: PlayerPlan? = nil) async -> PlayersLaunch {
         let path = setup.nxnativePath
         let ancestry = Self.playerEngineProof(for: path)
         if preview, let ancestry {
@@ -97,7 +159,8 @@ extension AppViewModel {
             profiles: playerProfiles, ancestry: ancestry, mergePlayer: mergePlayer, liveControllers: {
                 Self.playerPads.snapshot(GameControllerService.shared.connectedControllers)
             }, avatarSymbols: ProfilePortrait.symbols, portraitDirectory: preview ? nil : FileManager.default.temporaryDirectory,
-            committedPlan: settingsStore?.settings.launcherChoices.players)
+            committedPlan: settingsStore?.settings.launcherChoices.players, shown: shown,
+            controls: settingsStore?.settings.gameControls ?? .init())
     }
 
     @MainActor private var playerProfiles: [LocalProfile] {

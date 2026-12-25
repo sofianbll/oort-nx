@@ -4,11 +4,16 @@ public struct PlayerLaunchCapabilities: Equatable, Sendable {
     public let pressToJoin: Bool
     public let merge: Bool
     public let nickname: Bool
+    public let keyMap: Bool
+    public let padMap: Bool
 
-    public init(pressToJoin: Bool = false, merge: Bool = false, nickname: Bool = false) {
+    public init(pressToJoin: Bool = false, merge: Bool = false, nickname: Bool = false,
+                keyMap: Bool = false, padMap: Bool = false) {
         self.pressToJoin = pressToJoin
         self.merge = merge
         self.nickname = nickname
+        self.keyMap = keyMap
+        self.padMap = padMap
     }
 }
 
@@ -23,9 +28,17 @@ public enum PlayerLaunchEnvironment {
 
     public static func values(plan: PlayerPlan?, capabilities: PlayerLaunchCapabilities,
                               networkMode: PlayerLaunchNetworkMode, envFileKeys: Set<String>,
-                              profiles: [LocalProfile] = [], unlockedProfileIDs: Set<UUID> = []) -> [String: String] {
-        guard let plan else { return [:] }
+                              profiles: [LocalProfile] = [], unlockedProfileIDs: Set<UUID> = [],
+                              controls: GameControls = .init()) -> [String: String] {
+        // The player's keys and buttons need no plan: they apply to every game.
         var values: [String: String] = [:]
+        if capabilities.keyMap, !envFileKeys.contains(GameControls.keyMapKey) {
+            values[GameControls.keyMapKey] = controls.keyMapValue
+        }
+        if capabilities.padMap, !envFileKeys.contains(GameControls.padMapKey) {
+            values[GameControls.padMapKey] = controls.padMapValue
+        }
+        guard let plan else { return values }
         if envFileKeys.isDisjoint(with: [pressToJoinKey, mergeKey]) {
             switch plan.mode {
             case .pressToJoin where capabilities.pressToJoin: values[pressToJoinKey] = "1"

@@ -188,7 +188,7 @@ final class AppViewModel: ObservableObject {
     var appUpdateDialogOwnsInput = false
     @Published var profileOwnsInput = false
     var shellDialogOwnsInput: Bool { appUpdateDialogOwnsInput || cloudQuitRequested || profileOwnsInput || router?.isPalettePresented == true
-        || noticeFocus.isActive || launchOverlay != nil || gameButtons != nil }
+        || noticeFocus.isActive || launchOverlay != nil || launchCard != nil }
     /// "Welcome to Arcane" is on screen, until its fade has ended: screens' own keyboard monitors let Return and
     /// the arrows go to it, and Spotlight holds its entrance until it has gone.
     @Published var isWelcomeOpen = false
@@ -271,12 +271,12 @@ final class AppViewModel: ObservableObject {
     /// Non-blocking scan details shown beside Library refresh, never an automatic launch dialog.
     @Published var libraryScanWarnings: [String] = []
     @Published var gameForSettingsSheet: PortedGame? = nil
-    /// The Steam game whose Options are open (`SteamOptionsView`); never open with `gameForSettingsSheet`.
-    @Published var steamOptionsGame: CatalogGame? = nil
+    /// The Steam game or Mac app whose Options are open (`CatalogOptionsView`); never open with `gameForSettingsSheet`.
+    @Published var catalogOptionsGame: CatalogGame? = nil
     /// Any game's Options are open: the screens underneath stop reading input.
-    var isGameOptionsOpen: Bool { gameForSettingsSheet != nil || steamOptionsGame != nil }
+    var isGameOptionsOpen: Bool { gameForSettingsSheet != nil || catalogOptionsGame != nil }
     /// The game whose Options are open, for the panels' own key monitors.
-    var optionsGameID: UUID? { gameForSettingsSheet?.id ?? steamOptionsGame?.id }
+    var optionsGameID: UUID? { gameForSettingsSheet?.id ?? catalogOptionsGame?.id }
     /// Where the open Game options came from; decides its rows (Move is Spotlight-only).
     @Published var gameOptionsOrigin: GameOptionsOrigin = .collection
     /// Game options opens straight on its Mods panel (the Details page's Mods band).
@@ -381,7 +381,8 @@ final class AppViewModel: ObservableObject {
     /// Bumps when a new GameTDB index arrives, so covers that found nothing look again.
     @Published private(set) var boxArtIndexVersion = 0
     @Published var launchingGameId: UUID? = nil
-    @Published var gameButtons: GameButtonsModel?
+    /// The card between Play and the game: who plays, then the buttons.
+    @Published var launchCard: (any LaunchCard)?
     var connectedControllers: @MainActor () -> [ConnectedController] = { GameControllerService.shared.connectedControllers }
     /// The launch screen: shown on Play, `isReady` once the game's window is up (or the probe gave up).
     @Published var launchOverlay: LaunchOverlayState? = nil {
@@ -437,6 +438,8 @@ final class AppViewModel: ObservableObject {
     /// Sizes of built apps are remembered between launches, so a scan walks only new or rebuilt apps.
     lazy var importService = ImportService(sizeCache: AppSizeCache(file: core.appendingPathComponent("app-sizes.json")))
     var launchService = LaunchService()
+    /// The service Play checks before a game goes online; nil for the player's own. The probes answer in its place.
+    var nextendoOAuth: NextendoOAuth?
     weak var runningGameMonitor: RunningGameMonitor?
     let developmentOperations = DevelopmentOperationStore()
     lazy var storageManager = StorageManager()

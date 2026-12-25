@@ -60,6 +60,44 @@ final class PlayerPlanTests: XCTestCase {
         XCTAssertNotNil(plan.slot(2))
     }
 
+    func testSeatingKeepsTheOrderShownAndTradesTwoPlacesWithTheirPeople() throws {
+        let owner = LocalProfile(name: "Owner", look: .init(AppSettings()))
+        let pads = ["a", "b", "c"].map { ConnectedPlayerController(id: $0, stableID: "hid:\($0)", modelKey: "pad") }
+        func places(_ plan: PlayerPlan) -> [Int: String?] { plan.slots.mapValues { $0.controller?.stableID } }
+
+        let shown = ControllerPlayerNumbers.assign(pads, plan: nil)
+        let kept = PlayerPlan.seating(pads, numbers: shown, in: nil)
+        XCTAssertEqual(places(kept), [1: "hid:a", 2: "hid:b", 3: "hid:c"])
+        XCTAssertEqual(kept.mode, .inOrder)
+
+        // Nobody was written down as player 1: who uses Oort now goes with their controller, and still reads as such.
+        let traded = PlayerPlan.seating(pads, numbers: shown, in: nil, trading: (1, 3), active: owner.id)
+        XCTAssertEqual(places(traded), [1: "hid:c", 2: "hid:b", 3: "hid:a"])
+        XCTAssertEqual(ControllerPlayerNumbers.assign(pads, plan: traded), ["c": 1, "b": 2, "a": 3])
+        XCTAssertNil(PlayerPlan.profile(at: 1, in: traded, profiles: [owner], active: owner))
+        XCTAssertEqual(PlayerPlan.profile(at: 3, in: traded, profiles: [owner], active: owner), owner)
+        XCTAssertEqual(PlayerPlan.profile(at: 1, in: nil, profiles: [owner], active: owner), owner)
+
+        // The mode, an empty place kept for someone and a controller that is away stay as they were.
+        var plan = PlayerPlan(mode: .pressToJoin)
+        try plan.set(.init(profileID: owner.id, controller: .init(stableID: "hid:b", modelKey: "old name")), at: 1)
+        try plan.set(.init(controller: .init(stableID: "hid:away")), at: 5)
+        let numbers = ControllerPlayerNumbers.assign(pads, plan: plan)
+        XCTAssertEqual(numbers, ["b": 1, "a": 2, "c": 3])
+        let seated = PlayerPlan.seating(pads, numbers: numbers, in: plan)
+        XCTAssertEqual(places(seated), [1: "hid:b", 2: "hid:a", 3: "hid:c", 5: "hid:away"])
+        XCTAssertEqual(seated.slot(1), plan.slot(1))
+        XCTAssertEqual(seated.mode, .pressToJoin)
+    }
+
+    func testSeatingNeverReservesAControllerItCannotRecognize() {
+        let twins = ["x", "y"].map { ConnectedPlayerController(id: $0, modelKey: "same") }
+        let shown = ControllerPlayerNumbers.assign(twins, plan: nil)
+        XCTAssertTrue(PlayerPlan.seating(twins, numbers: shown, in: nil).slots.isEmpty)
+        let traded = PlayerPlan.seating(twins, numbers: shown, in: nil, trading: (1, 2))
+        XCTAssertEqual(ControllerPlayerNumbers.assign(twins, plan: traded), shown, "The trade changes nothing the game would see")
+    }
+
     func testGuestMissingAndPINLockedProfileRemainDistinct() {
         var profile = LocalProfile(name: "Owner", look: .init(AppSettings()))
         let slot = PlayerSlot(profileID: profile.id)

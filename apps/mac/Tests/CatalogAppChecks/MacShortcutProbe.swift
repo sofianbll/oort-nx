@@ -112,8 +112,8 @@ extension ProfileScreenProbe {
         row.handle(.navigateRight)
         precondition(vm.spotlight.focus == .pills && vm.spotlight.pillIndex == 1, "No third invisible control")
         row.handle(.confirm)
-        precondition(vm.settingsNotice?.title == "Tile options")
-        vm.settingsNotice = nil
+        precondition(vm.optionsGameID == game.id && vm.settingsNotice == nil, "Options must open the shared panel, not a dialog")
+        vm.catalogOptionsGame = nil
         row.handle(.navigateUp)
         row.handle(.confirm)
         try await waitForSubmission(1)
@@ -127,8 +127,8 @@ extension ProfileScreenProbe {
         complete?(true); complete = nil
         try await waitForReceipt()
         collection().handle(.contextAction)
-        precondition(vm.settingsNotice?.title == "Tile options")
-        vm.settingsNotice = nil
+        precondition(vm.optionsGameID == game.id && vm.settingsNotice == nil, "Options must open the shared panel, not a dialog")
+        vm.catalogOptionsGame = nil
         router.setInitialRoute(.library)
 
         vm.profileOwnsInput = true
@@ -138,6 +138,8 @@ extension ProfileScreenProbe {
         precondition(profiles.beginGuest(.init(name: "Guest fixture", look: owner.look)))
         precondition(vm.play(game) == .refused(.guestUnsupported) && sent.count == 2)
         precondition(!vm.macShortcuts.acceptDrop([original]))
+        vm.openCatalogOptions(game, from: .spotlight)
+        precondition(vm.optionsGameID == nil && !vm.macShortcuts.remove(game.id), "A guest has no Options on a Mac app tile")
         precondition(profiles.choose(owner.id))
         vm.settingsNotice = nil
         var events: [PlayEvent] = []
@@ -190,13 +192,7 @@ extension ProfileScreenProbe {
                                              router: AppRouter(), artwork: art).environment(sources))
             try shot("spotlight", spotlight())
             try shot("collection", collection())
-            vm.macShortcuts.showTileOptions(game)
-            let options = vm.settingsNotice!
-            try shot("options", dialog(options))
-            vm.settingsNotice = nil
-            precondition(options.choices == ["Remove tile", "Back", "Choose image…"] && options.defaultAnswer == .retry)
-            options.runAnswer(options.answers.first { $0.role == .destructive }!.id)
-            precondition(vm.visibleCatalogGames.isEmpty && vm.settingsNotice == nil)
+            precondition(vm.macShortcuts.remove(game.id) && vm.visibleCatalogGames.isEmpty && vm.settingsNotice == nil)
             let offer = vm.undoOffers.offer!
             try shot("removed", UndoNotice(message: offer.message, onUndo: {}))
             precondition(vm.undoOffers.perform() && vm.visibleCatalogGames.map(\.id) == [game.id])
@@ -212,10 +208,85 @@ extension ProfileScreenProbe {
         let picked = await GameArtLoader.decode(at: pick, maxPixelSize: 900)
         precondition(picked != nil)
         // ImageRenderer does not run view tasks; seed the same decoded image read by the real tile on first draw.
-        TileArtMemo.store(picked!, for: "mac|\(game.personalizationKey)|\(picks.revision)" as NSString)
+        TileArtMemo.store(picked!, for: "mac|\(game.personalizationKey)|\(LibraryArtworkRole.cover.rawValue)|\(picks.revision)" as NSString)
         let (_, locale, size, buttons) = variants.last!
         try render("mac-collection-custom-fr-narrow", collection().environment(\.nxAppLocale, locale),
                    in: out, refs, "none", names: buttons, size: size)
+
+        // The cover above never became the icon or the background.
+        let key = game.personalizationKey
+        precondition(picks.url(titleID: key, slot: .icon) == nil && picks.url(titleID: key, slot: .background) == nil)
+        SpotlightGameInfoView.oortProbeAtRest = true
+        CollectionInfoView.oortProbeAtRest = true
+        defer {
+            SpotlightGameInfoView.oortProbeAtRest = false
+            CollectionInfoView.oortProbeAtRest = false
+        }
+        /// `state` is bare, filled or moved. Hosted with real waits: the views' own tasks load the pictures, as in the
+        /// app (`hostedBitmap` holds the main actor, so they never run there).
+        func pages(_ state: String) async throws {
+            for (label, locale, size, buttons) in variants {
+                L10n.setContext(locale)
+                for (name, view) in [("spotlight", AnyView(spotlight())), ("collection", AnyView(collection()))] {
+                    let host = NSHostingView(rootView: view
+                        .environment(\.nxAppLocale, locale)
+                        .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: size.width, height: size.height)))
+                        .environment(\.seleneReduceMotion, true)
+                        .environment(\.seleneButtonNames, buttons)
+                        .frame(width: size.width, height: size.height))
+                    host.frame.size = size
+                    let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+                    window.contentView = host
+                    for _ in 0..<40 {
+                        host.layoutSubtreeIfNeeded()
+                        try await Task.sleep(for: .milliseconds(50))
+                    }
+                    precondition(!window.isVisible)
+                    guard let image = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw CocoaError(.fileWriteUnknown) }
+                    host.cacheDisplay(in: host.bounds, to: image)
+                    window.contentView = nil
+                    try save(image.cgImage!, to: out.appendingPathComponent("mac-page-\(state)-\(name)-\(label).png"))
+                }
+            }
+        }
+        picks.remove(titleID: key, slot: .cover)
+        vm.spotlight.select(.game(game.id))
+        try await pages("bare")
+        expect(spotlight().screenshotCount == 0, "A bare page has no screenshots")
+        func picture(_ symbol: String, _ colors: [Color], _ size: CGSize) throws -> Data {
+            let file = data.appendingPathComponent("picture.png")
+            try save(bitmap(ZStack {
+                LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+                Image(systemName: symbol).font(.system(size: size.height / 3)).foregroundStyle(.white)
+            }.frame(width: size.width, height: size.height)), to: file)
+            return try Data(contentsOf: file)
+        }
+        // A wide icon: it must show whole in its square.
+        try picks.save(picture("paperplane.fill", [.orange, .red], .init(width: 480, height: 300)), titleID: key, slot: .icon)
+        try picks.save(picture("flag.checkered", [.pink, .purple], .init(width: 600, height: 900)), titleID: key, slot: .cover)
+        try picks.save(picture("mountain.2.fill", [.teal, .indigo], .init(width: 1600, height: 900)), titleID: key, slot: .background)
+        for index in 0..<3 {
+            try picture("\(index + 1).circle.fill", [.green, .blue], .init(width: 960, height: 540))
+                .write(to: picks.directory.appendingPathComponent("\(key)/screen-\(index).jpg"))
+        }
+        let details = MetadataPicks.shared
+        try details.set("2024-06-14", titleID: key, field: .releaseDate)
+        try details.set("Racing, Adventure", titleID: key, field: .genres)
+        try details.set("Fold a plane, pick a line and race it over the paper city before the rain comes.",
+                        titleID: key, field: .description)
+        try await pages("filled")
+        // Each place loaded its own picture.
+        for role in [LibraryArtworkRole.square, .cover] {
+            expect(TileArtMemo.shared.object(forKey: "mac|\(key)|\(role.rawValue)|\(picks.revision)" as NSString) != nil,
+                   "The \(role.rawValue) of a Mac app must load from its own file")
+        }
+        expect(spotlight().screenshotCount == 3, "The screenshots of a Mac app must be reachable")
+        let page = spotlight()
+        vm.spotlight.setPillLimit(page.selectedPillCount)
+        page.handle(.navigateDown)
+        page.handle(.navigateDown)
+        expect(vm.spotlight.focus == .strip, "Down from the actions reaches the screenshots")
+        vm.spotlight.select(.game(game.id))
 
         let moved = data.appendingPathComponent("Moved Paper Racer.app", isDirectory: true)
         try fm.moveItem(at: original, to: moved)
@@ -229,18 +300,17 @@ extension ProfileScreenProbe {
                        in: out, refs, "none", names: buttons, size: size)
             vm.settingsNotice = nil
         }
+        expect(vm.macShortcuts.actionTitle(game, link: MacAppLink(game)) == "Locate the app…", "A moved app offers to be found")
+        try await pages("moved")
         vm.macShortcuts.relink(game.id, at: moved)
         let sameTile = vm.visibleCatalogGames.first!
         precondition(sameTile.id == game.id && sameTile.personalizationKey == game.personalizationKey)
+        expect(vm.macShortcuts.actionTitle(sameTile, link: MacAppLink(sameTile)) == "Open", "A found app opens again")
         let handedOff = await CheckMacHandoff.openOnlyFixture(vm, game: sameTile, marker: marker)
         precondition(handedOff)
         precondition(history.sessions.isEmpty && history.totalDuration(for: game.id) == 0 && history.lastPlayed(for: game.id) == nil)
         precondition(vm.launchOverlay == nil && vm.launchingGameId == nil && vm.runningGameMonitor == nil)
-        vm.macShortcuts.showTileOptions(sameTile)
-        let options = vm.settingsNotice!
-        vm.settingsNotice = nil
-        options.runAnswer(options.answers.first { $0.role == .destructive }!.id)
-        precondition(vm.visibleCatalogGames.isEmpty && vm.settingsNotice == nil)
+        precondition(vm.macShortcuts.remove(sameTile.id) && vm.visibleCatalogGames.isEmpty && vm.settingsNotice == nil)
         let unchanged = try paths.map { try Data(contentsOf: moved.appendingPathComponent($0)) }
         precondition(unchanged == originalBytes)
         print("Mac shortcut checks passed: selection, controller, profile refusals, relink, local art, real handoff, no session and unchanged bundle")

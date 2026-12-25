@@ -89,6 +89,21 @@ public enum IGDBMetadataParser {
         return result(matching, query: query)
     }
 
+    /// Games on Mac whose name, or another of their names, holds the title; the exact ones first.
+    static func toCheck(in data: Data, query: CriticRatingQuery) throws -> [GameMatchCandidate] {
+        let games: [Game] = try decode(data)
+        func names(_ game: Game) -> [String] { [game.name] + (game.alternative_names ?? []).map(\.name) }
+        let found = games.filter { game in
+            (game.platforms ?? []).contains(query.platform.igdbID) && names(game).contains { DatabaseMetadataParser.namesIt($0, query: query) }
+        }
+        let exact = found.filter { game in names(game).contains { DatabaseMetadataParser.sameName($0, query: query) } }
+        let others = found.filter { game in !exact.contains { $0.id == game.id } }
+        return (exact + others).compactMap { $0.preview(for: query) }.prefix(GameMatchCandidate.limit).map {
+            .init(match: .init(source: .igdb, page: $0.url, title: $0.name, platform: "Mac"),
+                  releaseDate: $0.values[.releaseDate], studio: $0.values[.developer])
+        }
+    }
+
     public static func steamResult(in data: Data, query: CriticRatingQuery) throws -> IGDBMetadataResult {
         struct External: Decodable {
             struct Source: Decodable { let name: String }

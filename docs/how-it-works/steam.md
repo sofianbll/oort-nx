@@ -165,8 +165,8 @@ mostra Steam con il simbolo monocromatico e il nome; il ripiego è un disco gene
 | in download, senza client Steam | «Downloading», spento | «Steam is not installed on this Mac.» |
 | in avvio, in gioco, errore | Cancel, Resume, Try again | il motivo |
 
-Opzioni (`SteamOptionsView`): Play, Edit details (Change artwork, Change metadata, Store page), Move (solo Spotlight),
-Favorite, Hidden, Show in Finder.
+Opzioni (`CatalogOptionsView`): il pannello laterale dei giochi Switch con Play, Move (solo Spotlight), Favorite e Hidden, poi
+**All settings**: General con le stesse righe, Details and artwork (Change artwork, Change metadata, Store page) e Mac app (Show in Finder).
 
 ## Play, sessioni e primo piano
 

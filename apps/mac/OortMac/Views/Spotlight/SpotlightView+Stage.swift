@@ -275,14 +275,28 @@ extension SpotlightView {
                 }
             }
         } else if let game = model.selectedCatalogGame, game.macShortcut != nil {
-            MacShortcutInfo(game: game, focused: state.focus == .pills ? state.pillIndex : nil,
-                            canEdit: viewModel.macShortcuts.canEdit) { index in
-                guard !state.isLifted else { return }
-                mutate { $0.focus = .pills; $0.pillIndex = index }
-                pressCatalogPill(index, game: game)
+            let page = MacAppPage(game: game), shortcuts = viewModel.macShortcuts
+            VStack(alignment: .leading, spacing: 0) {
+                MacShortcutInfo(game: game, page: page, actionTitle: shortcuts.actionTitle(game, link: macLink),
+                                isMissing: shortcuts.locates(game, link: macLink),
+                                focused: state.focus == .pills ? state.pillIndex : nil,
+                                canEdit: shortcuts.canEdit, expanded: state.focus != .row,
+                                onAction: { index in
+                                    guard !state.isLifted else { return }
+                                    mutate { $0.focus = .pills; $0.pillIndex = index }
+                                    pressCatalogPill(index, game: game)
+                                },
+                                onHover: { index in
+                                    guard !state.isLifted, state.focus == .pills, !isGliding else { return }
+                                    mutate { $0.pillIndex = index }
+                                })
+                    .id(game.id)
+                    .spotlightBlock(.head)
+                if !page.screenshots.isEmpty {
+                    screenshotStrip(id: game.id, titleID: game.personalizationKey, urls: page.screenshots, known: true,
+                                    title: "Screenshots", state: state)
+                }
             }
-            .id(game.id)
-            .spotlightBlock(.head)
         } else if model.selectedItem == .card(.mods) {
             VStack(alignment: .leading, spacing: 0) {
                 SpotlightCardInfoView(
@@ -378,10 +392,11 @@ extension SpotlightView {
     /// loads when browsing from game to game (never another game's art right after a card). The rule answers for
     /// the selection this render sees, so the art never drops out for the render before `onChange` runs.
     func shownArt(_ model: Snapshot) -> NSImage? {
-        let id = model.selectedGame?.id ?? model.selectedCatalogGame.flatMap { $0.integration == .steam ? $0.id : nil }
-        guard let id, let image = art.image else { return nil }
-        return art.shows(id)
-            || artRule.keepsOtherArt(selection: viewModel.spotlight.selectedKey, isGame: true) ? image : nil
+        guard let id = model.selectedGame?.id ?? model.selectedCatalogGame?.id, let image = art.image else { return nil }
+        if art.shows(id) { return image }
+        // An app of this Mac may have no background: another game's art never waits behind it.
+        return model.selectedCatalogGame?.macShortcut == nil
+            && artRule.keepsOtherArt(selection: viewModel.spotlight.selectedKey, isGame: true) ? image : nil
     }
 
     /// Gold on the Mods card; another card turns it off at once, a game once its art has arrived.

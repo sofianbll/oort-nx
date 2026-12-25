@@ -115,7 +115,6 @@ extension GameOptionsView {
         let checking = row == .rebuild && checkingRebuild
         let title = checking ? L10n.text("Checking the build cache…") : presentation.title(row)
         let about = row == .multiplayer && !p.isFixed(row) ? multiplayerRoute
-            : row == .mods && multiplayerMode == .online ? L10n.text("Code mods off")
             : row == .gameDisplay ? gameDisplayNote ?? p.about(row)
             : checking ? nil : downloadsSources && !p.toolchainBlocked
             ? L10n.text("Arcane checks the cloud for missing game files.") : p.about(row)

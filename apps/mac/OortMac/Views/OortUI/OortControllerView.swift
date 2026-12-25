@@ -9,6 +9,8 @@ struct OortControllerView: View {
     var kind: ControllerShape.Kind?
     /// Canvas units.
     var width: CGFloat = 420
+    /// The button chosen on the drawing: a ring around it.
+    var selected: ControllerButton?
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.seleneReduceMotion) private var reduceMotion
 
@@ -129,6 +131,54 @@ struct OortControllerView: View {
                 }
             }
         }
+        if let selected, let anchor = shape.anchors[selected] {
+            ring(anchor.middle.x, anchor.middle.y, max(anchor.radius, 0.05) + 0.02, 1.5, lit, SeleneTokens.Alpha.near)
+        }
+    }
+}
+
+/// The controller's drawing with a place to click on each of its buttons.
+struct OortControllerPicker: View {
+    let kind: ControllerShape.Kind
+    let live: ControllerLive
+    let selected: ControllerButton?
+    /// Canvas units.
+    let width: CGFloat
+    let onSelect: (ControllerButton) -> Void
+    @Environment(\.seleneCanvas) private var canvas
+
+    private struct Target: Identifiable {
+        let button: ControllerButton
+        let middle: CGPoint
+        let radius: Double
+        var id: ControllerButton { button }
+    }
+
+    /// The cross is drawn as one part and pressed as four.
+    private var targets: [Target] {
+        ControllerShape.of(kind).anchors.filter { ![.home, .capture].contains($0.key) }.flatMap { button, place -> [Target] in
+            guard button == .up, kind != .joyConPair else { return [.init(button: button, middle: place.middle, radius: max(place.radius, 0.07))] }
+            let arm = place.radius * 0.6
+            return [(ControllerButton.up, 0.0, -1.0), (.down, 0, 1), (.left, -1, 0), (.right, 1, 0)].map {
+                .init(button: $0.0, middle: CGPoint(x: place.middle.x + $0.1 * arm, y: place.middle.y + $0.2 * arm), radius: arm * 0.7)
+            }
+        }
+    }
+
+    var body: some View {
+        let unit = width / 2
+        OortControllerView(live: live, kind: kind, width: width, selected: selected)
+            .overlay(alignment: .topLeading) {
+                ForEach(targets) { target in
+                    let size = canvas.u(target.radius * 2 * unit)
+                    Button { onSelect(target.button) } label: { Color.clear.frame(width: size, height: size).contentShape(Circle()) }
+                        .buttonStyle(.plain)
+                        .offset(x: canvas.u(unit + target.middle.x * unit) - size / 2,
+                                y: canvas.u(width * OortControllerView.middle + target.middle.y * unit) - size / 2)
+                }
+                // The labels, or the keys, are the same choices with their names.
+                .accessibilityHidden(true)
+            }
     }
 }
 
@@ -144,6 +194,9 @@ struct OortControllerMap: View {
     let kind: ControllerShape.Kind
     let entries: [Entry]
     @ObservedObject var live = ControllerLive.shared
+    /// The button chosen to be changed, and what a click on a button or its label does; without it the map is only read.
+    var selected: ControllerButton?
+    var onSelect: ((ControllerButton) -> Void)?
     @Environment(\.seleneCanvas) private var canvas
 
     private static let width = 1120.0, pad = 460.0, column = 276.0, row = 46.0
@@ -191,6 +244,11 @@ struct OortControllerMap: View {
         }
     }
 
+    /// The buttons that can be chosen, as their labels stand: the left column, then the right one.
+    static func columns(_ entries: [Entry], _ kind: ControllerShape.Kind) -> [[ControllerButton]] {
+        sides(entries, ControllerShape.of(kind)).map { $0.entries.map(\.entry.button).filter { $0 != .up } }
+    }
+
     private static func crosses(_ a: CGPoint, _ b: CGPoint, _ c: CGPoint, _ d: CGPoint) -> Bool {
         func turn(_ p: CGPoint, _ q: CGPoint, _ r: CGPoint) -> Double { (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x) }
         return turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0
@@ -202,7 +260,13 @@ struct OortControllerMap: View {
         let rows = max(sides.map(\.entries.count).max() ?? 0, 7)
         let height = max(Double(rows) * Self.row, Self.pad * OortControllerView.height)
         ZStack(alignment: .topLeading) {
-            OortControllerView(live: live, kind: kind, width: Self.pad)
+            Group {
+                if let onSelect {
+                    OortControllerPicker(kind: kind, live: live, selected: selected, width: Self.pad, onSelect: onSelect)
+                } else {
+                    OortControllerView(live: live, kind: kind, width: Self.pad)
+                }
+            }
                 .offset(x: canvas.u((Self.width - Self.pad) / 2), y: canvas.u((height - Self.pad * OortControllerView.height) / 2))
             Canvas { context, _ in
                 for side in sides {
@@ -215,7 +279,7 @@ struct OortControllerMap: View {
             .accessibilityHidden(true)
             ForEach(sides, id: \.left) { side in
                 ForEach(Array(side.entries.enumerated()), id: \.element.entry.id) { index, item in
-                    label(item.entry, left: side.left)
+                    choice(item.entry, left: side.left)
                         .offset(x: canvas.u(side.left ? 0 : Self.width - Self.column), y: canvas.u(y(index, side, height) - Self.row / 2))
                 }
             }
@@ -223,8 +287,21 @@ struct OortControllerMap: View {
         .frame(width: canvas.u(Self.width), height: canvas.u(height), alignment: .topLeading)
     }
 
+    /// The cross has no single button to change: its label stays a label.
+    @ViewBuilder private func choice(_ entry: Entry, left: Bool) -> some View {
+        if let onSelect, entry.button != .up {
+            Button { onSelect(entry.button) } label: { label(entry, left: left).contentShape(Rectangle()) }
+                .buttonStyle(OortPressStyle())
+                .accessibilityAddTraits(selected == entry.button ? .isSelected : [])
+        } else {
+            label(entry, left: left)
+        }
+    }
+
+    /// Lit while pressed, and while chosen.
     private func isHeld(_ button: ControllerButton) -> Bool {
-        button == .up ? !live.held.isDisjoint(with: [.up, .down, .left, .right]) : live.held.contains(button)
+        if button == selected { return true }
+        return button == .up ? !live.held.isDisjoint(with: [.up, .down, .left, .right]) : live.held.contains(button)
     }
 
     private func y(_ index: Int, _ side: Side, _ height: Double) -> Double {

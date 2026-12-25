@@ -26,13 +26,14 @@ extension GameOptionsPresentation {
                 gameName: String = "",
                 removalPlan: GameRemovalPlan = .init(app: false, buildCache: false), revealsGameFiles: Bool = false,
                 cheatsValue: String = "None", modsValue: String = "None", settings: GameSettingsSnapshot?,
-                onlineRiskMods: Bool = false, supportsGameDisplay: Bool = false, appMissing: Bool = false,
+                onlineRiskMods: Bool = false, codeModsOff: Bool = false, supportsGameDisplay: Bool = false, appMissing: Bool = false,
                  hasBuildLog: Bool = true, cloudRebuild: CloudRebuild = .none, cloudOnlyRemoval: Bool = false) {
         self.init(supportsRenderScale: supportsRenderScale, isPlayable: isPlayable, sourcesDetached: sourcesDetached,
                   toolchainBlocked: toolchainBlocked, toolchainHint: toolchainHint, hasStorePage: hasStorePage,
                   offersStoreSearch: offersStoreSearch, gameName: gameName, removalPlan: removalPlan,
                   revealsGameFiles: revealsGameFiles, cheatsValue: cheatsValue, modsValue: modsValue,
                   buildSettings: settings.map(GameOptionsBuildSettings.init), onlineRiskMods: onlineRiskMods,
+                  codeModsOff: codeModsOff,
                   supportsGameDisplay: supportsGameDisplay, appMissing: appMissing, hasBuildLog: hasBuildLog,
                    cloudRebuild: cloudRebuild, cloudOnlyRemoval: cloudOnlyRemoval)
     }

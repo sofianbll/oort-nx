@@ -163,6 +163,12 @@ final class GameOptionsPresentationTests: XCTestCase {
         XCTAssertEqual(GameOptionsRow.mods.icon, .puzzle)
         XCTAssertTrue(GameOptionsRow.mods.opensSubmenu)
         XCTAssertEqual(p.about(.mods), "Manage RomFS and code mods for this game.")
+        let online = GameOptionsPresentation(supportsRenderScale: true, isPlayable: true, sourcesDetached: false,
+                                             onlineRiskMods: true, codeModsOff: true)
+        XCTAssertEqual(online.about(.mods), "Code mods off")
+        let filesOnly = GameOptionsPresentation(supportsRenderScale: true, isPlayable: true, sourcesDetached: false,
+                                                onlineRiskMods: true)
+        XCTAssertEqual(filesOnly.about(.mods), "Manage RomFS and code mods for this game.", "Online, but no code mod is turned off")
     }
 
     func testModsRowValue() {
@@ -291,8 +297,8 @@ final class GameOptionsPresentationTests: XCTestCase {
                 }
             }
         }
-        XCTAssertEqual(seen, Set(GameOptionsRow.allCases).subtracting([.allSettings]),
-                       "The shared launcher entry is inserted by the two quick options views.")
+        XCTAssertEqual(seen, Set(GameOptionsRow.allCases).subtracting([.allSettings, .identifyGame, .locateApp, .removeTile]),
+                       "All settings closes both short panels; the other two are a Mac app tile's (SteamOptionsTests).")
     }
 
     func testRowKindsAreDisjoint() {

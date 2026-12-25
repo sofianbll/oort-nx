@@ -13,6 +13,8 @@ public enum ModsBandAction: Hashable, Sendable {
     case searchMods
     case clearModSearch
     case moreMods
+    /// Out of "Verified for your version" when nothing is verified.
+    case allMods
 }
 
 public enum ModsBandTile: Hashable, Sendable {

@@ -184,8 +184,8 @@ struct GameDetailView: View {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
                 SeleneHintsBar(left: detailHints,
-                               right: [.browsingOptions(GamepadLayout(settings.settings), "Options",
-                                                        hasHome: controllerHomeAvailable)] + confirmHint,
+                               right: (focus.zone == DetailsFocus.modsZone ? [modsHost.filterHint].compactMap { $0 } : [])
+                                   + [.browsingOptions(GamepadLayout(settings.settings), "Options", hasHome: controllerHomeAvailable)] + confirmHint,
                                bottom: SeleneBottomScrim.hintsBottom, leftInset: 18)
             }
             .seleneOverlaidHints(router.overlayHasHints(viewModel))
@@ -297,7 +297,7 @@ struct GameDetailView: View {
 
     /// Selene's band pitch (230), and 100 more for the tall last band so its covers clear the hints. The Mods band,
     /// when there is one, sits between Details and More like this and pushes More like this one pitch down,
-    /// plus one tile row for each row of its grid after the first.
+    /// plus the line of the game's version and one tile row for each row of its grid after the first.
     var pageShift: CGFloat {
         let mods = modsBandShift
         // These fixed band positions were laid out for a 16-unit footer inset. Move a focused band up
@@ -318,7 +318,7 @@ struct GameDetailView: View {
         }
     }
 
-    var modsBandShift: CGFloat { currentModel.mods == nil ? 0 : 230 + modsGridExtra }
+    var modsBandShift: CGFloat { currentModel.mods == nil ? 0 : 230 + DetailsModsBand.versionLine + modsGridExtra }
 
     var modsGridExtra: CGFloat { DetailsModsBand.extraHeight(tileCount: currentModel.bands.mods) }
 
@@ -384,12 +384,15 @@ struct GameDetailView: View {
                         mods: mods,
                         records: modsHost.records,
                         gameBanana: modsHost.gameBanana,
+                        trials: modsHost.trials,
+                        gameVersion: modsHost.gameVersion,
                         focusedIndex: focus.zone == DetailsFocus.modsZone ? focus.mod : nil,
                         onFocus: { focusPointer(zone: DetailsFocus.modsZone, index: $0, bands: model.bands) },
                         onOpen: { index in
                             focusPointer(zone: DetailsFocus.modsZone, index: index, bands: model.bands)
                             activateModsTile(index)
-                        })
+                        },
+                        onFilter: modsHost.showVerifiedOnly)
                 }
                 .offset(x: canvas.u(110), y: canvas.u(Self.modsBandTop))
             }

@@ -21,6 +21,8 @@ public enum GameOptionsRow: String, CaseIterable, Sendable {
     case renderScale, moreSettings, allSettings, restoreDefaults
     case cheats, mods, rebuild, showInFinder, openSaves, editDetails, removeGame
     case changeArtwork, changeMetadata, storePage, searchStore, attachSources, openLog, removeSources
+    /// Only for an app of this Mac (`CatalogOptionsPresentation`).
+    case identifyGame, locateApp, removeTile
 
     public var title: String {
         switch self {
@@ -59,6 +61,9 @@ public enum GameOptionsRow: String, CaseIterable, Sendable {
         case .attachSources: return L10n.text("Attach sources…")
         case .openLog: return L10n.text("Open log")
         case .removeSources: return L10n.text("Delete game files and build cache")
+        case .identifyGame: return L10n.text("Identify the game")
+        case .locateApp: return L10n.text("Locate the app…")
+        case .removeTile: return L10n.text("Remove tile")
         }
     }
 
@@ -87,12 +92,12 @@ public enum GameOptionsRow: String, CaseIterable, Sendable {
         case .showInFinder: return .folder
         case .openSaves: return .save
         case .editDetails: return .edit
-        case .removeGame, .removeSources: return .delete
+        case .removeGame, .removeSources, .removeTile: return .delete
         case .changeArtwork: return .image
         case .changeMetadata: return .edit
         case .storePage: return .store
-        case .searchStore: return .search
-        case .attachSources: return .link
+        case .searchStore, .identifyGame: return .search
+        case .attachSources, .locateApp: return .link
         case .openLog: return .terminal
         }
     }
@@ -115,7 +120,7 @@ public enum GameOptionsRow: String, CaseIterable, Sendable {
 
     /// Opens a sub-list (chevron).
     public var opensSubmenu: Bool {
-        [.editDetails, .changeArtwork, .changeMetadata, .cheats, .mods, .openSaves, .moreSettings, .allSettings].contains(self)
+        [.editDetails, .identifyGame, .changeArtwork, .changeMetadata, .cheats, .mods, .openSaves, .moreSettings, .allSettings].contains(self)
     }
 
     /// The engine setting a row shows, for a build with saved choices.
@@ -240,6 +245,8 @@ public struct GameOptionsPresentation: Equatable {
     /// The Mods row's value (ModStore.rowValue).
     public let modsValue: String
     public let onlineRiskMods: Bool
+    /// The game plays online, and that turns off a code mod it has on (`ModStore.codeModsOffOnline`).
+    public let codeModsOff: Bool
     public let supportsGameDisplay: Bool
     /// What the build's settings decide about the rows, for a build with saved choices; nil keeps the fixed rows
     /// of older builds.
@@ -260,7 +267,7 @@ public struct GameOptionsPresentation: Equatable {
                 gameName: String = "",
                 removalPlan: GameRemovalPlan = .init(app: false, buildCache: false), revealsGameFiles: Bool = false,
                 cheatsValue: String = "None", modsValue: String = "None", buildSettings: GameOptionsBuildSettings? = nil,
-                onlineRiskMods: Bool = false, supportsGameDisplay: Bool = false, appMissing: Bool = false,
+                onlineRiskMods: Bool = false, codeModsOff: Bool = false, supportsGameDisplay: Bool = false, appMissing: Bool = false,
                 hasBuildLog: Bool = true, cloudRebuild: CloudRebuild = .none, cloudOnlyRemoval: Bool = false) {
         self.appMissing = appMissing
         self.hasBuildLog = hasBuildLog
@@ -269,6 +276,7 @@ public struct GameOptionsPresentation: Equatable {
         self.cheatsValue = cheatsValue
         self.modsValue = modsValue
         self.onlineRiskMods = onlineRiskMods
+        self.codeModsOff = codeModsOff
         self.supportsGameDisplay = supportsGameDisplay
         self.buildSettings = buildSettings
         self.showRenderScale = supportsRenderScale
@@ -354,9 +362,10 @@ public struct GameOptionsPresentation: Equatable {
         case .play: return canPlay ? L10n.text("Launch the installed Mac app.")
             : L10n.text("No app on this Mac yet. Build the game or download its app from the game's page.")
         case .multiplayer: return nil
+        case .identifyGame: return L10n.text("Not identified yet. You can open the app without it.")
         case .disableOnlineRiskMods: return L10n.text("File mods may block online trades. Re-enable them in Mods.")
         case .cheats: return L10n.text("Install and switch this game's cheats.")
-        case .mods: return L10n.text("Manage RomFS and code mods for this game.")
+        case .mods: return codeModsOff ? L10n.text("Code mods off") : L10n.text("Manage RomFS and code mods for this game.")
         case .move: return L10n.text("Change its place on Spotlight.")
         case .favorite: return L10n.text("On your Favorites tab.")
         case .hidden: return L10n.text("Hidden games stay out of your lists.")
@@ -388,6 +397,8 @@ public struct GameOptionsPresentation: Equatable {
         case .openLog: return hasBuildLog ? L10n.text("Reveal the latest build log.")
             : L10n.text("No build log yet. One is written at the next build.")
         case .removeSources: return L10n.text("Moves this game's files and build cache to the Trash. The app and saves stay.")
+        case .locateApp: return L10n.text("Choose the original app at its new location.")
+        case .removeTile: return L10n.text("The app stays installed. You can undo the removal.")
         }
     }
 

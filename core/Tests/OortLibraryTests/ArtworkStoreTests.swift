@@ -202,4 +202,86 @@ final class ArtworkStoreTests: XCTestCase {
         XCTAssertEqual(first, second)
         XCTAssertEqual(client.calls, 1)
     }
+
+    // MARK: - An app of this Mac
+
+    private let atlas = "mac-5b0f3f0e-0c1c-4b1e-9a55-3f3c3f1d2a01"
+    private let icon = TestImages.png(width: 300, height: 300)
+
+    /// Each place reads its own picture: none of the three ever stands in for another.
+    func testMacAppPicturesKeepTheirRole() throws {
+        let picks = ArtworkPicks(directory: tempDir())
+        func picture(_ role: LibraryArtworkRole) -> URL? { picks.url(titleID: atlas, slot: role.slot) }
+
+        let square = try picks.save(icon, titleID: atlas, slot: .icon)
+        XCTAssertEqual(picture(.square), square)
+        XCTAssertNil(picture(.cover), "an icon is not a cover")
+        XCTAssertNil(picture(.hero), "an icon is not a background")
+
+        let cover = try picks.save(imageData(width: 600, height: 900), titleID: atlas, slot: .cover)
+        let background = try picks.save(imageData(width: 1600, height: 900), titleID: atlas, slot: .background)
+        XCTAssertEqual([picture(.square), picture(.cover), picture(.hero)], [square, cover, background])
+
+        picks.remove(titleID: atlas, slot: .icon)
+        XCTAssertNil(picture(.square), "a cover is not cropped into an icon")
+        XCTAssertEqual([picture(.cover), picture(.hero)], [cover, background])
+    }
+
+    /// The one picture an app had before stays in both places, and is copied only once.
+    func testTheOldPictureOfAMacAppBecomesItsIconOnce() throws {
+        let picks = ArtworkPicks(directory: tempDir())
+        let cover = try picks.save(imageData(width: 600, height: 900), titleID: atlas, slot: .cover)
+        let old = try Data(contentsOf: cover)
+        let switchGame = "0100000000001000"
+        try picks.save(old, titleID: switchGame, slot: .cover)
+
+        picks.separateMacAppIcons()
+        let copied = try XCTUnwrap(picks.url(titleID: atlas, slot: .icon))
+        XCTAssertEqual(try Data(contentsOf: copied), old)
+        XCTAssertEqual(try Data(contentsOf: cover), old, "the cover does not move")
+        XCTAssertNil(picks.url(titleID: switchGame, slot: .icon), "only an app of this Mac")
+
+        // From here the two are apart: neither a new cover nor a new start touches the icon.
+        try picks.save(imageData(width: 400, height: 640), titleID: atlas, slot: .cover)
+        XCTAssertEqual(try Data(contentsOf: copied), old)
+        picks.remove(titleID: atlas, slot: .icon)
+        let next = ArtworkPicks(directory: picks.directory)
+        next.separateMacAppIcons()
+        XCTAssertNil(next.url(titleID: atlas, slot: .icon), "taking the icon back does not bring the copy again")
+    }
+
+    /// A cover chosen after the separation, or an icon the app already has, is left alone.
+    func testSeparationNeverTouchesALaterChoice() throws {
+        let fresh = ArtworkPicks(directory: tempDir())
+        fresh.separateMacAppIcons()
+        try fresh.save(imageData(width: 600, height: 900), titleID: atlas, slot: .cover)
+        fresh.separateMacAppIcons()
+        XCTAssertNil(fresh.url(titleID: atlas, slot: .icon))
+
+        let chosen = ArtworkPicks(directory: tempDir())
+        let own = try chosen.save(icon, titleID: atlas, slot: .icon)
+        try chosen.save(imageData(width: 600, height: 900), titleID: atlas, slot: .cover)
+        let bytes = try Data(contentsOf: own)
+        chosen.separateMacAppIcons()
+        XCTAssertEqual(try Data(contentsOf: own), bytes)
+    }
+
+    /// A screenshot already on this Mac is shown from its file: no request, no second copy.
+    func testMacAppScreenshotsNeedNoNetwork() async throws {
+        let picks = ArtworkPicks(directory: tempDir())
+        let folder = picks.directory.appendingPathComponent(atlas)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        XCTAssertTrue(picks.macAppScreenshots(key: atlas).isEmpty)
+        for index in [0, 1, 3] { try imageData(width: 640, height: 360).write(to: folder.appendingPathComponent("screen-\(index).jpg")) }
+        let shots = picks.macAppScreenshots(key: atlas)
+        XCTAssertEqual(shots.map(\.lastPathComponent), ["screen-0.jpg", "screen-1.jpg"])
+
+        let client = FakeClient()
+        client.error = URLError(.notConnectedToInternet)
+        let store = ArtworkStore(cacheDirectory: tempDir(), client: client)
+        let shown = await store.screenshot(titleID: atlas, index: 0, remoteURL: try XCTUnwrap(shots.first))
+        XCTAssertEqual(shown, shots.first)
+        XCTAssertEqual(client.calls, 0)
+        XCTAssertEqual(store.cacheSize(), 0)
+    }
 }

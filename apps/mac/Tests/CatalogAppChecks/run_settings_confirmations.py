@@ -166,7 +166,7 @@ extension CloudSetupAssistant {
             '    func refreshCompatibility() {}\n')  # The probe switches commits but never evaluates the Mac toolchain.
     replace(setup, r'    func prepareBuildEnvironmentIfNeeded\(\) \{.*?\n    \}',
             '    func prepareBuildEnvironmentIfNeeded() {}')
-    replace(app / "Views/GameOptions/SteamOptionsView.swift",
+    replace(app / "Views/GameOptions/CatalogOptionsView.swift",
             r'        \.task\(id: game.id\) \{.*?\n        \}', '')
     fixture_support = 'AppData.profile.home.appendingPathComponent("Library/Application Support/nxnative")'
     replace(app / "ViewModels/RuntimeSettingsModel.swift", r'NXNativeGameSettings.forGame\(game\)',

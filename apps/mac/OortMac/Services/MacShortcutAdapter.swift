@@ -85,7 +85,8 @@ import NxnativeAdapter
         }
     }
 
-    func chooseApp(relinking shortcut: MacShortcutRecord? = nil) {
+    /// `chosen` runs after every choice: the same app back at its old place changes nothing in the catalog.
+    func chooseApp(relinking shortcut: MacShortcutRecord? = nil, chosen: @escaping @MainActor () -> Void = {}) {
         guard canEdit else { return }
         let profile = app.playProfile
         OortFilePickerPresentation.open(.apps, title: L10n.text("Mac apps"),
@@ -95,9 +96,22 @@ import NxnativeAdapter
             MainActor.assumeIsolated {
                 guard let self, let url = urls.first, profile == self.app.playProfile else { return }
                 if let shortcut { self.relink(shortcut.id, at: url) } else { self.add(at: url) }
+                chosen()
             }
         }
     }
+
+    /// The main action of a tile: open the app, or find it again once it moved.
+    func press(_ game: CatalogGame, link: MacAppLink) {
+        if locates(game, link: link) { chooseApp(relinking: game.macShortcut) } else { app.pressPlay(game) }
+    }
+
+    func actionTitle(_ game: CatalogGame, link: MacAppLink) -> String {
+        locates(game, link: link) ? "Locate the app…" : "Open"
+    }
+
+    /// A profile that cannot change the tile keeps Open, whose refusal says why.
+    func locates(_ game: CatalogGame, link: MacAppLink) -> Bool { canEdit && link.isMissing(game) }
 
     func acceptDrop(_ urls: [URL]) -> Bool {
         guard canEdit, urls.count == 1, let url = urls.first, url.isFileURL,
@@ -113,14 +127,15 @@ import NxnativeAdapter
         updateCatalog { try app.catalogRepository.relinkMacShortcut(id: id, at: url) }
     }
 
-    func remove(_ id: UUID) {
-        guard let index = app.catalogSnapshot.games.firstIndex(where: { $0.id == id }) else { return }
+    @discardableResult func remove(_ id: UUID) -> Bool {
+        guard let index = app.catalogSnapshot.games.firstIndex(where: { $0.id == id }) else { return false }
         let game = app.catalogSnapshot.games[index], profile = app.playProfile
-        guard updateCatalog({ try app.catalogRepository.removeMacShortcut(id: id) }) else { return }
+        guard updateCatalog({ try app.catalogRepository.removeMacShortcut(id: id) }) else { return false }
         app.undoOffers.offer(L10n.format("%@ left your library", [game.name])) { [weak self] in
             guard let self, self.app.playProfile == profile else { return }
             self.updateCatalog { try self.app.catalogRepository.restoreMacShortcut(game, at: index) }
         }
+        return true
     }
 
     @discardableResult private func updateCatalog(_ change: () throws -> CatalogDocument) -> Bool {
@@ -141,26 +156,23 @@ import NxnativeAdapter
         return false
     }
 
-    func showTileOptions(_ game: CatalogGame) {
+    /// The one question Identify the game asks, to the source the player chose. A probe answers it without a network.
+    var searchMatches: IdentifyGame.Search = { source, title async throws(GameMatchIssue) in
+        if let database = source.database { return try await DatabaseMetadataService.shared(database).search(title) }
+        guard let credentials = IGDBSettings.shared.credentials else { throw .unavailable }
+        return try await IGDBMetadataService.shared.search(title, credentials: credentials)
+    }
+
+    /// The tile's own picture for one place, kept by Oort NX: the app and its icon are not touched.
+    func chooseImage(for game: CatalogGame, slot: ArtworkSlot) {
         guard canEdit, game.macShortcut != nil else { return }
         let profile = app.playProfile
-        let key = game.personalizationKey
-        let picks = ArtworkPicks.shared
-        // The tile comes back with Undo and the app never moves: no question first.
-        let remove: (title: String, run: () -> Void) = ("Remove tile", { [weak self] in
-            guard let self, self.app.playProfile == profile else { return }
-            self.remove(game.id)
-        })
-        app.showSettingsNotice(title: "Tile options", message: game.name, actionTitle: "Choose image…",
-                               cancelTitle: "Back", alternatives: [remove], primaryFirst: true, destructive: [remove.title]) { [weak self] in
-            guard let self, self.app.playProfile == profile else { return }
-            ChangeArtworkView.chooseArtworkFile(slot: .cover, name: game.name) { [weak self] result in
-                MainActor.assumeIsolated {
-                    guard let self, self.app.playProfile == profile,
-                          self.app.catalogGames.contains(where: { $0.id == game.id }) else { return }
-                    do { try picks.save(try result.get(), titleID: key, slot: .cover) } catch {
-                        self.app.showSettingsNotice(title: "Mac app shortcut", message: error.localizedDescription)
-                    }
+        ChangeArtworkView.chooseArtworkFile(slot: slot, name: game.name) { [weak self] result in
+            MainActor.assumeIsolated {
+                guard let self, self.app.playProfile == profile,
+                      self.app.catalogGames.contains(where: { $0.id == game.id }) else { return }
+                do { try ArtworkPicks.shared.save(try result.get(), titleID: game.personalizationKey, slot: slot) } catch {
+                    self.app.showSettingsNotice(title: "Mac app shortcut", message: error.localizedDescription)
                 }
             }
         }

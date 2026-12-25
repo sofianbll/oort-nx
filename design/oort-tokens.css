@@ -63,6 +63,7 @@
   --space-controller-drawing-large: calc(400 * var(--u));
   --space-controller-drawing-medium: calc(330 * var(--u));
   --space-controller-drawing-compact: calc(200 * var(--u));
+  --space-controller-drawing-line: calc(96 * var(--u));
   --space-keyboard-banner-drawing: calc(190 * var(--u));
   --space-player-portrait: calc(52 * var(--u));
   --space-player-portrait-compact: calc(40 * var(--u));

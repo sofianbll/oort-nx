@@ -60,24 +60,33 @@ final class SeleneHeroArt: ObservableObject {
         key = loaded.map { loadedFor + "\(ObjectIdentifier($0).hashValue)" } ?? "none"
     }
 
-    func steamHeroTaskKey(_ game: CatalogGame?) -> String {
-        guard let game, game.integration == .steam else { return "none" }
+    func catalogHeroTaskKey(_ game: CatalogGame?) -> String {
+        guard let game, game.nxnativeGame == nil else { return "none" }
+        if game.macShortcut != nil { return "mac-hero|\(game.id)|\(ArtworkPicks.shared.revision)" }
         return "steam-hero|\(game.id)|\(SteamPersonalizations.shared.artwork.revision)"
     }
 
-    /// A Steam game's hero through the same image, key and crossfade as an nxnative one: the
-    /// player's pick, else the automatic choice kept from last time, else a new one (`SteamBackdropChoice`:
-    /// screen-shaped store art, LaunchBox's PC fan art, then the first screenshot, the library banner last). No game (or an
+    /// The hero of a game nxnative does not build, through the same image, key and crossfade as an nxnative one: for
+    /// a Steam game the player's pick, else the automatic choice kept from last time, else a new one (`SteamBackdropChoice`:
+    /// screen-shaped store art, LaunchBox's PC fan art, then the first screenshot, the library banner last). An app of
+    /// this Mac has only the player's background; without one, no other game's art stays behind it. No game (or an
     /// nxnative one) leaves the image to `loadHero`.
-    func loadSteamHero(game: CatalogGame?, current: () -> UUID?, artwork: ArtworkStore,
-                       settle: UInt64 = 150_000_000) async {
-        guard let game, game.integration == .steam else { return }
-        let picks = SteamPersonalizations.shared.artwork
-        let loadedFor = HeroArtKey.make(game.id, "s\(picks.revision)")
+    func loadCatalogHero(game: CatalogGame?, current: () -> UUID?, artwork: ArtworkStore,
+                         settle: UInt64 = 150_000_000) async {
+        guard let game, game.nxnativeGame == nil else { return }
+        let isMacApp = game.macShortcut != nil
+        let loadedFor = HeroArtKey.make(game.id, isMacApp ? "m\(ArtworkPicks.shared.revision)"
+                                                          : "s\(SteamPersonalizations.shared.artwork.revision)")
         if key.hasPrefix(loadedFor) { return }
+        let background = isMacApp ? ArtworkPicks.shared.url(titleID: game.personalizationKey, slot: .background) : nil
+        if isMacApp, background == nil {
+            image = nil
+            key = "none"
+            return
+        }
         try? await Task.sleep(nanoseconds: settle)
         guard !Task.isCancelled else { return }
-        let url = await GameArtLoader.steamHeroURL(for: game, artwork: artwork)
+        let url: URL? = if isMacApp { background } else { await GameArtLoader.steamHeroURL(for: game, artwork: artwork) }
         guard !Task.isCancelled else { return }
         // Decoded off the main thread like an nxnative hero; a lazily decoded file cost its first frame 40–60 ms.
         let loaded: NSImage? = if let url { await GameArtLoader.decodeHero(at: url) } else { nil }

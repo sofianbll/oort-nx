@@ -38,6 +38,7 @@ struct SettingsView: View {
     @State private var showingControls = false
     /// The controllers' Keys open the guide on the game's keys; the palette's guide, on the library's.
     @State private var controlsInGame = false
+    @State private var controlsOnKeyboard = false
     /// Opens the controls guide instead of focusing a row (`AppRouter.openSettings`).
     static let controlsGuideRowID = "controlsGuide"
     @State private var showingPlayers = false
@@ -286,7 +287,10 @@ struct SettingsView: View {
         .accessibilityHidden(showingControls)
         .overlay {
             if showingControls {
-                ControlsView(layout: GamepadLayout(editor.settings), inGame: controlsInGame, canHandleInput: {
+                ControlsView(layout: GamepadLayout(editor.settings), inGame: controlsInGame, onKeyboard: controlsOnKeyboard,
+                             controls: Binding(get: { editor.settings.gameControls }, set: { editor.settings.gameControls = $0 }),
+                             pads: SettingsControllersSection.gamePads(editor.settings, profiles: profiles?.profiles ?? [],
+                                                                       activeProfile: profiles?.active), canHandleInput: {
                     !router.isMenuPresented && !viewModel.showSetupCheck
                         && !viewModel.shellDialogOwnsInput && !viewModel.isWelcomeOpen && !NativeMenuCommands.shared.isTracking
                         && viewModel.settingsNotice == nil && viewModel.gameWithInstallFailure == nil
@@ -568,8 +572,9 @@ struct SettingsView: View {
             onEditProfileName: { editingProfileName = true },
             onProfilePIN: openPIN,
             onRemovePIN: { openPIN(removing: true) },
-            onViewControls: {
+            onViewControls: { onKeyboard in
                 controlsInGame = true
+                controlsOnKeyboard = onKeyboard
                 showingControls = true
             },
             onOpenPlayers: { playersFocus = $0; showingPlayers = true },
@@ -709,6 +714,7 @@ struct SettingsView: View {
         guard let id = requestedRowID ?? externalID else { return }
         if externalID == Self.controlsGuideRowID {
             controlsInGame = false
+            controlsOnKeyboard = false
             showingControls = true
             router.takeSettingsRowFocus()
             return

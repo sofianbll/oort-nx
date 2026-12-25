@@ -121,12 +121,15 @@ extension AppShellView {
             if let id = viewModel.cloudLibraryGameID,
                let game = viewModel.libraryGames.first(where: { $0.id == id }) {
                 CloudLibraryPanel(viewModel: viewModel, model: viewModel.cloudLibrary, game: game)
-                    .seleneOverlayOwnership(!showsSettingsNotice && !showsUpdateOffer && !showsInstallFailure && !showsGameButtons
+                    .seleneOverlayOwnership(!showsSettingsNotice && !showsUpdateOffer && !showsInstallFailure && !showsLaunchCard
                                             && viewModel.gameToClose == nil && viewModel.gameToRemove == nil && !viewModel.cloudQuitRequested)
                     .zIndex(showsUpdateOffer || showsInstallFailure || viewModel.gameToClose != nil || viewModel.gameToRemove != nil ? 2.9 : 3.1)
             }
-            if showsGameButtons, let buttons = viewModel.gameButtons {
-                SeleneOverlay(style: .dialog, onOutside: { buttons.handle(.cancel) }) { GameButtonsCardView(model: buttons) }
+            if showsLaunchCard, let card = viewModel.launchCard {
+                SeleneOverlay(style: .dialog, onOutside: { card.handle(.cancel) }) {
+                    if let players = card as? PlayersBeforePlayModel { PlayersBeforePlayCardView(model: players) }
+                    if let buttons = card as? GameButtonsModel { GameButtonsCardView(model: buttons) }
+                }
                     .zIndex(3.5)
             }
             if showsSettingsNotice, let notice = viewModel.settingsNotice {
@@ -197,14 +200,14 @@ extension AppShellView {
                 .transition(overlayTransition)
                 .zIndex(2)
             }
-            if let game = viewModel.steamOptionsGame {
-                SteamOptionsView(
+            if let game = viewModel.catalogOptionsGame {
+                CatalogOptionsView(
                     viewModel: viewModel,
                     game: game,
                     origin: viewModel.gameOptionsOrigin,
-                    onClose: { viewModel.steamOptionsGame = nil },
+                    onClose: { viewModel.catalogOptionsGame = nil },
                     onMove: {
-                        viewModel.steamOptionsGame = nil
+                        viewModel.catalogOptionsGame = nil
                         router.requestSpotlightMove(SpotlightItem.game(game.id).key)
                     }
                 )
@@ -251,6 +254,7 @@ extension AppShellView {
         .overlay {
             UndoNoticeLayer(offers: viewModel.undoOffers, tips: viewModel.tips,
                             isBlocked: !leavesNoticesRoom,
+                            blocksTips: viewModel.isGameOptionsOpen,
                             isBelowCard: sessionCard.shown != nil || !sessionCard.achievementNames.isEmpty,
                             focus: $viewModel.noticeFocus,
                             onUndo: undoLastChange,
@@ -306,7 +310,10 @@ extension AppShellView {
         .frame(minWidth: 1100, minHeight: 700)
         .onAppear(perform: startRuntime)
         .onAppear { keyboard.start() }
-        .background { profilePresenceTask }
+        .background {
+            profilePresenceTask
+            controllerQuestionTask
+        }
         .onReceive(SteamPlayCoordinator.shared.$states.map { SteamPlayCoordinator.blocksIdlePresence($0) }
             .removeDuplicates()) { steamBlocksIdlePresence = $0 }
         .task { await viewModel.restoreActivity() }
@@ -529,8 +536,8 @@ extension AppShellView {
             switch router.route {
             case .library, .collection, .profileCollection:
                 let origin: GameOptionsOrigin = router.route == .library ? .spotlight : .collection
-                if let steam = viewModel.currentFocusedCatalogGame, steam.integration == .steam {
-                    viewModel.openSteamOptions(steam, from: origin)
+                if let record = viewModel.currentFocusedCatalogGame, record.nxnativeGame == nil {
+                    viewModel.openCatalogOptions(record, from: origin)
                 } else if let game = viewModel.currentFocusedGame {
                     viewModel.openGameOptions(game, from: origin)
                 }

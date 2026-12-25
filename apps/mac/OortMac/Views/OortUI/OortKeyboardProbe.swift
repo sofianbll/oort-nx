@@ -170,8 +170,136 @@ enum OortKeyboardProbe {
             window.makeFirstResponder(nil)
             settle()
             window.contentView = nil
+            try quickProfile(keys.family(mac: .qwerty), locale: locale, to: output)
+        }
+        for language in [AppLanguage.german, .italian, .spanish, .portugueseBrazil, .chineseSimplified] {
+            try captureQuickProfile(AppLocale(language: language, region: "US"), to: output)
         }
         print("The on-screen keyboard typed into a field and a text with a controller, in three languages.")
+        print("A controller alone created a profile on one screen, in AZERTY, QWERTZ and QWERTY.")
+    }
+
+    @MainActor private static func quickEditor(_ profile: LocalProfile, onCancel: @escaping () -> Void = {},
+                                    onSave: @escaping (LocalProfile) -> Bool = { _ in true }) -> ProfileEditorView {
+        ProfileEditorView(profile: profile, games: [], isNew: true, pad: .init(number: 2, kind: .xbox, live: ControllerLive()),
+                          onCancel: onCancel, onSave: onSave)
+    }
+
+    /// One editor in a hidden window. Closing empties it first: an old screen must not hear the next one's controller.
+    @MainActor private struct QuickStage {
+        let host: NSHostingView<AnyView>
+        let window: HiddenWindow
+
+        init(_ editor: ProfileEditorView, _ locale: AppLocale, size: CGSize = .init(width: 1440, height: 810)) {
+            host = NSHostingView(rootView: AnyView(ZStack { OortGalleryWallpaper(); editor }
+                .frame(width: size.width, height: size.height)
+                .environment(\.seleneCanvas, SeleneCanvas(size: .init(size)))
+                .environment(\.nxAppLocale, locale)
+                .environment(\.seleneReduceMotion, true)
+                .environment(\.colorScheme, .dark)))
+            host.frame = CGRect(origin: .zero, size: size)
+            window = HiddenWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            window.contentView = host
+            window.setFrameOrigin(NSPoint(x: -20_000, y: -20_000))
+            window.alphaValue = 0
+            settle()
+        }
+
+        func settle() {
+            for _ in 0..<8 { RunLoop.main.run(until: Date().addingTimeInterval(0.02)); host.layoutSubtreeIfNeeded() }
+        }
+
+        func send(_ action: GamepadAction) {
+            NotificationCenter.default.post(name: .nxProfileInput, object: action)
+            settle()
+        }
+
+        func capture(_ locale: AppLocale, _ name: String, to output: URL) throws {
+            settle()
+            precondition(!window.isVisible, "\(name) showed the window")
+            guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw CocoaError(.fileWriteUnknown) }
+            host.cacheDisplay(in: host.bounds, to: bitmap)
+            try bitmap.representation(using: .png, properties: [:])?
+                .write(to: output.appendingPathComponent("\(locale.language.rawValue)-e2-\(name).png"))
+        }
+
+        func close() {
+            host.rootView = AnyView(EmptyView())
+            settle()
+            window.contentView = nil
+        }
+    }
+
+    /// Only what a controller sends, up to a profile the real store keeps.
+    @MainActor private static func quickProfile(_ family: KeyboardLayoutFamily, locale: AppLocale, to output: URL) throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("profiles-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = LocalProfileStore(directory: folder, settings: AppSettings(), name: "Alex")
+        let draft = LocalProfile.quick(look: store.active!.look)
+        var cancelled = 0
+        var stage = QuickStage(quickEditor(draft, onCancel: { cancelled += 1 }, onSave: { store.update($0) }), locale)
+        var keys = OnScreenKeyboard(layout: family)
+        // The same moves on a keyboard of that family: other keys on screen would type another name.
+        func press(_ key: OnScreenKeyboard.Key) {
+            let row = keys.rows.firstIndex { $0.contains(key) }!
+            while keys.row != row {
+                let down = keys.row < row
+                keys.move(down ? .down : .up)
+                stage.send(down ? .navigateDown : .navigateUp)
+            }
+            let column = keys.rows[row].firstIndex(of: key)!
+            while keys.column != column {
+                let right = keys.column < column
+                keys.move(right ? .right : .left)
+                stage.send(right ? .navigateRight : .navigateLeft)
+            }
+            stage.send(.confirm)
+        }
+        func capital(_ letter: String) { press(.shift); press(.text(letter)); press(.shift) }
+
+        stage.send(.menu)
+        precondition(store.profiles.count == 1, "A profile needs a name")
+        try stage.capture(locale, "sans-nom", to: output)
+        capital("Z"); press(.text("O"))
+        stage.send(.tabPrevious); keys.turnPage(-1)
+        press(.text("É"))
+        stage.send(.tabNext); keys.turnPage()
+        stage.send(.contextAction)
+        capital("Y"); press(.text("A")); press(.text("M")); press(.text("Q"))
+        stage.send(.secondaryAction)
+        try stage.capture(locale, "nom-ecrit", to: output)
+        press(.done)
+        precondition(store.profiles.count == 2, "\(family): Done must create the profile from its name alone")
+        let saved = store.profiles[1]
+        precondition(saved.id == draft.id && saved.name == "Zoé Yam", "\(family): typed \(saved.name)")
+        precondition(saved.avatar == draft.avatar && saved.look == draft.look && cancelled == 0)
+        precondition(LocalProfileStore(directory: folder, settings: AppSettings(), name: "Alex").profiles.map(\.name) == ["Alex", "Zoé Yam"],
+                     "The profile must be on disk")
+        stage.close()
+
+        stage = QuickStage(quickEditor(draft, onCancel: { cancelled += 1 }), locale)
+        stage.send(.cancel)
+        precondition(cancelled == 1, "B leaves at once while nothing is typed")
+        stage.send(.confirm)
+        stage.send(.cancel)
+        precondition(cancelled == 1, "B asks before a typed name is lost")
+        try stage.capture(locale, "retour", to: output)
+        stage.send(.confirm) // Keep editing.
+        stage.send(.cancel); stage.send(.navigateRight); stage.send(.confirm)
+        precondition(cancelled == 2)
+        stage.close()
+    }
+
+    @MainActor private static func captureQuickProfile(_ locale: AppLocale, to output: URL) throws {
+        L10n.setContext(locale)
+        var profile = LocalProfile.quick(look: .init(AppSettings()))
+        profile.name = "Léa"
+        for (name, size) in [("large", CGSize(width: 1440, height: 810)), ("etroit", .init(width: 1100, height: 700))] {
+            let stage = QuickStage(quickEditor(profile), locale, size: size)
+            try stage.capture(locale, name, to: output)
+            stage.close()
+        }
     }
 }
 #endif

@@ -328,6 +328,34 @@ private struct RequirementEntry: Decodable {
     }
 }
 
+/// The game version an author writes on a mod's page. It is their word, not a trial: it never changes a mod's state.
+public enum GameBananaGameVersion: Codable, Equatable, Sendable {
+    case one(String)
+    case range(String, String)
+
+    /// Reads "1.4.3" or "1.1.0 to 1.4.3" and nothing else; nil when in doubt.
+    public init?(_ text: String) {
+        let form = /v?([0-9]{1,3}(?:\.[0-9]{1,3}){1,3})(?:\s*(?:to|-|–|—)\s*v?([0-9]{1,3}(?:\.[0-9]{1,3}){1,3}))?/
+        guard let match = text.trimmingCharacters(in: .whitespacesAndNewlines).wholeMatch(of: form.ignoresCase()) else { return nil }
+        let first = String(match.1)
+        guard let last = match.2.map(String.init) else { self = .one(first); return }
+        guard first.compare(last, options: .numeric) == .orderedAscending else { return nil }
+        self = .range(first, last)
+    }
+}
+
+/// One of `_aTags`: `{_sTitle, _sValue}`, both free text by the author.
+private struct TagEntry: Decodable {
+    let title: String
+    let value: String
+
+    init(from decoder: Decoder) throws {
+        let c = try? decoder.container(keyedBy: AnyKey.self) // ignored: a tag of another shape says nothing here
+        title = c?.value("_sTitle", "") ?? ""
+        value = c?.value("_sValue", "") ?? ""
+    }
+}
+
 public struct GameBananaModProfile: Decodable, Equatable, Sendable {
     public let id: Int
     public let gameID: Int?
@@ -348,13 +376,16 @@ public struct GameBananaModProfile: Decodable, Equatable, Sendable {
     public let dateAdded: Date?
     public let dateUpdated: Date?
     public let requirements: [GameBananaRequirement]
+    /// Nil without a "Game version" tag, or when the tags are unclear or disagree (one per install tool, for example).
+    public let gameVersion: GameBananaGameVersion?
 
     public init(id: Int, name: String, profileURL: URL? = nil, version: String = "", text: String = "",
                 isObsolete: Bool = false, isPrivate: Bool = false, isWithheld: Bool = false, isTrashed: Bool = false,
                 contentRatings: [String: String] = [:], images: [GameBananaImage] = [],
                 submitter: GameBananaSubmitter = GameBananaSubmitter(name: ""), files: [GameBananaFile] = [],
                 likes: Int = 0, downloads: Int = 0, dateAdded: Date? = nil, dateUpdated: Date? = nil,
-                requirements: [GameBananaRequirement] = [], gameID: Int? = nil) {
+                requirements: [GameBananaRequirement] = [], gameID: Int? = nil, gameVersion: GameBananaGameVersion? = nil) {
+        self.gameVersion = gameVersion
         self.id = id
         self.gameID = gameID
         self.name = name
@@ -385,6 +416,9 @@ public struct GameBananaModProfile: Decodable, Equatable, Sendable {
         version = c.value("_sVersion", "")
         text = c.value("_sText", "")
         requirements = c.value("_aRequirements", [RequirementEntry]()).compactMap(\.requirement)
+        let stated = c.value("_aTags", [TagEntry]()).filter { $0.title.lowercased().contains("game version") }
+            .map { GameBananaGameVersion($0.value) }
+        gameVersion = stated.allSatisfy { $0 == stated[0] } ? stated.first ?? nil : nil
         isObsolete = c.value("_bIsObsolete", false)
         isPrivate = c.value("_bIsPrivate", false)
         isWithheld = c.value("_bIsWithheld", false)
