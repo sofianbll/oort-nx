@@ -11,6 +11,8 @@ An `error` is a short code the window puts into words, never the system's own te
 
 `hello.version` comes from the root `VERSION`, like the Rust host's User-Agent. The guide uses it to show What's New once per version without reopening the first steps.
 
+`hello.notices` lists the data files that did not read since the companion started, as `{code, data, file}`: `data` is the subject (`library`, `sessions`, `settings`…) and `file` the name, in `--data`, of the copy kept as it was. `data-unreadable` means the subject started empty. `data-partly-unreadable` means its readable entries stayed: `sessions.json` is a list, so one wrong session does not take the others with it. The window does not read them.
+
 | Methods | What they do |
 |---|---|
 | `hello`, `view` | What the window needs to draw itself; `hello` takes the system's `languages`, and gives `onlineQuestion`: the question asked before information online is on (`title`, `text`, `no`, `yes`, as `[key, count?, args…]`), in the first steps and from a game's details, and `gameSources`: a program, a folder of games, as rows (`id`, `title`, `sub`, `icon`, `open`) for the first steps and Add game |

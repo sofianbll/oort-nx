@@ -7,6 +7,8 @@ final class Store {
     private static let maximumBytes = 64 * 1024 * 1024
     // An observed absence is distinct from an entry this companion has never read or saved.
     private var observed: [String: OortSystem.FileObservation?] = [:]
+    /// What did not read since the start, for the window to say.
+    private(set) var setAside: [SetAside] = []
 
     init(folder: String) throws {
         self.folder = folder
@@ -17,7 +19,18 @@ final class Store {
     private var lock: URL { URL(fileURLWithPath: Paths.join(folder, ".store.lock")) }
 
     /// Invalid JSON is kept aside; a file we cannot safely read is left in place.
-    func read<Value: Decodable>(_ name: String, _ empty: Value) throws -> Value {
+    func read<Value: Codable>(_ name: String, _ empty: Value) throws -> Value {
+        try read(name, empty) { _ in nil }
+    }
+
+    /// A list where one entry does not read: the others stay, and the whole file as it was is kept aside.
+    func readList<Entry: Codable>(_ name: String) throws -> [Entry] {
+        try read(name, []) { data in
+            (try? Self.decoder.decode([Readable<Entry>].self, from: data))?.compactMap(\.entry)
+        }
+    }
+
+    private func read<Value: Codable>(_ name: String, _ empty: Value, salvage: (Data) -> Value?) throws -> Value {
         try OortSystem.withFileLock(at: lock) {
             let source = url(name)
             let before = try OortSystem.observeFile(at: source)
@@ -31,12 +44,34 @@ final class Store {
                 observed.updateValue(before, forKey: name)
                 return value
             }
-            let aside = url("\(name)-unreadable-\(Int(Date.now.timeIntervalSince1970))")
+            let kept = try freeName(for: name)
+            guard let value = salvage(file.data) else {
+                try file.verifyUnchanged()
+                try OortSystem.renameEntry(source, url(kept), mode: .noReplace)
+                observed.updateValue(nil, forKey: name)
+                setAside.append(SetAside(name: name, file: kept + ".json", isPartial: false))
+                return empty
+            }
+            // The copy is there before the file changes, so a cut in between loses nothing.
+            let bytes = try Self.encoder.encode(value)
+            try CatalogPublication.writeFile(file.data, at: url(kept))
             try file.verifyUnchanged()
-            try OortSystem.renameEntry(source, aside, mode: .noReplace)
-            observed.updateValue(nil, forKey: name)
-            return empty
+            try CatalogPublication.writeFile(bytes, at: source)
+            observed.updateValue(try OortSystem.observeFile(at: source), forKey: name)
+            setAside.append(SetAside(name: name, file: kept + ".json", isPartial: true))
+            return value
         }
+    }
+
+    /// A name no kept file has yet: two starts can fall in the same second.
+    private func freeName(for name: String) throws -> String {
+        let base = "\(name)-unreadable-\(Int(Date.now.timeIntervalSince1970))"
+        var free = base, turn = 1
+        while try OortSystem.observeFile(at: url(free)) != nil {
+            turn += 1
+            free = "\(base)-\(turn)"
+        }
+        return free
     }
 
     func write(_ name: String, _ value: some Encodable) throws {
@@ -74,6 +109,19 @@ final class Store {
         d.dateDecodingStrategy = .iso8601
         return d
     }
+}
+
+/// A data file that did not read. `file` holds it as it was, in the app's folder; `isPartial` when its readable entries stayed.
+struct SetAside: Equatable {
+    var name: String
+    var file: String
+    var isPartial: Bool
+}
+
+/// One entry of a list, or nothing when it does not read.
+private struct Readable<Entry: Decodable>: Decodable {
+    let entry: Entry?
+    init(from decoder: any Decoder) throws { entry = try? Entry(from: decoder) }
 }
 
 /// Where the games are. Everything the Mac app already stores elsewhere (settings, profiles, sessions) has its own file.

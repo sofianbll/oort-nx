@@ -4,6 +4,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Fixed
+
+- On Windows and Linux, one play session that cannot be read no longer resets the play time of every game: the other sessions stay, and the file as it was is kept beside them in the app's data folder.
+
 ## 0.6.4 — 2026-12-25
 
 ### Added

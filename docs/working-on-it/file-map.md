@@ -130,7 +130,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `apps/pc/companion/ProgramFile.swift` | Read a program's name and icon without running it. |
 | `apps/pc/companion/SettingRows.swift` | PC setting rows and value decoding. |
 | `apps/pc/companion/SteamShelf.swift` | Read Steam libraries and installed-game facts. |
-| `apps/pc/companion/Store.swift` | The PC library's on-disk JSON, with locked atomic writes that refuse a stale copy. |
+| `apps/pc/companion/Store.swift` | The PC library's on-disk JSON, with locked atomic writes that refuse a stale copy; what does not read is kept aside and announced. |
 | `apps/pc/src-tauri/src/companion.rs` | Sidecar lifecycle and JSON transport. |
 | `apps/pc/src-tauri/src/lib.rs` | Window, commands, native permissions, the one-Oort-per-library lock and the copy of the previous data folder; tests cover retry on Windows and retry with a WebKit cache on Linux. |
 | `apps/pc/src-tauri/src/main.rs` | Start the host. |
@@ -177,7 +177,7 @@ La pubblicazione comprende anche [CONTRIBUTING.md](../../CONTRIBUTING.md), [SECU
 | `scripts/ci/pc-parity/test_compare.py` | Reject empty runs and runs with a missing screenshot. |
 | `scripts/ci/pc-parity/mac.sh` | Compare 50 Mac integration screenshots with the main baseline on the same CI runner; check that the runner's Trash stays empty. |
 | `apps/pc/tests/windows/prove.ps1` | Check the installed package with WebView2 and synthetic games, including first launch after a version change or same-version reinstall. |
-| `apps/pc/tests/linux/prove.sh` | Check the .deb and AppImage with WebKitGTK and synthetic games: launch refusal, session history, preparation, data migration and the .deb companion lock. |
+| `apps/pc/tests/linux/prove.sh` | Check the .deb and AppImage with WebKitGTK and synthetic games: launch refusal, session history, preparation, data migration, the way back to the previous version and the .deb companion lock. |
 | `apps/pc/tests/companion/IntegrationsTests.swift` | Check integration row facts, consent, destinations and stale requests. |
 | `apps/pc/tests/integrations.js` | Exercise loaded, waiting and unavailable entries, focus and repeat requests in the PC page. |
 
