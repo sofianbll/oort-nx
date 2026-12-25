@@ -1,5 +1,6 @@
 /* The library while a game runs, without any window (tests/headless.mjs, steam=<invented Steam>): the host is a stand-in,
-   so a game starts, waits, updates and ends exactly when this script says so. The real windows are in play.js, steam.js,
+   so a game starts, waits, updates and ends exactly when this script says so. At 1440 wide it also crosses every way to
+   start a game with every tab: about six minutes, limit=600. The real windows are in play.js, steam.js,
    windows/windows.js and linux/prove.sh. */
 probe(async P => {
   const ask = oort.ask, $ = s => document.querySelector(s), find = n => oort.library.games.find(g => g.name === n);
@@ -152,14 +153,6 @@ probe(async P => {
     await P.press('a'); P.same([await asked('resume_game'), $('#card.on.note')], [1, null], what + ': A resumes it');
     await ask('session.end', { session, code: 0 }); await end(); if (grid) { await P.press('view'); await P.wait(300); }
   }
-  // Started from the Activity Center, over a tab that does not hold it: the page that closes draws that tab again, without the game.
-  $game = { ...find('Coast Runner') }; const kept = find('Harbour').id; await ask('game.favorite', { id: kept, on: true }); await tab(word('Favoris', 'Favorites')); P.ok(!find($game.name), 'Favorites does not hold ' + $game.name);
-  await P.press('home'); await P.until(() => $('.menu'), 3000, 'the menu'); await P.press('right'); await P.wait(150); await P.press('a'); await P.until(() => onTop().activity, 3000, 'the Activity Center'); await P.wait(300);
-  for (let i = 0; i < 12 && P.id() !== $game.id; i++) await P.press('down');
-  await P.press('a'); await P.until(() => $('.detail'), 3000, 'the page of ' + $game.name); await P.wait(300); await P.press('a'); await P.until(() => onTop().launch, 3000, 'the launch screen of ' + $game.name);
-  session = await ask('session.start', { id: $game.id }); await P.press('b'); await P.until(() => depth() === 1, 3000, 'Back'); await P.wait(900);
-  P.same([chosen(), $('.info h1')?.textContent || $('.info h1 img')?.alt, keys()[0], P.id()], [all, $game.name, resuming, 'primary'], 'started from the Activity Center, over Favorites: Back shows the game that runs'); await P.shot('n1-from-activity');
-  await ask('session.end', { session, code: 0 }); await end(); await ask('game.favorite', { id: kept, on: false });
   // It ends before anything was read again: still there, on Play.
   $game = find('Twice Awake'); await tab(unplayed); await start($game.name); await P.press('b'); await P.until(() => P.id() === 'primary');
   session = await ask('session.start', { id: $game.id }); hear('steam', { id: $game.id, phase: 'playing' }); await P.wait(200); await ask('session.end', { session, code: 0 }); await end();
@@ -171,4 +164,67 @@ probe(async P => {
   await start($game.name); await P.press('b'); await P.until(() => P.id() === 'primary'); await P.wait(400);
   document.hasFocus = () => false; const heard = oort.sounds.played; await end(); P.same(oort.sounds.played, heard, 'no sound behind another window'); delete document.hasFocus;
   await P.press('right'); await P.wait(300); P.ok(oort.sounds.played > heard, 'and sounds again in front');
+
+  // Every way to start a game, over every tab, held by that tab or not: Back shows the game that runs, never one the tab chose.
+  // The core says which tab holds it once it counts as played. It does not depend on the size: once, at the widest.
+  if (innerWidth < 1440) return P.say('ways to start a game: at 1440 only');
+  await ask('game.favorite', { id: find('Harbour').id, on: true });
+  const NAMES = ['All games', 'Installed', 'Favorites', 'Recently played', 'Not played yet'], places = [...NAMES.map(name => ({ name, tab: name })), { name: 'Steam games', tab: 'All games', source: 'steam' }];
+  P.same(tabs().length, NAMES.length, 'every tab is known here');
+  const holds = async (at, id) => (await ask('library', { tab: at.tab, source: at.source })).games.some(g => g.id === id);
+  const open = async at => {
+    if (!at.source) return tab(tabs()[NAMES.indexOf(at.name)].textContent);
+    await P.integrations(); const press = async id => { const e = await P.until(() => onTop().el.querySelector(`[data-id="${id}"]`), 3000, id); e.focus(); e.click(); await P.wait(200); };
+    await press('steam'); await press('next.browse'); await P.until(() => depth() === 1 && chosen() === 'Steam', 3000, 'the Steam games'); await P.wait(300);
+  };
+  const launched = () => P.until(() => onTop().launch, 3000, 'the launch screen, ' + $game?.name), page = async () => { await P.until(() => $('.detail') && onTop().id, 3000, 'a page'); await P.wait(200); };
+  const played = () => $('.detail [data-id=primary]').click(), options = async () => { await P.press('menu'); (await P.until(() => $('.shell [data-id=play]'), 3000, 'its options')).click(); };
+  // A game of this tab, not its first one when there are others; the ring is put on it.
+  const here = async () => { const ready = oort.library.games.filter(g => g.state === 'ready'); $game = { ...ready[Math.min(2, ready.length - 1)] }; if ($('.grid')) $(`.grid [data-id="${$game.id}"]`).focus(); else await goTo($game.name); };
+  // A game played before, by the Activity Center: one this tab does not hold, if there is one.
+  const activity = async at => {
+    await P.press('home'); await P.until(() => $('.menu'), 3000, 'the menu'); $('.menu [data-id=activity]').click(); await P.until(() => onTop().activity, 3000, 'the Activity Center'); await P.wait(200);
+    const last = (await ask('library', { tab: 'Recently played', sort: 'recent' })).games.slice(0, 5); let g = last[0]; for (const x of last) if (!await holds(at, x.id)) { g = x; break; }
+    $game = { ...g }; onTop().el.querySelector(`[data-id="${g.id}"]`).click(); await page();
+  };
+  const search = async () => {
+    const g = (await ask('library', { tab: 'All games' })).games.find(g => g.name === 'Harbour II'); $game = { ...g }; await P.press('y'); const q = await P.until(() => $('.find input'), 3000, 'the search'); q.value = g.name; q.dispatchEvent(new Event('input'));
+    (await P.until(() => $(`.found [data-id="${g.id}"]`), 3000, 'the game found')).click(); await P.until(() => depth() === 1 && P.id() === g.id, 3000, 'the library, on it'); await P.press('a');
+  };
+  const ways = {
+    'its tile': async () => { await here(); await P.press('a'); },
+    'Play under the shelf': async () => { await here(); await P.press('down'); await P.press('a'); },
+    'Ctrl Enter': async () => { await here(); await P.key('Enter', { ctrlKey: true }); },
+    'its page': async () => { await here(); await P.press('x'); await page(); played(); },
+    'its options': async () => { await here(); await options(); },
+    'the options of its page': async () => { await here(); await P.press('x'); await page(); await options(); },
+    'the Activity Center': async at => { await activity(at); played(); },
+    'the Details of a crash': async at => { await activity(at); played(); await launched(); hear('session', { id: $game.id, name: $game.name, crashed: true }); const d = await P.until(() => $('.dialog'), 3000, 'the crash'); [...d.querySelectorAll('.key')].find(k => /^(Détails|Details)/.test(k.textContent)).click(); await page(); played(); },
+    'Settings, Programs': async () => { $game = { ...(await ask('library', { tab: 'All games' })).games.find(g => g.name === 'Paper Boat') }; await P.settings(); $('.side [data-id=c-home]').click(); (await P.until(() => $('.list [data-id^="prog-"]'), 3000, 'the programs')).click(); (await P.until(() => $('.shell [data-id=play]'), 3000, 'its options')).click(); },
+    'the search': search,
+    'the search, over another page': async () => { await here(); await P.press('x'); await page(); await search(); },
+  };
+  const back = async (what, at, way) => {
+    await launched(); const held = way.includes('search') ? { tab: 'All games' } : at; session = await ask('session.start', { id: $game.id });
+    if ($game.kind === 'steam') { hear('steam', { id: $game.id, phase: 'playing' }); await P.wait(100); }
+    const stays = await holds(held, $game.id), where = !stays || held.tab === 'All games' && !held.source ? all : held.source ? 'Steam' : tabs()[NAMES.indexOf(held.name)].textContent;
+    await P.host('did'); await P.press('b');
+    // Settings closes on the chosen tile, as at any other time; Back itself lands on Resume.
+    const over = !!$('.draft'); if (over) { P.same(depth(), 2, what + ': the change to save stays'); $('.draft [data-id=discard]').click(); }
+    await P.until(() => depth() === 1, 3000, 'Back, ' + what); await P.wait(500);
+    const grid = !!$('.grid'), tile = $(`.shelf [data-id="${$game.id}"], .grid [data-id="${$game.id}"]`), shown = [chosen(), $('.info h1, .gridinfo h1')?.textContent || $('.info h1 img, .gridinfo h1 img')?.alt, P.id(), !!tile && !!$live(tile), ...keys().slice(0, 2)];
+    await P.press('a');
+    P.same([...shown, await asked('resume_game')], [where, $game.name, grid || over ? $game.id : 'primary', true, ...(grid ? [] : [resuming, word('Fermer le jeu', 'Close Game')]), 1], `${what}${stays ? '' : ', which does not hold it'}`);
+    await ask('session.end', { session, code: 0 }); hear('session', { id: $game.id, name: $game.name, seconds: 65, total: 125, crashed: false }); await P.wait(300); while (depth() > 1) await P.press('b');
+  };
+  // The collection draws its own choice: its tiles, and each kind of page that closes over it.
+  const collection = ['its tile', 'its page', 'the Activity Center', 'Settings, Programs'];
+  for (const view of ['shelf', 'collection']) {
+    if (view === 'collection') { await P.press('view'); await P.until(() => $('.grid'), 3000, 'the collection'); }
+    for (const at of places) for (const [way, go] of Object.entries(ways)) { if (view === 'collection' && !collection.includes(way)) continue; await open(at); await go(at); await back(`${view}, ${at.name}, ${way}`, at, way); }
+  }
+  // The same over Settings with a change to save, which stays on screen until it is answered.
+  await tab(all); await P.press('view'); await P.until(() => $('.shelf'), 3000, 'the shelf'); const favorites = places[2]; await open(favorites); await P.settings(); await P.press('right');
+  const step = [...document.querySelectorAll('.list .row')].find(r => r.step && r.dataset.id !== 'appLanguage'); step.focus(); step.click(); await P.until(() => $('.draft'), 3000, 'a change to save');
+  await activity(favorites); played(); await back('shelf, Favorites, the Activity Center over a change to save', favorites, 'activity');
 });
