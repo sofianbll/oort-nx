@@ -8,13 +8,20 @@ public struct CloudSavesPreferences {
     public var write: (_ path: String?, _ domain: String) throws -> Void
     public var fileManager: FileManager
     public var home: URL
+    /// Oort's own, not `settings.json`: an earlier version drops the settings it does not know.
+    public var preferences: UserDefaults
+
+    /// iCloud Drive › nxnative Saves was there at a launch, so a later launch that misses it does not create it again.
+    static let iCloudFolderUsedKey = "NXLibrary_ICloudSavesFolderUsed"
 
     public init(write: @escaping (_ path: String?, _ domain: String) throws -> Void = CloudSavesPreferences.systemWrite,
                 fileManager: FileManager = .default,
-                home: URL = FileManager.default.homeDirectoryForCurrentUser) {
+                home: URL = FileManager.default.homeDirectoryForCurrentUser,
+                preferences: UserDefaults = AppData.preferences) {
         self.write = write
         self.fileManager = fileManager
         self.home = home
+        self.preferences = preferences
     }
 
     public static func systemWrite(_ path: String?, _ domain: String) throws {
@@ -44,13 +51,14 @@ public struct CloudSavesPreferences {
         }
     }
 
-    /// The folder to write, created when missing. Nil for Off.
-    public func prepare(_ choice: CloudSaves) throws -> URL? {
+    /// The folder to write, created when missing unless `creating` is false. Nil for Off.
+    public func prepare(_ choice: CloudSaves, creating: Bool = true) throws -> URL? {
         guard let folder = choice.folderURL(home: home) else { return nil }
         if choice == .iCloudDrive,
            !fileManager.fileExists(atPath: CloudSaves.iCloudDriveRoot(home: home).path) {
             throw Failure.iCloudDriveOff
         }
+        guard creating || isFolder(folder) else { throw Failure.folderUnavailable(folder.path) }
         do {
             try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
         } catch {
@@ -67,20 +75,24 @@ public struct CloudSavesPreferences {
     }
 
     /// Remove any old folder before allowing local fallback. If that write fails, Play must not continue.
-    /// A picked folder that is gone is refused, not recreated: it was moved, renamed or unmounted with its saves, and an
-    /// empty one in its place would hide them.
+    /// A folder that is gone is refused, not recreated: it was moved, renamed or unmounted with its saves, and an empty
+    /// one in its place would hide them. Only the first launch with iCloud Drive creates nxnative Saves.
     public func applyBeforeLaunch(_ choice: CloudSaves, domain: String) throws {
         let path: String?
         do {
-            if case .folder = choice, let folder = choice.folderURL(home: home), !isFolder(folder) {
-                throw Failure.folderUnavailable(folder.path)
-            }
-            path = try prepare(choice)?.path
+            let firstUse = choice == .iCloudDrive && !preferences.bool(forKey: Self.iCloudFolderUsedKey)
+            path = try prepare(choice, creating: firstUse)?.path
+            if firstUse { preferences.set(true, forKey: Self.iCloudFolderUsedKey) }
         } catch {
             try writeBeforeLaunch(nil, domain: domain)
             throw error
         }
         try writeBeforeLaunch(path, domain: domain)
+    }
+
+    /// The player saved a Cloud saves choice: iCloud Drive starts over, and its next launch may create the folder.
+    public func choiceSaved() {
+        preferences.removeObject(forKey: Self.iCloudFolderUsedKey)
     }
 
     private func isFolder(_ url: URL) -> Bool {

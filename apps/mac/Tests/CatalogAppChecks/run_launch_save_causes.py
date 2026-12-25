@@ -287,13 +287,86 @@ struct FixtureAppLauncher: AppLaunching {
     require(vm.settingsNotice == nil && vm.afterLaunchNotice == nil, "folder-missing: no notice once the folder is back")
 }
 
-@MainActor func checkCloudFallback() throws {
+/// iCloud Drive › nxnative Saves: the first Play creates it, a later one refuses it once it is gone, and saving the
+/// choice again in Settings starts over. The trace is in the probe's own preferences.
+@MainActor func checkMissingICloudFolder(locale: AppLocale) async throws {
+    let (vm, settings, root) = try makeModel("icloud-missing-\(locale.language.rawValue)")
+    let fm = FileManager.default
+    let domain = "org.example.oort.icloud-missing"
+    let game = PortedGame(name: "Still Harbor", url: root.appendingPathComponent("Harbor.bundle"),
+                          platform: .macApp, sizeBytes: 0, modificationDate: .now, bundleId: domain,
+                          titleId: "0100000000004400")
+    let folder = CloudSaves.iCloudDrive.folderURL(home: root)!
+    let renamed = folder.deletingLastPathComponent().appendingPathComponent("Renamed")
+    try fm.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
+    let router = AppRouter(settings: settings)
+    vm.router = router
+    var stored: String?
+    vm.cloudSavesPreferences = .init(write: { path, _ in stored = path }, home: root)
+    func play() -> Bool { vm.prepareCloudSaves(for: game, domain: domain, environment: [:]) }
+
+    // Y then Save in the real Settings screen, as the player does.
+    func save(_ choice: CloudSaves) async {
+        router.openSettings(.cloudSaves)
+        let size = CGSize(width: 1070, height: 720)
+        let host = NSHostingView(rootView: SettingsView(initialSection: .cloudSaves, viewModel: vm, settings: settings,
+                                                        router: router, artwork: ArtworkStore())
+            .environment(\.nxAppLocale, locale)
+            .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: size.width, height: size.height))))
+        host.frame.size = size
+        let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = host
+        window.layoutIfNeeded()
+        await settle()
+        settings.editingSettings.cloudSaves = choice
+        NotificationCenter.default.post(name: .nxSettingsGamepadAction, object: GamepadAction.contextAction)
+        await settle()
+        NotificationCenter.default.post(name: .nxSettingsDecisionInput, object: GamepadAction.confirm)
+        await settle()
+        require(!window.isVisible && settings.settings.cloudSaves == choice && settings.draft?.hasChanges != true,
+                "icloud-missing: the choice was not saved from Settings")
+        window.contentView = nil
+        settings.endDraft()
+    }
+
+    await save(.iCloudDrive)
+    require(play() && stored == folder.path && fm.fileExists(atPath: folder.path),
+            "icloud-missing: the first Play creates nxnative Saves")
+    try fm.moveItem(at: folder, to: renamed)
+    require(play(), "icloud-missing: the game still starts")
+    require(!fm.fileExists(atPath: folder.path), "icloud-missing: Play recreated the folder")
+    require(stored == nil, "icloud-missing: the game must start with this Mac's save, found \(stored ?? "-")")
+    let notice = shown(vm)
+    require(notice?.title == (locale.language == .french ? "Sauvegardes cloud non mises à jour" : "Cloud saves not updated"),
+            "icloud-missing title: \(notice?.title ?? "no notice")")
+    require(notice?.message.contains(folder.path) == true, "icloud-missing message: \(notice?.message ?? "-")")
+    if let open = vm.settingsNotice, CommandLine.arguments.contains("--capture") {
+        try capture(open, locale: locale, name: "icloud-missing")
+    }
+
+    vm.settingsNotice = nil
+    try? fm.removeItem(at: folder)
+    try fm.moveItem(at: renamed, to: folder)
+    require(play() && stored == folder.path && vm.settingsNotice == nil && vm.afterLaunchNotice == nil,
+            "icloud-missing: the next Play takes the folder that is back, without a notice")
+
+    try fm.moveItem(at: folder, to: renamed)
+    await save(.off)
+    await save(.iCloudDrive)
+    require(play() && stored == folder.path && fm.fileExists(atPath: folder.path) && vm.settingsNotice == nil,
+            "icloud-missing: the choice saved again must create a new folder")
+}
+
+@MainActor func checkCloudFallback() async throws {
     try checkCloudPreferenceBatch()
     for locale in [AppLocale(language: .english, region: "US"), AppLocale(language: .french, region: "FR")] {
         L10n.setContext(locale)
+        // One trace for the whole library: the previous language's scenario must not leave its own.
+        AppData.preferences.removeObject(forKey: "NXLibrary_ICloudSavesFolderUsed")
         try checkCloudFallback(locale: locale, choice: .iCloudDrive)
         try checkCloudFallback(locale: locale, choice: .folder("unavailable"))
         try checkMissingCloudFolder(locale: locale)
+        try await checkMissingICloudFolder(locale: locale)
     }
 }
 
@@ -333,7 +406,7 @@ struct FixtureAppLauncher: AppLaunching {
         suppressProbeNotifications()
         assertFixtureHome()
         if CommandLine.arguments.contains("--cloud-fallback") {
-            try checkCloudFallback()
+            try await checkCloudFallback()
             if failures > 0 { exit(1) }
             print("Cloud saves fallback: PASS")
             return
@@ -612,7 +685,7 @@ struct FixtureAppLauncher: AppLaunching {
             !entry.message.contains(built.name) && !entry.message.contains(title)
             && !entry.message.contains(root.path)
         }, "Launch timing excludes the title, its ID and the synthetic home path")
-        try checkCloudFallback()
+        try await checkCloudFallback()
         if failures > 0 { exit(1) }
         print("Launch and save causes: every refusal says its cause and offers the action that works: PASS")
     }

@@ -424,6 +424,7 @@ struct SettingsView: View {
                     }
                 }
                 try settings.commitDraft()
+                if changes.contains("cloudSaves") { viewModel.cloudSavesPreferences.choiceSaved() }
                 return true
             } catch {
                 showDecisionError(error)

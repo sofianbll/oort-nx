@@ -67,6 +67,7 @@
       "\"NXLibrary_DriveToolChoice\"": ["core/OortLibrary/Library/RcloneConfiguration.swift"],
       "\"NXLibrary_DriveToolOfferSeen\"": ["core/OortLibrary/Library/RcloneConfiguration.swift"],
       "\"NXLibrary_EngineFolder\"": ["apps/mac/OortMac/ViewModels/AppViewModel.swift", "core/OortLibrary/App/DevelopmentProfileImporter.swift"],
+      "\"NXLibrary_ICloudSavesFolderUsed\"": ["engines/nxnative/NxnativeAdapter/Saves/CloudSavesPreferences.swift"],
       "\"NXLibrary_NewestEngineChoice\"": ["apps/mac/OortMac/ViewModels/AppViewModel.swift", "core/OortLibrary/App/DevelopmentProfileImporter.swift"],
       "\"NXLibrary_RclonePath\"": ["core/OortLibrary/Library/RcloneConfiguration.swift"],
       "\"NXLibrary_RecentSearches\"": ["core/OortLibrary/Library/RecentSearches.swift"],
