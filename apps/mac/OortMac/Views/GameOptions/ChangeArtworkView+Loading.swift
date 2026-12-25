@@ -10,7 +10,7 @@ extension ChangeArtworkView {
 
     /// Lists the slot's candidates and loads them all at once; each shows as it arrives.
     func search(_ slot: ArtworkSlot) async {
-        guard found[slot] == nil, !searching.contains(slot) else { return }
+        guard subject.macApp == nil, found[slot] == nil, !searching.contains(slot) else { return }
         searching.insert(slot)
         defer { searching.remove(slot) }
         if !titleDBLoaded, let titleId = subject.titleId {
@@ -97,7 +97,7 @@ extension ChangeArtworkView {
         let round = browseRound
         if browseResult == nil {
             let key = source.needsKey ? SteamGridDBKey().load() : nil
-            let result = await source.search(browseQuery, gameNames: gameNames, switch2: switch2, computer: subject.steam != nil, key: key)
+            let result = await source.search(browseQuery, gameNames: gameNames, switch2: switch2, computer: subject.ported == nil, key: key)
             guard round == browseRound, browsing == source, !Task.isCancelled else { return }
             browseResult = result
         }
@@ -133,7 +133,7 @@ extension ChangeArtworkView {
         else { url = nil }
         let preview: NSImage?
         if let url { preview = await GameArtLoader.decode(at: url, maxPixelSize: 600) }
-        else { preview = nil }
+        else { preview = (subject.macApp?.macShortcut).flatMap(MacAppIcon.image) }
         guard !Task.isCancelled else { return }
         automaticIconPreview = preview
         automaticIconChecked = true

@@ -133,6 +133,18 @@ final class ArtworkPickerTests: XCTestCase {
         XCTAssertThrowsError(try picks.save(Data("nope".utf8), titleID: "x", slot: .icon))
     }
 
+    func testEachPictureRemembersItsOwnSource() throws {
+        let dir = tempDir(), picks = ArtworkPicks(directory: dir), image = jpeg(width: 600, height: 600)
+        try picks.save(image, titleID: "mac-app", slot: .icon, source: "LaunchBox")
+        try picks.save(image, titleID: "mac-app", slot: .background)
+        XCTAssertEqual(ArtworkPicks(directory: dir).source(titleID: "mac-app", slot: .icon), "LaunchBox")
+        XCTAssertNil(picks.source(titleID: "mac-app", slot: .background))
+        try picks.save(image, titleID: "mac-app", slot: .icon)
+        XCTAssertNil(picks.source(titleID: "mac-app", slot: .icon))
+        picks.remove(titleID: "mac-app", slot: .icon)
+        XCTAssertNotNil(picks.url(titleID: "mac-app", slot: .background))
+    }
+
     func testSlotsMapToCacheKinds() {
         XCTAssertEqual(ArtworkSlot.allCases.map(\.title), ["Cover", "Background", "Icon", "Logo"])
         XCTAssertEqual(ArtworkSlot.allCases.map(\.kind), [.boxart, .hero, .square, .logo])

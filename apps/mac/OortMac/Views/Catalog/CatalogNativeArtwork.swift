@@ -25,6 +25,20 @@ struct CatalogNativeArtwork: View {
     }
 }
 
+/// An app's own icon, as macOS gives it; nil once the app moved.
+@MainActor enum MacAppIcon {
+    static func image(_ shortcut: MacShortcutRecord) -> NSImage? {
+        let key = "mac-icon|\(shortcut.url.path)|\(shortcut.bundleIdentifier)" as NSString
+        if let icon = TileArtMemo.shared.object(forKey: key) { return icon }
+        guard let url = shortcut.verifiedURL() else { return nil }
+        let icon = NSWorkspace.shared.icon(forFile: url.path)
+        // macOS hands it over at 32 points, whose small picture a tile would enlarge: take its largest.
+        if let largest = icon.representations.map(\.size).max(by: { $0.width < $1.width }) { icon.size = largest }
+        TileArtMemo.store(icon, for: key)
+        return icon
+    }
+}
+
 private struct MacShortcutArtwork: View {
     let shortcut: MacShortcutRecord
     let key: String
@@ -35,16 +49,7 @@ private struct MacShortcutArtwork: View {
     @State private var loadedKey: String?
 
     private var artKey: String { "mac|\(key)|\(role.rawValue)|\(picks.revision)" }
-    private var fallback: NSImage? {
-        let key = "mac-icon|\(shortcut.url.path)|\(shortcut.bundleIdentifier)" as NSString
-        if let icon = TileArtMemo.shared.object(forKey: key) { return icon }
-        guard let url = shortcut.verifiedURL() else { return nil }
-        let icon = NSWorkspace.shared.icon(forFile: url.path)
-        // macOS hands it over at 32 points, whose small picture a tile would enlarge: take its largest.
-        if let largest = icon.representations.map(\.size).max(by: { $0.width < $1.width }) { icon.size = largest }
-        TileArtMemo.store(icon, for: key)
-        return icon
-    }
+    private var fallback: NSImage? { MacAppIcon.image(shortcut) }
 
     var body: some View {
         ZStack {
@@ -100,13 +105,22 @@ struct MacShortcutInfo: View {
     let onAction: (Int) -> Void
     var onHover: (Int) -> Void = { _ in }
     @Environment(\.seleneCanvas) private var canvas
+    @State private var isOffline = false
+    #if DEBUG
+    /// A probe sets the connection instead of reading this Mac's.
+    static var oortProbeOffline: Bool?
+    #endif
 
     var body: some View {
         CatalogPageHead(game: game, stats: SeleneStatsRow(items: page.facts.map { .text($0.label, $0.value) }),
                         collection: collection) {
-            GamePrimaryActions(primaryTitle: actionTitle, primaryIcon: isMissing ? nil : .play,
-                               secondaryTitle: canEdit ? "Options" : nil, focused: focused,
-                               onAction: onAction, onHover: onHover)
+            HStack(spacing: canvas.u(SeleneTokens.Space.large)) {
+                GamePrimaryActions(primaryTitle: actionTitle, primaryIcon: isMissing ? nil : .play,
+                                   secondaryTitle: canEdit ? "Options" : nil, focused: focused,
+                                   onAction: onAction, onHover: onHover)
+                // The covers start right under the description: the sentence has no room there.
+                if isOffline, collection { offline.help(offlineMessage).accessibilityHint(offlineMessage) }
+            }
                 .padding(.leading, canvas.u(collection ? 0 : SeleneTokens.Space.seam)).padding(.top, canvas.u(SeleneTokens.Space.control))
         } below: {
             if let description = page.description {
@@ -118,6 +132,35 @@ struct MacShortcutInfo: View {
                     .oortShadow(.text)
                     .padding(.leading, canvas.u(collection ? 0 : SeleneTokens.Space.seam)).padding(.top, canvas.u(SeleneTokens.Space.control))
             }
+            // The app opens without a connection, and everything on its page is kept on this Mac.
+            if isOffline, !collection {
+                VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.seam)) {
+                    offline
+                    Text(verbatim: offlineMessage)
+                        .seleneFont(.text)
+                        .foregroundColor(SeleneTheme.ink90)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .oortShadow(.text)
+                }
+                .accessibilityElement(children: .combine)
+                .padding(.leading, canvas.u(SeleneTokens.Space.seam)).padding(.top, canvas.u(SeleneTokens.Space.control))
+            }
         }
+        .task {
+            #if DEBUG
+            if let probed = Self.oortProbeOffline { return isOffline = probed }
+            #endif
+            await ConnectivityWatcher.follow { isOffline = !$0 }
+        }
+    }
+
+    private var offline: some View {
+        Label(L10n.text("Offline"), systemImage: "wifi.slash")
+            .seleneFont(.text, .semibold)
+            .foregroundColor(SeleneTheme.ink90)
+            .oortShadow(.text)
+    }
+    private var offlineMessage: String {
+        L10n.format("The latest information and your local pictures stay visible. You can open %@.", [game.name])
     }
 }

@@ -161,18 +161,9 @@ import NxnativeAdapter
         return try await IGDBMetadataService.shared.search(title, credentials: credentials)
     }
 
-    /// The tile's own picture for one place, kept by Oort NX: the app and its icon are not touched.
-    func chooseImage(for game: CatalogGame, slot: ArtworkSlot) {
-        guard canEdit, game.macShortcut != nil else { return }
-        let profile = app.playProfile
-        ChangeArtworkView.chooseArtworkFile(slot: slot, name: game.name) { [weak self] result in
-            MainActor.assumeIsolated {
-                guard let self, self.app.playProfile == profile,
-                      self.app.catalogGames.contains(where: { $0.id == game.id }) else { return }
-                do { try ArtworkPicks.shared.save(try result.get(), titleID: game.personalizationKey, slot: slot) } catch {
-                    self.app.showSettingsNotice(title: "Mac app shortcut", message: error.localizedDescription)
-                }
-            }
-        }
+    /// What Choose the information reads: a source, a title, the linked page if it is this source's, and whether to
+    /// skip the saved copy. A probe answers it without a network.
+    var loadDatabase: @MainActor (MetadataDatabase, CriticRatingQuery, URL?, Bool) async -> DatabaseMetadataResult = { database, query, page, again in
+        await DatabaseMetadataService.shared(database).load(query, page: page, forceRefresh: again)
     }
 }

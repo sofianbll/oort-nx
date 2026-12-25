@@ -48,6 +48,9 @@ struct GameSettingsItem: Identifiable {
     var fixed = false
     /// Looks disabled and its about says why; it still takes focus, and its action explains a refusal or leads to the fix.
     var dimmed = false
+    /// `about` is what the row holds now: it stays on the row, with its picture if it has one.
+    var aboutIsState = false
+    var picture: AnyView? = nil
     var activate: (() -> Void)? = nil
     var cycle: ((Int) -> Void)? = nil
 }
@@ -104,7 +107,8 @@ struct GameSettingsScreen<Pane: View>: View {
                     OortSettingsRows(focus: inDetail ? row?.id : nil) {
                         ForEach(rows) { item in
                             OortGameSettingRow(title: item.title, about: item.about, value: item.value,
-                                               fixed: item.fixed, dimmed: item.dimmed, focused: inDetail && item.id == row?.id,
+                                               fixed: item.fixed, dimmed: item.dimmed, aboutIsState: item.aboutIsState,
+                                               picture: item.picture, focused: inDetail && item.id == row?.id,
                                                action: item.activate.map { action in
                                 { focus.index = rows.firstIndex { $0.id == item.id } ?? 0; inDetail = true; action() }
                             })

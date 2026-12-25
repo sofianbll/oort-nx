@@ -84,6 +84,22 @@ final class MetadataPickerTests: XCTestCase {
         XCTAssertNil(reread.value(titleID: store.titleId, field: .publisher))
     }
 
+    /// A source is kept in the value's own write, and never taken for a value.
+    func testAValueRemembersItsSourceUntilItIsReplaced() throws {
+        let dir = tempDir(), picks = MetadataPicks(directory: dir)
+        try picks.set("Studio", titleID: store.titleId, field: .developer, source: "LaunchBox · Apple Mac OS")
+        XCTAssertEqual(picks.revision, 1)
+        let reread = MetadataPicks(directory: dir)
+        XCTAssertEqual(reread.source(titleID: store.titleId, field: .developer), "LaunchBox · Apple Mac OS")
+        XCTAssertEqual(reread.applied(to: store, titleID: store.titleId).developers, ["Studio"])
+        try reread.set("Mine", titleID: store.titleId, field: .developer)
+        XCTAssertNil(reread.source(titleID: store.titleId, field: .developer))
+        try reread.set("Studio", titleID: store.titleId, field: .developer, source: "IGDB")
+        try reread.remove(titleID: store.titleId, field: .developer)
+        XCTAssertNil(MetadataPicks(directory: dir).source(titleID: store.titleId, field: .developer))
+        XCTAssertEqual(reread.applied(to: store, titleID: store.titleId), store)
+    }
+
     func testFailedWriteKeepsTheLastSavedDescriptionAndRevision() throws {
         let dir = tempDir()
         let picks = MetadataPicks(directory: dir)

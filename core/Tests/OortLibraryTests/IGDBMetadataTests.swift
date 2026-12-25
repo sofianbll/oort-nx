@@ -99,6 +99,29 @@ final class IGDBMetadataTests: XCTestCase {
         }
     }
 
+    /// The page an app of this Mac is linked to: found by its address, and its title stays here.
+    func testALinkedPageIsAskedForByItsAddress() async throws {
+        actor Bodies {
+            var all: [String] = []
+            func add(_ body: String) { all.append(body) }
+        }
+        let bodies = Bodies(), token = token, root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let game = Data(#"[{"id":3,"name":"Fixture","platforms":[14],"url":"https://www.igdb.com/games/fixture--1","summary":"Text."}]"#.utf8)
+        let service = IGDBMetadataService(directory: root, transport: { request in
+            let signIn = request.url!.host == "id.twitch.tv"
+            if !signIn { await bodies.add(String(decoding: request.httpBody ?? Data(), as: UTF8.self)) }
+            return (signIn ? token : game, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        })
+        let page = URL(string: "https://www.igdb.com/games/fixture--1")!
+        let found = await service.load(.init(name: "Fixture", platform: .mac), page: page, credentials: credentials)
+        XCTAssertEqual(found.metadata?.option(for: .description)?.value, "Text.")
+        let sent = await bodies.all
+        XCTAssertEqual(sent.count, 1)
+        XCTAssertTrue(sent[0].contains(#"where slug = "fixture--1""#))
+        XCTAssertFalse(sent[0].contains("search"))
+    }
+
     func testCancellationDoesNotSaveAMissingMatch() async throws {
         let started = expectation(description: "request starts"), stopped = expectation(description: "request stops")
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

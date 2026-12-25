@@ -215,6 +215,7 @@
    "opens": {
     "editDetails": "edit-details",
     "changeArtwork": "artwork-slots",
+    "changeBackground": "artwork-slots",
     "changeMetadata": "metadata-fields",
     "identifyGame": "one search: a source, a title, its results",
     "cheats": "player content",

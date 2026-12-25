@@ -9,6 +9,10 @@ extension ChangeArtworkView {
     // MARK: - Browsing a source
 
     func openBrowse(_ source: ArtworkBrowseSource) {
+        do { try subject.titleLeaves() } catch {
+            message = L10n.text("Your changes could not be saved. Try again.")
+            return
+        }
         browsing = source
         browseDraft = subject.name
         browseQuery = subject.name

@@ -22,7 +22,7 @@ public enum GameOptionsRow: String, CaseIterable, Sendable {
     case cheats, mods, rebuild, showInFinder, openSaves, editDetails, removeGame
     case changeArtwork, changeMetadata, storePage, searchStore, attachSources, openLog, removeSources
     /// Only for an app of this Mac (`CatalogOptionsPresentation`).
-    case identifyGame, locateApp, removeTile
+    case identifyGame, changeBackground, locateApp, removeTile
 
     public var title: String {
         switch self {
@@ -62,6 +62,7 @@ public enum GameOptionsRow: String, CaseIterable, Sendable {
         case .openLog: return L10n.text("Open log")
         case .removeSources: return L10n.text("Delete game files and build cache")
         case .identifyGame: return L10n.text("Identify the game")
+        case .changeBackground: return L10n.text("Choose the background…")
         case .locateApp: return L10n.text("Locate the app…")
         case .removeTile: return L10n.text("Remove tile")
         }
@@ -93,7 +94,7 @@ public enum GameOptionsRow: String, CaseIterable, Sendable {
         case .openSaves: return .save
         case .editDetails: return .edit
         case .removeGame, .removeSources, .removeTile: return .delete
-        case .changeArtwork: return .image
+        case .changeArtwork, .changeBackground: return .image
         case .changeMetadata: return .edit
         case .storePage: return .store
         case .searchStore, .identifyGame: return .search
@@ -120,7 +121,7 @@ public enum GameOptionsRow: String, CaseIterable, Sendable {
 
     /// Opens a sub-list (chevron).
     public var opensSubmenu: Bool {
-        [.editDetails, .identifyGame, .changeArtwork, .changeMetadata, .cheats, .mods, .openSaves, .moreSettings, .allSettings].contains(self)
+        [.editDetails, .identifyGame, .changeArtwork, .changeBackground, .changeMetadata, .cheats, .mods, .openSaves, .moreSettings, .allSettings].contains(self)
     }
 
     /// The engine setting a row shows, for a build with saved choices.
@@ -394,6 +395,7 @@ public struct GameOptionsPresentation: Equatable {
         case .openLog: return hasBuildLog ? L10n.text("Reveal the latest build log.")
             : L10n.text("No build log yet. One is written at the next build.")
         case .removeSources: return L10n.text("Moves this game's files and build cache to the Trash. The app and saves stay.")
+        case .changeBackground: return L10n.format("Panoramic background · %@", [L10n.text("None")])
         case .locateApp: return L10n.text("Choose the original app at its new location.")
         case .removeTile: return L10n.text("The app stays installed. You can undo the removal.")
         }

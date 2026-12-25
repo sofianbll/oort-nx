@@ -9,6 +9,8 @@ import NxnativeAdapter
 /// own text. A choice is kept in `MetadataPicks` and laid over the store's data.
 /// A Steam game's Automatic is the Steam store's text; it has no Switch databases to offer,
 /// and its choices go to the Steam personal store.
+/// An app of this Mac has no Automatic: opening reads the page the player linked, if any, and
+/// another source is asked when they choose its row (`MacAppLookup`).
 ///
 /// Input: Up/Down move, L/R (Q/E, or Left/Right) change the field, A chooses,
 /// B (or Esc) returns to Game options. A click chooses.
@@ -64,8 +66,15 @@ struct ChangeMetadataView: View {
             case .theGamesDB: return "TheGamesDB"
             }
         }
-        var database: MetadataDatabase? {
-            switch self { case .launchBox: return .launchBox; case .theGamesDB: return .theGamesDB; default: return nil }
+        var database: MetadataDatabase? { match?.database }
+        /// The source as an app of this Mac links it.
+        var match: GameMatchSource? {
+            switch self {
+            case .igdb: return .igdb
+            case .launchBox: return .launchBox
+            case .theGamesDB: return .theGamesDB
+            case .titleDB, .gameTDB: return nil
+            }
         }
     }
     private struct IGDBLookup: Hashable {
@@ -82,7 +91,21 @@ struct ChangeMetadataView: View {
         self.onClose = onClose
         // Steam games have no Switch databases to search.
         _searching = State(initialValue: subject.ported != nil)
+        lookup = subject.macApp.map { MacAppLookup(title: $0.name, match: GameMatches.shared.match(subject.key)) }
     }
+
+    /// Set for an app of this Mac: what may be asked about it.
+    private let lookup: MacAppLookup?
+    /// Other games ask every source on opening.
+    private func asks(_ source: Source) -> Bool {
+        guard let lookup, let match = source.match else { return true }
+        return lookup.asks(match, choices: attempts(source))
+    }
+    /// The row's first choice asks the source; for other games, and the linked page, a choice is always another try.
+    private func isRetried(_ source: Source) -> Bool {
+        attempts(source) > (source.match.map { lookup?.asks($0, choices: 0) == false } == true ? 1 : 0)
+    }
+    private func canAsk(_ source: Source) -> Bool { !asks(source) && (source != .igdb || igdb.isConfigured) }
 
     private var pick: String? {
         _ = picks.revision; _ = steamPicks.revision
@@ -90,15 +113,20 @@ struct ChangeMetadataView: View {
     }
     private var store: NintendoStoreMetadata? { subject.ported.flatMap(storeData.storeMetadataAsFetched) }
     private var igdbQuery: CriticRatingQuery {
+        if let lookup { return lookup.query }
         if let game = subject.ported { return CriticRatingQuery(game: game, name: store?.name) }
         return CriticRatingQuery(name: subject.steam?.steamGame?.name ?? subject.name, platform: .mac, steamAppID: subject.steamAppID)
     }
     private var databaseQuery: CriticRatingQuery {
         let query = igdbQuery
+        // One source's answer never sends a new question to another about an app of this Mac.
+        if lookup != nil { return query }
         return CriticRatingQuery(name: igdbResult?.metadata?.name ?? query.name, platform: query.platform, steamAppID: query.steamAppID)
     }
     private var sources: [Source] {
-        igdbQuery.platform == .mac ? [.igdb, .launchBox, .theGamesDB] : Source.allCases
+        // An app of this Mac lists them as Identify the game does.
+        if lookup != nil { return [.launchBox, .theGamesDB, .igdb] }
+        return igdbQuery.platform == .mac ? [.igdb, .launchBox, .theGamesDB] : Source.allCases
     }
 
     /// What Automatic shows: the Nintendo or Steam store's value.
@@ -124,11 +152,11 @@ struct ChangeMetadataView: View {
     }
 
     private var rows: [Row] {
-        var rows: [Row] = [.automatic]
+        var rows: [Row] = lookup == nil ? [.automatic] : []
         if let pick { rows.append(.yourPick(pick)) }
         for source in sources {
             rows += (0..<max(1, options(source).count)).map { .source(source, $0) }
-            if (canRetry(source) && !options(source).isEmpty) || (isSearching(source) && attempts(source) > 0) { rows.append(.retry(source)) }
+            if (canRetry(source) && !options(source).isEmpty) || (isSearching(source) && isRetried(source)) { rows.append(.retry(source)) }
         }
         return rows + [.write]
     }
@@ -178,13 +206,13 @@ struct ChangeMetadataView: View {
         if field == .description { hints.append(HintItem(.rt, L10n.text("Read more"))) }
         if rows.indices.contains(focus), enabled(rows[focus]) {
             let row = rows[focus]
-            let retrying: Bool
+            let action: String
             switch row {
-            case .retry: retrying = true
-            case .source(let source, _): retrying = option(row) == nil && canRetry(source)
-            default: retrying = false
+            case .retry: action = "Retry"
+            case .source(let source, _) where option(row) == nil: action = canAsk(source) ? "Search" : canRetry(source) ? "Retry" : "Choose"
+            case .automatic, .yourPick, .source, .write: action = "Choose"
             }
-            hints.append(HintItem(.a, L10n.text(retrying ? "Retry" : "Choose")))
+            hints.append(HintItem(.a, L10n.text(action)))
         }
         return hints
     }
@@ -276,16 +304,22 @@ struct ChangeMetadataView: View {
             return (L10n.text("Automatic"), automaticValue.map { L10n.text(source) + " · " + displayValue($0) }
                 ?? L10n.text("Nothing from the store yet."))
         case .yourPick(let value):
-            return (L10n.text("Your choice"), displayValue(value))
+            let title = L10n.text("Your choice")
+            guard lookup != nil else { return (title, displayValue(value)) }
+            let source = MetadataPicks.shared.source(titleID: subject.key, field: field)
+            return (title + " · " + MacAppChoices.name(ofSource: source), displayValue(value))
         case .source(let source, _):
             if let option = option(row) {
                 let same = automaticValue?.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(option.value) == .orderedSame
                 var value = same ? L10n.text("Same as Automatic") : displayValue(option.value)
                 if isStale(source) { value = L10n.text("Saved copy") + " · " + value }
-                return (option.source, value)
+                return (lookup == nil ? option.source : MacAppChoices.name(ofSource: option.source), value)
             }
             let platform = source.database.flatMap { databaseResults[$0]?.preview?.platform }
-            return (platform.map { "\(source.name) · \($0)" } ?? source.name, sourceMessage(source))
+            let title = platform.map { "\(source.name) · \($0)" } ?? source.name
+            guard lookup != nil else { return (title, sourceMessage(source)) }
+            let leftOut = field == .releaseDate && platform.map(MetadataDatabase.windows.contains) == true
+            return (MacAppChoices.name(ofSource: title), leftOut ? L10n.text("Windows edition, its date is left out") : sourceMessage(source))
         case .retry(let source):
             return (L10n.format("Retry %@", [source.name]), L10n.text("Other sources and your saved choices remain available."))
         case .write:
@@ -294,7 +328,8 @@ struct ChangeMetadataView: View {
     }
 
     private func displayValue(_ value: String) -> String {
-        field == .genres ? GameGenre.list(value.components(separatedBy: ",")).joined(separator: ", ") : value
+        if lookup != nil { return MacAppChoices.shown(value, field: field) }
+        return field == .genres ? GameGenre.list(value.components(separatedBy: ",")).joined(separator: ", ") : value
     }
 
     private func isCurrent(_ row: Row) -> Bool {
@@ -348,13 +383,14 @@ struct ChangeMetadataView: View {
     }
     private func enabled(_ row: Row) -> Bool {
         switch row {
-        case .source(let source, _): return option(row) != nil || canRetry(source)
+        case .source(let source, _): return option(row) != nil || canRetry(source) || canAsk(source)
         case .retry(let source): return !isSearching(source)
         default: return true
         }
     }
     private func sourceMessage(_ source: Source) -> String {
         if isSearching(source) { return L10n.text("Looking for metadata…") }
+        if canAsk(source) { return L10n.text("Select this row to search here.") }
         if canRetry(source) { return L10n.text("Unavailable · choose this row to retry.") }
         if let database = source.database {
             guard let result = databaseResults[database] else { return L10n.text("Loading…") }
@@ -369,19 +405,22 @@ struct ChangeMetadataView: View {
         return L10n.text("No data for this field.")
     }
     private func searchDatabase(_ database: MetadataDatabase) async {
+        let source: Source = database == .launchBox ? .launchBox : .theGamesDB
+        guard asks(source) else { return }
         let query = databaseQuery
         preservingFocus { databaseResults[database] = nil; databaseSearching.insert(database) }
-        let result = await DatabaseMetadataService.shared(database).load(query, forceRefresh: databaseAttempts[database, default: 0] > 0)
+        let result = await viewModel.macShortcuts.loadDatabase(database, query, source.match.flatMap { lookup?.page($0) }, isRetried(source))
         guard !Task.isCancelled, query == databaseQuery else { return }
         preservingFocus { databaseResults[database] = result; databaseSearching.remove(database) }
     }
 
     private func searchIGDB() async {
+        guard asks(.igdb) else { return }
         let query = igdbQuery, revision = igdb.revision
         let credentials = igdb.credentials
         preservingFocus { igdbResult = nil; igdbSearching = credentials != nil }
         guard let credentials else { return }
-        let result = await IGDBMetadataService.shared.load(query, credentials: credentials)
+        let result = await IGDBMetadataService.shared.load(query, page: lookup?.page(.igdb), credentials: credentials)
         guard !Task.isCancelled, revision == igdb.revision, query == igdbQuery else { return }
         preservingFocus { igdbResult = result; igdbSearching = false }
     }
@@ -412,7 +451,8 @@ struct ChangeMetadataView: View {
         case .yourPick:
             break
         case .source(let source, _):
-            if let option = option(row) { save(option.value) }
+            if let option = option(row) { save(option.value, source: option.source) }
+            else if canAsk(source) { ask(source) }
             else if canRetry(source) { retry(source) }
             else { return }
         case .retry(let source):
@@ -426,6 +466,12 @@ struct ChangeMetadataView: View {
         SoundEffectService.shared.play(.click)
     }
 
+    /// The first question to a source about an app of this Mac: its title leaves now, and Options remembers it.
+    private func ask(_ source: Source) {
+        do { try subject.titleLeaves() } catch { return saveFailed(error) }
+        retry(source)
+    }
+
     private func retry(_ source: Source) {
         if let database = source.database {
             databaseSearching.insert(database); databaseAttempts[database, default: 0] += 1
@@ -433,15 +479,16 @@ struct ChangeMetadataView: View {
     }
 
     /// Keeps the value (nil: the store's), reporting a save that failed instead of showing it as chosen.
-    private func save(_ value: String?) {
+    private func save(_ value: String?, source: String? = nil) {
         do {
-            try preservingFocus { try subject.pickMetadata(value, field: field, viewModel: viewModel) }
+            try preservingFocus { try subject.pickMetadata(value, field: field, source: source, viewModel: viewModel) }
             failure = nil
-        }
-        catch {
-            failure = subject.ported == nil ? error.localizedDescription : L10n.text("Your changes could not be saved. Try again.")
-            SoundEffectService.shared.play(.error)
-        }
+        } catch { saveFailed(error) }
+    }
+
+    private func saveFailed(_ error: any Error) {
+        failure = subject.steam != nil ? error.localizedDescription : L10n.text("Your changes could not be saved. Try again.")
+        SoundEffectService.shared.play(.error)
     }
 
     private var editor: some View {
@@ -464,7 +511,8 @@ struct ChangeMetadataView: View {
                     }
                     Text(field == .genres ? L10n.text("Separate with commas.")
                         : field == .releaseDate ? L10n.text("YYYY-MM-DD")
-                        : field == .description ? L10n.text("⌘Return to save · Empty for Automatic") : L10n.text("Empty for Automatic"))
+                        : field == .description ? L10n.text(lookup == nil ? "⌘Return to save · Empty for Automatic" : "⌘Return to save · Empty to remove it")
+                        : L10n.text(lookup == nil ? "Empty for Automatic" : "Empty to remove it"))
                         .seleneFont(.text)
                         .foregroundColor(SeleneTheme.ink60)
                 }

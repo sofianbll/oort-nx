@@ -101,13 +101,13 @@ public enum GameMatchIssue: Error, Equatable, Sendable {
         try save(next)
     }
 
-    /// Keeps the player's answer. A correction can be undone, also while the Options of that `game` are open.
+    /// Keeps the player's answer. It can be undone, also while the Options of that `game` are open.
     public func link(_ match: GameMatch, key: String, game: UUID, offers: UndoOffers, undoFailed: @escaping @MainActor () -> Void) throws {
         let previous = self.match(key)
         guard previous != match else { return }
         try set(match, key: key)
-        guard let previous else { return }
-        offers.offer(L10n.text("Match corrected. Your text and pictures are kept."), optionsOf: game) { [weak self] in
+        let message = previous == nil ? "Game linked. Your text and pictures are kept." : "Match corrected. Your text and pictures are kept."
+        offers.offer(L10n.text(message), optionsOf: game) { [weak self] in
             do { try self?.set(previous, key: key) } catch { undoFailed() }
         }
     }

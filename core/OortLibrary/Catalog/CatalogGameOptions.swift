@@ -19,9 +19,13 @@ public struct CatalogOptionsPresentation: Equatable, Sendable {
     /// Mac app: the page the player linked, and whether its title was ever sent to a source.
     public let match: GameMatch?
     public let wasSearched: Bool
+    /// Mac app: what its page holds and where each part came from.
+    public let choices: MacAppChoices?
 
-    public init(source: Source, canPlay: Bool, hasApp: Bool, match: GameMatch? = nil, wasSearched: Bool = false) {
+    public init(source: Source, canPlay: Bool, hasApp: Bool, match: GameMatch? = nil, wasSearched: Bool = false,
+                choices: MacAppChoices? = nil) {
         self.source = source
+        self.choices = choices
         self.canPlay = canPlay
         self.hasApp = hasApp
         self.match = match
@@ -41,20 +45,17 @@ public struct CatalogOptionsPresentation: Equatable, Sendable {
         let steam = source == .steam
         switch section {
         case .general: return steam ? quickRows(origin: origin) : [.play, .favorite, .hidden]
-        case .details: return steam ? [.changeArtwork, .changeMetadata, .storePage] : [.identifyGame, .changeArtwork]
+        case .details: return steam ? [.changeArtwork, .changeMetadata, .storePage]
+            : [.identifyGame, .changeMetadata, .changeArtwork, .changeBackground]
         case .app: return steam ? [.showInFinder] : hasApp ? [.locateApp, .showInFinder, .removeTile] : [.locateApp, .removeTile]
         }
-    }
-
-    /// The picture **Choose image…** changes on an app of this Mac: the one of the screen Options was opened from.
-    public static func macAppImage(from origin: GameOptionsOrigin) -> ArtworkSlot {
-        origin == .spotlight ? .icon : .cover
     }
 
     public func title(_ row: GameOptionsRow) -> String {
         switch (source, row) {
         case (.macApp, .play): return L10n.text("Open")
-        case (.macApp, .changeArtwork): return L10n.text("Choose image…")
+        case (.macApp, .changeMetadata): return L10n.text("Choose the information…")
+        case (.macApp, .changeArtwork): return L10n.text("Choose the icon…")
         case (_, .identifyGame) where match != nil: return L10n.text("Correct the match")
         default: return row.title
         }
@@ -74,7 +75,9 @@ public struct CatalogOptionsPresentation: Equatable, Sendable {
         case (.macApp, .play) where canPlay: return L10n.text("Open the app on this Mac.")
         case (.macApp, .play), (.macApp, .locateApp) where !hasApp:
             return L10n.text("The app was moved. Choose it at its new location.")
-        case (.macApp, .changeArtwork): return L10n.text("Your own picture")
+        case (.macApp, .changeMetadata) where choices?.information != nil: return choices?.information
+        case (.macApp, .changeArtwork) where choices != nil: return choices?.icon
+        case (.macApp, .changeBackground) where choices != nil: return choices?.background
         case (_, .identifyGame):
             if let match { return [match.title, match.isWindows ? "Windows" : L10n.text("Mac"), match.source.name].joined(separator: " · ") }
             return L10n.text(wasSearched ? "Not identified yet. You can open the app without it."

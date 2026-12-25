@@ -23,10 +23,10 @@ final class SteamOptionsTests: XCTestCase {
 
     func testMacAppRowsBySection() {
         XCTAssertEqual(macApp.rows(.general, origin: .spotlight), [.play, .favorite, .hidden])
-        XCTAssertEqual(macApp.rows(.details, origin: .spotlight), [.identifyGame, .changeArtwork])
+        XCTAssertEqual(macApp.rows(.details, origin: .spotlight), [.identifyGame, .changeMetadata, .changeArtwork, .changeBackground])
         XCTAssertEqual(macApp.rows(.app, origin: .spotlight), [.locateApp, .showInFinder, .removeTile])
         XCTAssertEqual(macApp.title(.play), "Open")
-        XCTAssertEqual(macApp.title(.changeArtwork), "Choose image…")
+        XCTAssertEqual(macApp.title(.changeArtwork), "Choose the icon…")
         XCTAssertEqual(macApp.about(.play), "Open the app on this Mac.")
         XCTAssertEqual(macApp.about(.locateApp), "Choose the original app at its new location.")
         XCTAssertEqual(macApp.about(.removeTile), "The app stays installed. You can undo the removal.")

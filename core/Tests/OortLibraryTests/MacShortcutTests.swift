@@ -93,12 +93,6 @@ final class MacShortcutTests: XCTestCase {
                        "a date the player wrote their own way is shown as written")
     }
 
-    /// The image row of Options changes the picture of the screen it was opened from.
-    func testChooseImageFollowsTheScreen() {
-        XCTAssertEqual(CatalogOptionsPresentation.macAppImage(from: .spotlight), .icon)
-        XCTAssertEqual(CatalogOptionsPresentation.macAppImage(from: .collection), .cover)
-    }
-
     /// Pictures and their separation live in Oort NX's folder: the app keeps every byte.
     func testPicturesNeverWriteIntoTheApp() throws {
         try withFixture { folder, app, binary in

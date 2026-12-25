@@ -19,6 +19,7 @@ struct CatalogOptionsView: View {
     @StateObject private var link: MacAppLink
     @State private var pickedRow: GameOptionsRow?
     @State private var artworkOpen = false
+    @State private var artworkSlot = ArtworkSlot.cover
     @State private var metadataOpen = false
     @State private var identifyOpen = false
     @State private var fullSettingsOpen = false
@@ -52,7 +53,8 @@ struct CatalogOptionsView: View {
     private var presentation: CatalogOptionsPresentation {
         .init(source: isMacApp ? .macApp : .steam, canPlay: isMacApp ? link.url != nil : player.canPlay(current),
               hasApp: appURL != nil, match: GameMatches.shared.match(game.personalizationKey),
-              wasSearched: GameMatches.shared.wasSearched(game.personalizationKey))
+              wasSearched: GameMatches.shared.wasSearched(game.personalizationKey),
+              choices: isMacApp ? MacAppChoices(key: game.personalizationKey) : nil)
     }
 
     private var rows: [GameOptionsRow] { presentation.quickRows(origin: origin) + [.allSettings] }
@@ -91,12 +93,12 @@ struct CatalogOptionsView: View {
                 .seleneOverlayOwnership(!editorOpen)
             }
             if artworkOpen {
-                ChangeArtworkView(viewModel: viewModel, subject: PersonalizationSubject(steam: current)) { artworkOpen = false }
+                ChangeArtworkView(viewModel: viewModel, subject: PersonalizationSubject(catalog: current), slot: artworkSlot) { artworkOpen = false }
                     .transition(.opacity)
                     .zIndex(2)
             }
             if metadataOpen {
-                ChangeMetadataView(viewModel: viewModel, subject: PersonalizationSubject(steam: current)) { metadataOpen = false }
+                ChangeMetadataView(viewModel: viewModel, subject: PersonalizationSubject(catalog: current)) { metadataOpen = false }
                     .transition(.opacity)
                     .zIndex(2)
             }
@@ -159,8 +161,23 @@ struct CatalogOptionsView: View {
     private func isOn(_ row: GameOptionsRow) -> Bool { row == .favorite ? current.isFavorite : current.isHidden }
 
     private func value(_ row: GameOptionsRow) -> String? {
-        if isMacApp, row == .changeArtwork { return CatalogOptionsPresentation.macAppImage(from: origin).title }
-        return row.isToggle ? L10n.text(isOn(row) ? "On" : "Off") : nil
+        row.isToggle ? L10n.text(isOn(row) ? "On" : "Off") : nil
+    }
+
+    /// The picture an app's row changes, as its tile or its page shows it; none while no background was chosen.
+    private func picture(_ row: GameOptionsRow) -> AnyView? {
+        let role: LibraryArtworkRole
+        // Its own icon fills the preview: on a tile, it stands in a wide margin.
+        if row == .changeArtwork, ArtworkPicks.shared.url(titleID: game.personalizationKey, slot: .icon) == nil,
+           let icon = current.macShortcut.flatMap(MacAppIcon.image) {
+            return AnyView(Image(nsImage: icon).resizable().aspectRatio(1, contentMode: .fit))
+        }
+        switch row {
+        case .changeArtwork where isMacApp: role = .square
+        case .changeBackground where ArtworkPicks.shared.url(titleID: game.personalizationKey, slot: .background) != nil: role = .hero
+        default: return nil
+        }
+        return AnyView(CatalogNativeArtwork(game: current, role: role).aspectRatio(role == .square ? 1 : 16 / 9, contentMode: .fit))
     }
 
     private var fullSettingsItems: [GameSettingsCategory: [GameSettingsItem]] {
@@ -168,7 +185,7 @@ struct CatalogOptionsView: View {
         func items(_ section: CatalogOptionsSection) -> [GameSettingsItem] {
             p.rows(section, origin: origin).map { row in
                 .init(id: row.rawValue, title: p.title(row), about: p.about(row), value: value(row),
-                      dimmed: p.isDimmed(row), activate: { perform(row) })
+                      dimmed: p.isDimmed(row), aboutIsState: isMacApp && section == .details, picture: picture(row), activate: { perform(row) })
             }
         }
         return [.general: items(.general), .details: items(.details), .app: items(.app)]
@@ -209,8 +226,9 @@ struct CatalogOptionsView: View {
             if viewModel.setCatalogHidden(hiding, game: game), hiding { onClose() }
         case .showInFinder:
             if let appURL { viewModel.revealInFinder(url: appURL) }
-        case .changeArtwork:
-            if isMacApp { viewModel.macShortcuts.chooseImage(for: game, slot: CatalogOptionsPresentation.macAppImage(from: origin)) } else { artworkOpen = true }
+        case .changeArtwork, .changeBackground:
+            artworkSlot = row == .changeBackground ? .background : isMacApp ? .icon : .cover
+            artworkOpen = true
         case .changeMetadata:
             metadataOpen = true
         case .identifyGame:

@@ -92,6 +92,9 @@ extension ChangeArtworkView {
         case .automatic:
             switch slot {
             case _ where subject.steam != nil: return (L10n.text("Automatic"), steamAutomatic)
+            // No store stands behind an app of this Mac: its own icon does, or nothing.
+            case .background where subject.macApp != nil: return (L10n.text("None"), "")
+            case _ where subject.macApp != nil: return (L10n.text("App icon"), L10n.text("The Mac app’s own icon"))
             case .cover: return (L10n.text("Automatic"), L10n.text("GameTDB, or a composed cover"))
             case .background: return (L10n.text("Automatic"), L10n.text("The game's own art, then Title DB"))
             case .icon: return (L10n.text("Automatic"), L10n.text("The game's own icon, then Title DB"))
@@ -105,7 +108,7 @@ extension ChangeArtworkView {
             return (item.art.candidate.source, item.art.resolution)
         case .browse(let source):
             let keyless = source.needsKey && !viewModel.hasSteamGridDBKey
-            return (source.title, keyless ? L10n.text("Browse online · add your key") : "Browse online")
+            return (source.title, keyless ? L10n.text("Browse online · add your key") : L10n.text("Browse online"))
         case .file:
             return (L10n.text("From file…"), L10n.text("PNG or JPEG"))
         }

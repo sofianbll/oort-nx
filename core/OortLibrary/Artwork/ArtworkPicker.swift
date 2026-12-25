@@ -233,18 +233,31 @@ public final class ArtworkPicks {
         files(titleID: titleID, slot: slot).first { FileManager.default.fileExists(atPath: $0.path) }
     }
 
+    /// The site the picture came from; nil for the player's own file.
+    public func source(titleID: String, slot: ArtworkSlot) -> String? {
+        try? String(contentsOf: origin(titleID: titleID, slot: slot), encoding: .utf8) // ignored: no note means the player's own file
+    }
+
+    /// The note beside the picture that names its site.
+    private func origin(titleID: String, slot: ArtworkSlot) -> URL {
+        files(titleID: titleID, slot: slot)[0].deletingPathExtension().appendingPathExtension("source")
+    }
+
     /// Stores `data` downsampled as the slot's cache kind would be; logos and icons stay PNG.
     @discardableResult
-    public func save(_ data: Data, titleID: String, slot: ArtworkSlot) throws -> URL {
+    public func save(_ data: Data, titleID: String, slot: ArtworkSlot, source: String? = nil) throws -> URL {
         let kind = slot.kind
         // An Icon pick can become the game app's icon, whose largest size is 1024 pixels.
         let size = slot == .icon ? 1024 : kind.maxPixelSize
         guard let image = ArtworkStore.downsample(data, maxPixelSize: size, png: kind.isPNG) else {
             throw Failure.notAnImage
         }
-        let target = files(titleID: titleID, slot: slot)[0]
+        let target = files(titleID: titleID, slot: slot)[0], origin = origin(titleID: titleID, slot: slot)
         try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
         try image.write(to: target, options: .atomic)
+        // The note follows the picture: one that cannot be written never costs the player their choice.
+        try? FileManager.default.removeItem(at: origin) // ignored: most pictures have no note
+        try? source.map { Data($0.utf8) }?.write(to: origin, options: .atomic) // ignored: the picture is kept without it
         try? FileManager.default.removeItem(at: files(titleID: titleID, slot: slot)[1])
         revision += 1
         return target
@@ -255,7 +268,7 @@ public final class ArtworkPicks {
 
     /// Back to automatic art.
     public func remove(titleID: String, slot: ArtworkSlot) {
-        for file in files(titleID: titleID, slot: slot) { try? FileManager.default.removeItem(at: file) }
+        for file in files(titleID: titleID, slot: slot) + [origin(titleID: titleID, slot: slot)] { try? FileManager.default.removeItem(at: file) }
         revision += 1
     }
 
@@ -287,8 +300,7 @@ public enum ArtworkPickerFocus {
     }
 
     /// The neighbouring tab; the ends do not wrap.
-    public static func slot(after slot: ArtworkSlot, by delta: Int) -> ArtworkSlot {
-        let all = ArtworkSlot.allCases
+    public static func slot(after slot: ArtworkSlot, by delta: Int, in all: [ArtworkSlot] = ArtworkSlot.allCases) -> ArtworkSlot {
         let index = all.firstIndex(of: slot) ?? 0
         return all[min(max(index + delta, 0), all.count - 1)]
     }

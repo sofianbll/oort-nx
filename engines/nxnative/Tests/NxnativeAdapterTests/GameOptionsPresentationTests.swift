@@ -291,8 +291,8 @@ final class GameOptionsPresentationTests: XCTestCase {
                 }
             }
         }
-        XCTAssertEqual(seen, Set(GameOptionsRow.allCases).subtracting([.allSettings, .identifyGame, .locateApp, .removeTile]),
-                       "All settings closes both short panels; the other two are a Mac app tile's (SteamOptionsTests).")
+        XCTAssertEqual(seen, Set(GameOptionsRow.allCases).subtracting([.allSettings, .identifyGame, .changeBackground, .locateApp, .removeTile]),
+                       "All settings closes both short panels; the others are a Mac app tile's (SteamOptionsTests).")
     }
 
     func testRowKindsAreDisjoint() {

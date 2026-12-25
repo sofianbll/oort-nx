@@ -43,6 +43,11 @@ public final class ConnectivityWatcher: Sendable {
         return true
     }
 
+    /// Says the connection now, then each time it changes, until the task ends.
+    @MainActor static func follow(_ change: (_ online: Bool) -> Void) async {
+        for await path in NWPathMonitor() { change(path.status == .satisfied) }
+    }
+
     /// True only for a change from offline to online; the first reading is never a return.
     public static func returned(previous: Bool?, current: Bool) -> Bool {
         previous == false && current

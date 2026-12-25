@@ -991,7 +991,7 @@ import NxnativeAdapter
                     shows(try capture("options-\(file)-general-\(name)"), ["General", "Details and artwork", "Mac app", "Favorite", "Hidden"])
                     send(.navigateDown, settle: settle)
                     send(.confirm, settle: settle)
-                    shows(try capture("options-\(file)-fiche-\(name)"), record.macShortcut == nil ? ["Change artwork", "Store page"] : ["Choose image…"])
+                    shows(try capture("options-\(file)-fiche-\(name)"), record.macShortcut == nil ? ["Change artwork", "Store page"] : ["Choose the icon…"])
                     send(.navigateDown, settle: settle)
                     precondition(vm.optionsGameID == record.id)
                     send(.cancel, settle: settle)

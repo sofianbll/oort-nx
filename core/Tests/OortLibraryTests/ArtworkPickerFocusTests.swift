@@ -22,5 +22,7 @@ final class ArtworkPickerFocusTests: XCTestCase {
         XCTAssertEqual(ArtworkPickerFocus.slot(after: .cover, by: 1), .background)
         XCTAssertEqual(ArtworkPickerFocus.slot(after: .logo, by: 1), .logo, "the tabs do not wrap")
         XCTAssertEqual(ArtworkPickerFocus.slot(after: .cover, by: -1), .cover)
+        // An app of this Mac has no logo.
+        XCTAssertEqual(ArtworkPickerFocus.slot(after: .icon, by: 1, in: [.cover, .background, .icon]), .icon)
     }
 }

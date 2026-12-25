@@ -55,20 +55,21 @@ extension ChangeArtworkView {
         Task { @MainActor in
             let data = await ArtworkCandidates.chosenData(item.art)
             downloading = false
-            guard browsing == source else { return }
+            // Another tab since: the picture was not chosen for that place.
+            guard browsing == source, item.art.candidate.slot == slot else { return }
             guard let data else {
                 message = L10n.format("The full image could not be downloaded from %@. Try again.", [String(describing: source.title)])
                 SoundEffectService.shared.play(.error)
                 return
             }
             closeBrowse()
-            save(data)
+            save(data, source: source.title)
         }
     }
 
-    private func save(_ data: Data) {
+    private func save(_ data: Data, source: String? = nil) {
         do {
-            try subject.saveArtwork(data, slot: slot)
+            try subject.saveArtwork(data, slot: slot, source: source)
             applied()
             // The check moves to Your pick, second in the grid.
             focus = 1

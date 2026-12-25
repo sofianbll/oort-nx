@@ -4,7 +4,7 @@ import Foundation
 public enum MetadataDatabase: String, CaseIterable, Codable, Sendable {
     case launchBox, theGamesDB
     public var name: String { self == .launchBox ? "LaunchBox" : "TheGamesDB" }
-    static let windows = ["PC", "Windows"]
+    public static let windows = ["PC", "Windows"]
     var host: String { self == .launchBox ? "gamesdb.launchbox-app.com" : "thegamesdb.net" }
     func platforms(for query: CriticRatingQuery) -> [String] {
         switch query.platform {

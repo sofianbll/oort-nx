@@ -93,7 +93,7 @@ import XCTest
     func testOptionsSayWhetherTheAppIsIdentifiedAndWhatWasSent() {
         func row(_ match: GameMatch?, _ searched: Bool) -> [String?] {
             let options = CatalogOptionsPresentation(source: .macApp, canPlay: true, hasApp: true, match: match, wasSearched: searched)
-            XCTAssertEqual(options.rows(.details, origin: .collection), [.identifyGame, .changeArtwork])
+            XCTAssertEqual(options.rows(.details, origin: .collection), [.identifyGame, .changeMetadata, .changeArtwork, .changeBackground])
             return [options.title(.identifyGame), options.about(.identifyGame)]
         }
         XCTAssertEqual(row(nil, false), [L10n.text("Identify the game"), L10n.text("Not identified yet. You can open the app without it. No title was sent.")])
@@ -105,9 +105,10 @@ import XCTest
         let folder = folder(), offers = UndoOffers(), matches = GameMatches(directory: folder)
         try matches.noteSearch("tile")
         try matches.link(match(1), key: "tile", game: tile, offers: offers) {}
-        XCTAssertNil(offers.offer, "A first link corrects nothing")
+        let first = try XCTUnwrap(offers.offer)
+        XCTAssertEqual(first.message, L10n.text("Game linked. Your text and pictures are kept."))
         try matches.link(match(1), key: "tile", game: tile, offers: offers) {}
-        XCTAssertNil(offers.offer)
+        XCTAssertEqual(offers.offer?.id, first.id, "The same page again changes nothing")
         try matches.link(match(2), key: "tile", game: tile, offers: offers) {}
         XCTAssertEqual(GameMatches(directory: folder).match("tile"), match(2))
         XCTAssertTrue(GameMatches(directory: folder).wasSearched("tile"))

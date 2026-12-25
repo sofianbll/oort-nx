@@ -211,8 +211,13 @@ struct OortGameSettingRow: View {
     let value: String?
     let fixed: Bool
     var dimmed = false
+    /// `about` is what the row holds now, not help: it stays on the row.
+    var aboutIsState = false
+    /// What the row holds now, when it is a picture; its shape is its own.
+    var picture: AnyView? = nil
     let focused: Bool
     let action: (() -> Void)?
+    @Environment(\.seleneCanvas) private var canvas
 
     var body: some View {
         Group {
@@ -220,8 +225,8 @@ struct OortGameSettingRow: View {
                 Button(action: action) { row }
                     .buttonStyle(.plain)
                     .accessibilityLabel(title)
-                    .accessibilityValue(value ?? "")
-                    .accessibilityHint(about ?? "")
+                    .accessibilityValue(value ?? (aboutIsState ? about : nil) ?? "")
+                    .accessibilityHint(aboutIsState ? "" : about ?? "")
             } else {
                 row.accessibilityElement(children: .combine)
             }
@@ -231,8 +236,12 @@ struct OortGameSettingRow: View {
 
     private var row: some View {
         SeleneOptionRow(icon: nil, title: title, about: about, focused: focused, enabled: !fixed && !dimmed,
-                        aboutIsHelp: !fixed) {
+                        aboutIsHelp: !fixed && !aboutIsState) {
             if let value { SeleneValueChip(text: value) }
+            picture?
+                .frame(height: canvas.u(SeleneTokens.Space.pillHeight))
+                .clipShape(RoundedRectangle(cornerRadius: canvas.u(SeleneTokens.Radius.content), style: .continuous))
+                .accessibilityHidden(true)
         }
         .contentShape(Rectangle())
     }

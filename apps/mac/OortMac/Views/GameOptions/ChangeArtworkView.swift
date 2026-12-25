@@ -13,6 +13,8 @@ import NxnativeAdapter
 /// A choice is kept in `ArtworkPicks` and never overwritten by automatic art; Automatic takes it back.
 /// A Steam game (`PersonalizationSubject`) gets Steam's own art for its AppID instead of the Switch
 /// sources, keeps its choices in the Steam personal store and has no Mac app icon step.
+/// An app of this Mac opens on the picture its Options row names (icon, background, or cover from the tabs). Nothing is
+/// searched on its own: only a file, LaunchBox or SteamGridDB, once chosen.
 ///
 /// Browsing a source replaces the grid with that source's images for the open tab, as the Theme screen browses
 /// wallpaper sites: a search prefilled with the game's name, each image credited with its kind or author and its
@@ -30,7 +32,8 @@ struct ChangeArtworkView: View {
     let subject: PersonalizationSubject
     let onClose: () -> Void
 
-    init(viewModel: AppViewModel, subject: PersonalizationSubject, onClose: @escaping () -> Void) {
+    init(viewModel: AppViewModel, subject: PersonalizationSubject, slot: ArtworkSlot = .cover, onClose: @escaping () -> Void) {
+        _slot = State(initialValue: slot)
         self.viewModel = viewModel
         _appIcon = ObservedObject(wrappedValue: viewModel.appIcon)
         _store = ObservedObject(wrappedValue: viewModel.store)
@@ -40,7 +43,7 @@ struct ChangeArtworkView: View {
 
     private var picks = ArtworkPicks.shared
     private var steamPicks = SteamPersonalizations.shared.artwork
-    @State var slot: ArtworkSlot = .cover
+    @State var slot: ArtworkSlot
     /// The focused tile; while browsing, -1 is the search field.
     @State var focus = 0
     /// Images found per slot, in the order the picker lists them, with small previews.
@@ -251,7 +254,7 @@ struct ChangeArtworkView: View {
     }
 
     private var tabs: some View {
-        OortTabs(items: ArtworkSlot.allCases.map { .init(id: $0, title: $0.title) }, selected: slot, select: select)
+        OortTabs(items: ArtworkSlot.allCases.filter(subject.shows).map { .init(id: $0, title: $0.title) }, selected: slot, select: select)
         .padding(.leading, canvas.u(SeleneTokens.Space.seam))
     }
 
@@ -308,7 +311,7 @@ struct ChangeArtworkView: View {
         if downloading { return L10n.format("Downloading the full image from %@…", [String(describing: source.title)]) }
         guard let result = browseResult else { return L10n.format("Searching %@ for “%@”…", [String(describing: source.title), String(describing: browseQuery)]) }
         guard result.page != nil else {
-            return L10n.format("%@ has no %@ called “%@”", [String(describing: source.title), String(describing: source == .launchBox && subject.steam == nil ? L10n.text("Switch game") : "game"), String(describing: browseQuery)])
+            return L10n.format("%@ has no %@ called “%@”", [String(describing: source.title), String(describing: source == .launchBox && subject.ported != nil ? L10n.text("Switch game") : "game"), String(describing: browseQuery)])
         }
         if browseLoading.contains(slot) && (browseItems[slot] ?? []).isEmpty { return L10n.text("Loading…") }
         if (browseItems[slot] ?? []).isEmpty {

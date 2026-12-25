@@ -16,12 +16,13 @@ public actor IGDBMetadataService {
         self.directory = directory
         client = transport.map { IGDBClient(transport: $0) } ?? .shared
     }
-    public func load(_ query: CriticRatingQuery, credentials: IGDBCredentials, now: Date = Date()) async -> IGDBMetadataResult {
+    /// `page`: the player already linked it. The game is asked for by its address, not by its title.
+    public func load(_ query: CriticRatingQuery, page: URL? = nil, credentials: IGDBCredentials, now: Date = Date()) async -> IGDBMetadataResult {
         guard !Task.isCancelled else { return .init(metadata: nil, issue: .cancelled, isStale: false) }
         guard !query.name.isEmpty, query.name.count <= 300 else { return .init(metadata: nil, issue: .notFound, isStale: false) }
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
         guard let data = try? encoder.encode(query) else { return .init(metadata: nil, issue: .unavailable, isStale: false) }
-        let key = IGDBCredentials.digest(credentials.clientID + String(decoding: data, as: UTF8.self))
+        let key = IGDBCredentials.digest(credentials.clientID + String(decoding: data, as: UTF8.self) + (page?.absoluteString ?? ""))
         let file = directory.appendingPathComponent(key + ".json")
         let bytes = try? InstallationFileSnapshot.read(at: file, maximumBytes: 262_144).data
         let decoded = bytes.flatMap { try? JSONDecoder().decode(Cache.self, from: $0) }
@@ -37,7 +38,7 @@ public actor IGDBMetadataService {
             return .init(metadata: cached.metadata, issue: cached.issue, isStale: false)
         }
         do {
-            let result = try await fetch(query, credentials: credentials)
+            let result = try await fetch(query, page: page, credentials: credentials)
             try Task.checkCancellation()
             let saved = Cache(query: query, metadata: result.metadata, issue: result.issue, fetchedAt: now)
             if let data = try? encoder.encode(saved), data.count <= 262_144 {
@@ -60,7 +61,11 @@ public actor IGDBMetadataService {
             return try IGDBMetadataParser.toCheck(in: await client.request("games", body: body, credentials: credentials), query: query)
         } catch { throw GameMatchIssue(error) }
     }
-    private func fetch(_ query: CriticRatingQuery, credentials: IGDBCredentials) async throws -> IGDBMetadataResult {
+    private func fetch(_ query: CriticRatingQuery, page: URL?, credentials: IGDBCredentials) async throws -> IGDBMetadataResult {
+        if let page, let slug = IGDBRatings.safeGameURL(page)?.lastPathComponent, slug.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" }) {
+            let body = "fields \(IGDBMetadataParser.fields); where slug = \"\(slug)\"; limit 1;"
+            return try IGDBMetadataParser.result(in: await client.request("games", body: body, credentials: credentials), query: query)
+        }
         if let appID = query.steamAppID {
             let fields = IGDBMetadataParser.fields.split(separator: ",").map { "game." + $0 }.joined(separator: ",")
             let body = "fields uid,external_game_source.name,\(fields); where uid = \"\(appID)\" & external_game_source.name = \"Steam\"; limit 10;"

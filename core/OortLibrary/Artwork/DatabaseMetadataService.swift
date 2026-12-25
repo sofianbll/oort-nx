@@ -25,41 +25,44 @@ public actor DatabaseMetadataService {
         let task: Task<DatabaseMetadataResult, Never>
         var waiters: Set<UUID>
     }
-    private var pending: [CriticRatingQuery: Flight] = [:]
+    private struct Key: Hashable { let query: CriticRatingQuery; let page: URL? }
+    private var pending: [Key: Flight] = [:]
 
     public init(database: MetadataDatabase, directory: URL = AppData.supportRoot.appendingPathComponent("metadata/databases"),
                 transport: Transport? = nil) {
         self.database = database; self.directory = directory.appendingPathComponent(database.rawValue)
         self.transport = transport ?? { try await DatabaseMetadataService.download($0) }
     }
-    public func load(_ query: CriticRatingQuery, now: Date = Date(), forceRefresh: Bool = false) async -> DatabaseMetadataResult {
+    /// `page`: the player already linked it. It is read by its address and no title is sent.
+    public func load(_ query: CriticRatingQuery, page: URL? = nil, now: Date = Date(), forceRefresh: Bool = false) async -> DatabaseMetadataResult {
         guard !Task.isCancelled else { return .missing(.cancelled) }
         guard !query.name.isEmpty, query.name.count <= 300 else { return .missing(.notFound) }
-        let waiter = UUID()
+        let waiter = UUID(), key = Key(query: query, page: page)
         var flight: Flight
-        if let saved = pending[query] { flight = saved; flight.waiters.insert(waiter) }
+        if let saved = pending[key] { flight = saved; flight.waiters.insert(waiter) }
         else {
             guard pending.count < 4 else { return .missing(.unavailable) }
-            flight = Flight(id: UUID(), task: Task { await self.resolve(query, now: now, forceRefresh: forceRefresh) }, waiters: [waiter])
+            flight = Flight(id: UUID(), task: Task { await self.resolve(key, now: now, forceRefresh: forceRefresh) }, waiters: [waiter])
         }
-        pending[query] = flight
+        pending[key] = flight
         let id = flight.id, task = flight.task
         return await withTaskCancellationHandler(operation: {
-            defer { release(query, id: id, waiter: waiter) }
+            defer { release(key, id: id, waiter: waiter) }
             let result = await task.value
             return Task.isCancelled ? .missing(.cancelled) : result
-        }, onCancel: { Task { await self.release(query, id: id, waiter: waiter) } })
+        }, onCancel: { Task { await self.release(key, id: id, waiter: waiter) } })
     }
-    private func release(_ query: CriticRatingQuery, id: UUID, waiter: UUID) {
-        guard var flight = pending[query], flight.id == id else { return }
+    private func release(_ key: Key, id: UUID, waiter: UUID) {
+        guard var flight = pending[key], flight.id == id else { return }
         flight.waiters.remove(waiter)
-        if flight.waiters.isEmpty { flight.task.cancel(); pending[query] = nil }
-        else { pending[query] = flight }
+        if flight.waiters.isEmpty { flight.task.cancel(); pending[key] = nil }
+        else { pending[key] = flight }
     }
-    private func resolve(_ query: CriticRatingQuery, now: Date, forceRefresh: Bool) async -> DatabaseMetadataResult {
-        let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
+    private func resolve(_ key: Key, now: Date, forceRefresh: Bool) async -> DatabaseMetadataResult {
+        let query = key.query, encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
         guard let data = try? encoder.encode(query) else { return .missing(.unavailable) }
-        let file = directory.appendingPathComponent(IGDBCredentials.digest(String(decoding: data, as: UTF8.self)) + ".json")
+        let name = String(decoding: data, as: UTF8.self) + (key.page?.absoluteString ?? "")
+        let file = directory.appendingPathComponent(IGDBCredentials.digest(name) + ".json")
         let bytes = try? InstallationFileSnapshot.read(at: file, maximumBytes: 262_144).data
         let decoded = bytes.flatMap { try? JSONDecoder().decode(Cache.self, from: $0) }
         let cached = decoded.flatMap { saved -> Cache? in
@@ -74,7 +77,7 @@ public actor DatabaseMetadataService {
             return .init(preview: cached.preview, issue: cached.issue, isStale: false)
         }
         do {
-            let result = try await fetch(query)
+            let result = if let page = key.page { try await read(page, query: query) } else { try await fetch(query) }
             try Task.checkCancellation()
             if result.issue == nil || result.issue == .notFound || result.issue == .ambiguous {
                 let saved = Cache(query: query, preview: result.preview, issue: result.issue, fetchedAt: now)
@@ -112,12 +115,14 @@ public actor DatabaseMetadataService {
         }
         guard candidates.count <= 1 else { return .missing(.ambiguous) }
         guard let match = candidates.first else { return .missing(.notFound) }
-        let html = try await get(match.url)
-        let result = try database == .launchBox
-            ? DatabaseMetadataParser.launchBox(in: html, query: query, page: match.url)
-            : DatabaseMetadataParser.theGamesDB(in: html, query: query, page: match.url)
+        let result = try await read(match.url, query: query)
         guard result.preview == nil || result.preview?.platform == match.platform else { return .missing(.unavailable) }
         return result
+    }
+    private func read(_ page: URL, query: CriticRatingQuery) async throws -> DatabaseMetadataResult {
+        let html = try await get(page)
+        return try database == .launchBox ? DatabaseMetadataParser.launchBox(in: html, query: query, page: page)
+            : DatabaseMetadataParser.theGamesDB(in: html, query: query, page: page)
     }
     /// Identify the game: the pages a player checks for a title they typed. Nothing is cached and nothing is chosen.
     public func search(_ title: String) async throws(GameMatchIssue) -> [GameMatchCandidate] {

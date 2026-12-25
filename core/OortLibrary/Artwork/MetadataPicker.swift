@@ -55,18 +55,26 @@ public final class MetadataPicks {
         table[titleID]?[field.rawValue]
     }
 
+    /// Where a value was found, as its option named it; nil for the player's own words.
+    public func source(titleID: String, field: MetadataField) -> String? { table[titleID]?[Self.sourceKey(field)] }
+
+    /// Kept beside the value, in the same write; a version that does not know it reads the value alone.
+    private static func sourceKey(_ field: MetadataField) -> String { "\(field.rawValue).source" }
+
     /// A blank value takes the pick back.
-    public func set(_ value: String, titleID: String, field: MetadataField) throws {
+    public func set(_ value: String, titleID: String, field: MetadataField, source: String? = nil) throws {
         let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else { return try remove(titleID: titleID, field: field) }
         var updated = table
         updated[titleID, default: [:]][field.rawValue] = value
+        updated[titleID]?[Self.sourceKey(field)] = source
         try save(updated)
     }
 
     public func remove(titleID: String, field: MetadataField) throws {
         var updated = table
         updated[titleID]?[field.rawValue] = nil
+        updated[titleID]?[Self.sourceKey(field)] = nil
         if updated[titleID]?.isEmpty == true { updated[titleID] = nil }
         try save(updated)
     }
