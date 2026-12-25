@@ -101,23 +101,31 @@ struct OortSettingsGroup<Content: View>: View {
     }
 }
 
-/// One steady line under the rows: what the current row does. Its height never changes, so nothing jumps.
+/// One steady line under the rows: what the current row does. Its height in the layout never changes, so nothing jumps.
 struct OortSettingsHelp: View {
     let text: String?
+    /// A narrow panel often needs two lines: it always keeps room for them, and the card grows inside that room.
+    var growsForTwoLines = false
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.seleneReduceMotion) private var reduceMotion
 
     var body: some View {
-        Text(verbatim: text ?? " ")
-            .seleneFont(.text)
-            .foregroundStyle(SeleneTheme.ink)
-            .lineLimit(2)
-            .frame(maxWidth: .infinity, minHeight: canvas.u(SeleneTokens.Space.actionPillHeight), alignment: .leading)
-            .padding(.horizontal, canvas.u(SeleneTokens.Space.rowLeading))
-            .oortPanel(radius: canvas.u(SeleneTokens.Radius.card))
+        card(keepsTwoLines: growsForTwoLines).hidden()
+            .overlay(alignment: .bottom) { card(keepsTwoLines: false) }
             .opacity(text == nil ? 0 : 1)
             .animation(Motion.focus(reduceMotion), value: text)
             .accessibilityHidden(true)
+    }
+
+    private func card(keepsTwoLines: Bool) -> some View {
+        Text(verbatim: text ?? " ")
+            .seleneFont(.text)
+            .foregroundStyle(SeleneTheme.ink)
+            .lineLimit(2, reservesSpace: keepsTwoLines)
+            .padding(.vertical, growsForTwoLines ? canvas.u(SeleneTokens.Space.small) : 0)
+            .frame(maxWidth: .infinity, minHeight: canvas.u(SeleneTokens.Space.actionPillHeight), alignment: .leading)
+            .padding(.horizontal, canvas.u(SeleneTokens.Space.rowLeading))
+            .oortPanel(radius: canvas.u(SeleneTokens.Radius.card))
     }
 }
 
@@ -138,7 +146,7 @@ struct OortSidePanel<Content: View>: View {
             ScrollView { OortSettingsGroup(content: content) }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
-            OortSettingsHelp(text: help)
+            OortSettingsHelp(text: help, growsForTwoLines: true)
         }
         .onPreferenceChange(OortRowHelpKey.self) { help = $0 }
         .padding(.horizontal, canvas.u(SeleneTokens.Space.section))

@@ -216,14 +216,8 @@ struct SettingsControllersSection: View {
 
     /// The plan's profile at that place; without one, player 1 is who uses Oort now, the others are guests.
     private func playerName(_ number: Int?) -> (name: String, profile: LocalProfile?) {
-        let guest = (L10n.text("Guest", context: localization), nil as LocalProfile?)
-        guard let number else { return guest }
-        if let slot = plan?.slot(number) {
-            guard let id = slot.profileID, let profile = profiles.first(where: { $0.id == id }) else { return guest }
-            return (profile.name, profile)
-        }
-        guard number == 1, let activeProfile else { return guest }
-        return (activeProfile.name, activeProfile)
+        let profile = number.flatMap { PlayerPlan.profile(at: $0, in: plan, profiles: profiles, active: activeProfile) }
+        return (profile?.name ?? L10n.text("Guest", context: localization), profile)
     }
 
     private func changePlayer(_ card: Card) {

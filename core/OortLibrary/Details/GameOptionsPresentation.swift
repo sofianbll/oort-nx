@@ -245,6 +245,8 @@ public struct GameOptionsPresentation: Equatable {
     /// The Mods row's value (ModStore.rowValue).
     public let modsValue: String
     public let onlineRiskMods: Bool
+    /// The game plays online, and that turns off a code mod it has on (`ModStore.codeModsOffOnline`).
+    public let codeModsOff: Bool
     public let supportsGameDisplay: Bool
     /// What the build's settings decide about the rows, for a build with saved choices; nil keeps the fixed rows
     /// of older builds.
@@ -265,7 +267,7 @@ public struct GameOptionsPresentation: Equatable {
                 gameName: String = "",
                 removalPlan: GameRemovalPlan = .init(app: false, buildCache: false), revealsGameFiles: Bool = false,
                 cheatsValue: String = "None", modsValue: String = "None", buildSettings: GameOptionsBuildSettings? = nil,
-                onlineRiskMods: Bool = false, supportsGameDisplay: Bool = false, appMissing: Bool = false,
+                onlineRiskMods: Bool = false, codeModsOff: Bool = false, supportsGameDisplay: Bool = false, appMissing: Bool = false,
                 hasBuildLog: Bool = true, cloudRebuild: CloudRebuild = .none, cloudOnlyRemoval: Bool = false) {
         self.appMissing = appMissing
         self.hasBuildLog = hasBuildLog
@@ -274,6 +276,7 @@ public struct GameOptionsPresentation: Equatable {
         self.cheatsValue = cheatsValue
         self.modsValue = modsValue
         self.onlineRiskMods = onlineRiskMods
+        self.codeModsOff = codeModsOff
         self.supportsGameDisplay = supportsGameDisplay
         self.buildSettings = buildSettings
         self.showRenderScale = supportsRenderScale
@@ -362,7 +365,7 @@ public struct GameOptionsPresentation: Equatable {
         case .identifyGame: return L10n.text("Not identified yet. You can open the app without it.")
         case .disableOnlineRiskMods: return L10n.text("File mods may block online trades. Re-enable them in Mods.")
         case .cheats: return L10n.text("Install and switch this game's cheats.")
-        case .mods: return L10n.text("Manage RomFS and code mods for this game.")
+        case .mods: return codeModsOff ? L10n.text("Code mods off") : L10n.text("Manage RomFS and code mods for this game.")
         case .move: return L10n.text("Change its place on Spotlight.")
         case .favorite: return L10n.text("On your Favorites tab.")
         case .hidden: return L10n.text("Hidden games stay out of your lists.")

@@ -9,6 +9,8 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, a Switch game's mods now carry a badge: **Verified**, **Check again**, **Does not work** or **Not tried**. It comes from what you saw with your version of the game, and a mod's page says when, with which version and which other mods.
 - On Mac, in Game options → Mods, press **X** on a mod that is on and answer **Does it work?**. You can change your answer at any time. It stays on this computer.
 - On Mac, the Mods band of a game shows **All** or **Verified for your version**. Press **X** to switch. Your version of the game is written under the band and in the title of Game options → Mods.
+- On Mac, with two controllers or more, **Who plays…?** opens before a Switch game: one line per controller, with its player and its battery. Press A on a line, then on its new place, to trade two players. The game starts in that order when its build can keep it, and **Your buttons** follows it. A build that can't keep the order says so, and with one controller nothing changes.
+- On Mac, before a Switch game goes online with Nextendo, Oort NX says when that turns your code mods off, and names the mod. **Play offline with my mods** keeps them and sets Play together to Offline for that game; **Play online** starts without them and won't ask again until your code mods change.
 
 ### Changed
 
@@ -18,6 +20,11 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, an app of your Mac now has a separate icon for Spotlight, cover for Collection and background. The picture you had chosen stays in both places; from there, **Choose image…** changes the one of the screen you came from.
 - On Mac, **Identify the game** in the Options of an app of your Mac finds its page on LaunchBox, TheGamesDB or, if connected, IGDB. Nothing is sent before you press **Search**, only the source you chose is asked, and nothing is linked until you choose **Link**. A corrected match can be undone. Your text and pictures do not change.
 - On Mac, the platform ribbon in Spotlight has one **Mac** card for your local Mac apps and the Steam games whose Mac version was found on this Mac, even if their disk is unplugged. Steam no longer has its own card: its other games stay under **All** and in search. If you had chosen Steam, Spotlight opens on **All**.
+
+### Fixed
+
+- On Mac, the Mods row of an online game says **Code mods off** only when a code mod is on and built into the game. It used to say so with file mods, or none.
+- On Mac, a help sentence that takes two lines at the bottom of a game's Options no longer touches its frame.
 
 ## 0.6.4 — 2026-12-25
 

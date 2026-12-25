@@ -19,6 +19,7 @@ struct ModsPanel: View {
     @State private var conflicts: [ModConflict] = []
     @State private var conflictRefresh: Task<Void, Never>?
     @State private var needsRebuild = false
+    @State private var offOnline: CodeModsOffOnline?
     @State private var importing = false
     @State private var running: Bool
     @State private var focus = FocusIndex()
@@ -63,10 +64,7 @@ struct ModsPanel: View {
         return rows.indices.contains(focus.index) ? rows[focus.index] : nil
     }
 
-    private var inactiveOnlineCodeMods: Set<String> {
-        guard online else { return [] }
-        return Set(mods.filter { $0.isOn && $0.exefs != nil }.map(\.folderName))
-    }
+    private var inactiveOnlineCodeMods: Set<String> { online ? Set(offOnline?.names ?? []) : [] }
 
     private var focusedMod: LocalMod? {
         guard case .mod(let name)? = focusedRow else { return nil }
@@ -412,6 +410,7 @@ struct ModsPanel: View {
         gameVersion = ModTrials.gameVersion(of: game.url)
         mods = store?.mods() ?? []
         needsRebuild = store?.codeModsNeedRebuild(app: game.url, build: game.lastBuild) == true
+        offOnline = store?.codeModsOffOnline(app: game.url, build: game.lastBuild)
         let rows = presentation.rows
         readTrials()
         focus.index = previousRow.flatMap { rows.firstIndex(of: $0) } ?? GameOptionsFocus.clamped(focus.index, count: rows.count)

@@ -23,6 +23,28 @@ extension AppViewModel {
         return ModStore.rowValue(on: mods.filter(\.isOn).count, total: mods.count)
     }
 
+    /// Before a game goes online with Nextendo: which code mods that turns off, and the way to keep them.
+    /// `launch` resumes the same Play; Cancel changes nothing.
+    @MainActor func showCodeModsOff(_ off: CodeModsOffOnline, before game: PortedGame, settings: NXNativeGameSettings,
+                                    launch: @escaping () -> Void) {
+        let which = off.names.count == 1 ? L10n.format("“%@” does not work with Nextendo.", [off.names[0]])
+            : L10n.format("%lld code mods do not work with Nextendo.", [off.names.count])
+        let lines = [which] + (off.leavesOthersOn ? [L10n.text("Your other mods stay on.")] : [])
+        showSettingsNotice(SettingsNotice(
+            title: L10n.text("Your code mods are off online"), message: "",
+            blocks: lines.map(SettingsNotice.Block.paragraph),
+            retry: { [weak self] in
+                self?.runtimeSettings.keepCodeModsAnswer(off.set, for: game)
+                launch()
+            },
+            actionTitle: "Play online", cancelTitle: "Cancel",
+            // env.txt can hold the game online: no button promises what the file would undo.
+            alternatives: !settings.canPlayOffline() ? [] : [("Play offline with my mods", { [weak self] in
+                if self?.runtimeSettings.playOffline(game) == true { launch() }
+            })],
+            primaryFirst: true))
+    }
+
     /// Runs a change; nil when it worked, otherwise the sentence to show.
     func performModChange(_ change: () throws -> Void) -> String? {
         do {

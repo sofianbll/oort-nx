@@ -48,4 +48,40 @@ public struct PlayerPlan: Equatable, Sendable {
     }
 
     public mutating func remove(at number: Int) { slots[number] = nil }
+
+    /// Who plays at a place: the plan's profile there. While the plan says nothing of player 1, that is who uses Oort
+    /// now; nil is a guest.
+    public static func profile(at number: Int, in plan: PlayerPlan?, profiles: [LocalProfile],
+                               active: LocalProfile?) -> LocalProfile? {
+        guard let slot = plan?.slot(number) else { return number == 1 ? active : nil }
+        return slot.profileID.flatMap { id in profiles.first { $0.id == id } }
+    }
+
+    /// The plan that keeps each connected controller at the number it shows, so a game gets the order on screen.
+    /// `trading` swaps two places, each person with their controller; `active` is then written down as player 1 when
+    /// the plan named nobody there. A controller without an identity of its own is never reserved.
+    public static func seating(_ connected: [ConnectedPlayerController], numbers: [String: Int], in plan: PlayerPlan?,
+                               trading: (Int, Int)? = nil, active: UUID? = nil) -> PlayerPlan {
+        var next = plan ?? PlayerPlan(mode: .inOrder)
+        let connectedKeys = Set(connected.compactMap(\.stableID))
+        var remembered: [String: RememberedPlayerController] = [:]
+        for (number, slot) in next.slots.sorted(by: { $0.key < $1.key }) {
+            guard let controller = slot.controller, let key = controller.stableID, connectedKeys.contains(key) else { continue }
+            if remembered[key] == nil { remembered[key] = controller }
+            next.slots[number]?.controller = nil
+        }
+        if let (one, other) = trading {
+            let first = next.slots[one] ?? PlayerSlot(profileID: one == 1 ? active : nil)
+            next.slots[one] = next.slots[other] ?? PlayerSlot(profileID: other == 1 ? active : nil)
+            next.slots[other] = first
+        }
+        for pad in connected {
+            guard let key = pad.stableID, let shown = numbers[pad.id], (1...maximumPlayers).contains(shown) else { continue }
+            let place = shown == trading?.0 ? trading?.1 ?? shown : shown == trading?.1 ? trading?.0 ?? shown : shown
+            var slot = next.slots[place] ?? PlayerSlot()
+            slot.controller = remembered[key] ?? RememberedPlayerController(stableID: key, modelKey: pad.modelKey)
+            next.slots[place] = slot
+        }
+        return next
+    }
 }

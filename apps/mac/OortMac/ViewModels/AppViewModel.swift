@@ -188,7 +188,7 @@ final class AppViewModel: ObservableObject {
     var appUpdateDialogOwnsInput = false
     @Published var profileOwnsInput = false
     var shellDialogOwnsInput: Bool { appUpdateDialogOwnsInput || cloudQuitRequested || profileOwnsInput || router?.isPalettePresented == true
-        || noticeFocus.isActive || launchOverlay != nil || gameButtons != nil }
+        || noticeFocus.isActive || launchOverlay != nil || launchCard != nil }
     /// "Welcome to Arcane" is on screen, until its fade has ended: screens' own keyboard monitors let Return and
     /// the arrows go to it, and Spotlight holds its entrance until it has gone.
     @Published var isWelcomeOpen = false
@@ -381,7 +381,8 @@ final class AppViewModel: ObservableObject {
     /// Bumps when a new GameTDB index arrives, so covers that found nothing look again.
     @Published private(set) var boxArtIndexVersion = 0
     @Published var launchingGameId: UUID? = nil
-    @Published var gameButtons: GameButtonsModel?
+    /// The card between Play and the game: who plays, then the buttons.
+    @Published var launchCard: (any LaunchCard)?
     var connectedControllers: @MainActor () -> [ConnectedController] = { GameControllerService.shared.connectedControllers }
     /// The launch screen: shown on Play, `isReady` once the game's window is up (or the probe gave up).
     @Published var launchOverlay: LaunchOverlayState? = nil {
@@ -437,6 +438,8 @@ final class AppViewModel: ObservableObject {
     /// Sizes of built apps are remembered between launches, so a scan walks only new or rebuilt apps.
     lazy var importService = ImportService(sizeCache: AppSizeCache(file: core.appendingPathComponent("app-sizes.json")))
     var launchService = LaunchService()
+    /// The service Play checks before a game goes online; nil for the player's own. The probes answer in its place.
+    var nextendoOAuth: NextendoOAuth?
     weak var runningGameMonitor: RunningGameMonitor?
     let developmentOperations = DevelopmentOperationStore()
     lazy var storageManager = StorageManager()

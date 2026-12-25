@@ -20,7 +20,7 @@ final class LaunchExitTests: XCTestCase {
         let end = try XCTUnwrap(model[start.upperBound...].firstIndex(of: "}"))
         let ownership = model[start.upperBound..<end]
         XCTAssertTrue(ownership.contains("|| launchOverlay != nil"))
-        XCTAssertTrue(ownership.contains("|| gameButtons != nil"))
+        XCTAssertTrue(ownership.contains("|| launchCard != nil"))
         let routing = try source("Views/Shell/AppShellView+Startup.swift")
         let launch = try XCTUnwrap(routing.range(of: "if launch.offersExit, action == .cancel {"))
         let screens = try XCTUnwrap(routing.range(of: "if viewModel.cloudQuitRequested {"))

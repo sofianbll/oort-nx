@@ -222,8 +222,197 @@ final class HomeSettingsFixture: ControllerHomeSettings {
                 name: "\(prefix)-voisin-manettes", size: size, locale: locale)
             }
         }
+        if !detailsOnly { try await captureBeforePlay(fixture, plan: four, languages: languages) }
+        try await checkBeforePlay()
         // Last: it makes an app, with its preferences.
         try checkSettingsOpensPlayers()
+        try await checkPlayAsksWhoPlays()
+    }
+
+    static let powerA = ConnectedController(id: "connection-c", name: "PowerA NANO", kind: .nintendoSwitch,
+        modelKey: "powera nano", identity: .hardware("opaque-c"), status: .init())
+
+    /// The card before a game, on fixed controllers. `known` false is a game that keeps no order.
+    @MainActor static func beforePlay(_ fixture: PlayersFixture, _ pads: [ConnectedController], keepsOrder: Bool = true,
+                                      keyboardOwn: Bool = false,
+                                      answer: @escaping (PlayersBeforePlayModel.Answer) -> Void = { _ in }) -> PlayersBeforePlayModel {
+        PlayersBeforePlayModel(gameName: "Solar Garden", plan: fixture.plan, keyboardOwnsPlayerOne: keyboardOwn,
+                               profiles: fixture.profiles, active: fixture.profiles[0], pads: pads,
+                               recognize: { $0.map { .init(id: $0.id, stableID: keepsOrder ? $0.stableID : nil, modelKey: $0.modelKey) } },
+                               save: { plan in
+                                   if fixture.failWrite { throw CocoaError(.fileWriteNoPermission) }
+                                   fixture.plan = plan
+                               }, answer: answer)
+    }
+
+    @MainActor static func settled(_ model: PlayersBeforePlayModel) async {
+        let deadline = ContinuousClock.now + .seconds(20)
+        while model.saving && ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(5)) } // ignored: only cancellation
+        precondition(!model.saving, "The order was still saving after 20 s")
+    }
+
+    /// The approved picture's content (three controllers, a guest third), then the states it does not show.
+    @MainActor static func captureBeforePlay(_ fixture: PlayersFixture, plan: PlayerPlan,
+                                             languages: [(AppLanguage, String)]) async throws {
+        var plan = plan
+        try plan.set(.init(controller: .init(stableID: powerA.stableID, modelKey: powerA.modelKey)), at: 3)
+        plan.remove(at: 4)
+        fixture.plan = plan
+        let wide = CGSize(width: 1440, height: 810), narrow = CGSize(width: 800, height: 640)
+        for (language, region) in languages {
+            let locale = AppLocale(language: language, region: region)
+            L10n.setContext(locale)
+            for key in ["Who plays %@?", "Player 1 leads the game's menus. Press A on a line to change its place.", "Change the order"] {
+                precondition((L10n.text(key, context: locale) == key) == (language == .english),
+                             "Missing copy: \(language.rawValue) \(key)")
+            }
+            func shot(_ model: PlayersBeforePlayModel, _ name: String, _ size: CGSize) throws {
+                try render(SeleneOverlay(style: .dialog) { PlayersBeforePlayCardView(model: model, live: { _ in ControllerLive() }) },
+                           name: "\(language.rawValue)-e5-\(name)", size: size, locale: locale)
+            }
+            let card = beforePlay(fixture, [known, xbox, powerA])
+            if language == .english || language == .french {
+                try shot(card, "avant-de-jouer", wide)
+                card.handle(.confirm)
+                precondition(card.picked == known.id)
+                try shot(card, "deplacer", wide)
+                card.handle(.cancel)
+                let old = beforePlay(fixture, [known, xbox], keepsOrder: false)
+                old.handle(.confirm)
+                old.handle(.navigateDown)
+                old.handle(.confirm)
+                precondition(old.message != nil)
+                try shot(old, "ordre-refuse", wide)
+            }
+            try shot(card, "etroit", narrow)
+        }
+    }
+
+    @MainActor static func checkBeforePlay() async throws {
+        let f = PlayersFixture()
+        let alex = f.profiles[0], camille = f.profiles[1]
+        var answers: [PlayersBeforePlayModel.Answer] = []
+        func card(_ pads: [ConnectedController], keepsOrder: Bool = true, keyboardOwn: Bool = false) -> PlayersBeforePlayModel {
+            answers = []
+            return beforePlay(f, pads, keepsOrder: keepsOrder, keyboardOwn: keyboardOwn) { answers.append($0) }
+        }
+        func names(_ model: PlayersBeforePlayModel) -> [String?] { model.lines.map { $0.profile?.name } }
+
+        // No plan yet: who uses Oort is player 1, the other is a guest, and Play keeps what is shown without saving it.
+        let first = card([known, xbox])
+        precondition(first.lines.map(\.number) == [1, 2] && names(first) == ["Alex", nil] && first.focus == .line(known.id))
+        first.handle(.menu)
+        first.handle(.menu)
+        guard case .play(let shown?, let lines)? = answers.first, answers.count == 1 else {
+            preconditionFailure("Play must answer once, with the order shown")
+        }
+        precondition(shown.slot(1)?.controller?.stableID == known.stableID && shown.slot(2)?.controller?.stableID == xbox.stableID)
+        precondition(lines.map(\.id) == [known.id, xbox.id] && f.plan == nil)
+
+        // A on a line, then A on its new place: the person goes with their controller, and Players knows it too.
+        let traded = card([known, xbox])
+        traded.handle(.confirm)
+        precondition(traded.picked == known.id)
+        traded.handle(.menu)
+        precondition(answers.isEmpty, "Play waits for the place")
+        traded.handle(.navigateDown)
+        traded.handle(.navigateDown)
+        precondition(traded.focus == .line(xbox.id), "A line being moved only goes to a line")
+        traded.handle(.confirm)
+        await settled(traded)
+        precondition(traded.lines.map(\.id) == [xbox.id, known.id] && names(traded) == [nil, "Alex"])
+        precondition(traded.focus == .line(known.id) && traded.picked == nil)
+        precondition(f.plan?.slot(2)?.profileID == alex.id && f.plan?.slot(2)?.controller?.stableID == known.stableID)
+        traded.handle(.navigateDown)
+        precondition(traded.focus == .play)
+        traded.handle(.navigateRight)
+        precondition(traded.focus == .change)
+        traded.handle(.confirm)
+        precondition(traded.picked == known.id, "Change the order moves the last line")
+        traded.handle(.cancel)
+        precondition(traded.picked == nil && answers.isEmpty, "B leaves the move first")
+        traded.handle(.cancel)
+        traded.handle(.menu)
+        precondition(answers == [.back], "B goes back once; a stale Play cannot launch")
+
+        // Not saved: the lines stay, and the card says so.
+        let saved = f.plan
+        f.failWrite = true
+        let full = card([known, xbox])
+        full.perform(.line(xbox.id))
+        full.perform(.line(known.id))
+        await settled(full)
+        precondition(full.message == "The player setup could not be saved." && full.lines.map(\.id) == [xbox.id, known.id] && f.plan == saved)
+        f.failWrite = false
+
+        // A game that keeps no order, or controllers nothing tells apart: nothing is promised or saved.
+        for model in [card([known, xbox], keepsOrder: false), card([twinA, twinB])] {
+            let before = model.lines
+            model.perform(.line(before[0].id))
+            model.perform(.line(before[1].id))
+            precondition(model.message == "The game cannot keep the order for this controller." && !model.saving && model.lines == before)
+        }
+        precondition(f.plan == saved)
+
+        // The keyboard on its own is player 1: the controllers start at 2.
+        f.plan = nil
+        precondition(card([known, xbox], keyboardOwn: true).lines.map(\.number) == [2, 3])
+
+        // A controller leaves during the move, then another one joins.
+        var plan = PlayerPlan()
+        try plan.set(.init(profileID: camille.id, controller: .init(stableID: xbox.stableID, modelKey: xbox.modelKey)), at: 1)
+        f.plan = plan
+        let live = card([known, xbox])
+        precondition(names(live) == ["Camille", nil] && live.focus == .line(xbox.id))
+        live.handle(.confirm)
+        live.update([known])
+        precondition(live.picked == nil && live.focus == .line(known.id) && live.lines.count == 1)
+        live.update([known, powerA])
+        precondition(live.lines.count == 2)
+        print("Before Play: lines, trade, Back, Play once, failed save, unknown order, keyboard and unplugging")
+    }
+
+    /// Through the app: nothing with one controller, the players then the buttons with two, in the order chosen.
+    @MainActor static func checkPlayAsksWhoPlays() async throws {
+        let (vm, _, _, game) = fixtureApp()
+        var answers: [(refusal: PlayRefusal?, lines: [PlayersBeforePlayModel.Line]?)] = []
+        func ask() -> Bool { vm.showsPlayers(before: game) { refusal, _, lines in answers.append((refusal, lines)) } }
+        func waitFor(_ done: () -> Bool) async {
+            let deadline = ContinuousClock.now + .seconds(20)
+            while !done(), ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(5)) } // ignored: only cancellation
+            precondition(done(), "The card before Play did not settle")
+        }
+        vm.connectedControllers = { [known] }
+        precondition(!ask() && vm.launchCard == nil && vm.launchingGameId == nil, "One controller asks nothing")
+
+        vm.connectedControllers = { [known, xbox] }
+        precondition(ask() && vm.launchingGameId == game.id, "A second Play waits for the answer")
+        await waitFor { vm.launchCard != nil }
+        precondition(vm.shellDialogOwnsInput && vm.launchCard is PlayersBeforePlayModel)
+        vm.launchCard?.handle(.cancel)
+        precondition(answers.count == 1 && answers[0].refusal == .notStarted && vm.launchCard == nil && vm.launchingGameId == nil)
+
+        precondition(ask())
+        await waitFor { vm.launchCard != nil }
+        vm.launchCard?.handle(.menu)
+        precondition(answers.count == 2 && answers[1].refusal == nil && vm.launchCard == nil)
+        let lines = answers[1].lines ?? []
+        precondition(lines.map(\.id) == [known.id, xbox.id])
+
+        // The buttons card then has its tabs in that order, not the order the controllers connected.
+        let reversed = [PlayersBeforePlayModel.Line(number: 1, profile: nil, pad: xbox),
+                        PlayersBeforePlayModel.Line(number: 2, profile: lines[0].profile, pad: known)]
+        precondition(vm.showsGameButtons(before: .init(nxnative: game), seated: reversed) { _ in })
+        guard let buttons = vm.launchCard as? GameButtonsModel else { preconditionFailure("Your buttons did not open") }
+        precondition(buttons.tabs.map(\.id) == [xbox.id, known.id] && buttons.tabs[0].player == L10n.text("Guest"))
+        buttons.handle(.cancel)
+
+        // With every controller on one player, there is no order to show.
+        try await vm.savePlayerPlan(PlayerPlan(mode: .merge))
+        precondition(ask())
+        await waitFor { answers.count == 3 }
+        precondition(answers[2].refusal == nil && answers[2].lines == nil && vm.launchCard == nil)
+        print("Before Play: one controller, Back, Play, the buttons after the players, and merged controllers")
     }
 
     @MainActor static func settled(_ model: PlayersScreenModel) async {
@@ -910,7 +1099,9 @@ if __name__ == "__main__":
     if details_only:
         args.remove("--details-only")
         os.environ["PLAYERS_DETAILS_ONLY"] = "1"
-    output = Path(args[0]).resolve() if len(args) == 1 else None
+    # CI names the folder it keeps as an artifact; by hand, it is the argument.
+    output = args[0] if len(args) == 1 else os.environ.get("OORT_PLAYERS_CAPTURES")
+    output = Path(output).resolve() if output else None
     with tempfile.TemporaryDirectory(prefix="players-screen-", dir="/private/tmp") as stage:
         stage = Path(stage)
         shutil.copyfile(ROOT / "design/Selene/Fonts/MaterialIcons-Regular.ttf", stage / "MaterialIcons.ttf")
@@ -925,5 +1116,5 @@ if __name__ == "__main__":
                 output.mkdir(parents=True, exist_ok=True)
                 for capture in captures:
                     shutil.copyfile(capture, output / capture.name)
-        assert parents_only or len(captures) == (12 if details_only else 77), len(captures)
+        assert parents_only or len(captures) == (12 if details_only else 90), len(captures)
         print(f"Rendered {len(captures)} captures" + (f": {output}" if output else ""))
