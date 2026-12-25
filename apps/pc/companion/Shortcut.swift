@@ -17,14 +17,18 @@ enum SteamLink {
         let text = String(decoding: bytes, as: UTF8.self)
         var inside = false
         for line in text.split(whereSeparator: \.isNewline) {
-            let line = line.trimmingCharacters(in: .whitespaces), lower = line.lowercased(), start = "url=steam://rungameid/"
-            if line.hasPrefix("[") { inside = lower == "[internetshortcut]"; continue }
+            let lower = line.trimmingCharacters(in: .whitespaces).lowercased()
+            if lower.hasPrefix("[") { inside = lower == "[internetshortcut]"; continue }
             guard inside, lower.hasPrefix("url=") else { continue }
-            let number = lower.dropFirst(start.count)
-            guard lower.hasPrefix(start), number.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
-            return UInt32(number).flatMap { $0 > 0 ? $0 : nil }
+            return number(String(lower.dropFirst(4)))
         }
         return nil
+    }
+
+    static func number(_ address: String) -> UInt32? {
+        let start = "steam://rungameid/", number = address.dropFirst(start.count)
+        guard address.lowercased().hasPrefix(start), number.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
+        return UInt32(number).flatMap { $0 > 0 ? $0 : nil }
     }
 }
 
@@ -48,7 +52,9 @@ extension Companion {
         switch Self.ending(path) {
         case "url": return (nil, try steamGame(SteamLink.game(path)))
         case "desktop":
-            guard let entry = DesktopEntry(path, languages: languages, folders: programFolders), let program = entry.program else { throw missing }
+            guard let entry = DesktopEntry(path, languages: languages, folders: programFolders) else { throw missing }
+            if let id = entry.steam { return (nil, try steamGame(id)) }
+            guard let program = entry.program else { throw missing }
             start = Start(program: program, args: entry.args, directory: entry.directory, name: entry.name)
         default: break
         }
@@ -59,13 +65,18 @@ extension Companion {
     /// The library's own entry of a game Steam installed: a link never makes a second one, nor turns Steam on.
     private func steamGame(_ id: UInt32?) throws -> Game {
         func found() -> Game? { games.first { if case .steam(let s) = $0.source { s.appID == id } else { false } } }
-        if choices.steam == true, let id {
-            if let game = found() { return game }
-            // Installed since the last look.
-            if steamSeen().map({ SteamShelf(root: $0.root).scan().games.contains { $0.appID == id } }) == true { scan() }
-            if let game = found() { return game }
-        } else if steamSeen()?.counts.games.contains(where: { $0.appID == id }) == true { throw Manifest.Failure(code: "steam-off") }
-        throw Manifest.Failure(code: "steam-link")
+        guard let id, steamInstalled().contains(id) else { throw Manifest.Failure(code: "steam-link") }
+        guard choices.steam == true else { throw Manifest.Failure(code: "steam-off") }
+        // Installed since the last look.
+        if found() == nil { scan() }
+        guard let game = found() else { throw Manifest.Failure(code: "steam-link") }
+        return game
+    }
+
+    /// The games Steam has on this computer now: some come and go after the library was read.
+    private func steamInstalled() -> Set<UInt32> {
+        guard let root = SteamShelf.root(named: steamFolder, home: setup.home, system: setup.system) else { return [] }
+        return Set(SteamShelf(root: root).scan(&steamKnown).games.map(\.appID))
     }
 
     /// What a program would be called and what it opens, before it is added.
@@ -87,14 +98,17 @@ extension Companion {
     /// `steam` is filled once with the games Steam installed, for a whole folder of links.
     func describe(_ path: String, steam: inout Set<UInt32>?) -> (name: String?, link: CatalogJSON) {
         let file = (path as NSString).lastPathComponent
+        func game(_ id: UInt32) -> CatalogJSON {
+            let installed = steam ?? steamInstalled()
+            steam = installed
+            return ["kind": "shortcut", "found": .bool(installed.contains(id)), "opens": "Steam"]
+        }
         switch Self.ending(path) {
         case "url":
-            guard let id = SteamLink.game(path) else { return (nil, .null) }
-            let installed = steam ?? Set((steamSeen()?.counts.games ?? []).map(\.appID))
-            steam = installed
-            return (Self.stem(path), ["kind": "shortcut", "found": .bool(installed.contains(id)), "opens": "Steam"])
+            return SteamLink.game(path).map { (Self.stem(path), game($0)) } ?? (nil, .null)
         case "desktop":
             guard let entry = DesktopEntry(path, languages: languages, folders: programFolders) else { return (file, ["kind": "app", "found": false]) }
+            if let id = entry.steam { return (entry.name ?? file, game(id)) }
             guard entry.program != nil else { return (entry.name ?? file, ["kind": "shortcut", "found": false, "opens": .string(entry.command)]) }
             return (entry.name ?? file, ["kind": entry.isFlatpak ? "flatpak" : "app", "found": true])
         default: return (file, .null)

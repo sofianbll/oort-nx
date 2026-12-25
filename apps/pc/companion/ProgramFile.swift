@@ -280,6 +280,8 @@ struct DesktopEntry {
     let args: [String]
     let directory: String?
     let icon: String?
+    /// The game of Steam's it starts: what Steam puts on a Linux desktop is such an entry.
+    let steam: UInt32?
     var isFlatpak: Bool { (command as NSString).lastPathComponent == "flatpak" }
 
     init?(_ path: String, languages: [String], folders: [String]) {
@@ -303,6 +305,7 @@ struct DesktopEntry {
         }
         command = words.removeFirst()
         args = words
+        steam = words.lazy.compactMap(SteamLink.number).first
         program = value("TryExec").map { there($0) != nil } == false ? nil : there(command)
     }
 
@@ -317,10 +320,11 @@ struct DesktopEntry {
     }
 
     /// The command's words, as the Desktop Entry Specification splits them; no shell reads them. Oort gives no file, so
-    /// the codes for one leave nothing. Nil when the command does not read.
+    /// the codes for one leave nothing. Nil when the command does not read, or is longer than Windows' longest: a small
+    /// entry can ask for its own name thousands of times.
     private static func words(_ exec: String, name: String, icon: String?, path: String) -> [String]? {
-        var out: [String] = [], word = "", quote: Character?, open = false, rest = exec.makeIterator()
-        while let c = rest.next() {
+        var out: [String] = [], word = "", quote: Character?, open = false, rest = exec.makeIterator(), left = 32_768 - exec.utf8.count
+        while left >= 0, let c = rest.next() {
             if c == "\\", quote != "'" {
                 guard let next = rest.next() else { return nil }
                 word += quote == nil || "\"`$\\".contains(next) ? "\(next)" : "\\\(next)"
@@ -328,9 +332,9 @@ struct DesktopEntry {
             } else if c == "%" {
                 switch rest.next() {
                 case "%": word += "%"
-                case "c": word += name
-                case "k": word += path
-                case "i": if let icon { out.append("--icon"); word += icon }
+                case "c": word += name; left -= name.utf8.count
+                case "k": word += path; left -= path.utf8.count
+                case "i": if let icon { out.append("--icon"); word += icon; left -= icon.utf8.count }
                 case let code? where "fFuUdDnNvm".contains(code): break
                 default: return nil
                 }
@@ -343,7 +347,7 @@ struct DesktopEntry {
             } else { word.append(c) }
         }
         if open || !word.isEmpty { out.append(word) }
-        return quote == nil ? out : nil
+        return quote == nil && left >= 0 ? out : nil
     }
 
     /// The largest PNG of a named icon in the system's folders.
@@ -359,7 +363,8 @@ struct DesktopEntry {
     }
 
     /// The menu entry that starts `program`, by its options when several do: every Flatpak application starts `flatpak`.
-    static func entry(for program: String, args: [String] = [], languages: [String], folders: [String], data: [String]) -> DesktopEntry? {
+    /// Without a match, any entry of a program the player chose itself; for a shortcut, only one without options.
+    static func entry(for program: String, args: [String] = [], chosen: Bool = true, languages: [String], folders: [String], data: [String]) -> DesktopEntry? {
         let real = Paths.real(program), base = (program as NSString).lastPathComponent
         var other: DesktopEntry?
         for folder in data.map({ $0 + "/applications" }) {
@@ -370,7 +375,7 @@ struct DesktopEntry {
                       let entry = DesktopEntry(path, languages: languages, folders: folders) else { continue }
                 guard let found = entry.program, Paths.real(found) == real else { continue }
                 if args.starts(with: entry.args) { return entry }
-                if !entry.isFlatpak { other = other ?? entry }
+                if entry.args.isEmpty || chosen && !entry.isFlatpak { other = other ?? entry }
             }
         }
         return other

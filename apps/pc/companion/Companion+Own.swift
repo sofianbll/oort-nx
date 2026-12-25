@@ -131,7 +131,7 @@ extension Companion {
         if !programFolders.contains(folder) {
             out.icon = [p.stem, "icon"].map { Paths.join(folder, $0 + ".png") }.first { Picture.check($0) != nil }
         }
-        if setup.system == "linux", let entry = DesktopEntry.entry(for: program, args: p.args, languages: languages, folders: programFolders, data: dataFolders) {
+        if setup.system == "linux", let entry = DesktopEntry.entry(for: program, args: p.args, chosen: p.fromShortcut?.isEmpty != false, languages: languages, folders: programFolders, data: dataFolders) {
             out.name = entry.name
             if out.icon == nil { out.icon = entry.icon.flatMap { DesktopEntry.icon($0, data: dataFolders) } }
         }

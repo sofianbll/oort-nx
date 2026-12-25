@@ -333,16 +333,19 @@ public final class Companion {
 
     /// The same program found elsewhere: the game keeps its key, so its play time, favorite and pictures stay.
     private func relinkProgram(_ p: CatalogJSON) throws -> CatalogJSON {
-        let (start, steam) = try start(try text(p, "program"))
+        let path = try text(p, "program"), (start, steam) = try start(path)
         guard let start else { return added(steam?.id, folders()) }
         guard let index = shelf.programs.firstIndex(where: { $0.key == p["key"]?.stringValue }) else { throw Manifest.Failure(code: "program-missing") }
         var program = shelf.programs[index]
-        (program.program, program.directory) = (start.program, start.directory)
-        if !start.args.isEmpty {
-            // The file an emulator opens stays last.
-            let file = program.args.last.flatMap { Paths.isAbsolute($0.replacingOccurrences(of: "\\", with: "/")) && FileManager.default.fileExists(atPath: $0) ? $0 : nil }
-            program.args = start.args + [file].compactMap(\.self)
+        func file(_ path: String) -> String { (path as NSString).lastPathComponent.lowercased() }
+        // The same program at its new place, not through a shortcut, keeps every option. Else the options of the old
+        // shortcut leave with it, and the player's own stay, the game's file last, whether its drive is there or not.
+        if Paths.real(path) != start.program || file(start.program) != file(program.program) {
+            let old = program.fromShortcut ?? start.args
+            program.args = start.args + (program.args.starts(with: old) ? Array(program.args.dropFirst(old.count)) : program.args)
+            program.fromShortcut = start.args
         }
+        (program.program, program.directory) = (start.program, start.directory)
         shelf.programs[index] = program
         return try keepShelf()
     }
@@ -375,7 +378,7 @@ public final class Companion {
         let name = p["name"]?.stringValue?.trimmingCharacters(in: .whitespaces).nonEmpty ?? (target == nil ? start.name : nil) ?? ""
         let key = Paths.uuid(([start.program] + args).joined(separator: "\u{0}")).uuidString.lowercased()
         guard !shelf.programs.contains(where: { $0.key == key }) else { throw Manifest.Failure(code: "program-known") }
-        shelf.programs.append(Program(key: key, name: name.isEmpty ? (base as NSString).deletingPathExtension : name, program: start.program, args: args, directory: start.directory))
+        shelf.programs.append(Program(key: key, name: name.isEmpty ? (base as NSString).deletingPathExtension : name, program: start.program, args: args, directory: start.directory, fromShortcut: start.args))
         return added(Paths.uuid("program:" + key), try keepShelf())
     }
 

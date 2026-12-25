@@ -952,9 +952,10 @@ const fileSize = n => {
   while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
   return new Intl.NumberFormat(language, { style: 'unit', unit: units[i], maximumFractionDigits: i > 1 && n < 10 ? 1 : 0 }).format(n);
 };
+const ofSteam = l => l?.kind === 'shortcut' && l.opens === 'Steam';
 /* A shortcut or an entry of the menu, by what it opens. */
 const linkText = l => l.kind === 'flatpak' ? t('Installed application · Flatpak') : l.found ? l.opens ? t('Shortcut · opens %@', l.opens) : t('Installed application')
-  : !l.opens ? t('This shortcut could not be read.') : l.opens === 'Steam' ? because('steam-gone') : t('Shortcut · the program is no longer there');
+  : !l.opens ? t('This shortcut could not be read.') : ofSteam(l) ? because('steam-gone') : t('Shortcut · the program is no longer there');
 const pickFile = ({ title, extensions = [], folders = false, files = true, programs = false, done }) => {
   let at = { path: '', entries: [], parent: null }, places = [], hidden = false, searching = false, spelling = false, turn = 0, looking = Promise.resolve();
   const last = { '.tools': folders ? 'this' : null }, layer = { el: h('section'), page: true, id: 'files' }, find = s => $(s, layer.el);
@@ -1106,10 +1107,11 @@ const openProgram = async (first, after) => {
     } catch (e) { deny(document.activeElement, because(e)); }
   };
   const program = sheet(t('Add a program'), layer => h('div', { cls: 'rows' },
-    row(t('Program'), p.program ? base(p.program) : t('Choose'), () => pickFile({ title: t('Choose the program'), programs: true, extensions: programKinds(), done: async x => { const no = await choose(x); layer.refresh(); if (no) deny(document.activeElement, no); } }), { id: 'program', ic: 'terminal', sub: p.program && [p.about?.link ? linkText(p.about.link) : native(p.program), p.about?.publisher, p.about?.version && t('Version %@', p.about.version)].filter(Boolean).join(', ') }),
-    row(t('Game file'), p.target ? base(p.target) : t('Optional'), () => pickFile({ title: t('Game file'), done: x => { p.target = x; layer.refresh(); } }), { id: 'target', ic: 'save', sub: p.target && native(p.target), help: t('For an emulator: the game it opens. Passed to the program as its last argument.') }),
+    row(t('Program'), p.program ? (p.about?.link && p.about.name) || base(p.program) : t('Choose'), () => pickFile({ title: t('Choose the program'), programs: true, extensions: programKinds(), done: async x => { const no = await choose(x); layer.refresh(); if (no) deny(document.activeElement, no); } }), { id: 'program', ic: 'terminal', sub: p.program && [p.about?.link ? linkText(p.about.link) : native(p.program), p.about?.publisher, p.about?.version && t('Version %@', p.about.version)].filter(Boolean).join(', ') }),
+    // A game of Steam's keeps its own name and options.
+    ...ofSteam(p.about?.link) ? [] : [row(t('Game file'), p.target ? base(p.target) : t('Optional'), () => pickFile({ title: t('Game file'), done: x => { p.target = x; layer.refresh(); } }), { id: 'target', ic: 'save', sub: p.target && native(p.target), help: t('For an emulator: the game it opens. Passed to the program as its last argument.') }),
     row(t('Arguments'), p.args || t('Optional'), () => type(t('Arguments'), p.args, x => { p.args = x; layer.refresh(); }), { id: 'args', ic: 'tune', help: t('Put quotes around an argument with spaces.') }),
-    row(t('Name'), p.name || (!p.target && p.about?.name) || base(p.target || p.program).replace(/\.[^.]+$/, '') || t('Automatic'), () => type(t('Name'), p.name || p.about?.name || '', x => { p.name = x; layer.refresh(); }), { id: 'name', ic: 'edit' }),
+    row(t('Name'), p.name || (!p.target && p.about?.name) || base(p.target || p.program).replace(/\.[^.]+$/, '') || t('Automatic'), () => type(t('Name'), p.name || p.about?.name || '', x => { p.name = x; layer.refresh(); }), { id: 'name', ic: 'edit' })],
     row(t('Add to the library'), icon('add'), add, { id: 'add', off: !p.program && t('Choose the program first.') })));
   if (refused) deny(document.activeElement, refused);
 };

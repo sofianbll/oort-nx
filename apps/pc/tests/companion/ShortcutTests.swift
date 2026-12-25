@@ -39,6 +39,11 @@ final class ShortcutTests: XCTestCase {
         do { _ = try ask(c, method, params); return nil } catch { return (error as? Manifest.Failure)?.code }
     }
 
+    private func picture(_ name: String) throws {
+        try put(name)
+        try Picture.png(64, 64, [UInt8](repeating: 9, count: 64 * 64 * 4)).write(to: URL(fileURLWithPath: root + "/" + name))
+    }
+
     private func path(_ name: String) -> CatalogJSON { .string(root + "/" + name) }
 
     private func plan(_ c: Companion, _ added: CatalogJSON) throws -> CatalogJSON { try ask(c, "launch.plan", ["id": added["added"] ?? .null]) }
@@ -106,12 +111,19 @@ final class ShortcutTests: XCTestCase {
         try (Data("[InternetShortcut]\r\nIconFile=C:\\Jeux d".utf8) + Data([0xe9]) + Data("t\\a.ico\r\nURL=steam://rungameid/900600\r\n".utf8)).write(to: URL(fileURLWithPath: root + "/old.url"))
         XCTAssertEqual(try ask(c, "programs.add", ["program": path("old.url")])["added"], game["id"])
 
-        // Installed after the library was read.
+        // Installed after the library was read: the picker knows it too.
         try put("Steam/steamapps/appmanifest_900700.acf", #""AppState" { "appid" "900700" "name" "Drift" "StateFlags" "4" "installdir" "Drift" }"#)
         try put("Steam/steamapps/common/Drift/drift.exe")
-        try url("Drift.url", "steam://rungameid/900700")
-        let added = try ask(c, "programs.add", ["program": path("Drift.url")])["added"]
+        try url("menu/Drift.url", "steam://rungameid/900700")
+        func listed() throws -> [CatalogJSON?] { try ask(c, "files", ["path": path("menu"), "programs": true, "extensions": ["url"]])["entries"].items.map { $0["link"]?["found"] } }
+        XCTAssertEqual(try listed(), [true])
+        let added = try ask(c, "programs.add", ["program": path("menu/Drift.url")])["added"]
         XCTAssertEqual(try ask(c, "game", ["id": added!])["name"], "Drift")
+
+        // Uninstalled since.
+        try FileManager.default.removeItem(atPath: root + "/Steam/steamapps/appmanifest_900700.acf")
+        XCTAssertEqual(try listed(), [false])
+        XCTAssertEqual(code(c, "programs.add", ["program": path("menu/Drift.url")]), "steam-link")
     }
 
     func testEveryOtherLinkIsRefused() throws {
@@ -167,14 +179,95 @@ final class ShortcutTests: XCTestCase {
         let c = try companion("linux"), rom = CatalogJSON.string(root + "/copies/a.rom")
         let added = try ask(c, "programs.add", ["program": path("old/emu"), "args": "--old", "target": path("copies/a.rom")])
         let key = try XCTUnwrap(try ask(c, "game", ["id": added["added"]!])["key"])
-        // Without options of its own, the entry leaves the game's; with some, they replace them. The game's file stays last.
-        for (more, args) in [("\nPath=\(root)/travail", ["--old", rom]), (" --new", ["--new", rom])] as [(String, [CatalogJSON])] {
+        // The entry's options come first and leave with it. The player's own and the game's file stay, last.
+        for (more, args) in [("\nPath=\(root)/travail", ["--old", rom]), (" --new /opt/a.ini", ["--new", "/opt/a.ini", "--old", rom]), (" --other", ["--other", "--old", rom]), ("", ["--old", rom])] as [(String, [CatalogJSON])] {
             try put("emu.desktop", "[Desktop Entry]\nExec=\(root)/new/emu\(more)\n")
             _ = try ask(c, "programs.relink", ["key": key, "program": path("emu.desktop")])
-            let starts = try plan(c, added)
-            XCTAssertEqual([starts["program"], starts["args"], starts["directory"]], [path("new/emu"), .array(args), path(more.hasPrefix(" ") ? "new" : "travail")])
+            // Read again from the disk.
+            let starts = try plan(try companion("linux"), added)
+            XCTAssertEqual([starts["program"], starts["args"], starts["directory"]], [path("new/emu"), .array(args), path(more.hasPrefix("\n") ? "travail" : "new")])
+            // The drive of the games unplugged, from the second time on.
+            try? FileManager.default.removeItem(atPath: root + "/copies")
         }
         XCTAssertEqual(try ask(c, "library")["total"], 1, "the same game")
+    }
+
+    func testAnApplicationThatReplacesAFlatpakOneLeavesFlatpaksOptions() throws {
+        for program in ["flatpak", "sail", "new/sail"] { try put("home/.local/bin/" + program, runs: true) }
+        try put("flat.desktop", "[Desktop Entry]\nName=Sail\nExec=flatpak run --branch=stable org.example.Sail\n")
+        try put("native.desktop", "[Desktop Entry]\nName=Sail\nExec=sail --wide\n")
+        let c = try companion("linux")
+        let added = try ask(c, "programs.add", ["program": path("flat.desktop"), "args": "--mine"])
+        let key = try XCTUnwrap(try ask(c, "game", ["id": added["added"]!])["key"])
+        for (choice, args) in [("home/.local/bin/sail", ["--mine"]), ("flat.desktop", ["run", "--branch=stable", "org.example.Sail", "--mine"]), ("native.desktop", ["--wide", "--mine"]),
+                               // The same program, moved: chosen itself, it is no other shortcut and keeps them all.
+                               ("home/.local/bin/new/sail", ["--wide", "--mine"])] {
+            _ = try ask(c, "programs.relink", ["key": key, "program": path(choice)])
+            XCTAssertEqual(try plan(try companion("linux"), added)["args"].strings, args, choice)
+        }
+    }
+
+    // 0.6.4 kept an entry's options without saying whose they were: none is lost, none comes twice.
+    func testAGameFrom064ChosenAgainKeepsItsOptionsOnce() throws {
+        try put("home/.local/bin/flatpak", runs: true)
+        try put("flat.desktop", "[Desktop Entry]\nName=Sail\nExec=flatpak run org.example.Sail\n")
+        try put("data/library.json", #"{"folders":[],"games":{},"shared":{},"programs":[{"key":"k1","name":"Sail","program":"\#(root)/gone/flatpak","args":["run","org.example.Sail","--mine"]}]}"#)
+        let c = try companion("linux")
+        let game = try XCTUnwrap(try ask(c, "library")["games"].items.first?["id"])
+        for _ in 0..<2 {
+            _ = try ask(c, "programs.relink", ["key": "k1", "program": path("flat.desktop")])
+            XCTAssertEqual(try ask(c, "launch.plan", ["id": game])["args"].strings, ["run", "org.example.Sail", "--mine"])
+        }
+    }
+
+    // A shortcut can name a file anywhere, on a server too: only the file the player chose is looked at.
+    func testAPictureIsLookedForBesideTheFileThePlayerChoseOnly() throws {
+        try put("emu", runs: true)
+        for file in ["copies/a.rom", "copies/b.rom"] { try put(file) }
+        for file in ["copies/a.png", "copies/b.png"] { try picture(file) }
+        try put("emu.desktop", "[Desktop Entry]\nName=Emu\nExec=\(root)/emu \(root)/copies/a.rom\n")
+        let c = try companion("linux")
+        let added = try ask(c, "programs.add", ["program": path("emu.desktop")])
+        func cover() throws -> CatalogJSON? { try ask(c, "game", ["id": added["added"]!])["cover"] }
+        XCTAssertEqual(try cover(), false)
+        _ = try ask(c, "programs.relink", ["key": try ask(c, "game", ["id": added["added"]!])["key"]!, "program": path("emu.desktop")])
+        XCTAssertEqual(try cover(), false, "chosen again")
+        let chosen = try ask(c, "programs.add", ["program": path("emu.desktop"), "target": path("copies/b.rom")])
+        XCTAssertEqual(try ask(c, "game.art", ["id": chosen["added"]!, "kind": "cover"]), path("copies/b.png"))
+    }
+
+    // On Linux, Steam puts a menu entry on the desktop, not a link.
+    func testAMenuEntryOfSteamsLeadsToThatGame() throws {
+        try put("home/.local/bin/steam", runs: true)
+        let c = try companion("linux")
+        try steam(c)
+        func entry(_ name: String, _ exec: String) throws { try put("menu/" + name, "[Desktop Entry]\nName=\(name)\nExec=\(exec)\nType=Application\n") }
+        try entry("a.desktop", "steam steam://rungameid/900600")
+        try entry("b.desktop", "steam steam://rungameid/900601")
+        try entry("c.desktop", "flatpak run com.valvesoftware.Steam steam://rungameid/900600")
+        try entry("d.desktop", "steam steam://open/bigpicture")
+        XCTAssertEqual(try ask(c, "files", ["path": path("menu"), "programs": true])["entries"].items.map { $0["link"] ?? .null },
+                       [["kind": "shortcut", "found": true, "opens": "Steam"], ["kind": "shortcut", "found": false, "opens": "Steam"], ["kind": "shortcut", "found": true, "opens": "Steam"], ["kind": "app", "found": true]])
+        XCTAssertEqual(code(c, "programs.add", ["program": path("menu/a.desktop")]), "steam-off")
+        _ = try ask(c, "steam.set", ["on": true])
+        let game = try XCTUnwrap(try ask(c, "library")["games"].items.first?["id"])
+        for name in ["a", "c"] { XCTAssertEqual(try ask(c, "programs.add", ["program": path("menu/\(name).desktop")])["added"], game, name) }
+        XCTAssertEqual(code(c, "programs.add", ["program": path("menu/b.desktop")]), "steam-link")
+        XCTAssertEqual(try ask(c, "library")["total"], 1, "no second Fathom")
+        XCTAssertEqual(try ask(c, "programs.about", ["path": path("menu/a.desktop")])["name"], "Fathom")
+        _ = try ask(c, "programs.add", ["program": path("menu/d.desktop")])
+        XCTAssertEqual(try ask(c, "library")["total"], 2, "Steam itself is an application")
+    }
+
+    // `env` starts many entries, as `flatpak` does.
+    func testAnEntryStartedThroughAnotherProgramDoesNotTakeAnotherOnesIcon() throws {
+        for program in ["env", "one", "two"] { try put("home/.local/bin/" + program, runs: true) }
+        try put("home/.local/share/applications/one.desktop", "[Desktop Entry]\nName=One\nExec=env A=1 one\nIcon=one\n")
+        try picture("home/.local/share/icons/hicolor/64x64/apps/one.png")
+        try put("two.desktop", "[Desktop Entry]\nName=Two\nExec=env B=2 two\nIcon=two\n")
+        let c = try companion("linux")
+        let added = try ask(c, "programs.add", ["program": path("two.desktop")])
+        XCTAssertEqual(try ask(c, "game.art", ["id": added["added"]!, "kind": "mark"]), .null)
     }
 
     // Every Flatpak application has the same program: the icon is the one of the entry that was added.
@@ -182,9 +275,7 @@ final class ShortcutTests: XCTestCase {
         try put("home/.local/bin/flatpak", runs: true)
         for name in ["aaa", "bbb"] {
             try put("home/.local/share/applications/\(name).desktop", "[Desktop Entry]\nName=\(name)\nExec=flatpak run \(name)\nIcon=\(name)\n")
-            let icon = root + "/home/.local/share/icons/hicolor/64x64/apps/\(name).png"
-            try FileManager.default.createDirectory(atPath: (icon as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
-            try Picture.png(64, 64, [UInt8](repeating: 9, count: 64 * 64 * 4)).write(to: URL(fileURLWithPath: icon))
+            try picture("home/.local/share/icons/hicolor/64x64/apps/\(name).png")
         }
         let c = try companion("linux")
         let added = try ask(c, "programs.add", ["program": path("home/.local/share/applications/bbb.desktop")])
@@ -203,6 +294,11 @@ final class ShortcutTests: XCTestCase {
         XCTAssertEqual(code(c, "programs.add", ["program": path("a.desktop")]), "program-missing", "not text")
         try put("a.desktop", "[Desktop Entry]\nExec=sail\n#" + String(repeating: "x", count: 1 << 18))
         XCTAssertEqual(code(c, "programs.add", ["program": path("a.desktop")]), "program-missing", "too large")
+        // The entry's name is put in its command as often as it asks: small on the disk, it could fill the memory.
+        for (times, no) in [(1, nil), (2, "program-missing")] as [(Int, String?)] {
+            try put("a.desktop", "[Desktop Entry]\nName=" + String(repeating: "x", count: 20_000) + "\nExec=sail" + String(repeating: " %c", count: times) + "\n")
+            XCTAssertEqual(code(c, "programs.add", ["program": path("a.desktop")]), no, "\(times)")
+        }
     }
 
     func testThePickerNamesApplicationsAndGreysTheOnesThatDoNotRead() throws {
