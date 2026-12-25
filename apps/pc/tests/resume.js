@@ -166,26 +166,29 @@ probe(async P => {
   document.hasFocus = () => false; const heard = oort.sounds.played; await end(); P.same(oort.sounds.played, heard, 'no sound behind another window'); delete document.hasFocus;
   await P.press('right'); await P.wait(300); P.ok(oort.sounds.played > heard, 'and sounds again in front');
 
-  // Every way to start a game, over every tab, held by that tab or not: Back shows the game that runs, never one the tab chose.
-  // The core says which tab holds it once it counts as played. It does not depend on the size: once, at the widest.
+  // Every way to start a game, over every tab and every filter, held there or not: Back shows the game that runs, never one the
+  // tab chose. The core says what holds it once it counts as played. It does not depend on the size: once, at the widest.
   if (innerWidth < 1440) return P.say('ways to start a game: at 1440 only');
   await ask('game.favorite', { id: find('Harbour').id, on: true });
-  const NAMES = ['All games', 'Installed', 'Favorites', 'Recently played', 'Not played yet'], places = [...NAMES.map(name => ({ name, tab: name })), { name: 'Steam games', tab: 'All games', source: 'steam' }];
+  const NAMES = ['All games', 'Installed', 'Favorites'], tabs = () => [...document.querySelectorAll('.tabs [role=tab]')];
+  const places = [...NAMES.map(name => ({ name, tab: name })), ...['Already played', 'Not played yet'].map(name => ({ name, tab: 'All games', played: name })), { name: 'Steam games', tab: 'All games', source: 'steam' }];
   P.same(tabs().length, NAMES.length, 'every tab is known here');
-  const holds = async (at, id) => (await ask('library', { tab: at.tab, source: at.source })).games.some(g => g.id === id);
+  const holds = async (at, id) => (await ask('library', { tab: at.tab, played: at.played, source: at.source })).games.some(g => g.id === id);
+  // `shown` is what the library calls this place: its filter, else its tab.
   const open = async at => {
-    if (!at.source) return tab(tabs()[NAMES.indexOf(at.name)].textContent);
-    await P.integrations(); const press = async id => { const e = await P.until(() => onTop().el.querySelector(`[data-id="${id}"]`), 3000, id); e.focus(); e.click(); await P.wait(200); };
+    await P.press('rs'); (await P.until(() => $(`.aside [data-id="${at.played ?? 'All games'}"]`), 3000, at.name)).click(); await P.wait(400); await P.press('b'); await P.until(() => depth() === 1, 3000, 'the panel closes');
+    if (!at.source) { tabs()[NAMES.indexOf(at.tab)].click(); await P.wait(400); at.shown = chosen(); return; }
+    at.shown = 'Steam'; await P.integrations(); const press = async id => { const e = await P.until(() => onTop().el.querySelector(`[data-id="${id}"]`), 3000, id); e.focus(); e.click(); await P.wait(200); };
     await press('steam'); await press('next.browse'); await P.until(() => depth() === 1 && chosen() === 'Steam', 3000, 'the Steam games'); await P.wait(300);
   };
   const launched = () => P.until(() => onTop().launch, 3000, 'the launch screen, ' + $game?.name), page = async () => { await P.until(() => $('.detail') && onTop().id, 3000, 'a page'); await P.wait(200); };
-  const played = () => $('.detail [data-id=primary]').click(), options = async () => { await P.press('menu'); (await P.until(() => $('.shell [data-id=play]'), 3000, 'its options')).click(); };
+  const played = () => $('.detail [data-id=primary]').click(), options = async () => { await P.press('menu'); (await P.until(() => $('.aside [data-id=play]'), 3000, 'its options')).click(); };
   // A game of this tab, not its first one when there are others; the ring is put on it.
   const here = async () => { const ready = oort.library.games.filter(g => g.state === 'ready'); $game = { ...ready[Math.min(2, ready.length - 1)] }; if ($('.grid')) $(`.grid [data-id="${$game.id}"]`).focus(); else await goTo($game.name); };
   // A game played before, by the Activity Center: one this tab does not hold, if there is one.
   const activity = async at => {
     await P.press('home'); await P.until(() => $('.menu'), 3000, 'the menu'); $('.menu [data-id=activity]').click(); await P.until(() => onTop().activity, 3000, 'the Activity Center'); await P.wait(200);
-    const last = (await ask('library', { tab: 'Recently played', sort: 'recent' })).games.slice(0, 5); let g = last[0]; for (const x of last) if (!await holds(at, x.id)) { g = x; break; }
+    const last = (await ask('library', { tab: 'All games', played: 'Already played', sort: 'recent' })).games.slice(0, 5); let g = last[0]; for (const x of last) if (!await holds(at, x.id)) { g = x; break; }
     $game = { ...g }; onTop().el.querySelector(`[data-id="${g.id}"]`).click(); await page();
   };
   const search = async () => {
@@ -201,14 +204,14 @@ probe(async P => {
     'the options of its page': async () => { await here(); await P.press('x'); await page(); await options(); },
     'the Activity Center': async at => { await activity(at); played(); },
     'the Details of a crash': async at => { await activity(at); played(); await launched(); hear('session', { id: $game.id, name: $game.name, crashed: true }); const d = await P.until(() => $('.dialog'), 3000, 'the crash'); [...d.querySelectorAll('.key')].find(k => /^(Détails|Details)/.test(k.textContent)).click(); await page(); played(); },
-    'Settings, Programs': async () => { $game = { ...(await ask('library', { tab: 'All games' })).games.find(g => g.name === 'Paper Boat') }; await P.settings(); $('.side [data-id=c-home]').click(); (await P.until(() => $('.list [data-id^="prog-"]'), 3000, 'the programs')).click(); (await P.until(() => $('.shell [data-id=play]'), 3000, 'its options')).click(); },
+    'Settings, Programs': async () => { $game = { ...(await ask('library', { tab: 'All games' })).games.find(g => g.name === 'Paper Boat') }; await P.settings(); $('.side [data-id=c-home]').click(); (await P.until(() => $('.list [data-id^="prog-"]'), 3000, 'the programs')).click(); (await P.until(() => $('.aside [data-id=play]'), 3000, 'its options')).click(); },
     'the search': search,
     'the search, over another page': async () => { await here(); await P.press('x'); await page(); await search(); },
   };
   const back = async (what, at, way) => {
     await launched(); const held = way.includes('search') ? { tab: 'All games' } : at; session = await ask('session.start', { id: $game.id });
     if ($game.kind === 'steam') { hear('steam', { id: $game.id, phase: 'playing' }); await P.wait(100); }
-    const stays = await holds(held, $game.id), where = !stays || held.tab === 'All games' && !held.source ? all : held.source ? 'Steam' : tabs()[NAMES.indexOf(held.name)].textContent;
+    const stays = await holds(held, $game.id), where = stays && held.shown || all;
     await P.host('did'); await P.press('b');
     // Settings closes on the chosen tile, as at any other time; Back itself lands on Resume.
     const over = !!$('.draft'); if (over) { P.same(depth(), 2, what + ': the change to save stays'); $('.draft [data-id=discard]').click(); }
