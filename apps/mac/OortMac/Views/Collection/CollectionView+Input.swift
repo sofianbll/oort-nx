@@ -66,8 +66,7 @@ extension CollectionView {
             }
         case .contextAction:
             if let record = selectedCatalogGame, record.nxnativeGame == nil {
-                SoundEffectService.shared.play(.click)
-                viewModel.openCatalogOptions(record, from: .collection)
+                if viewModel.openCatalogOptions(record, from: .collection) { SoundEffectService.shared.play(.click) }
                 return
             }
             if let game = selectedGame { viewModel.openGameOptions(game, from: .collection) }

@@ -101,8 +101,7 @@ extension SpotlightView {
             }
         case .contextAction:
             if let record = selectedCatalogGame, record.nxnativeGame == nil {
-                SoundEffectService.shared.play(.click)
-                viewModel.openCatalogOptions(record, from: .spotlight)
+                if viewModel.openCatalogOptions(record, from: .spotlight) { SoundEffectService.shared.play(.click) }
                 return
             }
             if let game = selectedGame {

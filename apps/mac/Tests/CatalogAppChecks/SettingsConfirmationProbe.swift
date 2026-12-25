@@ -866,6 +866,11 @@ import NxnativeAdapter
                                        sizing: .fill, animated: false, brightness: .bright)
         func withHost<V: View>(_ view: V, size: CGSize, locale: AppLocale,
                                check: (() -> Void, (String) throws -> String) throws -> Void) throws {
+            // A closed screen still answers the actions until its host is released.
+            try autoreleasepool { try openHost(view, size: size, locale: locale, check: check) }
+        }
+        func openHost<V: View>(_ view: V, size: CGSize, locale: AppLocale,
+                               check: (() -> Void, (String) throws -> String) throws -> Void) throws {
             let oldLocale = L10n.context
             L10n.setContext(locale)
             defer { L10n.setContext(oldLocale) }
@@ -988,7 +993,7 @@ import NxnativeAdapter
                     shows(try capture("options-\(file)-panneau-\(name)"), [first, "Favorite", "Hidden", "All settings"])
                     for _ in 0..<5 { send(.navigateDown, settle: settle) } // All settings, the last row
                     send(.confirm, settle: settle)
-                    shows(try capture("options-\(file)-general-\(name)"), ["General", "Details and artwork", "Mac app", "Favorite", "Hidden"])
+                    shows(try capture("options-\(file)-general-\(name)"), ["General", "Details and artwork", "Favorite", "Hidden"])
                     send(.navigateDown, settle: settle)
                     send(.confirm, settle: settle)
                     shows(try capture("options-\(file)-fiche-\(name)"), record.macShortcut == nil ? ["Change artwork", "Store page"] : ["Choose image…"])
@@ -997,7 +1002,7 @@ import NxnativeAdapter
                     send(.cancel, settle: settle)
                     send(.navigateDown, settle: settle)
                     send(.confirm, settle: settle)
-                    shows(try capture("options-\(file)-app-\(name)"), record.macShortcut == nil ? ["Show in Finder"] : ["Locate the app…", "Remove tile"])
+                    shows(try capture("options-\(file)-app-\(name)"), record.macShortcut == nil ? ["Mac app", "Show in Finder"] : ["Mac app", "Locate the app…", "Remove tile"])
                     send(.cancel, settle: settle)
                     send(.cancel, settle: settle) // Back on the panel, on All settings.
                     shows(try capture("options-\(file)-retour-\(name)"), ["All settings"])
@@ -1016,6 +1021,33 @@ import NxnativeAdapter
                 if file == "app-mac-deplacee" { try FileManager.default.moveItem(at: moved, to: macApp) }
             }
         }
+        // The app leaves its place and comes back while Options is open; the picker answers with it at once.
+        pickedRclone = macApp
+        defer { pickedRclone = nil }
+        try FileManager.default.moveItem(at: macApp, to: moved)
+        vm.openCatalogOptions(atlas, from: .spotlight)
+        try withHost(catalogOptions(atlas), size: .init(width: 1440, height: 810), locale: L10n.context) { settle, capture in
+            try FileManager.default.moveItem(at: moved, to: macApp)
+            send(.confirm, settle: settle) // Locate the app…, the first row
+            let panel = try capture("options-app-retrouvee-fr")
+            precondition(panel.contains(L10n.text("Open")), "An app chosen again at its old place must open again: \(panel)")
+            send(.cancel, settle: settle)
+        }
+        vm.openCatalogOptions(atlas, from: .spotlight)
+        try withHost(catalogOptions(atlas), size: .init(width: 1440, height: 810), locale: L10n.context) { settle, capture in
+            // All settings › Mac app › Show in Finder, the row that leaves with the app.
+            for step in [GamepadAction.jumpToEnd, .confirm, .navigateDown, .navigateDown, .confirm, .navigateDown] { send(step, settle: settle) }
+            try FileManager.default.moveItem(at: macApp, to: moved)
+            NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: nil)
+            settle()
+            _ = try capture("options-app-partie-focus-fr")
+            try FileManager.default.moveItem(at: moved, to: macApp)
+            send(.confirm, settle: settle)
+            precondition(vm.catalogGames.contains { $0.id == atlas.id } && vm.optionsGameID == atlas.id,
+                         "The focus must not land on Remove tile by itself")
+            for _ in 0..<3 { send(.cancel, settle: settle) }
+        }
+        precondition(vm.optionsGameID == nil)
         // Remove tile, from All settings, closes Options and comes back with Undo; a hidden app comes back from Settings.
         func press(_ steps: [GamepadAction]) throws {
             vm.openCatalogOptions(atlas, from: .collection)

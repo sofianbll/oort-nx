@@ -16,12 +16,13 @@ extension AppViewModel {
     }
 
     /// Opens the Options of a Steam game or of an app of this Mac, remembering the screen it was opened from. A profile
-    /// that cannot change Mac app tiles has no Options on them.
-    @MainActor func openCatalogOptions(_ game: CatalogGame, from origin: GameOptionsOrigin) {
-        guard game.integration == .steam || game.macShortcut != nil && macShortcuts.canEdit else { return }
+    /// that cannot change Mac app tiles has no Options on them: false, and nothing opens.
+    @discardableResult @MainActor func openCatalogOptions(_ game: CatalogGame, from origin: GameOptionsOrigin) -> Bool {
+        guard game.integration == .steam || game.macShortcut != nil && macShortcuts.canEdit else { return false }
         gameOptionsOrigin = origin
         gameForSettingsSheet = nil
         catalogOptionsGame = game
+        return true
     }
 
     /// Flips the favorite heart and saves the library.

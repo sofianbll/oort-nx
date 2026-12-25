@@ -182,11 +182,11 @@ struct CatalogOptionsView: View {
         switch row {
         case .play:
             // Open on an app that moved leads to the fix.
-            guard presentation.canPlay else { return viewModel.macShortcuts.chooseApp(relinking: game.macShortcut) }
+            guard presentation.canPlay else { return locateApp(game) }
             onClose()
             viewModel.pressPlay(game)
         case .locateApp:
-            viewModel.macShortcuts.chooseApp(relinking: game.macShortcut)
+            locateApp(game)
         case .removeTile:
             // The tile comes back with Undo and the app never moves: no question first.
             if viewModel.macShortcuts.remove(game.id) { onClose() }
@@ -213,6 +213,10 @@ struct CatalogOptionsView: View {
         default:
             break
         }
+    }
+
+    private func locateApp(_ game: CatalogGame) {
+        viewModel.macShortcuts.chooseApp(relinking: game.macShortcut) { link.read(current) }
     }
 
     // MARK: - Input

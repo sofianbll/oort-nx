@@ -66,10 +66,13 @@ public struct CatalogOptionsPresentation: Equatable, Sendable {
     public func about(_ row: GameOptionsRow) -> String? {
         switch (source, row) {
         case (.macApp, .play) where canPlay: return L10n.text("Open the app on this Mac.")
-        case (.macApp, .play), (.macApp, .locateApp) where !hasApp:
-            return L10n.text("The app was moved. Choose it at its new location.")
-        case (.macApp, .changeArtwork): return L10n.text("Your own picture")
-        case (.steam, .play): return L10n.text("Start the game through Steam.")
+        case (.macApp, .play): return L10n.text("The app was moved. Choose it at its new location.")
+        case (.macApp, .locateApp) where !hasApp: return L10n.text("The app was moved. Choose it at its new location.")
+        case (.macApp, .changeArtwork): return L10n.text("Your own picture.")
+        case (.steam, .play) where canPlay: return L10n.text("Start the game through Steam.")
+        // The words of the game's page for the same refusal.
+        case (.steam, .play): return L10n.text("Refresh the Steam source or check the installation in Steam.")
+        case (.steam, .showInFinder) where !hasApp: return L10n.text("Refresh the Steam source or check the installation in Steam.")
         case (.steam, .changeArtwork): return L10n.text("Cover, background, icon and logo, from Steam, online sources or a file.")
         case (.steam, .storePage): return L10n.text("Open the game’s Steam store page.")
         default:

@@ -99008,6 +99008,17 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "使用自己的图片"}}
       }
     },
+    "Your own picture.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Your own picture."}},
+        "it": {"stringUnit": {"state": "translated", "value": "La tua immagine."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Ta propre image."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Dein eigenes Bild."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Tu propia imagen."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Sua própria imagem."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "使用自己的图片。"}}
+      }
+    },
     "Choose another image": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "Choose another image"}},

@@ -192,10 +192,6 @@ extension ProfileScreenProbe {
                                              router: AppRouter(), artwork: art).environment(sources))
             try shot("spotlight", spotlight())
             try shot("collection", collection())
-            try shot("options", ZStack {
-                spotlight().seleneOverlayOwnership(false)
-                CatalogOptionsView(viewModel: vm, game: game, origin: .spotlight, onClose: {}, onMove: {})
-            })
             precondition(vm.macShortcuts.remove(game.id) && vm.visibleCatalogGames.isEmpty && vm.settingsNotice == nil)
             let offer = vm.undoOffers.offer!
             try shot("removed", UndoNotice(message: offer.message, onUndo: {}))
