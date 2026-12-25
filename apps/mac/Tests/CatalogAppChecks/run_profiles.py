@@ -614,6 +614,9 @@ import NxnativeAdapter
         vm.librarySelection.query.filter = .all
         vm.librarySelection.selectedGameID = steamGame.id
         vm.spotlight.selectedKey = SpotlightItem.game(steamGame.id).key
+        // At rest: a still render would catch the head before its arrival, invisible.
+        SpotlightGameInfoView.oortProbeAtRest = true
+        CollectionInfoView.oortProbeAtRest = true
         try render("play-steam-spotlight", ZStack {
             SeleneBackdrop().still(true)
             SpotlightView(viewModel: vm, router: AppRouter(), settings: settings, playSessions: historyStore,
@@ -624,6 +627,8 @@ import NxnativeAdapter
             CollectionView(viewModel: vm, router: AppRouter(), settings: settings, playSessions: historyStore,
                            artwork: art)
         }, in: out, refs, "none")
+        SpotlightGameInfoView.oortProbeAtRest = false
+        CollectionInfoView.oortProbeAtRest = false
         try render("play-steam-options", ZStack {
             SeleneBackdrop().still(true)
             CatalogOptionsView(viewModel: vm, game: steamGame, origin: .spotlight, onClose: {}, onMove: {})

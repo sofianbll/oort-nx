@@ -226,19 +226,36 @@ extension ProfileScreenProbe {
             SpotlightGameInfoView.oortProbeAtRest = false
             CollectionInfoView.oortProbeAtRest = false
         }
-        /// Hosted, so the pictures load as in the app; `state` is bare, filled or moved.
-        func pages(_ state: String) throws {
+        /// `state` is bare, filled or moved. Hosted with real waits: the views' own tasks load the pictures, as in the
+        /// app (`hostedBitmap` holds the main actor, so they never run there).
+        func pages(_ state: String) async throws {
             for (label, locale, size, buttons) in variants {
                 L10n.setContext(locale)
                 for (name, view) in [("spotlight", AnyView(spotlight())), ("collection", AnyView(collection()))] {
-                    try render("mac-page-\(state)-\(name)-\(label)", view.environment(\.nxAppLocale, locale),
-                               in: out, refs, "none", names: buttons, size: size, native: true)
+                    let host = NSHostingView(rootView: view
+                        .environment(\.nxAppLocale, locale)
+                        .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: size.width, height: size.height)))
+                        .environment(\.seleneReduceMotion, true)
+                        .environment(\.seleneButtonNames, buttons)
+                        .frame(width: size.width, height: size.height))
+                    host.frame.size = size
+                    let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+                    window.contentView = host
+                    for _ in 0..<40 {
+                        host.layoutSubtreeIfNeeded()
+                        try await Task.sleep(for: .milliseconds(50))
+                    }
+                    precondition(!window.isVisible)
+                    guard let image = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw CocoaError(.fileWriteUnknown) }
+                    host.cacheDisplay(in: host.bounds, to: image)
+                    window.contentView = nil
+                    try save(image.cgImage!, to: out.appendingPathComponent("mac-page-\(state)-\(name)-\(label).png"))
                 }
             }
         }
         picks.remove(titleID: key, slot: .cover)
         vm.spotlight.select(.game(game.id))
-        try pages("bare")
+        try await pages("bare")
         expect(spotlight().screenshotCount == 0, "A bare page has no screenshots")
         func picture(_ symbol: String, _ colors: [Color], _ size: CGSize) throws -> Data {
             let file = data.appendingPathComponent("picture.png")
@@ -261,7 +278,12 @@ extension ProfileScreenProbe {
         try details.set("Racing, Adventure", titleID: key, field: .genres)
         try details.set("Fold a plane, pick a line and race it over the paper city before the rain comes.",
                         titleID: key, field: .description)
-        try pages("filled")
+        try await pages("filled")
+        // Each place loaded its own picture.
+        for role in [LibraryArtworkRole.square, .cover] {
+            expect(TileArtMemo.shared.object(forKey: "mac|\(key)|\(role.rawValue)|\(picks.revision)" as NSString) != nil,
+                   "The \(role.rawValue) of a Mac app must load from its own file")
+        }
         expect(spotlight().screenshotCount == 3, "The screenshots of a Mac app must be reachable")
         let page = spotlight()
         vm.spotlight.setPillLimit(page.selectedPillCount)
@@ -283,7 +305,7 @@ extension ProfileScreenProbe {
             vm.settingsNotice = nil
         }
         expect(vm.macShortcuts.actionTitle(game, link: MacAppLink(game)) == "Locate the app…", "A moved app offers to be found")
-        try pages("moved")
+        try await pages("moved")
         vm.macShortcuts.relink(game.id, at: moved)
         let sameTile = vm.visibleCatalogGames.first!
         precondition(sameTile.id == game.id && sameTile.personalizationKey == game.personalizationKey)
