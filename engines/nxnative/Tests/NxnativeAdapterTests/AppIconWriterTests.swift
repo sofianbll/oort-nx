@@ -239,6 +239,96 @@ final class AppIconWriterTests: XCTestCase {
         XCTAssertEqual(icon(parked), "icns")
     }
 
+    /// Changes one Info.plist value of a synthetic app.
+    private func set(_ key: String, to value: Any, in app: URL) throws {
+        var values = try info(app)
+        values[key] = value
+        try PropertyListSerialization.data(fromPropertyList: values, format: .xml, options: 0)
+            .write(to: app.appendingPathComponent("Contents/Info.plist"))
+    }
+
+    private func fileNumber(_ url: URL) throws -> Int {
+        try XCTUnwrap(FileManager.default.attributesOfItem(atPath: url.path)[.systemFileNumber] as? Int)
+    }
+
+    // The rollback deletes and copies back the path read from CFBundleExecutable: a folder beside the app went with it.
+    func testExecutableOutsideTheAppIsRefusedAndTheFolderBesideItStays() throws {
+        let app = try makeApp(icon: "original")
+        let neighbour = root.appendingPathComponent("Neighbour")
+        try FileManager.default.createDirectory(at: neighbour, withIntermediateDirectories: true)
+        try Data("kept".utf8).write(to: neighbour.appendingPathComponent("file"))
+        try set("CFBundleExecutable", to: "../../../Neighbour", in: app)
+        let plist = try Data(contentsOf: app.appendingPathComponent("Contents/Info.plist"))
+        let number = try fileNumber(neighbour)
+        runner.codesignStatus = [1]
+
+        XCTAssertThrowsError(try writer.apply(image: png, to: app, key: "0100")) {
+            XCTAssertEqual($0 as? AppIconWriter.Failure, .notAnApp)
+        }
+        XCTAssertEqual(try fileNumber(neighbour), number, "the folder beside the app was deleted and copied back")
+        XCTAssertEqual(try Data(contentsOf: neighbour.appendingPathComponent("file")), Data("kept".utf8))
+        XCTAssertEqual(try Data(contentsOf: app.appendingPathComponent("Contents/Info.plist")), plist)
+        XCTAssertEqual(icon(app), "original")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: writer.backups.path), "refused before any write")
+        XCTAssertTrue(runner.calls.isEmpty)
+    }
+
+    func testRestoreRefusesAnExecutableOutsideTheApp() throws {
+        let app = try makeApp()
+        try writer.apply(image: png, to: app, key: "0100")
+        let neighbour = root.appendingPathComponent("Neighbour")
+        try FileManager.default.createDirectory(at: neighbour, withIntermediateDirectories: true)
+        try set("CFBundleExecutable", to: "../../../Neighbour", in: app)
+        let number = try fileNumber(neighbour)
+        runner.codesignStatus = [1]
+
+        XCTAssertThrowsError(try writer.restore(app, key: "0100")) {
+            XCTAssertEqual($0 as? AppIconWriter.Failure, .notAnApp)
+        }
+        XCTAssertEqual(try fileNumber(neighbour), number, "the folder beside the app was deleted and copied back")
+        XCTAssertEqual(icon(app), "icns")
+    }
+
+    func testOnlyAPlainFileNameIsAcceptedAsExecutableOrIcon() throws {
+        // The last text hides its slash from a character search: the accent joins it.
+        let stray: [Any] = [".", "..", "../nxnative", "sub/nxnative", "/nxnative", "nxnative/", "..\u{2F}\u{301}x", 1]
+        for (key, names) in [("CFBundleExecutable", stray + ["", "missing"]), ("CFBundleIconFile", stray)] {
+            for name in names {
+                let app = try makeApp(icon: "original")
+                try set(key, to: name, in: app)
+                XCTAssertThrowsError(try writer.apply(image: png, to: app, key: "k"), "\(key) \(name)") {
+                    XCTAssertEqual($0 as? AppIconWriter.Failure, .notAnApp, "\(key) \(name)")
+                }
+                XCTAssertFalse(FileManager.default.fileExists(atPath: writer.backups.path), "\(key) \(name)")
+                try? FileManager.default.removeItem(at: writer.backups) // ignored: absent once the name is refused
+            }
+        }
+        // An empty icon name means no icon; the extension is optional.
+        for name in ["", "AppIcon.icns"] {
+            let app = try makeApp()
+            try set("CFBundleIconFile", to: name, in: app)
+            XCTAssertNoThrow(try writer.apply(image: png, to: app, key: "k"), name)
+        }
+    }
+
+    func testExecutableThatIsNotAnOrdinaryFileIsRefused() throws {
+        let fm = FileManager.default
+        let app = try makeApp()
+        let executable = app.appendingPathComponent("Contents/MacOS/nxnative")
+        let real = root.appendingPathComponent("real")
+        try fm.moveItem(at: executable, to: real)
+        try fm.createSymbolicLink(at: executable, withDestinationURL: real)
+        XCTAssertThrowsError(try writer.apply(image: png, to: app, key: "k")) {
+            XCTAssertEqual($0 as? AppIconWriter.Failure, .notAnApp)
+        }
+        try fm.removeItem(at: executable)
+        try fm.createDirectory(at: executable, withIntermediateDirectories: false)
+        XCTAssertThrowsError(try writer.apply(image: png, to: app, key: "k")) {
+            XCTAssertEqual($0 as? AppIconWriter.Failure, .notAnApp)
+        }
+        XCTAssertFalse(fm.fileExists(atPath: writer.backups.path))
+    }
+
     func testOriginalIconIsRememberedIncludingItsAbsence() throws {
         let own = try makeApp(icon: "original")
         XCTAssertTrue(writer.hasOriginalIcon(own, key: "0100"))
