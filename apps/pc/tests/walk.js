@@ -85,7 +85,9 @@ probe(async P => {
   const chosen = () => [...document.querySelectorAll('.aside [aria-checked=true]')].map(e => e.dataset.id), names = () => oort.library.games.map(g => g.name);
   await P.press('down'); await P.press('a'); await P.until(() => chosen().includes('name')); P.same([P.id(), oort.layers.length, names()[0]], ['name', 2, 'Amber Station'], 'sorted at once, the panel still open');
   const every = names().length; await P.press('down', 5); await P.press('a'); await P.until(() => names().length === 0, 4000, 'only what was played');
-  P.same([chosen(), oort.layers.length, sift().textContent.slice(1)], [['name', 'Already played'], 2, word('Déjà joués', 'Already played')], 'filtered at once, and the key says so'); await P.shot('09-filter');
+  P.same([chosen(), oort.layers.length, sift().textContent.slice(1)], [['name', 'Already played'], 2, word('Déjà joués', 'Already played')], 'filtered at once, and the key says so');
+  // Chosen while the list still slides: the panel is drawn again, and the row is in view all the same.
+  await P.press('up', 6); await P.wait(400); for (let k = 0; k < 6; k++) oort.act('down'); oort.act('a'); await P.wait(600); const row = place(document.activeElement), rowsBox = document.querySelector('.aside .list'); P.ok(P.id() === 'Already played' && row.top >= place(rowsBox).top - 1 && row.bottom <= place(rowsBox).bottom - parseFloat(getComputedStyle(rowsBox).paddingBottom) + 1, 'a quick choice at the end of the panel stays in view'); await P.shot('09-filter');
   await P.press('b'); P.same(oort.layers.length, 1, 'B closes it'); await P.press('rs'); await P.until(panel); choice('Not played yet').click(); await P.until(() => names().length === every, 4000, 'none was played'); choice('All games').click(); await P.until(() => chosen().includes('All games')); choice('recent').click(); await P.until(() => chosen().includes('recent')); await P.press('rs'); P.same(oort.layers.length, 1, 'the right stick closes it too');
   // Settings, two levels.
   await P.settings(); await P.shot('10-settings');
@@ -110,7 +112,7 @@ probe(async P => {
   const under = () => document.querySelector('.info [data-id=heart] .icon')?.textContent, heart = under(); await P.press('a'); await P.until(() => under() !== heart, 4000, 'the library behind follows'); P.same([P.id(), lunar().favorite], ['fav', true], 'a favorite, and the row keeps the focus'); await P.press('a'); await P.until(() => under() === heart);
   const everything = async (id, extra) => {
     const d = await oort.ask('game', { id }), want = ['play', 'fav', 'open', 'pic-cover', 'pic-icon', 'pic-hero', 'pic-logo', 'online', ...(d.actions || []).map(a => 'do-' + a.id), ...(d.settings || []).map(s => 's-' + s.id), ...extra], seen = [];
-    await P.until(() => document.querySelector('[data-id=all]')); document.querySelector('.aside [data-id=all]').click(); await P.until(() => document.querySelector('.shell')); await P.wait(200);
+    await P.until(() => document.querySelector('[data-id=all]')); document.querySelector('.aside [data-id=all]').focus(); await P.press('a'); await P.until(() => document.querySelector('.shell')); await P.wait(200);
     const pages = [...document.querySelectorAll('.side button')].map(e => [e.dataset.id, e.textContent.slice(1)]);
     for (const [page] of pages) {
       document.querySelector(`.side [data-id="${page}"]`).click(); await P.wait(150); seen.push(...ids());

@@ -16,11 +16,11 @@ probe(async P => {
     await P.press('home'); await P.until(() => document.querySelector('.menu')); await P.wait(250); await P.press('a'); await P.wait(200); await set('menu'); await P.press('home'); await P.until(() => oort.layers.length === 1);
     await P.settings(); document.querySelector('[data-id=c-controllers]').click(); await P.until(() => document.querySelector('.padmap')); await P.wait(300); await set('pads'); padFits(name); while (oort.layers.length > 1) await P.press('b');
     await P.press('x'); await P.until(() => document.querySelector('.detail')); await P.wait(200); await set('detail'); await P.press('b'); await P.until(() => oort.layers.length === 1);
-    // The panels: the row chosen is always in view, above the help line, however large the interface.
+    // The panels: the row chosen is always in view, above the fade at the foot of the list, however large the interface.
     for (const [button, tag] of [['menu', 'options'], ['rs', 'sort']]) {
       await P.press(button); await P.until(() => document.querySelector('.aside')); await P.wait(200); await set(tag);
       const count = document.querySelectorAll('.aside .row').length, hidden = [];
-      for (let k = 0; k < count; k++) { const r = document.activeElement.getBoundingClientRect(), list = document.querySelector('.aside .list').getBoundingClientRect(); if (r.top < list.top - 1 || r.bottom > list.bottom + 1) hidden.push(P.id()); if (k < count - 1) { await P.press('down'); await P.wait(250); } }
+      for (let k = 0; k < count; k++) { const r = document.activeElement.getBoundingClientRect(), box = document.querySelector('.aside .list'), list = box.getBoundingClientRect(); if (r.top < list.top - 1 || r.bottom > list.bottom - parseFloat(getComputedStyle(box).paddingBottom) + 1) hidden.push(P.id()); if (k < count - 1) { await P.press('down'); await P.wait(250); } }
       P.same([hidden, P.id()], [[], [...document.querySelectorAll('.aside .row')].at(-1).dataset.id], `${name} ${tag}: every row comes into view`); await set(tag + '-end'); await P.press('b'); await P.until(() => oort.layers.length === 1);
     }
     // The tallest short question: a game's own words, a long name and three answers.

@@ -94,7 +94,7 @@ const pop = () => {
   now.back ? now.back() : restore(now); settle();
 };
 const first = layer => (focusable(layer.el)[0])?.focus({ preventScroll: true });
-const restore = (layer, reveal = layer.integration) => {
+const restore = (layer, reveal = layer.integration || layer.aside) => {
   const same = layer.keep && layer.el.querySelector(`[data-id="${CSS.escape(layer.keep)}"]`);
   const e = same || (layer.kept?.isConnected ? layer.kept : null);
   if (!e) return (layer.focus || first)(layer);
@@ -121,7 +121,8 @@ const again = (layer, draw, requestedFocus) => {
   fill(layer.el, draw());
   [...layer.el.querySelectorAll('.list,.detail,.scroll,.side')].forEach((e, i) => { e.scrollTop = at[i] || 0; });
   layer.keep = requestedFocus === undefined ? current : requestedFocus;
-  if (layer === top()) restore(layer, requestedFocus != null || layer.integration);
+  // A panel can be drawn again while its list still slides: the row chosen is brought back into view.
+  if (layer === top()) restore(layer, requestedFocus != null || layer.integration || layer.aside);
   hints();
 };
 
