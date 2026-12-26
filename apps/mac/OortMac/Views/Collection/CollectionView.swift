@@ -198,6 +198,7 @@ struct CollectionView: View {
             if let game {
                 CollectionInfoView(game: game, logo: art.logo(for: game),
                                    cloudOnly: cloud.downloadItem(for: game) != nil,
+                                   queued: viewModel.buildQueue.contains(game.id),
                                    presentation: LibraryPresentation(
                                        game: game, metadata: store.storeMetadata[game.id],
                                        totalPlaytime: playSessions.totalDuration(for: game.id),
@@ -425,6 +426,8 @@ struct CollectionInfoView: View {
     let game: PortedGame
     let logo: NSImage?
     let cloudOnly: Bool
+    /// The game waits for its build: that is its state here, not how its last build ended.
+    var queued = false
     let presentation: LibraryPresentation
 
     @State private var shown = true
@@ -433,7 +436,12 @@ struct CollectionInfoView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             logoArea
-            if !cloudOnly, let reason = GameResourceState.unavailableReason(for: game) {
+            if queued {
+                Text(L10n.text("Queued"))
+                    .seleneFont(.text)
+                    .foregroundColor(SeleneTheme.ink75)
+                    .padding(.top, canvas.u(SeleneTokens.Space.panel))
+            } else if !cloudOnly, let reason = GameResourceState.unavailableReason(for: game) {
                 Text(reason.title)
                     .seleneFont(.text, .semibold)
                     .foregroundColor(SeleneTheme.ink75)

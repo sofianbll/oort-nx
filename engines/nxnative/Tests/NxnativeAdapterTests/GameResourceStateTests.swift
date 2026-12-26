@@ -25,6 +25,19 @@ final class GameResourceStateTests: XCTestCase {
         XCTAssertNil(GameResourceState.unavailableReason(for: existing))
     }
 
+    func testForgettingAFailurePutsTheGameWhereItsAppIs() {
+        for (status, app, expected) in [(GameStatus.failed, false, GameStatus.notBuilt), (.failed, true, .appMissing),
+                                        (.appMissing, true, .appMissing), (.builtSourcesMissing, true, .builtSourcesMissing)] {
+            var stopped = game(status, app: app)
+            stopped.portingFailure = .failed
+            stopped.portingFailureReason = PortingFailureReason(kind: .unknown)
+            stopped.forgetFailure()
+            XCTAssertNil(stopped.portingFailure)
+            XCTAssertNil(stopped.portingFailureReason)
+            XCTAssertEqual(stopped.status, expected, "\(status), app \(app)")
+        }
+    }
+
     func testUnbuiltWorkspaceDoesNotBecomeMissingApp() {
         let unbuilt = game(.notBuilt, app: false)
         XCTAssertEqual(GameResourceState.reconciledStatus(for: unbuilt, appExists: false, sourcesAvailable: false), .notBuilt)

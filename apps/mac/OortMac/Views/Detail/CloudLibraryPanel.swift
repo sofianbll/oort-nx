@@ -625,18 +625,21 @@ struct CloudGameStatus: View {
     @Environment(\.seleneCanvas) private var canvas
     let state: CloudLibraryState
     let playable: Bool
+    /// What the game is doing decides what this line may add (`PortingPills.cloudLine`).
+    let pillSet: PortingPills
     var hasCover = false
     let hasDownloadPill: Bool
 
     var body: some View {
-        let keys = (playable ? ["Playable on this Mac"] : []) + state.appAvailabilityKeys
+        let keys = (playable && pillSet.saysPlayable ? ["Playable on this Mac"] : [])
+            + (pillSet.isWorking ? [] : state.appAvailabilityKeys)
         let indicator = CloudLibraryIndicator(state: state)
         VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.tight)) {
             if !keys.isEmpty {
                 Text(keys.map { L10n.text($0, context: localization) }.joined(separator: " · "))
                     .seleneFont(.text).foregroundColor(SeleneTheme.ink75)
             }
-            if let transfer = state.transfer() {
+            if let transfer = pillSet.cloudLine(state.transfer()) {
                 let bytes = transfer.canCancel ? CloudLibraryProgressView.bytesSummary(state.progress, context: localization) : nil
                 let title = indicator.label(context: localization)
                 let message = transfer == .failed ? state.issue?.message : bytes
@@ -903,7 +906,16 @@ struct CloudLibraryTileBadge: ViewModifier {
         }
     }
 
-    private var need: (icon: MaterialIcon, label: String)? {
+    /// The cloud state the tile may show: none over a build's own steps, and not the end of a transfer, which says
+    /// nothing about the game.
+    private var shownState: CloudLibraryState? {
+        guard look.isAtRest else { return nil }
+        var shown = state
+        shown?.completedItem = nil
+        return shown
+    }
+
+    private func need(_ state: CloudLibraryState?) -> (icon: MaterialIcon, label: String)? {
         guard state?.transfer() == nil, state.map({ CloudLibraryIndicator(state: $0).failed }) != true else { return nil }
         switch look {
         case .toDownload: return (.cloudDownload, "Cloud only")
@@ -915,17 +927,29 @@ struct CloudLibraryTileBadge: ViewModifier {
         }
     }
 
-    func body(content: Content) -> some View {
+    /// The one mark in the tile's corner: what the game needs, else its cloud state.
+    private var mark: (need: (icon: MaterialIcon, label: String)?, badge: CloudLibraryBadge?) {
+        let state = shownState
+        if let need = need(state) { return (need, nil) }
         let badge = state.flatMap {
             showsCopyBadge || $0.transfer() != nil ? CloudLibraryBadge(indicator: CloudLibraryIndicator(state: $0)) : nil
         }
-        let need = need
-        let visibleBadge = badge.flatMap { $0.isVisibleOnTile ? $0 : nil }
+        return (nil, badge.flatMap { $0.isVisibleOnTile ? $0 : nil })
+    }
+
+    /// The mark in words, for VoiceOver.
+    func markText(context: AppLocale) -> String? {
+        let mark = mark
+        return mark.need.map { L10n.text($0.label, context: context) } ?? mark.badge?.indicator.label(context: context)
+    }
+
+    func body(content: Content) -> some View {
+        let mark = mark
         let online = onlineDisplay.count(for: onlineTitleID, in: onlinePlayers, at: .tile)
         content.overlay(alignment: alignment) {
             Group {
-                if let need { TileMark(icon: need.icon) }
-                else if let visibleBadge { visibleBadge }
+                if let need = mark.need { TileMark(icon: need.icon) }
+                else if let badge = mark.badge { badge }
             }
             .padding(canvas.u(SeleneTokens.Space.small))
             .allowsHitTesting(false)
@@ -940,7 +964,7 @@ struct CloudLibraryTileBadge: ViewModifier {
             }
         }
         .accessibilityValue([
-            need.map { L10n.text($0.label, context: localization) } ?? visibleBadge?.indicator.label(context: localization),
+            markText(context: localization),
             online.map { OnlinePlayersDisplay.label(for: $0, context: localization) },
         ].compactMap { $0 }.joined(separator: ", "))
     }

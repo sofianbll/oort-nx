@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 25 dicembre 2026. Il repository versiona **2415 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 25 dicembre 2026. Il repository versiona **2418 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -1093,6 +1093,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 
 | File | Responsabilità |
 |---|---|
+| [engines/nxnative/NxnativeAdapter/Mods/ModBuildFailure.swift](../../engines/nxnative/NxnativeAdapter/Mods/ModBuildFailure.swift) | Quale code mod ha fermato una build e perché, letto dalle parole del motore; si conserva nel dettaglio del motivo e offre di spegnere solo un mod ritrovato con certezza. |
 | [engines/nxnative/NxnativeAdapter/Mods/ModStore.swift](../../engines/nxnative/NxnativeAdapter/Mods/ModStore.swift) | Ordine, overlay, ambiente ExeFS, snapshot, conflitti e Cestino. Rifiuta le scritture con nomi condivisi fra le due radici e tiene spento il gruppo ExeFS noto se la selezione non è risolvibile. |
 | [engines/nxnative/NxnativeAdapter/Mods/ModFolderScanner.swift](../../engines/nxnative/NxnativeAdapter/Mods/ModFolderScanner.swift) | Elenca cartelle, archivi e file RomFS; classifica il contenuto come visivo, dati o incerto per il gioco online. |
 | [engines/nxnative/NxnativeAdapter/Mods/ModSupport.swift](../../engines/nxnative/NxnativeAdapter/Mods/ModSupport.swift) | Quali file di mod funzionano (solo RomFS), dov'è la loro cartella `romfs`, nomi di cartella sicuri. |
@@ -1464,6 +1465,8 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/Tests/OortMacTests/AppUpdateInstallTests.swift](../../apps/mac/Tests/OortMacTests/AppUpdateInstallTests.swift) | Controlli del bundle, firma, translocation, scambio e i suoi errori, Cestino che rifiuta: la copia installata resta sempre utilizzabile. |
 | [apps/mac/Tests/OortMacTests/BuildRefusalTests.swift](../../apps/mac/Tests/OortMacTests/BuildRefusalTests.swift) | Ogni rifiuto prima della compilazione nomina la causa, offre il pulsante che la ripara o nessuno quando basta attendere, e senza il prefisso «ambiente incompleto». |
 | [apps/mac/Tests/OortMacTests/ConnectivityWatcherTests.swift](../../apps/mac/Tests/OortMacTests/ConnectivityWatcherTests.swift) | Solo il passaggio da offline a online conta come ritorno della connessione; la prima lettura no. |
+| [apps/mac/Tests/OortMacTests/ModFailureTests.swift](../../apps/mac/Tests/OortMacTests/ModFailureTests.swift) | Il pulsante spegne solo il mod che ha fermato la build e ricompila; un mod sostituito resta acceso, uno spento a mano non è più accusato. |
+| [apps/mac/Tests/OortMacTests/TileBadgeTests.swift](../../apps/mac/Tests/OortMacTests/TileBadgeTests.swift) | L'angolo di una tile dice una cosa alla volta: né la fine di un trasferimento né un vecchio errore cloud coprono una build. |
 | [apps/mac/Tests/OortMacTests/MacCodeSignatureVerifierTests.swift](../../apps/mac/Tests/OortMacTests/MacCodeSignatureVerifierTests.swift) | Il verificatore del Mac accetta un programma firmato da Apple e rifiuta byte non firmati. |
 | [apps/mac/Tests/OortMacTests/ImageHeaderAgainstImageIOTests.swift](../../apps/mac/Tests/OortMacTests/ImageHeaderAgainstImageIOTests.swift) | `ImageHeader` contro ImageIO: stesse dimensioni su ogni file intero (PNG e WebP del repository, file scritti da ImageIO) e mai una dimensione dove ImageIO non ne ha su un file tagliato. |
 | [apps/mac/Tests/OortMacTests/ImageIOResizerTests.swift](../../apps/mac/Tests/OortMacTests/ImageIOResizerTests.swift) | Il vero ridimensionamento del Mac: limiti di eroe e copertina, quadrato di 512 in PNG con trasparenza, screenshot JPEG di 1600 px, dati che non sono un'immagine rifiutati. |

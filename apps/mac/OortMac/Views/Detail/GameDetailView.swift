@@ -260,7 +260,10 @@ struct GameDetailView: View {
     }
     var pillSet: PortingPills { viewModel.portingPills(game).detailsPresentation(cloudOnly: downloadItem != nil) }
     var hasInterruptionLog: Bool { pillSet.wasInterrupted && viewModel.hasBuildLog(for: game) }
-    private var pillCount: Int { pillSet.actionCount(hasLog: hasInterruptionLog) + (showsCloudPill ? 1 : 0) }
+    /// The repair of a failed rebuild comes after the favorite, at `repairIndex`.
+    var repairPill: FailedPill? { pillSet.repairPill(for: game.portingFailureReason) }
+    var repairIndex: Int { pillSet.actionCount(hasLog: hasInterruptionLog) + (showsCloudPill ? 1 : 0) }
+    private var pillCount: Int { repairIndex + (repairPill == nil ? 0 : 1) }
 
     private var downloadAllowed: Bool {
         downloadItem.map { viewModel.canChangeCloudLibrary($0.downloadAction, for: game) } == true
@@ -342,7 +345,7 @@ struct GameDetailView: View {
                             wikipedia: wikipediaAbout?.matching(aboutLookup(model.presentation)),
                             onPrimary: { pressPill(0) },
                             onSecondary: { pressPill(1) },
-                            onFavorite: { pressPill(pillCount - 1) },
+                            onFavorite: { pressPill(repairIndex - 1) },
                             onHoverPill: { hoverPill($0) },
                             pillSet: pillSet,
                             hasBuildLog: hasInterruptionLog,

@@ -19,7 +19,7 @@ struct SpotlightGameInfoView: View {
     let isRunning: Bool
     /// Play was pressed and the launch screen has not come yet: the primary pill reads Starting…, dim.
     var isStarting = false
-    /// Focused pill (0 Play, 1 Options, 2 Favorite), nil when the pills are not focused.
+    /// Focused pill (0 Play, 1 Options, 2 Favorite, then the repair of a failed rebuild), nil when the pills are not focused.
     let focusedPill: Int?
     let onPill: (Int) -> Void
     let onHoverPill: (Int) -> Void
@@ -83,10 +83,12 @@ struct SpotlightGameInfoView: View {
                                                      focused: focusedPill == index) { onPill(index) })
                     }
                 }
+                    // A row longer than the text's measure runs on over the empty stage, never cutting a button's words.
+                    .fixedSize(horizontal: true, vertical: false)
                     .padding(.leading, canvas.u(SeleneTokens.Space.seam))
                     .padding(.top, canvas.u(pillSet.isFailed ? 10 : 18))
                 if let state = cloud.states[game.id] {
-                    CloudGameStatus(state: state, playable: game.isPlayableLocally || isRunning,
+                    CloudGameStatus(state: state, playable: game.isPlayableLocally || isRunning, pillSet: pillSet,
                         hasCover: cloudCoverVisible, hasDownloadPill: showsDownloadPill && state.activeItem == downloadItem)
                         .padding(.leading, canvas.u(SeleneTokens.Space.seam))
                         .padding(.top, canvas.u(SeleneTokens.Space.small))
@@ -124,12 +126,17 @@ struct SpotlightGameInfoView: View {
         case .normalAfterFailure(.cancelled) where !hasBuildLog:
             EmptyView()
         case .normalAfterFailure(let failure):
-            Button(action: onOpenLog) {
-                Text(failure == .cancelled ? L10n.text("Open log") : PortingPillCopy.lastFailure(failure, reason: game.portingFailureReason))
-                    .seleneFont(.text)
-                    .foregroundColor(SeleneTheme.ink82)
+            VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.tight)) {
+                Button(action: onOpenLog) {
+                    Text(failure == .cancelled ? L10n.text("Open log") : PortingPillCopy.lastFailure(failure, reason: game.portingFailureReason))
+                        .seleneFont(.text)
+                        .foregroundColor(SeleneTheme.ink82)
+                }
+                .buttonStyle(OortPressStyle())
+                if failure == .failed, let next = game.portingFailureReason?.nextBesideLog {
+                    Text(next).seleneFont(.text).foregroundColor(SeleneTheme.ink82)
+                }
             }
-            .buttonStyle(OortPressStyle())
         case .failed(let failure):
             if failure == .failed, let reason = game.portingFailureReason {
                 VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.tight)) {
@@ -163,15 +170,22 @@ struct SpotlightGameInfoView: View {
             HStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
                 ForEach(Array(pillSet.failedActions(reason: game.portingFailureReason, hasLog: hasBuildLog,
                                                     needsSetup: needsSetupForRestart).enumerated()), id: \.offset) { index, failedPill in
-                    pill(index, SelenePillButton(title: failedPill.title, height: 52, focused: focusedPill == index,
-                                                 tint: failedPill == .delete ? PortingPillCopy.softRed : nil) { onPill(index) })
+                    failedPillButton(failedPill, index: index)
                         // What deletes stands apart.
                         .padding(.leading, failedPill == .delete ? canvas.u(SeleneTokens.Space.group) : 0)
                 }
             }
         case .normal, .queued, .normalAfterFailure, .unavailable:
             normalPills
+            if let repair = pillSet.repairPill(for: game.portingFailureReason) {
+                failedPillButton(repair, index: pillSet.count + (showsCloudPill ? 1 : 0))
+            }
         }
+    }
+
+    private func failedPillButton(_ failedPill: FailedPill, index: Int) -> some View {
+        pill(index, SelenePillButton(title: failedPill.title, height: 52, focused: focusedPill == index,
+                                     tint: failedPill == .delete ? PortingPillCopy.softRed : nil) { onPill(index) })
     }
 
     private var normalPills: some View {

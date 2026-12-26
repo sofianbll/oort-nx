@@ -211,13 +211,18 @@ struct SpotlightView: View {
                         platformCursor: platformPicker.map { platforms.card(for: $0.cursor) })
     }
 
-    /// One pill while the selected game ports, three otherwise.
+    /// The repair of a failed rebuild comes after the favorite, at `repairIndex`.
+    func repairPill(_ game: PortedGame) -> FailedPill? { spotlightPills(game).repairPill(for: game.portingFailureReason) }
+    func repairIndex(_ game: PortedGame) -> Int { spotlightPills(game).count + (showsCloudPill(game) ? 1 : 0) }
+
+    /// One pill while the selected game ports, three otherwise, and the repair of a failed rebuild.
     var selectedPillCount: Int {
         if selectedCatalogGame?.macShortcut != nil { return viewModel.macShortcuts.canEdit ? 2 : 1 }
         guard let selectedGame else { return SpotlightState.pillCount }
         let pills = spotlightPills(selectedGame)
         let hasLog = pills.wasInterrupted && viewModel.hasBuildLog(for: selectedGame)
         return pills.actionCount(hasLog: hasLog) + (showsCloudPill(selectedGame) ? 1 : 0)
+            + (repairPill(selectedGame) == nil ? 0 : 1)
     }
 
     func showsCloudPill(_ game: PortedGame) -> Bool {

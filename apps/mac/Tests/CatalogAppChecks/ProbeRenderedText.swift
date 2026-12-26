@@ -46,13 +46,34 @@ private func probePDF<V: View>(_ renderer: ImageRenderer<V>) throws -> Data {
 }
 
 /// Every string drawn into the render, clipped, covered or not. Says which words exist, not that they are seen.
-func readProbeText(_ output: URL, name: String) throws -> String {
+/// PDFKit's own order cuts a sentence where the buttons above it look like columns; `byLine` reads each line across the
+/// page, as the eye does.
+func readProbeText(_ output: URL, name: String, byLine: Bool = false) throws -> String {
     let url = output.appendingPathComponent(name + ".pdf")
     guard let page = PDFDocument(url: url)?.page(at: 0),
           let text = page.selection(for: page.bounds(for: .mediaBox))?.string, !text.isEmpty else {
         throw CocoaError(.fileReadCorruptFile, userInfo: [NSURLErrorKey: url])
     }
+    if byLine { return probeWords(on: page).joined().map(\.text).joined(separator: " ") }
     return text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+}
+
+/// The page's words in lines from the top, each line from the left, with their boxes in PDF points.
+private func probeWords(on page: PDFPage) -> [[(text: String, box: CGRect)]] {
+    let text = page.string ?? ""
+    let words = text.ranges(of: #/\S+/#).compactMap { range -> (text: String, box: CGRect)? in
+        guard let box = page.selection(for: NSRange(range, in: text))?.bounds(for: page), !box.isEmpty else { return nil }
+        return (String(text[range]), box)
+    }.sorted { $0.box.midY > $1.box.midY }
+    var lines: [[(text: String, box: CGRect)]] = []
+    for word in words {
+        if let first = lines.last?.first, abs(first.box.midY - word.box.midY) < first.box.height / 2 {
+            lines[lines.count - 1].append(word)
+        } else {
+            lines.append([word])
+        }
+    }
+    return lines.map { $0.sorted { $0.box.minX < $1.box.minX } }
 }
 
 /// Proves that each text is seen, from pixels only (rule R13). For one occurrence of the text at least:
@@ -112,7 +133,25 @@ private func probeLines(of text: String, on page: PDFPage) -> [[CGRect]] {
         guard let selection = page.selection(for: NSRange(location: first, length: last - first + 1)) else { continue }
         found.append(selection.selectionsByLine().map { $0.bounds(for: page) }.filter { !$0.isEmpty })
     }
-    return found
+    return found.isEmpty ? probeLines(ofFolded: needle, inWordsOf: page) : found
+}
+
+/// The same search in the page read line by line (`readProbeText(byLine:)`). The boxes hold whole words.
+private func probeLines(ofFolded needle: [unichar], inWordsOf page: PDFPage) -> [[CGRect]] {
+    var folded: [unichar] = [], origin: [(line: Int, box: CGRect)] = []
+    for (line, words) in probeWords(on: page).enumerated() {
+        for word in words {
+            for unit in (word.text.map { probeFold(String($0)) }.joined() + " ").utf16 {
+                folded.append(unit)
+                origin.append((line, word.box))
+            }
+        }
+    }
+    guard needle.count <= folded.count else { return [] }
+    return (0...(folded.count - needle.count)).filter { Array(folded[$0..<$0 + needle.count]) == needle }.map { start in
+        Dictionary(grouping: origin[start..<start + needle.count], by: \.line).values
+            .map { $0.reduce(CGRect.null) { $0.union($1.box) } }
+    }
 }
 
 /// nil when this line box is visible; otherwise the reason.

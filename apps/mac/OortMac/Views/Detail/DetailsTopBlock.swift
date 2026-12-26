@@ -106,7 +106,7 @@ struct DetailsTopBlock: View {
                 CloudLibraryProgressView(progress: transferState.progress, showsBar: true)
                     .frame(maxWidth: canvas.u(SeleneTokens.Space.transferMeasure), alignment: .leading)
                     .padding(.top, canvas.u(SeleneTokens.Space.small))
-            } else if let issue = cloud.states[game.id]?.issue, issue.item != .sources {
+            } else if !pillSet.isWorking, let issue = cloud.states[game.id]?.issue, issue.item != .sources {
                 Text(issue.message).seleneFont(.text)
                     .foregroundColor((issue.failed ? CloudLibraryStatus.failed : .unknown).color)
                     .padding(.top, canvas.u(SeleneTokens.Space.small))
@@ -172,11 +172,16 @@ struct DetailsTopBlock: View {
         case .normalAfterFailure(.cancelled) where !hasBuildLog:
             EmptyView()
         case .normalAfterFailure(let failure):
-            Button(action: onOpenLog) {
-                Text(failure == .cancelled ? text("Open log") : PortingPillCopy.lastFailure(failure, reason: game.portingFailureReason))
-                    .seleneFont(.text).foregroundColor(SeleneTheme.ink60)
+            VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.tight)) {
+                Button(action: onOpenLog) {
+                    Text(failure == .cancelled ? text("Open log") : PortingPillCopy.lastFailure(failure, reason: game.portingFailureReason))
+                        .seleneFont(.text).foregroundColor(SeleneTheme.ink60)
+                }
+                .buttonStyle(OortPressStyle())
+                if failure == .failed, let next = game.portingFailureReason?.nextBesideLog {
+                    Text(next).seleneFont(.text).foregroundColor(SeleneTheme.ink60)
+                }
             }
-            .buttonStyle(OortPressStyle())
         case .failed(let failure):
             if failure == .failed, let reason = game.portingFailureReason {
                 VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.tight)) {
@@ -248,10 +253,7 @@ struct DetailsTopBlock: View {
                 }
             }
             .seleneHover { if downloadStatus == nil { onHoverPill(0) } }
-            SelenePillButton(title: isRunning ? "Close Game" : "Options", minWidth: 200, height: 52,
-                             horizontalPadding: 36, focused: focusedPill == 1,
-                             action: onSecondary)
-                .seleneHover { onHoverPill(1) }
+            titledPill(isRunning ? "Close Game" : "Options", index: 1, action: onSecondary)
             if showsCloudPill { cloudPill }
             let favorite = pillSet.count - 1 + (showsCloudPill ? 1 : 0)
             SelenePillButton(title: nil, icon: game.isFavorite ? .favorite : .favoriteBorder,
@@ -259,7 +261,16 @@ struct DetailsTopBlock: View {
                              focused: focusedPill == favorite, action: onFavorite)
                 .seleneHover { onHoverPill(favorite) }
                 .accessibilityLabel(game.isFavorite ? L10n.text("Remove from favorites") : L10n.text("Add to favorites"))
+            if let repair = pillSet.repairPill(for: game.portingFailureReason) {
+                titledPill(repair.title, index: favorite + 1) { onPill(favorite + 1) }
+            }
         }
+    }
+
+    private func titledPill(_ title: String, index: Int, action: @escaping () -> Void) -> some View {
+        SelenePillButton(title: title, minWidth: 200, height: 52, horizontalPadding: 36,
+                         focused: focusedPill == index, action: action)
+            .seleneHover { onHoverPill(index) }
     }
 
     private var cloudPill: some View {
@@ -338,7 +349,8 @@ struct DetailsTopBlock: View {
     private var storeNote: String? {
         guard game.platform == .macApp, game.titleId != nil,
               pillSet != .queued, pillSet != .porting, !pillSet.isFailed else { return nil }
-        if isRunning || presentation.canPlay { return text("App on this Mac") }
+        // Beside a failed rebuild, only what stopped it and how to get past it.
+        if isRunning || presentation.canPlay { return pillSet == .normalAfterFailure(.failed) ? nil : text("App on this Mac") }
         let state = transferState
         let last = cloud.lastKnown
         let unverified = cloud.hasCloudReadFailure || state.failure != nil || state.referenceUnverified

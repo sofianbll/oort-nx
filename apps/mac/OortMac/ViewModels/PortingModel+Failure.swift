@@ -22,10 +22,25 @@ extension PortingModel {
         case .retry, .restart: startBuild(for: game)
         case .portAnyway(let flag):
             startBuild(for: game, extraArguments: PortingFailureClassifier.arguments([], adding: flag))
+        case .fix(.turnOffMod(let staged)): turnOffModAndBuild(staged, game: game)
         case .fix(let action): performFailureAction(action, router: router)
         case .openLog: app.revealLog(for: game)
         case .delete: app.askRemoveGame(game)
         }
+    }
+
+    /// Turns off the mod that stopped the build, then builds again. A refused change (the game runs) says why and builds
+    /// nothing; a mod already off, gone or replaced leaves nothing to turn off.
+    func turnOffModAndBuild(_ staged: String, game: PortedGame) {
+        if let store = app.modStore(for: game), let refusal = app.performModChange({
+            if let mod = try store.codeMod(staged: staged), mod.isOn { try store.setOn(false, folderName: mod.folderName) }
+        }) {
+            SoundEffectService.shared.play(.error)
+            app.alertMessage = refusal
+            return
+        }
+        app.settleModFailure(of: game)
+        startBuild(for: app.libraryGames.first { $0.id == game.id } ?? game)
     }
 
     func notifyPortingEnded(_ game: PortedGame, success: Bool, held: Bool = false, heldForSave: Bool = false) {
@@ -54,6 +69,10 @@ extension PortingModel {
     func performFailureAction(_ action: PortingFailureAction, router: AppRouter) {
         switch action {
         case .portAnyway: portAnyway()
+        case .turnOffMod(let staged):
+            // The build screen shows the last build's failure.
+            guard let game = app.libraryGames.first(where: { $0.id == app.lastBuildGameID }) else { return }
+            turnOffModAndBuild(staged, game: game)
         case .openEngineSettings: router.openSettings(.engine)
         case .openSetup: app.reopenSetup()
         case .importKeys: app.setup.selectProdKeysFile()

@@ -428,6 +428,9 @@ struct AddGameStepThreeView: View {
         case .portAnyway:
             return StepAction(id: "portAnyway", title: L10n.text("Port anyway"), systemImage: nil, kind: .primary,
                               isEnabled: !viewModel.isBuilding, perform: perform)
+        case .turnOffMod:
+            return StepAction(id: "turnOffMod", title: L10n.text("Turn off this mod and rebuild"), systemImage: nil, kind: .primary,
+                              isEnabled: !viewModel.isBuilding, perform: perform)
         case .openEngineSettings:
             return StepAction(id: "engine", title: L10n.text("Open Engine settings"), systemImage: nil, kind: .primary,
                               isEnabled: true, perform: perform)
