@@ -162,8 +162,8 @@ extension CloudSetupAssistant {
     replace(setup, r'(func selectNxnativeFolder\([^\n]*\) \{\n        guard [^\n]*\n)        OortFilePickerPresentation\.open\(.*?'
             r'            guard let self, let url = urls\.first, !app\.isBuilding, !app\.isUpdatingApp else \{ return \}',
             lambda m: m[1] + '        if let url = SettingsConfirmationProbe.pickedEngine {')
-    replace(setup, r'    func refreshCompatibility\(\) \{.*?(?=\n    func |\n\})',
-            '    func refreshCompatibility() {}\n')  # The probe switches commits but never evaluates the Mac toolchain.
+    replace(setup, r'    func refreshCompatibility\([^\n]*\) \{.*?(?=\n    func |\n\})',
+            '    func refreshCompatibility(openingMetal: Bool = false) {}\n')  # The probe switches commits but never evaluates the Mac toolchain.
     replace(setup, r'    func prepareBuildEnvironmentIfNeeded\(\) \{.*?\n    \}',
             '    func prepareBuildEnvironmentIfNeeded() {}')
     replace(app / "Views/GameOptions/SteamOptionsView.swift",
