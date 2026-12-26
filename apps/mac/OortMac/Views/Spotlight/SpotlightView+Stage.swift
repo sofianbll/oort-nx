@@ -194,7 +194,7 @@ extension SpotlightView {
                     onPill: { index in
                         guard !state.isLifted else { return }
                         mutate { $0.focus = .pills; $0.pillIndex = index }
-                        pressPill(index, game: game)
+                        activatePill(index, game: game)
                     },
                     onHoverPill: { index in
                         // Hover moves along the pills only once they have focus, and never

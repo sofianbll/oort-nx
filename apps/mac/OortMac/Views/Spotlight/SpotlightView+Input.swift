@@ -163,7 +163,7 @@ extension SpotlightView {
         case .row:
             if let item = selectedItem { activate(item) }
         case .pills:
-            if let game = selectedGame { pressPill(state.pillIndex, game: game) }
+            if let game = selectedGame { activatePill(state.pillIndex, game: game) }
             else if let game = selectedCatalogGame { pressCatalogPill(state.pillIndex, game: game) }
         case .strip:
             openViewer(at: state.stripIndex)
@@ -382,6 +382,13 @@ extension SpotlightView {
             SoundEffectService.shared.play(.click)
             router.openGameInbox()
         }
+    }
+
+    /// The repair of a failed rebuild sits after the pills `pressPill` knows.
+    func activatePill(_ index: Int, game: PortedGame) {
+        guard let repair = repairPill(game), index == repairIndex(game) else { pressPill(index, game: game); return }
+        SoundEffectService.shared.play(.click)
+        viewModel.porting.pressFailedPill(repair, game: game, router: router)
     }
 
     func pressPill(_ index: Int, game: PortedGame) {

@@ -89,7 +89,14 @@ extension GameDetailView {
         var next = focus
         next.focus(zone: DetailsFocus.topZone, index: index, in: currentModel.bands)
         if next != focus { focus = next }
-        runPill(index)
+        activatePill(index)
+    }
+
+    /// The repair of a failed rebuild sits after the pills `runPill` knows.
+    private func activatePill(_ index: Int) {
+        guard let repairPill, index == repairIndex else { runPill(index); return }
+        SoundEffectService.shared.play(.click)
+        viewModel.porting.pressFailedPill(repairPill, game: game, router: router)
     }
 
     func runPill(_ index: Int) {
@@ -177,7 +184,7 @@ extension GameDetailView {
         let model = currentModel
         switch focus.zone {
         case DetailsFocus.topZone:
-            runPill(focus.pill)
+            activatePill(focus.pill)
         case DetailsFocus.screenshotsZone:
             openViewer(at: focus.shot)
         case DetailsFocus.modsZone:

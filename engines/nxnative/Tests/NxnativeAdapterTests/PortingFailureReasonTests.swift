@@ -18,6 +18,7 @@ final class PortingFailureReasonTests: XCTestCase {
         ("files.format", .damagedNSP, "[RED] base: 3 file(s) whose bytes do not start as their names promise (a .zs file that is not a zstd stream), so the game files are damaged:\n  Model/a.zs (12,288 bytes, starts 00000000)\nPack again from a good copy of the game (--allow-damaged packs these files as they are)"),
         // Issue #20 (Pokémon Legends: Arceus 1.1.1, the version its profile registers), as the JSON progress carries it.
         ("shaders.profile", .unknown, #"[RED] the split shader tables differ from game profile 01001F5010DFA000's:\nshader_map.tsv: 36 row(s) only in the profile, 36 only in the split\nEither these game files are not the versions the profile registers, or shader_split.py now reads them differently and the profile's tables were not split again (the split's tables: /x/tables)"#),
+        ("files.version", .unknown, "[RED] no NSP for update v655360 (the game profile needs these versions: v0, v655360)"),
         ("language.missing", .unknown, "[RED] the game has no ja (Japanese); its languages: en-US (American English), fr (French) (--language / LANGUAGE)"),
         ("arm32.program", .a32Program, "[RED] Mario Kart 8 Deluxe v0 (1.0.0) is a 32-bit ARM program, which nxnative does not run"),
         ("keys.missing", .keys, "[RED] no such file: /Users/x/prod.keys"),
@@ -77,6 +78,64 @@ final class PortingFailureReasonTests: XCTestCase {
         XCTAssertEqual(classify(#"{"ev": "say", "msg": "[RED] no such file: /Users/x/keys/prod.keys"}"#).kind, .keys)
     }
 
+    /// The line of 26 December 2026: the screen said « The porting stopped », and only the log named the mod.
+    func testModForAnotherVersionIsNamed() {
+        let reason = classify(#"{"ev": "say", "msg": "[RED] --mods: none of 00000000-ea3594bce1967ef25c69181d-Adjust Music Volume's code patches fit this version of the game (D00E4F399E411D0613AA8D26B1C02FEF00000000.ips): it is made for another version", "t": 1.5}"#)
+        XCTAssertEqual(reason.title, "The mod Adjust Music Volume is made for another version of the game")
+        XCTAssertNotEqual(reason.action, .none)
+        XCTAssertFalse(reason.what(game: "A Game").contains("Arcane recognises"))
+    }
+
+    /// patch_nso.py's refusals arrive inside the tail of its log, under the line that only gives its exit code.
+    private func rewriteLog(_ error: String) -> String {
+        """
+        {"ev": "say", "msg": "---- last lines of /T/rewrite_main.log ----\\nmain: 3 cuts\\n[RED] \(error)"}
+        {"ev": "say", "msg": "[RED] patch_nso.py exit code 1 on main (full output: /T/rewrite_main.log)"}
+        """
+    }
+    private let night = "00000000-ea3594bce1967ef25c69181d-Night Racing"
+    private let snow = "00000001-0123456789abcdef01234567-Caf\\u00e9 de neige"
+
+    func testTwoModsThatCollideAreBothNamedAndNoneIsTurnedOff() {
+        let reason = classify(rewriteLog("mod code patches /T/code-mods/\(night)/exefs/a.ips and /T/code-mods/\(snow)/exefs/b.pchtxt both patch main at 0x1000: two mods (or two versions of one) that cannot go together"))
+        XCTAssertEqual(reason.title, "The mods Night Racing and Café de neige cannot go together")
+        XCTAssertEqual(reason.what(game: "A Game"), "Both change the same part of A Game.")
+        XCTAssertEqual(reason.next, "Turn one of them off in Options → Mods, then build again.")
+        XCTAssertEqual(reason.action, .none, "the player chooses which one")
+        XCTAssertEqual(reason.modFailure?.stagedMods.count, 2)
+    }
+
+    func testAModTheEngineRefusesIsNamed() {
+        for error in ["mod code patch /T/code-mods/\(night)/exefs/a.ips: 0x10+4 lies outside main (0x8 bytes)",
+                      "mod code patch /T/code-mods/\(night)/exefs/a.ips: 0x10+4 overlaps the registered cut at 0x10 of main, which the host needs",
+                      "mod code patch: /T/code-mods/\(night)/exefs/a.ips: cut off at byte 12",
+                      "mod code patches /T/code-mods/\(night)/exefs/a.ips and /T/code-mods/\(night)/exefs/b.ips both patch main at 0x10: two mods (or two versions of one) that cannot go together"] {
+            let reason = classify(rewriteLog(error))
+            XCTAssertEqual(reason.title, "The engine cannot apply the mod Night Racing", error)
+            XCTAssertEqual(reason.action, .turnOffMod(staged: night), error)
+            XCTAssertNil(reason.nextBesideLog, "the button says it all")
+        }
+        // No mod named: the generic stop, never a guess.
+        XCTAssertEqual(classify(rewriteLog("mod code patch: not a build ID: 'xyz'")), PortingFailureReason(kind: .unknown))
+    }
+
+    func testAModFailureSurvivesARelaunchAndAnEarlierLauncher() throws {
+        for log in [rewriteLog("mod code patches /T/code-mods/\(night)/exefs/a.ips and /T/code-mods/\(snow)/exefs/b.ips both patch main at 0x10"),
+                    "[RED] --mods: none of \(night)'s code patches fit this version of the game (a.ips): it is made for another version"] {
+            let reason = classify(log)
+            XCTAssertEqual(reason.kind, .unknown, "an older launcher still reads the saved kind")
+            let decoded = try JSONDecoder().decode(PortingFailureReason.self, from: JSONEncoder().encode(reason))
+            XCTAssertEqual(decoded.modFailure, reason.modFailure)
+            XCTAssertEqual(decoded.title, reason.title)
+            XCTAssertEqual(decoded.action, reason.action)
+        }
+    }
+
+    func testAMissingUpdateSpeaksLikeAnotherVersionOfTheGame() {
+        let reason = classify("[RED] no NSP for update v655360 (the game profile needs these versions: v0, v655360)")
+        XCTAssertEqual(reason, PortingFailureReason(kind: .unknown, detail: PortingFailureReason.profileMismatchDetail))
+    }
+
     func testNextendoBuildFailureShowsTheEngineMessage() {
         let log = """
         {"ev": "say", "msg": "provisional game profile"}
@@ -131,6 +190,26 @@ final class PortingFailureReasonTests: XCTestCase {
                        [.portAnyway(flag: "--allow-shader-regressions"), .openLog, .delete])
         XCTAssertEqual(FailedPill.pills(for: PortingFailureReason(kind: .noProfile)).count, 3)
         XCTAssertEqual(FailedPill.fix(.importKeys).title, "Import prod.keys")
+        // Turning the mod off builds again: Try again alone would fail the same way.
+        let mod = classify("[RED] --mods: none of \(night)'s code patches fit this version of the game (a.ips): it is made for another version")
+        XCTAssertEqual(FailedPill.pills(for: mod), [.fix(.turnOffMod(staged: night)), .openLog, .delete])
+        XCTAssertEqual(FailedPill.pills(for: mod).first?.title, "Turn off this mod and rebuild")
+    }
+
+    /// The app of the build before still plays: the reason keeps its button, after every other pill.
+    func testAFailedRebuildOverAPlayableAppKeepsTheRepair() {
+        let failed = PortingPills.normalAfterFailure(.failed)
+        XCTAssertEqual(failed.repairPill(for: PortingFailureReason(kind: .keysWrong)), .fix(.importKeys))
+        XCTAssertEqual(failed.repairPill(for: PortingFailureReason(kind: .diskFull)), .fix(.openStorage))
+        XCTAssertEqual(failed.repairPill(for: PortingFailureReason(kind: .shaderRegression)), .portAnyway(flag: "--allow-shader-regressions"))
+        XCTAssertNil(failed.repairPill(for: PortingFailureReason(kind: .unknown)), "nothing to press but the log")
+        XCTAssertNil(failed.repairPill(for: nil))
+        XCTAssertEqual(failed.count, 3, "Play, Options and Favorite keep their places")
+        for other in [PortingPills.normal, .queued, .porting, .failed(.failed), .normalAfterFailure(.cancelled)] {
+            XCTAssertNil(other.repairPill(for: PortingFailureReason(kind: .keysWrong)), "\(other)")
+        }
+        XCTAssertEqual(PortingFailureReason(kind: .keysWrong).nextBesideLog, PortingFailureReason(kind: .keysWrong).next)
+        XCTAssertNil(PortingFailureReason(kind: .unknown).nextBesideLog, "the line above already opens the log")
     }
 
     func testEveryKindOffersAWayForward() {

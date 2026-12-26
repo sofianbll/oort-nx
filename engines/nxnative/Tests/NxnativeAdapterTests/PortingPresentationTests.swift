@@ -12,6 +12,28 @@ final class PortingPresentationTests: XCTestCase {
         XCTAssertEqual(pills.failedActions(reason: nil, hasLog: true, needsSetup: true), [.fix(.openSetup), .openLog])
     }
 
+    /// 26 December 2026: « Ready » showed under a game that was building; it was the end of its files' download.
+    func testAGameShowsOneStateAtATime() {
+        let moving: [CloudTransferPresentation] = [.running(0.4), .verifying(nil)]
+        let still: [CloudTransferPresentation] = [.queued, .waitingForGame, .failed]
+        for working in [PortingPills.porting, .queued] {
+            XCTAssertTrue(working.isWorking)
+            for transfer in moving { XCTAssertEqual(working.cloudLine(transfer), transfer) }
+            for transfer in still { XCTAssertNil(working.cloudLine(transfer), "\(working) \(transfer)") }
+        }
+        let resting: [PortingPills] = [.normal, .failed(.failed), .normalAfterFailure(.failed), .normalAfterFailure(.cancelled),
+                                       .unavailable(.appMissing)]
+        for pills in resting {
+            XCTAssertFalse(pills.isWorking)
+            for transfer in moving + still { XCTAssertEqual(pills.cloudLine(transfer), transfer) }
+        }
+        for pills in resting + [.porting, .queued] {
+            XCTAssertNil(pills.cloudLine(.ready), "\(pills)")
+            XCTAssertNil(pills.cloudLine(nil))
+            XCTAssertEqual(pills.saysPlayable, pills == .normal, "\(pills)")
+        }
+    }
+
     func testCloudPillIsAfterOptionsAndPointerAndControllerUseTheSameIndex() {
         let all = DetailsFocus.Bands(screenshots: 3, actions: 5, more: 2)
         let pills = PortingPills.normal

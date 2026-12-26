@@ -291,6 +291,7 @@ struct ModsPanel: View {
     private func reload(preservingFocus: Bool = true) {
         let previousRow = preservingFocus ? focusedRow : nil
         running = RunningGameMonitor.runningApplication(for: game) != nil
+        viewModel.settleModFailure(of: game)
         let store = store
         mods = store?.mods() ?? []
         needsRebuild = store?.codeModsNeedRebuild(app: game.url, build: game.lastBuild) == true

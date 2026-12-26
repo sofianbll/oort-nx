@@ -45,22 +45,36 @@ SCENARIOS = r'''
         let source = data.appendingPathComponent("Fixture.nsp")
         try Data([0]).write(to: source)
         let en = AppLocale(language: .english, region: "US")
+        let de = AppLocale(language: .german, region: "DE")
+        // One state at a time: the game files just came from the cloud, and the game builds, waits its turn or is still to
+        // build. Then a build stopped by a mod, with no app and with an earlier one that plays.
+        // The states ending in -playable have an earlier app; -de is the longest button, in German.
+        let truthScenarios = ["porting-after-download", "queued-after-download", "to-build-after-download",
+                              "queued-playable-after-download", "porting-cloud-failed", "queued-failed",
+                              "failed-mod", "failed-mod-playable", "failed-mod-playable-de", "failed-mod-unsure-playable",
+                              "failed-two-mods", "failed-keys-playable"]
+        let modLine = #"{"ev": "say", "msg": "[RED] --mods: none of 00000000-ea3594bce1967ef25c69181d-Lune sans musique's code patches fit this version of the game (0123.ips): it is made for another version"}"#
+        // The engine's name for a longer folder, cut at 24 characters: which mod it is stays unsure here.
+        let cutLine = modLine.replacingOccurrences(of: "Lune sans musique", with: "Lune sans musique dans t")
+        let twoModsLine = #"{"ev": "say", "msg": "---- last lines of rewrite_main.log ----\n[RED] mod code patches /T/code-mods/00000000-ea3594bce1967ef25c69181d-Lune sans musique/exefs/a.ips and /T/code-mods/00000001-0123456789abcdef01234567-Lune rapide/exefs/b.ips both patch main at 0x10: two mods (or two versions of one) that cannot go together"}"#
         let scenarios = ["online-app", "offline-local", "offline-app", "offline-cache", "reference-files",
                          "local-files", "engine-blocked", "cache-only", "unchecked",
                          "running", "verifying", "waiting", "queued", "refreshing", "blocked",
                          "app-missing-files", "app-missing-cloud", "app-missing-nothing", "app-missing-failed",
-                         "failed-keys", "failed-refused"]
+                         "failed-keys", "failed-refused"] + truthScenarios
         SpotlightGameInfoView.oortProbeAtRest = true
         CollectionInfoView.oortProbeAtRest = true
         for state in scenarios {
             var displayed = game
+            let player = state.hasSuffix("-de") ? de : fr
             cloud.states[game.id] = .init()
             cloud.localSourceIDs.removeAll()
             cloud.catalogChecked = state != "unchecked"
             cloud.remember { $0.referenceFiles.removeAll() }
             switch state {
             case "offline-local": displayed.status = .builtSourcesMissing
-            case "local-files", "engine-blocked", "app-missing-files", "app-missing-failed", "failed-keys", "failed-refused":
+            case "local-files", "engine-blocked", "app-missing-files", "app-missing-failed", "failed-keys", "failed-refused",
+                 _ where truthScenarios.contains(state):
                 displayed.sources = [.init(url: source, name: source.lastPathComponent, sizeBytes: 1, type: .base)]
                 cloud.localSourceIDs.insert(game.id)
             default: break
@@ -80,12 +94,28 @@ SCENARIOS = r'''
                     L10n.format("Not enough free space at %@: %@ available, %@ needed.%@", ["/Volumes/Jeux", "3 Go", "40 Go", ""]),
                     cause: .space).refusal)
             }
+            if state.hasPrefix("failed-mod") || state == "failed-two-mods" || state == "queued-failed" {
+                displayed.portingFailure = .failed
+                let line = state == "failed-two-mods" ? twoModsLine : state.contains("unsure") ? cutLine : modLine
+                displayed.portingFailureReason = PortingFailureClassifier.classify(log: line, keysPath: "", sourcePaths: [])
+            }
+            if state == "failed-keys-playable" {
+                displayed.portingFailure = .failed
+                displayed.portingFailureReason = PortingFailureReason(kind: .keysWrong, detail: "Fixture.nsp")
+            }
+            if state.contains("playable") { displayed.status = .built }
+            vm.isBuilding = state.hasPrefix("porting-")
+            vm.currentBuildGameID = vm.isBuilding ? game.id : nil
+            vm.buildQueue = state.hasPrefix("queued-") ? [game.id] : []
             cloud.checkFailure = state.hasPrefix("offline-") ? .offline : nil
             cloud.update(game.id) {
                 if state == "reference-files" {
                     displayed.cloudSourcesReferenceFolder = "fixture-reference"
                 } else if ["offline-cache", "cache-only", "unchecked"].contains(state) {
                     $0.availability[.cache] = .nextStepFixture(.cloudOnly)
+                } else if truthScenarios.contains(state) {
+                    if state.hasSuffix("-after-download") { $0.completedItem = .sources }
+                    if state == "porting-cloud-failed" { $0.issue = (.app, "Ancien envoi interrompu", true) }
                 } else if !["offline-local", "local-files", "engine-blocked", "app-missing-files",
                             "app-missing-nothing", "app-missing-failed", "failed-keys", "failed-refused"].contains(state) {
                     $0.availability[.app] = .nextStepFixture(.cloudOnly)
@@ -104,9 +134,9 @@ SCENARIOS = r'''
                 }
             }
             if state == "reference-files" { cloud.remember { $0.referenceFiles.insert(game.id) } }
-            L10n.setContext(fr)
+            L10n.setContext(player)
             let presentation = GameDetailPresentation(game: displayed, metadata: nil, totalPlaytime: 0, lastPlayed: nil)
-            L10n.setContext(state.hasPrefix("failed-") ? fr : en) // The view uses its own locale, not the previous global render's; a failure's cause is read at render time.
+            L10n.setContext(state.hasPrefix("failed-") ? player : en) // The view uses its own locale, not the previous global render's; a failure's cause is read at render time.
             for (width, height) in [(1120, 535), (700, 335)] {
                 let scale = CGFloat(width) / 1120
                 let screen = DetailsTopBlock(game: displayed, logo: nil,
@@ -116,23 +146,24 @@ SCENARIOS = r'''
                     onPrimary: {}, onSecondary: {}, onFavorite: {}, onHoverPill: { _ in },
                     pillSet: vm.portingPills(displayed).detailsPresentation(cloudOnly: cloud.downloadItem(for: displayed) != nil),
                     cloud: cloud, showsCloudPill: true, downloadEnabled: state != "blocked")
-                    .environment(\.nxAppLocale, fr)
+                    .environment(\.nxAppLocale, player)
                     .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: 1920 * scale, height: 1080 * scale)))
                 try render("\(state)-\(width)", output, screen, size: .init(width: width, height: height))
             }
-            if state.hasPrefix("app-missing-") || state.hasPrefix("failed-") {
-                L10n.setContext(fr) // Spotlight reads the global locale, like the app after a language change.
+            if state.hasPrefix("app-missing-") || state.hasPrefix("failed-") || truthScenarios.contains(state) {
+                L10n.setContext(player) // Spotlight reads the global locale, like the app after a language change.
                 let spotlight = SpotlightGameInfoView(game: displayed, logo: nil,
                     presentation: .init(game: displayed, metadata: nil, totalPlaytime: 0, lastPlayed: nil),
                     isRunning: false, focusedPill: 0, onPill: { _ in }, onHoverPill: { _ in },
                     pillSet: vm.portingPills(displayed), cloud: cloud, showsCloudPill: true, downloadEnabled: true,
                     canCheckCloudSources: vm.canCheckCloudSources(for: displayed))
-                try render("spotlight-\(state)-1120", output, spotlight.environment(\.nxAppLocale, fr),
+                try render("spotlight-\(state)-1120", output, spotlight.environment(\.nxAppLocale, player),
                            size: .init(width: 1120, height: 460))
                 let collection = CollectionInfoView(game: displayed, logo: nil,
                     cloudOnly: cloud.downloadItem(for: displayed) != nil,
+                    queued: vm.buildQueue.contains(displayed.id),
                     presentation: .init(game: displayed, metadata: nil, totalPlaytime: 0, lastPlayed: nil))
-                try render("collection-\(state)-1120", output, collection.environment(\.nxAppLocale, fr),
+                try render("collection-\(state)-1120", output, collection.environment(\.nxAppLocale, player),
                            size: .init(width: 1120, height: 360))
                 L10n.setContext(en)
             }

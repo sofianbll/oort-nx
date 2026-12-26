@@ -35,9 +35,22 @@ extension AppViewModel {
         }
     }
 
+    /// A failed build blames its mods only while they are all still on, as they were: one turned off, removed or replaced
+    /// by hand settles it, and the game goes back to where it stood.
+    func settleModFailure(of game: PortedGame) {
+        guard let game = libraryGames.first(where: { $0.id == game.id }), game.id != portingGameID,
+              let failure = game.portingFailureReason?.modFailure, let store = modStore(for: game) else { return }
+        do {
+            guard try !failure.stagedMods.allSatisfy({ try store.codeMod(staged: $0)?.isOn == true }) else { return }
+        } catch { return } // A mod that cannot be read now may still be the one.
+        do {
+            applyCatalog(try catalogRepository.updateNXNative(id: game.id) { $0.forgetFailure() })
+        } catch { reportCatalogFailure(error) }
+    }
+
     nonisolated static func modMessage(_ error: ModStoreError) -> String {
         switch error {
-        case .notAllowed: return "Quit the game to change its mods."
+        case .notAllowed: return L10n.text("Quit the game to change its mods.")
         case .notAMod: return L10n.text("Not a mod: needs romfs or exefs patches.")
         case .colonInName(let name): return "Rename the folder \(name): its name can't contain ':'."
         case .overlayTooLong: return "Too many mods are on for one game. Turn one off first."

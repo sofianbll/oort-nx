@@ -160,7 +160,8 @@ public enum PortingTileLook: Equatable {
 
 /// The pills under the game's title on Spotlight and Details.
 /// The three pills of a failed porting. The first retries (or retries past the damage the cause allows), the second fixes
-/// the cause when a button can, else opens the log, the third deletes. The count stays three, so every input keeps its place.
+/// the cause when a button can, else opens the log, the third deletes. Turning a mod off builds again by itself: it takes
+/// the first place, and the log stays. The count stays three, so every input keeps its place.
 public enum FailedPill: Equatable {
     case retry
     case restart
@@ -171,9 +172,17 @@ public enum FailedPill: Equatable {
 
     public static func pills(for reason: PortingFailureReason?) -> [FailedPill] {
         let action = reason?.action ?? .none
+        if case .turnOffMod = action { return [.fix(action), .openLog, .delete] }
         let first: FailedPill
         if case .portAnyway(let flag) = action { first = .portAnyway(flag: flag) } else { first = .retry }
         return [first, action.repairsCause ? .fix(action) : .openLog, .delete]
+    }
+
+    /// The pill that gets past `reason`, when a button can.
+    static func repair(for reason: PortingFailureReason?) -> FailedPill? {
+        guard let action = reason?.action, action != .none else { return nil }
+        if case .portAnyway(let flag) = action { return .portAnyway(flag: flag) }
+        return .fix(action)
     }
 
     public var title: String {
@@ -231,7 +240,31 @@ public enum PortingPills: Equatable {
         return hasLog ? [first, .openLog] : [first]
     }
 
+    /// A rebuild failed over an app that still plays: the pill that repairs the cause comes after all the others, so each
+    /// keeps its place.
+    public func repairPill(for reason: PortingFailureReason?) -> FailedPill? {
+        self == .normalAfterFailure(.failed) ? FailedPill.repair(for: reason) : nil
+    }
+
     public func cancelsQueuedBuild(at index: Int) -> Bool { self == .queued && index == 0 }
+
+    // MARK: - One state at a time
+
+    /// A build, running or waiting its turn, is the only state the game shows.
+    public var isWorking: Bool { self == .porting || self == .queued }
+
+    /// "Playable on this Mac" is for a game at rest, never beside a build or beside what stopped one.
+    public var saysPlayable: Bool { self == .normal }
+
+    /// What the cloud line says under the pills. The end of a transfer is not the game's state, so it is never "Ready";
+    /// during a build only a transfer that moves shows: it can be the one the build waits for.
+    public func cloudLine(_ transfer: CloudTransferPresentation?) -> CloudTransferPresentation? {
+        switch transfer {
+        case .running, .verifying: return transfer
+        case .queued, .waitingForGame, .failed: return isWorking ? nil : transfer
+        case .ready, nil: return nil
+        }
+    }
 
     /// Play and Options keep their positions. On special porting rows, Cloud follows their last action.
     public var detailsCloudIndex: Int { cloudIndex(hasLog: true) }
