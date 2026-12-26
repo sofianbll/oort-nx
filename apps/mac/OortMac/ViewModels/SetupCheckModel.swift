@@ -31,12 +31,13 @@ final class SetupCheckModel: ObservableObject {
 
     // MARK: - Checking
 
-    private static func makeProbe(_ viewModel: AppViewModel, runner: any CommandRunning & Sendable, developerDir: URL) -> SetupProbe {
-        SetupProbe(runner: runner, toolchain: viewModel.setup.engineToolchain,
+    private static func makeProbe(_ viewModel: AppViewModel, runner: any CommandRunning & Sendable, developerDir: URL,
+                                  opening: TestedMetal.Opening = .never) -> SetupProbe {
+        SetupProbe(runner: runner, toolchain: viewModel.setup.engineToolchain, metal: .shared, opening: opening,
                    developerDir: developerDir,
                    engineFolder: URL(fileURLWithPath: viewModel.setup.nxnativePath),
                    pinnedCommit: viewModel.setup.versions.reference,
-                   certifiedMetal: viewModel.setup.requiredMetalVersion ?? requirements.fallbackMetal,
+                   certifiedMetal: viewModel.setup.certifiedMetal,
                    allowUntested: viewModel.setup.allowUntestedToolchain,
                    keysDirectory: viewModel.setup.keysDirectory, libraryFolder: viewModel.libraryFolder,
                    sourcesFolder: viewModel.porting.gameFilesFolder,
@@ -52,7 +53,7 @@ final class SetupCheckModel: ObservableObject {
             let developerDir = SetupModel.resolveDeveloperDir()
             DispatchQueue.main.async {
                 guard let self else { return }
-                let probe = Self.makeProbe(self.viewModel, runner: self.runner, developerDir: developerDir)
+                let probe = Self.makeProbe(self.viewModel, runner: self.runner, developerDir: developerDir, opening: .unlessFailed)
                 self.queue.async { [weak self] in
                     let facts = probe.facts()
                     DispatchQueue.main.async {
@@ -295,7 +296,7 @@ final class SetupCheckModel: ObservableObject {
             ?? CommandResult(status: -1, stdout: "", stderr: "\(executable) could not start")
     }
 
-    /// `MetalInstall` decides what to ask Apple for and whether it worked. Nothing is deleted.
+    /// `MetalInstall` opens the tested compiler, or asks Apple for it first, and decides whether it worked.
     private func installMetal(_ completion: @escaping (Bool) -> Void) {
         guard let facts else { completion(false); return }
         let certified = facts.certifiedMetal
@@ -303,6 +304,7 @@ final class SetupCheckModel: ObservableObject {
         let chip = L10n.text("DOWNLOADING…")
         setOverride(.metal, .working(chip, detail: L10n.format("Asking Apple for Metal %@…", [String(describing: certified)])))
         let env = environment
+        let developerDir = viewModel.setup.resolvedDeveloperDir()
         queue.async { [weak self] in
             guard let self else { return }
             let onLine: @Sendable (String) -> Void = { line in
@@ -313,7 +315,8 @@ final class SetupCheckModel: ObservableObject {
             let outcome = MetalInstall.run(
                 certified: certified, requirements: Self.requirements, allowUntested: allowUntested,
                 download: { self.stream("/usr/bin/xcodebuild", $0, env: env, onLine: onLine) },
-                compiler: { self.stream("/usr/bin/xcrun", ["metal", "--version"], env: env, onLine: { _ in }) })
+                prepare: { TestedMetal.shared.prepare(certified: certified, developerDir: developerDir, opening: .always) },
+                xcodeCompiler: { self.stream("/usr/bin/xcrun", TestedMetal.freshQuestion, env: env, onLine: { _ in }) })
             DispatchQueue.main.async {
                 self.viewModel.setup.detectEnvironment()
                 // The next probe finds this same compiler: it must not end the failure that names it.

@@ -96,7 +96,7 @@ public final class NXNativeEnvironment {
         let xcodeVersion = xcode.stdout.split(separator: "\n").first.map(String.init)
         if xcode.status != 0 { issues.append(L10n.text("Xcode is not available.")) }
 
-        let metal = MetalVersion.parse(run("/usr/bin/xcrun", ["metal", "--version"]).stdout)
+        let metal = toolchain.closedMetal ?? MetalVersion.parse(run(toolchain.xcrun.path, TestedMetal.question).stdout)
         if metal == nil { issues.append(L10n.text("Metal compiler not found.")) }
 
         // Since nxnative 641636e2 the shader translator and nx_extract are committed native executables: no .NET.

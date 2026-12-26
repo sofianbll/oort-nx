@@ -17,8 +17,12 @@ public struct SetupProbe {
     private let newestEngine: NewestEngineChoice?
     private let engineRemote: String?
     private let engine: MacNXNative
+    private let metal: TestedMetal?
+    private let opening: TestedMetal.Opening
 
+    /// `metal` finds the tested compiler, and opens it when `opening` says so; nil: the toolchain already knows.
     package init(runner: any CommandRunning & Sendable, fileManager: FileManager = .default, toolchain: EngineToolchain,
+                metal: TestedMetal? = nil, opening: TestedMetal.Opening = .never,
                 developerDir: URL?, engineFolder: URL, pinnedCommit: String, certifiedMetal: String,
                 allowUntested: Bool, keysDirectory: URL, libraryFolder: URL?,
                 sourcesFolder: URL? = nil, libraryNeedsConfirmation: Bool = false,
@@ -26,6 +30,8 @@ public struct SetupProbe {
         self.runner = runner
         self.fileManager = fileManager
         self.toolchain = toolchain
+        self.metal = metal
+        self.opening = opening
         self.developerDir = developerDir
         self.engineFolder = engineFolder
         self.engine = MacNXNative(place: Place(UUID()), checkout: engineFolder.path, prescribed: pinnedCommit,
@@ -45,15 +51,19 @@ public struct SetupProbe {
     public func facts() -> SetupFacts {
         let snapshot = workshop()
         let xcode = xcode()
+        let served = metal.map {
+            toolchain.with(metal: $0.prepare(certified: certifiedMetal, developerDir: developerDir, opening: opening))
+        } ?? toolchain
         var facts = SetupFacts(
             xcodeStatus: xcode.status,
-            metalVersion: MetalVersion.parse(run("/usr/bin/xcrun", ["metal", "--version"]).stdout),
+            metalVersion: served.closedMetal ?? MetalVersion.parse(run(served.xcrun.path, TestedMetal.question).stdout),
             certifiedMetal: certifiedMetal, allowUntested: allowUntested,
             engine: snapshot.checkout, engineFolder: engineFolder, pinnedCommit: snapshot.versions.reference,
             runtimeProblem: runtimeProblem(),
             keys: snapshot.localKeys, keysError: nil,
             libraryReadable: libraryFolder.map { readableDirectory($0) },
             xcodeVersion: xcode.version)
+        facts.metal = served.metal
         let capabilities = EngineSourceCapabilities(repo: engineFolder)
         facts.keysOptional = capabilities.extractedFolders
         facts.libraryFolder = libraryFolder

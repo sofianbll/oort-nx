@@ -53,7 +53,7 @@ final class CompatibilityCheckerTests: XCTestCase {
         let r = FakeRunner()
         r.outputs["git rev-parse HEAD"] = .init(status: 0, stdout: "06b7b3e\n", stderr: "")
         r.outputs["git status --porcelain"] = .init(status: 0, stdout: "", stderr: "")
-        r.outputs["xcrun metal --version"] = .init(status: 0,
+        r.outputs["xcrun -sdk macosx metal --version"] = .init(status: 0,
             stdout: "Apple metal version 32023.921 (metalfe-32023.921.6)\n", stderr: "")
         r.outputs[cliKey] = .init(status: 0,
             stdout: "--platform --progress -o -k --app-name --bundle-id\n", stderr: "")
@@ -65,7 +65,7 @@ final class CompatibilityCheckerTests: XCTestCase {
         let r = FakeRunner()
         r.outputs["git rev-parse HEAD"] = .init(status: 0, stdout: "06b7b3e\n", stderr: "")
         r.outputs["git status --porcelain"] = .init(status: 0, stdout: "", stderr: "")
-        r.outputs["xcrun metal --version"] = .init(status: 0,
+        r.outputs["xcrun -sdk macosx metal --version"] = .init(status: 0,
             stdout: "Apple metal version 32023.917\n", stderr: "")
         r.outputs[cliKey] = .init(status: 0,
             stdout: "--platform --progress -o -k --app-name --bundle-id\n", stderr: "")
@@ -88,7 +88,7 @@ final class CompatibilityCheckerTests: XCTestCase {
         r.outputs["git rev-parse HEAD"] = .init(status: 0, stdout: "06b7b3e\n", stderr: "")
         r.outputs["git status --porcelain"] = .init(status: 0,
             stdout: " M dm/gfx/nvn/dmsh_chain.h\n M dm/gfx/nvn/nvn_mtl.m\n", stderr: "")
-        r.outputs["xcrun metal --version"] = .init(status: 0,
+        r.outputs["xcrun -sdk macosx metal --version"] = .init(status: 0,
             stdout: "Apple metal version 32023.921\n", stderr: "")
         r.outputs[cliKey] = .init(status: 0,
             stdout: "--platform --progress -o -k --app-name --bundle-id\n", stderr: "")
@@ -101,7 +101,7 @@ final class CompatibilityCheckerTests: XCTestCase {
         let r = FakeRunner()
         r.outputs["git rev-parse HEAD"] = .init(status: 0, stdout: "06b7b3e\n", stderr: "")
         r.outputs["git status --porcelain"] = .init(status: 0, stdout: "", stderr: "")
-        r.outputs["xcrun metal --version"] = .init(status: 0,
+        r.outputs["xcrun -sdk macosx metal --version"] = .init(status: 0,
             stdout: "Apple metal version 32023.921\n", stderr: "")
         r.outputs[Self.pythonVersionKey] = .init(status: 0, stdout: "3.11\n", stderr: "")
         r.outputs[cliKey] = .init(status: 0,
@@ -115,7 +115,7 @@ final class CompatibilityCheckerTests: XCTestCase {
         let r = FakeRunner()
         r.outputs["git rev-parse HEAD"] = .init(status: 0, stdout: "06b7b3e\n", stderr: "")
         r.outputs["git status --porcelain"] = .init(status: 0, stdout: "", stderr: "")
-        r.outputs["xcrun metal --version"] = .init(status: 0, stdout: metal, stderr: "")
+        r.outputs["xcrun -sdk macosx metal --version"] = .init(status: 0, stdout: metal, stderr: "")
         r.outputs[cliKey] = .init(status: 0,
             stdout: "--platform --progress -o -k --app-name --bundle-id\n", stderr: "")
         return read(r).1

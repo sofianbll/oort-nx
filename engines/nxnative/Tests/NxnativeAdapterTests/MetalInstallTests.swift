@@ -2,121 +2,114 @@ import XCTest
 @testable import OortLibrary
 @testable import NxnativeAdapter
 
-/// The Metal card's install, with a Mac whose Xcode answers as the test says. Nothing is downloaded.
+/// The Metal card's install, on a Mac that answers as the test says. Nothing is downloaded.
 final class MetalInstallTests: XCTestCase {
-    private let tested = "32023.922"
-    private let newer = "32023.928"
+    private let tested = FakeMetalMac.tested
+    private let newer = FakeMetalMac.newer
     private let pinned = ["-downloadComponent", "MetalToolchain", "-buildVersion", "27B47"]
     private let any = ["-downloadComponent", "MetalToolchain"]
 
-    /// `installs`: which compiler answers after each request; a request it does not name changes nothing.
-    private final class FakeXcode {
-        var metal: String?
-        var installs: [[String]: String] = [:]
-        var status: Int32 = 0
-        var output = ""
-        private(set) var requests: [[String]] = []
+    private var mac: FakeMetalMac!
+    private var requests: [[String]] = []
 
-        func download(_ arguments: [String]) -> CommandResult {
-            requests.append(arguments)
-            if let version = installs[arguments] { metal = version }
-            return CommandResult(status: status, stdout: output, stderr: "")
+    override func setUp() { mac = FakeMetalMac(); requests = [] }
+    override func tearDown() { try? FileManager.default.removeItem(at: mac.root) }
+
+    /// `delivers`: what each request brings; one it does not name brings nothing. The card has looked first, as in the app.
+    private func install(certified: String? = nil, allowUntested: Bool = false, status: Int32 = 0, output: String = "",
+                         delivers: [[String]: (FakeMetalMac) throws -> Void] = [:]) -> MetalInstall.Outcome {
+        let certified = certified ?? tested
+        let metal = mac.metal()
+        let xcrun = URL(fileURLWithPath: "/usr/bin/xcrun")
+        _ = metal.prepare(certified: certified, developerDir: nil, opening: .unlessFailed)
+        return MetalInstall.run(
+            certified: certified, requirements: .current, allowUntested: allowUntested,
+            download: { request in
+                self.requests.append(request)
+                do { try delivers[request]?(self.mac) } catch { XCTFail("\(error)") }
+                return CommandResult(status: status, stdout: output, stderr: "")
+            },
+            prepare: { metal.prepare(certified: certified, developerDir: nil, opening: .always) },
+            xcodeCompiler: {
+                (try? self.mac.run(xcrun, TestedMetal.freshQuestion, environment: nil, currentDirectory: nil)) // ignored: a fake never throws here
+                    ?? CommandResult(status: -1, stdout: "", stderr: "")
+            })
+    }
+
+    private func bringsTested(_ mac: FakeMetalMac) throws { try mac.deliver("27B47", holding: tested) }
+
+    /// Xcode 27.3: `xcrun` goes on refusing the tested compiler after the download. It is the card's loop of 0.6.3.
+    func testTheMissingCompilerIsAskedForOnceThenOpened() {
+        for xcode in [nil, newer] {
+            mac.xcodeMetal = xcode
+            requests = []
+            let outcome = install(output: "Done downloading", delivers: [pinned: bringsTested])
+            XCTAssertEqual(requests, [pinned])
+            XCTAssertEqual(outcome, .init(result: CommandResult(status: 0, stdout: "Done downloading", stderr: ""), metalVersion: tested, failure: nil))
+            try? FileManager.default.removeItem(at: mac.root)
         }
-
-        func compiler() -> CommandResult {
-            guard let metal else {
-                return CommandResult(status: 1, stdout: "", stderr: "error: cannot execute tool 'metal' due to missing Metal Toolchain")
-            }
-            return CommandResult(status: 0, stdout: "Apple metal version \(metal) (metalfe-\(metal).4)\n", stderr: "")
-        }
     }
 
-    private func install(_ xcode: FakeXcode, allowUntested: Bool = false) -> MetalInstall.Outcome {
-        MetalInstall.run(certified: tested, requirements: .current, allowUntested: allowUntested,
-                         download: xcode.download, compiler: xcode.compiler)
+    func testACompilerAlreadyOnThisMacIsNotDownloaded() throws {
+        try mac.deliver("27B47", holding: tested)
+        XCTAssertEqual(install().result.status, 0)
+        XCTAssertEqual(requests, [])
     }
 
-    /// The Metal card as the player sees it after `outcome`.
-    private func shown(_ xcode: FakeXcode, _ outcome: MetalInstall.Outcome) -> SetupItem {
-        let facts = SetupFacts(xcodeStatus: 0, metalVersion: xcode.metal, certifiedMetal: tested, allowUntested: false,
-                               engine: .missing, engineFolder: URL(fileURLWithPath: "/x"), pinnedCommit: "af616f5",
-                               runtimeProblem: nil, keys: .required, keysError: nil, libraryReadable: true)
-        let overrides = outcome.failure.map { [SetupItemID.metal: $0] } ?? [:]
-        return SetupCheck.applying(overrides, to: SetupCheck.items(from: facts)).first { $0.id == .metal }!
+    func testARefusedOpeningIsAFailureWithItsReasonAndNoDownload() throws {
+        mac.xcodeMetal = newer
+        mac.opens = false
+        try mac.deliver("27B47", holding: tested)
+        let outcome = install()
+        XCTAssertEqual(requests, [])
+        XCTAssertEqual(outcome.result.status, 1)
+        XCTAssertEqual(outcome.metalVersion, newer, "the compiler the next probe finds, so the failure stays")
+        guard case .failed(let sentence)? = outcome.failure else { return XCTFail("no reason") }
+        XCTAssertTrue(sentence.contains("no mountable file systems"), sentence)
+        XCTAssertTrue(outcome.result.stderr.contains(sentence), "the log says it too")
     }
 
-    /// Xcode 27.3 with the 27.2 asset already on the Mac: xcodebuild says 0 at once and installs nothing.
-    func testAZeroStatusWithoutMetalAsksForThisXcodesOwnThenShowsTheFailure() {
-        let xcode = FakeXcode()
-        xcode.output = "Downloaded asset to: /x"
-        let outcome = install(xcode)
-        XCTAssertEqual(xcode.requests, [pinned, any])
+    /// xcodebuild says 0 and brings nothing: never this Xcode's own Metal instead.
+    func testAZeroStatusThatBringsNothingIsAFailure() {
+        let outcome = install(output: "Downloaded asset to: /x")
+        XCTAssertEqual(requests, [pinned])
         XCTAssertNotEqual(outcome.result.status, 0)
         XCTAssertTrue(outcome.result.stdout.contains("Downloaded asset"), "the log keeps what xcodebuild said")
-        XCTAssertTrue(outcome.result.stderr.contains("missing Metal Toolchain"), "the log keeps what the compiler said")
-        let card = shown(xcode, outcome)
-        XCTAssertEqual(card.state, .failed)
-        XCTAssertEqual(card.detail, "Xcode reported no error, but Metal is still missing. In Xcode, open Settings → Components and get Metal Toolchain.")
-    }
-
-    func testThisXcodesOwnMetalIsASuccessWhenItIsTheTestedOne() {
-        let xcode = FakeXcode()
-        xcode.installs = [any: tested]
-        let outcome = install(xcode)
-        XCTAssertEqual(xcode.requests, [pinned, any])
-        XCTAssertEqual(outcome.result.status, 0)
-        XCTAssertNil(outcome.failure)
-        XCTAssertEqual(shown(xcode, outcome).state, .ready)
-    }
-
-    func testThisXcodesOwnMetalSaysItIsNotTheTestedOneWhenItIsAnother() {
-        let xcode = FakeXcode()
-        xcode.installs = [any: newer]
-        let outcome = install(xcode)
-        XCTAssertEqual(xcode.requests, [pinned, any])
-        XCTAssertNotEqual(outcome.result.status, 0)
-        XCTAssertEqual(outcome.metalVersion, newer)
-        let card = shown(xcode, outcome)
-        XCTAssertEqual(card.state, .failed)
-        XCTAssertEqual(card.detail, "This Xcode installed Metal 32023.928, not the tested 32023.922. Allow untested builds to build with it.")
-        XCTAssertEqual(card.action, .main, "the untested override is never what the card does by itself")
-    }
-
-    func testAnotherMetalThatStaysNeedsNoSecondRequest() {
-        let xcode = FakeXcode()
-        xcode.metal = newer
-        XCTAssertEqual(shown(xcode, install(xcode)).state, .failed)
-        XCTAssertEqual(xcode.requests, [pinned], "a compiler answers: nothing else to ask for")
-    }
-
-    func testTheTestedMetalNeedsOneRequest() {
-        let xcode = FakeXcode()
-        xcode.installs = [pinned: tested]
-        let outcome = install(xcode)
-        XCTAssertEqual(xcode.requests, [pinned])
-        XCTAssertEqual(outcome.result.status, 0)
-        XCTAssertNil(outcome.failure)
-    }
-
-    func testAnotherMetalIsASuccessOnceUntestedBuildsAreAllowed() {
-        let xcode = FakeXcode()
-        xcode.installs = [any: newer]
-        let outcome = install(xcode, allowUntested: true)
-        XCTAssertEqual(outcome.result.status, 0)
-        XCTAssertNil(outcome.failure)
+        XCTAssertEqual(outcome.failure, .failed(TestedMetal.Problem.notDelivered.message))
     }
 
     /// xcodebuild said why: the card's sentence comes from its output.
     func testAFailedDownloadKeepsItsOwnCause() {
-        let xcode = FakeXcode()
-        xcode.status = 70
-        xcode.output = "Error: The request timed out."
-        let outcome = install(xcode)
-        XCTAssertEqual(xcode.requests, [pinned, any])
+        let outcome = install(status: 70, output: "Error: The request timed out.")
+        XCTAssertEqual(requests, [pinned])
         XCTAssertEqual(outcome.result.status, 70)
         XCTAssertNil(outcome.failure)
         XCTAssertEqual(SetupCheck.installFailure(.metal, output: outcome.result.stdout, folder: URL(fileURLWithPath: "/x")),
                        "Oort NX could not reach Apple. Check your internet connection, then try again.")
+    }
+
+    // MARK: - Untested builds allowed
+
+    /// Metal arrives while `xcrun` remembers that it is missing: the answer must be a fresh one.
+    func testThisXcodesOwnMetalIsAskedForOnlyWhenUntestedBuildsAreAllowed() {
+        let bringsNewer: (FakeMetalMac) throws -> Void = { $0.xcodeMetal = self.newer }
+        let outcome = install(allowUntested: true, delivers: [any: bringsNewer])
+        XCTAssertEqual(requests, [pinned, any])
+        XCTAssertEqual(outcome.result.status, 0)
+        XCTAssertEqual(outcome.metalVersion, newer)
+    }
+
+    func testTheTestedCompilerStillComesFirstWhenUntestedBuildsAreAllowed() throws {
+        mac.xcodeMetal = newer
+        try mac.deliver("27B47", holding: tested)
+        XCTAssertEqual(install(allowUntested: true).metalVersion, tested)
+        XCTAssertEqual(requests, [])
+    }
+
+    func testACompilerOortDoesNotKnowIsNotAskedFor() {
+        let outcome = install(certified: "40000.1")
+        XCTAssertEqual(requests, [])
+        XCTAssertEqual(outcome.failure, .failed("Apple offers no Metal 40000.1 for this Xcode. Update Xcode, or allow untested builds."))
     }
 
     /// The failure sends the player to Xcode: once a compiler answers, the card must stop saying it is missing.

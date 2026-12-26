@@ -22,7 +22,7 @@ final class EnvironmentTests: XCTestCase {
             if arguments == ["-version"] {
                 return .init(status: 0, stdout: "Xcode 27.0\nBuild version 27A5194q\n", stderr: "")
             }
-            if arguments == ["metal", "--version"] {
+            if arguments == TestedMetal.question {
                 return .init(status: 0, stdout: "Apple metal version 32023.917\n", stderr: "")
             }
             return .init(status: 0, stdout: "", stderr: "")

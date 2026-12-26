@@ -110,7 +110,7 @@ extension PortingModel {
     /// A build asked for now waits for its turn.
     var mustQueueBuild: Bool {
         !hasRestoredBuildQueue || app.isBuilding || app.isCheckingCloudBuild || app.setup.isSwitchingEngine
-            || !app.buildQueue.isEmpty || app.isCleaningStorage || app.isUpdatingApp || environmentCheckPending
+            || !app.buildQueue.isEmpty || app.isCleaningStorage || app.isUpdatingApp || buildCheckPending
             || (app.cloudLibrary.archive != nil && !app.cloudLibrary.hasRestoredQueue)
     }
 
@@ -320,6 +320,9 @@ extension PortingModel {
     /// The first environment check has not finished: a build asked for now waits for it, and starts it.
     var environmentCheckPending: Bool { app.setup.isNxnativeValid && app.setup.environmentStatus == nil }
 
+    /// Same wait while the tested Metal compiler is closed: opening it takes seconds, off the main thread.
+    var buildCheckPending: Bool { environmentCheckPending || (app.setup.isNxnativeValid && app.setup.testedMetalIsClosed) }
+
     func submitBuild(for game: PortedGame, extraArguments: [String], onStarted: (() -> Void)?,
                      onQueued: (() -> Void)? = nil,
                      withoutCache: Bool = false, preferLocalCache: Bool = false, request: BuildRequest? = nil) {
@@ -411,8 +414,8 @@ extension PortingModel {
                     : (sourcesAvailable || app.canCheckCloudSources(for: game)) else {
                     return .skip
                 }
-                if environmentCheckPending {
-                    if !app.setup.isCheckingEnvironment { app.setup.refreshCompatibility() }
+                if buildCheckPending {
+                    if !app.setup.isCheckingEnvironment { app.setup.refreshCompatibility(openingMetal: true) }
                     return .wait
                 }
                 target = game
@@ -592,7 +595,8 @@ extension PortingModel {
             throw NXLibraryError.environmentBlocked(L10n.text("This engine does not support extracted folders."), cause: .engine)
         }
         guard app.setup.isNxnativeValid else { throw NXLibraryError.engineMissing }
-        guard let environmentStatus = app.setup.environmentStatus else {
+        // The image can close while a cloud check runs: the next try opens it, never another compiler meanwhile.
+        guard let environmentStatus = app.setup.environmentStatus, !buildCheckPending else {
             throw NXLibraryError.environmentBlocked(L10n.text("This Mac is still being checked. Try again in a moment."))
         }
         guard environmentStatus.canBuild else {
@@ -601,9 +605,11 @@ extension PortingModel {
 
         // Re-check at build time: the engine tree, Metal compiler or CLI may
         // have changed since the last Settings/launch check.
+        // One toolchain for the check and the command: what is checked is what builds.
+        let toolchain = app.setup.engineToolchain
         let (workshop, report) = app.setup.engineAdapter(developerDir: app.setup.resolvedDeveloperDir(),
                                                         keys: requiresKeys ? app.setup.keysDirectory : nil)
-            .compatibility(toolchain: app.setup.engineToolchain)
+            .compatibility(toolchain: toolchain)
         if requiresKeys {
             switch workshop.localKeys {
             case .required: throw NXLibraryError.missingKeys
@@ -704,7 +710,6 @@ extension PortingModel {
         }
 
         let repo = URL(fileURLWithPath: app.setup.nxnativePath)
-        let toolchain = app.setup.engineToolchain
         guard FileManager.default.isExecutableFile(atPath: toolchain.python.path) else {
             throw NXLibraryError.environmentBlocked(toolchain.isBundled
                 ? L10n.text("The bundled Python is missing. Reinstall the app.")

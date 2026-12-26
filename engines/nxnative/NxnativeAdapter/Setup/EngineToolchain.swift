@@ -35,13 +35,35 @@ public struct BundledRuntime: Equatable {
 
 /// Which Python and which PATH every engine process runs with: the bundled
 /// runtime when the app has one, else the engine checkout's own `.venv`.
-public struct EngineToolchain: Equatable {
+public struct EngineToolchain: Equatable, Sendable {
     /// Where Xcode, .NET and (in a developer build) Homebrew tools live.
     public static let standardPath = "/opt/homebrew/bin:/usr/local/bin:/usr/local/share/dotnet:/usr/bin:/bin:/usr/sbin:/sbin"
 
     public let python: URL
     public let extraPath: [String]
     public let isBundled: Bool
+    /// What `TestedMetal` found; nil before it looked, and then `xcrun` is Apple's.
+    public private(set) var metal: TestedMetal.State? = nil
+
+    public func with(metal: TestedMetal.State?) -> EngineToolchain {
+        var copy = self
+        copy.metal = metal
+        return copy
+    }
+
+    /// The `xcrun` the engine finds in its PATH. Every Metal check asks this one, so what is checked is what builds.
+    public var xcrun: URL {
+        (metalRelay ?? URL(fileURLWithPath: "/usr/bin", isDirectory: true)).appendingPathComponent("xcrun")
+    }
+
+    private var metalRelay: URL? {
+        if case .opened(let relay)? = metal { relay } else { nil }
+    }
+
+    /// The tested compiler while its image is closed: it cannot answer yet, and is opened and asked before a build.
+    var closedMetal: String? {
+        if case .closed(let version)? = metal { version } else { nil }
+    }
 
     public static func resolve(runtime: BundledRuntime?, repo: URL) -> EngineToolchain {
         if let runtime {
@@ -54,7 +76,7 @@ public struct EngineToolchain: Equatable {
         var env = base
         // Microsoft's dotnet-install script puts .NET in ~/.dotnet, which the engine also searches (its TOOL_PATHS).
         let home = (base["HOME"] ?? NSHomeDirectory()) + "/.dotnet"
-        let path = (extraPath + [Self.standardPath, home]).joined(separator: ":")
+        let path = ([metalRelay?.path].compactMap { $0 } + extraPath + [Self.standardPath, home]).joined(separator: ":")
         env["PATH"] = path + (base["PATH"].map { ":" + $0 } ?? "")
         if isBundled {
             // The app bundle is read-only and must not pick up the player's own packages.

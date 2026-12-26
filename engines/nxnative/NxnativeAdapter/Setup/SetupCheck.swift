@@ -57,6 +57,8 @@ public struct SetupFacts: Equatable {
     public var engineFolder: URL
     public var pinnedCommit: String
     public var engineRemote: String? = nil
+    /// Where the tested compiler comes from, or why it cannot serve; nil when `TestedMetal` was not asked.
+    public var metal: TestedMetal.State? = nil
     /// nil when Python, its modules and the tools all run.
     public var runtimeProblem: String?
     /// A build tool that comes with Xcode (make) and did not run; nil when it runs.
