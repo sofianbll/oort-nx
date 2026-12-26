@@ -34,8 +34,8 @@ This table shows the **Oort** layout. An older profile without a layout choice u
 ![Settings › Controllers](../../media/mac/settings-controllers.en.webp)
 
 ## The Home button
-<!-- step home code 7b5fad9f:docs/how-it-works/keymap.md 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift -->
-If macOS reserves **Home**, Oort tells you once. In **Settings › Controllers**, find **Home Button Overrides**. On macOS 27 or later, the row offers **Open System Settings** if the active controller has a **Home** button.
+<!-- step home code 7b5fad9f:docs/how-it-works/keymap.md 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift apps/mac/OortMac/Models/GamepadType.swift -->
+If macOS reserves **Home**, Oort tells you once, then again each time macOS takes the button back. In **Settings › Controllers**, find **Home Button Overrides**. On macOS 27 or later, the row offers **Open System Settings** if the active controller has a **Home** button.
 
 ![Settings › Controllers](../../media/mac/settings-controllers.en.webp)
 
