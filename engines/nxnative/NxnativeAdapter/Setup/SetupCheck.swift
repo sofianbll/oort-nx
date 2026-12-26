@@ -144,6 +144,19 @@ public enum SetupCheck {
         }
     }
 
+    /// The overrides a new probe leaves in place. A card that is ready now ends what was waiting on it ("Finish in
+    /// Installer", an old failure), and so does a Metal compiler that was not there before; a running action keeps its
+    /// chip until it reports back.
+    public static func remaining(_ overrides: [SetupItemID: SetupOverride], base: [SetupItem],
+                                 metalBefore: String?, metalNow: String?) -> [SetupItemID: SetupOverride] {
+        var settled = Set(base.filter { $0.state == .ready && $0.actionTitle == nil }.map(\.id))
+        if metalNow != nil, metalNow != metalBefore { settled.insert(.metal) }
+        return overrides.filter { id, override in
+            if case .working = override { return true }
+            return !settled.contains(id)
+        }
+    }
+
     /// The cards Arcane fixes by itself, in card order: anything missing it can
     /// install, the certified Metal compiler and a fresh engine clone. Since nxnative 641636e2 the
     /// engine's tools are native executables, so there is no .NET to install or update.

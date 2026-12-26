@@ -79,14 +79,10 @@ final class SetupCheckModel: ObservableObject {
     #endif
 
     private func apply(_ probed: SetupFacts) {
+        let metalBefore = facts?.metalVersion
         facts = probed
         let base = baseItems(from: probed)
-        // A card that is ready now ends what was waiting on it ("Finish in Installer",
-        // an old failure); a running action keeps its chip until it reports back.
-        for item in base where item.state == .ready && item.actionTitle == nil {
-            if case .working? = overrides[item.id] { continue }
-            overrides[item.id] = nil
-        }
+        overrides = SetupCheck.remaining(overrides, base: base, metalBefore: metalBefore, metalNow: probed.metalVersion)
         let updated = SetupCheck.applying(overrides, to: base)
         let wasReady = Set(items.filter { $0.state == .ready }.map(\.id))
         let newlyReady = Set(updated.filter { $0.state == .ready }.map(\.id)).subtracting(wasReady)
@@ -270,8 +266,8 @@ final class SetupCheckModel: ObservableObject {
         }
     }
 
-    /// `message`: what the card says on failure when Oort NX knows it better than the output does.
-    private func finish(_ id: SetupItemID, _ result: CommandResult, _ name: String, message: String? = nil,
+    /// `failure`: what the card shows on failure when Oort NX knows it better than the output does.
+    private func finish(_ id: SetupItemID, _ result: CommandResult, _ name: String, failure: SetupOverride? = nil,
                         _ completion: @escaping (Bool) -> Void) {
         let output = [result.stdout, result.stderr].joined(separator: "\n")
         viewModel.logs.append(LogEntry(level: result.status == 0 ? .success : .error,
@@ -281,7 +277,7 @@ final class SetupCheckModel: ObservableObject {
             setOverride(id, nil)
         } else {
             let folder = facts?.engineFolder ?? URL(fileURLWithPath: viewModel.setup.nxnativePath)
-            setOverride(id, .failed(message ?? SetupCheck.installFailure(id, output: output, folder: folder)))
+            setOverride(id, failure ?? .failed(SetupCheck.installFailure(id, output: output, folder: folder)))
         }
         refresh()
         completion(result.status == 0)
@@ -299,14 +295,11 @@ final class SetupCheckModel: ObservableObject {
             ?? CommandResult(status: -1, stdout: "", stderr: "\(executable) could not start")
     }
 
-    /// The certified compiler first, by Apple's asset build; with no Metal at all
-    /// and no certified asset on offer, whatever matches this Xcode. Nothing is deleted.
+    /// `MetalInstall` decides what to ask Apple for and whether it worked. Nothing is deleted.
     private func installMetal(_ completion: @escaping (Bool) -> Void) {
         guard let facts else { completion(false); return }
         let certified = facts.certifiedMetal
-        let hadMetal = facts.metalVersion != nil
         let allowUntested = facts.allowUntested
-        let pinned = Self.requirements.metalDownload(for: certified)
         let chip = L10n.text("DOWNLOADING…")
         setOverride(.metal, .working(chip, detail: L10n.format("Asking Apple for Metal %@…", [String(describing: certified)])))
         let env = environment
@@ -317,26 +310,15 @@ final class SetupCheckModel: ObservableObject {
                     self.report(.metal, chip, InstallProgress(fraction: fraction, label: line.trimmingCharacters(in: .whitespaces)))
                 }
             }
-            var result = pinned.map { self.stream("/usr/bin/xcodebuild", $0, env: env, onLine: onLine) }
-            if result?.status != 0, !hadMetal {
-                result = self.stream("/usr/bin/xcodebuild", ToolchainRequirements.anyMetalDownload, env: env, onLine: onLine)
-            }
-            var final = result ?? CommandResult(status: 1, stdout: "", stderr: "Apple offers no Metal \(certified) for this Xcode.")
-            var message = result == nil
-                ? L10n.format("Apple offers no Metal %@ for this Xcode. Update Xcode, or allow untested builds.", [certified]) : nil
-            if final.status == 0, !allowUntested {
-                let now = (try? self.runner.run(URL(fileURLWithPath: "/usr/bin/xcrun"), ["metal", "--version"],
-                                                environment: env, currentDirectory: nil))
-                    .flatMap { MetalVersion.parse($0.stdout) }
-                if let now, now != certified {
-                    final = CommandResult(status: 1, stdout: final.stdout,
-                                          stderr: "This Xcode uses Metal \(now); builds wait for an update to \(AppIdentity.displayName) tested with it.")
-                    message = L10n.format("This Xcode installed Metal %@, not the tested %@. Allow untested builds to build with it.", [now, certified])
-                }
-            }
+            let outcome = MetalInstall.run(
+                certified: certified, requirements: Self.requirements, allowUntested: allowUntested,
+                download: { self.stream("/usr/bin/xcodebuild", $0, env: env, onLine: onLine) },
+                compiler: { self.stream("/usr/bin/xcrun", ["metal", "--version"], env: env, onLine: { _ in }) })
             DispatchQueue.main.async {
                 self.viewModel.setup.detectEnvironment()
-                self.finish(.metal, final, "Metal compiler", message: message, completion)
+                // The next probe finds this same compiler: it must not end the failure that names it.
+                self.facts?.metalVersion = outcome.metalVersion
+                self.finish(.metal, outcome.result, "Metal compiler", failure: outcome.failure, completion)
             }
         }
     }

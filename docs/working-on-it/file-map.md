@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 25 dicembre 2026. Il repository versiona **2415 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 26 dicembre 2026. Il repository versiona **2417 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -940,6 +940,7 @@ Cartella `engines/nxnative/NxnativeAdapter/Setup/`.
 | File | Responsabilità |
 |---|---|
 | [engines/nxnative/NxnativeAdapter/Setup/ToolchainRequirements.swift](../../engines/nxnative/NxnativeAdapter/Setup/ToolchainRequirements.swift) | Centralizza requisiti Xcode e asset Metal. |
+| [engines/nxnative/NxnativeAdapter/Setup/MetalInstall.swift](../../engines/nxnative/NxnativeAdapter/Setup/MetalInstall.swift) | Sceglie le richieste Metal ad Apple e giudica l'esito dal compilatore che risponde, non dallo stato di xcodebuild. |
 | [engines/nxnative/NxnativeAdapter/Setup/ToolchainInfo.swift](../../engines/nxnative/NxnativeAdapter/Setup/ToolchainInfo.swift) | Registra provenienza e verifica della toolchain associata a un build. |
 | [engines/nxnative/NxnativeAdapter/Setup/ToolchainGateCopy.swift](../../engines/nxnative/NxnativeAdapter/Setup/ToolchainGateCopy.swift) | Traduce il gate in testi distinguendo Metal certificato, precedente e successivo, e un commit diverso che si aggiorna nel Setup. |
 | [engines/nxnative/NxnativeAdapter/Setup/SetupCheck.swift](../../engines/nxnative/NxnativeAdapter/Setup/SetupCheck.swift) | Converte i fatti in schede localizzate con un'azione per ogni scheda non pronta, distingue runtime assente e guasto, esclude i checkout esistenti da Install all e dice la causa di un'installazione fallita. |
@@ -1689,6 +1690,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [engines/nxnative/Tests/NxnativeAdapterTests/SettingsCatalogTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SettingsCatalogTests.swift) | Ordine, ricerca (anche Hidden game apps, Home in gioco e Inbox), Advanced, Changed e reset, compresa la migrazione della preferenza ZeroTier. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/IntegrationOverviewTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/IntegrationOverviewTests.swift) | Impostazioni aperte da ogni voce e ritorno del focus, causa del blocco delle compilazioni, chiavi e salvataggi detti come fatti. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/SetupActionsTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SetupActionsTests.swift) | Pin facoltativo nel plist, comandi Git del Setup upstream e del fork, rispetto delle modifiche locali. |
+| [engines/nxnative/Tests/NxnativeAdapterTests/MetalInstallTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/MetalInstallTests.swift) | Installazione di Metal: stato 0 senza compilatore, Metal di questo Xcode testato o diverso, causa di un download fallito. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/SetupCheckTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SetupCheckTests.swift) | Stati e condizioni di riapertura del Setup, runtime con o senza bundle, errori chiavi ed esclusione dei checkout da Install all. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/SetupGridTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SetupGridTests.swift) | Bilanciamento delle righe e spostamento del focus fra le schede. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/FirstRunSetupTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/FirstRunSetupTests.swift) | Pagina iniziale, Porting, scelta Steam acceso/spento dopo interruzione, completamento e pulizia della scelta salvata, focus, scansione e ripresa. |
