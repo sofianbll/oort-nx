@@ -53,12 +53,15 @@ final class SetupCheckModel: ObservableObject {
             let developerDir = SetupModel.resolveDeveloperDir()
             DispatchQueue.main.async {
                 guard let self else { return }
-                let probe = Self.makeProbe(self.viewModel, runner: self.runner, developerDir: developerDir, opening: .unlessFailed)
+                // The first look opens nothing, so the cards show at once; the next one opens the Metal image it found closed.
+                let probe = Self.makeProbe(self.viewModel, runner: self.runner, developerDir: developerDir,
+                                           opening: self.facts == nil ? .never : .unlessFailed)
                 self.queue.async { [weak self] in
                     let facts = probe.facts()
                     DispatchQueue.main.async {
                         self?.probing = false
                         self?.apply(facts)
+                        if case .closed? = facts.metal { self?.refresh() }
                     }
                 }
             }
@@ -304,7 +307,7 @@ final class SetupCheckModel: ObservableObject {
         let chip = L10n.text("DOWNLOADING…")
         setOverride(.metal, .working(chip, detail: L10n.format("Asking Apple for Metal %@…", [String(describing: certified)])))
         let env = environment
-        let developerDir = viewModel.setup.resolvedDeveloperDir()
+        let developerDir = env["DEVELOPER_DIR"].map { URL(fileURLWithPath: $0) }
         queue.async { [weak self] in
             guard let self else { return }
             let onLine: @Sendable (String) -> Void = { line in
