@@ -529,6 +529,8 @@ extension CloudScreenProbe {
         let repo = CatalogRepository(store: .init(directory: folder))
         let settings = AppSettingsStore(fileURL: folder.appendingPathComponent("settings.json"))
         CloudLibraryModel.oortProbeNoDriveTool.withLock { $0 = true }
+        // The player already agreed to the Drive tool: without that answer Oort checks nothing, build or not.
+        AppData.preferences.set(true, forKey: CloudLibraryPreference.toolChoiceKey)
         let vm = AppViewModel(settingsStore: settings, catalog: try repo.load(), repository: repo)
         vm.applyCatalog(try repo.load())
         CloudLibraryModel.oortProbeAssistantTool.withLock { $0 = (true, URL(fileURLWithPath: "/usr/bin/false")) }
@@ -539,7 +541,8 @@ extension CloudScreenProbe {
         }
         func capture(_ name: String, _ locale: AppLocale = AppLocale(language: .french, region: "FR")) throws {
             L10n.setContext(locale)
-            try render(name, output, section().environment(\.nxAppLocale, locale).padding(24).frame(width: 1040))
+            try render(name, output, section().environment(\.nxAppLocale, locale).padding(24).frame(width: 1040),
+                       size: .init(width: 1280, height: 1160))
             L10n.setContext(fr)
         }
         func check(_ backend: RcloneStorageBackend) async {
@@ -560,6 +563,7 @@ extension CloudScreenProbe {
         model.connectionCheck = nil
 
         model.hasRestoredQueue = true
+        model.remember { $0.verifiedAt = Date(timeIntervalSince1970: 1_796_830_320) }
         let start = Date.now
         await check(drive())
         let notice = vm.settingsNotice
@@ -572,7 +576,7 @@ extension CloudScreenProbe {
         expect(section().recoveryForProbe == nil, "Nothing failed and Settings offers Retry")
         let advice = notice?.message.components(separatedBy: "\n").filter { $0.hasPrefix("Ajoute ") } ?? []
         expect(advice == ["Ajoute Island depuis les fichiers de ce Mac."], "Advice names a game already in the library: \(advice)")
-        if let notice { try renderNotice("format-result-fr", output, notice, width: 1120) }
+        if let notice, let result = notice.importResult { try renderResult("format-result-fr", output, result, notes: notice.notes) }
         vm.settingsNotice = nil
         for (name, locale) in [("en", AppLocale(language: .english, region: "US")), ("fr", fr), ("de", AppLocale(language: .german, region: "DE"))] {
             try capture("format-settings-" + name, locale)
@@ -610,6 +614,34 @@ extension CloudScreenProbe {
             throw CocoaError(.fileReadUnknown, userInfo: [NSDebugDescriptionErrorKey: failures.joined(separator: "; ")])
         }
         print("Unknown format, partial answer, outage and running build: Settings verified.")
+    }
+
+    /// The results as the app shows them. Their list scrolls, which ImageRenderer leaves blank: a window never ordered in draws it.
+    @MainActor static func renderResult(_ name: String, _ output: URL, _ result: CloudImportResult, notes: String?) throws {
+        let size = CGSize(width: 1120, height: 620)
+        let view = NSHostingView(rootView: CloudImportResultView(result: result, note: notes, focused: .constant(0), onBack: {}, onRefresh: {})
+            .frame(width: size.width, height: size.height)
+            .background(Color(red: 0.09, green: 0.13, blue: 0.20))
+            .environment(\.colorScheme, .dark)
+            .environment(\.nxAppLocale, L10n.context)
+            .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: 1920, height: 1080)))
+            .environment(\.seleneShowButtonHints, true)
+            .environment(\.seleneReduceMotion, true))
+        view.frame = CGRect(origin: .zero, size: size)
+        let window = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = view
+        defer { window.contentView = nil; window.close() }
+        let deadline = Date().addingTimeInterval(0.35)
+        repeat {
+            view.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: min(deadline, .now.addingTimeInterval(0.01)))
+        } while Date() < deadline
+        precondition(!window.isVisible && !window.isKeyWindow)
+        guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { throw CocoaError(.fileWriteUnknown) }
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        guard let png = bitmap.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
+        try png.write(to: output.appendingPathComponent(name + ".png"))
     }
 
     /// How many pixels of `view` have the full colour of an action that can be pressed.

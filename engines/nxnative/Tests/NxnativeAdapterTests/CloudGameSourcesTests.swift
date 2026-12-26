@@ -140,7 +140,7 @@ final class CloudGameSourcesTests: XCTestCase {
             "fixture:Games/GameFiles/\(game)": Self.entries(files: ["Orbit.nsp"]),
             "fixture:Games/GameFiles/\(archive)": Self.entries(files: ["Kart [0400000000005000] [v0] - base.tar.zst"]),
             "fixture:Games/GameFiles/\(nested)": Self.entries(directories: ["base"]),
-            "fixture:Games/GameFiles/\(empty)": "[]",
+            "fixture:Games/GameFiles/\(empty)": Self.entries(files: [".DS_Store"]),
             // A name Oort opens, for another kind of content: still a copy it could not read.
             "fixture:Games/GameFiles/\(damaged)": Self.entries(files: ["Update [0100000000008800].nsp"]),
             "fixture:Games/GameFiles/Notes": Self.entries(files: ["read me.txt"]),

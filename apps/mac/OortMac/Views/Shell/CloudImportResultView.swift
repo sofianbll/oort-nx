@@ -48,9 +48,10 @@ struct CloudImportResultView: View {
     }
 
     private func row(_ item: CloudImportResult.Row, index: Int) -> some View {
-        let tone = if item.state.checked { SeleneTheme.statusOK }
+        let tone: Color? = if item.state.checked { SeleneTheme.statusOK }
             else if item.state == .unreadableFiles { SeleneTheme.danger }
-            else { SeleneTheme.untested }
+            else if item.state.needsReview { SeleneTheme.untested }
+            else { nil }
         let statusIcon: MaterialIcon = item.state.checked ? .done : item.state == .unreadableFiles ? .close : .info
         let icon: MaterialIcon = item.state.checked ? .cloudDone : item.state == .ambiguousFiles ? .folder : .cloud
         let name = Text(verbatim: item.name).seleneFont(.row, .semibold)

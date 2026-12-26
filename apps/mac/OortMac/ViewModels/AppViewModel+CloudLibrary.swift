@@ -999,7 +999,14 @@ extension AppViewModel {
                               unrecognizedFolders: discovery?.unrecognized ?? [], previous: previous, catalog: entries)
         }
 
-        static func localImportAdvice(for filenames: [String]) -> String? {
+        static func localImportAdvice(for filenames: [String], library: [PortedGame]) -> String? {
+            let known = Set(library.compactMap { $0.titleId?.uppercased() })
+            let filenames = filenames.filter { name in
+                !SourceCatalog.titleIDs(in: name).contains { id in
+                    let base = SourceCatalog.baseTitleId(for: id, kind: SourceCatalog.classify(titleId: id))
+                    return known.contains(String(format: "%016llX", base))
+                }
+            }
             guard !filenames.isEmpty else { return nil }
             let names = Set(filenames.compactMap { filename -> String? in
                 let stem = (filename as NSString).deletingPathExtension
@@ -1401,7 +1408,8 @@ extension AppViewModel {
                     || self.cloudLibrary.checkFailure == .incomplete || reference.added > 0 else { return }
             let count = added + reference.added
             let summary = count == 0 ? L10n.text("No games added.") : L10n.count("%lld games added.", count)
-            let advice = CloudImportListing.localImportAdvice(for: unselectedContainers + reference.unselectedContainers)
+            let advice = CloudImportListing.localImportAdvice(for: unselectedContainers + reference.unselectedContainers,
+                                                              library: self.libraryGames)
             let referenceWarnings = reference.warnings.isEmpty ? [] : [L10n.text("Reference library")] + reference.warnings
             let message = ([summary] + [advice].compactMap { $0 } + warnings + referenceWarnings).joined(separator: "\n")
             if result.rows.isEmpty {
@@ -3208,7 +3216,7 @@ extension AppViewModel {
     /// Probes only (run_cloud_reference.py): the reference import, as the app runs it after following a folder.
     @MainActor func oortProbeImportReference(archive: CloudGameArchive) async -> (added: Bool, warnings: [String]) {
         let result = await importCloudReference(archive: archive)
-        let advice = CloudImportListing.localImportAdvice(for: result.unselectedContainers)
+        let advice = CloudImportListing.localImportAdvice(for: result.unselectedContainers, library: libraryGames)
         return (result.added > 0, result.warnings + [advice].compactMap { $0 })
     }
 }

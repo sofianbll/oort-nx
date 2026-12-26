@@ -61,6 +61,49 @@ final class CloudImportResultTests: XCTestCase {
         XCTAssertEqual(result().summary(context: fr), "")
     }
 
+    /// Drive keeps the same file both times: only this Mac decides whether the game counts as one to download.
+    func testTheCountToDownloadLeavesOutAGameWhoseFilesAreOnThisMac() async throws {
+        let title = "0100000000001000", name = "Solar Garden [0100000000001000]"
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let folder = root.appendingPathComponent(name), file = folder.appendingPathComponent("Solar Garden.nsp")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data([1]).write(to: file)
+        addTeardownBlock { AppData.preferences.removeObject(forKey: "NXLibrary_CloudLastKnownAvailability") }
+        var game = PortedGame(name: "Solar Garden", url: root, platform: .macApp, sizeBytes: 1, modificationDate: .now, titleId: title)
+        game.sources = [.init(url: file, kind: .base, titleId: title, sizeBytes: 1)]
+        let repository = CatalogRepository(store: .init(directory: root))
+        let model = AppViewModel(settingsStore: .init(fileURL: root.appendingPathComponent("settings.json")),
+                                 catalog: try repository.mergeNXNative(scanned: [game], enableSource: true),
+                                 repository: repository, registerNotifications: false)
+        let drive = RcloneStorageBackend(remote: "fixture", root: "Games", executable: URL(fileURLWithPath: "/usr/bin/false")) { _, args, _ in
+            func row(_ name: String, folder: Bool) -> String { #"[{"Name":"\#(name)","Path":"\#(name)","Size":1,"IsDir":\#(folder)}]"# }
+            if args.contains("--stat") { return .init(status: 0, stdout: #"{"IsDir":true}"#, stderr: "") }
+            switch args[1] {
+            case "fixture:Games": return .init(status: 0, stdout: row("GameFiles", folder: true), stderr: "")
+            case "fixture:Games/GameFiles": return .init(status: 0, stdout: row(name, folder: true), stderr: "")
+            case "fixture:Games/GameFiles/\(name)": return .init(status: 0, stdout: row("Solar Garden.nsp", folder: false), stderr: "")
+            default: return .init(status: 3, stdout: "", stderr: "directory not found")
+            }
+        }
+        let cloud = model.cloudLibrary
+        cloud.oortProbeInstallArchives(.init(backend: drive), sources: .init(backend: drive, root: "Games/GameFiles"))
+        cloud.hasRestoredQueue = true
+        let id = try XCTUnwrap(model.libraryGames.first?.id)
+        func check() async {
+            model.importCloudGames(manually: true)
+            await cloud.importTask?.value
+            await cloud.catalogCheck?.task.value
+        }
+        await check()
+        XCTAssertNil(cloud.checkFailure)
+        XCTAssertTrue(cloud.catalogChecked, "The check of each game must have run")
+        XCTAssertFalse(cloud.lastKnown.personalFiles.contains(id))
+        try FileManager.default.moveItem(at: file, to: root.appendingPathComponent("elsewhere.nsp"))
+        await check()
+        XCTAssertTrue(cloud.catalogChecked)
+        XCTAssertEqual(cloud.lastKnown.personalFiles, [id])
+    }
+
     private func game(_ name: String, title: String) -> CloudImportResult.CatalogEntry {
         (title, UUID(), name)
     }

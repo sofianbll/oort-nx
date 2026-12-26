@@ -4,7 +4,7 @@ import OortLibrary
 struct CloudImportResult: Equatable {
     typealias CatalogEntry = (title: String, id: UUID, name: String)
     enum State: Int, Hashable {
-        case added, existing, unreadableRecord, ambiguousFiles, unreadableFiles
+        case added, existing, unreadableRecord, ambiguousFiles, unreadableFiles, unrecognizedFormat
 
         var titleKey: String {
             switch self {
@@ -13,10 +13,13 @@ struct CloudImportResult: Equatable {
             case .unreadableRecord: "Cloud record unreadable"
             case .ambiguousFiles: "Ambiguous files"
             case .unreadableFiles: "Unreadable files"
+            case .unrecognizedFormat: "Unrecognized format"
             }
         }
 
         var checked: Bool { self == .added || self == .existing }
+        /// Reading a format Oort does not open again would say the same: nothing is left to review.
+        var needsReview: Bool { !checked && self != .unrecognizedFormat }
     }
 
     struct Row: Identifiable, Equatable {
@@ -35,6 +38,7 @@ struct CloudImportResult: Equatable {
             case .unreadableRecord where inLibrary: "The game is still in your library."
             case .unreadableRecord, .unreadableFiles: "Oort NX could not check this cloud copy."
             case .ambiguousFiles: "Several files matched. None was selected."
+            case .unrecognizedFormat: "Oort NX cannot open this copy. It is still in your Drive."
             }
         }
     }
@@ -77,14 +81,14 @@ struct CloudImportResult: Equatable {
             + folders(ambiguousFolders, state: .ambiguousFiles)
             + titled(invalidSources, state: .unreadableFiles)
             + folders(unreadableFolders, state: .unreadableFiles)
-            + folders(unrecognizedFolders, state: .unreadableFiles))
+            + folders(unrecognizedFolders, state: .unrecognizedFormat))
     }
 
     func summary(context: AppLocale = L10n.context) -> String {
         let checked = rows.filter { $0.state.checked }.count
-        let review = rows.count - checked
+        let review = rows.filter { $0.state.needsReview }.count
+        if checked == 0, !rows.isEmpty { return L10n.text("No copies checked. No games added.", context: context) }
         if review > 0 {
-            if checked == 0 { return L10n.text("No copies checked. No games added.", context: context) }
             return L10n.count("%lld copies checked.", checked, context: context) + " "
                 + L10n.count("%lld copies need review.", review, context: context)
         }

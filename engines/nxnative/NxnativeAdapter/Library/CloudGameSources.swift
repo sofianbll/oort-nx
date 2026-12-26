@@ -198,7 +198,7 @@ public final class CloudGameSources: @unchecked Sendable {
             case .present: result = try await discover(in: root)
             }
             if !result.games.isEmpty || !result.ambiguous.isEmpty || !result.unreadable.isEmpty
-                || !result.unselectedContainers.isEmpty { break }
+                || !result.unrecognized.isEmpty || !result.unselectedContainers.isEmpty { break }
         }
         return result
     }
@@ -334,9 +334,11 @@ public final class CloudGameSources: @unchecked Sendable {
                     let containers = children.filter(isContainer)
                     containers.forEach(noteContainer)
                     let packages = children.filter { supported($0) && !isContainer($0) }
-                    if !packages.isEmpty || (containers.isEmpty && !ids(entry.name).isEmpty) {
+                    if !packages.isEmpty {
                         add(packages, at: directory, folder: entry.name, label: entry.name,
                             entries: Dictionary(grouping: children, by: { normalized($0.name) }))
+                    } else if containers.isEmpty, !ids(entry.name).isEmpty, children.contains(where: { !$0.name.hasPrefix(".") }) {
+                        result.unrecognized.append(entry.name)
                     }
                 } catch is CancellationError { throw CancellationError() }
                 catch {
@@ -360,6 +362,7 @@ public final class CloudGameSources: @unchecked Sendable {
         result.games.sort { $0.titleID < $1.titleID }
         result.ambiguous = Array(Set(result.ambiguous)).sorted()
         result.unreadable = Array(Set(result.unreadable)).sorted()
+        result.unrecognized.sort()
         result.unselectedContainers = Array(Set(result.unselectedContainers)).sorted()
         return result
     }
