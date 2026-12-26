@@ -43,7 +43,25 @@ func checkNextStepText(_ output: URL) throws {
          ["ouvrir le journal"]),
         ("spotlight-failed-refused", ["espace disque insuffisant", "ouvrir stockage"], ["ouvrir le journal"]),
         ("collection-failed-keys", ["echec de la compilation"], ["pas encore compile"]),
+        // The end of a download is not "Ready": the build, running or waiting, is the game's one state.
+        ("spotlight-porting-after-download", ["compilation"], ["pret", "jouable", "pas encore compile"]),
+        ("porting-after-download", ["compilation"], ["pret", "jouable"]),
+        // The queue's pill is focused here, so it offers Cancel.
+        ("spotlight-queued-after-download", ["annuler"], ["pret", "jouable"]),
+        ("spotlight-to-build-after-download", ["compiler", "pas encore compile"], ["pret"]),
+        // A mod stopped the build: its name, why, and the button that gets past it, whether an earlier app plays or not.
+        ("failed-mod", ["echec de la compilation", "lune sans musique est fait pour une autre version du jeu",
+                        "desactiver ce mod et recompiler", "ouvrir le journal"], ["compilation s'est arretee"]),
+        ("failed-mod-playable", ["jouer", "lune sans musique est fait pour une autre version du jeu",
+                                 "desactiver ce mod et recompiler", "ouvrir le journal"], ["compilation s'est arretee"]),
+        ("spotlight-failed-mod", ["lune sans musique est fait pour une autre version du jeu",
+                                  "desactiver ce mod et recompiler"], ["compilation s'est arretee"]),
+        ("spotlight-failed-mod-playable", ["jouer", "lune sans musique est fait pour une autre version du jeu",
+                                           "desactiver ce mod et recompiler", "ouvrir le journal"],
+         ["compilation s'est arretee", "jouable sur ce mac"]),
+        ("collection-failed-mod", ["lune sans musique est fait pour une autre version du jeu"], ["compilation s'est arretee"]),
     ]
+    var problems = 0
     for (state, expected, unexpected) in cases {
         let screen = try readProbeText(output, name: state + "-1120")
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "fr"))
@@ -53,7 +71,9 @@ func checkNextStepText(_ output: URL) throws {
         let hidden = assertVisible(output, name: state + "-1120", expected)
         guard missing.isEmpty && found.isEmpty && hidden.isEmpty else {
             FileHandle.standardError.write(Data("\(state): missing \(missing); unexpected \(found); not visible \(hidden)\n\(screen)\n".utf8))
-            exit(1)
+            problems += 1
+            continue
         }
     }
+    if problems > 0 { exit(1) }
 }

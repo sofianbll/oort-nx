@@ -77,6 +77,14 @@ final class PortingFailureReasonTests: XCTestCase {
         XCTAssertEqual(classify(#"{"ev": "say", "msg": "[RED] no such file: /Users/x/keys/prod.keys"}"#).kind, .keys)
     }
 
+    /// The line of 26 December 2026: the screen said « The porting stopped », and only the log named the mod.
+    func testModForAnotherVersionIsNamed() {
+        let reason = classify(#"{"ev": "say", "msg": "[RED] --mods: none of 00000000-ea3594bce1967ef25c69181d-Adjust Music Volume's code patches fit this version of the game (D00E4F399E411D0613AA8D26B1C02FEF00000000.ips): it is made for another version", "t": 1.5}"#)
+        XCTAssertEqual(reason.title, "The mod Adjust Music Volume is made for another version of the game")
+        XCTAssertNotEqual(reason.action, .none)
+        XCTAssertFalse(reason.what(game: "A Game").contains("Arcane recognises"))
+    }
+
     func testNextendoBuildFailureShowsTheEngineMessage() {
         let log = """
         {"ev": "say", "msg": "provisional game profile"}

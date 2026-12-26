@@ -45,11 +45,16 @@ SCENARIOS = r'''
         let source = data.appendingPathComponent("Fixture.nsp")
         try Data([0]).write(to: source)
         let en = AppLocale(language: .english, region: "US")
+        // One state at a time: the game files just came from the cloud, and the game builds, waits its turn or is still to
+        // build. Then a build stopped by a mod, with no app and with an earlier one that plays.
+        let truthScenarios = ["porting-after-download", "queued-after-download", "to-build-after-download",
+                              "failed-mod", "failed-mod-playable"]
+        let modLine = #"{"ev": "say", "msg": "[RED] --mods: none of 00000000-ea3594bce1967ef25c69181d-Lune sans musique's code patches fit this version of the game (0123.ips): it is made for another version"}"#
         let scenarios = ["online-app", "offline-local", "offline-app", "offline-cache", "reference-files",
                          "local-files", "engine-blocked", "cache-only", "unchecked",
                          "running", "verifying", "waiting", "queued", "refreshing", "blocked",
                          "app-missing-files", "app-missing-cloud", "app-missing-nothing", "app-missing-failed",
-                         "failed-keys", "failed-refused"]
+                         "failed-keys", "failed-refused"] + truthScenarios
         SpotlightGameInfoView.oortProbeAtRest = true
         CollectionInfoView.oortProbeAtRest = true
         for state in scenarios {
@@ -60,7 +65,8 @@ SCENARIOS = r'''
             cloud.remember { $0.referenceFiles.removeAll() }
             switch state {
             case "offline-local": displayed.status = .builtSourcesMissing
-            case "local-files", "engine-blocked", "app-missing-files", "app-missing-failed", "failed-keys", "failed-refused":
+            case "local-files", "engine-blocked", "app-missing-files", "app-missing-failed", "failed-keys", "failed-refused",
+                 _ where truthScenarios.contains(state):
                 displayed.sources = [.init(url: source, name: source.lastPathComponent, sizeBytes: 1, type: .base)]
                 cloud.localSourceIDs.insert(game.id)
             default: break
@@ -80,12 +86,22 @@ SCENARIOS = r'''
                     L10n.format("Not enough free space at %@: %@ available, %@ needed.%@", ["/Volumes/Jeux", "3 Go", "40 Go", ""]),
                     cause: .space).refusal)
             }
+            if state.hasPrefix("failed-mod") {
+                displayed.portingFailure = .failed
+                displayed.portingFailureReason = PortingFailureClassifier.classify(log: modLine, keysPath: "", sourcePaths: [])
+                if state == "failed-mod-playable" { displayed.status = .built }
+            }
+            vm.isBuilding = state == "porting-after-download"
+            vm.currentBuildGameID = vm.isBuilding ? game.id : nil
+            vm.buildQueue = state == "queued-after-download" ? [game.id] : []
             cloud.checkFailure = state.hasPrefix("offline-") ? .offline : nil
             cloud.update(game.id) {
                 if state == "reference-files" {
                     displayed.cloudSourcesReferenceFolder = "fixture-reference"
                 } else if ["offline-cache", "cache-only", "unchecked"].contains(state) {
                     $0.availability[.cache] = .nextStepFixture(.cloudOnly)
+                } else if truthScenarios.contains(state) {
+                    if state.hasSuffix("-after-download") { $0.completedItem = .sources }
                 } else if !["offline-local", "local-files", "engine-blocked", "app-missing-files",
                             "app-missing-nothing", "app-missing-failed", "failed-keys", "failed-refused"].contains(state) {
                     $0.availability[.app] = .nextStepFixture(.cloudOnly)
@@ -120,7 +136,7 @@ SCENARIOS = r'''
                     .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: 1920 * scale, height: 1080 * scale)))
                 try render("\(state)-\(width)", output, screen, size: .init(width: width, height: height))
             }
-            if state.hasPrefix("app-missing-") || state.hasPrefix("failed-") {
+            if state.hasPrefix("app-missing-") || state.hasPrefix("failed-") || truthScenarios.contains(state) {
                 L10n.setContext(fr) // Spotlight reads the global locale, like the app after a language change.
                 let spotlight = SpotlightGameInfoView(game: displayed, logo: nil,
                     presentation: .init(game: displayed, metadata: nil, totalPlaytime: 0, lastPlayed: nil),
