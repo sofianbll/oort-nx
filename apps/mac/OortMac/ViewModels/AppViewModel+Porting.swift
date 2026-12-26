@@ -7,9 +7,22 @@ extension AppViewModel {
     /// The game being ported now, if any.
     var portingGameID: UUID? { isBuilding ? currentBuildGameID : nil }
 
+    /// The build of this game was accepted, and its checks run before it starts.
+    func isCheckingBuild(of game: PortedGame) -> Bool {
+        isCheckingCloudBuild && porting.checkingCloudBuild?.id == game.id
+    }
+
     func portingTileLook(_ game: PortedGame) -> PortingTileLook {
-        PortingTileLook.make(game: game, portingGameID: portingGameID, progress: portingProgress,
-                             resting: restingTileLook(game))
+        let checking = !isBuilding && isCheckingBuild(of: game)
+        return PortingTileLook.make(game: game, portingGameID: checking ? game.id : portingGameID,
+                                    progress: checking ? PortingProgress() : portingProgress,
+                                    resting: restingTileLook(game))
+    }
+
+    /// The Porting pill and its tile show the porting. While its checks run there is nothing to show there yet.
+    func showPorting(_ game: PortedGame) {
+        guard !isCheckingBuild(of: game) else { return }
+        router?.openAddGame()
     }
 
     private func restingTileLook(_ game: PortedGame) -> PortingTileLook {
@@ -81,7 +94,7 @@ extension AppViewModel {
     }
 
     private func work(for game: PortedGame) -> GameWork? {
-        game.id == portingGameID ? .porting : buildQueue.contains(game.id) ? .queued : nil
+        game.id == portingGameID || isCheckingBuild(of: game) ? .porting : buildQueue.contains(game.id) ? .queued : nil
     }
 
     /// The lifecycle's pills; a game that is porting or queued does not read the disk for them.

@@ -224,7 +224,5 @@ extension GameOptionsView {
         }, onQueued: { onClose() })
     }
 
-    var checkingRebuild: Bool {
-        viewModel.isCheckingCloudBuild && viewModel.porting.checkingCloudBuild?.id == current.id
-    }
+    var checkingRebuild: Bool { viewModel.isCheckingBuild(of: current) }
 }
