@@ -2,7 +2,8 @@
 """One state per game on whole screens, on the shared Debug app: Spotlight, Details and Collection, tiles included.
 
 While a game builds, installs or waits its turn, an earlier failed upload, a finished download and the last failed build
-must change no pixel; at rest they must. Also draws, to be looked at, a build stopped by a mod and the Activity Center."""
+must change no pixel and leave the cloud button silent for VoiceOver; at rest they must show and be read. Also draws, to be
+looked at, a build stopped by a mod and the Activity Center."""
 import sys
 import tempfile
 from pathlib import Path
@@ -97,6 +98,16 @@ SCENARIO = r'''
             return count
         }
 
+        /// What VoiceOver reads on every element with this name. SwiftUI's nodes answer the selectors without the protocol.
+        func spoken(_ name: String, in object: NSObject) -> [String] {
+            func value(_ key: String) -> Any? {
+                object.responds(to: NSSelectorFromString(key)) ? object.value(forKey: key) : nil
+            }
+            let own = value("accessibilityLabel") as? String == name ? [value("accessibilityValue") as? String ?? ""] : []
+            return own + (value("accessibilityChildren") as? [NSObject] ?? []).flatMap { spoken(name, in: $0) }
+        }
+        var cloudButton: [String: [String]] = [:]
+
         // A window that is never shown: the screens settle as in the app.
         func shot<V: View>(_ name: String, _ view: V) throws -> NSBitmapImageRep {
             let host = NSHostingView(rootView: ZStack { SeleneBackdrop(still: true); view }
@@ -126,6 +137,7 @@ SCENARIO = r'''
                 if settled { break }
             }
             precondition(!window.isVisible)
+            cloudButton[name] = spoken(L10n.text("Cloud library"), in: host)
             try bitmap.representation(using: .png, properties: [:])!.write(to: output.appendingPathComponent(name + ".png"))
             return bitmap
         }
@@ -153,6 +165,12 @@ SCENARIO = r'''
                     print("\(a.0) \(name): \(changed) pixels")
                     if work == .rest, changed < 100 { problems.append("\(a.0) \(name): the past must show at rest") }
                     if work != .rest, changed > 0 { problems.append("\(a.0) \(name): \(changed) pixels tell another state") }
+                }
+                // The cloud button looks the same in every state: only VoiceOver tells whether it knows of the build.
+                for screen in ["home", "details"] {
+                    let says = cloudButton["\(screen)-\(name)-past"] ?? []
+                    let wanted = work == .rest ? L10n.text("Cloud operation failed") : ""
+                    if says != [wanted] { problems.append("\(screen) \(name): the cloud button says \(says), not « \(wanted) »") }
                 }
             }
         }

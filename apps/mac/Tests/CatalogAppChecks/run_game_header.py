@@ -22,7 +22,7 @@ enum OortShadow { case text }
 extension View { func oortShadow(_ role: OortShadow) -> some View { self } }
 extension View { func seleneHover(_ reached: @escaping () -> Void) -> some View { onHover { if $0 { reached() } } } }
 struct CloudLibraryIndicator {}
-struct CloudLibraryPill: View { let indicator: CloudLibraryIndicator; let focused: Bool; let action: () -> Void; var body: some View { Color.clear } }
+struct CloudLibraryPill: View { let indicator: CloudLibraryIndicator; let isWorking: Bool; let focused: Bool; let action: () -> Void; var body: some View { Color.clear } }
 struct SelenePillButton: View {
  let title: String?; var icon: MaterialIcon? = nil; var iconSize: CGFloat = 26
  var minWidth: CGFloat = 180; var height: CGFloat = 60; var horizontalPadding: CGFloat = 36
