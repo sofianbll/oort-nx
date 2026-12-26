@@ -33,7 +33,7 @@ final class SetupCheckModel: ObservableObject {
 
     private static func makeProbe(_ viewModel: AppViewModel, runner: any CommandRunning & Sendable, developerDir: URL,
                                   opening: TestedMetal.Opening = .never) -> SetupProbe {
-        SetupProbe(runner: runner, toolchain: viewModel.setup.engineToolchain, metal: .shared, opening: opening,
+        SetupProbe(runner: runner, toolchain: viewModel.setup.engineToolchain, metal: viewModel.setup.testedMetal, opening: opening,
                    developerDir: developerDir,
                    engineFolder: URL(fileURLWithPath: viewModel.setup.nxnativePath),
                    pinnedCommit: viewModel.setup.versions.reference,
@@ -320,9 +320,10 @@ final class SetupCheckModel: ObservableObject {
         let certified = facts.certifiedMetal
         let allowUntested = facts.allowUntested
         let chip = L10n.text("DOWNLOADING…")
-        let downloading = SetupOverride.working(chip, detail: L10n.format("Asking Apple for Metal %@…", [String(describing: certified)]))
-        let opening = SetupOverride.working(L10n.text("OPENING…"), detail: L10n.text("macOS checks the Metal compiler before opening it. This takes a few seconds."))
-        setOverride(.metal, facts.metal == .absent ? downloading : opening)
+        let downloading = MetalInstall.downloading(certified)
+        let opening = MetalInstall.opening
+        setOverride(.metal, MetalInstall.firstStep(facts.metal, certified: certified))
+        let testedMetal = viewModel.setup.testedMetal
         let env = environment
         let developerDir = env["DEVELOPER_DIR"].map { URL(fileURLWithPath: $0) }
         queue.async { [weak self] in
@@ -340,7 +341,7 @@ final class SetupCheckModel: ObservableObject {
                     if result.status == 0 { DispatchQueue.main.async { self.setOverride(.metal, opening) } }
                     return result
                 },
-                prepare: { TestedMetal.shared.prepare(certified: certified, developerDir: developerDir, opening: .always) },
+                prepare: { testedMetal.prepare(certified: certified, developerDir: developerDir, opening: .always) },
                 xcodeCompiler: { self.stream("/usr/bin/xcrun", TestedMetal.freshQuestion, env: env, onLine: { _ in }) })
             DispatchQueue.main.async {
                 self.viewModel.setup.detectEnvironment()

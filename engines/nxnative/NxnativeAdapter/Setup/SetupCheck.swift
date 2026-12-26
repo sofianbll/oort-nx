@@ -23,7 +23,7 @@ public enum SetupItemAction: Equatable, Sendable {
     case showEngineFolder
     /// Does what the Xcode card does: a tool that comes with Xcode is missing.
     case xcode
-    /// Opens the page to download Oort NX again.
+    /// Opens the page to download Oort NX: again, or a newer one.
     case downloadApp
 }
 
@@ -222,16 +222,23 @@ public enum SetupCheck {
             if let version = f.metalVersion, version == f.certifiedMetal {
                 return ready(id, "Metal compiler", about, L10n.format("Version %@, the one this engine is tested with.", [String(describing: version)]))
             }
-            if let version = f.metalVersion, f.allowUntested {
-                return ready(id, "Metal compiler", about,
-                             L10n.format("Version %@; the untested toolchain override is on, so builds may differ.", [String(describing: version)]))
-            }
             let isKnown = f.requirements.metalDownload(for: f.certifiedMetal) != nil
+            if let version = f.metalVersion, f.allowUntested {
+                // The override hides Install: whoever turned it on to get past this card has to know the way back.
+                return ready(id, "Metal compiler", about, isKnown
+                    ? L10n.format("Version %@, not the tested one. To install that one, turn off “%@” in the engine settings.",
+                                  [version, L10n.text("Untested toolchain override")])
+                    : L10n.format("Version %@; the untested toolchain override is on, so builds may differ.", [String(describing: version)]))
+            }
             guard let version = f.metalVersion, !isKnown else {
                 if case .unavailable(let problem)? = f.metal {
                     var card = SetupItem(id: id, title: L10n.text("Metal compiler"), state: .failed,
                                          chip: isKnown ? L10n.text("COULDN'T OPEN") : L10n.text("NOT INSTALLED"), about: about, detail: problem.sentence, actionTitle: L10n.text("Try again"))
                     card.action = .openMetal
+                    if problem.needsNewerOort, f.appDownloadPage != nil {
+                        card.action = .downloadApp
+                        card.actionTitle = L10n.text("Download Oort NX")
+                    }
                     return card
                 }
                 // Another Metal is not the tested one: the card says so once, and offers the same single button.
@@ -239,7 +246,7 @@ public enum SetupCheck {
                                  detail: f.metalVersion.map {
                                      L10n.format("Xcode has version %@. This engine builds games with %@, which Oort NX downloads from Apple.",
                                                  [$0, f.certifiedMetal])
-                                 } ?? L10n.text("Arcane downloads it through Xcode."),
+                                 } ?? L10n.text("Oort NX downloads it from Apple."),
                                  actionTitle: L10n.text("Install"))
             }
             // The engine asks for a compiler Oort NX does not know: only then the same way out as Settings → Engine, the override.
@@ -404,8 +411,11 @@ public enum SetupCheck {
         if text.contains("no space left on device") {
             return L10n.text("This Mac is out of free space. Free some space, then try again.")
         }
-        // Apple's server is silent, or no longer has this compiler: xcodebuild says the same for both.
-        if id == .metal, text.contains("failed fetching catalog") { return TestedMetal.Problem.notDelivered.sentence }
+        // Apple's server is silent, out of reach, or no longer has this compiler: xcodebuild may say the same for all three,
+        // so the sentence names none.
+        if id == .metal, text.contains("failed fetching catalog") {
+            return L10n.text("The compiler did not arrive. Check your internet connection and try again. If it still fails, look for an Oort NX update.")
+        }
         let denied = ["permission denied", "read-only file system", "operation not permitted", "could not create work tree",
                       "could not create leading directories"]
         if id == .engine, denied.contains(where: text.contains) {

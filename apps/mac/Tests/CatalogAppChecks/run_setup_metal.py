@@ -88,9 +88,12 @@ import SwiftUI
             try shot("08-failed-not-delivered")
             for (name, problem) in [("09-failed-refused", TestedMetal.Problem.refused("x")), ("10-failed-silent", .silent), ("11-failed-late", .late),
                                     ("12-failed-no-space", .noSpace), ("13-failed-other-version", .otherVersion(newer)), ("14-failed-changed", .changed),
-                                    ("15-failed-unwritable", .unwritable(folder: "~/Library/Caches/Oort NX/Metal", reason: "x"))] {
+                                    ("15-failed-unwritable", .unwritable(folder: "~/Library/Caches/Oort NX/Metal", reason: "x")),
+                                    ("19-failed-xcode", .xcode("x")), ("20-failed-not-apples", .notApples)] {
                 setup.oortProbeApply(facts(newer, .unavailable(problem)))
-                precondition(metal().state == .failed && metal().action == .openMetal && metal().detail == problem.sentence)
+                // Two of them only end with a newer Oort NX: the button opens its page.
+                let action: SetupItemAction = [.otherVersion(newer), .changed].contains(problem) ? .downloadApp : .openMetal
+                precondition(metal().state == .failed && metal().action == action && metal().detail == problem.sentence, "\(metal())")
                 try shot(name)
             }
             failed(70, "")

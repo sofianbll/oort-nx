@@ -4,7 +4,8 @@ import XCTest
 
 /// A Mac in a temporary folder: Apple's folder of Metal images and Oort NX's cache. `xcrun` answers and remembers as the
 /// real one does; `hdiutil` opens an image by putting at the mount point a script that answers the version written in
-/// the image file. The rest (that script, the relay) runs for real.
+/// the image file. `codesign` vouches for what came from Apple's folder and answers for real about the rest. The rest (that
+/// script, the relay) runs for real.
 final class FakeMetalMac: CommandRunning, @unchecked Sendable { // allowed: a test runs one command at a time
     static let tested = "32023.922"
     static let newer = "32023.928"
@@ -16,15 +17,24 @@ final class FakeMetalMac: CommandRunning, @unchecked Sendable { // allowed: a te
     /// An `hdiutil` that never answers: its limit stops it.
     var stalls = false
     var closes = true
+    /// What macOS has mounted at `mount`; a plain folder there leaves it nil.
+    var volume: TestedMetal.Volume?
+    /// Where macOS says that volume comes from.
+    var image: String?
     private(set) var calls: [[String]] = []
     private var remembered: String??
+    private var signed: Set<Data> = []
+    private var attached = 0
 
     var assets: URL { root.appendingPathComponent("Apple") }
     var cache: URL { root.appendingPathComponent("Oort NX/Metal") }
     var mount: URL { cache.appendingPathComponent("mount") }
-    var hdiutil: [[String]] { calls.filter { $0[0] == "/usr/bin/hdiutil" }.map { Array($0.dropFirst()) } }
+    /// What opens and closes; `hdiutil info` only looks.
+    var hdiutil: [[String]] { calls.filter { $0[0] == "/usr/bin/hdiutil" && $0[1] != "info" }.map { Array($0.dropFirst()) } }
 
-    func metal() -> TestedMetal { TestedMetal(folder: cache, assets: assets, runner: self, quitRunner: self) }
+    func metal() -> TestedMetal {
+        TestedMetal(folder: cache, assets: assets, runner: self, quitRunner: self) { [unowned self] in $0.path == mount.path ? volume : nil }
+    }
 
     @discardableResult
     func deliver(_ build: String, holding version: String?) throws -> URL {
@@ -34,17 +44,38 @@ final class FakeMetalMac: CommandRunning, @unchecked Sendable { // allowed: a te
         try PropertyListSerialization.data(fromPropertyList: ["MobileAssetProperties": ["Build": build, "Other": 1]],
                                            format: .xml, options: 0).write(to: asset.appendingPathComponent("Info.plist"))
         let image = restore.appendingPathComponent("022-22476-056.dmg")
-        if let version { try Data(version.utf8).write(to: image) }
+        if let version {
+            try Data(version.utf8).write(to: image)
+            signed.insert(Data(version.utf8))
+        }
         return image
     }
 
-    func closeImage() throws { try FileManager.default.removeItem(at: mount) }
+    func closeImage() throws {
+        (volume, image) = (nil, nil)
+        try FileManager.default.removeItem(at: mount)
+    }
+
+    /// Someone else's program, which says it is the tested compiler and leaves a trace when it runs.
+    func plant() throws {
+        let tools = mount.appendingPathComponent("Metal.xctoolchain/usr/bin")
+        try FileManager.default.createDirectory(at: tools, withIntermediateDirectories: true)
+        for tool in ["metal", "metallib"] {
+            let file = tools.appendingPathComponent(tool)
+            try Data("#!/bin/sh\ntouch '\(planted.path)'\necho 'Apple metal version \(Self.tested) (metalfe-\(Self.tested).4)'\n".utf8).write(to: file)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+        }
+    }
+    private var planted: URL { root.appendingPathComponent("the planted compiler ran") }
+    var plantedRan: Bool { FileManager.default.fileExists(atPath: planted.path) }
 
     func run(_ executable: URL, _ arguments: [String], environment: [String: String]?, currentDirectory: URL?) throws -> CommandResult {
         calls.append([executable.path] + arguments)
         switch executable.path {
         case "/usr/bin/xcrun": return xcrun(arguments)
         case "/usr/bin/hdiutil": return try disk(arguments)
+        case "/usr/bin/codesign" where arguments.dropFirst(2).allSatisfy({ FileManager.default.contents(atPath: $0).map(signed.contains) ?? false }):
+            return CommandResult(status: 0, stdout: "", stderr: "")
         case "/bin/sh": return CommandResult(status: 0, stdout: "", stderr: "")
         default: return try SystemCommandRunner().run(executable, arguments, environment: environment, currentDirectory: currentDirectory)
         }
@@ -60,6 +91,11 @@ final class FakeMetalMac: CommandRunning, @unchecked Sendable { // allowed: a te
     }
 
     private func disk(_ arguments: [String]) throws -> CommandResult {
+        if arguments[0] == "info" {
+            let open: [[String: Any]] = volume.map { [["image-path": image ?? "", "system-entities": [["content-hint": "x"], ["dev-entry": $0.device]]]] } ?? []
+            let list = try PropertyListSerialization.data(fromPropertyList: ["images": open], format: .xml, options: 0)
+            return CommandResult(status: 0, stdout: String(decoding: list, as: UTF8.self), stderr: "")
+        }
         guard arguments[0] == "attach" else {
             guard closes else { return CommandResult(status: 16, stdout: "", stderr: "hdiutil: couldn't unmount \"disk10\" - Resource busy") }
             try closeImage()
@@ -73,8 +109,11 @@ final class FakeMetalMac: CommandRunning, @unchecked Sendable { // allowed: a te
         for tool in ["metal", "metallib"] {
             let script = "#!/bin/sh\n[ \"$1\" = --version ] && echo \"Apple metal version \(version) (metalfe-\(version).4)\" && exit\necho \"tested \(tool) $SDKROOT $*\"\n"
             try Data(script.utf8).write(to: tools.appendingPathComponent(tool))
+            signed.insert(Data(script.utf8))
             try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tools.appendingPathComponent(tool).path)
         }
+        attached += 1
+        (volume, image) = (.init(device: "/dev/disk\(attached)s1", isReadOnly: true), arguments[5])
         return CommandResult(status: 0, stdout: "", stderr: "hdiutil: WARNING: attach is deprecated.")
     }
 }
@@ -236,6 +275,161 @@ final class TestedMetalTests: XCTestCase {
         XCTAssertEqual(find(metal, .unlessFailed), opened)
     }
 
+    /// macOS lets an image open over another; the one underneath then refused to close for minutes.
+    func testAnImageThatDoesNotCloseIsNeverCoveredByAnother() throws {
+        try mac.deliver("27B47", holding: tested)
+        try mac.deliver("27A266a", holding: "32023.921")
+        let metal = mac.metal()
+        XCTAssertEqual(find(metal, .always, certified: "32023.921"), opened)
+        mac.closes = false
+        XCTAssertEqual(find(metal, .always), .unavailable(.refused("hdiutil: couldn't unmount \"disk10\" - Resource busy")))
+        XCTAssertEqual(mac.hdiutil.filter { $0[0] == "attach" }.count, 1)
+        mac.closes = true
+        XCTAssertEqual(find(metal, .always), opened)
+    }
+
+    // MARK: - Only Apple's compiler, and one judge
+
+    private func card(_ metal: TestedMetal, developerDir: URL? = nil) -> SetupItem {
+        let facts = SetupProbe(runner: mac, toolchain: EngineToolchain.resolve(runtime: nil, repo: mac.root), metal: metal, opening: .unlessFailed,
+                               developerDir: developerDir, engineFolder: mac.root, pinnedCommit: "af616f5", certifiedMetal: tested,
+                               allowUntested: false, keysDirectory: mac.root, libraryFolder: nil).facts()
+        return SetupCheck.items(from: facts).first { $0.id == .metal }!
+    }
+
+    private func install(_ metal: TestedMetal, developerDir: URL? = nil) -> MetalInstall.Outcome {
+        MetalInstall.run(certified: tested, requirements: .current, allowUntested: false,
+                         download: { _ in XCTFail("no download"); return CommandResult(status: 1, stdout: "", stderr: "") },
+                         prepare: { metal.prepare(certified: tested, developerDir: developerDir, opening: .always) },
+                         xcodeCompiler: { CommandResult(status: 1, stdout: "", stderr: "") })
+    }
+
+    /// A cache cleaner takes the relay while Oort NX runs; the open image is read-only and stays.
+    func testLostRelayNeverGoesBackToInstallInSilence() throws {
+        mac.xcodeMetal = FakeMetalMac.newer
+        try mac.deliver("27B47", holding: tested)
+        let metal = mac.metal()
+        XCTAssertEqual(card(metal).state, .ready)
+        let bin = mac.cache.appendingPathComponent("bin")
+        try FileManager.default.removeItem(at: bin)
+        XCTAssertEqual(metal.state(for: tested), .closed(version: tested), "a build waits for the next look")
+        XCTAssertEqual(card(metal).state, .ready, "written again")
+        try FileManager.default.removeItem(at: bin)
+        let outcome = install(metal)
+        let after = card(metal)
+        XCTAssertEqual(outcome.result.status, 0)
+        XCTAssertEqual(after.state, .ready, "success announced, then Install again without a word")
+        // Another script in its place is not used either.
+        try Data("#!/bin/sh\necho 'Apple metal version \(tested) (metalfe-\(tested).4)'\n".utf8).write(to: bin.appendingPathComponent("xcrun"))
+        XCTAssertEqual(metal.state(for: tested), .closed(version: tested))
+        XCTAssertEqual(find(metal, .never), opened)
+        XCTAssertEqual(try Data(contentsOf: bin.appendingPathComponent("xcrun")), Data(TestedMetal.relayScript.utf8))
+        XCTAssertEqual(mac.hdiutil.count, 1, "the image never closed")
+    }
+
+    /// Apple's own xcrun refuses (licence to accept after an Xcode update, folder moved): the compiler answers, the relay does not.
+    func testARelayThatAppleRefusesNeverGoesBackToInstallInSilence() throws {
+        mac.xcodeMetal = FakeMetalMac.newer
+        try mac.deliver("27B47", holding: tested)
+        let metal = mac.metal()
+        let broken = mac.root // not a developer folder: the real xcrun refuses it
+        for pressed in [false, true] {
+            let outcome = pressed ? install(metal, developerDir: broken) : nil
+            if let outcome {
+                XCTAssertNotEqual(outcome.result.status, 0)
+                XCTAssertEqual(outcome.failure, "Xcode does not answer. Open it once, then try again.")
+            }
+            let card = card(metal, developerDir: broken)
+            XCTAssertEqual(card.state, .failed)
+            XCTAssertEqual(card.detail, "Xcode does not answer. Open it once, then try again.")
+            XCTAssertEqual(card.actionTitle, "Try again")
+        }
+        XCTAssertEqual(card(metal).state, .ready, "Xcode answers again: nothing to press")
+        XCTAssertEqual(mac.hdiutil.map { $0[0] }, ["attach"], "the image was right all along")
+    }
+
+    /// Something else puts a program where the image opens, before Oort NX looks.
+    func testAProgramPutInTheFolderIsRefusedAndNeverRun() throws {
+        mac.xcodeMetal = FakeMetalMac.newer
+        try mac.deliver("27B47", holding: tested)
+        try mac.plant()
+        let more = mac.mount.appendingPathComponent("more")
+        try Data().write(to: more)
+        let metal = mac.metal()
+        XCTAssertEqual(find(metal, .never), .unavailable(.notApples))
+        let refused = card(metal)
+        XCTAssertEqual(refused.state, .failed)
+        XCTAssertEqual(refused.detail, "This compiler is not the one Apple signed. Oort NX did not run it. Try again to replace it.")
+        XCTAssertEqual(refused.action, .openMetal)
+        XCTAssertEqual(mac.hdiutil, [])
+
+        XCTAssertEqual(install(metal).result.status, 0)
+        XCTAssertEqual(card(metal).state, .ready)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: more.path), "under the image, it would come back when the image closes")
+        XCTAssertFalse(mac.plantedRan)
+    }
+
+    /// The same program, this time in an image: a volume is not a proof, nor are its name and its read-only state.
+    func testAVolumeThatIsNotApplesIsRefusedAndNeverRun() throws {
+        mac.xcodeMetal = FakeMetalMac.newer
+        try mac.deliver("27B47", holding: tested)
+        let clone = mac.cache.appendingPathComponent("image.dmg").path
+        for (origin, isReadOnly) in [(clone, true), (clone, false), ("/tmp/other.dmg", true)] {
+            let metal = mac.metal()
+            try mac.plant()
+            (mac.volume, mac.image) = (.init(device: "/dev/disk50s1", isReadOnly: isReadOnly), origin)
+            XCTAssertEqual(find(metal, .never), .unavailable(.notApples), "\(origin) \(isReadOnly)")
+            XCTAssertEqual(find(metal, .always), opened, "replaced when the player asks")
+            XCTAssertEqual(mac.hdiutil.map { $0[0] }.suffix(2), ["detach", "attach"])
+            try mac.closeImage()
+        }
+        XCTAssertFalse(mac.plantedRan)
+    }
+
+    /// Apple's tools, signature included, copied where they do not belong: the volume has to come from Oort NX's image.
+    func testApplesOwnToolsFromAnotherImageAreNotServed() throws {
+        try mac.deliver("27B47", holding: tested)
+        for (origin, isReadOnly) in [("/tmp/other.dmg", true), (mac.cache.appendingPathComponent("image.dmg").path, false)] {
+            XCTAssertEqual(find(mac.metal(), .always), opened)
+            mac.image = origin
+            mac.volume?.isReadOnly = isReadOnly
+            XCTAssertEqual(find(mac.metal(), .never), .unavailable(.notApples), "\(origin) \(isReadOnly)")
+            try mac.closeImage()
+        }
+    }
+
+    /// The clone is in the player's folder: another image put in its place does not open.
+    func testAnImageAppleDidNotSignIsNotOpened() throws {
+        let image = try mac.deliver("27B47", holding: tested)
+        try Data("not Apple's".utf8).write(to: image)
+        XCTAssertEqual(find(mac.metal(), .always), .unavailable(.notApples))
+        XCTAssertEqual(mac.hdiutil, [])
+    }
+
+    /// Another volume took the place of the one that was checked, between the check and the build.
+    func testABuildNeverGetsAVolumeThatWasNotChecked() throws {
+        try mac.deliver("27B47", holding: tested)
+        let metal = mac.metal()
+        XCTAssertEqual(find(metal, .always), opened)
+        mac.volume = .init(device: "/dev/disk50s1", isReadOnly: true)
+        XCTAssertEqual(metal.state(for: tested), .closed(version: tested))
+    }
+
+    func testOnlyAFolderWhereAVolumeIsMountedIsAVolume() throws {
+        let data = try XCTUnwrap(TestedMetal.Volume(mountedAt: URL(fileURLWithPath: "/System/Volumes/Data")))
+        XCTAssertTrue(data.device.hasPrefix("/dev/disk"), data.device)
+        XCTAssertFalse(data.isReadOnly)
+        try FileManager.default.createDirectory(at: mac.root, withIntermediateDirectories: true)
+        XCTAssertNil(TestedMetal.Volume(mountedAt: mac.root))
+        XCTAssertNil(TestedMetal.Volume(mountedAt: mac.mount))
+    }
+
+    /// The 60-second limit is the one the app runs with.
+    func testTheAppsOwnCompilerHasTheLimit() throws {
+        let runner = try XCTUnwrap(Mirror(reflecting: TestedMetal.shared).descendant("runner"))
+        XCTAssertEqual(Mirror(reflecting: runner).descendant("seconds") as? Double, 60)
+    }
+
     // MARK: - Checks and builds
 
     /// After a restart the image is closed: Setup must not come back, and Build must stay available.
@@ -350,6 +544,18 @@ final class TestedMetalTests: XCTestCase {
         func engine(_ arguments: String...) throws -> CommandResult {
             try runner.run(URL(fileURLWithPath: "/usr/bin/env"), ["xcrun", "-sdk", "macosx"] + arguments, environment: environment, currentDirectory: mac.root)
         }
+        // What each check costs: the relay alone, then with the volume and the signature before it.
+        func timed(_ work: () throws -> Void) rethrows -> String {
+            let start = Date()
+            for _ in 0..<5 { try work() }
+            return String(format: "%.3f s", Date().timeIntervalSince(start) / 5)
+        }
+        var again = state
+        say("check again: \(timed { again = metal.prepare(certified: version, developerDir: nil, opening: .unlessFailed) }), of which the relay \(try timed { _ = try runner.run(EngineToolchain.resolve(runtime: nil, repo: mac.root).with(metal: state).xcrun, TestedMetal.question, environment: nil, currentDirectory: nil) })")
+        XCTAssertEqual(again, state)
+        say("asked before a build: \(timed { again = metal.state(for: version) ?? .absent })")
+        XCTAssertEqual(again, state)
+        say("volume: \(TestedMetal.Volume(mountedAt: mac.mount).map { "\($0)" } ?? "none")")
         say("clone left: \(FileManager.default.fileExists(atPath: mac.cache.appendingPathComponent("image.dmg").path))")
         let answer = try engine("metal", "--version")
         say("metal --version: \(answer.stdout.split(separator: "\n").first ?? "")")

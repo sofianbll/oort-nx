@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 26 dicembre 2026. Il repository versiona **2419 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 26 dicembre 2026. Il repository versiona **2422 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -941,7 +941,7 @@ Cartella `engines/nxnative/NxnativeAdapter/Setup/`.
 |---|---|
 | [engines/nxnative/NxnativeAdapter/Setup/ToolchainRequirements.swift](../../engines/nxnative/NxnativeAdapter/Setup/ToolchainRequirements.swift) | Centralizza requisiti Xcode e asset Metal. |
 | [engines/nxnative/NxnativeAdapter/Setup/MetalInstall.swift](../../engines/nxnative/NxnativeAdapter/Setup/MetalInstall.swift) | Apre il Metal certificato o lo chiede prima ad Apple, e giudica l'esito dal compilatore che risponde, non dallo stato di xcodebuild. |
-| [engines/nxnative/NxnativeAdapter/Setup/TestedMetal.swift](../../engines/nxnative/NxnativeAdapter/Setup/TestedMetal.swift) | Trova il compilatore Metal certificato con qualunque Xcode, ne apre l'immagine e scrive il relay `xcrun` per il motore. |
+| [engines/nxnative/NxnativeAdapter/Setup/TestedMetal.swift](../../engines/nxnative/NxnativeAdapter/Setup/TestedMetal.swift) | Trova il compilatore Metal certificato con qualunque Xcode, ne apre l'immagine, controlla che sia quello firmato da Apple prima di eseguirlo e scrive il relay `xcrun` per il motore. |
 | [engines/nxnative/NxnativeAdapter/Setup/ToolchainInfo.swift](../../engines/nxnative/NxnativeAdapter/Setup/ToolchainInfo.swift) | Registra provenienza e verifica della toolchain associata a un build. |
 | [engines/nxnative/NxnativeAdapter/Setup/ToolchainGateCopy.swift](../../engines/nxnative/NxnativeAdapter/Setup/ToolchainGateCopy.swift) | Traduce il gate in testi distinguendo Metal certificato, precedente e successivo, e un commit diverso che si aggiorna nel Setup. |
 | [engines/nxnative/NxnativeAdapter/Setup/SetupCheck.swift](../../engines/nxnative/NxnativeAdapter/Setup/SetupCheck.swift) | Converte i fatti in schede localizzate con un'azione per ogni scheda non pronta, distingue runtime assente e guasto, esclude i checkout esistenti da Install all e dice la causa di un'installazione fallita. |
@@ -1464,6 +1464,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | File | Responsabilità aggiuntiva |
 |---|---|
 | [apps/mac/Tests/OortMacTests/AppUpdateInstallTests.swift](../../apps/mac/Tests/OortMacTests/AppUpdateInstallTests.swift) | Controlli del bundle, firma, translocation, scambio e i suoi errori, Cestino che rifiuta: la copia installata resta sempre utilizzabile. |
+| [apps/mac/Tests/OortMacTests/BuildMetalGateTests.swift](../../apps/mac/Tests/OortMacTests/BuildMetalGateTests.swift) | Build con il Metal certificato non pronto: il gate che rifiuta apre il Setup, e l’immagine chiusa fa aspettare la build invece di usare il Metal di Xcode. |
 | [apps/mac/Tests/OortMacTests/BuildRefusalTests.swift](../../apps/mac/Tests/OortMacTests/BuildRefusalTests.swift) | Ogni rifiuto prima della compilazione nomina la causa, offre il pulsante che la ripara o nessuno quando basta attendere, e senza il prefisso «ambiente incompleto». |
 | [apps/mac/Tests/OortMacTests/ConnectivityWatcherTests.swift](../../apps/mac/Tests/OortMacTests/ConnectivityWatcherTests.swift) | Solo il passaggio da offline a online conta come ritorno della connessione; la prima lettura no. |
 | [apps/mac/Tests/OortMacTests/MacCodeSignatureVerifierTests.swift](../../apps/mac/Tests/OortMacTests/MacCodeSignatureVerifierTests.swift) | Il verificatore del Mac accetta un programma firmato da Apple e rifiuta byte non firmati. |
@@ -1692,7 +1693,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [engines/nxnative/Tests/NxnativeAdapterTests/IntegrationOverviewTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/IntegrationOverviewTests.swift) | Impostazioni aperte da ogni voce e ritorno del focus, causa del blocco delle compilazioni, chiavi e salvataggi detti come fatti. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/SetupActionsTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SetupActionsTests.swift) | Pin facoltativo nel plist, comandi Git del Setup upstream e del fork, rispetto delle modifiche locali. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/MetalInstallTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/MetalInstallTests.swift) | Installazione di Metal: mancante, già presente, apertura rifiutata, stato 0 senza compilatore, override, causa di un download fallito. |
-| [engines/nxnative/Tests/NxnativeAdapterTests/TestedMetalTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/TestedMetalTests.swift) | Metal certificato: apertura, chiusura, cache di xcrun, controlli, relay eseguito davvero; prova sul Mac reale con `OORT_TESTED_METAL_PROOF=1`. |
+| [engines/nxnative/Tests/NxnativeAdapterTests/TestedMetalTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/TestedMetalTests.swift) | Metal certificato: apertura, chiusura, cache di xcrun, relay perso o rifiutato da Apple, programma estraneo mai eseguito, controlli, relay eseguito davvero; prova sul Mac reale con `OORT_TESTED_METAL_PROOF=1`. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/MetalInstallProof.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/MetalInstallProof.swift) | Installazione reale di Metal su un Mac che non lo ha, spenta senza `OORT_METAL_INSTALL_PROOF=1`; scarica solo su una macchina GitHub. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/SetupCheckTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SetupCheckTests.swift) | Stati e condizioni di riapertura del Setup, runtime con o senza bundle, errori chiavi ed esclusione dei checkout da Install all. |
 | [engines/nxnative/Tests/NxnativeAdapterTests/SetupGridTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/SetupGridTests.swift) | Bilanciamento delle righe e spostamento del focus fra le schede. |

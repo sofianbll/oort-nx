@@ -230,10 +230,13 @@ final class SetupModel: ObservableObject {
     }
 
     // MARK: - Environment check and the gate
+    /// Only a test puts another one here.
+    var testedMetal = TestedMetal.shared
+
     /// The Python, the PATH and the Metal compiler every engine process runs with (bundled runtime, else the venv).
     var engineToolchain: EngineToolchain {
         .resolve(runtime: .locate(), repo: URL(fileURLWithPath: self.nxnativePath))
-            .with(metal: TestedMetal.shared.state(for: certifiedMetal))
+            .with(metal: testedMetal.state(for: certifiedMetal))
     }
 
     func detectEnvironment(customRyujinxDir: String? = nil) {
@@ -274,11 +277,12 @@ final class SetupModel: ObservableObject {
         let repo = URL(fileURLWithPath: self.nxnativePath)
         let found = engineToolchain
         let certified = certifiedMetal
+        let testedMetal = testedMetal
         let developerDir = resolvedDeveloperDir()
         let engine = engineAdapter(developerDir: developerDir)
         let choice = self.newestEngineChoice
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let toolchain = found.with(metal: TestedMetal.shared.prepare(
+            let toolchain = found.with(metal: testedMetal.prepare(
                 certified: certified, developerDir: developerDir, opening: openingMetal ? .unlessFailed : .never))
             let environment = NXNativeEnvironment(repoURL: repo, toolchain: toolchain,
                                                   developerDir: developerDir)
@@ -357,7 +361,7 @@ final class SetupModel: ObservableObject {
 
     /// The tested compiler is on this Mac with its image closed, as after every restart: a build opens it first.
     var testedMetalIsClosed: Bool {
-        if case .closed? = TestedMetal.shared.state(for: certifiedMetal) { true } else { false }
+        if case .closed? = testedMetal.state(for: certifiedMetal) { true } else { false }
     }
 
     var installedMetalVersion: String? { environmentStatus?.metalVersion }

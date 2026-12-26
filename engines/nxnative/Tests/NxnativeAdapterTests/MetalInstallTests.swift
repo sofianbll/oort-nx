@@ -93,8 +93,9 @@ final class MetalInstallTests: XCTestCase {
         mac.xcodeMetal = newer
         let endings: [(MetalInstall.Outcome, String)] = [
             (install(), "Apple did not deliver the tested version. Try again later, or look for an Oort NX update."),
+            // Offline, a silent server and a version Apple withdrew may read the same: the sentence accuses nobody.
             (install(status: 70, output: "Failed fetching catalog for assetType (com.apple.MobileAsset.MetalToolchain)"),
-             "Apple did not deliver the tested version. Try again later, or look for an Oort NX update."),
+             "The compiler did not arrive. Check your internet connection and try again. If it still fails, look for an Oort NX update."),
             (install(status: 70, output: "The Internet connection appears to be offline."),
              "Oort NX could not reach Apple. Check your internet connection, then try again."),
             (install(status: 70, output: "No space left on device"), "This Mac is out of free space. Free some space, then try again."),
@@ -107,6 +108,22 @@ final class MetalInstallTests: XCTestCase {
             XCTAssertEqual(card.detail, sentence)
             XCTAssertEqual(card.actionTitle, "Try again")
             XCTAssertEqual(card.action, .main)
+        }
+    }
+
+    /// The card's word between the press and the first command.
+    func testOnlyAMissingCompilerIsSaidToDownload() {
+        func step(_ state: TestedMetal.State?) -> SetupItem {
+            let facts = SetupFacts(xcodeStatus: 0, metalVersion: nil, certifiedMetal: tested, allowUntested: false, engine: .missing,
+                                   engineFolder: mac.root, pinnedCommit: "af616f5", runtimeProblem: nil, keys: .required, keysError: nil,
+                                   libraryReadable: nil)
+            return SetupCheck.applying([.metal: MetalInstall.firstStep(state, certified: tested)], to: SetupCheck.items(from: facts))
+                .first { $0.id == .metal }!
+        }
+        XCTAssertEqual(step(.absent).chip, "Downloading…")
+        XCTAssertEqual(step(.absent).detail, "Asking Apple for Metal \(tested)…")
+        for state: TestedMetal.State? in [nil, .closed(version: tested), .unavailable(.late), .unavailable(.xcode(""))] {
+            XCTAssertEqual(step(state).chip, "Opening…", "\(String(describing: state))")
         }
     }
 

@@ -6667,8 +6667,23 @@
     "Xcode has version %@. This engine builds games with %@, which Oort NX downloads from Apple.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"Xcode has version %@. This engine builds games with %@, which Oort NX downloads from Apple."}}, "fr": {"stringUnit":{"state":"translated","value":"Xcode a la version %@. Ce moteur compile les jeux avec la %@, qu’Oort NX télécharge chez Apple."}}, "it": {"stringUnit":{"state":"translated","value":"Xcode ha la versione %@. Questo motore compila i giochi con la %@, che Oort NX scarica da Apple."}}, "de": {"stringUnit":{"state":"translated","value":"Xcode hat Version %@. Diese Engine kompiliert Spiele mit %@, die Oort NX bei Apple lädt."}}, "es": {"stringUnit":{"state":"translated","value":"Xcode tiene la versión %@. Este motor compila los juegos con la %@, que Oort NX descarga de Apple."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O Xcode tem a versão %@. Este motor compila os jogos com a %@, que o Oort NX baixa da Apple."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Xcode 中的版本是 %@。此引擎使用 %@ 编译游戏，由 Oort NX 从 Apple 下载。"}}
     }},
-    "Oort NX will download version %@ from Apple. Xcode does not change.": {"localizations": {
-      "en": {"stringUnit":{"state":"translated","value":"Oort NX will download version %@ from Apple. Xcode does not change."}}, "fr": {"stringUnit":{"state":"translated","value":"Oort NX téléchargera la version %@ chez Apple. Xcode ne change pas."}}, "it": {"stringUnit":{"state":"translated","value":"Oort NX scaricherà la versione %@ da Apple. Xcode non cambia."}}, "de": {"stringUnit":{"state":"translated","value":"Oort NX lädt Version %@ bei Apple. Xcode bleibt unverändert."}}, "es": {"stringUnit":{"state":"translated","value":"Oort NX descargará de Apple la versión %@. Xcode no cambia."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O Oort NX vai baixar a versão %@ da Apple. O Xcode não muda."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Oort NX 将从 Apple 下载版本 %@。Xcode 不会改变。"}}
+    "The compiler did not arrive. Check your internet connection and try again. If it still fails, look for an Oort NX update.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"The compiler did not arrive. Check your internet connection and try again. If it still fails, look for an Oort NX update."}}, "fr": {"stringUnit":{"state":"translated","value":"Le compilateur n’est pas arrivé. Vérifie ta connexion à Internet et réessaie. Si ça recommence, cherche une mise à jour d’Oort NX."}}, "it": {"stringUnit":{"state":"translated","value":"Il compilatore non è arrivato. Controlla la connessione a Internet e riprova. Se succede ancora, cerca un aggiornamento di Oort NX."}}, "de": {"stringUnit":{"state":"translated","value":"Der Compiler kam nicht an. Prüfe deine Internetverbindung und versuche es erneut. Sonst suche nach einem Update von Oort NX."}}, "es": {"stringUnit":{"state":"translated","value":"El compilador no ha llegado. Comprueba tu conexión a Internet e inténtalo de nuevo. Si vuelve a fallar, busca una actualización de Oort NX."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O compilador não chegou. Verifique sua conexão com a internet e tente novamente. Se falhar de novo, procure uma atualização do Oort NX."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"编译器未能下载。请检查网络连接后重试。如果仍然失败，请查找 Oort NX 更新。"}}
+    }},
+    "Xcode does not answer. Open it once, then try again.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Xcode does not answer. Open it once, then try again."}}, "fr": {"stringUnit":{"state":"translated","value":"Xcode ne répond pas. Ouvre-le une fois, puis réessaie."}}, "it": {"stringUnit":{"state":"translated","value":"Xcode non risponde. Aprilo una volta, poi riprova."}}, "de": {"stringUnit":{"state":"translated","value":"Xcode antwortet nicht. Öffne es einmal und versuche es erneut."}}, "es": {"stringUnit":{"state":"translated","value":"Xcode no responde. Ábrelo una vez e inténtalo de nuevo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O Xcode não responde. Abra-o uma vez e tente novamente."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Xcode 没有响应。请打开一次 Xcode，然后重试。"}}
+    }},
+    "This compiler is not the one Apple signed. Oort NX did not run it. Try again to replace it.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"This compiler is not the one Apple signed. Oort NX did not run it. Try again to replace it."}}, "fr": {"stringUnit":{"state":"translated","value":"Ce compilateur n’est pas celui signé par Apple. Oort NX ne l’a pas lancé. Réessaie pour le remplacer."}}, "it": {"stringUnit":{"state":"translated","value":"Questo compilatore non è quello firmato da Apple. Oort NX non lo ha avviato. Riprova per sostituirlo."}}, "de": {"stringUnit":{"state":"translated","value":"Dieser Compiler ist nicht der von Apple signierte. Oort NX hat ihn nicht gestartet. Versuche es erneut, um ihn zu ersetzen."}}, "es": {"stringUnit":{"state":"translated","value":"Este compilador no es el firmado por Apple. Oort NX no lo ha ejecutado. Inténtalo de nuevo para sustituirlo."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Este compilador não é o assinado pela Apple. O Oort NX não o executou. Tente novamente para substituí-lo."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"此编译器不是 Apple 签名的版本，Oort NX 没有运行它。请重试以替换它。"}}
+    }},
+    "Version %@, not the tested one. To install that one, turn off “%@” in the engine settings.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Version %@, not the tested one. To install that one, turn off “%@” in the engine settings."}}, "fr": {"stringUnit":{"state":"translated","value":"Version %@, pas celle testée. Pour installer la bonne, désactive « %@ » dans les réglages du moteur."}}, "it": {"stringUnit":{"state":"translated","value":"Versione %@, non quella testata. Per installare quella, disattiva «%@» nelle impostazioni del motore."}}, "de": {"stringUnit":{"state":"translated","value":"Version %@, nicht die getestete. Um diese zu installieren, schalte „%@“ in den Engine-Einstellungen aus."}}, "es": {"stringUnit":{"state":"translated","value":"Versión %@, no la probada. Para instalar esa, desactiva «%@» en los ajustes del motor."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"Versão %@, não a testada. Para instalar a testada, desative “%@” nos ajustes do motor."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"版本 %@，不是已测试的版本。要安装已测试的版本，请在引擎设置中关闭“%@”。"}}
+    }},
+    "Oort NX downloads it from Apple.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Oort NX downloads it from Apple."}}, "fr": {"stringUnit":{"state":"translated","value":"Oort NX le télécharge chez Apple."}}, "it": {"stringUnit":{"state":"translated","value":"Oort NX lo scarica da Apple."}}, "de": {"stringUnit":{"state":"translated","value":"Oort NX lädt ihn bei Apple."}}, "es": {"stringUnit":{"state":"translated","value":"Oort NX lo descarga de Apple."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O Oort NX o baixa da Apple."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"由 Oort NX 从 Apple 下载。"}}
+    }},
+    "Oort NX will download version %@ from Apple, about 0.9 GB. Xcode does not change.": {"localizations": {
+      "en": {"stringUnit":{"state":"translated","value":"Oort NX will download version %@ from Apple, about 0.9\u00a0GB. Xcode does not change."}}, "fr": {"stringUnit":{"state":"translated","value":"Oort NX téléchargera la version %@ chez Apple, environ 0,9\u00a0Go. Xcode ne change pas."}}, "it": {"stringUnit":{"state":"translated","value":"Oort NX scaricherà la versione %@ da Apple, circa 0,9\u00a0GB. Xcode non cambia."}}, "de": {"stringUnit":{"state":"translated","value":"Oort NX lädt Version %@ bei Apple, etwa 0,9\u00a0GB. Xcode bleibt unverändert."}}, "es": {"stringUnit":{"state":"translated","value":"Oort NX descargará de Apple la versión %@, unos 0,9\u00a0GB. Xcode no cambia."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O Oort NX vai baixar a versão %@ da Apple, cerca de 0,9\u00a0GB. O Xcode não muda."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Oort NX 将从 Apple 下载版本 %@，约 0.9\u00a0GB。Xcode 不会改变。"}}
     }},
     "The Metal compiler is not ready. Open Setup.": {"localizations": {
       "en": {"stringUnit":{"state":"translated","value":"The Metal compiler is not ready. Open Setup."}}, "fr": {"stringUnit":{"state":"translated","value":"Le compilateur Metal n’est pas prêt. Ouvre la configuration."}}, "it": {"stringUnit":{"state":"translated","value":"Il compilatore Metal non è pronto. Apri la configurazione."}}, "de": {"stringUnit":{"state":"translated","value":"Der Metal-Compiler ist nicht bereit. Öffne die Einrichtung."}}, "es": {"stringUnit":{"state":"translated","value":"El compilador Metal no está listo. Abre la configuración inicial."}}, "pt-BR": {"stringUnit":{"state":"translated","value":"O compilador Metal não está pronto. Abra a configuração."}}, "zh-Hans": {"stringUnit":{"state":"translated","value":"Metal 编译器尚未就绪。请打开配置。"}}
@@ -54179,53 +54194,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arcane 无法保存你的游戏库，因此退出时可能会丢失最近的更改："
-          }
-        }
-      }
-    },
-    "Arcane downloads it through Xcode.": {
-      "comment": "SetupCheck.swift",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arcane downloads it through Xcode."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arcane lo scarica tramite Xcode."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arcane le télécharge via Xcode."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arcane lädt ihn über Xcode herunter."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arcane lo descarga a través de Xcode."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "O Arcane faz o download pelo Xcode."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arcane 会通过 Xcode 下载。"
           }
         }
       }

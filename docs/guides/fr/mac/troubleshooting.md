@@ -24,7 +24,7 @@ Choisis **Ouvrir la configuration** et regarde la carte **Compilateur Metal** :
 
 - **Non installé** : choisis **Installer**. Oort demande à Apple la version testée, même si ton Xcode en a déjà une autre
 - **Téléchargement…** ou **Ouverture…** : attends la fin
-- **Échec de l’installation** ou **Échec de l’ouverture** : la phrase sous les cartes dit la cause et quoi faire. Choisis ensuite **Réessayer**
+- **Échec de l’installation** ou **Échec de l’ouverture** : la phrase sous les cartes dit la cause et quoi faire. Choisis ensuite **Réessayer**, ou **Télécharger Oort NX** quand seule une version plus récente peut aider
 
 Pour les autres cartes, [suis les étapes de préparation des outils](add-switch.md#tools).
 

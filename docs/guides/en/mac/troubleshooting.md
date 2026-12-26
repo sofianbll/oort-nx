@@ -24,7 +24,7 @@ Choose **Open Setup** and look at the **Metal compiler** card:
 
 - **Not installed**: choose **Install**. Oort asks Apple for the tested version, even if your Xcode already has another one
 - **Downloading…** or **Opening…**: wait for it to finish
-- **Couldn’t install** or **Couldn’t open**: the sentence under the cards gives the cause and what to do. Then choose **Try again**
+- **Couldn’t install** or **Couldn’t open**: the sentence under the cards gives the cause and what to do. Then choose **Try again**, or **Download Oort NX** when only a newer version helps
 
 For the other cards, [follow the steps to prepare the tools](add-switch.md#tools).
 

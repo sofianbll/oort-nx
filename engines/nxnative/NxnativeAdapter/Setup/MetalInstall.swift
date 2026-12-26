@@ -14,6 +14,19 @@ public enum MetalInstall {
         public var failure: String?
     }
 
+    public static func downloading(_ certified: String) -> SetupOverride {
+        .working(L10n.text("DOWNLOADING…"), detail: L10n.format("Asking Apple for Metal %@…", [certified]))
+    }
+
+    public static var opening: SetupOverride {
+        .working(L10n.text("OPENING…"), detail: L10n.text("macOS checks the Metal compiler before opening it. This takes a few seconds."))
+    }
+
+    /// What the card says as soon as Install is pressed: only a compiler that is not on this Mac is downloaded.
+    public static func firstStep(_ state: TestedMetal.State?, certified: String) -> SetupOverride {
+        state == .absent ? downloading(certified) : opening
+    }
+
     /// Opens the tested compiler when it is on this Mac; asks Apple for it, by its asset build, only when it is not.
     /// `download` runs /usr/bin/xcodebuild with these arguments; `prepare` is `TestedMetal.prepare`, which tries again;
     /// `xcodeCompiler` runs /usr/bin/xcrun with `TestedMetal.freshQuestion`, for who allows untested builds.

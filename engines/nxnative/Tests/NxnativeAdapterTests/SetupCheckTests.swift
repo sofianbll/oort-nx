@@ -86,7 +86,14 @@ final class SetupCheckTests: XCTestCase {
         // On this Mac but closed, as after every restart: the card asks for nothing.
         XCTAssertEqual(item(.metal) { $0.metal = .closed(version: "32023.921") }.state, .ready)
 
-        for problem: TestedMetal.Problem in [.changed, .noSpace, .unwritable(folder: "~/x", reason: "y"), .refused("z"), .late, .silent, .otherVersion("1.0")] {
+        for problem: TestedMetal.Problem in [.changed, .noSpace, .unwritable(folder: "~/x", reason: "y"), .refused("z"), .late, .silent, .otherVersion("1.0"),
+                                                .xcode("w"), .notApples] {
+            // Trying again opens the same thing: with a page to download Oort NX, the button goes there.
+            let page = item(.metal) { $0.metalVersion = nil; $0.metal = .unavailable(problem); $0.appDownloadPage = URL(string: "https://example.com") }
+            let update = [.changed, .otherVersion("1.0")].contains(problem)
+            XCTAssertEqual(page.action, update ? .downloadApp : .openMetal, "\(problem)")
+            XCTAssertEqual(page.actionTitle, update ? "Download Oort NX" : "Try again")
+            XCTAssertEqual(page.detail.contains("Look for an Oort NX update"), update, page.detail)
             for version in [nil, "32023.928"] {
                 let failed = item(.metal) { $0.metalVersion = version; $0.metal = .unavailable(problem) }
                 XCTAssertEqual(failed.state, .failed)
@@ -112,7 +119,9 @@ final class SetupCheckTests: XCTestCase {
 
         let overridden = item(.metal) { $0.metalVersion = "32023.917"; $0.allowUntested = true }
         XCTAssertEqual(overridden.state, .ready)
-        XCTAssertTrue(overridden.detail.contains("untested toolchain override is on"))
+        XCTAssertEqual(overridden.detail, "Version 32023.917, not the tested one. To install that one, turn off “Untested toolchain override” in the engine settings.")
+        let unknown = item(.metal) { $0.metalVersion = "32025.1"; $0.certifiedMetal = "32024.5"; $0.allowUntested = true }
+        XCTAssertTrue(unknown.detail.contains("untested toolchain override is on"), "nothing to install instead")
 
         XCTAssertEqual(item(.metal).state, .ready)
     }
