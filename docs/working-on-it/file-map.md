@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 25 dicembre 2026. Il repository versiona **2415 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 25 dicembre 2026. Il repository versiona **2416 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -474,7 +474,7 @@ The [source and verification guide](../../android/README.md) lists the Gradle pr
 | [apps/mac/OortMac/Models/BuildStageItem.swift](../../apps/mac/OortMac/Models/BuildStageItem.swift) | Rappresenta una fase del porting nella lista di avanzamento. |
 | [apps/mac/OortMac/Models/BuildState.swift](../../apps/mac/OortMac/Models/BuildState.swift) | Enumera gli esiti e lo stato operativo del porting nella UI. |
 | [apps/mac/OortMac/Models/GameDetailsInfo.swift](../../apps/mac/OortMac/Models/GameDetailsInfo.swift) | Ispeziona DLC e salvataggi del bundle e prepara dimensioni localizzate e dettagli del gioco. |
-| [apps/mac/OortMac/Models/GamepadType.swift](../../apps/mac/OortMac/Models/GamepadType.swift) | Definisce brand, azioni semantiche, tabelle Oort e Arcane e dati per la guida del controller. |
+| [apps/mac/OortMac/Models/GamepadType.swift](../../apps/mac/OortMac/Models/GamepadType.swift) | Definisce brand, azioni semantiche, tabelle Oort e Arcane, dati per la guida del controller e quando ripetere l'avviso del tasto Home. |
 | [apps/mac/OortMac/Models/LogEntry.swift](../../apps/mac/OortMac/Models/LogEntry.swift) | Rappresenta messaggi, livelli e identità delle righe di log mostrate dall’app. |
 | [apps/mac/OortMac/Models/PlayedGame.swift](../../apps/mac/OortMac/Models/PlayedGame.swift) | Gioco nxnative o Steam per schermata di lancio e card di fine sessione. |
 | [apps/mac/OortMac/Models/NXLibraryError.swift](../../apps/mac/OortMac/Models/NXLibraryError.swift) | Raggruppa errori applicativi e relative spiegazioni, compresi i rifiuti prima del porting. |
@@ -1478,6 +1478,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/Tests/OortMacTests/ConvolutionAgainstAccelerateTests.swift](../../apps/mac/Tests/OortMacTests/ConvolutionAgainstAccelerateTests.swift) | La convoluzione del Core contro `vDSP_conv` che ha sostituito, alle dimensioni reali: scarto sotto mezzo campione WAV. |
 | [apps/mac/Tests/OortMacTests/MotionTests.swift](../../apps/mac/Tests/OortMacTests/MotionTests.swift) | Verifica che in movimento ridotto restino solo i fonduti previsti. |
 | [apps/mac/Tests/OortMacTests/ControllerAwayTests.swift](../../apps/mac/Tests/OortMacTests/ControllerAwayTests.swift) | Con un'altra app davanti, il controller dà solo il pulsante del ritorno: nessuna azione, nessun giocatore. |
+| [apps/mac/Tests/OortMacTests/ControllerHomeNoticeTests.swift](../../apps/mac/Tests/OortMacTests/ControllerHomeNoticeTests.swift) | L'avviso del tasto Home torna una volta per ogni accesso perso, e una sola volta se non è mai stato concesso. |
 | [apps/mac/Tests/OortMacTests/SteamManifestWatcherTests.swift](../../apps/mac/Tests/OortMacTests/SteamManifestWatcherTests.swift) | FSEvents segue nuove radici e volumi tornati disponibili, ma una scansione tardiva non riapre lo stream dopo `stop`. |
 | [apps/mac/Tests/OortMacTests/MacKeychainSecretStoreTests.swift](../../apps/mac/Tests/OortMacTests/MacKeychainSecretStoreTests.swift) | Un portachiavi temporaneo conserva la password presente e crea quella mancante una sola volta, senza aprire il portachiavi di login. |
 | [FileBrowserTests.swift](../../core/Tests/OortLibraryTests/FileBrowserTests.swift) | Filtri, ordine, collegamenti, rifiuto obbligatorio con cartella illeggibile, volume non disponibile e cartella con 2.000 file sintetici. |

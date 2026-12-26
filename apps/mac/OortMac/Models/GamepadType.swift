@@ -16,6 +16,21 @@ enum ControllerHomeAccess: Equatable {
     }
 }
 
+/// When to say that macOS keeps Home: once, then once more each time an access that was granted is lost.
+struct ControllerHomeNotice {
+    private static let seenKey = "Oort.ControllerHomeNoticeSeen"
+    let preferences: UserDefaults
+
+    /// Asked at every use of a controller, whatever is on screen.
+    func isDue(_ access: ControllerHomeAccess) -> Bool {
+        let seen = preferences.bool(forKey: Self.seenKey)
+        if access == .launcher, seen { preferences.removeObject(forKey: Self.seenKey) }
+        return access == .system && !seen
+    }
+
+    func markSeen() { preferences.set(true, forKey: Self.seenKey) }
+}
+
 enum GamepadBrand: String, CaseIterable, Identifiable {
     case nintendoSwitch = "Nintendo Switch"
     case xbox = "Xbox Series / One"
