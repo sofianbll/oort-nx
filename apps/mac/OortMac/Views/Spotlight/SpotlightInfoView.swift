@@ -80,7 +80,7 @@ struct SpotlightGameInfoView: View {
                     if showsCloudPill && (pillSet == .porting || pillSet.isFailed) {
                         let index = pillSet.cloudIndex(hasLog: hasBuildLog)
                         pill(index, CloudLibraryPill(indicator: .init(state: cloud.states[game.id] ?? .init()),
-                                                     focused: focusedPill == index) { onPill(index) })
+                                                     isWorking: pillSet.isWorking, focused: focusedPill == index) { onPill(index) })
                     }
                 }
                     // A row longer than the text's measure runs on over the empty stage, never cutting a button's words.

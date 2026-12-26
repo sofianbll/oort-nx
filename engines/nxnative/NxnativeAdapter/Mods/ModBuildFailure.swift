@@ -113,14 +113,12 @@ public struct ModBuildFailure: Equatable, Sendable {
         }
     }
 
-    /// Beside the button, or instead of it when the mod is not known for sure.
+    /// What to do when no button turns the mod off; empty beside the button, which says it.
     var next: String {
         switch cause {
         case .conflict: return L10n.text("Turn one of them off in Options → Mods, then build again.")
-        case .otherVersion where action != .none:
-            return L10n.text("You can also install the version of this mod made for your game.")
-        case .refused where action != .none: return ""
-        case .otherVersion, .refused: return L10n.text("Turn it off in Options → Mods, then build again.")
+        case .otherVersion, .refused:
+            return action == .none ? L10n.text("Turn it off in Options → Mods, then build again.") : ""
         }
     }
 

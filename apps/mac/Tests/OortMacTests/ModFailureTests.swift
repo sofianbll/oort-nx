@@ -10,6 +10,7 @@ final class ModFailureTests: XCTestCase {
     private let guilty = "Lune sans musique dans toutes les courses", innocent = "Lune sans musique dans tous les menus"
     private var root: URL!
     private var store: ModStore!
+    private var settings: AppSettingsStore!
     private var model: AppViewModel!
 
     override func setUp() async throws {
@@ -21,8 +22,9 @@ final class ModFailureTests: XCTestCase {
         try files.createDirectory(at: root, withIntermediateDirectories: true)
         try Data([1]).write(to: source)
 
-        let settings = AppSettingsStore(fileURL: root.appendingPathComponent("settings.json"))
+        settings = AppSettingsStore(fileURL: root.appendingPathComponent("settings.json"))
         settings.settings.interfaceSounds = false
+        settings.settings.notifyPortingEnds = false // A test has no notification center.
         SoundEffectService.shared.bind(to: settings)
         // A title of its own: the mods of a test never meet another's.
         let title = "0100" + UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12)
@@ -114,6 +116,101 @@ final class ModFailureTests: XCTestCase {
         try store.setOn(false, folderName: innocent)
         model.settleModFailure(of: current)
         XCTAssertNil(current.portingFailure)
+    }
+
+    /// A mod that cannot be read now may still be the one that stopped the build.
+    func testAnUnreadableModKeepsTheFailure() throws {
+        try fail(blaming: [guilty])
+        let patch = store.codeModsFolder.appendingPathComponent(guilty).appendingPathComponent("exefs/version.pchtxt").path
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: patch)
+        XCTAssertThrowsError(try store.codeMod(staged: XCTUnwrap(current.portingFailureReason?.modFailure?.stagedMods.first)))
+        model.settleModFailure(of: current)
+        XCTAssertEqual(current.portingFailure, .failed)
+        XCTAssertNotNil(current.portingFailureReason?.modFailure)
+    }
+
+    /// The game runs: its mods cannot change, so nothing is turned off and no build starts with the mod still on.
+    func testARunningGameRefusesTheRepair() throws {
+        try fail(blaming: [guilty])
+        let pill = try XCTUnwrap(FailedPill.pills(for: current.portingFailureReason).first)
+        let bundle = try XCTUnwrap(current.effectiveBundleId)
+        RunningGameMonitor.oortProbeRunning.withLock { $0 = bundle }
+        defer { RunningGameMonitor.oortProbeRunning.withLock { $0 = nil } }
+        model.porting.pressFailedPill(pill, game: current, router: AppRouter())
+        XCTAssertEqual(model.alertMessage, L10n.text("Quit the game to change its mods."))
+        XCTAssertEqual(Set(on), [guilty, innocent])
+        XCTAssertTrue(model.buildQueue.isEmpty)
+        XCTAssertEqual(model.portingPills(current), .failed(.failed))
+    }
+
+    /// Its removal waits for the Undo time: no build would start, so its mod stays on and its failure stays said.
+    func testAGameThatLeavesTheLibraryKeepsItsMod() throws {
+        try fail(blaming: [guilty])
+        let pill = try XCTUnwrap(FailedPill.pills(for: current.portingFailureReason).first)
+        model.undoOffers.offer("", about: current.id, lasting: 60, undo: {}, commit: {})
+        model.porting.pressFailedPill(pill, game: current, router: AppRouter())
+        XCTAssertEqual(Set(on), [guilty, innocent])
+        XCTAssertEqual(current.portingFailure, .failed)
+        XCTAssertTrue(model.buildQueue.isEmpty)
+    }
+
+    /// The end of a real build: the engine's log names the mod by its staged name, the page by its folder, with the button.
+    func testTheEndOfABuildFindsTheModOnThisMac() async throws {
+        let staged = try store.codeMods(store.enabledCodeMods(), stage: nil)
+        let name = try XCTUnwrap(staged.first { try store.codeMod(staged: $0)?.folderName == guilty })
+        let log = root.appendingPathComponent("build.log"), work = root.appendingPathComponent("work")
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        try Data("[RED] --mods: none of \(name)'s code patches fit this version of the game (version.pchtxt): it is made for another version\n".utf8)
+            .write(to: log)
+        await model.porting.finishBuild(.init(success: false, exitCode: 1, cancelled: false, logURL: log), gameID: current.id,
+                                        finalApp: root.appendingPathComponent("Solar Garden.app"), tempDir: work,
+                                        nextendoRequested: false, stagedCodeMods: staged)
+        XCTAssertEqual(current.portingFailureReason?.title, "The mod \(guilty) is made for another version of the game")
+        XCTAssertEqual(current.portingFailureReason?.action, .turnOffMod(staged: name))
+    }
+
+    // MARK: - The button on the two pages
+
+    /// A rebuild failed over an app that still plays: the button comes after Favorite, last of its row.
+    private func failOverAnEarlierApp() throws {
+        try fail(blaming: [guilty])
+        let app = root.appendingPathComponent("Solar Garden.app")
+        try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
+        model.applyCatalog(try model.catalogRepository.updateNXNative(id: current.id) { $0.url = app; $0.status = .built })
+        XCTAssertEqual(model.portingPills(current), .normalAfterFailure(.failed))
+    }
+
+    private func assertRepaired(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(on, [innocent], file: file, line: line)
+        XCTAssertEqual(model.portingPills(current), .queued, file: file, line: line)
+        XCTAssertFalse(current.isFavorite, "the press belongs to the last button", file: file, line: line)
+    }
+
+    func testThePressOnSpotlightRepairsAndIsWithinReach() throws {
+        try failOverAnEarlierApp()
+        model.homeSeen = true // Its entrance is over: the page takes the keys.
+        let page = SpotlightView(viewModel: model, router: AppRouter(), settings: settings,
+                                 playSessions: PlaySessionStore(fileURL: root.appendingPathComponent("sessions.json")),
+                                 runningGames: RunningGameMonitor(), artwork: ArtworkStore(), storeHost: ModStoreHost())
+        model.spotlight.selectedKey = SpotlightItem.game(current.id).key
+        XCTAssertEqual(page.selectedGame?.id, current.id)
+        XCTAssertEqual(page.selectedPillCount, page.repairIndex(current) + 1, "a controller stops on the last button")
+        model.spotlight.setPillLimit(page.selectedPillCount)
+        model.spotlight.focus = .pills
+        model.spotlight.pillIndex = page.selectedPillCount - 1
+        page.handle(.confirm)
+        assertRepaired()
+    }
+
+    func testThePressOnDetailsRepairsAndIsWithinReach() throws {
+        try failOverAnEarlierApp()
+        let page = GameDetailView(viewModel: model, setup: model.setup, store: model.store, router: AppRouter(),
+                                  settings: settings,
+                                  playSessions: PlaySessionStore(fileURL: root.appendingPathComponent("sessions.json")),
+                                  runningGames: RunningGameMonitor(), artwork: ArtworkStore(), game: current)
+        XCTAssertEqual(page.pillCount, page.repairIndex + 1, "a controller stops on the last button")
+        page.runPill(page.pillCount - 1)
+        assertRepaired()
     }
 
     func testAFailureWithoutAModIsKept() throws {

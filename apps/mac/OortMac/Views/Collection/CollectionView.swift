@@ -198,7 +198,7 @@ struct CollectionView: View {
             if let game {
                 CollectionInfoView(game: game, logo: art.logo(for: game),
                                    cloudOnly: cloud.downloadItem(for: game) != nil,
-                                   queued: viewModel.buildQueue.contains(game.id),
+                                   work: viewModel.work(for: game),
                                    presentation: LibraryPresentation(
                                        game: game, metadata: store.storeMetadata[game.id],
                                        totalPlaytime: playSessions.totalDuration(for: game.id),
@@ -236,6 +236,7 @@ struct CollectionView: View {
                     officialName: { store.storeMetadata[$0.id]?.name },
                     needsMetadata: { store.loadStoreMetadata(for: $0) },
                     tileLook: viewModel.portingTileLook,
+                    tileWork: viewModel.work,
                     cloud: viewModel.cloudLibrary,
                     showsCloudBadges: settings.settings.cloudTileBadges.showsOnCollection,
                     badgePosition: settings.settings.tileBadgePosition,
@@ -426,8 +427,9 @@ struct CollectionInfoView: View {
     let game: PortedGame
     let logo: NSImage?
     let cloudOnly: Bool
-    /// The game waits for its build: that is its state here, not how its last build ended.
-    var queued = false
+    /// The game's own build, running or waiting its turn: that is its state here, not where its files or its last build
+    /// left it. The catalog knows nothing of it until the build ends.
+    let work: GameWork?
     let presentation: LibraryPresentation
 
     @State private var shown = true
@@ -436,8 +438,8 @@ struct CollectionInfoView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             logoArea
-            if queued {
-                Text(L10n.text("Queued"))
+            if let work {
+                Text(L10n.text(work == .queued ? "Queued" : "Porting in progress"))
                     .seleneFont(.text)
                     .foregroundColor(SeleneTheme.ink75)
                     .padding(.top, canvas.u(SeleneTokens.Space.panel))

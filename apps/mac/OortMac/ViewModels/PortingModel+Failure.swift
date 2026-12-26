@@ -32,6 +32,8 @@ extension PortingModel {
     /// Turns off the mod that stopped the build, then builds again. A refused change (the game runs) says why and builds
     /// nothing; a mod already off, gone or replaced leaves nothing to turn off.
     func turnOffModAndBuild(_ staged: String, game: PortedGame) {
+        // `startBuild` refuses a game whose removal waits for its Undo time: its mod stays as it is too.
+        guard app.undoOffers.pendingSubject != game.id else { return SoundEffectService.shared.play(.error) }
         if let store = app.modStore(for: game), let refusal = app.performModChange({
             if let mod = try store.codeMod(staged: staged), mod.isOn { try store.setOn(false, folderName: mod.folderName) }
         }) {

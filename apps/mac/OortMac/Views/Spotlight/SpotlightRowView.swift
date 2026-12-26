@@ -30,6 +30,8 @@ struct SpotlightRowView: View {
     let artwork: ArtworkStore
     /// The porting look of a game's tile (`PortingTileLook`).
     var tileLook: (PortedGame) -> PortingTileLook = { _ in .normal }
+    /// A game's own build, running or waiting its turn.
+    var tileWork: (PortedGame) -> GameWork? = { _ in nil }
     @ObservedObject var cloud: CloudLibraryModel
     let showsCloudBadges: Bool
     var badgePosition: TileBadgePosition = .topRight
@@ -204,7 +206,8 @@ struct SpotlightRowView: View {
             }
         }
         .modifier(CloudLibraryTileBadge(state: cloudState, showsCopyBadge: showsCloudBadges, position: badgePosition,
-                                        look: native.map(tileLook) ?? .normal, onlineTitleID: native?.titleId))
+                                        look: native.map(tileLook) ?? .normal, work: native.flatMap(tileWork),
+                                        onlineTitleID: native?.titleId))
     }
 
     @ViewBuilder

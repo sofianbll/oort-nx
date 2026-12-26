@@ -63,15 +63,16 @@ func checkNextStepText(_ output: URL) throws {
         // A rebuild waits its turn: neither the earlier app nor the last failure is the game's state.
         ("spotlight-queued-playable-after-download", ["annuler"], ["pret", "jouable"]),
         ("queued-playable-after-download", ["annuler"], ["pret", "jouable", "app sur ce mac"]),
+        ("collection-porting-after-download", ["compilation en cours"], ["pas encore compile"]),
         ("collection-queued-after-download", ["en attente"], ["pas encore compile"]),
         ("collection-queued-failed", ["en attente"], ["echec de la compilation", "autre version du jeu"]),
         ("spotlight-queued-failed", ["annuler"], ["echec de la compilation", "autre version du jeu"]),
         // An earlier upload that failed does not speak over the build.
         ("porting-cloud-failed", ["compilation"], ["ancien envoi interrompu"]),
         ("spotlight-porting-cloud-failed", ["compilation"], ["ancien envoi interrompu"]),
-        // What to do stays under the reason and beside Play, and the earlier app is not talked about.
-        ("failed-mod-playable", ["tu peux aussi installer la version de ce mod faite pour ton jeu"], ["app sur ce mac"]),
-        ("spotlight-failed-mod-playable", ["tu peux aussi installer la version de ce mod faite pour ton jeu"], []),
+        // The reason and the button say it all: no version of the mod is promised, and the earlier app is not talked about.
+        ("failed-mod-playable", [], ["la version de ce mod", "app sur ce mac"]),
+        ("spotlight-failed-mod-playable", [], ["la version de ce mod"]),
         ("failed-keys-playable", ["jouer", "ces cles ne permettent pas de dechiffrer le jeu", "ouvrir le journal", "importer prod.keys",
                                   "importe prod.keys depuis la console"], []),
         ("spotlight-failed-keys-playable", ["jouer", "ces cles ne permettent pas de dechiffrer le jeu", "ouvrir le journal", "importer prod.keys",
@@ -86,8 +87,8 @@ func checkNextStepText(_ output: URL) throws {
         ("spotlight-failed-two-mods", ["les mods lune sans musique et lune rapide ne peuvent pas aller ensemble",
                                        "desactive l'un des deux dans options → mods, puis recompile"], ["desactiver ce mod"]),
         // The longest button, beside Play, Options, Cloud and Favorite.
-        ("failed-mod-playable-de", ["spielen", "optionen", "ohne diesen mod neu kompilieren"], []),
-        ("spotlight-failed-mod-playable-de", ["spielen", "optionen", "ohne diesen mod neu kompilieren"], []),
+        ("failed-mod-playable-de", ["spielen", "optionen", "mod deaktivieren und neu kompilieren"], []),
+        ("spotlight-failed-mod-playable-de", ["spielen", "optionen", "mod deaktivieren und neu kompilieren"], []),
     ]
     var problems = 0
     for (state, expected, unexpected) in cases {

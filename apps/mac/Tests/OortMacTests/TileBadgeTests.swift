@@ -8,8 +8,61 @@ import XCTest
 final class TileBadgeTests: XCTestCase {
     private let english = AppLocale(language: .english, region: "US")
 
-    private func says(_ look: PortingTileLook, _ state: CloudLibraryState?) -> String? {
-        CloudLibraryTileBadge(state: state, look: look).markText(context: english)
+    private func says(_ look: PortingTileLook, _ state: CloudLibraryState?, _ work: GameWork? = nil) -> String? {
+        CloudLibraryTileBadge(state: state, look: look, work: work).markText(context: english)
+    }
+
+    /// What VoiceOver reads on the cloud button beside Play, Porting or Cancel.
+    private func reads(_ state: CloudLibraryState, _ work: GameWork? = nil) -> String? {
+        CloudLibraryPill(indicator: .init(state: state), isWorking: work != nil, focused: false) {}
+            .valueText(context: english)
+    }
+
+    private let atRest: [PortingTileLook] = [.normal, .engineUpdate, .toDownload, .toBuild, .toDownloadFiles, .unchecked, .missing]
+
+    private var oldFailure: CloudLibraryState {
+        var state = CloudLibraryState()
+        state.issue = (.app, "Interrupted", true)
+        return state
+    }
+
+    private var finishedDownload: CloudLibraryState {
+        var state = CloudLibraryState()
+        state.completedItem = .sources
+        return state
+    }
+
+    private var movingDownload: CloudLibraryState {
+        var state = CloudLibraryState()
+        state.action = .downloadSources
+        state.progress = .init(.downloading, transfer: .init(bytesTransferred: 1, totalBytes: 4))
+        return state
+    }
+
+    /// A game that waits its turn keeps the art of a game at rest; only its mark says what it does.
+    func testAGameInTheQueueSaysOnlyThat() {
+        for look in atRest {
+            for state in [nil, oldFailure, finishedDownload] {
+                XCTAssertEqual(says(look, state, .queued), "Queued", "\(look)")
+            }
+            XCTAssertEqual(says(look, movingDownload, .queued), "In progress", "the download its build waits for")
+        }
+    }
+
+    /// Between its last step and the new app, a build has no art of its own.
+    func testAnInstallingBuildLeavesTheTileSilent() {
+        for look in atRest { XCTAssertNil(says(look, oldFailure, .porting), "\(look)") }
+    }
+
+    func testTheCloudButtonDoesNotSpeakForABuild() {
+        for work in [GameWork.porting, .queued] {
+            XCTAssertNil(reads(finishedDownload, work), "« Ready » beside « Porting »")
+            XCTAssertNil(reads(oldFailure, work))
+            XCTAssertNil(reads(.init(), work))
+            XCTAssertEqual(reads(movingDownload, work), "In progress")
+        }
+        XCTAssertEqual(reads(finishedDownload), "Not checked yet", "the end of a transfer is not the cloud's state either")
+        XCTAssertEqual(reads(oldFailure), "Cloud operation failed")
     }
 
     func testAFinishedDownloadDoesNotSpeakForTheGame() {

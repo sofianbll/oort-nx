@@ -885,6 +885,16 @@ struct CloudLibraryIndicator {
 
 }
 
+extension CloudLibraryState {
+    /// What the cloud may say beside a game: not the end of a transfer, which says nothing about the game, and during the
+    /// game's build only a transfer that moves, as `PortingPills.cloudLine` does under the pills.
+    func besideGame(isWorking: Bool) -> Self? {
+        var shown = self
+        shown.completedItem = nil
+        return isWorking && shown.transfer()?.isMoving != true ? nil : shown
+    }
+}
+
 /// A non-interactive tile overlay. The tile keeps its own accessible name and selection ring.
 struct CloudLibraryTileBadge: ViewModifier {
     let state: CloudLibraryState?
@@ -892,6 +902,8 @@ struct CloudLibraryTileBadge: ViewModifier {
     var position = TileBadgePosition.topRight
     /// What a game that cannot be played yet needs; it replaces the old lock, so it always shows.
     var look: PortingTileLook = .normal
+    /// The game's own build, running or waiting its turn: the only state the tile then gives.
+    let work: GameWork?
     var onlineTitleID: String? = nil
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.nxAppLocale) private var localization
@@ -906,17 +918,19 @@ struct CloudLibraryTileBadge: ViewModifier {
         }
     }
 
-    /// The cloud state the tile may show: none over a build's own steps, and not the end of a transfer, which says
-    /// nothing about the game.
+    /// The cloud state the tile may show: none over a build's own steps, installation included.
     private var shownState: CloudLibraryState? {
-        guard look.isAtRest else { return nil }
-        var shown = state
-        shown?.completedItem = nil
-        return shown
+        guard look.isAtRest, work != .porting else { return nil }
+        return state?.besideGame(isWorking: work == .queued)
     }
 
     private func need(_ state: CloudLibraryState?) -> (icon: MaterialIcon, label: String)? {
         guard state?.transfer() == nil, state.map({ CloudLibraryIndicator(state: $0).failed }) != true else { return nil }
+        switch work {
+        case .porting: return nil
+        case .queued: return (.schedule, "Queued")
+        case nil: break
+        }
         switch look {
         case .toDownload: return (.cloudDownload, "Cloud only")
         case .toBuild: return (.build, "Not built yet")
@@ -1018,9 +1032,17 @@ struct CloudLibraryPill: View {
     @Environment(\.seleneReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     let indicator: CloudLibraryIndicator
+    /// The game builds or waits its turn: this button then only tells a transfer that moves.
+    let isWorking: Bool
     let focused: Bool
     var showsTransferDot = true
     let action: () -> Void
+
+    /// The cloud in words, for VoiceOver.
+    func valueText(context: AppLocale) -> String? {
+        indicator.state.besideGame(isWorking: isWorking)
+            .map { CloudLibraryIndicator(state: $0, item: indicator.item).label(context: context) }
+    }
 
     var body: some View {
         SelenePillButton(title: nil, icon: indicator.pillIcon, iconSize: SeleneTokens.Space.panel,
@@ -1032,6 +1054,6 @@ struct CloudLibraryPill: View {
                 }
             }
             .accessibilityLabel(L10n.text("Cloud library", context: localization))
-            .accessibilityValue(indicator.label(context: localization))
+            .accessibilityValue(valueText(context: localization) ?? "")
     }
 }

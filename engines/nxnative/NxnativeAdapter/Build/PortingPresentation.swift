@@ -259,11 +259,8 @@ public enum PortingPills: Equatable {
     /// What the cloud line says under the pills. The end of a transfer is not the game's state, so it is never "Ready";
     /// during a build only a transfer that moves shows: it can be the one the build waits for.
     public func cloudLine(_ transfer: CloudTransferPresentation?) -> CloudTransferPresentation? {
-        switch transfer {
-        case .running, .verifying: return transfer
-        case .queued, .waitingForGame, .failed: return isWorking ? nil : transfer
-        case .ready, nil: return nil
-        }
+        guard let transfer, transfer != .ready, !isWorking || transfer.isMoving else { return nil }
+        return transfer
     }
 
     /// Play and Options keep their positions. On special porting rows, Cloud follows their last action.

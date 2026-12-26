@@ -11,7 +11,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 ### Fixed
 
 - On Mac, the Python inside Oort NX never writes into the app any more, whatever starts it. Its files could change the app after installation and make macOS see its signature as broken. The Mac download is about 8 MB larger.
-- On Mac, a game that is building or waiting for its build shows only that. **Ready**, the end of its files' download, and **Playable on this Mac** no longer appear beside it.
+- On Mac, a game that is building or waiting for its build shows only that. **Ready**, the end of its files' download, **Playable on this Mac**, **Not built yet** and an earlier failure no longer appear beside it, on its page, in Collection, on its tile or in VoiceOver. A tile that waits its turn shows a clock, and the Activity Center says **Downloaded** for a finished download.
 - On Mac, when a code mod stops a build, the game's page names the mod and says why. **Turn off this mod and rebuild** does both; when Oort NX is not sure which mod it is, or when two mods collide, it turns nothing off and points to Options → Mods.
 - On Mac, when a rebuild fails and the earlier app still plays, the page also says what to do and offers the button that fixes the cause.
 

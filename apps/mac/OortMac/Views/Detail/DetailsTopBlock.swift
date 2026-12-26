@@ -276,7 +276,8 @@ struct DetailsTopBlock: View {
     private var cloudPill: some View {
         let index = pillSet.cloudIndex(hasLog: hasBuildLog)
         let indicator = CloudLibraryIndicator(state: cloud.states[game.id] ?? CloudLibraryState())
-        return CloudLibraryPill(indicator: indicator, focused: focusedPill == index, showsTransferDot: false) { onPill(index) }
+        return CloudLibraryPill(indicator: indicator, isWorking: pillSet.isWorking, focused: focusedPill == index,
+                                showsTransferDot: false) { onPill(index) }
             .seleneHover { onHoverPill(index) }
     }
 

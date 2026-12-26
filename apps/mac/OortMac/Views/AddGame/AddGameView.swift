@@ -109,7 +109,9 @@ struct AddGameView: View {
             Text(stepTitle)
                 .seleneFont(.screen)
                 .foregroundColor(SeleneTheme.ink)
-                .lineLimit(1)
+                // A mod's name must not push out what stopped the build.
+                .lineLimit(porting.buildWizardStep == 3 && porting.buildError != nil ? 3 : 1)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, canvas.u(SeleneTokens.Space.tight))
             stepLine
                 .padding(.leading, canvas.u(SeleneTokens.Space.compact))

@@ -263,7 +263,7 @@ struct GameDetailView: View {
     /// The repair of a failed rebuild comes after the favorite, at `repairIndex`.
     var repairPill: FailedPill? { pillSet.repairPill(for: game.portingFailureReason) }
     var repairIndex: Int { pillSet.actionCount(hasLog: hasInterruptionLog) + (showsCloudPill ? 1 : 0) }
-    private var pillCount: Int { repairIndex + (repairPill == nil ? 0 : 1) }
+    var pillCount: Int { repairIndex + (repairPill == nil ? 0 : 1) }
 
     private var downloadAllowed: Bool {
         downloadItem.map { viewModel.canChangeCloudLibrary($0.downloadAction, for: game) } == true

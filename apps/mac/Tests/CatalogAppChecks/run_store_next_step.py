@@ -161,7 +161,7 @@ SCENARIOS = r'''
                            size: .init(width: 1120, height: 460))
                 let collection = CollectionInfoView(game: displayed, logo: nil,
                     cloudOnly: cloud.downloadItem(for: displayed) != nil,
-                    queued: vm.buildQueue.contains(displayed.id),
+                    work: vm.work(for: displayed),
                     presentation: .init(game: displayed, metadata: nil, totalPlaytime: 0, lastPlayed: nil))
                 try render("collection-\(state)-1120", output, collection.environment(\.nxAppLocale, player),
                            size: .init(width: 1120, height: 360))
