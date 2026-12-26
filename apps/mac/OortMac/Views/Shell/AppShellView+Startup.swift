@@ -181,14 +181,13 @@ extension AppShellView {
         viewModel.watchPlayerPads()
         GameControllerService.shared.onPadUse = { [weak viewModel, weak router] in
             let controller = GameControllerService.shared
-            let seenKey = "Oort.ControllerHomeNoticeSeen"
-            guard let viewModel, let router, controller.homeAccess == .system,
-                  !AppData.preferences.bool(forKey: seenKey), launcherIsFrontmost,
+            let notice = ControllerHomeNotice(preferences: AppData.preferences)
+            guard notice.isDue(controller.homeAccess), let viewModel, let router, launcherIsFrontmost,
                   !nativeMenus.isTracking, !nativeDialogOwnsInput, !isCloseGameOpen,
                   viewModel.settingsNotice == nil, viewModel.launchOverlay == nil,
                   !viewModel.showSetupCheck, !showsWelcome, !viewModel.profileOwnsInput,
                   router.settingsDecision == nil, !viewModel.isGameOptionsOpen else { return false }
-            AppData.preferences.set(true, forKey: seenKey)
+            notice.markSeen()
             viewModel.showHomeButtonNotice(canOpenSettings: controller.canOpenHomeSettings,
                                            openSettings: controller.openHomeSettings)
             return true
