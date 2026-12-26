@@ -98,12 +98,17 @@ SCENARIO = r'''
             return count
         }
 
-        /// What VoiceOver reads on every element with this name. SwiftUI's nodes answer the selectors without the protocol.
+        // SwiftUI builds the tree VoiceOver reads only when an assistive client asks: the probe is that client.
+        (NSApplication.shared as NSObject).perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true,
+                                                   with: "AXEnhancedUserInterface")
+        /// What VoiceOver reads on every button with this name. SwiftUI's nodes answer the selectors without the protocol.
         func spoken(_ name: String, in object: NSObject) -> [String] {
             func value(_ key: String) -> Any? {
                 object.responds(to: NSSelectorFromString(key)) ? object.value(forKey: key) : nil
             }
-            let own = value("accessibilityLabel") as? String == name ? [value("accessibilityValue") as? String ?? ""] : []
+            let isNamed = value("accessibilityRole") as? String == "AXButton"
+                && [value("accessibilityLabel") as? String, value("accessibilityTitle") as? String].contains(name)
+            let own = isNamed ? [value("accessibilityValue") as? String ?? ""] : []
             return own + (value("accessibilityChildren") as? [NSObject] ?? []).flatMap { spoken(name, in: $0) }
         }
         var cloudButton: [String: [String]] = [:]
@@ -170,7 +175,7 @@ SCENARIO = r'''
                 for screen in ["home", "details"] {
                     let says = cloudButton["\(screen)-\(name)-past"] ?? []
                     let wanted = work == .rest ? L10n.text("Cloud operation failed") : ""
-                    if says != [wanted] { problems.append("\(screen) \(name): the cloud button says \(says), not « \(wanted) »") }
+                    if says.isEmpty || says.contains(where: { $0 != wanted }) { problems.append("\(screen) \(name): the cloud button says \(says), not « \(wanted) »") }
                 }
             }
         }
