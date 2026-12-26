@@ -1,0 +1,166 @@
+# Throwaway probe, alone on an orphan branch.
+# Question: on a Mac that has Xcode 27.3 and no Metal at all, does Oort NX's own code download, open and use the tested
+# compiler (Metal 32023.922, Apple's asset 27B47)? The probe before it (run 51951233117) did it with commands by hand.
+# The code is commit 4e1da6fa7 with one more test, MetalInstallProof, which writes the RESULT lines.
+# Nothing fails the job before the summary. The summary is red when a line is UNEXPECTED or missing.
+name: Probe tested Metal compiler
+
+on:
+  push:
+    branches: [probe/metal-tested-compiler]
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+env:
+  CODE: 5856df3ace59f5dd4232fb0fbc853086e07c9ec8
+  BASE: 4e1da6fa7ea53db291e3235a4de1209c0dd41268
+  XCODE: /Applications/Xcode_27.3.app
+  TESTED_XCODE: /Applications/Xcode_27.2.app
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  probe:
+    name: Oort NX installs Metal under Xcode 27.3
+    runs-on: xcode-27
+    timeout-minutes: 57
+    steps:
+      - name: Machine and Xcode 27.3
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          cat > "$RUNNER_TEMP/lib.sh" <<'LIB'
+          ASSETS=/System/Library/AssetsV2/com_apple_MobileAsset_MetalToolchain
+          RESULTS="$RUNNER_TEMP/results"; touch "$RESULTS"
+          put() { echo "RESULT $1 = $2" | tee -a "$RESULTS"; }
+          run() { echo; echo "+ $*"; "$@" 2>&1; local c=$?; echo "[exit $c]"; return $c; }
+          # The Metal toolchains on disk, by Apple's build number, whatever Oort NX says of them.
+          toolchains() {
+            local d
+            for d in "$ASSETS"/*.asset; do
+              [ -d "$d" ] && { plutil -extract MobileAssetProperties.Build raw "$d/Info.plist" 2>/dev/null || echo unknown; }
+            done
+          }
+          on_disk() { local t; t=$(toolchains | tr '\n' ' '); echo "${t:-none}"; }
+          LIB
+          . "$RUNNER_TEMP/lib.sh"
+          run sw_vers
+          run df -h /System/Volumes/Data
+          run sudo xcode-select -s "$XCODE"
+          [ -d "$TESTED_XCODE" ] || put "0 tested Xcode [UNEXPECTED]" "$TESTED_XCODE is not on this machine"
+          put "0 machine" "macOS $(sw_vers -productVersion), $(xcodebuild -version 2>&1 | tr '\n' ' ')"
+          put "0 Metal delivered with the machine" "$(on_disk)"
+
+      - name: Oort NX, by its exact commit
+        id: code
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          . "$RUNNER_TEMP/lib.sh"
+          mkdir "$RUNNER_TEMP/oort" && cd "$RUNNER_TEMP/oort" && git init -q || exit 1
+          run git fetch -q --depth 2 https://github.com/sofianbll/oort-nx.git "$CODE" || exit 1
+          run git checkout -q --detach FETCH_HEAD || exit 1
+          [ "$(git rev-parse HEAD)" = "$CODE" ] && [ "$(git rev-parse HEAD^)" = "$BASE" ] || { put "0 code [UNEXPECTED]" "$(git log --oneline -2 | tr '\n' ' ')"; exit 1; }
+          put "0 code" "$BASE, plus $(git diff --name-only HEAD^ HEAD | tr '\n' ' ')"
+
+      - name: The engine this Oort NX pins, without any game
+        id: engine
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          . "$RUNNER_TEMP/lib.sh"
+          pin="$RUNNER_TEMP/oort/engines/nxnative/release-pin.json"
+          url=$(plutil -extract repository raw "$pin"); commit=$(plutil -extract commit raw "$pin")
+          mkdir "$RUNNER_TEMP/engine" && cd "$RUNNER_TEMP/engine" && git init -q || exit 1
+          run git remote add origin "$url"
+          run git fetch -q --depth 1 --filter=blob:none origin "$commit" || exit 1
+          # What the version lock reads.
+          run git sparse-checkout set dm/gfx dm/mac dm/third_party/ryujinx
+          run git checkout -q --detach FETCH_HEAD || exit 1
+          put "0 engine" "$url $(git rev-parse HEAD)"
+
+      - name: Build the tests
+        id: build
+        if: steps.code.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          . "$RUNNER_TEMP/lib.sh"
+          cd "$RUNNER_TEMP/oort" || exit 1
+          SECONDS=0
+          swift build --build-tests; c=$?
+          put "0 build" "code $c in ${SECONDS} s"
+          exit $c
+
+      # The machine comes with Metal toolchains: without this step the download would prove nothing.
+      - name: Remove every Metal toolchain from this throwaway machine
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          . "$RUNNER_TEMP/lib.sh"
+          for b in $(toolchains); do run xcodebuild -deleteComponent MetalToolchain -buildVersion "$b"; done
+          # A toolchain that belongs to another Xcode may only answer to that one.
+          for x in /Applications/Xcode_27*.app; do
+            [ -n "$(toolchains)" ] || break
+            run env DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -deleteComponent MetalToolchain
+          done
+          sleep 5
+          # The only time a cache is emptied, for a Mac that never had Metal. From here on, xcrun remembers what it wants.
+          run xcrun --kill-cache
+          run env DEVELOPER_DIR="$TESTED_XCODE/Contents/Developer" xcrun --kill-cache
+          left=$(on_disk)
+          if [ "$left" = none ]; then put "0 Metal left before the proof [OK]" none; else put "0 Metal left before the proof [UNEXPECTED]" "$left"; fi
+
+      - name: Oort NX looks, installs, opens, uses, closes and opens again
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 12
+        env:
+          OORT_METAL_INSTALL_PROOF: '1'
+        run: |
+          . "$RUNNER_TEMP/lib.sh"
+          cd "$RUNNER_TEMP/oort" || exit 1
+          export OORT_METAL_INSTALL_PROOF_ENGINE="$RUNNER_TEMP/engine" OORT_METAL_INSTALL_PROOF_XCODE="$TESTED_XCODE/Contents/Developer"
+          swift test --skip-build --filter 'NxnativeAdapterTests\.MetalInstallProof' 2>&1 | tee "$RUNNER_TEMP/proof.log"
+          c=${PIPESTATUS[0]}
+          grep '^RESULT ' "$RUNNER_TEMP/proof.log" >> "$RESULTS"
+          put "8 proof" "code $c"
+          exit "$c"
+
+      - name: The same machine, seen without Oort NX
+        if: always() && steps.build.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          . "$RUNNER_TEMP/lib.sh"
+          put "8 Metal on this machine after" "$(on_disk)"
+          run ls -laR "$HOME/Library/Caches/Oort NX"
+          if hdiutil info | grep -q 'Caches/Oort NX'; then put "8 images of oort open [UNEXPECTED]" "$(hdiutil info | grep 'Caches/Oort NX' | tr '\n' ' ')"; else put "8 images of oort open [OK]" none; fi
+
+      # Apple's words for a compiler it does not offer: the card has to recognise them.
+      - name: Ask Apple for a build that does not exist
+        if: always() && steps.build.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          . "$RUNNER_TEMP/lib.sh"
+          out=$(xcodebuild -downloadComponent MetalToolchain -buildVersion 27Z999 2>&1); c=$?
+          echo "$out"
+          put "9 a build Apple does not offer" "code $c: $(echo "$out" | tail -5 | tr '\n' ' ' | cut -c1-600)"
+
+      - name: Summary
+        if: always()
+        timeout-minutes: 1
+        run: |
+          . "$RUNNER_TEMP/lib.sh"
+          bad=$(grep -c '\[UNEXPECTED\]' "$RESULTS")
+          # The last line of the proof: without it, the proof stopped on the way.
+          if [ "$bad" = 0 ] && grep -q '^RESULT 7 images of oort \[OK\]' "$RESULTS" && grep -q '^RESULT 8 proof = code 0$' "$RESULTS"; then verdict=PROVEN; else verdict="NOT PROVEN ($bad unexpected)"; fi
+          put "10 verdict" "$verdict"
+          { echo "### Tested Metal compiler: $verdict"; echo '```'; sed 's/^RESULT //' "$RESULTS"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo; echo "all results:"; cat "$RESULTS"
+          [ "$verdict" = PROVEN ]
