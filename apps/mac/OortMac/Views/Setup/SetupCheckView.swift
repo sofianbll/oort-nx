@@ -23,9 +23,10 @@ struct SetupCheckView: View {
     #if DEBUG
     private var oortProbeStill = false
 
-    func oortProbeSnapshot(focus card: Int = 4) -> Self {
+    func oortProbeSnapshot(focus card: Int = 4, asking tool: SetupItemID? = nil) -> Self {
         var view = self
         view.oortProbeStill = true
+        view._pendingTool = State(initialValue: tool)
         view._risen = State(initialValue: true)
         view._focus = State(initialValue: .card(card))
         return view
@@ -112,8 +113,8 @@ struct SetupCheckView: View {
             return L10n.format("Oort will contact the engine’s Git server and prepare the tested nxnative revision in %@. This can update that checkout.",
                                [viewModel.setup.nxnativePath])
         }
-        return L10n.format("Oort will ask Apple to download the Metal compiler for Xcode at %@. It does not replace Xcode.",
-                           [viewModel.setup.resolvedDeveloperDir().path])
+        return L10n.format("Oort NX will ask Apple to download Metal %@, the version this engine builds games with. Xcode does not change.",
+                           [viewModel.setup.certifiedMetal])
     }
 
     func confirmTool() {

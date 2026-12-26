@@ -13,6 +13,8 @@ final class FakeMetalMac: CommandRunning, @unchecked Sendable { // allowed: a te
     /// The Metal this Xcode installs for itself; nil when it has none.
     var xcodeMetal: String?
     var opens = true
+    /// An `hdiutil` that never answers: its limit stops it.
+    var stalls = false
     var closes = true
     private(set) var calls: [[String]] = []
     private var remembered: String??
@@ -22,7 +24,7 @@ final class FakeMetalMac: CommandRunning, @unchecked Sendable { // allowed: a te
     var mount: URL { cache.appendingPathComponent("mount") }
     var hdiutil: [[String]] { calls.filter { $0[0] == "/usr/bin/hdiutil" }.map { Array($0.dropFirst()) } }
 
-    func metal() -> TestedMetal { TestedMetal(folder: cache, assets: assets, runner: self) }
+    func metal() -> TestedMetal { TestedMetal(folder: cache, assets: assets, runner: self, quitRunner: self) }
 
     @discardableResult
     func deliver(_ build: String, holding version: String?) throws -> URL {
@@ -63,6 +65,7 @@ final class FakeMetalMac: CommandRunning, @unchecked Sendable { // allowed: a te
             try closeImage()
             return CommandResult(status: 0, stdout: "", stderr: "")
         }
+        if stalls { throw CommandDeadline() }
         guard opens else { return CommandResult(status: 1, stdout: "", stderr: "hdiutil: attach failed - no mountable file systems\n") }
         let version = try String(contentsOf: URL(fileURLWithPath: arguments[5]), encoding: .utf8)
         let tools = URL(fileURLWithPath: arguments[4]).appendingPathComponent("Metal.xctoolchain/usr/bin")
@@ -135,6 +138,22 @@ final class TestedMetalTests: XCTestCase {
         XCTAssertEqual(find(metal, .never), refused)
         XCTAssertEqual(mac.hdiutil.count, 1, "the check every few seconds does not open again")
         mac.opens = true
+        XCTAssertEqual(find(metal, .always), opened)
+    }
+
+    /// `hdiutil` had no limit: one that never answers held the Metal checks, the card and the builds for good.
+    func testAnOpeningThatNeverEndsIsStoppedAndSaysSo() throws {
+        XCTAssertThrowsError(try SystemCommandRunner.limited(seconds: 0.2).run(
+            URL(fileURLWithPath: "/bin/sleep"), ["30"], environment: nil, currentDirectory: nil)) { XCTAssertTrue($0 is CommandDeadline, "\($0)") }
+
+        try mac.deliver("27B47", holding: tested)
+        mac.stalls = true
+        let metal = mac.metal()
+        XCTAssertEqual(find(metal, .always), .unavailable(.late))
+        XCTAssertEqual(find(metal, .unlessFailed), .unavailable(.late))
+        XCTAssertEqual(mac.hdiutil.count, 1, "the check every few seconds does not wait again")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: mac.cache.appendingPathComponent("image.dmg").path))
+        mac.stalls = false
         XCTAssertEqual(find(metal, .always), opened)
     }
 
@@ -251,7 +270,7 @@ final class TestedMetalTests: XCTestCase {
         XCTAssertEqual(NXNativeEnvironment(repoURL: engine, toolchain: served, runner: mac).inspect().metalVersion, tested)
         let refused = try metalCheck(toolchain(.unavailable(.silent)), engine)
         XCTAssertEqual(refused.status, .block)
-        XCTAssertTrue(refused.detail.hasSuffix(TestedMetal.Problem.silent.message), refused.detail)
+        XCTAssertTrue(refused.detail.hasSuffix(TestedMetal.Problem.silent.sentence), refused.detail)
 
         let command = BuildCommandBuilder.make(repo: engine, toolchain: served, workspace: mac.root, keys: nil,
                                                output: mac.root.appendingPathComponent("a.app"), developerDir: URL(fileURLWithPath: "/D"))

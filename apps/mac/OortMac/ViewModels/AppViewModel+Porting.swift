@@ -96,12 +96,12 @@ extension AppViewModel {
     var buildsBlockedByToolchain: Bool { setup.compatibilityReport != nil && !setup.canPassToolchainGate }
 
     /// The main button's Build, or its Attach sources: one answer from every screen. A build the Metal gate refuses
-    /// opens Settings → Engine, where the reason and the fix are, instead of a technical alert.
+    /// opens Setup, whose cards say the reason and fix it, instead of a technical alert.
     @MainActor func runPrimaryRepair(_ game: PortedGame, onBuildStarted: @escaping () -> Void) {
         SoundEffectService.shared.play(.click)
         switch primaryStep(for: game) {
         case .attachSources: locateSources(for: game)
-        case .build where buildsBlockedByToolchain: router?.openSettings(.engine)
+        case .build where buildsBlockedByToolchain: reopenSetup()
         case .build: porting.startBuild(for: game, onStarted: onBuildStarted)
         case .play: break
         }

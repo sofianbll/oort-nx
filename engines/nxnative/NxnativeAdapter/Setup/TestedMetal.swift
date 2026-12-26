@@ -28,25 +28,45 @@ public final class TestedMetal: Sendable {
         case changed
         case noSpace
         /// Oort NX could not prepare its own folder.
-        case unwritable(String)
+        case unwritable(folder: String, reason: String)
         /// macOS did not open the image.
         case refused(String)
+        /// macOS had not opened the image when its time ran out.
+        case late
         /// Opened, and it does not run.
         case silent
         /// Opened, and it is not the version its asset promised.
         case otherVersion(String)
 
-        /// For the log.
-        public var message: String {
+        /// What the player reads: the cause, then what to do.
+        public var sentence: String {
             switch self {
-            case .unknownVersion(let version): "\(AppIdentity.displayName) does not know Apple's download for Metal \(version)."
-            case .notDelivered: "Apple's download ended without an error, but the tested Metal compiler is not on this Mac."
-            case .changed: "The tested Metal compiler is on this Mac, but its image is not where macOS usually keeps it."
-            case .noSpace: "Not enough free space to open the tested Metal compiler."
-            case .unwritable(let reason): "The tested Metal compiler could not be prepared: \(reason)"
-            case .refused(let reason): "macOS did not open the tested Metal compiler: \(reason)"
-            case .silent: "The tested Metal compiler is open but does not answer."
-            case .otherVersion(let version): "The image of the tested Metal compiler holds Metal \(version)."
+            case .unknownVersion(let version):
+                L10n.format("This engine needs Metal %@, which this version of Oort NX does not know. Look for an Oort NX update.", [version])
+            case .notDelivered:
+                L10n.text("Apple did not deliver the tested Metal compiler. Try again later. If it still fails, look for an Oort NX update.")
+            case .changed:
+                L10n.text("The Metal compiler is on this Mac, but Oort NX can no longer open it. Look for an Oort NX update.")
+            case .noSpace:
+                L10n.text("This Mac is out of free space. Free some space, then try again.")
+            case .unwritable(let folder, _):
+                L10n.format("Oort NX cannot write to %@. Check that this folder is yours and not locked, then try again.", [folder])
+            case .refused:
+                L10n.text("macOS did not open the Metal compiler. Restart your Mac, then try again.")
+            case .late:
+                L10n.text("macOS took too long to open the Metal compiler. Try again. If it still fails, restart your Mac.")
+            case .silent:
+                L10n.text("The Metal compiler does not answer. Restart your Mac, then try again.")
+            case .otherVersion(let version):
+                L10n.format("Apple delivered Metal %@ instead of the tested version. Look for an Oort NX update.", [version])
+            }
+        }
+
+        /// What macOS said, for the log; nil when the sentence says it all.
+        var reason: String? {
+            switch self {
+            case .unwritable(_, let reason), .refused(let reason): reason.isEmpty ? nil : reason
+            case .unknownVersion, .notDelivered, .changed, .noSpace, .late, .silent, .otherVersion: nil
             }
         }
     }
@@ -85,22 +105,32 @@ public final class TestedMetal: Sendable {
 
     public static let shared = TestedMetal(folder: AppData.cacheRoot.appendingPathComponent("Metal", isDirectory: true))
 
+    /// The relay's words when the compiler closed during a build; `PortingFailureReason` finds them in the log.
+    static let lostCompiler = "tested Metal compiler is not open"
+    /// A command stopped by its limit; no real exit status is negative.
+    private static let lateStatus: Int32 = -2
+
     private let folder: URL
     private let assets: URL
     private let requirements: ToolchainRequirements
     private let runner: any CommandRunning & Sendable
+    private let quitRunner: any CommandRunning & Sendable
     private let last = Mutex<Look?>(nil)
     /// Held for a whole `prepare`: two checks at once open the image once.
     private let preparing = Mutex(())
 
+    /// Every command has a limit, or an `hdiutil` that never answers would hold the Metal checks and the builds for good.
+    /// An opening takes 3 to 5 s, so 60 s is a Mac in trouble. A limited command stops with Oort NX: not the one at quit.
     package init(folder: URL,
                  assets: URL = URL(fileURLWithPath: "/System/Library/AssetsV2/com_apple_MobileAsset_MetalToolchain"),
                  requirements: ToolchainRequirements = .current,
-                 runner: any CommandRunning & Sendable = SystemCommandRunner()) {
+                 runner: any CommandRunning & Sendable = SystemCommandRunner.limited(seconds: 60),
+                 quitRunner: any CommandRunning & Sendable = SystemCommandRunner()) {
         self.folder = folder
         self.assets = assets
         self.requirements = requirements
         self.runner = runner
+        self.quitRunner = quitRunner
     }
 
     /// Always the same place, so an image that stayed open is found again; never macOS's own, whose name is random.
@@ -130,7 +160,9 @@ public final class TestedMetal: Sendable {
     /// finds the image where it is.
     public func closeAtQuit() {
         guard isOpen else { return }
-        _ = run("/bin/sh", ["-c", "/usr/bin/hdiutil detach \"$1\" >/dev/null 2>&1 &", "sh", mount.path])
+        _ = try? quitRunner.run(URL(fileURLWithPath: "/bin/sh"), // ignored: an image that stays open is found again
+                                ["-c", "/usr/bin/hdiutil detach \"$1\" >/dev/null 2>&1 &", "sh", mount.path],
+                                environment: nil, currentDirectory: nil)
     }
 
     private func look(for certified: String, developerDir: URL?, opening: Opening) -> Look {
@@ -209,6 +241,7 @@ public final class TestedMetal: Sendable {
             return problem(error)
         }
         let attached = run("/usr/bin/hdiutil", ["attach", "-readonly", "-nobrowse", "-mountpoint", mount.path, clone.path])
+        guard attached.status != Self.lateStatus else { return .late }
         guard attached.status == 0 else {
             return .refused(attached.stderr.trimmingCharacters(in: .whitespacesAndNewlines))
         }
@@ -228,7 +261,8 @@ public final class TestedMetal: Sendable {
     }
 
     private func problem(_ error: any Error) -> Problem {
-        (error as? CocoaError)?.code == .fileWriteOutOfSpace ? .noSpace : .unwritable(error.localizedDescription)
+        (error as? CocoaError)?.code == .fileWriteOutOfSpace ? .noSpace
+            : .unwritable(folder: (folder.path as NSString).abbreviatingWithTildeInPath, reason: error.localizedDescription)
     }
 
     private func version(_ executable: String, _ arguments: [String], developerDir: URL? = nil) -> String? {
@@ -240,6 +274,8 @@ public final class TestedMetal: Sendable {
         if let developerDir { environment["DEVELOPER_DIR"] = developerDir.path }
         do {
             return try runner.run(URL(fileURLWithPath: executable), arguments, environment: environment, currentDirectory: nil)
+        } catch is CommandDeadline {
+            return CommandResult(status: Self.lateStatus, stdout: "", stderr: "")
         } catch {
             return CommandResult(status: -1, stdout: "", stderr: error.localizedDescription)
         }
@@ -272,7 +308,7 @@ public final class TestedMetal: Sendable {
     done
     case "$tool" in metal|metallib|metal-*|air-*) ;; *) exec /usr/bin/xcrun "$@";; esac
     # Never another compiler in silence: a build that lost this one must stop.
-    [ -x "$tools/$tool" ] || { echo "xcrun: Oort NX's tested Metal compiler is not open ($tool)" >&2; exit 69; }
+    [ -x "$tools/$tool" ] || { echo "xcrun: Oort NX's \(lostCompiler) ($tool)" >&2; exit 69; }
     tools=$(cd "$tools" && pwd)
     [ -n "$find" ] && { echo "$tools/$tool"; exit 0; }
     while [ "$1" != "$tool" ]; do shift; done

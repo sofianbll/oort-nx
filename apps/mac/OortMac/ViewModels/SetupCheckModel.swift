@@ -80,18 +80,19 @@ final class SetupCheckModel: ObservableObject {
     func oortProbeFail(_ id: SetupItemID, output: String) {
         setOverride(id, .failed(SetupCheck.installFailure(id, output: output, folder: facts?.engineFolder ?? URL(fileURLWithPath: "/"))))
     }
+    /// The Metal card between the press and its end, then what the install found: the same calls as `installMetal`.
+    func oortProbeMetalWorking(_ step: SetupOverride) { setOverride(.metal, step) }
+    func oortProbeMetalFound(_ outcome: MetalInstall.Outcome) { showMetal(outcome) }
     #endif
 
     private func apply(_ probed: SetupFacts) {
-        let metalBefore = facts?.metalVersion
         facts = probed
         let base = baseItems(from: probed)
-        overrides = SetupCheck.remaining(overrides, base: base, metalBefore: metalBefore, metalNow: probed.metalVersion)
+        overrides = SetupCheck.remaining(overrides, base: base)
         let updated = SetupCheck.applying(overrides, to: base)
-        let wasReady = Set(items.filter { $0.state == .ready }.map(\.id))
-        let newlyReady = Set(updated.filter { $0.state == .ready }.map(\.id)).subtracting(wasReady)
-        if !items.isEmpty, !newlyReady.isEmpty { SoundEffectService.shared.play(.focus) }
-        justReady = items.isEmpty ? [] : newlyReady
+        let newlyReady = SetupCheck.newlyReady(before: items, after: updated)
+        if !newlyReady.isEmpty { SoundEffectService.shared.play(.focus) }
+        justReady = newlyReady
         items = updated
     }
 
@@ -155,6 +156,7 @@ final class SetupCheckModel: ObservableObject {
         if case .failed? = overrides[id] { overrides[id] = nil }
         switch item.action {
         case .main: break
+        case .openMetal: installMetal { _ in }; return
         case .allowUntested: allowUntestedBuilds(); return
         case .showEngineFolder:
             if let folder = facts?.engineFolder { viewModel.revealInFinder(url: folder) }
@@ -211,8 +213,8 @@ final class SetupCheckModel: ObservableObject {
         }
     }
 
-    /// The Metal card's way out when Apple offers no certified compiler: the same override as Settings → Engine,
-    /// saved after the same question.
+    /// The Metal card's way out when the engine asks for a compiler Oort NX does not know: the same override as
+    /// Settings → Engine, saved after the same question.
     private func allowUntestedBuilds() {
         guard let store = viewModel.settingsStore, !viewModel.isBuilding, !viewModel.isUpdatingApp else { return }
         viewModel.confirmSetting(L10n.text("Allow untested builds?"),
@@ -270,21 +272,34 @@ final class SetupCheckModel: ObservableObject {
         }
     }
 
-    /// `failure`: what the card shows on failure when Oort NX knows it better than the output does.
-    private func finish(_ id: SetupItemID, _ result: CommandResult, _ name: String, failure: SetupOverride? = nil,
-                        _ completion: @escaping (Bool) -> Void) {
-        let output = [result.stdout, result.stderr].joined(separator: "\n")
-        viewModel.logs.append(LogEntry(level: result.status == 0 ? .success : .error,
-                                       message: "\(name): \(output.trimmingCharacters(in: .whitespacesAndNewlines).suffix(2000))"))
+    private func finish(_ id: SetupItemID, _ result: CommandResult, _ name: String, _ completion: @escaping (Bool) -> Void) {
+        log(result, name)
         if result.status == 0 {
             viewModel.setup.secureKeysDuringInstallation()
             setOverride(id, nil)
         } else {
             let folder = facts?.engineFolder ?? URL(fileURLWithPath: viewModel.setup.nxnativePath)
-            setOverride(id, failure ?? .failed(SetupCheck.installFailure(id, output: output, folder: folder)))
+            setOverride(id, .failed(SetupCheck.installFailure(id, output: Self.output(result), folder: folder)))
         }
         refresh()
         completion(result.status == 0)
+    }
+
+    private static func output(_ result: CommandResult) -> String { [result.stdout, result.stderr].joined(separator: "\n") }
+
+    private func log(_ result: CommandResult, _ name: String) {
+        viewModel.logs.append(LogEntry(level: result.status == 0 ? .success : .error,
+                                       message: "\(name): \(Self.output(result).trimmingCharacters(in: .whitespacesAndNewlines).suffix(2000))"))
+    }
+
+    /// What the install found becomes the card at once: waiting for the next probe would bring back "Install" for a second.
+    private func showMetal(_ outcome: MetalInstall.Outcome) {
+        guard var facts else { return }
+        facts.metal = outcome.state
+        facts.metalVersion = outcome.metalVersion
+        overrides[.metal] = outcome.result.status == 0 ? nil
+            : .failed(outcome.failure ?? SetupCheck.installFailure(.metal, output: Self.output(outcome.result), folder: facts.engineFolder))
+        apply(facts)
     }
 
     private var environment: [String: String] {
@@ -305,7 +320,9 @@ final class SetupCheckModel: ObservableObject {
         let certified = facts.certifiedMetal
         let allowUntested = facts.allowUntested
         let chip = L10n.text("DOWNLOADING…")
-        setOverride(.metal, .working(chip, detail: L10n.format("Asking Apple for Metal %@…", [String(describing: certified)])))
+        let downloading = SetupOverride.working(chip, detail: L10n.format("Asking Apple for Metal %@…", [String(describing: certified)]))
+        let opening = SetupOverride.working(L10n.text("OPENING…"), detail: L10n.text("macOS checks the Metal compiler before opening it. This takes a few seconds."))
+        setOverride(.metal, facts.metal == .absent ? downloading : opening)
         let env = environment
         let developerDir = env["DEVELOPER_DIR"].map { URL(fileURLWithPath: $0) }
         queue.async { [weak self] in
@@ -317,14 +334,21 @@ final class SetupCheckModel: ObservableObject {
             }
             let outcome = MetalInstall.run(
                 certified: certified, requirements: Self.requirements, allowUntested: allowUntested,
-                download: { self.stream("/usr/bin/xcodebuild", $0, env: env, onLine: onLine) },
+                download: { request in
+                    DispatchQueue.main.async { self.setOverride(.metal, downloading) }
+                    let result = self.stream("/usr/bin/xcodebuild", request, env: env, onLine: onLine)
+                    if result.status == 0 { DispatchQueue.main.async { self.setOverride(.metal, opening) } }
+                    return result
+                },
                 prepare: { TestedMetal.shared.prepare(certified: certified, developerDir: developerDir, opening: .always) },
                 xcodeCompiler: { self.stream("/usr/bin/xcrun", TestedMetal.freshQuestion, env: env, onLine: { _ in }) })
             DispatchQueue.main.async {
                 self.viewModel.setup.detectEnvironment()
-                // The next probe finds this same compiler: it must not end the failure that names it.
-                self.facts?.metalVersion = outcome.metalVersion
-                self.finish(.metal, outcome.result, "Metal compiler", failure: outcome.failure, completion)
+                self.log(outcome.result, "Metal compiler")
+                if outcome.result.status == 0 { self.viewModel.setup.secureKeysDuringInstallation() }
+                self.showMetal(outcome)
+                self.refresh()
+                completion(outcome.result.status == 0)
             }
         }
     }

@@ -95,7 +95,7 @@ public final class CompatibilityChecker {
         let standing = Self.metalStanding(installed: metal, required: required)
         let installedNumber = Self.metalNumber(metal) ?? (metal.isEmpty ? "not found" : metal)
         var detail = L10n.format("installed %@, tested %@", [String(describing: installedNumber), String(describing: Self.metalNumber(required) ?? required)])
-        if standing != .same, case .unavailable(let problem)? = toolchain.metal { detail += ". " + problem.message }
+        if standing != .same, case .unavailable(let problem)? = toolchain.metal { detail += ". " + problem.sentence }
         // A closed compiler has not answered yet: it warns, and the check before a build opens it and asks.
         let matching: CheckStatus = toolchain.closedMetal == nil ? .pass : .warn
         checks.append(.init(id: "metal", title: L10n.text("Metal compiler"),

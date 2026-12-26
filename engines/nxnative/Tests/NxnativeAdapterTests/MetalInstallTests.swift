@@ -36,6 +36,19 @@ final class MetalInstallTests: XCTestCase {
             })
     }
 
+    /// The Metal card the player reads after the install, as `SetupCheckModel` builds it.
+    private func card(after outcome: MetalInstall.Outcome, certified: String? = nil, allowUntested: Bool = false) -> SetupItem {
+        var facts = SetupFacts(xcodeStatus: 0, metalVersion: outcome.metalVersion, certifiedMetal: certified ?? tested,
+                               allowUntested: allowUntested, engine: .missing, engineFolder: mac.root, pinnedCommit: "af616f5",
+                               runtimeProblem: nil, keys: .required, keysError: nil, libraryReadable: nil)
+        facts.metal = outcome.state
+        let base = SetupCheck.items(from: facts)
+        let output = [outcome.result.stdout, outcome.result.stderr].joined(separator: "\n")
+        let failed: [SetupItemID: SetupOverride] = outcome.result.status == 0 ? [:]
+            : [.metal: .failed(outcome.failure ?? SetupCheck.installFailure(.metal, output: output, folder: mac.root))]
+        return SetupCheck.applying(SetupCheck.remaining(failed, base: base), to: base).first { $0.id == .metal }!
+    }
+
     private func bringsTested(_ mac: FakeMetalMac) throws { try mac.deliver("27B47", holding: tested) }
 
     /// Xcode 27.3: `xcrun` goes on refusing the tested compiler after the download. It is the card's loop of 0.6.3.
@@ -45,7 +58,10 @@ final class MetalInstallTests: XCTestCase {
             requests = []
             let outcome = install(output: "Done downloading", delivers: [pinned: bringsTested])
             XCTAssertEqual(requests, [pinned])
-            XCTAssertEqual(outcome, .init(result: CommandResult(status: 0, stdout: "Done downloading", stderr: ""), metalVersion: tested, failure: nil))
+            XCTAssertEqual(outcome.result, CommandResult(status: 0, stdout: "Done downloading", stderr: ""))
+            XCTAssertEqual(outcome.metalVersion, tested)
+            XCTAssertNil(outcome.failure)
+            XCTAssertEqual(card(after: outcome).state, .ready)
             try? FileManager.default.removeItem(at: mac.root) // ignored: what stays fails the next turn
         }
     }
@@ -63,10 +79,42 @@ final class MetalInstallTests: XCTestCase {
         let outcome = install()
         XCTAssertEqual(requests, [])
         XCTAssertEqual(outcome.result.status, 1)
-        XCTAssertEqual(outcome.metalVersion, newer, "the compiler the next probe finds, so the failure stays")
-        guard case .failed(let sentence)? = outcome.failure else { return XCTFail("no reason") }
-        XCTAssertTrue(sentence.contains("no mountable file systems"), sentence)
-        XCTAssertTrue(outcome.result.stderr.contains(sentence), "the log says it too")
+        XCTAssertTrue(outcome.result.stderr.contains("no mountable file systems"), "the log keeps what macOS said")
+        let card = card(after: outcome)
+        XCTAssertEqual(card.state, .failed)
+        XCTAssertEqual(card.chip, "Couldn't open")
+        XCTAssertEqual(card.detail, "macOS did not open the Metal compiler. Restart your Mac, then try again.")
+        XCTAssertEqual(card.actionTitle, "Try again")
+        XCTAssertEqual(card.action, .openMetal, "it is on this Mac: nothing to download, nothing to ask")
+    }
+
+    /// Every way an install can end badly leaves a card that says why and what to press: never "Install" again in silence.
+    func testNoFailureGoesBackToInstall() throws {
+        mac.xcodeMetal = newer
+        let endings: [(MetalInstall.Outcome, String)] = [
+            (install(), "Apple did not deliver the tested Metal compiler. Try again later. If it still fails, look for an Oort NX update."),
+            (install(status: 70, output: "Failed fetching catalog for assetType (com.apple.MobileAsset.MetalToolchain)"),
+             "Apple did not deliver the tested Metal compiler. Try again later. If it still fails, look for an Oort NX update."),
+            (install(status: 70, output: "The Internet connection appears to be offline."),
+             "Oort NX could not reach Apple. Check your internet connection, then try again."),
+            (install(status: 70, output: "No space left on device"), "This Mac is out of free space. Free some space, then try again."),
+            (install(status: 70), "The Metal compiler could not be installed. Try again; the details are in the log."),
+        ]
+        for (outcome, sentence) in endings {
+            let card = card(after: outcome)
+            XCTAssertEqual(card.state, .failed)
+            XCTAssertEqual(card.chip, "Couldn't install")
+            XCTAssertEqual(card.detail, sentence)
+            XCTAssertEqual(card.actionTitle, "Try again")
+            XCTAssertEqual(card.action, .main)
+        }
+    }
+
+    /// xcodebuild can fail after the compiler arrived: the compiler that opens is the judge.
+    func testAFailedDownloadThatBroughtTheCompilerIsASuccess() {
+        let outcome = install(status: 70, delivers: [pinned: bringsTested])
+        XCTAssertEqual(outcome.result.status, 0)
+        XCTAssertEqual(card(after: outcome).state, .ready)
     }
 
     /// xcodebuild says 0 and brings nothing: never this Xcode's own Metal instead.
@@ -75,7 +123,7 @@ final class MetalInstallTests: XCTestCase {
         XCTAssertEqual(requests, [pinned])
         XCTAssertNotEqual(outcome.result.status, 0)
         XCTAssertTrue(outcome.result.stdout.contains("Downloaded asset"), "the log keeps what xcodebuild said")
-        XCTAssertEqual(outcome.failure, .failed(TestedMetal.Problem.notDelivered.message))
+        XCTAssertEqual(outcome.failure, TestedMetal.Problem.notDelivered.sentence)
     }
 
     /// xcodebuild said why: the card's sentence comes from its output.
@@ -109,17 +157,27 @@ final class MetalInstallTests: XCTestCase {
     func testACompilerOortDoesNotKnowIsNotAskedFor() {
         let outcome = install(certified: "40000.1")
         XCTAssertEqual(requests, [])
-        XCTAssertEqual(outcome.failure, .failed("Apple offers no Metal 40000.1 for this Xcode. Update Xcode, or allow untested builds."))
+        let card = card(after: outcome, certified: "40000.1")
+        XCTAssertEqual(card.chip, "Not installed")
+        XCTAssertEqual(card.detail, "This engine needs Metal 40000.1, which this version of Oort NX does not know. Look for an Oort NX update.")
+        XCTAssertEqual(card.actionTitle, "Try again")
     }
 
-    /// The failure sends the player to Xcode: once a compiler answers, the card must stop saying it is missing.
-    func testAFailureEndsWhenAnotherCompilerAnswers() {
-        let failed: [SetupItemID: SetupOverride] = [.metal: .failed("missing"), .engine: .failed("no network")]
-        XCTAssertEqual(SetupCheck.remaining(failed, base: [], metalBefore: nil, metalNow: nil), failed)
-        XCTAssertEqual(SetupCheck.remaining(failed, base: [], metalBefore: nil, metalNow: newer), [.engine: .failed("no network")])
-        XCTAssertEqual(SetupCheck.remaining(failed, base: [], metalBefore: newer, metalNow: newer), failed,
-                       "a failure that names this compiler stays")
+    /// A failure stays until the card is ready: the tested compiler answers, or the player allows untested builds in the
+    /// settings. Another Metal that arrives changes nothing.
+    func testAFailureEndsOnlyWhenTheCardIsReady() {
+        let failed: [SetupItemID: SetupOverride] = [.metal: .failed("no network"), .engine: .failed("no network")]
+        func remaining(_ version: String?, allowUntested: Bool = false, _ overrides: [SetupItemID: SetupOverride]) -> [SetupItemID: SetupOverride] {
+            let facts = SetupFacts(xcodeStatus: 0, metalVersion: version, certifiedMetal: tested, allowUntested: allowUntested,
+                                   engine: .missing, engineFolder: mac.root, pinnedCommit: "af616f5", runtimeProblem: nil,
+                                   keys: .required, keysError: nil, libraryReadable: nil)
+            return SetupCheck.remaining(overrides, base: SetupCheck.items(from: facts))
+        }
+        XCTAssertEqual(remaining(nil, failed), failed)
+        XCTAssertEqual(remaining(newer, failed), failed)
+        XCTAssertEqual(remaining(tested, failed), [.engine: .failed("no network")])
+        XCTAssertEqual(remaining(newer, allowUntested: true, failed), [.engine: .failed("no network")])
         let working: [SetupItemID: SetupOverride] = [.metal: .working("DOWNLOADING…")]
-        XCTAssertEqual(SetupCheck.remaining(working, base: [], metalBefore: nil, metalNow: newer), working)
+        XCTAssertEqual(remaining(tested, working), working)
     }
 }

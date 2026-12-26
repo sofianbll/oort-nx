@@ -327,7 +327,7 @@ final class GameOptionsPresentationTests: XCTestCase {
         XCTAssertEqual(presentation(detached: true).rebuildAbout,
                        "Game files are missing or not attached. Choose Attach sources… first.")
         XCTAssertEqual(presentation(blocked: true).rebuildAbout,
-                       "The Metal check blocks builds. See Settings → Switch.")
+                       "The Metal compiler is not ready. Open Setup.")
         let newer = GameOptionsPresentation(supportsRenderScale: true, isPlayable: true, sourcesDetached: false,
                                             toolchainBlocked: true,
                                             toolchainHint: "Metal is newer than tested. Turn on the override in Settings → Switch.")
@@ -373,10 +373,7 @@ final class GameOptionsPresentationTests: XCTestCase {
     /// The sidebar section is named Switch in every language: no text may send the player to a translation of it.
     func testNoTextRenamesTheSwitchSection() {
         let keys = [
-            "Build blocked — Settings → Setup and engine", "Blocked by the Metal gate. See Settings → Setup and engine.",
-            "Newer Metal: turn on the override in Settings → Setup and engine",
-            "Older Metal: update it, or use the override in Settings → Setup and engine",
-            "Install the certified compiler from Setup, or allow untested toolchains in Settings → Setup and engine.",
+            "Build blocked — Settings → Setup and engine",
             "At %@, %@ of the tested %@, chosen in Settings → Setup and engine.",
             "Choose a folder with your %@. Existing apps play without these files. Change it later in Settings → Porting → Game folders.",
             "Choose where to keep your game apps. Put any existing nxnative games (.app) here. Change it later in Settings → Porting → Game folders.",

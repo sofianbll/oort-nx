@@ -97,9 +97,9 @@ extension PortingModel {
             if !environmentCheckPending {
                 if app.setup.environmentStatus?.canBuild != true { return L10n.text("Setup is not finished. Open Setup.") }
                 if !app.setup.canPassToolchainGate {
-                    // The gate's own words for its cause: the override for Metal, Setup for the engine's version.
+                    // The gate's own words for its cause.
                     if let hint = app.setup.toolchainGateSummary?.buildHint, !hint.isEmpty { return hint }
-                    return L10n.text("The toolchain is not certified; enable the override in Settings.")
+                    return L10n.text("Setup is not finished. Open Setup.")
                 }
             }
         }
