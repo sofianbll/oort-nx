@@ -10,6 +10,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Fixed
 
+- On Mac, **Build** answers as soon as you press it: the button and the cover show the porting while Oort NX checks the cloud, the engine and your keys. Before, nothing changed for several seconds. Pressing again starts nothing twice, and a double click no longer cancels a rebuild or a queued build.
 - On Mac, the Python inside Oort NX never writes into the app any more, whatever starts it. Its files could change the app after installation and make macOS see its signature as broken. The Mac download is about 8 MB larger.
 
 ## 0.6.4 — 2026-12-25

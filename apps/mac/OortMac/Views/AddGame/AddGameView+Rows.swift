@@ -177,7 +177,7 @@ extension AddGameView {
 
     private var buildHint: String {
         if let checking = porting.checkingCloudBuild?.id, checking == porting.selectedLibraryGame?.id {
-            return L10n.text("Checking the cloud build cache…")
+            return L10n.text(viewModel.hasCloudLibrary ? "Checking the cloud build cache…" : "Preparing build…")
         }
         if porting.canStartBuild {
             return porting.mustQueueBuild ? L10n.text("Joins the queue and starts when its turn comes.")

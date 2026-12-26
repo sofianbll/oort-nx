@@ -1462,6 +1462,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | File | Responsabilità aggiuntiva |
 |---|---|
 | [apps/mac/Tests/OortMacTests/AppUpdateInstallTests.swift](../../apps/mac/Tests/OortMacTests/AppUpdateInstallTests.swift) | Controlli del bundle, firma, translocation, scambio e i suoi errori, Cestino che rifiuta: la copia installata resta sempre utilizzabile. |
+| [apps/mac/Tests/OortMacTests/BuildPressTests.swift](../../apps/mac/Tests/OortMacTests/BuildPressTests.swift) | Un clic su Compila, Scarica o Invia risponde nello stesso turno, non blocca la finestra durante i controlli e, ripetuto 250 volte, avvia un solo lavoro. Motore e Drive finti e lenti. |
 | [apps/mac/Tests/OortMacTests/BuildRefusalTests.swift](../../apps/mac/Tests/OortMacTests/BuildRefusalTests.swift) | Ogni rifiuto prima della compilazione nomina la causa, offre il pulsante che la ripara o nessuno quando basta attendere, e senza il prefisso «ambiente incompleto». |
 | [apps/mac/Tests/OortMacTests/ConnectivityWatcherTests.swift](../../apps/mac/Tests/OortMacTests/ConnectivityWatcherTests.swift) | Solo il passaggio da offline a online conta come ritorno della connessione; la prima lettura no. |
 | [apps/mac/Tests/OortMacTests/MacCodeSignatureVerifierTests.swift](../../apps/mac/Tests/OortMacTests/MacCodeSignatureVerifierTests.swift) | Il verificatore del Mac accetta un programma firmato da Apple e rifiuta byte non firmati. |

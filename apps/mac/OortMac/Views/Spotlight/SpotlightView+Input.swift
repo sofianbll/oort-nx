@@ -356,7 +356,7 @@ extension SpotlightView {
             let pills = viewModel.portingPills(game)
             if pills == .porting {
                 SoundEffectService.shared.play(.click)
-                router.openAddGame()
+                viewModel.showPorting(game)
                 return
             }
             if pills == .queued, !game.isPlayableLocally {
@@ -399,7 +399,7 @@ extension SpotlightView {
         switch pills {
         case .porting:
             // The porting pill shows the porting.
-            if index == 0 { router.openAddGame() }
+            if index == 0 { viewModel.showPorting(game) }
             return
         case .failed:
             let failed = pills.failedActions(reason: game.portingFailureReason, hasLog: hasLog,

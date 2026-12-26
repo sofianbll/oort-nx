@@ -14,8 +14,12 @@ final class PortingModel: ObservableObject {
     var hasRestoredBuildQueue = false
     var hasBuildQueueWrites = false
     var activeBuildRequest: BuildRequest?
+    /// The game whose build was accepted and is still being checked: the cloud first when there is one, then the
+    /// engine and the keys. Set in the turn of the press, so every screen shows the build at once.
     var checkingCloudBuild: (id: UUID, scope: CloudWorkScope)?
     var cloudBuildCheckTask: Task<Void, Never>?
+    /// When Build was last pressed (`repeatsBuildPress`).
+    var lastBuildPress: ContinuousClock.Instant?
     var checkingCloudBuildScope: CloudWorkScope? { checkingCloudBuild?.scope }
     var activeCloudBuildScope: CloudWorkScope?
     var cloudBuildScope: CloudWorkScope? { activeCloudBuildScope ?? checkingCloudBuildScope }
