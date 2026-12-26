@@ -45,14 +45,31 @@ final class CloudImportResultTests: XCTestCase {
         XCTAssertTrue(result(checked: ["0100000000009000"]).rows.isEmpty)
     }
 
+    /// The copy is whole and nothing is left to check again: its row says the format, the summary counts no review.
+    func testAnUnknownFormatIsNeitherUnreadableNorToReview() {
+        let fr = AppLocale(language: .french, region: "FR")
+        let old = game("Solar Garden", title: "0100000000001000")
+        let archive = "Kart World [0400000000005000]"
+        let read = result(checked: [old.title], unrecognized: [archive], previous: [old.id], catalog: [old])
+        XCTAssertEqual(read.rows.map(\.name), ["Solar Garden", archive])
+        XCTAssertEqual(L10n.text(read.rows[1].state.titleKey, context: fr), "Format non reconnu")
+        XCTAssertEqual(L10n.text(read.rows[1].detailKey, context: fr),
+                       "Oort NX ne sait pas ouvrir cette copie. Elle est toujours dans ton Drive.")
+        XCTAssertFalse(read.rows[1].canRefresh)
+        XCTAssertEqual(read.summary(context: fr), "1 jeu était déjà dans ta bibliothèque.")
+        XCTAssertEqual(result(unrecognized: [archive]).summary(context: fr), "Aucune copie vérifiée. Aucun jeu ajouté.")
+        XCTAssertEqual(result().summary(context: fr), "")
+    }
+
     private func game(_ name: String, title: String) -> CloudImportResult.CatalogEntry {
         (title, UUID(), name)
     }
 
     private func result(checked: [String] = [], records: [String] = [], sources: [String] = [], ambiguous: [String] = [],
-                        previous: Set<UUID> = [], catalog: [CloudImportResult.CatalogEntry] = []) -> CloudImportResult {
+                        unrecognized: [String] = [], previous: Set<UUID> = [],
+                        catalog: [CloudImportResult.CatalogEntry] = []) -> CloudImportResult {
         .init(checked: checked, invalidRecords: records, invalidSources: sources, ambiguousFolders: ambiguous,
-              unreadableFolders: [], previous: previous, catalog: catalog)
+              unreadableFolders: [], unrecognizedFolders: unrecognized, previous: previous, catalog: catalog)
     }
 
     private struct UnreadableRecord: StorageBackend {

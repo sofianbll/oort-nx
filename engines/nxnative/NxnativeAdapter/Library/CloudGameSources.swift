@@ -60,6 +60,8 @@ public final class CloudGameSources: @unchecked Sendable {
         package var games: [DiscoveredGame] = []
         package var ambiguous: [String] = []
         package var unreadable: [String] = []
+        /// Game folders Drive listed, with nothing in them Oort opens. Reading them again would say the same.
+        package var unrecognized: [String] = []
         package var unselectedContainers: [String] = []
         package var failedDirectories: Set<String> = []
     }

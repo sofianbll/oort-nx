@@ -495,6 +495,144 @@ CLOUD_BUTTON = r'''
         model.update(game.id) { $0 = .init() }
 '''
 
+UNKNOWN_FORMAT = r'''
+extension CloudScreenProbe {
+    /// A folder in a format Oort NX does not open, beside games it can: what the check says, and what Settings shows
+    /// then, during a build, after a partial answer and offline. Every fault is reported, not only the first.
+    @MainActor static func checkUnknownFormat(in root: URL, output: URL) async throws {
+        var failures: [String] = []
+        func expect(_ ok: Bool, _ fault: String) { if !ok { failures.append(fault) } }
+        let title = "0100000000006000", archive = "Kart World [0400000000005000]"
+        func drive(partial: Bool = false, online: Bool = true) -> RcloneStorageBackend {
+            RcloneStorageBackend(remote: "fixture", root: "Games", executable: URL(fileURLWithPath: "/usr/bin/false")) { _, args, _ in
+                guard online else { return .init(status: 1, stdout: "", stderr: "connection reset") }
+                precondition(args[0] == "lsjson", "The check must only list: \(args.prefix(2))")
+                if args.contains("--stat") { return .init(status: 0, stdout: #"{"IsDir":true}"#, stderr: "") }
+                let files = "fixture:Games/GameFiles", lunar = "Lunar Observatory [\(title)]", island = "Island [0400000000008000]"
+                let listings: [String: (dirs: [String], files: [String])] = [
+                    "fixture:Games": (["GameFiles"], []),
+                    files: ([lunar, archive, island] + (partial ? ["Sans identifiant"] : []), []),
+                    "\(files)/\(lunar)": ([], ["Game.nsp", "Lunar Observatory - Switch 2 Edition [\(title)].nup"]),
+                    "\(files)/\(archive)": ([], ["\(archive) [v0] - base.tar.zst"]),
+                    "\(files)/\(island)": ([], ["\(island).nup"]),
+                    "\(files)/Sans identifiant": ([], ["Unknown.nsp"]),
+                ]
+                guard let listing = listings[args[1]] else { return .init(status: 3, stdout: "", stderr: "directory not found") }
+                let rows: [[String: Any]] = listing.dirs.map { ["Name": $0, "Path": $0, "Size": -1, "IsDir": true] }
+                    + listing.files.map { ["Name": $0, "Path": $0, "Size": 1, "IsDir": false] }
+                return .init(status: 0, stdout: String(decoding: try JSONSerialization.data(withJSONObject: rows), as: UTF8.self), stderr: "")
+            }
+        }
+        let fr = AppLocale(language: .french, region: "FR")
+        L10n.setContext(fr)
+        let folder = root.appendingPathComponent("format-catalog")
+        let repo = CatalogRepository(store: .init(directory: folder))
+        let settings = AppSettingsStore(fileURL: folder.appendingPathComponent("settings.json"))
+        CloudLibraryModel.oortProbeNoDriveTool.withLock { $0 = true }
+        let vm = AppViewModel(settingsStore: settings, catalog: try repo.load(), repository: repo)
+        vm.applyCatalog(try repo.load())
+        CloudLibraryModel.oortProbeAssistantTool.withLock { $0 = (true, URL(fileURLWithPath: "/usr/bin/false")) }
+        let model = vm.cloudLibrary
+        func section() -> SettingsCloudLibrarySection {
+            SettingsCloudLibrarySection(viewModel: vm, model: model, settings: SettingsEditor(settings), advanced: .constant(false),
+                onEdit: {}, onEditLibrary: {}, onEditSources: {}, onActions: { _ in }).connectedForProbe()
+        }
+        func capture(_ name: String, _ locale: AppLocale = AppLocale(language: .french, region: "FR")) throws {
+            L10n.setContext(locale)
+            try render(name, output, section().environment(\.nxAppLocale, locale).padding(24).frame(width: 1040))
+            L10n.setContext(fr)
+        }
+        func check(_ backend: RcloneStorageBackend) async {
+            model.installScreenArchives(backend)
+            model.installScreenSources(backend, root: "Games/GameFiles")
+            vm.settingsNotice = nil
+            vm.importCloudGames(manually: true)
+            await model.importTask?.value
+            await model.catalogCheck?.task.value
+        }
+
+        // Before any answer, a build must not stop the first check of the connection: a library refresh runs it too.
+        precondition(model.archive == nil)
+        model.connectionCheck = .init(date: .now, failure: .offline, scopeCheck: true)
+        vm.isBuilding = true
+        expect(section().recoveryForProbe == true, "Retry of the first connection check is off during a build")
+        vm.isBuilding = false
+        model.connectionCheck = nil
+
+        model.hasRestoredQueue = true
+        let start = Date.now
+        await check(drive())
+        let notice = vm.settingsNotice
+        expect(notice?.importResult?.rows.first { $0.name == archive }?.state.titleKey == "Unrecognized format",
+               "The archive is not said to be in an unrecognized format")
+        expect(model.checkFailure == nil && model.connectionCheck?.failure == nil, "One folder in an unknown format failed the whole check")
+        expect(model.lastCompleteCheck.map { $0 >= start } == true, "Drive answered and the date did not move")
+        expect(model.catalogChecked, "The check of each game did not run after the import")
+        expect(section().statusForProbe == ("Connection OK", false), "A working connection reads \(section().statusForProbe)")
+        expect(section().recoveryForProbe == nil, "Nothing failed and Settings offers Retry")
+        let advice = notice?.message.components(separatedBy: "\n").filter { $0.hasPrefix("Ajoute ") } ?? []
+        expect(advice == ["Ajoute Island depuis les fichiers de ce Mac."], "Advice names a game already in the library: \(advice)")
+        if let notice { try renderNotice("format-result-fr", output, notice, width: 1120) }
+        vm.settingsNotice = nil
+        for (name, locale) in [("en", AppLocale(language: .english, region: "US")), ("fr", fr), ("de", AppLocale(language: .german, region: "DE"))] {
+            try capture("format-settings-" + name, locale)
+        }
+
+        guard let game = vm.libraryGames.first(where: { $0.titleId == title }) else { preconditionFailure("The game beside the archive was not added") }
+        func building(_ on: Bool) { vm.currentBuildGameID = on ? game.id : nil; vm.isBuilding = on }
+        let free = try pressable(section().changesForProbe)
+        building(true)
+        let blocked = try pressable(section().changesForProbe)
+        precondition(free > 0, "The probe cannot see the actions it compares")
+        expect(blocked == 0, "Blocked Change buttons keep the colour of an action: \(blocked) of \(free) pixels")
+        expect(section().importForProbe, "Import only reads the library, as a refresh does, and is off during a build")
+        try capture("format-build-fr")
+        building(false)
+
+        let verified = model.lastCompleteCheck
+        await check(drive(partial: true))
+        expect(model.checkFailure == .incomplete && model.lastCompleteCheck == verified, "A partial answer must stay incomplete and keep its date")
+        expect(section().statusForProbe == ("Connection OK", false), "A partial answer reads \(section().statusForProbe)")
+        expect(section().recoveryForProbe == true, "A partial answer can be retried")
+        building(true)
+        expect(section().recoveryForProbe == true, "Retry only reads the library, as a refresh does, and is off during a build")
+        vm.settingsNotice = nil
+        try capture("format-partial-build-fr")
+        building(false)
+        try capture("format-partial-fr")
+
+        await check(drive(online: false))
+        expect(section().statusForProbe == ("Offline", true), "An outage must still read as one: \(section().statusForProbe)")
+        CloudLibraryModel.oortProbeAssistantTool.withLock { $0 = (false, nil) }
+        CloudLibraryModel.oortProbeNoDriveTool.withLock { $0 = false }
+        guard failures.isEmpty else {
+            FileHandle.standardError.write(Data((failures.map { "FAIL: " + $0 }.joined(separator: "\n") + "\n").utf8))
+            throw CocoaError(.fileReadUnknown, userInfo: [NSDebugDescriptionErrorKey: failures.joined(separator: "; ")])
+        }
+        print("Unknown format, partial answer, outage and running build: Settings verified.")
+    }
+
+    /// How many pixels of `view` have the full colour of an action that can be pressed.
+    @MainActor static func pressable(_ view: some View) throws -> Int {
+        func pixels(_ content: some View) throws -> [UInt8] {
+            let renderer = ImageRenderer(content: content.environment(\.colorScheme, .dark)
+                .environment(\.seleneCanvas, SeleneCanvas(size: .init(width: 1920, height: 1080))))
+            renderer.scale = 2
+            guard let image = renderer.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else { throw CocoaError(.fileWriteUnknown) }
+            var bytes = [UInt8](repeating: 0, count: image.width * image.height * 4)
+            guard let context = CGContext(data: &bytes, width: image.width, height: image.height, bitsPerComponent: 8,
+                                          bytesPerRow: image.width * 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { throw CocoaError(.fileWriteUnknown) }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return bytes
+        }
+        let wanted = try pixels(SeleneTheme.glyph.frame(width: 4, height: 4))
+        let drawn = try pixels(view.padding(24).frame(width: 1040).background(Color(red: 0.09, green: 0.13, blue: 0.20)))
+        return stride(from: 0, to: drawn.count, by: 4).filter { at in (0..<3).allSatisfy { abs(Int(drawn[at + $0]) - Int(wanted[$0])) <= 6 } }.count
+    }
+}
+'''
+
 SOURCE_ONLY = r'''
 extension CloudScreenProbe {
     @MainActor static func checkSourceOnly(in root: URL, output: URL) async throws {
@@ -1578,6 +1716,7 @@ extension ActivityCenterView {
         case "play": try await checkPlayDuringTransfer(in: data, output: output); return
         case "sources": try await checkSourceOnly(in: data, output: output); return
         case "results": try await checkCloudResults(in: data, output: output); return
+        case "format": try await checkUnknownFormat(in: data, output: output); return
         default: break
         }
 ''')
@@ -1586,7 +1725,7 @@ extension ActivityCenterView {
             .init(status: 1, stdout: "", stderr: "connection reset")
         })
 ''')
-            host += SOURCE_ONLY
+            host += SOURCE_ONLY + UNKNOWN_FORMAT
             source_catalog = package / "engines/nxnative/NxnativeAdapter/Catalog/CatalogRepository+Porting.swift"
             change(source_catalog, r'(        return try transactionIfChanged \{ draft in\n            try Task\.checkCancellation\(\))',
                    lambda match: '        precondition(!Thread.isMainThread, "Cloud import catalog disk work ran on the UI thread")\n'
@@ -1594,7 +1733,18 @@ extension ActivityCenterView {
             with section.open("a") as swift:
                 swift.write("\nextension SettingsCloudLibrarySection {\n"
                             "    func requestSourceConfirmationForProbe() { confirmSourcesFolder() }\n"
-                            "    var referenceStatusForProbe: String { referenceStatus }\n}\n")
+                            "    var referenceStatusForProbe: String { referenceStatus }\n"
+                            "    var statusForProbe: (text: String, failed: Bool) { (serviceStatus, connectionStatus == .failed) }\n"
+                            "    /// Nil when Settings has nothing to recover, otherwise whether its button works.\n"
+                            "    var recoveryForProbe: Bool? { recoveryFailure == nil ? nil : canRecover }\n"
+                            "    var importForProbe: Bool { canImport }\n"
+                            "    var changesForProbe: some View { VStack { accountRows; folderRows } }\n"
+                            "    func connectedForProbe() -> Self {\n"
+                            "        var view = self\n"
+                            "        view._inspecting = State(initialValue: false)\n"
+                            "        view._remotes = State(initialValue: try! JSONDecoder().decode([RcloneRemote].self,\n"
+                            "            from: Data(#\"[{\"name\":\"fixture\",\"type\":\"drive\",\"source\":\"file\"}]\"#.utf8)))\n"
+                            "        return view\n    }\n}\n")
             build = app / "ViewModels/PortingModel+Build.swift"
             synthetic = '        let syntheticEngine = ProcessInfo.processInfo.environment["OORT_CLOUD_PROBE_CASE"] == "sources"\n'
             change(build, r'(        let engine = )(app\.setup\.engineAdapter\(developerDir: developerDir, checkout: checkout, keys: [^\n]*\n)',
@@ -2300,8 +2450,8 @@ extension CloudArtifactStatus {
             ', remoteFolder: fileByFile ? "Fixture [0100000000001000]/app/version" : nil'))
         font = ROOT / "design/Selene/Fonts/MaterialIcons-Regular.ttf"
         icon = ROOT / "design/Icons/AppIcon-Light.png"
-        scenarios = ("results",) if "--results-only" in sys.argv[2:] else \
-            ("screens",) if before or baseline else ("results", "screens", "play", "sources")
+        scenarios = ("results",) if "--results-only" in sys.argv[2:] else ("format",) if "--format-only" in sys.argv[2:] else \
+            ("screens",) if before or baseline else ("results", "screens", "play", "sources", "format")
         executable = build_probe(package)
         for scenario in scenarios:
             home = package / f"probe-home-{scenario}"

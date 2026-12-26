@@ -996,7 +996,7 @@ extension AppViewModel {
             return CloudImportResult(checked: manifests.map(\.titleID) + (discovery?.games ?? []).map(\.titleID),
                               invalidRecords: invalidTitles, invalidSources: filesNotVerified,
                               ambiguousFolders: discovery?.ambiguous ?? [], unreadableFolders: discovery?.unreadable ?? [],
-                              previous: previous, catalog: entries)
+                              unrecognizedFolders: discovery?.unrecognized ?? [], previous: previous, catalog: entries)
         }
 
         static func localImportAdvice(for filenames: [String]) -> String? {

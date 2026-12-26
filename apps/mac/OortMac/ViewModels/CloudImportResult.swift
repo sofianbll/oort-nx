@@ -53,7 +53,8 @@ struct CloudImportResult: Equatable {
     }
 
     init(checked: [String], invalidRecords: [String], invalidSources: [String],
-         ambiguousFolders: [String], unreadableFolders: [String], previous: Set<UUID>, catalog: [CatalogEntry]) {
+         ambiguousFolders: [String], unreadableFolders: [String], unrecognizedFolders: [String],
+         previous: Set<UUID>, catalog: [CatalogEntry]) {
         let byTitle = Dictionary(catalog.map { ($0.title, $0) },
                                  uniquingKeysWith: { first, _ in first })
         let verified = Set(checked).sorted().compactMap { title -> Row? in
@@ -75,7 +76,8 @@ struct CloudImportResult: Equatable {
         self.init(rows: verified + titled(invalidRecords, state: .unreadableRecord)
             + folders(ambiguousFolders, state: .ambiguousFiles)
             + titled(invalidSources, state: .unreadableFiles)
-            + folders(unreadableFolders, state: .unreadableFiles))
+            + folders(unreadableFolders, state: .unreadableFiles)
+            + folders(unrecognizedFolders, state: .unreadableFiles))
     }
 
     func summary(context: AppLocale = L10n.context) -> String {
