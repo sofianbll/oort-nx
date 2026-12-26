@@ -81,7 +81,7 @@ final class TestedMetalTests: XCTestCase {
     private var mac: FakeMetalMac!
 
     override func setUp() { mac = FakeMetalMac() }
-    override func tearDown() { try? FileManager.default.removeItem(at: mac.root) }
+    override func tearDown() { try? FileManager.default.removeItem(at: mac.root) } // ignored: a test may write nothing
 
     private func find(_ metal: TestedMetal, _ opening: TestedMetal.Opening, certified: String? = nil) -> TestedMetal.State {
         metal.prepare(certified: certified ?? tested, developerDir: nil, opening: opening)
@@ -322,6 +322,7 @@ final class TestedMetalTests: XCTestCase {
         let state = metal.prepare(certified: version, developerDir: nil, opening: .always)
         say("open: \(state) in \(String(format: "%.2f", Date().timeIntervalSince(start))) s")
         defer {
+            // ignored: the line below says "failed"
             let closed = try? runner.run(URL(fileURLWithPath: "/usr/bin/hdiutil"), ["detach", mac.mount.path], environment: nil, currentDirectory: nil)
             say("close: \(closed.map { "\($0.status)" } ?? "failed")")
         }

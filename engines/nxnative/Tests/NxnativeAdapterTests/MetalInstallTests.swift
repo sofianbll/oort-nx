@@ -13,7 +13,7 @@ final class MetalInstallTests: XCTestCase {
     private var requests: [[String]] = []
 
     override func setUp() { mac = FakeMetalMac(); requests = [] }
-    override func tearDown() { try? FileManager.default.removeItem(at: mac.root) }
+    override func tearDown() { try? FileManager.default.removeItem(at: mac.root) } // ignored: a test may write nothing
 
     /// `delivers`: what each request brings; one it does not name brings nothing. The card has looked first, as in the app.
     private func install(certified: String? = nil, allowUntested: Bool = false, status: Int32 = 0, output: String = "",
@@ -46,7 +46,7 @@ final class MetalInstallTests: XCTestCase {
             let outcome = install(output: "Done downloading", delivers: [pinned: bringsTested])
             XCTAssertEqual(requests, [pinned])
             XCTAssertEqual(outcome, .init(result: CommandResult(status: 0, stdout: "Done downloading", stderr: ""), metalVersion: tested, failure: nil))
-            try? FileManager.default.removeItem(at: mac.root)
+            try? FileManager.default.removeItem(at: mac.root) // ignored: what stays fails the next turn
         }
     }
 
