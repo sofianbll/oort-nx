@@ -54,9 +54,14 @@ public struct SetupProbe {
         let served = metal.map {
             toolchain.with(metal: $0.prepare(certified: certifiedMetal, developerDir: developerDir, opening: opening))
         } ?? toolchain
-        // `prepare` has just asked the relay. The card takes its word, as Install does: one judge for both.
+        // `prepare` has just asked the `xcrun` that builds. The card takes its word, as Install does: one judge for both.
         var judged = served.closedMetal
-        if metal != nil, case .opened? = served.metal { judged = certifiedMetal }
+        if metal != nil {
+            switch served.metal {
+            case .xcode?, .opened?: judged = certifiedMetal
+            case .closed?, .absent?, .unavailable?, nil: break
+            }
+        }
         var facts = SetupFacts(
             xcodeStatus: xcode.status,
             metalVersion: judged ?? MetalVersion.parse(run(served.xcrun.path, TestedMetal.question).stdout),

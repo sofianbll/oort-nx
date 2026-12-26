@@ -39,7 +39,7 @@ public final class TestedMetal: Sendable {
         case otherVersion(String)
         /// Opened, and Apple's `xcrun`, which the relay asks for the SDK, does not answer: Xcode is not ready.
         case xcode(String)
-        /// What is where Oort NX opens the image is not the compiler Apple signed. It was not run.
+        /// What is where Oort NX opens the image is not the compiler Apple signed. This check did not run it.
         case notApples
 
         /// Trying again would find the same: only another version of Oort NX changes it.
@@ -169,6 +169,8 @@ public final class TestedMetal: Sendable {
     private let quitRunner: any CommandRunning & Sendable
     private let volume: @Sendable (URL) -> Volume?
     private let last = Mutex<Look?>(nil)
+    /// The volume this run of Oort NX opened from Apple's signed image: no other one is served.
+    private let opened = Mutex<Volume?>(nil)
     /// Held for a whole `prepare`: two checks at once open the image once.
     private let preparing = Mutex(())
 
@@ -196,7 +198,8 @@ public final class TestedMetal: Sendable {
     private var clone: URL { folder.appendingPathComponent("image.dmg") }
 
     /// What the last `prepare` found for this compiler; nil before the first. Runs no command, so the main thread may ask.
-    /// Another volume there, or another relay, is not what was checked: `closed`, so a build waits for the next `prepare`.
+    /// Another volume there, or anything changed in the relay's folder, is not what was checked: `closed`, so a build waits
+    /// for the next `prepare`. An image swapped under the same disk number, which macOS gives again, is not seen here.
     public func state(for certified: String) -> State? {
         guard let look = last.withLock({ $0 }), look.certified == certified else { return nil }
         if case .opened = look.state, volume(mount) != look.volume || !isRelayIntact { return .closed(version: certified) }
@@ -223,11 +226,12 @@ public final class TestedMetal: Sendable {
 
     private func look(for certified: String, developerDir: URL?, opening: Opening) -> Look {
         let before = last.withLock { $0?.certified == certified ? $0 : nil }
-        // A compiler that is there and is not Apple's: never run, and never served.
+        // A compiler that is there and is not Apple's: refused without running it.
         var isForeign = false
         if let open = volume(mount) {
-            if isApples(open) {
-                removeClone()
+            if !isApples(open) {
+                isForeign = true
+            } else if opened.withLock({ $0 }) == open {
                 guard let problem = judge(certified, developerDir) else {
                     return Look(certified: certified, state: .opened(relay: relay), volume: open)
                 }
@@ -236,9 +240,9 @@ public final class TestedMetal: Sendable {
                 case .xcode, .unwritable, .noSpace: return Look(certified: certified, state: .unavailable(problem), volume: open)
                 default: close() // Another engine's, or one that no longer answers.
                 }
-            } else {
-                isForeign = true
             }
+            // Else an image an earlier run left open, or one prepared to look like it: nothing here tells them apart, so it
+            // counts as closed, and `open` replaces it with Apple's.
         } else {
             isForeign = FileManager.default.isExecutableFile(atPath: compiler.path)
         }
@@ -268,8 +272,10 @@ public final class TestedMetal: Sendable {
         }
     }
 
-    /// Apple's own compiler, from the image Oort NX opens here: asked before anything in it runs. macOS answers, without the
-    /// network: which image this volume comes from, and who signed the two tools the engine runs. 0.03 s.
+    /// Whether this looks like the image Oort NX opens here: asked before anything in it runs. macOS answers, without the
+    /// network: which image this volume comes from, and who signed the two tools the engine calls. 0.03 s. It finds a
+    /// damaged, moved or replaced compiler, not a program made to pass: these tools start others, and the image is known by
+    /// its path. `open` checks the whole image, and `opened` remembers which one that was.
     private func isApples(_ open: Volume) -> Bool {
         guard open.isReadOnly else { return false }
         let list = Data(run("/usr/bin/hdiutil", ["info", "-plist"]).stdout.utf8)
@@ -353,6 +359,7 @@ public final class TestedMetal: Sendable {
             close()
             return .notApples
         }
+        opened.withLock { $0 = open }
         let problem = judge(certified, developerDir)
         switch problem {
         case nil, .xcode?: break // Stays open: it answers as soon as Xcode does.
@@ -390,16 +397,27 @@ public final class TestedMetal: Sendable {
         }
     }
 
+    /// The relay, and nothing else: its folder comes first in the engine's PATH, so a `make` or a `clang` put there would
+    /// run in place of the real one.
     private var isRelayIntact: Bool {
-        FileManager.default.contents(atPath: script.path) == Data(Self.relayScript.utf8) && FileManager.default.isExecutableFile(atPath: script.path)
+        // ignored: a folder that cannot be read is written again
+        (try? FileManager.default.contentsOfDirectory(atPath: relay.path)) == [script.lastPathComponent]
+            && FileManager.default.contents(atPath: script.path) == Data(Self.relayScript.utf8) && FileManager.default.isExecutableFile(atPath: script.path)
     }
 
-    /// Before every use: this folder is a cache, which a cleaner empties while the image, read-only, stays.
+    /// Before every use: this folder is a cache, which a cleaner empties while the image, read-only, stays. A whole new
+    /// folder takes its place in one step, so a build that is running always finds an `xcrun` there, and a link put in its
+    /// place goes without what it points to.
     private func writeRelay() throws {
         guard !isRelayIntact else { return }
-        try FileManager.default.createDirectory(at: relay, withIntermediateDirectories: true)
-        try Data(Self.relayScript.utf8).write(to: script, options: .atomic)
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
+        let fresh = folder.appendingPathComponent("bin.new", isDirectory: true)
+        if FileManager.default.fileExists(atPath: fresh.path) { try FileManager.default.removeItem(at: fresh) }
+        for place in [relay, fresh] { try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true) }
+        let written = fresh.appendingPathComponent(script.lastPathComponent)
+        try Data(Self.relayScript.utf8).write(to: written)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: written.path)
+        try OortSystem.renameEntry(fresh, relay, mode: .swap)
+        try? FileManager.default.removeItem(at: fresh) // ignored: the old folder is out of the PATH
     }
 
     /// The engine finds this `xcrun` first in its PATH. 69, not xcrun's 72: `PortingFailureReason` reads 72 as Python.
