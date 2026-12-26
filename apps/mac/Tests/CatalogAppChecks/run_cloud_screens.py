@@ -1601,10 +1601,10 @@ extension ActivityCenterView {
             change(build, r'        if requiresKeys \{\n', '        if requiresKeys && !syntheticEngine {\n')
             change(build, r'        let \(workshop, report\) = app\.setup\.engineAdapter\(developerDir: app\.setup\.resolvedDeveloperDir\(\),\n'
                           r'                                                        keys: requiresKeys \? app\.setup\.keysDirectory : nil\)\n'
-                          r'            \.compatibility\(toolchain: app\.setup\.engineToolchain\)',
+                          r'            \.compatibility\(toolchain: toolchain\)',
                    '''        let (workshop, report) = syntheticEngine
             ? (app.setup.engineAdapter(checkout: "").workshop(), CompatibilityReport(ok: false, checks: []))
-            : app.setup.engineAdapter(developerDir: app.setup.resolvedDeveloperDir()).compatibility(toolchain: app.setup.engineToolchain)''')
+            : app.setup.engineAdapter(developerDir: app.setup.resolvedDeveloperDir()).compatibility(toolchain: toolchain)''')
             change(build, r'        if !report\.ok && !app\.setup\.allowUntestedToolchain \{',
                    '        if !syntheticEngine && !report.ok && !app.setup.allowUntestedToolchain {')
             change(build, r'        NotificationService\.shared\.requestAuthorization\(\)',

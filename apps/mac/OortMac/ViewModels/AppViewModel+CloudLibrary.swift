@@ -2877,10 +2877,10 @@ extension AppViewModel {
                 throw CloudArchiveError.localChanged
             }
             let engine = URL(fileURLWithPath: setup.nxnativePath)
+            let toolchain = setup.engineToolchain
             let keys = setup.isProdKeysValid ? setup.managedKeysURL : nil
             let verify: CloudGameSources.VerifySources = { url, files in
               try await SystemCommandRunner().withCancellableCommands { runner in
-                let toolchain = EngineToolchain.resolve(runtime: .locate(), repo: engine)
                 let developer = SetupModel.resolveDeveloperDir(runner: runner)
                 if url.pathExtension.lowercased() == "nup" {
                     let capabilities = EngineSourceCapabilities(repo: engine)

@@ -22,13 +22,9 @@ Dans **Réglages › Switch › Moteur**, choisis **Ouvrir la configuration** po
 
 - installe l’application Xcode complète depuis le [Mac App Store](https://apps.apple.com/app/xcode/id497799835). Ouvre-la une première fois et termine les étapes proposées
 - facultatif : si **External Agent Access** s’affiche et que tu n’utilises pas d’agents externes, choisis **Never**. Cet [accès](https://developer.apple.com/documentation/xcode/giving-external-agents-access-to-xcode) est indépendant de Metal
-- si **Additional Components** s’affiche au premier lancement, sélectionne **Metal Toolchain**, puis **Install**
-- sinon, vérifie l’état de **Metal Toolchain** dans **Xcode › Settings › Components › Other Components** et choisis **Get** si le composant manque
-- retourne dans la configuration d’Oort et vérifie que la carte **Compilateur Metal** indique **Prêt**
+- dans la configuration d’Oort, choisis **Installer** sur la carte **Compilateur Metal** et attends qu’elle indique **Prêt**
 
-La carte **Xcode** peut indiquer **Prêt** alors que Metal manque. La carte **Moteur nxnative** concerne le moteur d’Oort, distinct des outils Apple.
-
-Pour le détail, suis les [instructions d’Apple pour les composants Xcode](https://developer.apple.com/documentation/xcode/downloading-and-installing-additional-xcode-components).
+Tu n’as pas à installer **Metal Toolchain** dans Xcode : Oort demande à Apple la version testée avec le moteur, même si ton Xcode en a déjà une autre. La carte **Moteur nxnative** concerne le moteur d’Oort, distinct des outils Apple.
 
 ## Choisis les fichiers
 <!-- step choose code 7b5fad9f:apps/mac/OortMac/Views/AddGame/AddGameView.swift 7b5fad9f:apps/mac/OortMac/Views/AddGame/AddGameRows.swift -->

@@ -79,9 +79,8 @@ enum NXLibraryError: Error, LocalizedError {
                                 next: L10n.text("Choose the engine folder in the engine settings."),
                                 action: .openEngineSettings)
         case .incompatibleToolchain(let detail):
-            return BuildRefusal(title: L10n.text("The toolchain is not certified"), what: detail,
-                                next: L10n.text("Use the tested engine, or allow untested toolchains, in the engine settings."),
-                                action: .openEngineSettings)
+            return BuildRefusal(title: L10n.text("This Mac is not ready to build"), what: detail,
+                                next: L10n.text("Open Setup to see what is missing."), action: .openSetup)
         case .environmentBlocked(let detail, let cause):
             switch cause {
             case .setup:

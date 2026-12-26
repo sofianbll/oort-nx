@@ -230,9 +230,10 @@ final class SetupModel: ObservableObject {
     }
 
     // MARK: - Environment check and the gate
-    /// The Python and PATH every engine process runs with (bundled runtime, else the venv).
+    /// The Python, the PATH and the Metal compiler every engine process runs with (bundled runtime, else the venv).
     var engineToolchain: EngineToolchain {
         .resolve(runtime: .locate(), repo: URL(fileURLWithPath: self.nxnativePath))
+            .with(metal: TestedMetal.shared.state(for: certifiedMetal))
     }
 
     func detectEnvironment(customRyujinxDir: String? = nil) {
@@ -254,7 +255,8 @@ final class SetupModel: ObservableObject {
         if environmentStatus == nil, !isCheckingEnvironment { detectEnvironment() }
     }
 
-    func refreshCompatibility() {
+    /// `openingMetal`: a build waits for this check, which opens the tested Metal compiler if its image is closed.
+    func refreshCompatibility(openingMetal: Bool = false) {
         guard !app.isBuilding, !app.isUpdatingApp else { return }
         app.refreshInstalledEngineVersions()
         let generation = UUID()
@@ -270,11 +272,14 @@ final class SetupModel: ObservableObject {
         environmentStatus = nil
         compatibilityReport = nil
         let repo = URL(fileURLWithPath: self.nxnativePath)
-        let toolchain = engineToolchain
+        let found = engineToolchain
+        let certified = certifiedMetal
         let developerDir = resolvedDeveloperDir()
         let engine = engineAdapter(developerDir: developerDir)
         let choice = self.newestEngineChoice
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let toolchain = found.with(metal: TestedMetal.shared.prepare(
+                certified: certified, developerDir: developerDir, opening: openingMetal ? .unlessFailed : .never))
             let environment = NXNativeEnvironment(repoURL: repo, toolchain: toolchain,
                                                   developerDir: developerDir)
             let status = environment.inspect()
@@ -345,6 +350,14 @@ final class SetupModel: ObservableObject {
             return MetalVersion.parse(raw) ?? raw
         }
         return nil
+    }
+
+    /// The compiler builds need: the engine's own word, else the one Oort NX is tested with.
+    var certifiedMetal: String { requiredMetalVersion ?? ToolchainRequirements.current.fallbackMetal }
+
+    /// The tested compiler is on this Mac with its image closed, as after every restart: a build opens it first.
+    var testedMetalIsClosed: Bool {
+        if case .closed? = TestedMetal.shared.state(for: certifiedMetal) { true } else { false }
     }
 
     var installedMetalVersion: String? { environmentStatus?.metalVersion }

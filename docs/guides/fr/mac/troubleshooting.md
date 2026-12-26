@@ -20,16 +20,15 @@ Dans **Réglages › Switch › Moteur**, vérifie l’état du moteur et des ou
 
 ![Réglages › Switch › Moteur](../../media/mac/settings-engine.fr.webp)
 
-Si Xcode installe encore **Metal Toolchain** ou si Oort indique **Téléchargement…**, attends la fin avant de vérifier la carte **Compilateur Metal**.
+Choisis **Ouvrir la configuration** et regarde la carte **Compilateur Metal** :
 
-Pour vérifier l’installation, [suis les étapes de préparation de Xcode et de Metal](add-switch.md#tools).
+- **Non installé** : choisis **Installer**. Oort demande à Apple la version testée, même si ton Xcode en a déjà une autre
+- **Téléchargement…** ou **Ouverture…** : attends la fin
+- **Échec de l’installation** ou **Échec de l’ouverture** : la phrase sous les cartes dit la cause et quoi faire. Choisis ensuite **Réessayer**
 
-Si aucune installation n’est en cours et qu’Oort propose le bouton :
+Pour les autres cartes, [suis les étapes de préparation des outils](add-switch.md#tools).
 
-- pour **Non installé**, choisis **Installer**
-- pour **Non certifié**, choisis **Installer** suivi de la version attendue
-
-Si le blocage persiste, ne lance pas de nouvelle compilation. Note les versions de Xcode et de Metal affichées par Oort avant de signaler le problème.
+Si le blocage persiste, note la phrase affichée et la version de Xcode avant de signaler le problème.
 
 ## Fichiers du jeu introuvables
 <!-- step files code 7b5fad9f:PLAYER-GUIDE.md 7b5fad9f:apps/mac/OortMac/Views/GameOptions/GameOptionsView+Rows.swift -->

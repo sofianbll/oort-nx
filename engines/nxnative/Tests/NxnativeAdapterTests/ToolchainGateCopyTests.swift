@@ -26,24 +26,25 @@ final class ToolchainGateCopyTests: XCTestCase {
         XCTAssertNil(s.message)
     }
 
-    func testNewerMetalIsInformationNotBlocked() {
-        let off = ToolchainGateCopy.summary(report: report(metal: newer), overrideOn: false)
-        XCTAssertEqual(off.label, "Newer Metal")
-        XCTAssertEqual(off.tone, .info)
-        XCTAssertEqual(off.message, "Your Metal compiler (32023.922) is newer than the one nxnative is tested with (32023.921). There should be no problems: turn on Untested toolchain override to build.")
-        XCTAssertEqual(off.buildHint, "Metal is newer than tested. Turn on the override in Settings → Switch.")
+    /// Whatever Metal is on this Mac, the way out is Setup, which installs or opens the tested one: never the override.
+    func testWithoutTheTestedMetalTheWayOutIsSetup() {
+        for metal in [newer, older, .unknown] {
+            let off = ToolchainGateCopy.summary(report: report(metal: metal), overrideOn: false)
+            XCTAssertEqual(off.label, "Metal not ready")
+            XCTAssertEqual(off.tone, .warning)
+            XCTAssertEqual(off.message, "The Metal compiler this engine is tested with is not ready on this Mac. Open Setup.")
+            XCTAssertEqual(off.buildHint, "The Metal compiler is not ready. Open Setup.")
+        }
+    }
+
+    func testNewerMetalWithTheOverrideIsInformation() {
         let on = ToolchainGateCopy.summary(report: report(metal: newer), overrideOn: true)
         XCTAssertEqual(on.label, "Newer Metal · override on")
         XCTAssertEqual(on.tone, .info)
         XCTAssertEqual(on.message, "Your Metal compiler (32023.922) is newer than the one nxnative is tested with (32023.921). There should be no problems; builds are recorded as untested.")
     }
 
-    func testOlderMetalRecommendsUpdating() {
-        let off = ToolchainGateCopy.summary(report: report(metal: older), overrideOn: false)
-        XCTAssertEqual(off.label, "Update recommended")
-        XCTAssertEqual(off.tone, .warning)
-        XCTAssertEqual(off.message, "Your Metal compiler (32023.917) is older than the one nxnative needs (32023.921). Updating to Metal 32023.921 is strongly recommended. Untested toolchain override builds anyway, at your own risk.")
-        XCTAssertEqual(off.buildHint, "Metal is older than tested. Update it, or use the override in Settings → Switch.")
+    func testOlderMetalWithTheOverrideRecommendsUpdating() {
         let on = ToolchainGateCopy.summary(report: report(metal: older), overrideOn: true)
         XCTAssertEqual(on.label, "Older Metal · override on")
         XCTAssertEqual(on.tone, .warning)
@@ -57,7 +58,7 @@ final class ToolchainGateCopyTests: XCTestCase {
         let on = ToolchainGateCopy.summary(report: report(metal: .same, otherBlock: true), overrideOn: true)
         XCTAssertEqual(on.label, "Override enabled")
         XCTAssertEqual(on.tone, .override)
-        XCTAssertEqual(ToolchainGateCopy.summary(report: report(metal: .unknown), overrideOn: false).tone, .blocked)
+        XCTAssertEqual(ToolchainGateCopy.summary(report: report(metal: .unknown, otherBlock: true), overrideOn: false).tone, .blocked)
     }
 
     /// Only the engine's commit differs: the way out is Setup's Update, never the override.

@@ -20,16 +20,15 @@ In **Settings › Switch › Engine**, check the engine and tool status. You can
 
 ![Settings › Switch › Engine](../../media/mac/settings-engine.en.webp)
 
-If Xcode is still installing **Metal Toolchain** or Oort says **Downloading…**, wait for it to finish before checking the **Metal compiler** card.
+Choose **Open Setup** and look at the **Metal compiler** card:
 
-To check the installation, [follow the Xcode and Metal setup steps](add-switch.md#tools).
+- **Not installed**: choose **Install**. Oort asks Apple for the tested version, even if your Xcode already has another one
+- **Downloading…** or **Opening…**: wait for it to finish
+- **Couldn’t install** or **Couldn’t open**: the sentence under the cards gives the cause and what to do. Then choose **Try again**
 
-If no installation is in progress and Oort offers the button:
+For the other cards, [follow the steps to prepare the tools](add-switch.md#tools).
 
-- for **Not installed**, choose **Install**
-- for **Not certified**, choose **Install** followed by the expected version
-
-If building is still blocked, do not start a new build. Note the Xcode and Metal versions Oort shows before reporting the problem.
+If building is still blocked, note the sentence shown and the Xcode version before reporting the problem.
 
 ## Game files not found
 <!-- step files code 7b5fad9f:PLAYER-GUIDE.md 7b5fad9f:apps/mac/OortMac/Views/GameOptions/GameOptionsView+Rows.swift -->

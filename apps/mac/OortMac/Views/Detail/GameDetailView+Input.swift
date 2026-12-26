@@ -206,7 +206,7 @@ extension GameDetailView {
         }
     }
 
-    /// Build, Settings → Engine when the Metal gate refuses it, or Attach sources when no game files are here.
+    /// Build, Setup when the Metal gate refuses it, or Attach sources when no game files are here.
     func rebuild() {
         viewModel.runPrimaryRepair(game) { router.openAddGame() }
     }
