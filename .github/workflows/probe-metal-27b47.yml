@@ -1,0 +1,193 @@
+# Throwaway probe, alone on an orphan branch.
+# Question: on a Mac that has Xcode 27.3 and no Metal toolchain 27B47 (Metal 32023.922), can that toolchain be
+# downloaded by its build number and run from its disk image?
+# Every command prints its output and exit code. Nothing fails the job before the summary.
+name: Probe Metal 27B47
+
+on:
+  push:
+    branches: [probe/metal-27b47]
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash --noprofile --norc {0}
+
+env:
+  WANT_BUILD: 27B47
+  WANT_METAL: '32023.922'
+  XCODE: /Applications/Xcode_27.3.app
+
+jobs:
+  probe:
+    name: Metal 27B47 under Xcode 27.3
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - name: Machine and Xcode 27.3
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          cat > "$RUNNER_TEMP/lib.sh" <<'LIB'
+          ASSETS=/System/Library/AssetsV2/com_apple_MobileAsset_MetalToolchain
+          MOUNTS=/var/run/com.apple.security.cryptexd/mnt
+          RESULTS="$RUNNER_TEMP/results"; touch "$RESULTS"
+          put() { echo "$1=$2" >> "$RESULTS"; echo "RESULT $1=$2"; }
+          get() { local v; v=$(grep "^$1=" "$RESULTS" | tail -1 | cut -d= -f2-); echo "${v:-not reached}"; }
+          run() { echo; echo "+ $*"; "$@" 2>&1; local c=$?; echo "[exit $c]"; return $c; }
+          # One line per toolchain on disk: build|disk image
+          toolchains() {
+            local d b i
+            for d in "$ASSETS"/*.asset; do
+              [ -d "$d" ] || continue
+              b=$(plutil -extract MobileAssetProperties.Build raw "$d/Info.plist" 2>/dev/null)
+              i=$(ls "$d"/AssetData/Restore/*.dmg 2>/dev/null | head -1)
+              echo "${b:-unknown}|$i"
+            done
+          }
+          image_of() { toolchains | grep "^$1|" | head -1 | cut -d'|' -f2-; }
+          # Versions of the toolchains the system has mounted, one per line
+          mounted() {
+            local m
+            for m in "$MOUNTS"/*MetalToolchain*/Metal.xctoolchain/usr/bin/metal; do
+              [ -x "$m" ] && echo "$m -> $("$m" --version 2>&1 | head -1)"
+            done
+          }
+          xcrun_metal() { xcrun metal --version 2>&1 | head -1; }
+          state() {
+            run xcodebuild -showComponent MetalToolchain -json
+            run xcodebuild -showComponent MetalToolchain -buildVersion "$WANT_BUILD" -json
+            run xcrun --kill-cache
+            run xcrun metal --version
+            run ls -la "$ASSETS"
+            run find "$ASSETS" -maxdepth 4 -name '*.dmg' -ls
+            echo; echo "toolchains on disk (build|image):"; toolchains
+            run ls -la "$MOUNTS"
+            echo; echo "toolchains mounted by the system:"; mounted
+          }
+          LIB
+          . "$RUNNER_TEMP/lib.sh"
+          run sw_vers
+          run csrutil status
+          run df -h /System/Volumes/Data
+          ls -d /Applications/Xcode*.app
+          run sudo xcode-select -s "$XCODE"
+          run xcode-select -p
+          run xcodebuild -version
+          put xcode "$(xcodebuild -version 2>&1 | tr '\n' ' ')"
+
+      - name: State as delivered
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          . "$RUNNER_TEMP/lib.sh"
+          state
+          put delivered "$(toolchains | cut -d'|' -f1 | tr '\n' ' ')"
+
+      # The runner image comes with Metal toolchains: without this step the download would prove nothing.
+      - name: Remove every Metal toolchain from this throwaway machine
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          . "$RUNNER_TEMP/lib.sh"
+          for b in $(toolchains | cut -d'|' -f1); do
+            run xcodebuild -deleteComponent MetalToolchain -buildVersion "$b"
+          done
+          # A toolchain that belongs to another Xcode may only answer to that one.
+          for x in /Applications/Xcode_27*.app; do
+            [ -n "$(toolchains)" ] || break
+            run env DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -deleteComponent MetalToolchain
+          done
+          sleep 5
+          state
+          put left "$(toolchains | cut -d'|' -f1 | tr '\n' ' ')"
+          if [ -z "$(image_of "$WANT_BUILD")" ]; then put absent_before yes; else put absent_before no; fi
+
+      - name: Download 27B47 by its build number
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          . "$RUNNER_TEMP/lib.sh"
+          SECONDS=0
+          run xcodebuild -downloadComponent MetalToolchain -buildVersion "$WANT_BUILD"
+          put download "exit $? in ${SECONDS} s"
+
+      - name: State after the download
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          . "$RUNNER_TEMP/lib.sh"
+          state
+          IMG=$(image_of "$WANT_BUILD")
+          if [ -n "$IMG" ]; then put on_disk yes; put image "$IMG"; else put on_disk no; fi
+          if mounted | grep -q "$WANT_METAL"; then put system_mount yes; else put system_mount no; fi
+          put xcrun_after "$(xcrun_metal)"
+
+      - name: Variant, export 27B47 to a folder
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          . "$RUNNER_TEMP/lib.sh"
+          if [ "$(get on_disk)" = yes ]; then echo "not needed: the image is on disk"; put export "not needed"; exit 0; fi
+          OUT="$RUNNER_TEMP/export"; mkdir -p "$OUT"
+          SECONDS=0
+          run xcodebuild -downloadComponent MetalToolchain -buildVersion "$WANT_BUILD" -exportPath "$OUT"
+          put export "exit $? in ${SECONDS} s"
+          run find "$OUT" -maxdepth 6 -ls
+          IMG=$(find "$OUT" -name '*.dmg' -size +100M | head -1)
+          [ -n "$IMG" ] && put image "$IMG"
+
+      - name: Run the compiler from its image
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          . "$RUNNER_TEMP/lib.sh"
+          IMG=$(get image)
+          if [ ! -f "$IMG" ]; then echo "no 27B47 image: $IMG"; put direct "no image"; exit 0; fi
+          M=$(mktemp -d "$RUNNER_TEMP/mnt.XXXXXX"); W=$(mktemp -d "$RUNNER_TEMP/try.XXXXXX"); T="$M/Metal.xctoolchain/usr/bin"
+          run hdiutil attach -readonly -nobrowse -mountpoint "$M" "$IMG"
+          run "$T/metal" --version
+          put direct_version "$("$T/metal" --version 2>&1 | head -1)"
+          run "$T/metal-tt" -version
+          cat > "$W/k.metal" <<'METAL'
+          #include <metal_stdlib>
+          using namespace metal;
+          struct V { float4 p [[position]]; float2 uv; };
+          vertex V vs(uint i [[vertex_id]]) { V o; float2 q = float2((i<<1)&2, i&2); o.p = float4(q*2-1,0,1); o.uv = q; return o; }
+          fragment float4 fs(V v [[stage_in]], texture2d<float> t [[texture(0)]], sampler s [[sampler(0)]]) { return t.sample(s, v.uv) * 0.5f; }
+          kernel void k(device float *b [[buffer(0)]], uint i [[thread_position_in_grid]]) { b[i] = fma(b[i], 2.0f, 1.0f); }
+          METAL
+          ok=yes
+          for sdk in macosx iphoneos; do
+            if [ $sdk = macosx ]; then min=-mmacosx-version-min=26.0; else min=-mios-version-min=26.0; fi
+            root=$(xcrun -sdk $sdk --show-sdk-path)
+            run "$T/metal" -isysroot "$root" -c -O1 $min -fpreserve-invariance -fwrapv -fmetal-math-mode=relaxed "$W/k.metal" -o "$W/$sdk.air" || ok=no
+            run "$T/metallib" "$W/$sdk.air" -o "$W/$sdk.metallib" || ok=no
+          done
+          run ls -l "$W"
+          put compile "$ok"
+          case "$(get direct_version)" in *"$WANT_METAL"*) put direct "$ok" ;; *) put direct no ;; esac
+          run hdiutil detach "$M"
+
+      - name: Summary
+        if: always()
+        run: |
+          . "$RUNNER_TEMP/lib.sh"
+          downloaded=no
+          if [ "$(get absent_before)" != yes ]; then downloaded="not proven (27B47 could not be removed first)"
+          elif [ "$(get on_disk)" = yes ]; then downloaded=yes
+          elif [ -f "$(get image)" ]; then downloaded="only with -exportPath"; fi
+          {
+            echo "### Metal 27B47 under $(get xcode)"
+            echo "- Toolchains delivered with the runner: $(get delivered); left after removal: $(get left)"
+            echo "- **27B47 downloaded: $downloaded** (request: $(get download); export: $(get export))"
+            echo "- **Mounted by the system: $(get system_mount)**"
+            echo "- **Usable by direct path: $(get direct)** (macOS and iOS shader compiled: $(get compile))"
+            echo "- **Version obtained: $(get direct_version)**"
+            echo "- xcrun metal after the download: $(get xcrun_after)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          echo; echo "all results:"; cat "$RESULTS"
