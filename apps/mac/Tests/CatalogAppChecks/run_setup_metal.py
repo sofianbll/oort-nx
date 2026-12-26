@@ -30,8 +30,9 @@ import SwiftUI
         settings.settings.interfaceSounds = false
         SoundEffectService.shared.bind(to: settings)
 
-        for (language, region) in [(AppLanguage.french, "FR"), (.english, "US"), (.german, "DE")] {
-            let locale = AppLocale(language: language, region: region)
+        // Every language: the panel cuts a sentence after two lines, and German is not always the longest.
+        for language in AppLanguage.allCases where language != .automatic {
+            let locale = AppLocale(language: language, region: nil)
             L10n.setContext(locale)
             // One model per language: the cards keep the words of the language they were made in.
             let app = AppViewModel(settingsStore: settings, catalog: .init(), repository: .init(store: .init(directory: support)))
@@ -47,7 +48,6 @@ import SwiftUI
                 return facts
             }
             func shot(_ name: String, asking: SetupItemID? = nil) throws {
-                guard language == .french || name.hasPrefix("0") else { return }
                 try render("\(language.rawValue)-\(name)", page: SetupCheckView(viewModel: app, isFirstRun: false)
                     .oortProbeSnapshot(focus: 1, asking: asking), to: output, locale: locale)
             }

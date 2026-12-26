@@ -413,7 +413,7 @@ public enum SetupCheck {
                                [folder.path])
         }
         return id == .metal
-            ? L10n.text("The Metal compiler could not be installed. Try again; the details are in the log.")
+            ? L10n.text("The cause is unknown. Try again; the details are in the log.")
             : L10n.text("The engine could not be downloaded. Try again; the details are in the log.")
     }
 

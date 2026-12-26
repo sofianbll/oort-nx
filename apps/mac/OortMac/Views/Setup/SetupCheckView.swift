@@ -113,7 +113,7 @@ struct SetupCheckView: View {
             return L10n.format("Oort will contact the engine’s Git server and prepare the tested nxnative revision in %@. This can update that checkout.",
                                [viewModel.setup.nxnativePath])
         }
-        return L10n.format("Oort NX will ask Apple to download Metal %@, the version this engine builds games with. Xcode does not change.",
+        return L10n.format("Oort NX will download version %@ from Apple. Xcode does not change.",
                            [viewModel.setup.certifiedMetal])
     }
 

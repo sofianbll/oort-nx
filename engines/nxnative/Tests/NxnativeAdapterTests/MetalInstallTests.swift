@@ -83,7 +83,7 @@ final class MetalInstallTests: XCTestCase {
         let card = card(after: outcome)
         XCTAssertEqual(card.state, .failed)
         XCTAssertEqual(card.chip, "Couldn't open")
-        XCTAssertEqual(card.detail, "macOS did not open the Metal compiler. Restart your Mac, then try again.")
+        XCTAssertEqual(card.detail, "macOS refused this compiler. Restart your Mac, then try again.")
         XCTAssertEqual(card.actionTitle, "Try again")
         XCTAssertEqual(card.action, .openMetal, "it is on this Mac: nothing to download, nothing to ask")
     }
@@ -92,13 +92,13 @@ final class MetalInstallTests: XCTestCase {
     func testNoFailureGoesBackToInstall() throws {
         mac.xcodeMetal = newer
         let endings: [(MetalInstall.Outcome, String)] = [
-            (install(), "Apple did not deliver the tested Metal compiler. Try again later. If it still fails, look for an Oort NX update."),
+            (install(), "Apple did not deliver the tested version. Try again later, or look for an Oort NX update."),
             (install(status: 70, output: "Failed fetching catalog for assetType (com.apple.MobileAsset.MetalToolchain)"),
-             "Apple did not deliver the tested Metal compiler. Try again later. If it still fails, look for an Oort NX update."),
+             "Apple did not deliver the tested version. Try again later, or look for an Oort NX update."),
             (install(status: 70, output: "The Internet connection appears to be offline."),
              "Oort NX could not reach Apple. Check your internet connection, then try again."),
             (install(status: 70, output: "No space left on device"), "This Mac is out of free space. Free some space, then try again."),
-            (install(status: 70), "The Metal compiler could not be installed. Try again; the details are in the log."),
+            (install(status: 70), "The cause is unknown. Try again; the details are in the log."),
         ]
         for (outcome, sentence) in endings {
             let card = card(after: outcome)

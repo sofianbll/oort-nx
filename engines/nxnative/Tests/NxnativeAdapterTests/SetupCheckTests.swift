@@ -250,7 +250,7 @@ final class SetupCheckTests: XCTestCase {
         XCTAssertEqual(SetupCheck.installFailure(.engine, output: "exit 128", folder: folder),
                        "The engine could not be downloaded. Try again; the details are in the log.")
         XCTAssertEqual(SetupCheck.installFailure(.metal, output: "xcodebuild: error: something", folder: folder),
-                       "The Metal compiler could not be installed. Try again; the details are in the log.")
+                       "The cause is unknown. Try again; the details are in the log.")
         for output in [offline, "exit 128", "fatal: bad object"] {
             let message = SetupCheck.installFailure(.engine, output: output, folder: folder)
             XCTAssertFalse(message.contains("fatal") || message.contains("exit"), message)

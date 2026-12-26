@@ -38,23 +38,23 @@ public final class TestedMetal: Sendable {
         /// Opened, and it is not the version its asset promised.
         case otherVersion(String)
 
-        /// What the player reads: the cause, then what to do.
+        /// What the player reads under "Couldn't open": the cause, which those words do not say, then what to do.
         public var sentence: String {
             switch self {
             case .unknownVersion(let version):
                 L10n.format("This engine needs Metal %@, which this version of Oort NX does not know. Look for an Oort NX update.", [version])
             case .notDelivered:
-                L10n.text("Apple did not deliver the tested Metal compiler. Try again later. If it still fails, look for an Oort NX update.")
+                L10n.text("Apple did not deliver the tested version. Try again later, or look for an Oort NX update.")
             case .changed:
-                L10n.text("The Metal compiler is on this Mac, but Oort NX can no longer open it. Look for an Oort NX update.")
+                L10n.text("Apple now stores this compiler another way. Look for an Oort NX update.")
             case .noSpace:
                 L10n.text("This Mac is out of free space. Free some space, then try again.")
             case .unwritable(let folder, _):
                 L10n.format("Oort NX cannot write to %@. Check that this folder is yours and not locked, then try again.", [folder])
             case .refused:
-                L10n.text("macOS did not open the Metal compiler. Restart your Mac, then try again.")
+                L10n.text("macOS refused this compiler. Restart your Mac, then try again.")
             case .late:
-                L10n.text("macOS took too long to open the Metal compiler. Try again. If it still fails, restart your Mac.")
+                L10n.text("macOS took too long. Try again. If it still fails, restart your Mac.")
             case .silent:
                 L10n.text("The Metal compiler does not answer. Restart your Mac, then try again.")
             case .otherVersion(let version):
