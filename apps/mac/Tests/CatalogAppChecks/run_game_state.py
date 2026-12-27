@@ -175,7 +175,7 @@ SCENARIO = r'''
                 for screen in ["home", "details"] {
                     let says = cloudButton["\(screen)-\(name)-past"] ?? []
                     let wanted = work == .rest ? L10n.text("Cloud operation failed") : ""
-                    if says.isEmpty || says.contains(where: { $0 != wanted }) { problems.append("\(screen) \(name): the cloud button says \(says), not « \(wanted) »") }
+                    if says != [wanted] { problems.append("\(screen) \(name): the cloud button says \(says), not « \(wanted) »") }
                 }
             }
         }
