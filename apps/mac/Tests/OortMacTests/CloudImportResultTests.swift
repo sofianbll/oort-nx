@@ -45,14 +45,74 @@ final class CloudImportResultTests: XCTestCase {
         XCTAssertTrue(result(checked: ["0100000000009000"]).rows.isEmpty)
     }
 
+    /// The copy is whole and nothing is left to check again: its row says the format, the summary counts no review.
+    func testAnUnknownFormatIsNeitherUnreadableNorToReview() {
+        let fr = AppLocale(language: .french, region: "FR")
+        let old = game("Solar Garden", title: "0100000000001000")
+        let archive = "Kart World [0400000000005000]"
+        let read = result(checked: [old.title], unrecognized: [archive], previous: [old.id], catalog: [old])
+        XCTAssertEqual(read.rows.map(\.name), ["Solar Garden", archive])
+        XCTAssertEqual(L10n.text(read.rows[1].state.titleKey, context: fr), "Format non reconnu")
+        XCTAssertEqual(L10n.text(read.rows[1].detailKey, context: fr),
+                       "Oort NX ne sait pas ouvrir cette copie. Elle est toujours dans ton Drive.")
+        XCTAssertFalse(read.rows[1].canRefresh)
+        XCTAssertEqual(read.summary(context: fr), "1 jeu était déjà dans ta bibliothèque.")
+        XCTAssertEqual(result(unrecognized: [archive]).summary(context: fr), "Aucune copie vérifiée. Aucun jeu ajouté.")
+        XCTAssertEqual(result().summary(context: fr), "")
+    }
+
+    /// Drive keeps the same file both times: only this Mac decides whether the game counts as one to download.
+    func testTheCountToDownloadLeavesOutAGameWhoseFilesAreOnThisMac() async throws {
+        let title = "0100000000001000", name = "Solar Garden [0100000000001000]"
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let folder = root.appendingPathComponent(name), file = folder.appendingPathComponent("Solar Garden.nsp")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data([1]).write(to: file)
+        addTeardownBlock { AppData.preferences.removeObject(forKey: "NXLibrary_CloudLastKnownAvailability") }
+        var game = PortedGame(name: "Solar Garden", url: root, platform: .macApp, sizeBytes: 1, modificationDate: .now, titleId: title)
+        game.sources = [.init(url: file, kind: .base, titleId: title, sizeBytes: 1)]
+        let repository = CatalogRepository(store: .init(directory: root))
+        let model = AppViewModel(settingsStore: .init(fileURL: root.appendingPathComponent("settings.json")),
+                                 catalog: try repository.mergeNXNative(scanned: [game], enableSource: true),
+                                 repository: repository, registerNotifications: false)
+        let drive = RcloneStorageBackend(remote: "fixture", root: "Games", executable: URL(fileURLWithPath: "/usr/bin/false")) { _, args, _ in
+            func row(_ name: String, folder: Bool) -> String { #"[{"Name":"\#(name)","Path":"\#(name)","Size":1,"IsDir":\#(folder)}]"# }
+            if args.contains("--stat") { return .init(status: 0, stdout: #"{"IsDir":true}"#, stderr: "") }
+            switch args[1] {
+            case "fixture:Games": return .init(status: 0, stdout: row("GameFiles", folder: true), stderr: "")
+            case "fixture:Games/GameFiles": return .init(status: 0, stdout: row(name, folder: true), stderr: "")
+            case "fixture:Games/GameFiles/\(name)": return .init(status: 0, stdout: row("Solar Garden.nsp", folder: false), stderr: "")
+            default: return .init(status: 3, stdout: "", stderr: "directory not found")
+            }
+        }
+        let cloud = model.cloudLibrary
+        cloud.oortProbeInstallArchives(.init(backend: drive), sources: .init(backend: drive, root: "Games/GameFiles"))
+        cloud.hasRestoredQueue = true
+        let id = try XCTUnwrap(model.libraryGames.first?.id)
+        func check() async {
+            model.importCloudGames(manually: true)
+            await cloud.importTask?.value
+            await cloud.catalogCheck?.task.value
+        }
+        await check()
+        XCTAssertNil(cloud.checkFailure)
+        XCTAssertTrue(cloud.catalogChecked, "The check of each game must have run")
+        XCTAssertFalse(cloud.lastKnown.personalFiles.contains(id))
+        try FileManager.default.moveItem(at: file, to: root.appendingPathComponent("elsewhere.nsp"))
+        await check()
+        XCTAssertTrue(cloud.catalogChecked)
+        XCTAssertEqual(cloud.lastKnown.personalFiles, [id])
+    }
+
     private func game(_ name: String, title: String) -> CloudImportResult.CatalogEntry {
         (title, UUID(), name)
     }
 
     private func result(checked: [String] = [], records: [String] = [], sources: [String] = [], ambiguous: [String] = [],
-                        previous: Set<UUID> = [], catalog: [CloudImportResult.CatalogEntry] = []) -> CloudImportResult {
+                        unrecognized: [String] = [], previous: Set<UUID> = [],
+                        catalog: [CloudImportResult.CatalogEntry] = []) -> CloudImportResult {
         .init(checked: checked, invalidRecords: records, invalidSources: sources, ambiguousFolders: ambiguous,
-              unreadableFolders: [], previous: previous, catalog: catalog)
+              unreadableFolders: [], unrecognizedFolders: unrecognized, previous: previous, catalog: catalog)
     }
 
     private struct UnreadableRecord: StorageBackend {

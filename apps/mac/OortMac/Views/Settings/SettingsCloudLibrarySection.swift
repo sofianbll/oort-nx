@@ -80,14 +80,18 @@ struct SettingsCloudLibrarySection: View {
     }
     private var hasKnownConnection: Bool { editable && !inspecting && connected != nil }
     private var canTest: Bool { hasKnownConnection && model.canCheckDriveScope }
-    private var canImport: Bool { editable && model.archive != nil && model.importTask == nil && !viewModel.isScanningLibrary }
+    /// A build or a transfer stops neither Import nor Retry: they read the cloud as a library refresh does.
+    /// Retry also resumes a paused queue; the queue itself holds back a game being built.
+    private var canRead: Bool { testTask == nil && !model.isChangingConnection && !model.hasPendingMove }
+    private var canImport: Bool { canRead && model.archive != nil && model.importTask == nil && !viewModel.isScanningLibrary }
     private var recoveryFailure: CloudLibraryFailure? {
         if let result = model.connectionCheck { return result.failure }
         return model.checkFailure
     }
     private var canRecover: Bool {
         guard recoveryFailure?.action == .retry else { return editable }
-        return model.connectionCheck?.scopeCheck == true ? editable && model.canCheckDriveScope : canImport
+        guard model.connectionCheck?.scopeCheck == true else { return canImport }
+        return model.canCheckDriveScope && (editable || canRead && model.archive == nil)
     }
     private var focusedToolButton: Int? { focusedRowID == "rclone" ? focusedButton : nil }
     private var canFollow: Bool { editable && model.archive != nil && (connected == nil || connected?.type == "drive") }
@@ -96,7 +100,7 @@ struct SettingsCloudLibrarySection: View {
         guard let result = model.referenceCheck else {
             if !selection.enabled { return text("The cloud library is turned off.") }
             if model.needsDriveTool { return text("Connection status unavailable") }
-            if let failure = model.connectionCheck?.failure { return text(failure.connectionStatusKey) }
+            if let failure = model.connectionCheck?.failure, failure != .incomplete { return text(failure.connectionStatusKey) }
             return text("Checking…")
         }
         if let failure = result.failure {
@@ -130,7 +134,7 @@ struct SettingsCloudLibrarySection: View {
 
     private var connectionStatus: CloudLibraryStatus {
         if testTask != nil { return .pending }
-        if recoveryFailure != nil { return .failed }
+        if let failure = recoveryFailure, failure != .incomplete { return .failed }
         return model.connectionCheck == nil || selection.remote == nil ? .unknown : .synchronized
     }
 
@@ -158,7 +162,7 @@ struct SettingsCloudLibrarySection: View {
             SeleneToggleRow("Enable cloud library", subtitle: "Cloud storage for ported apps and build caches, separate from saves.",
                             isOn: Binding(get: { stagedEnabled }, set: setEnabled))
                 .disabled(!editable || !hasAccount)
-                .opacity(hasAccount ? 1 : SeleneTokens.Alpha.muted)
+                .opacity(editable && hasAccount ? 1 : SeleneTokens.Alpha.muted)
             SeleneButtonRow("Import games from the cloud", id: "cloudLibraryImport",
                             subtitle: model.importTask == nil ? nil : "Checking…", buttonTitle: "Import", action: importGames)
                 .disabled(!canImport)
@@ -199,7 +203,7 @@ struct SettingsCloudLibrarySection: View {
                   subtitle: hasAccount ? lastTest : text("You need a Google client ID. Oort helps you add it."),
                   verbatimTitle: true, verbatimSubtitle: true) {
             SeleneStatusDot(text: serviceStatus, color: connectionStatus.color)
-            button(hasAccount ? "Change this" : "Sign in", action: hasAccount ? onEdit : openSetup).disabled(!editable)
+            button(hasAccount ? "Change this" : "Sign in", blocked: !editable, action: hasAccount ? onEdit : openSetup)
         }
         if let progress = model.driveToolProgress {
             SeleneButtonRow("Preparing the connection…", id: "driveToolProgress", buttonTitle: "Cancel", action: cancelTool)
@@ -237,8 +241,8 @@ struct SettingsCloudLibrarySection: View {
                            action: @escaping () -> Void) -> some View {
         SeleneRow(title, id: id, subtitle: "\(text(about))\n\(hasAccount ? path : text("Connect your account first."))",
                   verbatimSubtitle: true) {
-            if hasAccount, let games { SeleneValueChip(text: L10n.count("%lld games", games, context: localization)) }
-            button("Change this", action: action)
+            if hasAccount, let games { SeleneValueChip(text: L10n.count("%lld to download", games, context: localization)) }
+            button("Change this", blocked: hasAccount && !editable, action: action)
                 .accessibilityLabel("\(text("Change this")) · \(text(title))")
         }
         .disabled(!editable || !hasAccount)
@@ -247,11 +251,12 @@ struct SettingsCloudLibrarySection: View {
 
     private func knownGames(_ ids: Set<UUID>) -> Int? { model.lastCompleteCheck == nil ? nil : ids.count }
 
-    private func button(_ title: String, action: @escaping () -> Void) -> some View {
+    private func button(_ title: String, blocked: Bool, action: @escaping () -> Void) -> some View {
         Button(text(title), action: action)
             .buttonStyle(OortPressStyle())
             .seleneFont(.text, .semibold)
-            .foregroundColor(SeleneTheme.glyph)
+            .seleneDimmedAction(blocked, color: SeleneTheme.glyph)
+            .disabled(blocked)
     }
 
     private var advancedRows: some View {
@@ -301,8 +306,7 @@ struct SettingsCloudLibrarySection: View {
                         ? CloudLibraryStatus.failed.color : model.referenceCheck == nil
                          ? CloudLibraryStatus.pending.color : model.referenceCheck?.count == 0 || model.referenceCheck?.incomplete == true
                          ? CloudLibraryStatus.unknown.color : CloudLibraryStatus.synchronized.color)
-                    button("Unfollow", action: unfollow)
-                        .disabled(!editable)
+                    button("Unfollow", blocked: !editable, action: unfollow)
                         .help(text("Files on this Mac and in Drive stay in place."))
                 }
             }

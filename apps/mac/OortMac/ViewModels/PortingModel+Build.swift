@@ -314,6 +314,7 @@ extension PortingModel {
                     onQueued: (() -> Void)? = nil) {
         // A build would refuse the removal that waits for its Undo time.
         guard app.undoOffers.pendingSubject != game.id else { return SoundEffectService.shared.play(.error) }
+        lastBuildPress = .now
         submitBuild(for: game, extraArguments: extraArguments, onStarted: onStarted, onQueued: onQueued)
     }
 
@@ -337,8 +338,15 @@ extension PortingModel {
         startBuildImmediately(for: game, request: request, onStarted: onStarted, queued: false)
     }
 
+    /// Cancel takes the place of the button that asked for the build: the rest of a double click there must not press it.
+    private func repeatsBuildPress() -> Bool {
+        guard let last = lastBuildPress, ContinuousClock.now - last < .seconds(NSEvent.doubleClickInterval) else { return false }
+        lastBuildPress = .now
+        return true
+    }
+
     func cancelQueuedBuild(_ id: UUID) {
-        guard let request = pendingBuilds.remove(id) else { return }
+        guard !repeatsBuildPress(), let request = pendingBuilds.remove(id) else { return }
         app.recordActivity(request.id, job: .build(request), name: request.name, outcome: .cancelled)
         publishBuildQueue()
         scheduleNextBuild()
@@ -445,31 +453,40 @@ extension PortingModel {
                                        queued: Bool) {
         activeBuildRequest = request
         publishBuildQueue()
-        if let archive = app.cloudLibrary.archive {
-            requestCloudBuild(for: game, archive: archive, extraArguments: request.arguments, onStarted: onStarted,
-                              withoutCache: request.withoutCache, queuedName: queued ? request.name : nil,
-                              request: request, canStart: queued ? { [weak self] target in
-                    guard let self else { return false }
-                    guard !self.buildTitleBusy(target) else {
-                        self.activeBuildRequest = nil
-                        self.pendingBuilds.retryFirst((request.gameID, request))
-                        self.publishBuildQueue()
-                        return false
-                    }
-                    return true
-                } : nil)
-            return
-        }
+        requestCloudBuild(for: game, archive: app.cloudLibrary.archive, extraArguments: request.arguments, onStarted: onStarted,
+                          withoutCache: request.withoutCache, queuedName: queued ? request.name : nil,
+                          request: request, canStart: queued ? { [weak self] target in
+                guard let self else { return false }
+                guard !self.buildTitleBusy(target) else {
+                    self.activeBuildRequest = nil
+                    self.pendingBuilds.retryFirst((request.gameID, request))
+                    self.publishBuildQueue()
+                    return false
+                }
+                return true
+            } : nil)
+    }
+
+    /// Without a cloud library: the engine and the keys, then the build.
+    @MainActor private func startLocalBuild(for game: PortedGame, extraArguments: [String], onStarted: (() -> Void)?,
+                                            withoutCache: Bool, queuedName: String?, canStart: ((PortedGame) -> Bool)?) async {
         do {
-            try beginBuild(for: game, extraArguments: request.arguments, withoutCache: request.withoutCache)
+            let inspection = try await inspectBuild(for: game)
+            guard !app.cloudLibrary.isQuitting, canStart?(game) != false else { return }
+            try beginBuild(for: game, inspection: inspection, extraArguments: extraArguments, withoutCache: withoutCache)
             onStarted?()
+        } catch is CancellationError {
+            finishActivityBuild(.cancelled)
         } catch {
             finishActivityBuild(.failed(error.localizedDescription))
-            if queued {
-                logSkippedBuild(request.name, reason: error.localizedDescription)
-                recordRefusal((error as? NXLibraryError)?.refusal, gameID: request.gameID)
-            } else { presentBuildError(error) }
+            reportUnstartedBuild(error, queuedName: queuedName, gameID: game.id)
         }
+    }
+
+    private func reportUnstartedBuild(_ error: Error, queuedName: String?, gameID: UUID) {
+        guard let queuedName else { return presentBuildError(error) }
+        logSkippedBuild(queuedName, reason: error.localizedDescription)
+        recordRefusal((error as? NXLibraryError)?.refusal, gameID: gameID)
     }
 
     /// A queued build has no screen to tell the player: the refusal's cause and button go on the game's page.
@@ -487,7 +504,8 @@ extension PortingModel {
         publishBuildQueue()
     }
 
-    func requestCloudBuild(for game: PortedGame, archive: CloudGameArchive, extraArguments: [String],
+    /// Accepts a build: the game shows it from this turn on, then its checks run without holding the window.
+    func requestCloudBuild(for game: PortedGame, archive: CloudGameArchive?, extraArguments: [String],
                            onStarted: (() -> Void)?, withoutCache: Bool = false,
                            queuedName: String? = nil, request: BuildRequest? = nil,
                            canStart: ((PortedGame) -> Bool)? = nil,
@@ -497,8 +515,7 @@ extension PortingModel {
         do { try checkBuildIdle(for: target) }
         catch {
             if request != nil { finishActivityBuild(.failed(error.localizedDescription)) }
-            if let queuedName { logSkippedBuild(queuedName, reason: error.localizedDescription) }
-            else { presentBuildError(error) }
+            reportUnstartedBuild(error, queuedName: queuedName, gameID: target.id)
             return
         }
         checkingCloudBuild = (target.id, buildScope(for: target))
@@ -520,6 +537,11 @@ extension PortingModel {
                 }
                 finishCloudBuildCheck()
             }
+            guard let archive else {
+                await startLocalBuild(for: target, extraArguments: extraArguments, onStarted: onStarted,
+                                      withoutCache: withoutCache, queuedName: queuedName, canStart: canStart)
+                return
+            }
             await app.startCloudBuild(for: game, archive: archive, extraArguments: extraArguments,
                                       onStarted: onStarted, withoutCache: withoutCache,
                                       queuedName: queuedName, request: request, canStart: canStart,
@@ -538,7 +560,7 @@ extension PortingModel {
     @discardableResult
     func cancelCloudBuildCheck(for id: UUID) -> Bool {
         guard checkingCloudBuild?.id == id, let cloudBuildCheckTask else { return false }
-        cloudBuildCheckTask.cancel()
+        if !repeatsBuildPress() { cloudBuildCheckTask.cancel() }
         return true
     }
 
@@ -559,9 +581,44 @@ extension PortingModel {
         }
     }
 
-    func beginBuild(for game: PortedGame, extraArguments: [String] = [], verifiedCache: URL? = nil,
-                    withoutCache: Bool = false, releaseCloudBuild: (() async -> Void)? = nil) throws {
-        var target = app.libraryGames.first(where: { $0.id == game.id }) ?? game
+    /// What the Mac, the engine and the keys answer about a build.
+    struct BuildInspection {
+        /// What was asked about: the answers are worth nothing for another engine folder or other game files.
+        let checkout: String
+        let sources: [GameFileItem]
+        let developerDir: URL
+        let workshop: Workshop
+        let report: CompatibilityReport
+        /// Nil when the game needs no keys, or none are imported.
+        let keys: KeyCheck.Outcome?
+    }
+
+    /// Asked at build time: the engine tree, Metal compiler or CLI may have changed since the last Settings/launch
+    /// check. Off the main thread: it runs git, xcrun and the engine's Python, and reads the game files.
+    @MainActor func inspectBuild(for game: PortedGame) async throws -> BuildInspection {
+        let target = app.libraryGames.first(where: { $0.id == game.id }) ?? game
+        _ = try checkBuildInputs(for: target)
+        let requiresKeys = SourceSelection.requiresKeys(target.sources)
+        let checkout = app.setup.nxnativePath
+        let developerDir = await Task.detached(priority: .userInitiated) { SetupModel.resolveDeveloperDir() }.value
+        let engine = app.setup.engineAdapter(developerDir: developerDir, checkout: checkout, keys: requiresKeys ? app.setup.keysDirectory : nil)
+        let toolchain = app.setup.engineToolchain
+        let keysURL = app.setup.managedKeysURL
+        let files = KeyCheck.parts(target.sources.map { ($0.kind, $0.url) })
+        let inspection = await Task.detached(priority: .userInitiated) {
+            let (workshop, report) = engine.compatibility(toolchain: toolchain)
+            // Verify against the actual sources before extraction starts.
+            var keys: KeyCheck.Outcome?
+            if requiresKeys, case .available = workshop.localKeys { keys = KeyCheck.run(keysURL: keysURL, files: files) }
+            return BuildInspection(checkout: checkout, sources: target.sources, developerDir: developerDir,
+                                   workshop: workshop, report: report, keys: keys)
+        }.value
+        try Task.checkCancellation()
+        return inspection
+    }
+
+    /// What refuses a build without asking the engine or opening the game files.
+    private func checkBuildInputs(for target: PortedGame) throws -> EnvironmentStatus {
         try checkBuildIdle(for: target)
         if let request = activeBuildRequest, request.localSourcesOnly,
            !request.canResumeAutomatically(target) {
@@ -574,21 +631,16 @@ extension PortingModel {
         guard GameResourceState.sourcesAvailable(for: target) else {
             throw NXLibraryError.missingSources
         }
-        // Snapshot the destination before any build work. Changing folders later cannot redirect this build.
-        let finalApp = finalAppURL(for: target)
-        let expectedDestination = BuildOutputInstaller.expectedDestination(at: finalApp)
-        let reservedScope = buildScope(for: target)
-        if let problem = GameAppDestination.folderProblem(at: finalApp.deletingLastPathComponent()) {
+        if let problem = GameAppDestination.folderProblem(at: finalAppURL(for: target).deletingLastPathComponent()) {
             throw NXLibraryError.environmentBlocked(problem, cause: .gameFolder)
         }
-        let requiresKeys = SourceSelection.requiresKeys(target.sources)
         guard supportsSources(target.sources) else {
             throw NXLibraryError.environmentBlocked(L10n.text("These sources need an engine with extracted-folder or multi-title support."), cause: .engine)
         }
         guard SourceSelection.matchesNUPProgram(target.sources, titleID: titleId) else {
             throw NXLibraryError.environmentBlocked(L10n.text("The selected NUP program no longer matches this game. Choose the source again."))
         }
-        if !requiresKeys && !app.setup.engineSourceCapabilities.extractedFolders {
+        if !SourceSelection.requiresKeys(target.sources) && !app.setup.engineSourceCapabilities.extractedFolders {
             throw NXLibraryError.environmentBlocked(L10n.text("This engine does not support extracted folders."), cause: .engine)
         }
         guard app.setup.isNxnativeValid else { throw NXLibraryError.engineMissing }
@@ -598,22 +650,29 @@ extension PortingModel {
         guard environmentStatus.canBuild else {
             throw NXLibraryError.environmentBlocked(environmentStatus.issues.joined(separator: " "), cause: .setup)
         }
+        return environmentStatus
+    }
 
-        // Re-check at build time: the engine tree, Metal compiler or CLI may
-        // have changed since the last Settings/launch check.
-        let (workshop, report) = app.setup.engineAdapter(developerDir: app.setup.resolvedDeveloperDir(),
-                                                        keys: requiresKeys ? app.setup.keysDirectory : nil)
-            .compatibility(toolchain: app.setup.engineToolchain)
+    func beginBuild(for game: PortedGame, inspection: BuildInspection, extraArguments: [String] = [], verifiedCache: URL? = nil,
+                    withoutCache: Bool = false, releaseCloudBuild: (() async -> Void)? = nil) throws {
+        var target = app.libraryGames.first(where: { $0.id == game.id }) ?? game
+        // Again: the game may have started, or its files or the engine changed, while the engine answered.
+        let environmentStatus = try checkBuildInputs(for: target)
+        guard inspection.checkout == app.setup.nxnativePath, inspection.sources == target.sources else { throw CloudArchiveError.busy }
+        guard let titleId = target.titleId else { throw NXLibraryError.missingTitleId }
+        // Snapshot the destination before any build work. Changing folders later cannot redirect this build.
+        let finalApp = finalAppURL(for: target)
+        let expectedDestination = BuildOutputInstaller.expectedDestination(at: finalApp)
+        let reservedScope = buildScope(for: target)
+        let requiresKeys = SourceSelection.requiresKeys(target.sources)
+        let (workshop, report) = (inspection.workshop, inspection.report)
         if requiresKeys {
             switch workshop.localKeys {
             case .required: throw NXLibraryError.missingKeys
             case .invalid(let issue): throw NXLibraryError.invalidKeys(issue)
             case .available: break
             }
-            // Verify against the actual sources before extraction starts.
-            let keyOutcome = KeyCheck.run(keysURL: app.setup.managedKeysURL,
-                                          files: KeyCheck.parts(target.sources.map { ($0.kind, $0.url) }))
-            if keyOutcome.blocks, let reason = PortingFailureReason.from(keyOutcome) {
+            if let keyOutcome = inspection.keys, keyOutcome.blocks, let reason = PortingFailureReason.from(keyOutcome) {
                 throw NXLibraryError.keyCheck(reason, game: target.name)
             }
         }
@@ -748,7 +807,7 @@ extension PortingModel {
             workDir: workDir,
             keys: requiresKeys ? app.setup.managedKeysURL : nil,
             output: tempApp,
-            developerDir: app.setup.resolvedDeveloperDir(),
+            developerDir: inspection.developerDir,
             appName: target.name,
             bundleId: target.bundleId ?? "org.nxnative.\(titleId.lowercased())",
             language: app.runtimeSettings.loadRuntimeConfig(for: target).languageForBuild,

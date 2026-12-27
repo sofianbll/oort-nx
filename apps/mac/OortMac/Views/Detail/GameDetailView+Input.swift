@@ -127,7 +127,7 @@ extension GameDetailView {
         case .porting:
             guard index == 0 else { return }
             SoundEffectService.shared.play(.click)
-            router.openAddGame()
+            viewModel.showPorting(game)
             return
         case .failed:
             SoundEffectService.shared.play(.click)

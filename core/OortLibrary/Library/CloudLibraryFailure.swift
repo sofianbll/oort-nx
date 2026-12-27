@@ -116,8 +116,10 @@ public enum CloudLibraryFailure: LocalizedError, Hashable, Sendable {
         switch self {
         case .offline: return "Offline"
         case .authentication: return messageKey
+        // Drive answered: the row under the account says what the check could not read.
+        case .incomplete: return "Connection OK"
         case .folderMissing, .quotaFull, .macFull, .queueNotSaved, .unavailable, .rateLimited, .rateLimitedAfterRetries, .requiresDrive,
-             .incomplete, .scopeChanged, .volumeFull, .referenceOverlap:
+             .scopeChanged, .volumeFull, .referenceOverlap:
             return "Connection status unavailable"
         }
     }

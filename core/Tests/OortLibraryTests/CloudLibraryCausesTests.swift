@@ -53,6 +53,13 @@ final class CloudLibraryCausesTests: XCTestCase {
         XCTAssertEqual(CloudLibraryFailure.quotaFull.connectionStatusKey, "Connection status unavailable")
     }
 
+    /// Drive answered, only in part: the row under the account says what is missing, the connection itself works.
+    func testAnIncompleteCheckIsNotABrokenConnection() {
+        XCTAssertEqual(L10n.text(CloudLibraryFailure.incomplete.connectionStatusKey, context: english), "Connection OK")
+        XCTAssertEqual(L10n.text(CloudLibraryFailure.incomplete.connectionStatusKey, context: french), "Connexion réussie")
+        XCTAssertEqual(CloudLibraryFailure.unavailable.connectionStatusKey, "Connection status unavailable")
+    }
+
     /// N5: under Download, the page names what to wait for.
     func testABlockedDownloadNamesWhatToWaitFor() {
         let expected: [(CloudChangeWait, String, String)] = [

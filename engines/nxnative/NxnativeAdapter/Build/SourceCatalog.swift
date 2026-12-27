@@ -214,7 +214,7 @@ public final class SourceCatalog {
         titleIDs(in: url.lastPathComponent).first
     }
 
-    static func titleIDs(in name: String) -> [UInt64] {
+    package static func titleIDs(in name: String) -> [UInt64] {
         let regex = try! NSRegularExpression(pattern: #"\[([0-9A-Fa-f]{16})\]"#)
         return regex.matches(in: name, range: NSRange(name.startIndex..., in: name)).compactMap {
             Range($0.range(at: 1), in: name).flatMap { UInt64(name[$0], radix: 16) }

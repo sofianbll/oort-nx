@@ -130,6 +130,33 @@ final class CloudGameSourcesTests: XCTestCase {
         ].sorted())
     }
 
+    func testAFolderInAnUnknownFormatIsNotAnUnreadableOne() async throws {
+        let title = "0100000000004000", game = "Orbit [\(title)]"
+        let archive = "Kart [0400000000005000]", nested = "Nested [0100000000007000]"
+        let empty = "Empty [0100000000006000]", damaged = "Damaged [0100000000008000]"
+        let listings = [
+            "fixture:Games": Self.entries(directories: ["GameFiles"]),
+            "fixture:Games/GameFiles": Self.entries(directories: [game, archive, nested, empty, damaged, "Notes"]),
+            "fixture:Games/GameFiles/\(game)": Self.entries(files: ["Orbit.nsp"]),
+            "fixture:Games/GameFiles/\(archive)": Self.entries(files: ["Kart [0400000000005000] [v0] - base.tar.zst"]),
+            "fixture:Games/GameFiles/\(nested)": Self.entries(directories: ["base"]),
+            "fixture:Games/GameFiles/\(empty)": Self.entries(files: [".DS_Store"]),
+            // A name Oort opens, for another kind of content: still a copy it could not read.
+            "fixture:Games/GameFiles/\(damaged)": Self.entries(files: ["Update [0100000000008800].nsp"]),
+            "fixture:Games/GameFiles/Notes": Self.entries(files: ["read me.txt"]),
+        ]
+        let backend = RcloneStorageBackend(remote: "fixture", root: "Games") { _, args, _ in
+            if args.contains("--stat") { return .init(status: 0, stdout: #"{"IsDir":true}"#, stderr: "") }
+            return .init(status: 0, stdout: try XCTUnwrap(listings[args[1]], "Unexpected read: \(args[1])"), stderr: "")
+        }
+        let discovery = try await CloudGameSources(backend: backend, root: "Games/GameFiles").discover()
+        XCTAssertEqual(discovery.games.map(\.titleID), [title])
+        XCTAssertEqual(discovery.unreadable, [damaged], "Drive answered for the others: nothing is left to read again")
+        XCTAssertEqual(discovery.unrecognized, [archive, nested])
+        XCTAssertTrue(discovery.ambiguous.isEmpty)
+        XCTAssertTrue(discovery.failedDirectories.isEmpty)
+    }
+
     func testDiscoveryReadsBareTitleIDsBeforeTheFileExtension() async throws {
         let title = "0100000000004000", conflict = "0100000000005000", standalone = "0100000000006000"
         let folder = "Orbit [\(title)]"
