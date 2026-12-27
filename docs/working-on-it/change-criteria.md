@@ -87,7 +87,7 @@ One list, for every change to Oort NX. G applies to all, V to anything a player 
 | C6 | An older file opens, unknown fields and cases survive, a downgrade is refused or safe. | Test with the previous version's file | [conventions](conventions.md) §5 | A library is never lost. |
 | C7 | A write is temporary, checked, then swapped in; one writer per file; an unreadable file is kept and reported. | Test that interrupts it | [conventions](conventions.md) §5 | Power fails in the middle. |
 | C8 | Removing goes to the Trash; a replacement is verified before the old one leaves. | Test | [conventions](conventions.md), Cestino | The original is the way back. |
-| C9 | Paths and preferences come from `AppData`; no test or probe opens the real domain. | Test of profile boundaries | [conventions](conventions.md) §5, §9 | A rehearsal once read real preferences. |
+| C9 | Paths and preferences come from `AppData`; no test or probe opens the real domain. | Test of profile boundaries; `preferences_guard.py` around the Swift tests | [conventions](conventions.md) §5, §9 | A rehearsal once read real preferences. |
 | C10 | Errors are typed, reach the player, and name the next step. Nothing is swallowed. | Test per error | [AGENTS.md](../../AGENTS.md), diagnose | A silent error is found by a player. |
 | C11 | The work can be cancelled, interrupted and resumed at each step; a queue survives a restart. | Test per step | [conventions](conventions.md), Confini dei dati | Long work meets a closed lid. |
 | C12 | No network the player did not ask for. Hosts are listed, sizes bounded, redirects refused; offline uses what is kept. | Transport that counts calls: zero before consent | [conventions](conventions.md) §6; [PRODUCT.md](../../PRODUCT.md) | Local means local. |

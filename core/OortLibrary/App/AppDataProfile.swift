@@ -84,10 +84,13 @@ public enum AppData {
                 arguments.contains("--oort-ui-gallery") || arguments.contains("--render-oort-ui-gallery") ||
                 arguments.contains("--render-file-picker") || arguments.contains("--render-command-palette") ||
                 arguments.contains("--render-keyboard") else { return nil }
-        let home = FileManager.default.temporaryDirectory.appendingPathComponent("oort-integrations-\(UUID())", isDirectory: true)
+        return newFixtureHome("oort-integrations")
+    }()
+    private static func newFixtureHome(_ name: String) -> URL {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID())", isDirectory: true)
         try! FileManager.default.createDirectory(at: home, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
         return home
-    }()
+    }
     // UserDefaults is thread-safe (Apple's documentation) without being Sendable; the reference never changes.
     nonisolated(unsafe) private static let fixturePreferences: UserDefaults? = {
         let home: URL?
@@ -98,6 +101,9 @@ public enum AppData {
             precondition(fixture.lastPathComponent.hasPrefix("audit-probe-")
                          && fixture.resolvingSymlinksInPath().path == FileManager.default.homeDirectoryForCurrentUser.resolvingSymlinksInPath().path)
             home = fixture
+        } else if OortSystem.isTestProcess {
+            // cfprefsd ignores HOME: on the standard domain, each run would read what the last one, in any checkout, left.
+            home = newFixtureHome("oort-preferences")
         } else {
             home = integrationFixtureHome
         }

@@ -51,10 +51,15 @@ final class PaletteActionTests: XCTestCase {
         }
     }
 
+    private func defaults() throws -> UserDefaults {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("palette-\(UUID())")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        return try XCTUnwrap(UserDefaults(suiteName: root.appendingPathComponent("prefs").path))
+    }
+
     func testRecentsFollowTheProfileAndForgetUnknownOnes() throws {
-        let suite = "palette-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = try defaults()
         let first = UUID(), second = UUID()
         let store = PaletteRecentsStore(defaults: defaults)
         store.save(["game:a"], for: first, known: [first, second])
@@ -67,9 +72,7 @@ final class PaletteActionTests: XCTestCase {
     }
 
     func testDamagedRecentsAreEmpty() throws {
-        let suite = "palette-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = try defaults()
         defaults.set(["x": 3], forKey: PaletteRecentsStore.key)
         XCTAssertEqual(PaletteRecentsStore(defaults: defaults).load(for: UUID()), [])
     }

@@ -363,7 +363,8 @@ public enum OortSystem {
         #endif
     }
 
-    private static var isTestProcess: Bool {
+    /// A test, however it was started: it gets a Trash and preferences (`AppData.preferences`) of its own.
+    static var isTestProcess: Bool {
         if NSClassFromString("XCTestCase") != nil { return true }
         let name = ProcessInfo.processInfo.processName
         return name.hasSuffix(".xctest") || name.hasSuffix("PackageTests") || name.hasSuffix("-test-runner")
