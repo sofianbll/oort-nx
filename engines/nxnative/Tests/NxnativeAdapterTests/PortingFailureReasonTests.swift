@@ -267,10 +267,20 @@ final class PortingFailureReasonTests: XCTestCase {
         XCTAssertEqual(classify("[RED] no NSP with a readable title ID in /Users/x/Foo").detail, "/Users/x/Foo")
     }
 
+    /// The relay's own words: the compiler Oort NX opened was ejected during the build.
+    func testALostMetalCompilerSaysToBuildAgain() {
+        XCTAssertTrue(TestedMetal.relayScript.contains(TestedMetal.lostCompiler))
+        let reason = classify("[RED] dmsh: xcrun: Oort NX's tested Metal compiler is not open (metal)")
+        XCTAssertEqual(reason.kind, .unknown, "an older Oort NX can still read the game")
+        XCTAssertEqual(reason.title, "The Metal compiler closed during the build")
+        XCTAssertEqual(reason.next, "Build again: Oort NX opens it by itself.")
+        XCTAssertEqual(reason.action, .none)
+    }
+
     func testPortAnywayOnlyForTwoKinds() {
         XCTAssertEqual(PortingFailureReason(kind: .shaderRegression).action, .portAnyway(flag: "--allow-shader-regressions"))
         XCTAssertEqual(PortingFailureReason(kind: .damagedNSP).action, .portAnyway(flag: "--allow-damaged"))
-        XCTAssertEqual(PortingFailureReason(kind: .otherMetal).action, .openEngineSettings)
+        XCTAssertEqual(PortingFailureReason(kind: .otherMetal).action, .openSetup)
         for kind in PortingFailureReason.Kind.allCases where kind != .shaderRegression && kind != .damagedNSP {
             if case .portAnyway = PortingFailureReason(kind: kind).action { XCTFail("\(kind) offers Port anyway") }
         }

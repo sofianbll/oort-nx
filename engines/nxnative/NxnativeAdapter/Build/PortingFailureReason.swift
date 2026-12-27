@@ -28,6 +28,9 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
     // Persist as `unknown` so older launchers can still read the game.
     static let pythonLaunchDetail = "python-launch"
     private var isPythonLaunchFailure: Bool { kind == .unknown && detail == Self.pythonLaunchDetail }
+    /// The tested Metal compiler closed during the build. Kept as `unknown` for rollback.
+    static let lostMetalDetail = "metal-lost"
+    private var isLostMetal: Bool { kind == .unknown && detail == Self.lostMetalDetail }
     /// The game lacks the language its Game options ask for; the detail names it ("missing-language:Japanese").
     static let missingLanguagePrefix = "missing-language:"
     static let nextendoFailurePrefix = "nextendo:"
@@ -95,6 +98,7 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
         case .unknown:
             if let refusal { return refusal.title }
             if isPythonLaunchFailure { return L10n.text("Python could not start") }
+            if isLostMetal { return L10n.text("The Metal compiler closed during the build") }
             if isProfileMismatch { return L10n.text("The engine's profile does not match these files") }
             return missingLanguage == nil ? L10n.text("The porting stopped") : L10n.text("The game does not have this language")
         }
@@ -129,6 +133,7 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
         case .unknown:
             if let refusal { return refusal.what }
             if isPythonLaunchFailure { return L10n.format("macOS could not launch %@.", ["Python"]) }
+            if isLostMetal { return L10n.text("It was ejected, or macOS closed it.") }
             if let language = missingLanguage { return L10n.format("%@ has no %@, the language set in its Game options.", [String(describing: game), String(describing: language)]) }
             if isProfileMismatch { return L10n.format("The engine expects another version of %@ than these files.", [String(describing: game)]) }
             if let detail, detail.hasPrefix(Self.nextendoFailurePrefix) {
@@ -144,7 +149,7 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
         case .translator: return L10n.text("Open Setup and check the nxnative engine card.")
         case .zbic: return L10n.text("Update Arcane: its built-in Python includes zbic from 0.1.3.2. Installing zbic with pip does not reach it.")
         case .cltSelected: return L10n.text("Open Setup and select Xcode.")
-        case .otherMetal: return L10n.text("Install the certified compiler from Setup, or allow untested toolchains in Settings → Setup and engine.")
+        case .otherMetal: return L10n.text("Open Setup: Oort NX installs the tested compiler.")
         case .shaderRegression: return L10n.text("Port anyway to keep the broken shaders out, or wait for an engine update.")
         case .damagedNSP: return isUnreadableDamage
             ? L10n.text("Dump or download the game again.")
@@ -166,6 +171,7 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
         case .unknown:
             if let refusal { return refusal.next ?? "" }
             if isPythonLaunchFailure { return L10n.text("Open Setup and check the nxnative engine card.") }
+            if isLostMetal { return L10n.text("Build again: Oort NX opens it by itself.") }
             if missingLanguage != nil { return L10n.text("In Game options, set Language to Game Default or to one of the game's languages, then port again.") }
             if isProfileMismatch { return L10n.text("Add the version the engine supports and build again, or look for an engine update in the engine settings.") }
             return L10n.text("Open the log, or copy diagnostics for a bug report.")
@@ -176,9 +182,9 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
         switch kind {
         case .shaderRegression: return .portAnyway(flag: "--allow-shader-regressions")
         case .damagedNSP: return isUnreadableDamage ? .none : .portAnyway(flag: "--allow-damaged")
-        case .otherMetal, .noProfile: return .openEngineSettings
+        case .noProfile: return .openEngineSettings
         case .unknown where isProfileMismatch: return .openEngineSettings
-        case .translator, .cltSelected: return .openSetup
+        case .translator, .cltSelected, .otherMetal: return .openSetup
         case .keys: return isMissingTicket ? .none : .importKeys
         case .keysTooOld, .keysWrong: return .importKeys
         case .diskFull: return .openStorage
@@ -303,6 +309,9 @@ public enum PortingFailureClassifier {
         if log.range(of: #"(?m)^(?:nxbuild: line \d+: exec: [^\r\n]+: (?:cannot execute|not found)|xcode-select: Failed to locate 'python(?:3)?')"#,
                      options: .regularExpression) != nil {
             return pythonLaunch
+        }
+        if log.contains(TestedMetal.lostCompiler) {
+            return PortingFailureReason(kind: .unknown, detail: PortingFailureReason.lostMetalDetail)
         }
         if let message = nextendoFailure(in: log) {
             return PortingFailureReason(kind: .unknown, detail: PortingFailureReason.nextendoFailurePrefix + message)

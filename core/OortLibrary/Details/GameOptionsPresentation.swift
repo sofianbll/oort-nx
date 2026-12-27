@@ -304,7 +304,7 @@ public struct GameOptionsPresentation: Equatable {
         if toolchainBlocked {
             // Some of the gate's lines are sentences, some are not.
             return toolchainHint.map { $0.hasSuffix(".") || $0.hasSuffix("。") ? $0 : $0 + "." }
-                ?? L10n.text("Blocked by the Metal gate. See Settings → Setup and engine.")
+                ?? L10n.text("The Metal compiler is not ready. Open Setup.")
         }
         return canPlay ? L10n.text("Build a new app; the old app stays if the build fails.")
             : L10n.text("Build the Mac app for this game.")

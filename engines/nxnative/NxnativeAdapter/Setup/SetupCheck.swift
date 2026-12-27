@@ -15,13 +15,15 @@ public enum SetupState: String, Codable, Equatable {
 public enum SetupItemAction: Equatable, Sendable {
     /// The card's own job.
     case main
+    /// Opens the tested Metal compiler again: it is on this Mac, so nothing is downloaded and nothing is asked.
+    case openMetal
     /// Turns on the untested toolchain override, after a question.
     case allowUntested
     /// Shows the engine folder in the Finder, so the player can move it away or undo changes.
     case showEngineFolder
     /// Does what the Xcode card does: a tool that comes with Xcode is missing.
     case xcode
-    /// Opens the page to download Oort NX again.
+    /// Opens the page to download Oort NX: again, or a newer one.
     case downloadApp
 }
 
@@ -57,6 +59,8 @@ public struct SetupFacts: Equatable {
     public var engineFolder: URL
     public var pinnedCommit: String
     public var engineRemote: String? = nil
+    /// Where the tested compiler comes from, or why it cannot serve; nil when `TestedMetal` was not asked.
+    public var metal: TestedMetal.State? = nil
     /// nil when Python, its modules and the tools all run.
     public var runtimeProblem: String?
     /// A build tool that comes with Xcode (make) and did not run; nil when it runs.
@@ -139,8 +143,27 @@ public enum SetupCheck {
                 item.state = .failed
                 item.chip = L10n.text("COULDN'T INSTALL")
                 item.detail = message
+                if item.id == .metal, item.action == .main { item.actionTitle = L10n.text("Try again") }
             }
             return item
+        }
+    }
+
+    /// The cards that just turned ready, for the sound and the chip's pop; none the first time the cards show.
+    public static func newlyReady(before: [SetupItem], after: [SetupItem]) -> Set<SetupItemID> {
+        guard !before.isEmpty else { return [] }
+        let ready = { (items: [SetupItem]) in Set(items.filter { $0.state == .ready }.map(\.id)) }
+        return ready(after).subtracting(ready(before))
+    }
+
+    /// The overrides a new probe leaves in place. A card that is ready now ends what was waiting on it ("Finish in
+    /// Installer", an old failure), and so does one whose probe found a failure of its own, which says more; a running
+    /// action keeps its chip until it reports back.
+    public static func remaining(_ overrides: [SetupItemID: SetupOverride], base: [SetupItem]) -> [SetupItemID: SetupOverride] {
+        let settled = Set(base.filter { ($0.state == .ready && $0.actionTitle == nil) || $0.state == .failed }.map(\.id))
+        return overrides.filter { id, override in
+            if case .working = override { return true }
+            return !settled.contains(id)
         }
     }
 
@@ -155,7 +178,7 @@ public enum SetupCheck {
             switch item.id {
             case .metal:
                 // Metal comes through Xcode.
-                return xcodeReady && (item.state == .missing || item.state == .warning) ? item.id : nil
+                return xcodeReady && item.state == .missing ? item.id : nil
             case .engine:
                 return item.state == .missing ? item.id : nil
             default:
@@ -196,23 +219,37 @@ public enum SetupCheck {
             }
         case .metal:
             let about = L10n.text("Compiles each game's shaders for this Mac's GPU.")
-            guard let version = f.metalVersion else {
-                return SetupItem(id: id, title: L10n.text("Metal compiler"), state: .missing, chip: L10n.text("NOT INSTALLED"),
-                                 about: about, detail: L10n.text("Arcane downloads it through Xcode."), actionTitle: L10n.text("Install"))
-            }
-            if version == f.certifiedMetal {
+            if let version = f.metalVersion, version == f.certifiedMetal {
                 return ready(id, "Metal compiler", about, L10n.format("Version %@, the one this engine is tested with.", [String(describing: version)]))
             }
-            if f.allowUntested {
-                return ready(id, "Metal compiler", about,
-                             L10n.format("Version %@; the untested toolchain override is on, so builds may differ.", [String(describing: version)]))
+            let isKnown = f.requirements.metalDownload(for: f.certifiedMetal) != nil
+            if let version = f.metalVersion, f.allowUntested {
+                // The override hides Install: whoever turned it on to get past this card has to know the way back.
+                return ready(id, "Metal compiler", about, isKnown
+                    ? L10n.format("Version %@, not the tested one. To install that one, turn off “%@” in the engine settings.",
+                                  [version, L10n.text("Untested toolchain override")])
+                    : L10n.format("Version %@; the untested toolchain override is on, so builds may differ.", [String(describing: version)]))
             }
-            if f.requirements.metalDownload(for: f.certifiedMetal) != nil {
-                return SetupItem(id: id, title: L10n.text("Metal compiler"), state: .warning, chip: L10n.text("NOT CERTIFIED"), about: about,
-                                 detail: L10n.format("Version %@; the engine is tested with %@. Arcane installs %@ through Xcode.", [String(describing: version), String(describing: f.certifiedMetal), String(describing: f.certifiedMetal)]),
-                                 actionTitle: L10n.format("Install %@", [String(describing: f.certifiedMetal)]))
+            guard let version = f.metalVersion, !isKnown else {
+                if case .unavailable(let problem)? = f.metal {
+                    var card = SetupItem(id: id, title: L10n.text("Metal compiler"), state: .failed,
+                                         chip: isKnown ? L10n.text("COULDN'T OPEN") : L10n.text("NOT INSTALLED"), about: about, detail: problem.sentence, actionTitle: L10n.text("Try again"))
+                    card.action = .openMetal
+                    if problem.needsNewerOort, f.appDownloadPage != nil {
+                        card.action = .downloadApp
+                        card.actionTitle = L10n.text("Download Oort NX")
+                    }
+                    return card
+                }
+                // Another Metal is not the tested one: the card says so once, and offers the same single button.
+                return SetupItem(id: id, title: L10n.text("Metal compiler"), state: .missing, chip: L10n.text("NOT INSTALLED"), about: about,
+                                 detail: f.metalVersion.map {
+                                     L10n.format("Xcode has version %@. This engine builds games with %@, which Oort NX downloads from Apple.",
+                                                 [$0, f.certifiedMetal])
+                                 } ?? L10n.text("Oort NX downloads it from Apple."),
+                                 actionTitle: L10n.text("Install"))
             }
-            // Apple offers no certified compiler for this Xcode: the same way out as Settings → Engine, the override.
+            // The engine asks for a compiler Oort NX does not know: only then the same way out as Settings → Engine, the override.
             let detail = VersionNumber.isOlder(f.certifiedMetal, than: version)
                 ? L10n.format("Version %@ is newer than the tested %@. Builds should work.", [String(describing: version), String(describing: f.certifiedMetal)])
                 : L10n.format("Version %@ is older than the %@ the engine needs. Updating Xcode is safer.", [String(describing: version), String(describing: f.certifiedMetal)])
@@ -374,6 +411,11 @@ public enum SetupCheck {
         if text.contains("no space left on device") {
             return L10n.text("This Mac is out of free space. Free some space, then try again.")
         }
+        // Apple's server is silent, out of reach, or no longer has this compiler: xcodebuild may say the same for all three,
+        // so the sentence names none.
+        if id == .metal, text.contains("failed fetching catalog") {
+            return L10n.text("The compiler did not arrive. Check your internet connection and try again. If it still fails, look for an Oort NX update.")
+        }
         let denied = ["permission denied", "read-only file system", "operation not permitted", "could not create work tree",
                       "could not create leading directories"]
         if id == .engine, denied.contains(where: text.contains) {
@@ -381,7 +423,7 @@ public enum SetupCheck {
                                [folder.path])
         }
         return id == .metal
-            ? L10n.text("The Metal compiler could not be installed. Try again; the details are in the log.")
+            ? L10n.text("The cause is unknown. Try again; the details are in the log.")
             : L10n.text("The engine could not be downloaded. Try again; the details are in the log.")
     }
 

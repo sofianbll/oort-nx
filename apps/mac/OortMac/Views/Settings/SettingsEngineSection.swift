@@ -246,9 +246,6 @@ struct SettingsEngineSection: View {
         if report.ok {
             return L10n.text("Not needed: the current toolchain is certified.")
         }
-        if setup.toolchainGateSummary?.tone == .info {
-            return L10n.text("Recommended for your newer Metal compiler: builds are recorded as untested.")
-        }
         return L10n.text("Build anyway, recorded as untested. Corrupted graphics are a known risk.")
     }
 

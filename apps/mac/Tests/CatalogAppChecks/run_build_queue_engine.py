@@ -10,7 +10,7 @@ assert re.search(r"isSwitchingEngine = false\s+self\.viewModel\.setup\.detectEnv
 
 setup = (models / "SetupModel.swift").read_text()
 assert re.search(r"func detectEnvironment\(.*?\n.*?restoreBuildInputs\(.*?\)\s+refreshCompatibility\(\)", setup, re.S)
-refresh = setup.split("func refreshCompatibility()", 1)[1].split("func resolvedDeveloperDir()", 1)[0]
+refresh = setup.split("func refreshCompatibility(", 1)[1].split("func resolvedDeveloperDir()", 1)[0]
 invalid, checked = refresh.split("isCheckingEnvironment = true", 1)
 assert re.search(r"isCheckingEnvironment = false\s+app\.porting\.scheduleNextBuild\(\)\s+return", invalid), \
     "A failed clone leaves a queued build without a wakeup."

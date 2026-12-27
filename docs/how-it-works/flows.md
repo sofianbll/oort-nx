@@ -147,7 +147,7 @@ La carta **I tuoi pulsanti** viene dopo la conferma VPN e prima del lease dei sa
 
 Se il testo non entra, Su/Giù o il gesto di scorrimento muovono la parte da leggere. Le azioni della carta e le indicazioni in basso restano visibili.
 
-Se l’app non c’è più al momento di Play, la voce passa ad app mancante e l’avviso dice il passo successivo: con i file del gioco sul Mac, compilarla di nuovo; senza, rimetterla nella sua cartella o ritrovare i file in Options → All settings → Mac app. Da quel momento il pulsante principale è Build se i file sono qui, Download app se l’app è nel cloud, e Attach sources quando nulla permette di giocare. Lo stesso passo vale per A su Spotlight, Details e Collection; con il gate Metal che rifiuta le build, Build apre Settings → Engine.
+Se l’app non c’è più al momento di Play, la voce passa ad app mancante e l’avviso dice il passo successivo: con i file del gioco sul Mac, compilarla di nuovo; senza, rimetterla nella sua cartella o ritrovare i file in Options → All settings → Mac app. Da quel momento il pulsante principale è Build se i file sono qui, Download app se l’app è nel cloud, e Attach sources quando nulla permette di giocare. Lo stesso passo vale per A su Spotlight, Details e Collection; con il gate Metal che rifiuta le build, Build apre il Setup.
 
 Per Switch e Steam, un errore di lettura dello storico o dei suoi totali non impedisce di giocare. Le sessioni nuove restano in memoria, senza sostituire i file su disco. Il salvataggio pubblica insieme le sessioni recenti e i totali archiviati; i vecchi file separati restano intatti.
 

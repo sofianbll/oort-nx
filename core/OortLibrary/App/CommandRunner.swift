@@ -53,6 +53,11 @@ public final class SystemCommandRunner: CommandRunning, Sendable {
         try await withBoundedCommands(seconds: 60) { try work($0) }
     }
 
+    /// For short commands: each one is stopped after `seconds`, and `run` then throws `CommandDeadline`.
+    package static func limited(seconds: Double) -> any CommandRunning & Sendable {
+        BoundedCommandRunner(seconds: seconds, cancellation: .init())
+    }
+
     static func runBounded(_ executable: URL, _ arguments: [String], seconds: Double) throws -> CommandResult {
         try BoundedCommandRunner(seconds: seconds, cancellation: .init())
             .run(executable, arguments, environment: [:], input: nil)

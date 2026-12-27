@@ -75,12 +75,37 @@ final class SetupCheckTests: XCTestCase {
         XCTAssertEqual(missing.chip, "Not installed")
         XCTAssertEqual(missing.actionTitle, "Install")
 
-        let other = item(.metal) { $0.metalVersion = "32023.917" }
-        XCTAssertEqual(other.state, .warning)
-        XCTAssertEqual(other.chip, "Not certified")
-        XCTAssertEqual(other.actionTitle, "Install 32023.921")
+        // Another Metal is on this Mac: the tested one is still not installed, and the one button installs it.
+        let other = item(.metal) { $0.metalVersion = "32023.928"; $0.metal = .absent }
+        XCTAssertEqual(other.state, .missing)
+        XCTAssertEqual(other.chip, "Not installed")
+        XCTAssertEqual(other.actionTitle, "Install")
+        XCTAssertEqual(other.action, .main)
+        XCTAssertEqual(other.detail, "Xcode has version 32023.928. This engine builds games with 32023.921, which Oort NX downloads from Apple.")
 
-        // Apple offers no certified compiler for this Xcode: one way out, the override Settings → Engine offers too.
+        // On this Mac but closed, as after every restart: the card asks for nothing.
+        XCTAssertEqual(item(.metal) { $0.metal = .closed(version: "32023.921") }.state, .ready)
+
+        for problem: TestedMetal.Problem in [.changed, .noSpace, .unwritable(folder: "~/x", reason: "y"), .refused("z"), .late, .silent, .otherVersion("1.0"),
+                                                .xcode("w"), .notApples] {
+            // Trying again opens the same thing: with a page to download Oort NX, the button goes there.
+            let page = item(.metal) { $0.metalVersion = nil; $0.metal = .unavailable(problem); $0.appDownloadPage = URL(string: "https://example.com") }
+            let update = [.changed, .otherVersion("1.0")].contains(problem)
+            XCTAssertEqual(page.action, update ? .downloadApp : .openMetal, "\(problem)")
+            XCTAssertEqual(page.actionTitle, update ? "Download Oort NX" : "Try again")
+            XCTAssertEqual(page.detail.contains("Look for an Oort NX update"), update, page.detail)
+            for version in [nil, "32023.928"] {
+                let failed = item(.metal) { $0.metalVersion = version; $0.metal = .unavailable(problem) }
+                XCTAssertEqual(failed.state, .failed)
+                XCTAssertEqual(failed.chip, "Couldn't open")
+                XCTAssertEqual(failed.detail, problem.sentence)
+                XCTAssertFalse(failed.detail.contains("untested"))
+                XCTAssertEqual(failed.actionTitle, "Try again")
+                XCTAssertEqual(failed.action, .openMetal)
+            }
+        }
+
+        // The engine asks for a compiler Oort NX does not know: only then the override Settings → Engine offers too.
         let older = item(.metal) { $0.metalVersion = "32023.921"; $0.certifiedMetal = "32024.5" }
         XCTAssertEqual(older.state, .warning)
         XCTAssertEqual(older.chip, "Not certified")
@@ -94,9 +119,25 @@ final class SetupCheckTests: XCTestCase {
 
         let overridden = item(.metal) { $0.metalVersion = "32023.917"; $0.allowUntested = true }
         XCTAssertEqual(overridden.state, .ready)
-        XCTAssertTrue(overridden.detail.contains("untested toolchain override is on"))
+        XCTAssertEqual(overridden.detail, "Version 32023.917, not the tested one. To install that one, turn off “Untested toolchain override” in the engine settings.")
+        let unknown = item(.metal) { $0.metalVersion = "32025.1"; $0.certifiedMetal = "32024.5"; $0.allowUntested = true }
+        XCTAssertTrue(unknown.detail.contains("untested toolchain override is on"), "nothing to install instead")
 
         XCTAssertEqual(item(.metal).state, .ready)
+    }
+
+    /// The sound and the chip's pop: the install's own answer turns the working card ready, and the next probe adds nothing.
+    func testAnInstalledCompilerIsAnnouncedOnce() {
+        var f = facts()
+        f.metalVersion = nil
+        f.metal = .absent
+        let working = SetupCheck.applying([.metal: .working("DOWNLOADING…")], to: SetupCheck.items(from: f))
+        f.metalVersion = "32023.921"
+        f.metal = .xcode
+        let installed = SetupCheck.items(from: f)
+        XCTAssertEqual(SetupCheck.newlyReady(before: working, after: installed), [.metal])
+        XCTAssertEqual(SetupCheck.newlyReady(before: installed, after: installed), [])
+        XCTAssertEqual(SetupCheck.newlyReady(before: [], after: installed), [], "cards that show for the first time are not news")
     }
 
     /// nxnative 641636e2 commits its tools as native executables: Setup has no .NET card.
@@ -218,7 +259,7 @@ final class SetupCheckTests: XCTestCase {
         XCTAssertEqual(SetupCheck.installFailure(.engine, output: "exit 128", folder: folder),
                        "The engine could not be downloaded. Try again; the details are in the log.")
         XCTAssertEqual(SetupCheck.installFailure(.metal, output: "xcodebuild: error: something", folder: folder),
-                       "The Metal compiler could not be installed. Try again; the details are in the log.")
+                       "The cause is unknown. Try again; the details are in the log.")
         for output in [offline, "exit 128", "fatal: bad object"] {
             let message = SetupCheck.installFailure(.engine, output: output, folder: folder)
             XCTAssertFalse(message.contains("fatal") || message.contains("exit"), message)

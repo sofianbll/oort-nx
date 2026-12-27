@@ -1,9 +1,9 @@
 import Foundation
 import OortLibrary
 
-/// What the compatibility gate says (Settings → Setup and engine, the Rebuild hints). A Metal compiler newer than the certified
-/// one is information, an older one a warning; both still need the untested-toolchain override to build (AGENTS.md).
-/// Any other failed check stays "Blocked".
+/// What the compatibility gate says (Settings → Setup and engine, the Rebuild hints). Without the tested Metal compiler,
+/// Setup is the way out: it installs or opens it. A player who turned the untested-toolchain override on reads which other
+/// one builds. Any other failed check stays "Blocked".
 public enum ToolchainGateCopy {
     /// A saved override can always be turned off once a certified engine arrives.
     /// While the newest engine is in use the override stays on: Back to tested turns it off.
@@ -14,7 +14,7 @@ public enum ToolchainGateCopy {
         case certified
         /// A newer Metal compiler: no alarm.
         case info
-        /// An older Metal compiler: update recommended (orange).
+        /// The tested Metal compiler is not ready, or the override builds with an older one (orange).
         case warning
         case override
         case blocked
@@ -40,21 +40,22 @@ public enum ToolchainGateCopy {
         }
         if report.ok { return Summary(label: L10n.text("Certified"), tone: .certified, message: nil, buildHint: "") }
         let blockers = report.checks.filter { $0.status == .block }
-        if blockers.allSatisfy({ $0.id == "metal" }) {
+        if !blockers.isEmpty, blockers.allSatisfy({ $0.id == "metal" }) {
+            guard overrideOn else {
+                return Summary(label: L10n.text("Metal not ready"), tone: .warning,
+                               message: L10n.text("The Metal compiler this engine is tested with is not ready on this Mac. Open Setup."),
+                               buildHint: L10n.text("The Metal compiler is not ready. Open Setup."))
+            }
             switch report.metal {
             case .newer(let installed, let required):
                 let head = L10n.format("Your Metal compiler (%@) is newer than the one nxnative is tested with (%@).", [String(describing: installed), String(describing: required)])
-                return Summary(label: overrideOn ? L10n.text("Newer Metal · override on") : L10n.text("Newer Metal"), tone: .info,
-                               message: head + (overrideOn ? L10n.text(" There should be no problems; builds are recorded as untested.")
-                                                           : L10n.text(" There should be no problems: turn on Untested toolchain override to build.")),
-                               buildHint: L10n.text("Newer Metal: turn on the override in Settings → Setup and engine"))
+                return Summary(label: L10n.text("Newer Metal · override on"), tone: .info,
+                               message: head + L10n.text(" There should be no problems; builds are recorded as untested."), buildHint: "")
             case .older(let installed, let required):
                 let head = L10n.format("Your Metal compiler (%@) is older than the one nxnative needs (%@). ", [String(describing: installed), String(describing: required)])
                     + L10n.format("Updating to Metal %@ is strongly recommended.", [String(describing: required)])
-                return Summary(label: overrideOn ? L10n.text("Older Metal · override on") : L10n.text("Update recommended"), tone: .warning,
-                               message: head + (overrideOn ? L10n.text(" Builds are recorded as untested.")
-                                                           : L10n.text(" Untested toolchain override builds anyway, at your own risk.")),
-                               buildHint: L10n.text("Older Metal: update it, or use the override in Settings → Setup and engine"))
+                return Summary(label: L10n.text("Older Metal · override on"), tone: .warning,
+                               message: head + L10n.text(" Builds are recorded as untested."), buildHint: "")
             case .same, .unknown:
                 break
             }

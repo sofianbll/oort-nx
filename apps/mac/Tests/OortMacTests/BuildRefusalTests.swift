@@ -10,7 +10,7 @@ final class BuildRefusalTests: XCTestCase {
         (.invalidKeys(.missingHeaderKey), .importKeys),
         (.keyCheck(PortingFailureReason(kind: .keysWrong, detail: "a.nsp"), game: "Game"), .importKeys),
         (.engineMissing, .openEngineSettings),
-        (.incompatibleToolchain("Engine commit differs"), .openEngineSettings),
+        (.incompatibleToolchain("Engine commit differs"), .openSetup),
         (.environmentBlocked("Xcode is missing.", cause: .setup), .openSetup),
         (.environmentBlocked("Not enough room.", cause: .space), .openStorage),
         (.environmentBlocked("The folder is read-only.", cause: .gameFolder), .openGameFolders),
