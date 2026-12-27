@@ -87,6 +87,7 @@ extension SpotlightView {
                     isPlatformScoped: played != .any || model.platforms.card(for: activePlatform).integration != nil,
                     artwork: artwork,
                     tileLook: viewModel.portingTileLook,
+                    tileWork: viewModel.work,
                     cloud: viewModel.cloudLibrary,
                     showsCloudBadges: settings.settings.cloudTileBadges.showsOnSpotlight,
                     badgePosition: settings.settings.tileBadgePosition,

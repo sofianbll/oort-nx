@@ -60,6 +60,9 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
         self.detail = detail
     }
 
+    /// The code mod that stopped the build, kept as `unknown` with its own detail for rollback.
+    public var modFailure: ModBuildFailure? { kind == .unknown ? ModBuildFailure(detail: detail) : nil }
+
     /// The reason for a key check that stops a porting; nil when the keys fit or cannot be checked.
     public static func from(_ outcome: KeyCheck.Outcome) -> PortingFailureReason? {
         switch outcome {
@@ -94,6 +97,7 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
         case .noProfile: return L10n.text("This game is not supported yet")
         case .unknown:
             if let refusal { return refusal.title }
+            if let modFailure { return modFailure.title }
             if isPythonLaunchFailure { return L10n.text("Python could not start") }
             if isProfileMismatch { return L10n.text("The engine's profile does not match these files") }
             return missingLanguage == nil ? L10n.text("The porting stopped") : L10n.text("The game does not have this language")
@@ -128,6 +132,7 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
             return L10n.format("The engine does not support %@ yet.", [String(describing: game)])
         case .unknown:
             if let refusal { return refusal.what }
+            if let modFailure { return modFailure.what(game: game) }
             if isPythonLaunchFailure { return L10n.format("macOS could not launch %@.", ["Python"]) }
             if let language = missingLanguage { return L10n.format("%@ has no %@, the language set in its Game options.", [String(describing: game), String(describing: language)]) }
             if isProfileMismatch { return L10n.format("The engine expects another version of %@ than these files.", [String(describing: game)]) }
@@ -165,11 +170,20 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
         case .noProfile: return L10n.text("Look for an engine update in the engine settings.")
         case .unknown:
             if let refusal { return refusal.next ?? "" }
+            if let modFailure { return modFailure.next }
             if isPythonLaunchFailure { return L10n.text("Open Setup and check the nxnative engine card.") }
             if missingLanguage != nil { return L10n.text("In Game options, set Language to Game Default or to one of the game's languages, then port again.") }
             if isProfileMismatch { return L10n.text("Add the version the engine supports and build again, or look for an engine update in the engine settings.") }
-            return L10n.text("Open the log, or copy diagnostics for a bug report.")
+            return Self.onlyTheLog
         }
+    }
+
+    private static var onlyTheLog: String { L10n.text("Open the log, or copy diagnostics for a bug report.") }
+
+    /// `next` beside a line that already opens the log; nil when the log is all there is.
+    public var nextBesideLog: String? {
+        let next = next
+        return next.isEmpty || next == Self.onlyTheLog ? nil : next
     }
 
     public var action: PortingFailureAction {
@@ -184,6 +198,7 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
         case .diskFull: return .openStorage
         case .unknown where isPythonLaunchFailure: return .openSetup
         case .unknown where refusal != nil: return refusal?.action ?? .none
+        case .unknown: return modFailure?.action ?? .none
         default: return .none
         }
     }
@@ -192,6 +207,8 @@ public struct PortingFailureReason: Codable, Equatable, Sendable {
 /// The one action a failure screen offers beside Open log and Try again.
 public enum PortingFailureAction: Equatable, Sendable {
     case portAnyway(flag: String)
+    /// Turns off the code mod a build staged under this name (`ModStore.codeMod(staged:)`), then builds again.
+    case turnOffMod(staged: String)
     case openEngineSettings
     case openSetup
     case importKeys
@@ -200,7 +217,7 @@ public enum PortingFailureAction: Equatable, Sendable {
     case openGameFolders
     case none
 
-    /// A short name that survives in saved data; `init(token:)` reads it back. `portAnyway` is never refused.
+    /// A short name that survives in saved data; `init(token:)` reads it back. No refusal carries `portAnyway` or `turnOffMod`.
     var token: String {
         switch self {
         case .openEngineSettings: return "engine"
@@ -208,7 +225,7 @@ public enum PortingFailureAction: Equatable, Sendable {
         case .importKeys: return "keys"
         case .openStorage: return "storage"
         case .openGameFolders: return "folders"
-        case .portAnyway, .none: return "none"
+        case .portAnyway, .turnOffMod, .none: return "none"
         }
     }
 
@@ -227,6 +244,7 @@ public enum PortingFailureAction: Equatable, Sendable {
     public var title: String? {
         switch self {
         case .portAnyway: return L10n.text("Port anyway")
+        case .turnOffMod: return L10n.text("Turn off this mod and rebuild")
         case .openEngineSettings: return L10n.text("Open Engine settings")
         case .openSetup: return L10n.text("Open Setup")
         case .importKeys: return L10n.text("Import prod.keys")
@@ -239,7 +257,7 @@ public enum PortingFailureAction: Equatable, Sendable {
     /// The action changes what made the build fail, so trying again alone would fail the same way.
     public var repairsCause: Bool {
         switch self {
-        case .openEngineSettings, .openSetup, .importKeys, .openStorage, .openGameFolders: return true
+        case .turnOffMod, .openEngineSettings, .openSetup, .importKeys, .openStorage, .openGameFolders: return true
         case .portAnyway, .none: return false
         }
     }
@@ -269,6 +287,9 @@ public enum PortingFailureClassifier {
          "whose bytes do not start as their names promise"),
         ("shaders.profile", .unknown, "the split shader tables differ from game profile",
          "the split shader tables differ from game profile"),
+        // The profile names the update it was made for; the chosen files do not hold it.
+        ("files.version", .unknown, #"no NSP for update v[0-9]+ \(the game profile needs these versions: "#,
+         "(the game profile needs these versions: "),
         ("language.missing", .unknown, #"the game has no [A-Za-z-]+ \([^)]+\); its languages"#, "); its languages: "),
         ("arm32.program", .a32Program, "is a 32-bit ARM program", "is a 32-bit ARM program"),
         ("keys.missing", .keys, #"no such file: [^"\n]*prod\.keys"#, "no such file: "),
@@ -287,8 +308,10 @@ public enum PortingFailureClassifier {
 
     /// Inputs first, then explicit launch and engine errors, then status-only launch failures and unreadable keys.
     /// Provisional-profile markers are warnings that also precede real stops, so they are matched last.
+    /// `modFolder` finds a mod's folder from the name its build gave it; without it, only a name kept whole is sure.
     public static func classify(log: String, keysPath: String, sourcePaths: [String],
                                 exitCode: Int32? = nil,
+                                modFolder: ((String) -> String?)? = nil,
                                 volumes: String = "/Volumes",
                                 isReadable: (String) -> Bool = { FileManager.default.isReadableFile(atPath: $0) },
                                 isMounted: (String) -> Bool = { FileManager.default.fileExists(atPath: $0) })
@@ -306,6 +329,10 @@ public enum PortingFailureClassifier {
         }
         if let message = nextendoFailure(in: log) {
             return PortingFailureReason(kind: .unknown, detail: PortingFailureReason.nextendoFailurePrefix + message)
+        }
+        let wholeName = { (name: String) in ModStore.stagedLabel(name).flatMap { $0.isWhole ? $0.text : nil } }
+        if let mod = ModBuildFailure(log: log, folder: modFolder ?? wholeName) {
+            return PortingFailureReason(kind: .unknown, detail: mod.detail)
         }
         for row in table where log.range(of: row.pattern, options: .regularExpression) != nil {
             return PortingFailureReason(kind: row.kind, detail: detail(of: row.kind, in: log))
@@ -360,7 +387,8 @@ public enum PortingFailureClassifier {
             let unreadable = log.contains("own tables fail the NCA's hash check") || log.contains("truncated PFS0 ")
             return unreadable ? PortingFailureReason.unreadableDamageDetail : nil
         case .unknown:
-            if log.contains("the split shader tables differ from game profile") { return PortingFailureReason.profileMismatchDetail }
+            if log.contains("the split shader tables differ from game profile")
+                || log.contains("(the game profile needs these versions: ") { return PortingFailureReason.profileMismatchDetail }
             guard let r = log.range(of: #"the game has no [A-Za-z-]+ \([^)]+\)"#, options: .regularExpression),
                   let open = log[r].firstIndex(of: "(") else { return nil }
             let name = log[log.index(after: open)..<log.index(before: r.upperBound)]

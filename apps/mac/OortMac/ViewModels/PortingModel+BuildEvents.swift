@@ -264,11 +264,14 @@ extension PortingModel {
                 app.lastError = "Build cancelled."
                 app.logs.append(LogEntry(level: .warning, message: L10n.text("Build cancelled.")))
             } else {
+                let mods = app.modStore(for: game)
                 let reason = PortingFailureClassifier.classify(
                     log: buildLogTail(result.logURL),
                     keysPath: SourceSelection.requiresKeys(game.sources) ? app.setup.managedKeysURL.path : "",
                     sourcePaths: game.sources.map(\.url.path),
-                    exitCode: result.exitCode
+                    exitCode: result.exitCode,
+                    // ignored: a mod that cannot be read again is named by what the engine says, and nothing turns it off
+                    modFolder: { (try? mods?.codeMod(staged: $0))?.folderName }
                 )
                 let message = reason.what(game: game.name)
                 activityFailure = reason.title

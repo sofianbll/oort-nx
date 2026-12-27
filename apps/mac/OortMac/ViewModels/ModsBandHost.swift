@@ -64,6 +64,7 @@ final class ModsBandHost: ObservableObject {
         if let store { _ = viewModel.performModChange { try store.sync() } }
         localMods = store?.mods()
         records = store?.gameBananaRecords() ?? [:]
+        viewModel.settleModFailure(of: game)
     }
 
     /// GameBanana's mods for this game, by its name and its official store name.
@@ -143,6 +144,7 @@ final class ModsBandHost: ObservableObject {
     func reloadRecords(viewModel: AppViewModel) {
         guard let game else { return }
         records = viewModel.modStore(for: game)?.gameBananaRecords() ?? [:]
+        viewModel.settleModFailure(of: game)
     }
 
     func closeDetail() {

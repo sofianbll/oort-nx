@@ -625,18 +625,21 @@ struct CloudGameStatus: View {
     @Environment(\.seleneCanvas) private var canvas
     let state: CloudLibraryState
     let playable: Bool
+    /// What the game is doing decides what this line may add (`PortingPills.cloudLine`).
+    let pillSet: PortingPills
     var hasCover = false
     let hasDownloadPill: Bool
 
     var body: some View {
-        let keys = (playable ? ["Playable on this Mac"] : []) + state.appAvailabilityKeys
+        let keys = (playable && pillSet.saysPlayable ? ["Playable on this Mac"] : [])
+            + (pillSet.isWorking ? [] : state.appAvailabilityKeys)
         let indicator = CloudLibraryIndicator(state: state)
         VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.tight)) {
             if !keys.isEmpty {
                 Text(keys.map { L10n.text($0, context: localization) }.joined(separator: " · "))
                     .seleneFont(.text).foregroundColor(SeleneTheme.ink75)
             }
-            if let transfer = state.transfer() {
+            if let transfer = pillSet.cloudLine(state.transfer()) {
                 let bytes = transfer.canCancel ? CloudLibraryProgressView.bytesSummary(state.progress, context: localization) : nil
                 let title = indicator.label(context: localization)
                 let message = transfer == .failed ? state.issue?.message : bytes
@@ -882,6 +885,16 @@ struct CloudLibraryIndicator {
 
 }
 
+extension CloudLibraryState {
+    /// What the cloud may say beside a game: not the end of a transfer, which says nothing about the game, and during the
+    /// game's build only a transfer that moves, as `PortingPills.cloudLine` does under the pills.
+    func besideGame(isWorking: Bool) -> Self? {
+        var shown = self
+        shown.completedItem = nil
+        return isWorking && shown.transfer()?.isMoving != true ? nil : shown
+    }
+}
+
 /// A non-interactive tile overlay. The tile keeps its own accessible name and selection ring.
 struct CloudLibraryTileBadge: ViewModifier {
     let state: CloudLibraryState?
@@ -889,6 +902,8 @@ struct CloudLibraryTileBadge: ViewModifier {
     var position = TileBadgePosition.topRight
     /// What a game that cannot be played yet needs; it replaces the old lock, so it always shows.
     var look: PortingTileLook = .normal
+    /// The game's own build, running or waiting its turn: the only state the tile then gives.
+    let work: GameWork?
     var onlineTitleID: String? = nil
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.nxAppLocale) private var localization
@@ -903,8 +918,19 @@ struct CloudLibraryTileBadge: ViewModifier {
         }
     }
 
-    private var need: (icon: MaterialIcon, label: String)? {
+    /// The cloud state the tile may show: none over a build's own steps, installation included.
+    private var shownState: CloudLibraryState? {
+        guard look.isAtRest, work != .porting else { return nil }
+        return state?.besideGame(isWorking: work == .queued)
+    }
+
+    private func need(_ state: CloudLibraryState?) -> (icon: MaterialIcon, label: String)? {
         guard state?.transfer() == nil, state.map({ CloudLibraryIndicator(state: $0).failed }) != true else { return nil }
+        switch work {
+        case .porting: return nil
+        case .queued: return (.schedule, "Queued")
+        case nil: break
+        }
         switch look {
         case .toDownload: return (.cloudDownload, "Cloud only")
         case .toBuild: return (.build, "Not built yet")
@@ -915,17 +941,29 @@ struct CloudLibraryTileBadge: ViewModifier {
         }
     }
 
-    func body(content: Content) -> some View {
+    /// The one mark in the tile's corner: what the game needs, else its cloud state.
+    private var mark: (need: (icon: MaterialIcon, label: String)?, badge: CloudLibraryBadge?) {
+        let state = shownState
+        if let need = need(state) { return (need, nil) }
         let badge = state.flatMap {
             showsCopyBadge || $0.transfer() != nil ? CloudLibraryBadge(indicator: CloudLibraryIndicator(state: $0)) : nil
         }
-        let need = need
-        let visibleBadge = badge.flatMap { $0.isVisibleOnTile ? $0 : nil }
+        return (nil, badge.flatMap { $0.isVisibleOnTile ? $0 : nil })
+    }
+
+    /// The mark in words, for VoiceOver.
+    func markText(context: AppLocale) -> String? {
+        let mark = mark
+        return mark.need.map { L10n.text($0.label, context: context) } ?? mark.badge?.indicator.label(context: context)
+    }
+
+    func body(content: Content) -> some View {
+        let mark = mark
         let online = onlineDisplay.count(for: onlineTitleID, in: onlinePlayers, at: .tile)
         content.overlay(alignment: alignment) {
             Group {
-                if let need { TileMark(icon: need.icon) }
-                else if let visibleBadge { visibleBadge }
+                if let need = mark.need { TileMark(icon: need.icon) }
+                else if let badge = mark.badge { badge }
             }
             .padding(canvas.u(SeleneTokens.Space.small))
             .allowsHitTesting(false)
@@ -940,7 +978,7 @@ struct CloudLibraryTileBadge: ViewModifier {
             }
         }
         .accessibilityValue([
-            need.map { L10n.text($0.label, context: localization) } ?? visibleBadge?.indicator.label(context: localization),
+            markText(context: localization),
             online.map { OnlinePlayersDisplay.label(for: $0, context: localization) },
         ].compactMap { $0 }.joined(separator: ", "))
     }
@@ -994,9 +1032,17 @@ struct CloudLibraryPill: View {
     @Environment(\.seleneReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     let indicator: CloudLibraryIndicator
+    /// The game builds or waits its turn: this button then only tells a transfer that moves.
+    let isWorking: Bool
     let focused: Bool
     var showsTransferDot = true
     let action: () -> Void
+
+    /// The cloud in words, for VoiceOver.
+    func valueText(context: AppLocale) -> String? {
+        indicator.state.besideGame(isWorking: isWorking)
+            .map { CloudLibraryIndicator(state: $0, item: indicator.item).label(context: context) }
+    }
 
     var body: some View {
         SelenePillButton(title: nil, icon: indicator.pillIcon, iconSize: SeleneTokens.Space.panel,
@@ -1008,6 +1054,6 @@ struct CloudLibraryPill: View {
                 }
             }
             .accessibilityLabel(L10n.text("Cloud library", context: localization))
-            .accessibilityValue(indicator.label(context: localization))
+            .accessibilityValue(valueText(context: localization) ?? "")
     }
 }

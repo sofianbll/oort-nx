@@ -77,6 +77,19 @@ public enum GameResourceState {
     }
 }
 
+extension PortedGame {
+    /// What stopped the last build no longer holds: the game stands where its app and files put it, as after a scan.
+    public mutating func forgetFailure(fileManager: FileManager = .default) {
+        portingFailure = nil
+        portingFailureReason = nil
+        guard status == .failed else { return } // A scan already placed it.
+        status = url.pathExtension.lowercased() == "app" ? .built : .notBuilt
+        status = GameResourceState.reconciledStatus(
+            for: self, appExists: fileManager.fileExists(atPath: url.path),
+            sourcesAvailable: GameResourceState.sourcesAvailable(for: self, fileManager: fileManager))
+    }
+}
+
 /// What a Switch game's main button does at rest, the same on Spotlight, Details and Collection: play it, build it
 /// when its game files are here or can come from the cloud, or attach its sources when nothing else can make it playable.
 /// `GameLifecycle.primary` decides it.

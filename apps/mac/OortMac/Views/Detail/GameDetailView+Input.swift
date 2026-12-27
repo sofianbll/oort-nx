@@ -93,6 +93,12 @@ extension GameDetailView {
     }
 
     func runPill(_ index: Int) {
+        // The repair of a failed rebuild sits after all the others.
+        if let repairPill, index == repairIndex {
+            SoundEffectService.shared.play(.click)
+            viewModel.porting.pressFailedPill(repairPill, game: game, router: router)
+            return
+        }
         let pills = pillSet
         if pills.cancelsQueuedBuild(at: index) {
             SoundEffectService.shared.play(.click)

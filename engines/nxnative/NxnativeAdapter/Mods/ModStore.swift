@@ -491,6 +491,32 @@ public struct ModStore: Sendable {
         return name.dropFirst(9)
     }
 
+    /// The code mod a build staged under `name`, found by its fingerprint: `name` keeps only the start of the folder's.
+    /// Nil when no mod here still holds those patches, so a mod replaced since then is never taken for it.
+    public func codeMod(staged name: String) throws -> LocalMod? {
+        let wanted = Self.codeModIdentity(name)
+        var unread: Error?
+        for mod in try localCodeMods() {
+            do {
+                if let own = try codeMods([mod], stage: nil).first, Self.codeModIdentity(own) == wanted { return mod }
+            } catch { unread = error }
+        }
+        // The mod that cannot be read may be the one: no answer rather than a wrong one.
+        if let unread { throw unread }
+        return nil
+    }
+
+    /// What a staged name shows of its folder's, and whether that is all of it (`codeMods` keeps 24 characters).
+    /// Nil for a name this app did not give.
+    static func stagedLabel(_ name: String) -> (text: String, isWhole: Bool)? {
+        guard let head = name.range(of: "^[0-9]{8}-[0-9a-f]{24}-", options: .regularExpression),
+              head.upperBound < name.endIndex else { return nil }
+        let label = String(name[head.upperBound...])
+        return (label, label.unicodeScalars.count < stagedLabelLength)
+    }
+
+    private static let stagedLabelLength = 24
+
     func enabledCodeMods() throws -> [LocalMod] {
         try localCodeMods().filter(\.isOn)
     }
@@ -529,7 +555,7 @@ public struct ModStore: Sendable {
                 hash.update(data: Data(contents.finalize()))
             }
             let digest = hash.finalize().prefix(12).map { String(format: "%02x", $0) }.joined()
-            let label = String(mod.folderName.unicodeScalars.prefix(24))
+            let label = String(mod.folderName.unicodeScalars.prefix(Self.stagedLabelLength))
             let name = String(format: "%08d", index) + "-" + digest + "-" + label
             if let stage, let candidate { try fm.moveItem(at: candidate, to: stage.appendingPathComponent(name)) }
             names.append(name)

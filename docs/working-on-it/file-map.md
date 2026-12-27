@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 25 dicembre 2026. Il repository versiona **2415 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 25 dicembre 2026. Il repository versiona **2420 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -1093,6 +1093,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 
 | File | Responsabilità |
 |---|---|
+| [engines/nxnative/NxnativeAdapter/Mods/ModBuildFailure.swift](../../engines/nxnative/NxnativeAdapter/Mods/ModBuildFailure.swift) | Quale code mod ha fermato una build e perché, letto dalle parole del motore; si conserva nel dettaglio del motivo e offre di spegnere solo un mod ritrovato con certezza. |
 | [engines/nxnative/NxnativeAdapter/Mods/ModStore.swift](../../engines/nxnative/NxnativeAdapter/Mods/ModStore.swift) | Ordine, overlay, ambiente ExeFS, snapshot, conflitti e Cestino. Rifiuta le scritture con nomi condivisi fra le due radici e tiene spento il gruppo ExeFS noto se la selezione non è risolvibile. |
 | [engines/nxnative/NxnativeAdapter/Mods/ModFolderScanner.swift](../../engines/nxnative/NxnativeAdapter/Mods/ModFolderScanner.swift) | Elenca cartelle, archivi e file RomFS; classifica il contenuto come visivo, dati o incerto per il gioco online. |
 | [engines/nxnative/NxnativeAdapter/Mods/ModSupport.swift](../../engines/nxnative/NxnativeAdapter/Mods/ModSupport.swift) | Quali file di mod funzionano (solo RomFS), dov'è la loro cartella `romfs`, nomi di cartella sicuri. |
@@ -1464,6 +1465,9 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [apps/mac/Tests/OortMacTests/AppUpdateInstallTests.swift](../../apps/mac/Tests/OortMacTests/AppUpdateInstallTests.swift) | Controlli del bundle, firma, translocation, scambio e i suoi errori, Cestino che rifiuta: la copia installata resta sempre utilizzabile. |
 | [apps/mac/Tests/OortMacTests/BuildRefusalTests.swift](../../apps/mac/Tests/OortMacTests/BuildRefusalTests.swift) | Ogni rifiuto prima della compilazione nomina la causa, offre il pulsante che la ripara o nessuno quando basta attendere, e senza il prefisso «ambiente incompleto». |
 | [apps/mac/Tests/OortMacTests/ConnectivityWatcherTests.swift](../../apps/mac/Tests/OortMacTests/ConnectivityWatcherTests.swift) | Solo il passaggio da offline a online conta come ritorno della connessione; la prima lettura no. |
+| [apps/mac/Tests/OortMacTests/ModFailureTests.swift](../../apps/mac/Tests/OortMacTests/ModFailureTests.swift) | Il pulsante spegne solo il mod che ha fermato la build e ricompila, da Spotlight e da Details; un mod sostituito, illeggibile o di un gioco aperto resta acceso, uno spento a mano non è più accusato. |
+| [apps/mac/Tests/OortMacTests/TileBadgeTests.swift](../../apps/mac/Tests/OortMacTests/TileBadgeTests.swift) | L'angolo di una tile e il pulsante cloud dicono una cosa alla volta: né la fine di un trasferimento né un vecchio errore cloud coprono una build, la sua installazione o la coda. |
+| [apps/mac/Tests/OortMacTests/ActivityResultTests.swift](../../apps/mac/Tests/OortMacTests/ActivityResultTests.swift) | Nel Centro attività un download finito dice «Downloaded», mai «Ready», nelle sette lingue. |
 | [apps/mac/Tests/OortMacTests/MacCodeSignatureVerifierTests.swift](../../apps/mac/Tests/OortMacTests/MacCodeSignatureVerifierTests.swift) | Il verificatore del Mac accetta un programma firmato da Apple e rifiuta byte non firmati. |
 | [apps/mac/Tests/OortMacTests/ImageHeaderAgainstImageIOTests.swift](../../apps/mac/Tests/OortMacTests/ImageHeaderAgainstImageIOTests.swift) | `ImageHeader` contro ImageIO: stesse dimensioni su ogni file intero (PNG e WebP del repository, file scritti da ImageIO) e mai una dimensione dove ImageIO non ne ha su un file tagliato. |
 | [apps/mac/Tests/OortMacTests/ImageIOResizerTests.swift](../../apps/mac/Tests/OortMacTests/ImageIOResizerTests.swift) | Il vero ridimensionamento del Mac: limiti di eroe e copertina, quadrato di 512 in PNG con trasparenza, screenshot JPEG di 1600 px, dati che non sono un'immagine rifiutati. |
@@ -1817,6 +1821,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [OortProbeObserver.swift](../../apps/mac/OortMac/Views/OortUI/OortProbeObserver.swift) | Solo Debug: osserva il focus, la disponibilità di un'azione, il testo di stato e i riquadri sullo schermo. |
 | [run_cloud_free_space.py](../../apps/mac/Tests/CatalogAppChecks/run_cloud_free_space.py) | Rende la conferma di liberazione con selezioni e lo stato di verifica, senza toccare il Cestino. Identifica il PNG se Vision non riesce a leggerlo. |
 | [run_store_next_step.py](../../apps/mac/Tests/CatalogAppChecks/run_store_next_step.py) | Rende le prossime azioni e gli stati passivi di Details in francese su dati sintetici, e per l'app mancante anche le intestazioni di Spotlight e Collection. |
+| [run_game_state.py](../../apps/mac/Tests/CatalogAppChecks/run_game_state.py) | Confronta schermate intere di Spotlight, Details e Collection: durante build, installazione e coda, un vecchio errore cloud, un download finito e l'ultima build fallita non cambiano alcun pixel, né ciò che VoiceOver legge sul pulsante cloud. |
 | [StoreNextStepText.swift](../../apps/mac/Tests/CatalogAppChecks/StoreNextStepText.swift) | Legge il testo del PDF della sonda Details, verifica testi, origine e assenze, e prova con `assertVisible` che i testi attesi si vedono. |
 | [ProbeRenderedText.swift](../../apps/mac/Tests/CatalogAppChecks/ProbeRenderedText.swift) | Salva il PDF accanto al PNG e disegna subito, nello stesso stato, il fotogramma e la stessa vista con i testi oscurati; `assertVisible` prova dai pixel che un testo è nel riquadro, in primo piano e contrastato, con un autotest di quattro esempi rossi. |
 | [ProbeStart.swift](../../apps/mac/Tests/CatalogAppChecks/ProbeStart.swift) | L'avvio comune delle sonde che eseguono il Core: prima i giunti Mac (`MacPlatformServices`), poi il `main` della sonda. |

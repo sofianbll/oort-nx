@@ -27,6 +27,14 @@ public enum CloudTransferPresentation: Equatable {
         }
     }
 
+    /// Bytes move or are checked now: the only part of a transfer that a build lets show beside its game.
+    public var isMoving: Bool {
+        switch self {
+        case .running, .verifying: true
+        case .queued, .waitingForGame, .ready, .failed: false
+        }
+    }
+
     public enum Gauge: Equatable { case cover, download, bar, none }
 
     public func gauge(hasCover: Bool, hasDownloadPill: Bool) -> Gauge {

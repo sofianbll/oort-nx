@@ -222,7 +222,7 @@ struct ActivityCenterView: View {
                         }
                     case .result(let id):
                         if let item = result(id) {
-                            let status = status(item.outcome, job: item.job)
+                            let status = Self.status(item.outcome, job: item.job)
                             ActivityRow(title: title(item.job, name: item.name), detail: status.detail,
                                         fraction: nil, status: text(status.key), color: status.color,
                                         statusIcon: status.icon, focused: focused == row,
@@ -370,14 +370,17 @@ struct ActivityCenterView: View {
         [text(key), name].compactMap { $0 }.joined(separator: " · ")
     }
 
-    private func status(_ outcome: ActivityHistory.Outcome, job: ActivityHistory.Job)
+    /// How a finished job ended. Its words are about the job: a download is « Downloaded », never « Ready », since its game may
+    /// be building beside it.
+    static func status(_ outcome: ActivityHistory.Outcome, job: ActivityHistory.Job)
         -> (key: String, color: Color, detail: String?, icon: MaterialIcon?) {
         switch outcome {
         case .succeeded:
             if case .cloud(let request) = job {
                 switch request.action {
                 case .upload, .uploadSources: return ("Uploaded", SeleneTheme.statusOK, nil, .done)
-                default: return ("Ready", SeleneTheme.statusOK, nil, .done)
+                case .restore, .restoreBuildCache, .downloadSources: return ("Activity: Downloaded", SeleneTheme.statusOK, nil, .done)
+                case .free: break
                 }
             }
             return ("Succeeded", CloudLibraryStatus.synchronized.color, nil, nil)

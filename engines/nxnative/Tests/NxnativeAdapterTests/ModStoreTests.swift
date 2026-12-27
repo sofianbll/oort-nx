@@ -241,6 +241,48 @@ final class CodeModStoreTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: store().envFile, encoding: .utf8), existingEnv)
     }
 
+    /// The engine gives back a name cut at 24 characters, which two mods can share: only the fingerprint tells them apart.
+    func testAStagedNameFindsItsOwnModOrNone() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("StagedMod-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = ModStore(supportFolder: root.appendingPathComponent("game"), recordsFile: root.appendingPathComponent("records.json"),
+                             titleID: "0100000000010000", canWrite: { true }, trash: { try FileManager.default.removeItem(at: $0) },
+                             allowsAutomaticMaintenance: false)
+        let folders = ["Adjust Music Volume In Every Menu", "Adjust Music Volume In Every Race"]
+        for name in folders {
+            let patch = root.appendingPathComponent(name).appendingPathComponent("exefs/version.pchtxt")
+            try FileManager.default.createDirectory(at: patch.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data("same patch".utf8).write(to: patch)
+            try store.importCodeMod(from: root.appendingPathComponent(name))
+        }
+        try store.setOn(false, folderName: folders[0])
+        try store.setOn(true, folderName: folders[0])
+        let staged = try store.codeMods(store.enabledCodeMods(), stage: nil)
+        XCTAssertEqual(staged.map { ModStore.stagedLabel($0)?.text }, ["Adjust Music Volume In E", "Adjust Music Volume In E"])
+        XCTAssertEqual(try staged.map { try store.codeMod(staged: $0)?.folderName }, try store.enabledCodeMods().map(\.folderName))
+
+        let race = try XCTUnwrap(staged.first { try store.codeMod(staged: $0)?.folderName == folders[1] })
+        let log = #"{"ev": "say", "msg": "[RED] --mods: none of \#(race)'s code patches fit this version of the game (version.pchtxt): it is made for another version"}"#
+        func reason() -> PortingFailureReason {
+            PortingFailureClassifier.classify(log: log, keysPath: "", sourcePaths: [],
+                                              modFolder: { (try? store.codeMod(staged: $0))?.folderName })
+        }
+        XCTAssertEqual(reason().title, "The mod Adjust Music Volume In Every Race is made for another version of the game")
+        XCTAssertEqual(reason().action, .turnOffMod(staged: race))
+
+        // The folder now holds other patches: it is not the mod that stopped the build, and nothing may turn it off.
+        let patch = store.codeModsFolder.appendingPathComponent(folders[1]).appendingPathComponent("exefs/version.pchtxt")
+        try Data("another version".utf8).write(to: patch)
+        XCTAssertNil(try store.codeMod(staged: race))
+        XCTAssertEqual(reason().title, "The mod Adjust Music Volume In E… is made for another version of the game")
+        XCTAssertEqual(reason().action, .none)
+        XCTAssertEqual(reason().next, "Turn it off in Options → Mods, then build again.")
+
+        // A folder that cannot be read may be the one: an error, never « not here ».
+        try FileManager.default.removeItem(at: patch)
+        XCTAssertThrowsError(try store.codeMod(staged: race))
+    }
+
     func testLocalImportRejectsLinksAndReplacementPrograms() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("CodeModStore-\(UUID())")
         defer { try? FileManager.default.removeItem(at: root) }

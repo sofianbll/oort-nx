@@ -23,6 +23,8 @@ struct CollectionCoverRow: View {
     let needsMetadata: (PortedGame) -> Void
     /// The porting look of a game's cover (`PortingTileLook`).
     var tileLook: (PortedGame) -> PortingTileLook = { _ in .normal }
+    /// A game's own build, running or waiting its turn.
+    var tileWork: (PortedGame) -> GameWork? = { _ in nil }
     @ObservedObject var cloud: CloudLibraryModel
     let showsCloudBadges: Bool
     var badgePosition: TileBadgePosition = .topRight
@@ -95,7 +97,8 @@ struct CollectionCoverRow: View {
                 .frame(width: w, height: h)
         }
         .modifier(CloudLibraryTileBadge(state: cloudState, showsCopyBadge: showsCloudBadges, position: badgePosition,
-                                        look: game.nxnativeGame.map(tileLook) ?? .normal, onlineTitleID: game.nxnativeGame?.titleId))
+                                        look: game.nxnativeGame.map(tileLook) ?? .normal, work: game.nxnativeGame.flatMap(tileWork),
+                                        onlineTitleID: game.nxnativeGame?.titleId))
         .task(id: game.id) { if let native = game.nxnativeGame { needsMetadata(native) } }
     }
 }

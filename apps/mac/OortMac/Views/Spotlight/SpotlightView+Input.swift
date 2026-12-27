@@ -386,6 +386,11 @@ extension SpotlightView {
 
     func pressPill(_ index: Int, game: PortedGame) {
         SoundEffectService.shared.play(.click)
+        // The repair of a failed rebuild sits after all the others.
+        if let repair = repairPill(game), index == repairIndex(game) {
+            viewModel.porting.pressFailedPill(repair, game: game, router: router)
+            return
+        }
         let pills = spotlightPills(game)
         let hasLog = pills.wasInterrupted && viewModel.hasBuildLog(for: game)
         if pills.cancelsQueuedBuild(at: index) {

@@ -80,7 +80,8 @@ extension AppViewModel {
         GameLifecycle.observing(game, fetchesSources: canCheckCloudSources(for: game), work: work(for: game))
     }
 
-    private func work(for game: PortedGame) -> GameWork? {
+    /// The game's own build, running or waiting its turn. Reads nothing from the disk.
+    func work(for game: PortedGame) -> GameWork? {
         game.id == portingGameID ? .porting : buildQueue.contains(game.id) ? .queued : nil
     }
 

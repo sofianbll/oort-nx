@@ -231,15 +231,20 @@ struct AddGameStepThreeView: View {
             HStack(alignment: .top, spacing: canvas.u(SeleneTokens.Space.pillInset)) {
                 gameTile(caption: nil)
                 VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.small)) {
-                    Text(error)
-                        .seleneFont(.text)
-                        .foregroundColor(SeleneTheme.ink90)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(viewModel.canRetryReadyInstall ? L10n.text("Your build has been kept. Retry installs it without porting again.")
-                         : next ?? L10n.text("The previous app was left untouched. The log has the failing command and output."))
-                        .seleneFont(.text)
-                        .foregroundColor(SeleneTheme.ink60)
-                        .fixedSize(horizontal: false, vertical: true)
+                    // The title names the mod and what is wrong with it.
+                    if reason?.modFailure == nil {
+                        Text(error)
+                            .seleneFont(.text)
+                            .foregroundColor(SeleneTheme.ink90)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if viewModel.canRetryReadyInstall || next != "" {
+                        Text(viewModel.canRetryReadyInstall ? L10n.text("Your build has been kept. Retry installs it without porting again.")
+                             : next ?? L10n.text("The previous app was left untouched. The log has the failing command and output."))
+                            .seleneFont(.text)
+                            .foregroundColor(SeleneTheme.ink60)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .padding(.top, canvas.u(SeleneTokens.Space.compact))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -390,11 +395,14 @@ struct AddGameStepThreeView: View {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { didCopyDiagnostics = false }
                 })
             }
-            specs.append(StepAction(id: "retry", title: viewModel.canRetryReadyInstall ? L10n.text("Retry installation") : L10n.text("Try again"),
-                                    systemImage: "arrow.clockwise", kind: leadsWithAction ? .secondary : .primary,
-                                    isEnabled: !viewModel.isBuilding) {
-                porting.retryLastBuild()
-            })
+            // Beside the button that turns the mod off, trying again with the mod still on would stop the same way.
+            if porting.portingFailureReason?.modFailure == nil || !leadsWithAction {
+                specs.append(StepAction(id: "retry", title: viewModel.canRetryReadyInstall ? L10n.text("Retry installation") : L10n.text("Try again"),
+                                        systemImage: "arrow.clockwise", kind: leadsWithAction ? .secondary : .primary,
+                                        isEnabled: !viewModel.isBuilding) {
+                    porting.retryLastBuild()
+                })
+            }
             if porting.selectedGame != nil {
                 specs.append(StepAction(id: "options", title: L10n.text("Back to review"),
                                         systemImage: "slider.horizontal.3", kind: .secondary, isEnabled: true) {
@@ -427,6 +435,9 @@ struct AddGameStepThreeView: View {
         switch action {
         case .portAnyway:
             return StepAction(id: "portAnyway", title: L10n.text("Port anyway"), systemImage: nil, kind: .primary,
+                              isEnabled: !viewModel.isBuilding, perform: perform)
+        case .turnOffMod:
+            return StepAction(id: "turnOffMod", title: L10n.text("Turn off this mod and rebuild"), systemImage: nil, kind: .primary,
                               isEnabled: !viewModel.isBuilding, perform: perform)
         case .openEngineSettings:
             return StepAction(id: "engine", title: L10n.text("Open Engine settings"), systemImage: nil, kind: .primary,

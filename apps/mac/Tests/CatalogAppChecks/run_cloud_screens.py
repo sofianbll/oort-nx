@@ -1708,7 +1708,7 @@ extension CloudSourcesStatus {
         if not before:
             header = (app / "Views/Detail/DetailsTopBlock.swift").read_text()
             panel = (app / "Views/Detail/CloudLibraryPanel.swift").read_text()
-            assert re.search(r"onHoverPill\(1\).*?if showsCloudPill \{ cloudPill \}.*?let favorite", header, re.S)
+            assert re.search(r"index: 1, action: onSecondary\).*?if showsCloudPill \{ cloudPill \}.*?let favorite", header, re.S)
             assert "CloudLibraryPill(indicator:" in header and "{ onPill(index) }" in header
             assert "SelenePillButton(title: nil, icon: indicator.pillIcon" in panel
             for path in ("Detail/CloudLibraryPanel", "Detail/DetailsPanel", "Shell/ActivityCenterView"):
