@@ -638,13 +638,13 @@
       "zh-Hans":{"stringUnit":{"state":"translated","value":"游戏窗口置顶"}}
     }},
     "Stays above other apps' windows. Fullscreen still works.": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
-      "en":{"stringUnit":{"state":"translated","value":"Stays above other apps' windows. Fullscreen still works."}},
-      "fr":{"stringUnit":{"state":"translated","value":"Reste au-dessus des fenêtres des autres apps. Le plein écran marche toujours."}},
-      "de":{"stringUnit":{"state":"translated","value":"Bleibt über den Fenstern anderer Apps. Vollbild funktioniert weiterhin."}},
-      "es":{"stringUnit":{"state":"translated","value":"Se queda por encima de las ventanas de otras apps. La pantalla completa sigue funcionando."}},
-      "it":{"stringUnit":{"state":"translated","value":"Resta sopra le finestre delle altre app. Lo schermo intero funziona ancora."}},
-      "pt-BR":{"stringUnit":{"state":"translated","value":"Fica acima das janelas de outros apps. A tela cheia continua funcionando."}},
-      "zh-Hans":{"stringUnit":{"state":"translated","value":"始终显示在其他应用的窗口上方。仍可使用全屏。"}}
+      "en":{"stringUnit":{"state":"translated","value":"In a window, you still see the game while you use another app."}},
+      "fr":{"stringUnit":{"state":"translated","value":"En fenêtre, tu vois toujours le jeu quand tu utilises une autre app."}},
+      "de":{"stringUnit":{"state":"translated","value":"Im Fenster siehst du das Spiel auch, während du eine andere App benutzt."}},
+      "es":{"stringUnit":{"state":"translated","value":"En ventana, sigues viendo el juego mientras usas otra app."}},
+      "it":{"stringUnit":{"state":"translated","value":"In finestra, continui a vedere il gioco mentre usi un’altra app."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Em janela, você continua vendo o jogo enquanto usa outro app."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"窗口模式下，使用其他应用时仍能看到游戏。"}}
     }},
     "Variable frame rate": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
       "en":{"stringUnit":{"state":"translated","value":"Variable frame rate"}},
@@ -656,13 +656,13 @@
       "zh-Hans":{"stringUnit":{"state":"translated","value":"可变帧率"}}
     }},
     "Advances the game by the time each frame took. Heavy scenes can run between 30 and 60 fps.": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
-      "en":{"stringUnit":{"state":"translated","value":"Advances the game by the time each frame took. Heavy scenes can run between 30 and 60 fps."}},
-      "fr":{"stringUnit":{"state":"translated","value":"Fait avancer le jeu du temps qu’a pris chaque image. Les scènes lourdes peuvent tourner entre 30 et 60 i/s."}},
-      "de":{"stringUnit":{"state":"translated","value":"Das Spiel rückt um die Zeit vor, die jedes Bild gebraucht hat. Aufwendige Szenen können mit 30 bis 60 fps laufen."}},
-      "es":{"stringUnit":{"state":"translated","value":"El juego avanza según lo que tardó cada fotograma. Las escenas exigentes pueden ir entre 30 y 60 fps."}},
-      "it":{"stringUnit":{"state":"translated","value":"Il gioco avanza del tempo impiegato da ogni fotogramma. Le scene pesanti possono andare tra 30 e 60 fps."}},
-      "pt-BR":{"stringUnit":{"state":"translated","value":"O jogo avança pelo tempo que cada quadro levou. Cenas pesadas podem rodar entre 30 e 60 fps."}},
-      "zh-Hans":{"stringUnit":{"state":"translated","value":"按每帧实际用时推进游戏。复杂场景可在 30 到 60 fps 之间运行。"}}
+      "en":{"stringUnit":{"state":"translated","value":"When a scene is too heavy for 60 fps, the game stays between 30 and 60 instead of dropping to 30."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Quand une scène est trop lourde pour 60 FPS, le jeu reste entre 30 et 60 au lieu de tomber à 30."}},
+      "de":{"stringUnit":{"state":"translated","value":"Ist eine Szene zu aufwendig für 60 FPS, bleibt das Spiel zwischen 30 und 60, statt auf 30 zu fallen."}},
+      "es":{"stringUnit":{"state":"translated","value":"Si una escena es demasiado exigente para 60 FPS, el juego se queda entre 30 y 60 en vez de bajar a 30."}},
+      "it":{"stringUnit":{"state":"translated","value":"Se una scena è troppo pesante per 60 FPS, il gioco resta tra 30 e 60 invece di scendere a 30."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Quando uma cena é pesada demais para 60 FPS, o jogo fica entre 30 e 60 em vez de cair para 30."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"场景过于复杂、达不到 60 FPS 时，游戏会保持在 30 到 60 之间，而不是降到 30。"}}
     }},
     "Controllers in the background": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
       "en":{"stringUnit":{"state":"translated","value":"Controllers in the background"}},
@@ -674,13 +674,13 @@
       "zh-Hans":{"stringUnit":{"state":"translated","value":"后台使用手柄"}}
     }},
     "Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop.": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
-      "en":{"stringUnit":{"state":"translated","value":"Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop."}},
-      "fr":{"stringUnit":{"state":"translated","value":"Les manettes continuent de jouer quand une autre fenêtre est devant. Le clavier et la souris s’arrêtent."}},
-      "de":{"stringUnit":{"state":"translated","value":"Controller steuern das Spiel weiter, wenn ein anderes Fenster vorn ist. Tastatur und Maus nicht."}},
-      "es":{"stringUnit":{"state":"translated","value":"Los mandos siguen controlando el juego cuando hay otra ventana delante. El teclado y el ratón, no."}},
-      "it":{"stringUnit":{"state":"translated","value":"I controller continuano a comandare il gioco quando un’altra finestra è davanti. Tastiera e mouse no."}},
-      "pt-BR":{"stringUnit":{"state":"translated","value":"Os controles continuam comandando o jogo quando outra janela está na frente. O teclado e o mouse, não."}},
-      "zh-Hans":{"stringUnit":{"state":"translated","value":"其他窗口在前面时，手柄仍可操作游戏。键盘和鼠标不可以。"}}
+      "en":{"stringUnit":{"state":"translated","value":"You keep playing with the controller while you use another app. Some games pause anyway."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Tu continues à jouer à la manette quand tu utilises une autre app. Certains jeux se mettent quand même en pause."}},
+      "de":{"stringUnit":{"state":"translated","value":"Du spielst mit dem Controller weiter, während du eine andere App benutzt. Manche Spiele pausieren trotzdem."}},
+      "es":{"stringUnit":{"state":"translated","value":"Sigues jugando con el mando mientras usas otra app. Algunos juegos se pausan de todos modos."}},
+      "it":{"stringUnit":{"state":"translated","value":"Continui a giocare con il controller mentre usi un’altra app. Alcuni giochi vanno comunque in pausa."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Você continua jogando com o controle enquanto usa outro app. Alguns jogos pausam mesmo assim."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"使用其他应用时，仍可用手柄玩游戏。部分游戏仍会暂停。"}}
     }},
     "Mute sound": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
       "en":{"stringUnit":{"state":"translated","value":"Mute sound"}},
@@ -690,33 +690,6 @@
       "it":{"stringUnit":{"state":"translated","value":"Disattiva l’audio"}},
       "pt-BR":{"stringUnit":{"state":"translated","value":"Silenciar o som"}},
       "zh-Hans":{"stringUnit":{"state":"translated","value":"静音"}}
-    }},
-    "Startup shader limit": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
-      "en":{"stringUnit":{"state":"translated","value":"Startup shader limit"}},
-      "fr":{"stringUnit":{"state":"translated","value":"Limite de shaders au démarrage"}},
-      "de":{"stringUnit":{"state":"translated","value":"Shader-Grenze beim Start"}},
-      "es":{"stringUnit":{"state":"translated","value":"Límite de shaders al iniciar"}},
-      "it":{"stringUnit":{"state":"translated","value":"Limite di shader all’avvio"}},
-      "pt-BR":{"stringUnit":{"state":"translated","value":"Limite de shaders ao iniciar"}},
-      "zh-Hans":{"stringUnit":{"state":"translated","value":"启动时的着色器上限"}}
-    }},
-    "Caps how many shaders prepare before the first frame (your device's list warms first and memory limits still stop prewarm early even with No limit). Lower values save startup time and memory, with more shader compilation during play.": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
-      "en":{"stringUnit":{"state":"translated","value":"Caps how many shaders prepare before the first frame (your device's list warms first and memory limits still stop prewarm early even with No limit). Lower values save startup time and memory, with more shader compilation during play."}},
-      "fr":{"stringUnit":{"state":"translated","value":"Nombre maximal de shaders préparés avant la première image. La liste de ton appareil passe d’abord, et le manque de mémoire peut arrêter la préparation plus tôt, même sans limite. Plus bas : démarrage plus rapide et moins de mémoire, mais plus de compilation en jeu."}},
-      "de":{"stringUnit":{"state":"translated","value":"So viele Shader werden höchstens vor dem ersten Bild vorbereitet. Die Liste deines Geräts kommt zuerst, und knapper Speicher kann die Vorbereitung auch ohne Grenze früher beenden. Niedrigere Werte sparen Startzeit und Speicher, dafür wird im Spiel mehr kompiliert."}},
-      "es":{"stringUnit":{"state":"translated","value":"Máximo de shaders que se preparan antes del primer fotograma. La lista de tu dispositivo va primero, y la falta de memoria puede detener antes la preparación incluso sin límite. Un valor más bajo ahorra tiempo de inicio y memoria, pero compila más durante el juego."}},
-      "it":{"stringUnit":{"state":"translated","value":"Numero massimo di shader preparati prima del primo fotogramma. L’elenco del tuo dispositivo viene prima, e la poca memoria può fermare prima la preparazione anche senza limite. Un valore più basso fa risparmiare tempo di avvio e memoria, ma compila di più durante il gioco."}},
-      "pt-BR":{"stringUnit":{"state":"translated","value":"Máximo de shaders preparados antes do primeiro quadro. A lista do seu dispositivo vem primeiro, e a falta de memória pode encerrar a preparação antes mesmo sem limite. Um valor menor economiza tempo de início e memória, mas compila mais durante o jogo."}},
-      "zh-Hans":{"stringUnit":{"state":"translated","value":"第一帧之前最多准备多少个着色器。先准备此设备的列表；即使不设上限，内存不足时也会提前停止。数值越低，启动越快、占用内存越少，但游戏中会编译更多着色器。"}}
-    }},
-    "No limit": {"comment":"Engine setting option display label.","localizations":{
-      "en":{"stringUnit":{"state":"translated","value":"No limit"}},
-      "fr":{"stringUnit":{"state":"translated","value":"Sans limite"}},
-      "de":{"stringUnit":{"state":"translated","value":"Keine Grenze"}},
-      "es":{"stringUnit":{"state":"translated","value":"Sin límite"}},
-      "it":{"stringUnit":{"state":"translated","value":"Nessun limite"}},
-      "pt-BR":{"stringUnit":{"state":"translated","value":"Sem limite"}},
-      "zh-Hans":{"stringUnit":{"state":"translated","value":"无上限"}}
     }},
     "Nextendo could not be reached. Offline and local play are unchanged; rebuild while online to play on Nextendo.": {"comment":"Build warning: a Nextendo stage ended warned because Nextendo did not answer; the game was built and plays offline.","localizations":{
       "en":{"stringUnit":{"state":"translated","value":"Nextendo could not be reached. Offline and local play are unchanged; rebuild while online to play on Nextendo."}},

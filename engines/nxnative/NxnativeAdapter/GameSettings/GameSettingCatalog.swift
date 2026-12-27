@@ -29,8 +29,14 @@ public struct GameSettingCatalog: Decodable, Equatable {
     }
 
     public let categories: [Category]
+    /// Settings the build lists that Oort offers nowhere: the engine ignores them unless another setting is changed.
+    /// A line in env.txt still reaches the engine.
+    public let engineOnly: [String]
 
-    public init(categories: [Category]) { self.categories = categories }
+    public init(categories: [Category], engineOnly: [String] = []) {
+        self.categories = categories
+        self.engineOnly = engineOnly
+    }
 
     /// The catalog shipped for an engine; an unreadable one sorts everything under Other.
     public static func load(engine: String = "nxnative") -> GameSettingCatalog {

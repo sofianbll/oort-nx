@@ -46,6 +46,7 @@ public struct NXNativeGameSettings {
     public static let remotePlayKey = "DM_NET_VPN"
     private static let interfaceKey = "DM_NETWORK_INTERFACE"
     private static let multiplayerKey = "arcaneMultiplayerMode"
+    private static let engineOnly = Set(GameSettingCatalog.load().engineOnly)
     /// The keys NX Library wrote into every game's env.txt up to 0.1.2.
     public static let managedKeys: Set<String> = [
         "DM_FPS_TARGET", "DM_METAL_HUD", "DM_OPMODE", "DM_RENDER_SCALE", "DM_PRESENT_UPSCALE",
@@ -73,7 +74,7 @@ public struct NXNativeGameSettings {
               let file = LauncherSettingsReader.load(for: game.url),
               let domain = (info["CFBundleIdentifier"] as? String) ?? game.effectiveBundleId else { return nil }
         return NXNativeGameSettings(
-            settings: file.settings, domain: domain,
+            settings: file.settings.filter { !engineOnly.contains($0.env) }, domain: domain,
             envURL: supportDirectory.appendingPathComponent(titleId).appendingPathComponent("env.txt"),
             bundleEnvURL: game.url.appendingPathComponent("Contents/Resources/dm/env.txt"),
             store: store, preferences: preferences, legacyKey: GameRuntimeConfig.storageKey(for: game))

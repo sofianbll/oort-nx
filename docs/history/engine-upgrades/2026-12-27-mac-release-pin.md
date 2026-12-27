@@ -23,10 +23,10 @@ Every commit in the range with a `Front-ends:` line has a decision.
 
 | Commit | Decision |
 |---|---|
-| `32bfd410e`, `9308ed8e6` | Interface: `DM_WINDOW_TOP` joins General, off by default. |
-| `62c68eb7e` | Interface, no change needed: the pipeline archive reports a render step, then a compute step, each with its own count and time left. The porting screen shows the engine's step as sent, and the overall bar never moves back. |
+| `32bfd410e`, `9308ed8e6` | Interface: `DM_WINDOW_TOP` joins General, off by default. Only `1` works: the fork left out upstream's `spaces` value, which its engine reads as off. |
+| `62c68eb7e` | Interface, no code change: the pipeline archive reports a render step, then a compute step, each with its own count. Under **Archiving pipelines** the player reads `4 / 4 batches (100%)`, then `0 / 3 batches (0%)`: the count replaces the step's name at once, so only the log says render or compute. The overall percentage does not move back; it stands still during the second count. `PipelineArchiveProgress` does not know the new lines; the screen uses the engine's count, as before. |
 | `383aca015` | Interface, already so: Oort asks a game to quit through `NSRunningApplication` and forces it after five seconds. |
-| `bb79c84af` | Engine only: Oort never reads the content of `.sync`, it only knows the file's name. |
+| `bb79c84af` | Half in the fork: the programs of one game share their cloud title, but `.sync` still holds only a hash. See [Not in the fork's engine](#not-in-the-forks-engine). Oort never reads that file's content. |
 | `2c53cfb8e`, `85304c10e`, `2d7e4d5e3`, `8082699f8` | Engine only: rendering, no front-end effect. |
 | `4130f469f` | Not adopted: Oort passes mod folders at launch with `DM_ROMFS_OVERLAY` and never bakes them in with `--romfs-overlay`. |
 | `f7e37e30a` | Not adopted: `--default-gpu` is gone, and Oort never sent it. Metal 4 pipelines become the default on iOS; they already were on the Mac. |
@@ -49,6 +49,18 @@ Every commit in the range with a `Front-ends:` line has a decision.
 | `2589dfc53` | Not adopted: the fork keeps its account registry and its cloud save path. |
 | `6c602ce0d`, `ff041591a`, `12c5b2626`, `a9a797fbc`, `6e416dc75` | Not adopted: iOS packing, stereo sound, touch menus and viewport, outside the Mac pin. |
 
+### Not in the fork's engine
+
+These upstream commits are in the range, but the fork's code does not have their fix. The previous pin does not have it either. The effects are the ones upstream describes. Only the first was reproduced, on invented saves.
+
+| Commit | What still happens |
+|---|---|
+| `bb79c84af`, half | After the player changes the cloud folder, the engine can put an older save from that folder in place of the Mac's, without asking. The replaced save stays in the backups. |
+| `d36f4a171`, `44cce21c1` | On Mac, quitting a game does not wait for it to finish writing its save (upstream saw it on Kingdom Hearts II Final Mix). |
+| `0c6afb0e5` | On macOS 27.3, some controllers made to work like a Switch Pro Controller connect but send nothing. |
+| `3bb518f05` | In local network play, a game can believe that the Internet is there and try again without end (upstream saw it on FC 27). |
+| `655b3eb86`, half | On iPhone only, outside the Mac pin: iOS can close a game left in the background, because its save lock is still held. |
+
 ## Settings
 
 All 43 settings that Oort already listed exist in both engines. None disappeared.
@@ -59,23 +71,26 @@ All 43 settings that Oort already listed exist in both engines. None disappeared
 | `DM_RUMBLE_GAIN` | Changed: the range goes from 0–3 to 0–16 in steps of 0.5; the default stays 1. Oort's shortcut keeps its four whole values. |
 | `DM_PSO_MTL4` | Changed on iOS only, where it is now on by default. On the Mac it already was. |
 
-Five rows are new, all off by default. Oort now sorts and translates them instead of leaving them in English under Other:
+Five rows are new, all off by default. Oort shows four of them, sorted and in its seven languages, with help that says what the player gets:
 
-| Setting | Category | Offered |
-|---|---|---|
-| `DM_WINDOW_TOP` | General | Every Mac game |
-| `DM_VARIABLE_STEP` | Picture | Zelda: Breath of the Wild and Tears of the Kingdom, at 60 fps |
-| `DM_PAD_BACKGROUND` | Controls | Every Mac game |
-| `DM_AUDIO_MUTE` | Sound | Every game |
-| `DM_PSO_WARM_MAX` | Performance | NVN games |
+| Setting | Category | Offered | What the engine does |
+|---|---|---|---|
+| `DM_WINDOW_TOP` | General | Every Mac game | `1` keeps the game window above other windows; the green button still opens fullscreen. |
+| `DM_VARIABLE_STEP` | Picture | Zelda: Breath of the Wild and Tears of the Kingdom, at 60 fps | `1` lets a heavy scene run between 30 and 60 fps, instead of 30. |
+| `DM_PAD_BACKGROUND` | Controls | Every Mac game | `1` keeps the controllers on while another app is in front. The game is still told that it lost the focus, so some games pause. |
+| `DM_AUDIO_MUTE` | Sound | Every game | `1` silences the game. |
 
-A game app built with an older engine does not have these rows. The texts were checked by the catalogue rules, not on a screen: only a rebuilt game shows them.
+`DM_PSO_WARM_MAX`, the startup shader limit, stays in the engine only. While **Metal 4 pipelines** is on, its default, the engine ignores the limit, and its text promises a faster start that would not come. `engineOnly` in `game-settings-nxnative.json` keeps it out of every list; a line in `env.txt` still reaches the engine.
+
+A game app built with an older engine does not have these rows. They were looked at on off-screen captures, in French and English, with an invented game and the settings list that this engine writes.
 
 ## Verification and rollback
 
 The README `pip install` line and `.github/requirements/tools.txt` are the same in both engines, so `engines/nxnative/runtime.lock` does not change. The build script still accepts every flag that Oort sends, and the fixed messages that Oort reads in a failed build are all still in the engine.
 
 The engine integration ran its own tests without a game. Host and tool tests passed. 272 of 278 off-screen graphics checks passed; four of the six failures already happen with the engine published before it, and the other two come and go, upstream too.
+
+On Oort's side, the Swift tests for the settings, the porting progress, the failure messages and `EngineRuntimeRequirementsTests` passed against this exact engine commit.
 
 Not tried: a certified build, a first start with rebuilt shaders, a save, a single Joy-Con, an iPhone, multiplayer and cloud. No real-game pilot accompanies this pin.
 
