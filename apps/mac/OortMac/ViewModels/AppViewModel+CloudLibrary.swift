@@ -1788,8 +1788,10 @@ extension AppViewModel {
                        let cache = locations.locations[.cache], cache.standardizedFileURL.path == URL(fileURLWithPath: path).standardizedFileURL.path,
                        try LocalBuildCache.matchesInstalledApp(cache, app: locations.locations[.app]),
                        canStart?(target) != false {
-                        try porting.beginBuild(for: target, extraArguments: extraArguments, verifiedCache: cache,
-                                               releaseCloudBuild: release)
+                        let inspection = try await porting.inspectBuild(for: target)
+                        guard !cloudLibrary.isQuitting else { await release(); return }
+                        try porting.beginBuild(for: target, inspection: inspection, extraArguments: extraArguments,
+                                               verifiedCache: cache, releaseCloudBuild: release)
                         onStarted?()
                         return
                     }
@@ -1812,6 +1814,7 @@ extension AppViewModel {
                     showCloudBuildNotice(for: target, archive: archive, extraArguments: extraArguments,
                                          onStarted: onStarted, canDownload: true, hasLocalCache: check.hasUsableLocalCache)
                 case .allowed, .fullRebuild:
+                    let inspection = try await porting.inspectBuild(for: target)
                     guard !cloudLibrary.isQuitting else { await release(); return }
                     guard let current = libraryGames.first(where: { $0.id == target.id }),
                           current.titleId == target.titleId, current.workspacePath == target.workspacePath,
@@ -1820,7 +1823,8 @@ extension AppViewModel {
                         await release()
                         return
                     }
-                    try porting.beginBuild(for: target, extraArguments: extraArguments, verifiedCache: check.verifiedCache,
+                    try porting.beginBuild(for: target, inspection: inspection, extraArguments: extraArguments,
+                                   verifiedCache: check.verifiedCache,
                                    withoutCache: withoutCache || check.decision == .fullRebuild,
                                    releaseCloudBuild: release)
                     onStarted?()

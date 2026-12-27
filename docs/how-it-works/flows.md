@@ -223,6 +223,8 @@ flowchart TD
 
 `BuildCommandBuilder` aggiunge `--nextendo` e l'ID pubblico all'ambiente solo se il checkout dichiara il flag e l'ID è configurato. La sessione serve al Play online, non al porting. Nextendo non è mai necessario per compilare: se il motore si ferma sulla parte Nextendo (rete assente, server muto, patch non verificata), `BuildCommand.retryWithoutNextendo` rilancia una sola volta lo stesso comando senza `--nextendo` né ID; il primo log resta accanto come `<title ID>.nextendo.log` e il gioco si avvia offline o in locale.
 
+Build e Rebuild rispondono al clic: pillola e copertina mostrano subito il porting, mentre cloud, motore e chiavi si controllano fuori dal thread principale. Fino alla fine dei controlli la pillola non apre nulla e un altro clic non avvia una seconda build; un rifiuto riporta il pulsante di prima, con il motivo. Il resto di un doppio clic non preme Cancel, che prende il posto del pulsante.
+
 Durante un porting, B o Esc nasconde il pannello senza annullare il lavoro. Dopo il completamento o l'annullamento, B o Esc torna a Review se c'è una selezione nel wizard; da un Build o Rebuild aperto direttamente senza bozza, torna alla schermata di partenza.
 
 Da Installazione il porting non è più annullabile, anche dal centro attività.

@@ -76,7 +76,7 @@ extension SpotlightView {
                 guard let game = model.selectedGame else { return [] }
                 let pills = viewModel.portingPills(game)
                 if pills == .porting {
-                    return [optionsHint("Options"), HintItem(.a, "Show")]
+                    return [optionsHint("Options")] + (viewModel.isCheckingBuild(of: game) ? [] : [HintItem(.a, "Show")])
                 }
                 if let item = downloadItem(game), pills != .queued {
                     return [optionsHint("Options"), HintItem(.a, item.primaryDownloadTitle)]

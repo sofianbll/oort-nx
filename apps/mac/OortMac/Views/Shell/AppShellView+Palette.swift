@@ -172,7 +172,7 @@ extension AppShellView {
             else { router.showDetail(record.id) }
             return
         }
-        if viewModel.portingPills(game) == .porting { router.openAddGame() }
+        if viewModel.portingPills(game) == .porting { viewModel.showPorting(game) }
         else if viewModel.cloudLibrary.downloadItem(for: game) != nil { viewModel.downloadCloudGame(game) }
         else if game.isPlayableLocally { viewModel.launchGame(game) }
         else if game.isCloudSourcePlaceholder, viewModel.gamesWithFilesHere.contains(game.id) {

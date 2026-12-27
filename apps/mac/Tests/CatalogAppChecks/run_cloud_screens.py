@@ -825,7 +825,7 @@ extension CloudScreenProbe {
             precondition(!vm.canChangeCloudLibrary(action, for: game))
         }
         do {
-            try vm.porting.beginBuild(for: game)
+            _ = try await vm.porting.inspectBuild(for: game)
             preconditionFailure("Rebuild started during play")
         } catch CloudArchiveError.busy {}
         vm.performCloudLibrary(.upload(.app), for: game)
@@ -1596,15 +1596,14 @@ extension ActivityCenterView {
                             "    func requestSourceConfirmationForProbe() { confirmSourcesFolder() }\n"
                             "    var referenceStatusForProbe: String { referenceStatus }\n}\n")
             build = app / "ViewModels/PortingModel+Build.swift"
-            change(build, r'(        let requiresKeys = SourceSelection\.requiresKeys\(target\.sources\)\n)',
-                   lambda m: m[1] + '        let syntheticEngine = ProcessInfo.processInfo.environment["OORT_CLOUD_PROBE_CASE"] == "sources"\n')
+            synthetic = '        let syntheticEngine = ProcessInfo.processInfo.environment["OORT_CLOUD_PROBE_CASE"] == "sources"\n'
+            change(build, r'(        let engine = )(app\.setup\.engineAdapter\(developerDir: developerDir, checkout: checkout, keys: [^\n]*\n)',
+                   lambda m: synthetic + m[1] + 'syntheticEngine ? app.setup.engineAdapter(checkout: "") : ' + m[2])
+            change(build, r'(            let \(workshop, report\) = )(engine\.compatibility\(toolchain: toolchain\)\n)',
+                   lambda m: m[1] + 'syntheticEngine ? (engine.workshop(), CompatibilityReport(ok: false, checks: [])) : ' + m[2])
+            change(build, r'(        let \(workshop, report\) = \(inspection\.workshop, inspection\.report\)\n)',
+                   lambda m: m[1] + synthetic)
             change(build, r'        if requiresKeys \{\n', '        if requiresKeys && !syntheticEngine {\n')
-            change(build, r'        let \(workshop, report\) = app\.setup\.engineAdapter\(developerDir: app\.setup\.resolvedDeveloperDir\(\),\n'
-                          r'                                                        keys: requiresKeys \? app\.setup\.keysDirectory : nil\)\n'
-                          r'            \.compatibility\(toolchain: app\.setup\.engineToolchain\)',
-                   '''        let (workshop, report) = syntheticEngine
-            ? (app.setup.engineAdapter(checkout: "").workshop(), CompatibilityReport(ok: false, checks: []))
-            : app.setup.engineAdapter(developerDir: app.setup.resolvedDeveloperDir()).compatibility(toolchain: app.setup.engineToolchain)''')
             change(build, r'        if !report\.ok && !app\.setup\.allowUntestedToolchain \{',
                    '        if !syntheticEngine && !report.ok && !app.setup.allowUntestedToolchain {')
             change(build, r'        NotificationService\.shared\.requestAuthorization\(\)',
