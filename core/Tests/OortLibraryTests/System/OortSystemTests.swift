@@ -288,4 +288,16 @@ final class OortSystemTests: XCTestCase {
         XCTAssertTrue(OortSystem.synchronizePreferences(domain: domain))
         defaults.removePersistentDomain(forName: domain)
     }
+
+    #if DEBUG
+    func testTheAppPreferencesOfATestStayOutOfTheAccount() {
+        guard AppData.preferences !== UserDefaults.standard else {
+            return XCTFail("Every checkout shares this account's xctest domain: a run would read what another one left.")
+        }
+        let key = "oort.tests.\(UUID())"
+        AppData.preferences.set(1, forKey: key)
+        XCTAssertEqual(AppData.preferences.integer(forKey: key), 1)
+        XCTAssertNil(UserDefaults.standard.object(forKey: key))
+    }
+    #endif
 }

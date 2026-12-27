@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 25 dicembre 2026. Il repository versiona **2415 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 25 dicembre 2026. Il repository versiona **2417 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -607,7 +607,7 @@ Cartella `core/OortLibrary/App/`.
 | [core/OortLibrary/App/DisplayNameCache.swift](../../core/OortLibrary/App/DisplayNameCache.swift) | Nomi visualizzati di cartelle e volumi letti una volta per URL: la pagina si ricostruisce a ogni disegno e un disco esterno in stop bloccherebbe ogni volta. |
 | [core/OortLibrary/App/AppIdentity.swift](../../core/OortLibrary/App/AppIdentity.swift) | Distingue Oort NX (nome visibile) da Arcane (identità e User-Agent), con vecchio nome, modulo Porting e pagine del progetto e del finanziamento. |
 | [core/OortLibrary/App/Credits+Bundled.swift](../../core/OortLibrary/App/Credits+Bundled.swift) | I crediti inclusi nell’app. |
-| [core/OortLibrary/App/AppDataProfile.swift](../../core/OortLibrary/App/AppDataProfile.swift) | Policy di percorsi e preferenze; separa release, Dev, essai 2 e fixture Debug, ed elenca gli identificativi dell’app. `PreferencesAdoption` copia una volta le preferenze precedenti e conserva l'avviso fino alla risposta. |
+| [core/OortLibrary/App/AppDataProfile.swift](../../core/OortLibrary/App/AppDataProfile.swift) | Policy di percorsi e preferenze; separa release, Dev, essai 2, fixture Debug e processi di test, ed elenca gli identificativi dell’app. `PreferencesAdoption` copia una volta le preferenze precedenti e conserva l'avviso fino alla risposta. |
 | [core/OortLibrary/App/LibraryMove.swift](../../core/OortLibrary/App/LibraryMove.swift) | Copia verificata della libreria precedente; conserva il registro di rimozione come documento inattivo. |
 | [core/OortLibrary/App/LibraryPaths.swift](../../core/OortLibrary/App/LibraryPaths.swift) | File della libreria con percorsi, nomi dei registri di rimozione e collegamenti morti dei workspace. I percorsi dei log conservano il profilo d'origine. |
 | [core/OortLibrary/App/LibraryPathRepair.swift](../../core/OortLibrary/App/LibraryPathRepair.swift) | Riparazione ripetibile di una libreria già copiata: isola il registro ereditato, conserva gli originali e sposta i percorsi verificati. |
@@ -1415,6 +1415,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [scripts/private-markers.json](../../scripts/private-markers.json) | Marcatori privati vietati nei `.md` e file che li contengono già; l'elenco può solo ridursi. |
 | [scripts/check_probe_hooks.py](../../scripts/check_probe_hooks.py) | Rifiuta un binario Release che contiene ancora un aggancio di sonda `oortProbe…` (solo `#if DEBUG`); eseguito da `scripts/check release-build`. |
 | [scripts/trash_guard.py](../../scripts/trash_guard.py) | Lancia test e sonde con un Cestino proprio (`OORT_TRASH`) e fallisce se il vero `~/.Trash` riceve un elemento o non è leggibile; non tocca mai ciò che c'è già. |
+| [scripts/preferences_guard.py](../../scripts/preferences_guard.py) | Lancia i test Swift e fallisce se nelle vere `~/Library/Preferences` compare un file o cambia un dominio dei test, di Oort NX o dei giochi; nomina le chiavi, mai i valori. |
 | [scripts/check_probes.py](../../scripts/check_probes.py) | R13: una sonda che legge il testo reso deve provarne la visibilità con `assertVisible`. |
 | [scripts/ci_changed_areas.py](../../scripts/ci_changed_areas.py) | Decide quali aree della CI girano secondo i percorsi modificati; le fixture PhoneLibrary selezionano entrambi i port mobili, se le relative cartelle sono presenti. |
 | [scripts/ci_observe.py](../../scripts/ci_observe.py) | Mostra il piano corrente e quello consultivo, confrontandoli con i job osservati quando disponibili. |
@@ -1435,6 +1436,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [architecture/structure.c4](../../architecture/structure.c4) | Cartelle e file della radice del repository, e dove può stare la documentazione; letto da `scripts/check`. |
 | [architecture/views.c4](../../architecture/views.c4) | Ecosistema, percorso verso il motore, responsabilità dei domini e sequenza di gioco. |
 | [scripts/tests/RepoChecks/test_trash_guard.py](../../scripts/tests/RepoChecks/test_trash_guard.py) | Esempio rosso: un comando che scrive nel Cestino osservato fa fallire il passaggio. |
+| [scripts/tests/RepoChecks/test_preferences_guard.py](../../scripts/tests/RepoChecks/test_preferences_guard.py) | Esempi rossi: un comando che crea un file, o cambia un dominio dei test o dell'app, fa fallire il passaggio; il rumore di macOS no. |
 | [scripts/tests/CIChecks/test_changed_areas.py](../../scripts/tests/CIChecks/test_changed_areas.py) | Verifica quali aree si accendono per documentazione, core, workflow e cartelle mancanti. |
 | [scripts/tests/CIChecks/test_catalog_checks.py](../../scripts/tests/CIChecks/test_catalog_checks.py) | Verifica che tutti i candidati siano assegnati una sola volta, che i gruppi autonomi siano limitati e che un errore non nasconda il risultato successivo. |
 | [scripts/tests/CIChecks/test_complete.py](../../scripts/tests/CIChecks/test_complete.py) | Verifica il rifiuto di candidati con SHA errato o prove mancanti. |
