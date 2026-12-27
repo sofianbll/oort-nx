@@ -17,7 +17,7 @@ In Settings → Controllers, **Controller layout** sceglie la disposizione del p
 
 Per libreria si intendono Spotlight, Collection e Details; Details non cambia vista. Fuori dalla libreria + e Y mantengono il significato locale. I profili restano raggiungibili dal ritratto e dal centro di controllo. Il rilascio dopo una pressione lunga non ripete il tap; la disconnessione, il cambio di manetta e la perdita del primo piano annullano la pressione.
 
-Su macOS 27, se Apple mantiene Home, Oort non lo intercetta. Un avviso compare una sola volta; **Home Button Overrides** nelle impostazioni dei controller apre la sezione di macOS senza cambiare alcun valore. La guida e i suggerimenti si aggiornano quando cambia la scelta di macOS; con Oort, + mantenuto resta il ripiego. In gioco, **Auto** usa l'accesso rapido al tap con Oort e lascia la scelta del gioco con Arcane; Short/Long prevalgono su Auto.
+Su macOS 27, se Apple mantiene Home, Oort non lo intercetta. Un avviso compare una volta, e una volta in più ogni volta che un accesso già concesso va perso (`ControllerHomeNotice`), perché macOS può toglierlo senza dirlo; **Home Button Overrides** nelle impostazioni dei controller apre la sezione di macOS senza cambiare alcun valore. La guida e i suggerimenti si aggiornano quando cambia la scelta di macOS; con Oort, + mantenuto resta il ripiego. In gioco, **Auto** usa l'accesso rapido al tap con Oort e lascia la scelta del gioco con Arcane; Short/Long prevalgono su Auto.
 
 | Pulsante | Xbox | Switch | PlayStation | Tastiera |
 |---|---|---|---|---|
