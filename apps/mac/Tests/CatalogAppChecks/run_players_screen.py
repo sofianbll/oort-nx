@@ -468,6 +468,13 @@ final class HomeSettingsFixture: ControllerHomeSettings {
                 while !done(), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(5)) }
                 precondition(done(), what)
             }
+            let found = window(ZStack(alignment: .topLeading) {
+                SeleneBackdrop().still(true)
+                SettingsSearchSection(cloudLibrary: vm.cloudLibrary, supportsNextendo: false, hasProfileAccount: false, onOpenGroup: { _ in },
+                                      query: L10n.text("All controllers on player 1"), onActions: { _ in }).padding(40)
+            }, size: CGSize(width: 1440, height: 810), locale: locale)
+            try capture(found, "\(prefix)-recherche")
+            found.window?.contentView = nil
             // Who uses Oort took the second controller: the first one is nobody's.
             let active = vm.localProfiles!.active!.id
             settings.settings.launcherChoices.players = PlayerPlan.taking(connected[1], by: active, among: connected, in: nil, active: active)

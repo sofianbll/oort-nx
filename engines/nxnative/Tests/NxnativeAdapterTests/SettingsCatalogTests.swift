@@ -323,6 +323,10 @@ final class SettingsCatalogTests: XCTestCase {
         XCTAssertTrue(titles.contains("Wallpaper sizing"))
     }
 
+    func testSeveralControllersForOneCharacterAreFound() {
+        XCTAssertEqual(SettingsCatalog.search("one character").map(\.id), ["everyControllerIsPlayerOne"])
+    }
+
     func testWallpaperBrightnessIsFoundAndCountsAsChanged() {
         XCTAssertEqual(SettingsCatalog.search("dark").first { $0.id == "wallpaperBrightness" }?.group, .look)
         var settings = AppSettings()

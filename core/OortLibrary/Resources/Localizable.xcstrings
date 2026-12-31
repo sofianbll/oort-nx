@@ -100402,6 +100402,16 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "所有手柄分配给玩家 1"}}
       }
     },
+    "Several controllers for one character.": {"comment":"What the switch « All controllers on player 1 » does, in the search of Settings.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Several controllers for one character."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Plusieurs manettes pour un seul personnage."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Più controller per un solo personaggio."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Mehrere Controller für eine Figur."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Varios mandos para un solo personaje."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Vários controles para um só personagem."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "多个手柄控制同一个角色。"}}
+      }
+    },
     "Add a controller": {"comment":"Settings › Controllers and players: the dashed card under the controllers.","localizations":{
         "en": {"stringUnit": {"state": "translated", "value": "Add a controller"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Ajouter une manette"}},
