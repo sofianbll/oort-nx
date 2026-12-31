@@ -35,6 +35,9 @@ public struct PlayerPlanStore: Sendable {
             } else {
                 fields["controller"] = nil
             }
+            fields["setAside"] = try slot.setAside.map {
+                try JSONDecoder().decode(CatalogJSON.self, from: JSONEncoder().encode($0))
+            }
             slots[key] = .object(fields)
         }
         root["slots"] = .object(slots)

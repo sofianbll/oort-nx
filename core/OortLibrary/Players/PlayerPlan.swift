@@ -11,6 +11,9 @@ public enum PlayerProfileAccess: Equatable {
 public struct PlayerSlot: Codable, Equatable, Sendable {
     public var profileID: UUID?
     public var controller: RememberedPlayerController?
+    /// The controllers this player put down for another one: nobody's while somebody plays at this place. Absent, not
+    /// empty, so a plan without one is saved as before.
+    public internal(set) var setAside: [RememberedPlayerController]? = nil
 
     public init(profileID: UUID? = nil, controller: RememberedPlayerController? = nil) {
         self.profileID = profileID
@@ -57,6 +60,88 @@ public struct PlayerPlan: Equatable, Sendable {
         return slot.profileID.flatMap { id in profiles.first { $0.id == id } }
     }
 
+    /// « All controllers on player 1 ».
+    public var everyControllerIsPlayerOne: Bool { mode == .merge }
+
+    /// The plan with that switch turned; nil when nothing is to be saved. The players and their controllers stay.
+    public static func everyControllerIsPlayerOne(_ on: Bool, in plan: PlayerPlan?) -> PlayerPlan? {
+        guard on != (plan?.everyControllerIsPlayerOne ?? false) else { return nil }
+        var next = plan ?? PlayerPlan()
+        next.mode = on ? .merge : .pressToJoin
+        next.mergePlayer = nil
+        return next
+    }
+
+    /// The number that player, or a guest (nil), has once they take this controller: their own when they already play,
+    /// else the controller's, or the first free one for a controller that was nobody's. nil past eight players.
+    /// `place` is the number the controller had when its question opened.
+    public static func number(of profile: UUID?, taking controller: ConnectedPlayerController, place: Int? = nil,
+                              among connected: [ConnectedPlayerController], in plan: PlayerPlan?, active: UUID?,
+                              keyboardOwnsPlayerOne: Bool = false) -> Int? {
+        let numbers = ControllerPlayerNumbers.places(connected, plan: plan.apart, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+        let held = Set(numbers.filter { $0.key != controller.id }.values).union(keyboardOwnsPlayerOne ? [1] : [])
+        let own = place ?? numbers[controller.id]
+        if let profile {
+            if plan.holder(at: 1, active: active) == profile, !held.contains(1) { return 1 }
+            let playing = numbers.filter { $0.key != controller.id }.values.sorted()
+                .first { plan.holder(at: $0, active: active) == profile }
+            // Player 1's own controller: its new player is player 1, or nobody would be.
+            if let playing { return own == 1 ? 1 : playing }
+        }
+        return own ?? (1...maximumPlayers).first { !held.contains($0) }
+    }
+
+    /// The plan once that player, or a guest (nil), takes this controller; nil when nothing is to be saved. The player
+    /// keeps their number (`number(of:taking:)`) and the controller they played with is nobody's. A guest is never tied
+    /// to a controller. shortcut: a controller without an identity cannot be put down, it stays a guest's; remember the
+    /// connection when such a controller is met.
+    public static func taking(_ controller: ConnectedPlayerController, by profile: UUID?, place: Int? = nil,
+                              among connected: [ConnectedPlayerController], in plan: PlayerPlan?, active: UUID?,
+                              keyboardOwnsPlayerOne: Bool = false) -> PlayerPlan? {
+        guard let number = number(of: profile, taking: controller, place: place, among: connected, in: plan, active: active,
+                                  keyboardOwnsPlayerOne: keyboardOwnsPlayerOne) else { return nil }
+        let key = controller.identity
+        let start = plan ?? PlayerPlan(mode: .inOrder)
+        var next = start
+        var taken: RememberedPlayerController?
+        var down: [RememberedPlayerController] = []
+        for (at, old) in start.slots.sorted(by: { $0.key < $1.key }) {
+            var slot = old
+            let aside = (old.setAside ?? []).filter { $0.stableID != key }
+            slot.setAside = aside.isEmpty ? nil : aside
+            if let key, old.controller?.stableID == key {
+                taken = old.controller
+                slot.controller = nil
+                // Without another controller, that player plays no more.
+                if aside.isEmpty { slot.profileID = nil }
+            }
+            let mine = profile != nil && old.profileID == profile
+            if mine, let controller = slot.controller { down.append(controller) }
+            if mine || at == number {
+                down += aside
+                slot = PlayerSlot()
+            }
+            next.slots[at] = slot
+        }
+        // The controller they play with now, which the plan may not name.
+        let numbers = ControllerPlayerNumbers.places(connected, plan: plan.apart, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+        for pad in connected where pad.id != controller.id && profile != nil {
+            guard let other = pad.identity, let at = numbers[pad.id], plan.holder(at: at, active: active) == profile
+            else { continue }
+            down.append(.init(stableID: other, modelKey: pad.modelKey))
+        }
+        var seen = Set([key].compactMap { $0 })
+        down = down.filter { $0.stableID.map { seen.insert($0).inserted } ?? false }
+        // A place the plan says nothing of is who uses Oort now: a guest there, or that player elsewhere, is written.
+        if start.slots[1] == nil, profile == nil ? number == 1 : profile == active && number != 1 { next.slots[1] = PlayerSlot() }
+        var slot = PlayerSlot(profileID: profile, controller: profile == nil ? nil : key.map {
+            taken ?? RememberedPlayerController(stableID: $0, modelKey: controller.modelKey)
+        })
+        slot.setAside = down.isEmpty ? nil : down
+        if slot != PlayerSlot() { next.slots[number] = slot }
+        return next == start ? nil : next
+    }
+
     /// The plan that keeps each connected controller at the number it shows, so a game gets the order on screen.
     /// `trading` swaps two places, each person with their controller; `active` is then written down as player 1 when
     /// the plan named nobody there. A controller without an identity of its own is never reserved, nor is one left out
@@ -85,5 +170,20 @@ public struct PlayerPlan: Equatable, Sendable {
             next.slots[place] = slot
         }
         return next
+    }
+}
+
+extension Optional where Wrapped == PlayerPlan {
+    /// The player a place is kept for: who uses Oort now at place 1 while the plan says nothing of it; nil is a guest.
+    func holder(at number: Int, active: UUID?) -> UUID? {
+        guard let slot = self?.slot(number) else { return number == 1 ? active : nil }
+        return slot.profileID
+    }
+
+    /// The same places with each controller playing for its own player.
+    fileprivate var apart: PlayerPlan? {
+        guard var plan = self, plan.mode == .merge else { return self }
+        plan.mode = .inOrder
+        return plan
     }
 }

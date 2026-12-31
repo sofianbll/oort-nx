@@ -11,8 +11,16 @@ import Foundation
 public enum ControllerPlayerNumbers {
     public static func assign(_ connected: [ConnectedPlayerController], plan: PlayerPlan?,
                               keyboardOwnsPlayerOne: Bool = false) -> [String: Int] {
-        places(connected, plan: plan?.inEffect(for: connected, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne),
-               keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+        let playing = playing(connected, plan: plan, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+        return places(playing, plan: plan?.inEffect(for: playing, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne),
+                      keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+    }
+
+    /// The connected controllers somebody plays with, in the same order: without the ones their player put down.
+    static func playing(_ connected: [ConnectedPlayerController], plan: PlayerPlan?,
+                        keyboardOwnsPlayerOne: Bool) -> [ConnectedPlayerController] {
+        let numbers = places(connected, plan: plan, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+        return connected.filter { numbers[$0.id] != nil }
     }
 
     /// The places as the plan keeps them, even when nobody is player 1: where an answer about a player is written.
@@ -31,13 +39,25 @@ public enum ControllerPlayerNumbers {
                 taken.insert(number)
             }
         }
+        // A controller its player put down is nobody's, unless the other one is away: then it plays for that place.
+        var down: [Int: [String]] = [:]
+        for (number, slot) in plan?.slots ?? [:] where !(keyboardOwnsPlayerOne && number == 1) {
+            let keys = Set((slot.setAside ?? []).compactMap(\.stableID))
+            let ids = connected.filter { numbers[$0.id] == nil && $0.identity.map(keys.contains) == true }.map(\.id)
+            guard let first = ids.first else { continue }
+            down[number] = ids
+            if slot.controller != nil, taken.insert(number).inserted { numbers[first] = number }
+        }
+        let resting = Set(down.values.joined())
         var next = 1
-        for pad in connected where numbers[pad.id] == nil {
+        for pad in connected where numbers[pad.id] == nil && !resting.contains(pad.id) {
             while taken.contains(next) { next += 1 }
             guard next <= PlayerPlan.maximumPlayers else { break }
             numbers[pad.id] = next
             taken.insert(next)
         }
+        // The other one had no identity to look for: its place is still free, so it is away.
+        for (number, ids) in down where taken.insert(number).inserted { numbers[ids[0]] = number }
         return numbers
     }
 }

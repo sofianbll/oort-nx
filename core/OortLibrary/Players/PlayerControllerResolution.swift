@@ -16,6 +16,8 @@ public struct ConnectedPlayerController: Equatable, Identifiable, Sendable {
     public let id: String
     public let stableID: String?
     public let modelKey: String?
+    /// An empty identity is no identity.
+    var identity: String? { stableID?.isEmpty == false ? stableID : nil }
 
     public init(id: String, stableID: String? = nil, modelKey: String? = nil) {
         self.id = id

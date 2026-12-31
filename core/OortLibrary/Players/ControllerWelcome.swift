@@ -38,8 +38,7 @@ extension PlayerPlan {
         if keyboardOwnsPlayerOne { held.insert(1) }
         var players: [UUID: Int] = [:]
         for number in held.sorted() {
-            let slot = plan?.slot(number)
-            guard let holder = slot == nil && number == 1 ? active : slot?.profileID, players[holder] == nil else { continue }
+            guard let holder = plan.holder(at: number, active: active), players[holder] == nil else { continue }
             players[holder] = number
         }
         return players

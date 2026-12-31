@@ -1,6 +1,6 @@
 # Arcane — catalogo dei file
 
-Aggiornato il 31 dicembre 2026. Il repository versiona **2426 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
+Aggiornato il 31 dicembre 2026. Il repository versiona **2428 file**. Le guide e immagini di `docs/guides/` sono verificate da `check_guides.py`; alcuni pacchetti audio, sorgenti e test non hanno una riga. Sono esclusi i dati personali e gli output generati.
 
 La [guida tecnica](../how-it-works/architecture.md) spiega come collaborano i componenti. Qui ogni riga identifica un file e la sua responsabilità. Le sezioni Core seguono le cartelle del Core, una per area; le sezioni Porting seguono le cartelle del target `NxnativeAdapter`, con lo Switch; quelle UI seguono schermate e componenti. Le viste usano i modelli e i servizi del Core attraverso il coordinamento applicativo.
 
@@ -667,6 +667,7 @@ Cartella `core/OortLibrary/Library/`.
 | [GameButtonsCardStore.swift](../../core/OortLibrary/Players/GameButtonsCardStore.swift) | Memoria della carta manetta nelle preferenze locali, condivisa tra i profili. |
 | [PlayerControllerResolution.swift](../../core/OortLibrary/Players/PlayerControllerResolution.swift) | Distingue la conferma per una connessione da un’identità hardware e conserva i posti non attivi durante la fusione. |
 | [ControllerWelcome.swift](../../core/OortLibrary/Players/ControllerWelcome.swift) | Cosa fare di un controller che si collega accanto a un altro: niente, ridarlo al solo profilo che lo conosce o chiedere; scrive la risposta nel piano senza cambiare i numeri. |
+| [ControllerSeat.swift](../../core/OortLibrary/Players/ControllerSeat.swift) | Numero e nome di ogni controller collegato (profilo, ospite o nessuno): la stessa risposta per ogni schermata e per il lancio. |
 | [ControllerPlayerNumbers.swift](../../core/OortLibrary/Players/ControllerPlayerNumbers.swift) | Il giocatore di ogni controller prima di un gioco: posti del piano, poi ordine di connessione come l'engine, dal 2 se la tastiera è il giocatore 1 da sola; tutti uno con i controller uniti. Senza un giocatore 1 i posti del piano aspettano (`PlayerPlan.inEffect`). |
 | [core/OortLibrary/Library/ProfileKeypad.swift](../../core/OortLibrary/Library/ProfileKeypad.swift) | Riesporta `OortCore` e applica la lunghezza del PIN di `LocalProfile` alla tastiera portabile. |
 | [core/OortLibrary/Library/GameFocus.swift](../../core/OortLibrary/Library/GameFocus.swift) | Quando un gioco che esce riporta Arcane davanti: solo se era l’app in primo piano e nessun altro gioco della libreria è aperto. |
@@ -1653,6 +1654,7 @@ Cartelle `engines/nxnative/NxnativeAdapter/Mods/` e `NxnativeAdapter/Mods/GameBa
 | [engines/nxnative/Tests/NxnativeAdapterTests/PlaySessionStoreTests.swift](../../engines/nxnative/Tests/NxnativeAdapterTests/PlaySessionStoreTests.swift) | Persistenza atomica di storico e totali, import dei file precedenti senza sovrascriverli, conservazione dei dati illeggibili, durata, heartbeat, riconciliazione e bundle ID. |
 | [core/Tests/OortLibraryTests/LocalProfileStoreTests.swift](../../core/Tests/OortLibraryTests/LocalProfileStoreTests.swift) | Migrazione, profilo corrente, protezione del profilo originale, dati illeggibili, controller conosciuti (file della 0.6.4, profilo con codice) e attribuzione al profilo che avvia il gioco. |
 | [core/Tests/OortLibraryTests/PlayerPlanTests.swift](../../core/Tests/OortLibraryTests/PlayerPlanTests.swift) | Posti, accesso ai profili, identità ambigue e conferme dei controller. |
+| [ControllerSeatTests.swift](../../core/Tests/OortLibraryTests/ControllerSeatTests.swift) | Numero e nome di ogni controller, un profilo che ne prende un altro, controller di nessuno, ospite, tastiera da sola, nove controller, tutti sul giocatore 1 e salvataggio. |
 | [ControllerWelcomeTests.swift](../../core/Tests/OortLibraryTests/ControllerWelcomeTests.swift) | Quando chiedere chi gioca, profilo unico, protetto o già occupato, ospite, controller senza identità, numeri invariati e impostazione. |
 | [core/Tests/OortLibraryTests/ControllerPlayerNumbersTests.swift](../../core/Tests/OortLibraryTests/ControllerPlayerNumbersTests.swift) | Ordine di connessione, tastiera da sola, posti ricordati e conferma, qualcuno sempre giocatore 1, controller uniti, oltre otto giocatori. |
 | [GameButtonsCardStoreTests.swift](../../core/Tests/OortLibraryTests/GameButtonsCardStoreTests.swift) | Persistenza per modello e gioco, e preferenza illeggibile. |
