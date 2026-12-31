@@ -78,6 +78,15 @@ import OortLibrary
         XCTAssertEqual(sent(model), [1: "Alex"])
     }
 
+    func testAGuestWhoIsPlayerOneIsToldToPressFirstWithoutAName() throws {
+        var plan = try friends()
+        try plan.set(.init(controller: .init(stableID: pro.stableID)), at: 1)
+        let model = card([xbox, pro], plan: plan)
+        XCTAssertEqual(shown(model), ["1 Guest pro", "2 Camille xbox"])
+        XCTAssertEqual(model.guidance(in: french), "Appuie en premier dans le jeu : tu seras joueur 1.")
+        XCTAssertEqual(model.guidance(in: english), "Press a button first in the game to be player 1.")
+    }
+
     func testAControllerThatLeavesIsRemovedAndPlayStillWorks() throws {
         let roster = CurrentValueSubject<[ConnectedController], Never>([pro, xbox, third])
         let model = card(roster.value, plan: try friends())

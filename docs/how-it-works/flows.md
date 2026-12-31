@@ -152,6 +152,8 @@ Con la tastiera come giocatore 1 da sola, i giocatori della carta partono dal 2 
 
 Nel gioco il giocatore 1 è chi preme per primo, anche se Oort gli dà un altro numero o se il gioco ha una propria scelta per le manette. Questa regola è letta nel codice del motore, non provata in un gioco. La frase manca quando il motore del gioco non sa aspettare la pressione o quando resta un solo giocatore.
 
+Se il giocatore 1 è un ospite, la frase non ha un nome: «Premi un pulsante prima degli altri nel gioco: sarai il giocatore 1.»
+
 Il gioco riceve i giocatori mostrati, nello stesso ordine, e il piano comune di Giocatori resta com'era. Una manetta che si stacca a carta aperta perde la sua riga; se ne resta una, Gioca funziona ancora.
 
 La carta **I tuoi pulsanti** viene dopo quella dei giocatori, di cui riprende numeri e nomi, e prima del lease dei salvataggi. Una manetta Xbox o PlayStation non ancora presentata per quel gioco apre la carta; una Switch Pro da sola non ne ha bisogno. Con più manette riconosciute, Y o le spalle passano tra i giocatori (Y, Q ed E sulla tastiera); Sinistra/Destra sceglie Gioca o Non mostrare più, A/Invio conferma e B/Esc torna senza avviare. Non mostrare più vale per quel modello in ogni gioco; se altri modelli devono ancora vedere la carta, il prossimo prende il focus. Un dialogo già visibile resta davanti; l'avviso del lancio attende la fine della carta e della schermata d'avvio.

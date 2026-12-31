@@ -58,6 +58,7 @@ extension GameButtonsModel: LaunchCard {}
         guard first.number == 1 else { return nil }
 
         return name.map { L10n.format("%@, press a button first in the game to be player 1.", [$0], context: context) }
+            ?? L10n.text("Press a button first in the game to be player 1.", context: context)
     }
 
     func update(_ pads: [ConnectedController]) {

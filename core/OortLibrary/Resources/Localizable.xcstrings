@@ -3528,6 +3528,17 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "谁来玩 %@？"}}
       }
     },
+    "Press a button first in the game to be player 1.": {
+      "localizations": {
+        "en": {"stringUnit": {"state": "translated", "value": "Press a button first in the game to be player 1."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Premi un pulsante prima degli altri nel gioco: sarai il giocatore 1."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Appuie en premier dans le jeu : tu seras joueur 1."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Drück im Spiel zuerst eine Taste, dann bist du Spieler 1."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Pulsa primero un botón en el juego y serás el jugador 1."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Aperte um botão primeiro no jogo para ser o jogador 1."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "在游戏中第一个按下按键，你就是玩家 1。"}}
+      }
+    },
     "%@, press a button first in the game to be player 1.": {
       "localizations": {
         "en": {"stringUnit": {"state": "translated", "value": "%@, press a button first in the game to be player 1."}},
