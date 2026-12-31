@@ -55,7 +55,7 @@ extension GameButtonsModel: LaunchCard {}
     func guidance(in context: AppLocale) -> String? {
         guard waitsForPress else { return nil }
         // Every controller can leave while the card is open.
-        guard let first = lines.first else { return nil }
+        guard let first = lines.first, lines.count > 1 else { return nil } // Alone, they are player 1 without pressing first.
 
         let name = first.profile?.name
         // The keyboard on its own is player 1, whoever presses.

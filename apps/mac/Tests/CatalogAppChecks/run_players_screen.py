@@ -244,6 +244,7 @@ final class HomeSettingsFixture: ControllerHomeSettings {
                 fixture.profiles[0].name = "Alexandrine-Maximilienne de La Rochefoucauld"
                 try shot(beforePlay(fixture, [known, xbox]), "nom-long", narrow)
                 fixture.profiles[0].name = alex.name
+                try shot(beforePlay(fixture, [known]), "provisoire-cas-14-un-seul-joueur-restant", wide)
                 try shot(beforePlay(fixture, eight), "huit-etroit", narrow)
                 try fixture.plan?.set(.init(controller: .init(stableID: known.stableID)), at: 1)
                 try shot(beforePlay(fixture, [known, xbox]), "provisoire-cas-7-joueur-1-invite", wide)

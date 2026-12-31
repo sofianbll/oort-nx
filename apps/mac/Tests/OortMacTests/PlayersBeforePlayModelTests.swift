@@ -123,6 +123,14 @@ import OortLibrary
         XCTAssertEqual(answers, [.back])
     }
 
+    func testTheOnlyPlayerLeftIsNotToldToPressFirst() throws {
+        let model = card([pro, xbox], plan: try friends())
+        XCTAssertNotNil(model.guidance(in: english))
+        model.update([pro])
+        XCTAssertEqual(shown(model), ["1 Alex pro"])
+        XCTAssertNil(model.guidance(in: english), "Alone, Alex is player 1 without pressing first")
+    }
+
     func testEightPlayersEachHaveTheirLine() {
         let model = card((1...9).map { Self.pad("pad-\($0)") })
         XCTAssertEqual(model.lines.map(\.number), Array(1...8), "A ninth controller has no number, so no line")
