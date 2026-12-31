@@ -5,7 +5,7 @@ topic: controls
 order: 8
 minutes: 4
 tried: Vérifié par des contrôles automatiques avec des jeux inventés. Ni vrai jeu lancé, ni vrai transfert Drive, ni vraie manette avec cette version.
-captures: hints-keyboard, settings-controllers, settings-controllers, settings-controllers
+captures: hints-keyboard, settings-controllers, missing:all-controllers, settings-controllers, settings-controllers
 ---
 
 ## Les touches utiles
@@ -32,6 +32,12 @@ Les rappels apparaissent dans la bibliothèque.
 Ce tableau est la disposition **Oort**. Un ancien profil sans choix de disposition utilise **Arcane**, où tu maintiens **Menu** pour ouvrir les réglages. Change de disposition dans **Réglages › Manettes › Disposition**.
 
 ![Réglages › Manettes](../../media/mac/settings-controllers.fr.webp)
+
+## Plusieurs manettes, un seul personnage
+<!-- step one-player checked apps/mac/Tests/CatalogAppChecks/run_players_screen.py apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift -->
+Dans **Réglages › Manettes**, allume **Toutes les manettes sur le joueur 1**. Toutes les manettes jouent alors pour le joueur 1. L’interrupteur est éteint au départ.
+
+<!-- missing all-controllers: L’interrupteur « Toutes les manettes sur le joueur 1 » dans Réglages › Manettes. -->
 
 ## Le bouton Home
 <!-- step home code 340ffb15:docs/how-it-works/keymap.md 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift 340ffb15:apps/mac/OortMac/Models/GamepadType.swift -->
