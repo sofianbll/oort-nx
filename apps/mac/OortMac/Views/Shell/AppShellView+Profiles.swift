@@ -168,6 +168,7 @@ extension AppShellView {
     /// A controller that connects beside another one opens its question well under a second later, or as soon as there
     /// is room for it. The short wait also lets the two system views of one controller become one.
     func askAboutControllers() async {
+        // ignored: a cancelled wait ends the loop.
         while !controllerQuestion.waiting.isEmpty, (try? await Task.sleep(for: .milliseconds(250))) != nil {
             guard await controllerQuestion.openNext(room: { launcherIsFrontmost && leavesControllerQuestionRoom }) else { continue }
             viewModel.profileOwnsInput = true

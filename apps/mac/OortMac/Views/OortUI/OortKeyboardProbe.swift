@@ -239,7 +239,7 @@ enum OortKeyboardProbe {
     @MainActor private static func quickProfile(_ family: KeyboardLayoutFamily, locale: AppLocale, to output: URL) throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("profiles-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
+        defer { try? FileManager.default.removeItem(at: folder) } // ignored: a probe's temporary folder
         let store = LocalProfileStore(directory: folder, settings: AppSettings(), name: "Alex")
         let draft = LocalProfile.quick(look: store.active!.look)
         var cancelled = 0
