@@ -255,8 +255,8 @@ extension AppShellView {
                 updateOfferInput(action)
                 return
             }
-            if showsGameButtons, let buttons = viewModel.gameButtons {
-                buttons.handle(action)
+            if showsLaunchCard, let card = viewModel.launchCard {
+                card.handle(action)
                 return
             }
             if viewModel.cloudLibraryGameID != nil {

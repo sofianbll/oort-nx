@@ -14,6 +14,7 @@ from screen_host import package_name
 
 HOST = r'''
 import AppKit
+import Combine
 import Darwin
 import SwiftUI
 @testable import OortLibrary
@@ -55,6 +56,119 @@ func require(_ condition: Bool, _ message: String) {
 @MainActor func wait(_ done: () -> Bool) async {
     var turns = 0
     while !done() && turns < 400 { try? await Task.sleep(nanoseconds: 25_000_000); turns += 1 }
+}
+
+/// Keeps what the game would have received, and opens nothing.
+final class RecordingLauncher: AppLaunching, @unchecked Sendable {
+    private(set) var environment: [String: String]?
+
+    func open(_ url: URL, environment: [String: String], suppressInheritedPlayerMode: Bool,
+              begin: Date, expectedArtifact: String?, onExit: (@Sendable () -> Void)?,
+              completion: @escaping @Sendable (AppOpenResult) -> Void) {
+        self.environment = environment
+        completion(.failed(nil))
+    }
+}
+
+/// Git for two invented engine commits: only `new` has what keeps an order.
+struct EngineHistory: CommandRunning {
+    static let new = "123abcd", old = "123abce"
+
+    func run(_ executable: URL, _ arguments: [String], environment: [String: String]?,
+             currentDirectory: URL?) throws -> CommandResult {
+        .init(status: arguments.last == Self.new ? 0 : 1, stdout: "", stderr: "")
+    }
+}
+
+/// Two controllers the game tells apart trade places before Play: that game gets the trade, the saved plan stays as it
+/// was and the next card starts from it. Alone after Play, a controller is not left at the place the trade gave it. A
+/// game that keeps no order shows no number and offers no trade.
+@MainActor func checkTrade(_ vm: AppViewModel, _ game: PortedGame) async throws {
+    let hashes = ["one": String(repeating: "a", count: 64), "two": String(repeating: "b", count: 64)]
+    let roster = CurrentValueSubject<[ConnectedController], Never>([])
+    let (padsBefore, controllersBefore) = (AppViewModel.playerPads, vm.connectedControllers)
+    defer { (AppViewModel.playerPads, vm.connectedControllers) = (padsBefore, controllersBefore) }
+    AppViewModel.playerPads = PlayerLaunchPadCache { hashes }
+    AppViewModel.playerPads.watch(roster)
+    vm.connectedControllers = { roster.value }
+    func connect(_ kind: GamepadBrand) async {
+        roster.send(["one", "two"].map {
+            .init(id: $0, name: "Fixture pad", kind: kind, modelKey: "\(kind)", identity: .hardware($0), status: .init())
+        })
+        await wait { AppViewModel.playerPads.recognized(roster.value).count == 2 }
+    }
+
+    let engine = vm.setup.nxnativePath
+    AppViewModel.playerEngineProofs[engine] = EngineAncestry(runner: EngineHistory(), engineFolder: URL(fileURLWithPath: engine))
+    let plist = game.url.appendingPathComponent("Contents/Info.plist")
+    func engineCommit(_ commit: String) async throws {
+        let info = try NSMutableDictionary(contentsOf: plist, error: ())
+        info["DMCommit"] = commit
+        try info.write(to: plist)
+        await AppViewModel.warmPlayerEngines([game.url], path: engine)
+    }
+
+    var saved = PlayerPlan(mode: .inOrder)
+    try saved.set(.init(controller: .init(stableID: "one")), at: 1)
+    try saved.set(.init(controller: .init(stableID: "two")), at: 2)
+    try await vm.savePlayerPlan(saved)
+    let file = AppData.supportRoot.appendingPathComponent("players.json")
+    let bytes = try Data(contentsOf: file)
+
+    /// Play, up to the card on who plays.
+    func open(_ scenario: String) async -> (card: PlayersBeforePlayModel, game: RecordingLauncher)? {
+        let recorder = RecordingLauncher()
+        vm.launchService = LaunchService(launcher: recorder)
+        require(vm.play(CatalogGame(nxnative: game)) == .accepted(.pending), "\(scenario): Play must wait for the card")
+        await wait { vm.launchCard is PlayersBeforePlayModel }
+        guard let card = vm.launchCard as? PlayersBeforePlayModel else {
+            require(false, "\(scenario): no card")
+            return nil
+        }
+        return (card, recorder)
+    }
+    func shown(_ card: PlayersBeforePlayModel) -> [String] { card.lines.map { "\($0.number.map(String.init) ?? "-") \($0.id)" } }
+    /// The places the game received.
+    func received(_ recorder: RecordingLauncher) async -> String {
+        await wait { recorder.environment != nil && vm.launchOverlay == nil }
+        guard let environment = recorder.environment else { return "the game did not open" }
+        return hashes.reduce(environment["DM_PAD_ORDER"] ?? "no order") { $0.replacingOccurrences(of: $1.value, with: $1.key) }
+    }
+    func requireSavedPlan(_ scenario: String) async throws {
+        let plan = try await vm.readPlayerPlan()
+        let now = try Data(contentsOf: file)
+        require(plan == saved && now == bytes, "\(scenario): the saved plan changed")
+    }
+
+    try await engineCommit(EngineHistory.new)
+    for staysOn in [true, false] {
+        let scenario = staysOn ? "Trade" : "Trade, then one controller"
+        // Only a controller whose buttons are not the game's own opens Your buttons after this card.
+        await connect(staysOn ? .nintendoSwitch : .xbox)
+        guard let (card, recorder) = await open(scenario) else { return }
+        require(shown(card) == ["1 one", "2 two"], "\(scenario): the card starts from the saved plan, got \(shown(card))")
+        for action in [GamepadAction.confirm, .navigateDown, .confirm] { card.handle(action) }
+        require(shown(card) == ["1 two", "2 one"], "\(scenario): the places did not change on the card: \(shown(card))")
+        card.handle(.menu)
+        if !staysOn {
+            await wait { vm.launchCard is GameButtonsModel }
+            require(vm.launchCard is GameButtonsModel, "\(scenario): Your buttons did not open")
+            roster.send(roster.value.filter { $0.id == "one" })
+            vm.launchCard?.handle(.confirm)
+        }
+        let order = await received(recorder)
+        require(order == (staysOn ? "1:two,2:one" : "1:one"), "\(scenario): the game received \(order)")
+        try await requireSavedPlan(scenario)
+    }
+
+    await connect(.nintendoSwitch)
+    try await engineCommit(EngineHistory.old)
+    guard let (card, recorder) = await open("Older game") else { return }
+    require(shown(card) == ["- one", "- two"] && !card.canChange, "Older game: a place was promised: \(shown(card))")
+    card.handle(.menu)
+    let order = await received(recorder)
+    require(order == "no order", "Older game: the game received \(order)")
+    try await requireSavedPlan("Older game")
 }
 
 /// Import in the real Saves panel offers Settings only for the library's choice.
@@ -545,6 +659,27 @@ struct FixtureAppLauncher: AppLaunching {
         require(retried == .refused(.openFailed) && vm.alertMessage == openError && vm.launchOverlay == nil,
                 "Opener refused: retry reached the fake opener, got \(retried.map { "\($0)" } ?? "no answer")")
         require(!vm.saveGate.isBusy(titleID: title), "Opener refused: the save lease was released")
+
+        // Two controllers: Play asks who plays, then the game gets the order on that card, not the plan saved since.
+        try Data("\0DM_PAD_PRESS_TO_JOIN\0".utf8).write(to: HomeMenu.hostExecutable(in: app))
+        let recorder = RecordingLauncher()
+        vm.launchService = LaunchService(launcher: recorder)
+        vm.connectedControllers = {
+            ["one", "two"].map { .init(id: $0, name: "Pro Controller", kind: .nintendoSwitch, modelKey: "pro controller",
+                                       identity: .hardware($0), status: .init()) }
+        }
+        try await vm.savePlayerPlan(PlayerPlan(mode: .pressToJoin))
+        require(vm.play(CatalogGame(nxnative: built)) == .accepted(.pending) && vm.launchOverlay == nil, "Who plays: Play waits for the card")
+        await wait { vm.launchCard is PlayersBeforePlayModel }
+        try await vm.savePlayerPlan(PlayerPlan(mode: .inOrder))
+        vm.launchCard?.handle(.menu)
+        await wait { recorder.environment != nil && vm.launchOverlay == nil }
+        require(recorder.environment?["DM_PAD_PRESS_TO_JOIN"] == "1",
+                "Who plays: the order shown did not reach the game: \(recorder.environment?.keys.sorted() ?? [])")
+        let kept = try await vm.readPlayerPlan()
+        require(kept == PlayerPlan(mode: .inOrder), "Who plays: the card wrote the saved plan")
+        try await checkTrade(vm, built)
+        vm.connectedControllers = { [] }
 
         // A game opened elsewhere did not start with the local save either.
         vm.launchService = LaunchService(launcher: FixtureAppLauncher(result: .joined(.current)))

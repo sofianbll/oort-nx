@@ -107,15 +107,31 @@ public struct PlayersLaunch: Sendable {
         self.portraitFiles = portraitFiles
     }
 
+    /// Whether this game would play with an order chosen before it opens: its engine takes one, and neither the game's
+    /// options nor its env.txt decides instead. It uses the proof already at hand, as Play does.
+    public static func keepsOrder(app: URL, titleID: String, explicit: [String: String],
+                                  ancestry: EngineAncestry?) async -> Bool {
+        let pad = ConnectedPlayerController(id: "any", stableID: "any")
+        // Place 2: the keyboard on its own can only take the first.
+        let plan = PlayerPlan.seating([pad], numbers: [pad.id: 2], in: nil)
+        // A library of its own: asking never ends a PIN grant. The plan is given, so its file is not read.
+        let status = await prepare(library: PlayerPlanLibrary(url: app), app: app, titleID: titleID, explicit: explicit,
+                                   profiles: [], ancestry: ancestry,
+                                   liveControllers: { ([pad], ["any": "any"]) }, committedPlan: plan).status
+        return status.plan == .active && status.controllerOrder.isEmpty
+    }
+
+    /// `shown` is the order the player saw before Play; it takes the place of the saved plan for this launch only.
     public static func prepare(library: PlayerPlanLibrary, app: URL, titleID: String, explicit: [String: String],
                                profiles: [LocalProfile], ancestry: EngineAncestry? = nil, mergePlayer: Int = 1,
                                liveControllers: LiveControllers? = nil, avatarSymbols: [String] = [],
-                                portraitDirectory: URL? = nil, committedPlan: PlayerPlan? = nil) async -> Self {
+                               portraitDirectory: URL? = nil, committedPlan: PlayerPlan? = nil,
+                               shown: PlayerPlan? = nil) async -> Self {
         let snapshot: (plan: PlayerPlan?, unlocked: Set<UUID>)
         do { snapshot = try await library.launchPlan(profiles: profiles, committed: committedPlan) }
         catch { return .init(plan: .unreadable) }
         let features = EngineFeatures.cached(in: app, ancestry: ancestry)
-        guard let plan = snapshot.plan else { return .init(plan: .absent, supportsExtendedMerge: features.extendedMerge) }
+        guard let plan = shown ?? snapshot.plan else { return .init(plan: .absent, supportsExtendedMerge: features.extendedMerge) }
         let environment = NSWorkspaceLauncher.gameEnvironment(
             inheriting: ProcessInfo.processInfo.environment, explicit: explicit, suppressInheritedPlayerMode: true)
         // Use the child's HOME; nxnative derives the per-title env.txt from it, not from the save path.

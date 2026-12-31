@@ -222,8 +222,180 @@ final class HomeSettingsFixture: ControllerHomeSettings {
                 name: "\(prefix)-voisin-manettes", size: size, locale: locale)
             }
         }
+        if !detailsOnly { try captureBeforePlay(fixture, plan: four, languages: languages) }
+        try checkBeforePlay()
         // Last: it makes an app, with its preferences.
         try checkSettingsOpensPlayers()
+        try await checkPlayAsksWhoPlays()
+    }
+
+    static let powerA = ConnectedController(id: "connection-c", name: "PowerA NANO", kind: .nintendoSwitch,
+        modelKey: "powera nano", identity: .hardware("opaque-c"), status: .init())
+
+    /// The card before a game, on fixed controllers. `recognized` holds the ones the game tells apart, all by default.
+    @MainActor static func beforePlay(_ fixture: PlayersFixture, _ pads: [ConnectedController], recognized: Set<String>? = nil,
+                                      keyboardOwn: Bool = false,
+                                      answer: @escaping (PlayersBeforePlayModel.Answer) -> Void = { _ in }) -> PlayersBeforePlayModel {
+        PlayersBeforePlayModel(gameName: "Solar Garden", plan: fixture.plan, keyboardOwnsPlayerOne: keyboardOwn,
+                               profiles: fixture.profiles, active: fixture.profiles[0], pads: pads,
+                               recognized: { recognized ?? Set($0.filter { $0.stableID != nil }.map(\.id)) }, answer: answer)
+    }
+
+    /// The approved picture's content (three controllers, a guest third), then the states it does not show.
+    @MainActor static func captureBeforePlay(_ fixture: PlayersFixture, plan: PlayerPlan,
+                                             languages: [(AppLanguage, String)]) throws {
+        var plan = plan
+        try plan.set(.init(controller: .init(stableID: powerA.stableID, modelKey: powerA.modelKey)), at: 3)
+        plan.remove(at: 4)
+        fixture.plan = plan
+        let wide = CGSize(width: 1440, height: 810), narrow = CGSize(width: 800, height: 640)
+        for (language, region) in languages {
+            let locale = AppLocale(language: language, region: region)
+            L10n.setContext(locale)
+            for key in ["Who plays %@?", "Player 1 leads the game's menus. Press A on a line to change its place.", "Change the order",
+                        "The game chooses the places of controllers without a number."] {
+                precondition((L10n.text(key, context: locale) == key) == (language == .english),
+                             "Missing copy: \(language.rawValue) \(key)")
+            }
+            func shot(_ model: PlayersBeforePlayModel, _ name: String, _ size: CGSize) throws {
+                try render(SeleneOverlay(style: .dialog) { PlayersBeforePlayCardView(model: model, live: { _ in ControllerLive() }) },
+                           name: "\(language.rawValue)-e5-\(name)", size: size, locale: locale)
+            }
+            let card = beforePlay(fixture, [known, xbox, powerA])
+            // As on a real Mac: of these three, the engine can only tell the PowerA apart.
+            let unnumbered = beforePlay(fixture, [known, xbox, powerA], recognized: [powerA.id])
+            if language == .english || language == .french {
+                try shot(card, "avant-de-jouer", wide)
+                card.handle(.confirm)
+                precondition(card.picked == known.id)
+                try shot(card, "deplacer", wide)
+                card.handle(.cancel)
+                try shot(unnumbered, "sans-numero", wide)
+            }
+            try shot(card, "etroit", narrow)
+            try shot(unnumbered, "etroit-sans-numero", narrow)
+        }
+    }
+
+    @MainActor static func checkBeforePlay() throws {
+        let f = PlayersFixture()
+        let camille = f.profiles[1]
+        var answers: [PlayersBeforePlayModel.Answer] = []
+        func card(_ pads: [ConnectedController], recognized: Set<String>? = nil, keyboardOwn: Bool = false) -> PlayersBeforePlayModel {
+            answers = []
+            return beforePlay(f, pads, recognized: recognized, keyboardOwn: keyboardOwn) { answers.append($0) }
+        }
+        func names(_ model: PlayersBeforePlayModel) -> [String?] { model.lines.map { $0.profile?.name } }
+
+        // No plan yet: who uses Oort is player 1, the other is a guest, and Play keeps what is shown.
+        let first = card([known, xbox])
+        precondition(first.lines.map(\.number) == [1, 2] && names(first) == ["Alex", nil] && first.focus == .line(known.id))
+        first.handle(.menu)
+        first.handle(.menu)
+        guard case .play(let shown?, let lines)? = answers.first, answers.count == 1 else {
+            preconditionFailure("Play must answer once, with the order shown")
+        }
+        precondition(shown.slot(1)?.controller?.stableID == known.stableID && shown.slot(2)?.controller?.stableID == xbox.stableID)
+        precondition(lines.map(\.id) == [known.id, xbox.id])
+
+        // A on a line, then A on its new place: the person goes with their controller.
+        let traded = card([known, xbox])
+        traded.handle(.confirm)
+        precondition(traded.picked == known.id)
+        traded.handle(.menu)
+        precondition(answers.isEmpty, "Play waits for the place")
+        traded.handle(.navigateDown)
+        traded.handle(.navigateDown)
+        precondition(traded.focus == .line(xbox.id), "A line being moved only goes to a line")
+        traded.handle(.confirm)
+        precondition(traded.lines.map(\.id) == [xbox.id, known.id] && names(traded) == [nil, "Alex"])
+        precondition(traded.focus == .line(known.id) && traded.picked == nil)
+        traded.handle(.navigateDown)
+        precondition(traded.focus == .play)
+        traded.handle(.navigateRight)
+        precondition(traded.focus == .change)
+        traded.handle(.confirm)
+        precondition(traded.picked == known.id, "Change the order moves the last line")
+        traded.handle(.cancel)
+        precondition(traded.picked == nil && answers.isEmpty, "B leaves the move first")
+        traded.handle(.cancel)
+        traded.handle(.menu)
+        precondition(answers == [.back], "B goes back once; a stale Play cannot launch")
+
+        // Controllers the game seats itself: no number, nobody named, and no way to a trade it would not keep.
+        for (pads, recognized) in [([known, xbox], Set<String>()), ([twinA, twinB], nil)] {
+            let model = card(pads, recognized: recognized)
+            let before = model.lines
+            precondition(before.map(\.number) == [nil, nil] && names(model) == [nil, nil] && model.focus == .play && !model.canChange)
+            model.handle(.navigateRight)
+            precondition(model.focus == .play, "Change the order is not on the card")
+            model.handle(.navigateUp)
+            precondition(model.focus == .line(before[1].id), "The lines can still be read")
+            model.handle(.confirm)
+            precondition(model.picked == nil && model.lines == before)
+            model.handle(.menu)
+            precondition(answers == [.play(nil, before)])
+        }
+
+        // The keyboard on its own is player 1: the controllers start at 2.
+        precondition(card([known, xbox], keyboardOwn: true).lines.map(\.number) == [2, 3])
+
+        // A controller leaves during the move, then another one joins.
+        var plan = PlayerPlan()
+        try plan.set(.init(profileID: camille.id, controller: .init(stableID: xbox.stableID, modelKey: xbox.modelKey)), at: 1)
+        f.plan = plan
+        let live = card([known, xbox])
+        precondition(names(live) == ["Camille", nil] && live.focus == .line(xbox.id))
+        live.handle(.confirm)
+        live.update([known])
+        precondition(live.picked == nil && live.focus == .line(known.id) && live.lines.count == 1)
+        live.update([known, powerA])
+        precondition(live.lines.count == 2)
+        print("Before Play: lines, trade, Back, Play once, no number the game would not keep, keyboard and unplugging")
+    }
+
+    /// Through the app: nothing with one controller, the players then the buttons with two, in the order chosen.
+    @MainActor static func checkPlayAsksWhoPlays() async throws {
+        let (vm, _, _, game) = fixtureApp()
+        var answers: [(refusal: PlayRefusal?, lines: [PlayersBeforePlayModel.Line]?)] = []
+        func ask() -> Bool { vm.showsPlayers(before: game) { refusal, _, lines in answers.append((refusal, lines)) } }
+        func waitFor(_ done: () -> Bool) async {
+            let deadline = ContinuousClock.now + .seconds(20)
+            while !done(), ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(5)) } // ignored: only cancellation
+            precondition(done(), "The card before Play did not settle")
+        }
+        vm.connectedControllers = { [known] }
+        precondition(!ask() && vm.launchCard == nil && vm.launchingGameId == nil, "One controller asks nothing")
+
+        vm.connectedControllers = { [known, xbox] }
+        precondition(ask() && vm.launchingGameId == game.id, "A second Play waits for the answer")
+        await waitFor { vm.launchCard != nil }
+        precondition(vm.shellDialogOwnsInput && vm.launchCard is PlayersBeforePlayModel)
+        vm.launchCard?.handle(.cancel)
+        precondition(answers.count == 1 && answers[0].refusal == .notStarted && vm.launchCard == nil && vm.launchingGameId == nil)
+
+        precondition(ask())
+        await waitFor { vm.launchCard != nil }
+        vm.launchCard?.handle(.menu)
+        precondition(answers.count == 2 && answers[1].refusal == nil && vm.launchCard == nil)
+        let lines = answers[1].lines ?? []
+        precondition(lines.map(\.id) == [known.id, xbox.id])
+
+        // The buttons card then has its tabs in that order, not the order the controllers connected. A controller the game
+        // seats itself has no player's name.
+        let reversed = [PlayersBeforePlayModel.Line(number: 1, profile: nil, pad: xbox),
+                        PlayersBeforePlayModel.Line(number: nil, profile: nil, pad: known)]
+        precondition(vm.showsGameButtons(before: .init(nxnative: game), seated: reversed) { _ in })
+        guard let buttons = vm.launchCard as? GameButtonsModel else { preconditionFailure("Your buttons did not open") }
+        precondition(buttons.tabs.map(\.id) == [xbox.id, known.id] && buttons.tabs.map(\.player) == [L10n.text("Guest"), nil])
+        buttons.handle(.cancel)
+
+        // With every controller on one player, there is no order to show.
+        try await vm.savePlayerPlan(PlayerPlan(mode: .merge))
+        precondition(ask())
+        await waitFor { answers.count == 3 }
+        precondition(answers[2].refusal == nil && answers[2].lines == nil && vm.launchCard == nil)
+        print("Before Play: one controller, Back, Play, the buttons after the players, and merged controllers")
     }
 
     @MainActor static func settled(_ model: PlayersScreenModel) async {
@@ -910,7 +1082,9 @@ if __name__ == "__main__":
     if details_only:
         args.remove("--details-only")
         os.environ["PLAYERS_DETAILS_ONLY"] = "1"
-    output = Path(args[0]).resolve() if len(args) == 1 else None
+    # CI names the folder it keeps as an artifact; by hand, it is the argument.
+    output = args[0] if len(args) == 1 else os.environ.get("OORT_PLAYERS_CAPTURES")
+    output = Path(output).resolve() if output else None
     with tempfile.TemporaryDirectory(prefix="players-screen-", dir="/private/tmp") as stage:
         stage = Path(stage)
         shutil.copyfile(ROOT / "design/Selene/Fonts/MaterialIcons-Regular.ttf", stage / "MaterialIcons.ttf")
@@ -925,5 +1099,5 @@ if __name__ == "__main__":
                 output.mkdir(parents=True, exist_ok=True)
                 for capture in captures:
                     shutil.copyfile(capture, output / capture.name)
-        assert parents_only or len(captures) == (12 if details_only else 77), len(captures)
+        assert parents_only or len(captures) == (12 if details_only else 97), len(captures)
         print(f"Rendered {len(captures)} captures" + (f": {output}" if output else ""))
