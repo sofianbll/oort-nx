@@ -175,6 +175,18 @@ extension AppShellView {
         }
     }
 
+    /// « Change player », from Players or from a card of Settings.
+    func changePlayer(of card: String, from source: ControllerQuestionModel.Source) {
+        guard profileFlow == nil else { return }
+        Task { @MainActor in
+            guard await controllerQuestion.ask(about: card, from: source) else { return }
+            // Another profile screen opened while the plan was read: it keeps the input.
+            guard profileFlow == nil else { return controllerQuestion.close() }
+            viewModel.profileOwnsInput = true
+            profileFlow = ProfileFlow(page: .controller)
+        }
+    }
+
     func closeProfile() {
         profileFlow = nil
         viewModel.profileOwnsInput = false

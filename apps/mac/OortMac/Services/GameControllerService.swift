@@ -11,17 +11,6 @@ extension SelenePoint {
 final class GameControllerService: ObservableObject {
     static let shared = GameControllerService()
 
-    enum AssignmentEvent: Equatable { case button(String), cancelled, timedOut }
-    private struct Assignment {
-        let token: UUID
-        let receive: (AssignmentEvent) -> Void
-        var cancelling = false
-    }
-    private var assignment: Assignment?
-    private var assignmentTimer: Timer?
-    private var playerJoining: (owner: UUID, consume: (String) -> Bool)?
-    private var joiningHID: ObjectIdentifier?
-
     @Published var isGamepadConnected: Bool = false
     @Published var activeControllerName: String = "No Gamepad Connected"
     @Published var activeBrand: GamepadBrand = .generic
@@ -163,7 +152,6 @@ final class GameControllerService: ObservableObject {
 
     func lostFront() {
         isAppActive = false
-        finishAssignment(event: .cancelled)
         resetInput()
         let lives = Array(lives.values)
         onMain { lives.forEach { $0.reset() } }
@@ -236,39 +224,6 @@ final class GameControllerService: ObservableObject {
         for (center, token) in observers { center.removeObserver(token) }
         statusTimer?.invalidate()
         fallbackTimer?.invalidate()
-        assignmentTimer?.invalidate()
-    }
-
-    /// Lease the input before it is turned into menu, Home, View or navigation actions.
-    func waitForAssignment(timeout: TimeInterval = 12, receive: @escaping (AssignmentEvent) -> Void) -> (() -> Void)? {
-        guard assignment == nil, isAppActive, !sleeping else { return nil }
-        let token = UUID()
-        resetInput()
-        assignment = .init(token: token, receive: receive)
-        let timer = Timer(timeInterval: timeout, repeats: false) { [weak self] _ in
-            self?.finishAssignment(token, event: .timedOut)
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        assignmentTimer = timer
-        return { [weak self] in self?.finishAssignment(token) }
-    }
-
-    /// Only the visible Players page may claim the first press of an unassigned pad.
-    func watchPlayerJoining(_ consume: @escaping (String) -> Bool) -> () -> Void {
-        let owner = UUID()
-        playerJoining = (owner, consume)
-        return { [weak self] in
-            if self?.playerJoining?.owner == owner { self?.playerJoining = nil }
-        }
-    }
-
-    private func finishAssignment(_ token: UUID? = nil, event: AssignmentEvent? = nil) {
-        guard let waiting = assignment, token == nil || token == waiting.token else { return }
-        assignment = nil
-        assignmentTimer?.invalidate()
-        assignmentTimer = nil
-        resetInput()
-        if let event { waiting.receive(event) }
     }
 
     @discardableResult
@@ -283,7 +238,6 @@ final class GameControllerService: ObservableObject {
         guard !sleeping else { return }
         sleeping = true
         if let awayMenuPad { awayMenu(false, from: awayMenuPad) }
-        finishAssignment(event: .cancelled)
         roster.suspend()
         drawnOn.removeAll()
         lastPress = nil
@@ -347,39 +301,16 @@ final class GameControllerService: ObservableObject {
             }
             if !fromHID, case .button(_, true) = input { pairForDrawing(id, fromHID: false) }
             draw(id, fromHID: fromHID) { $0.receive(input) }
-            if let waiting = assignment {
-                if case let .button(button, true) = input {
-                    if button == .b, id == activePad?.id {
-                        assignment?.cancelling = true
-                        // HID delivers the raw press before the mapped changes in the same report.
-                        DispatchQueue.main.async { [weak self] in self?.finishAssignment(waiting.token, event: .cancelled) }
-                    } else if !fromHID { queueAssignment(id, fromHID: false) }
-                }
-                return
-            }
-            if !fromHID, case .button(_, true) = input {
-                emitButtonPress(id)
-                if consumePlayerJoining(id, fromHID: false) { return }
-            }
-            if fromHID, joiningHID == id { return }
+            if !fromHID, case .button(_, true) = input { emitButtonPress(id) }
             if activePad?.id != id, !fromHID, Self.takesOver(input) { takeOver(id) }
             if activePad?.id == id { handleInput(input) }
             return
         case let .buttonPressed(id):
             guard isAppActive else { return }
             if fromHID { pairForDrawing(id, fromHID: true) }
-            if assignment != nil { queueAssignment(id, fromHID: fromHID) }
-            else {
-                emitButtonPress(id)
-                if consumePlayerJoining(id, fromHID: fromHID), fromHID {
-                    // HID sends mapped changes synchronously after the raw press in the same report.
-                    joiningHID = id
-                    DispatchQueue.main.async { [weak self] in self?.joiningHID = nil }
-                } else if fromHID, activePad?.id != id, eligibleHID.contains(where: { $0.id == id }) {
-                    // Its mapped changes start with the next report: this press only wakes it.
-                    takeOver(id)
-                }
-            }
+            emitButtonPress(id)
+            // Its mapped changes start with the next report: this press only wakes it.
+            if fromHID, activePad?.id != id, eligibleHID.contains(where: { $0.id == id }) { takeOver(id) }
             return
         }
         selectController()
@@ -401,33 +332,10 @@ final class GameControllerService: ObservableObject {
         selectController()
     }
 
-    private func queueAssignment(_ id: ObjectIdentifier, fromHID: Bool) {
-        guard let waiting = assignment, let entry = visibleControllers.first(where: {
-            $0.controller.id == id || (!fromHID && $0.secondaryGCID == id)
-        }),
-        // For a proven pair use the GC activity once, not its duplicate HID event.
-        !fromHID || entry.secondaryGCID == nil else { return }
-        DispatchQueue.main.async { [weak self] in
-            guard let self, self.assignment?.token == waiting.token, self.assignment?.cancelling == false,
-                  self.visibleControllers.contains(where: { $0.connectionID == entry.connectionID }) else { return }
-            self.finishAssignment(waiting.token, event: .button(entry.connectionID))
-        }
-    }
-
     private func emitButtonPress(_ id: ObjectIdentifier) {
         guard isAppActive,
               let entry = visibleControllers.first(where: { $0.controller.id == id }) else { return }
         buttonPresses.send(entry.connectionID)
-    }
-
-    private func consumePlayerJoining(_ id: ObjectIdentifier, fromHID: Bool) -> Bool {
-        guard isAppActive, let playerJoining,
-              let entry = visibleControllers.first(where: {
-                  $0.controller.id == id || (!fromHID && $0.secondaryGCID == id)
-              }),
-              // A proven pair uses the GC event so the same press cannot navigate after joining.
-              !fromHID || entry.secondaryGCID == nil else { return false }
-        return playerJoining.consume(entry.connectionID)
     }
 
     private func source(for entry: ControllerRoster.Entry) -> ControllerSource { entry.isHID ? hidSource : gcSource }

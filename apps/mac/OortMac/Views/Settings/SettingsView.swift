@@ -41,8 +41,6 @@ struct SettingsView: View {
     /// Opens the controls guide instead of focusing a row (`AppRouter.openSettings`).
     static let controlsGuideRowID = "controlsGuide"
     @State private var showingPlayers = false
-    /// The player whose controller card opened Players.
-    @State private var playersFocus: Int?
     @State private var cloudAssistant: CloudSetupAssistant.Entry?
     @State private var editingCloudReference = false
     private var showingCloudAssistant: Bool { cloudAssistant != nil || editingCloudReference }
@@ -305,9 +303,7 @@ struct SettingsView: View {
         .seleneOverlayOwnership(!showingPlayers)
         .overlay {
             if showingPlayers {
-                viewModel.playersScreen(input: .nxSettingsGamepadAction, settingsEditor: editor,
-                    hasSettingsDraft: hasPendingChanges, saveSettingsDraft: router.requestSettingsSave, focusPlayer: playersFocus,
-                    canHandleInput: {
+                viewModel.playersScreen(in: editor, input: .nxSettingsGamepadAction, canHandleInput: {
                     router.route == .settings(initialSection) && !router.isMenuPresented && !viewModel.showSetupCheck
                         && !viewModel.shellDialogOwnsInput && !viewModel.isWelcomeOpen
                         && !NativeMenuCommands.shared.isTracking && viewModel.settingsNotice == nil
@@ -572,7 +568,7 @@ struct SettingsView: View {
                 controlsInGame = true
                 showingControls = true
             },
-            onOpenPlayers: { playersFocus = $0; showingPlayers = true },
+            onOpenPlayers: { showingPlayers = true },
             onChooseLanguage: { localePicker = .language },
             onChooseRegion: { localePicker = .region },
             onOpenConsole: { router.openConsole() },

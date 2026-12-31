@@ -18,7 +18,12 @@ import OortLibrary
         var keyboardOwnsPlayerOne: () -> Bool
     }
 
+    /// What `ask(about:)` takes for the keyboard that plays on its own.
+    static let keyboardID = "keyboard"
+
     var source: Source?
+    /// Where the open question reads and writes: a Settings draft, or the app's own plan.
+    private var opened: Source?
     @Published private(set) var pads: [ConnectedController] = []
     /// Connected beside another controller and not looked at yet, in their order.
     @Published private(set) var waiting: [String] = []
@@ -110,6 +115,23 @@ import OortLibrary
         }
     }
 
+    /// « Change player »: opens the question about that controller, whoever holds it and whatever « Ask who is playing »
+    /// says. `source` is kept until it closes. False when it cannot open; nothing changed then.
+    func ask(about id: String, from source: Source? = nil) async -> Bool {
+        guard asked == nil, !looking, let source = source ?? self.source else { return false }
+        looking = true
+        defer { looking = false }
+        let plan: PlayerPlan?
+        // ignored: Players, which asks, says that the setup cannot be read.
+        do { plan = try await source.read() } catch { return false }
+        guard connected.contains(where: { $0.id == id }) else { return false }
+        waiting.removeAll { $0 == id }
+        (self.plan, opened, asked) = (plan, source, id)
+        place = number
+        focus = choices.first(where: isFree) ?? .guest
+        return true
+    }
+
     func isFree(_ choice: Choice) -> Bool {
         if case .profile(let id) = choice { taken[id] == nil } else { true }
     }
@@ -174,7 +196,7 @@ import OortLibrary
     }
 
     private func answer(_ id: UUID?, pin: String? = nil) {
-        guard let source, let number, let pad = connected.first(where: { $0.id == asked }) else { return close() }
+        guard let source = opened ?? source, let number, let pad = connected.first(where: { $0.id == asked }) else { return close() }
         saving = true
         Task {
             defer { saving = false }
@@ -200,6 +222,7 @@ import OortLibrary
 
     /// Without an answer, whatever its step.
     func close() {
+        opened = nil
         asked = nil
         place = nil
         step = .choose

@@ -187,6 +187,8 @@ final class AppViewModel: ObservableObject {
     /// The shell's update dialog owns input; screens leave the keyboard to it.
     var appUpdateDialogOwnsInput = false
     @Published var profileOwnsInput = false
+    /// The shell's question about a controller, or the keyboard, for « Change player ».
+    var askWhoPlays: ((String, ControllerQuestionModel.Source) -> Void)?
     var shellDialogOwnsInput: Bool { appUpdateDialogOwnsInput || cloudQuitRequested || profileOwnsInput || router?.isPalettePresented == true
         || noticeFocus.isActive || launchOverlay != nil || launchCard != nil }
     /// "Welcome to Arcane" is on screen, until its fade has ended: screens' own keyboard monitors let Return and

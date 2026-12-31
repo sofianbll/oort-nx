@@ -7,7 +7,10 @@ struct SettingsControllersSection: View {
     @ObservedObject var settings: SettingsEditor
     let onActions: ([SettingsRowAction]) -> Void
     let onViewControls: () -> Void
-    var onOpenPlayers: ((Int?) -> Void)?
+    var onOpenPlayers: () -> Void = {}
+    /// Takes a card's id.
+    var onChangePlayer: (String) -> Void = { _ in }
+    var onEveryControllerIsPlayerOne: (Bool) -> Void = { _ in }
     var profiles: [LocalProfile] = []
     var activeProfile: LocalProfile?
 
@@ -25,56 +28,36 @@ struct SettingsControllersSection: View {
     private var draftDeadzone: Double { settings.settings.launcherChoices.controllerDeadzone ?? controller.legacyDeadzone }
     private var layout: GamepadLayout { .init(settings.settings) }
 
-    /// One card: a controller, or the keyboard when it is a player of its own.
-    private struct Card: Identifiable {
-        let id: String
-        let number: Int?
-        let pad: ConnectedController?
-    }
-
-    private static let keyboardID = "keyboard"
     private static let addID = "controllerStatus", addRow = "Add a controller", keyboardRow = "Mac keyboard"
     private static func gridRow(_ index: Int) -> String { "controllerCards-\(index)" }
 
-    /// As the next game follows it with the controllers that are here: a card names the player it will play as.
-    private var plan: PlayerPlan? {
-        (settings.settings.launcherChoices.players ?? lights.plan)?.inEffect(for: controller.connectedControllers.map {
-            .init(id: $0.id, stableID: $0.stableID, modelKey: $0.modelKey)
-        }, keyboardOwnsPlayerOne: keyboardOwn)
-    }
+    /// The draft's plan, or the saved one.
+    private var plan: PlayerPlan? { settings.settings.launcherChoices.players ?? lights.plan }
     private var keyboardOwn: Bool { settings.settings.keyboardPlays == .ownPlayer }
     private var mac: MacKeyboardLayout { .current }
 
-    private var cards: [Card] {
-        let pads = controller.connectedControllers
-        let numbers = ControllerPlayerNumbers.assign(pads.map { .init(id: $0.id, stableID: $0.stableID, modelKey: $0.modelKey) },
-                                                     plan: plan, keyboardOwnsPlayerOne: keyboardOwn)
-        let padCards = pads.map { Card(id: $0.id, number: numbers[$0.id], pad: $0) }
-            .sorted { ($0.number ?? .max) < ($1.number ?? .max) }
-        // Alone, or as its own player, the keyboard has a card; with player 1 it is a band under the cards.
-        let keyboard = keyboardOwn || pads.isEmpty ? [Card(id: Self.keyboardID, number: 1, pad: nil)] : []
-        return keyboard + padCards
+    /// The keyboard that plays with player 1's controller is a band under the cards.
+    private var cards: [PlayerCard] {
+        PlayerCard.all(controller.connectedControllers, plan: plan, profiles: profiles, active: activeProfile,
+                       keyboardOwnsPlayerOne: keyboardOwn)
     }
 
     private var size: OortControllerCardSize { .fitting(cards.count) }
 
     /// The cards row by row; in a two-by-two grid an odd card shares its row with the place to add one.
-    private var rows: [[Card]] {
+    private var rows: [[PlayerCard]] {
         let all = cards, columns = size.columns
         return stride(from: 0, to: all.count, by: columns).map { Array(all[$0..<min($0 + columns, all.count)]) }
     }
 
     private var fillsWithAdd: Bool { size == .medium && cards.count.isMultiple(of: 2) == false }
-    /// The keyboard on its own takes one of the eight places.
-    private var showsAdd: Bool {
-        controller.connectedControllers.count + (keyboardOwn ? 1 : 0) < PlayerPlan.maximumPlayers
-    }
+    private var showsAdd: Bool { !cards.isFull }
     private var sharesRowWithAdd: Bool { fillsWithAdd && showsAdd }
 
     var body: some View {
         OortSettingsGroup {
             VStack(alignment: .trailing, spacing: canvas.u(SeleneTokens.Space.large)) {
-                Text(verbatim: countLine)
+                Text(verbatim: cards.countLine(keyboardOwnsPlayerOne: keyboardOwn, localization))
                     .seleneFont(.badge, .semibold)
                     .foregroundStyle(SeleneTheme.ink60)
                 grid
@@ -111,9 +94,9 @@ struct SettingsControllersSection: View {
                           displayValue: draftDeadzone.formatted(.number.precision(.fractionLength(2)).locale(L10n.context.formatLocale)))
 
             SettingsSubheading(L10n.text("In game"))
-            if let onOpenPlayers {
-                SeleneButtonRow("Players", buttonTitle: "Open") { onOpenPlayers(nil) }
-            }
+            SeleneButtonRow("Players", buttonTitle: "Open", action: onOpenPlayers)
+            SeleneToggleRow("All controllers on player 1", isOn: Binding(get: { everyControllerIsPlayerOne },
+                                                                         set: onEveryControllerIsPlayerOne))
             SeleneCycleRow("Home button in games", subtitle: "Auto follows the controller layout.",
                            value: settings.settings.inGameHomeButton.title, cycle: stepHomeButton)
         }
@@ -130,21 +113,11 @@ struct SettingsControllersSection: View {
             publishActions()
         }
         .onChange(of: settings.settings.keyboardPlays) { publishActions() }
-        // A card's action names its player: a new number, from Players or a plan, renews them.
-        .onChange(of: cards.map(\.number)) { publishActions() }
         .onChange(of: controller.deadzone) { publishActions() }
         .onChange(of: controller.homeAccess) { publishActions() }
     }
 
     // MARK: Cards
-
-    private var countLine: String {
-        let pads = controller.connectedControllers.count
-        if pads >= PlayerPlan.maximumPlayers { return L10n.format("%lld controllers · maximum", [pads], context: localization) }
-        // Players, not cards: with every controller on one player, several cards are the same one.
-        if keyboardOwn { return L10n.count("%lld players", Set(cards.compactMap(\.number)).count, context: localization) }
-        return L10n.count("%lld controllers", pads, context: localization)
-    }
 
     private var grid: some View {
         VStack(spacing: canvas.u(SeleneTokens.Space.large)) {
@@ -170,23 +143,18 @@ struct SettingsControllersSection: View {
         }
     }
 
-    @ViewBuilder private func cardView(_ card: Card, focused: Bool) -> some View {
-        let player = playerName(card.number)
-        if let pad = card.pad {
-            let kind = ControllerShape.Kind(brand: pad.kind, name: pad.name ?? "")
-            OortControllerCard(size: size, number: card.number, power: power(pad), link: pad.transport,
-                               model: pad.name ?? L10n.text("Gamepad", context: localization), player: player.name,
-                               portrait: player.profile, action: L10n.text("Change player", context: localization),
-                               tool: L10n.text("Identify", context: localization), focused: focused,
-                               lit: lit.contains(card.id), onAction: { changePlayer(card) }, onTool: { identify(card) }) {
-                OortControllerView(live: controller.live(for: pad.id), kind: kind, width: size.drawing)
-            }
-        } else {
-            OortControllerCard(size: size, number: card.number, power: .pluggedIn, model: keyboardTitle, player: player.name,
-                               portrait: player.profile, action: L10n.text("Change player", context: localization),
-                               tool: L10n.text("Keyboard: Keys", context: localization), focused: focused,
-                               lit: lit.contains(card.id), onAction: { changePlayer(card) }, onTool: onViewControls) {
-                OortMacKeyboardDrawing(rows: keyRows, width: size.drawing)
+    private func cardView(_ card: PlayerCard, focused: Bool) -> some View {
+        OortControllerCard(size: size, number: card.number, power: card.power, link: card.pad?.transport,
+                           model: card.model(localization), player: card.name(localization),
+                           portrait: card.profile, action: L10n.text("Change player", context: localization),
+                           tool: L10n.text(card.pad == nil ? "Keyboard: Keys" : "Identify", context: localization), focused: focused,
+                           lit: lit.contains(card.id), onAction: { onChangePlayer(card.id) },
+                           onTool: { if card.pad == nil { onViewControls() } else { identify(card.id) } }) {
+            if let pad = card.pad {
+                OortControllerView(live: controller.live(for: pad.id), kind: .init(brand: pad.kind, name: pad.name ?? ""),
+                                   width: size.drawing)
+            } else {
+                OortMacKeyboardDrawing(rows: OortMacKeyboardDrawing.gameKeys, width: size.drawing)
             }
         }
     }
@@ -200,8 +168,10 @@ struct SettingsControllersSection: View {
     }
 
     private var keyboardBand: some View {
-        let name = playerName(1).name
-        return OortKeyboardBand(rows: keyRows, title: keyboardTitle,
+        let name = PlayerPlan.profile(at: 1, in: plan, profiles: profiles, active: activeProfile)?.name
+            ?? L10n.text("Guest", context: localization)
+        return OortKeyboardBand(rows: OortMacKeyboardDrawing.gameKeys,
+                                title: L10n.format("Mac keyboard · %@", [mac.family.title], context: localization),
                                 detail: L10n.format("Plays with player 1 (%@). %@ move, %@ are A and B.",
                                                     [name, mac.names(GameKeys.leftStick), mac.names([GameKeys.a, GameKeys.b])],
                                                     context: localization),
@@ -210,29 +180,11 @@ struct SettingsControllersSection: View {
             .id("selene-row-\(Self.keyboardRow)")
     }
 
-    private var keyboardTitle: String { L10n.format("Mac keyboard · %@", [mac.family.title], context: localization) }
+    private var everyControllerIsPlayerOne: Bool { plan?.everyControllerIsPlayerOne == true }
 
-    private var keyRows: [[(name: String, plays: Bool)]] {
-        GameKeys.rows.map { row in row.map { (mac.name($0), GameKeys.all.contains($0)) } }
-    }
-
-    private func power(_ pad: ConnectedController) -> OortControllerPower {
-        pad.status.batteryLevel.map { .battery($0, charging: pad.status.isCharging) } ?? .unknown
-    }
-
-    /// The plan's profile at that place; without one, player 1 is who uses Oort now, the others are guests.
-    private func playerName(_ number: Int?) -> (name: String, profile: LocalProfile?) {
-        let profile = number.flatMap { PlayerPlan.profile(at: $0, in: plan, profiles: profiles, active: activeProfile) }
-        return (profile?.name ?? L10n.text("Guest", context: localization), profile)
-    }
-
-    private func changePlayer(_ card: Card) {
-        onOpenPlayers?(card.number)
-    }
-
-    private func identify(_ card: Card) {
-        if card.pad != nil { controller.identify(card.id) }
-        light(card.id)
+    private func identify(_ id: String) {
+        controller.identify(id)
+        light(id)
     }
 
     private func light(_ id: String) {
@@ -249,7 +201,7 @@ struct SettingsControllersSection: View {
         let grid = rows.enumerated().map { index, row -> SettingsRowAction in
             // The place to add one is the last button of its row: Right reaches it.
             let add = index == rows.count - 1 && sharesRowWithAdd
-            var buttons: [() -> Void] = row.dropFirst().map { card in { changePlayer(card) } }
+            var buttons: [() -> Void] = row.dropFirst().map { card in { onChangePlayer(card.id) } }
             if add { buttons.append { controller.refreshControllers() } }
             return SettingsRowAction(id: Self.gridRow(index), title: Self.gridRow(index),
                               additionalButtons: buttons,
@@ -259,9 +211,9 @@ struct SettingsControllersSection: View {
                                   return row[column].pad == nil ? "Keyboard: Keys" : "Identify"
                               }, activate: { column in
                                   guard row.indices.contains(column) else { return controller.refreshControllers() }
-                                  if row[column].pad == nil { onViewControls() } else { identify(row[column]) }
+                                  if row[column].pad == nil { onViewControls() } else { identify(row[column].id) }
                               }),
-                              confirmTitle: { row.indices.contains($0) ? "Change player" : "Detect" }) { changePlayer(row[0]) }
+                              confirmTitle: { row.indices.contains($0) ? "Change player" : "Detect" }) { onChangePlayer(row[0].id) }
         }
         var actions: [SettingsRowAction] = grid
         if showsAdd && !fillsWithAdd {
@@ -281,9 +233,10 @@ struct SettingsControllersSection: View {
         actions.append(.value("deadzone", "Stick navigation deadzone") { step in
             setDeadzone(min(0.80, max(0.10, (draftDeadzone * 100 + 5 * Double(step)).rounded() / 100)))
         })
-        if let onOpenPlayers {
-            actions.append(SettingsRowAction(id: "players", title: "Players") { onOpenPlayers(nil) })
-        }
+        actions.append(SettingsRowAction(id: "players", title: "Players", activate: onOpenPlayers))
+        actions.append(SettingsRowAction(id: "everyControllerIsPlayerOne", title: "All controllers on player 1") {
+            onEveryControllerIsPlayerOne(!everyControllerIsPlayerOne)
+        })
         actions.append(.value("inGameHomeButton", "Home button in games", cycle: stepHomeButton))
         if controller.canOpenHomeSettings {
             actions.append(SettingsRowAction(id: "systemHome", title: "Home Button Overrides", activate: controller.openHomeSettings))

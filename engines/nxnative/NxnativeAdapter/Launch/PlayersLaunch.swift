@@ -152,7 +152,6 @@ public struct PlayersLaunch: Sendable {
                          features: EngineFeatures = .init(), mergePlayer: Int = 1,
                          connected: [ConnectedPlayerController] = [], fingerprints: [String: String] = [:],
                          avatarSymbols: [String] = [], portraitDirectory: URL? = nil) -> Self {
-        let mergePlayer = plan.mergePlayer ?? mergePlayer
         let access = plan.slot(1)?.profileAccess(in: profiles, unlockedProfileIDs: unlocked)
         let info = ImportService.info(at: app)
         let installedTitle = (info?["DMTitleID"] as? String) ?? titleID

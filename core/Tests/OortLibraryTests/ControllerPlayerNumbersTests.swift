@@ -48,16 +48,8 @@ final class ControllerPlayerNumbersTests: XCTestCase {
     }
 
     func testTheKeyboardOnItsOwnIsIgnoredWhenTheControllersMerge() throws {
-        var plan = PlayerPlan(mode: .merge)
+        let plan = PlayerPlan(mode: .merge)
         XCTAssertEqual(ControllerPlayerNumbers.assign(pads, plan: plan, keyboardOwnsPlayerOne: true), ["a": 1, "b": 1, "c": 1])
-        try plan.setMergePlayer(3)
-        XCTAssertEqual(ControllerPlayerNumbers.assign(pads, plan: plan, keyboardOwnsPlayerOne: true), ["a": 3, "b": 3, "c": 3])
-    }
-
-    func testEveryControllerOnOnePlayerIsThatPlayer() throws {
-        var plan = PlayerPlan(mode: .merge)
-        try plan.setMergePlayer(2)
-        XCTAssertEqual(ControllerPlayerNumbers.assign(pads, plan: plan), ["a": 2, "b": 2, "c": 2])
     }
 
     func testSomeoneIsAlwaysPlayerOne() throws {
@@ -78,8 +70,7 @@ final class ControllerPlayerNumbersTests: XCTestCase {
         XCTAssertEqual(numbers("b", keyboard: true), ["b": 2])
         XCTAssertEqual(numbers(""), [:])
         plan.mode = .merge
-        try plan.setMergePlayer(2)
-        XCTAssertEqual(numbers("b"), ["b": 2])
+        XCTAssertEqual(numbers("cb"), ["c": 1, "b": 1])
     }
 
     func testPlacesThatWaitTakeTheirPlayersAlongAndStayInThePlan() throws {

@@ -339,10 +339,9 @@ final class PlayersLaunchTests: XCTestCase {
         XCTAssertNil(ancestry.keptAnswer(PlayersLaunch.EngineFeatures.macFix, in: "123abcd") as Bool??)
         _ = await PlayersLaunch.EngineFeatures.installed(in: f.app, ancestry: ancestry)
         plan.mode = .merge
-        try plan.setMergePlayer(3)
         try await library.save(plan)
         let warmed = await play()
-        XCTAssertEqual(warmed.additions[merge], "3")
+        XCTAssertEqual(warmed.additions[merge], "1")
     }
 
     func testPortraitLeaseIsRetainedByOptionalLaunchAndRetiredOnFailureOrExit() throws {
@@ -456,8 +455,7 @@ final class PlayersLaunchTests: XCTestCase {
         XCTAssertEqual(run(features, player: 3, options: [merge: "2"]).status.controllerMode, .gameOption)
         XCTAssertTrue(run(features, player: 3, options: explicit).additions.isEmpty)
         XCTAssertEqual(run(features, player: 9).status.controllerMode, .invalidMergePlayer)
-        try plan.setMergePlayer(8)
-        XCTAssertEqual(run(features).additions, [merge: "8"])
+        XCTAssertEqual(run(features).additions, [merge: "1"])
         XCTAssertTrue(run(features).status.supportsExtendedMerge)
         XCTAssertEqual(run(.init()).additions, [merge: "1"])
         XCTAssertFalse(run(.init()).status.supportsExtendedMerge)

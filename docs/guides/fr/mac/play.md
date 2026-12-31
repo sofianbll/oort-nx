@@ -22,6 +22,6 @@ Quitte le jeu Switch ; Oort revient devant sauf si tu es dans une autre app ou s
 
 ## Jouez à plusieurs
 <!-- step together checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_players_screen.py 7b5fad9f:apps/mac/OortMac/Views/Players/PlayersScreen.swift -->
-L’écran **Joueurs** place jusqu’à huit joueurs. Le jeu en tient compte seulement si sa version compilée le permet.
+Allume une manette pour ajouter un joueur, jusqu’à huit. L’écran **Joueurs** montre qui joue avec chacune ; choisis une carte pour changer de joueur.
 
 ![L’écran Joueurs](../../media/mac/players.fr.webp)

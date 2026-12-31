@@ -17,19 +17,14 @@ enum SettingsDraftFields {
         return [
             .init("playerPlan", \.launcherChoices.players, important: true) { [weak editor, weak profiles] value in
                 let plan = value ?? editor?.originalPlayers ?? PlayerPlan()
-                let mode: String
-                switch plan.mode {
-                case .inOrder: mode = L10n.text("In order")
-                case .pressToJoin: mode = L10n.text("Press to join")
-                case .merge: mode = L10n.text("All controllers on one player") + " · " + L10n.format("Player %lld", [plan.mergeTarget])
-                }
+                let everyone = L10n.text("All controllers on player 1") + " · " + onOff(plan.everyControllerIsPlayerOne)
                 let slots = plan.slots.keys.sorted().compactMap { number -> String? in
                     guard let slot = plan.slot(number) else { return nil }
                     let name = profiles?.profiles.first { $0.id == slot.profileID }?.name ?? L10n.text("Guest")
                     let label = L10n.format("Player %lld · %@", [number, name])
                     return slot.controller == nil ? label : label + " · " + L10n.text("Gamepad")
                 }
-                return ([mode] + slots).joined(separator: " / ")
+                return ([everyone] + slots).joined(separator: " / ")
             },
             .init("cloudLibraryEnabled", \.launcherChoices.cloudActivation, important: true) { onOff($0?.enabled ?? cloudEnabled) },
             .init("libraryFolder", \.launcherChoices.gameAppsPath, important: true) { path($0 ?? paths.gameAppsPath) },
@@ -216,13 +211,11 @@ enum SettingsDraftFields {
 final class SettingsEditor: ObservableObject {
     let store: AppSettingsStore
     private var observation: StoreObservation?
-    @MainActor lazy var playersSession = PlayersScreenSession()
     var originalPlayers: PlayerPlan?
     var hasReadPlayers = false
     var playerGrants: [PlayerPlanLibrary.DraftAuthorization] = []
 
     @MainActor func resetPlayers() {
-        playersSession = PlayersScreenSession()
         hasReadPlayers = false
         playerGrants = []
     }

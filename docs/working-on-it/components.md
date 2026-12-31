@@ -23,7 +23,7 @@ I tipi con prefisso `Selene` restano disponibili per la migrazione.
 | `OortFilePicker`, `OortFormatBadges` | Navigare il disco e spiegare i formati | Cartella, file Switch, prod.keys | Passare tipi accettati e callback; il selettore non legge il contenuto dei file. |
 | `OortEmptyState` | Spiegare l'assenza di contenuto | Standard | Nominare ciò che manca · non confondere vuoto e caricamento. |
 | `SeleneHintsBar` | Mostrare le azioni del livello attivo | Tastiera e layout manetta; coperta, visibile | Legare gli hint alle azioni reali · non duplicare il ritorno. |
-| `OortPlayerSlot` | Una posizione di gioco, con ritratto e controller | Vuota o occupata; focus, selezione, indicatore | Conservare l'altezza e il nome accessibile · non ridimensionare la griglia al cambio di controller. |
+| `OortPlayerCard` | In Giocatori, una manetta collegata con chi la tiene | `OortControllerCardSize`; numero, ritratto, nome, disegno vivo, modello, batteria; focus; di nessuno: «–», bordo tratteggiato, disegno attenuato | Tutta la scheda è un solo pulsante · mai una scheda per un posto senza manetta. |
 | `OortSegmented` | Scelta esclusiva e immediata | `compact`, `modeBar`; scelta e focus distinti | Muovere il focus senza cambiare modalità · attivare solo su conferma. |
 | `OortSearchField` | Cercare in una pagina o in una lista | `page`, `list`; focus, testo da cancellare | Un campo per schermata · non disegnare un'altra lente. |
 | `OortKeyboard`, `OortKeyboardLayer`, `OortTypingCaret` | Scrivere col controller in qualunque campo di testo | Lettere, simboli, accenti; maiuscole; campo segreto; cursore dopo il testo quando il campo non ha il focus | Nessun codice nel campo: usare un `TextField` con `focused` · non disegnare altri tasti. |

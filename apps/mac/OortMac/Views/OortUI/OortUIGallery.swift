@@ -188,12 +188,14 @@ private struct GallerySpecimen: View {
                 OortSegmented(selection: $enabled, options: [(true, text("On")), (false, text("Off"))],
                               preset: .modeBar, focused: false)
                 HStack {
-                    OortPlayerSlot(title: "P1", detail: text("Empty place"), accessibilityTitle: "P1",
-                               accessibilityValue: text("Empty place"), focused: false, selected: false,
-                               marked: false, action: {}) { PlatformMark(kind: .switch1) }
-                    OortPlayerSlot(title: "P2 · Lunar Observatory", detail: text("On hold while controllers are combined"),
-                               accessibilityTitle: "P2", accessibilityValue: "Lunar Observatory", focused: true,
-                               selected: true, marked: true, action: {}) { PlatformMark(kind: .switch2) }
+                    OortPlayerCard(size: .large, number: 1, name: "Lunar Observatory", profile: nil, model: "Pro Controller",
+                                   power: .battery(0.82, charging: false), focused: true, action: {}) {
+                        OortControllerView(live: .sample, kind: .switchPro, width: OortControllerCardSize.large.drawing)
+                    }
+                    OortPlayerCard(size: .large, number: nil, name: text("Nobody"), profile: nil, isNobody: true, model: "Xbox",
+                                   power: .unknown, action: {}) {
+                        OortControllerView(live: .init(), kind: .xbox, width: OortControllerCardSize.large.drawing)
+                    }
                 }
             }
         }

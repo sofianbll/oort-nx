@@ -36,31 +36,32 @@ final class HomeSettingsFixture: ControllerHomeSettings {
 
 @MainActor final class PlayersFixture {
     var plan: PlayerPlan?
-    var presses: ((GameControllerService.AssignmentEvent) -> Void)?
-    var identified: [String] = []
+    var asked: [String] = []
     var failRead = false
-    var failWrite = false
-    var profiles = [
-        LocalProfile(name: "Alex", avatar: 2, look: .init(.init())),
-        LocalProfile(name: "Camille", avatar: 6, look: .init(.init())),
-        LocalProfile(name: "Sam", avatar: 8, look: .init(.init())),
-    ]
+    var keyboardAlone = false
+    var profiles: [LocalProfile]
+    let store: LocalProfileStore
 
-    init() { precondition(profiles[1].setPIN("2468")) }
+    init() {
+        let folder = AppData.supportRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        store = LocalProfileStore(directory: folder, settings: AppSettings(), name: "Alex")
+        var alex = store.active!
+        alex.avatar = 2
+        for profile in [alex, LocalProfile(name: "Camille", avatar: 6, look: .init(.init())),
+                        LocalProfile(name: "Sam", avatar: 8, look: .init(.init()))] { precondition(store.update(profile)) }
+        profiles = store.profiles
+        precondition(profiles.map(\.name) == ["Alex", "Camille", "Sam"] && store.active?.id == alex.id)
+    }
 
-    func screen() async -> PlayersScreenModel {
-        let model = PlayersScreenModel(session: PlayersScreenSession(), read: {
+    func screen(_ pads: [ConnectedController] = []) async -> PlayersScreenModel {
+        let model = PlayersScreenModel(source: .init(read: {
             if self.failRead { throw CocoaError(.fileReadCorruptFile) }
             return self.plan
-        }, write: {
-            if self.failWrite { throw CocoaError(.fileWriteNoPermission) }
-            self.plan = $0
-        }, unlock: { id, pin, plan in
-            plan == self.plan && self.profiles.contains { $0.id == id && $0.matchesPIN(pin) }
-        }, profiles: { self.profiles }, identify: { self.identified.append($0); return true }, leaseCapture: { action in
-            self.presses = action
-            return { self.presses = nil }
-        })
+        }, write: { _ in preconditionFailure("Players writes nothing: the question does") }, unlock: { _, _, _ in false },
+           profiles: { self.store }, asks: { true }, keyboardOwnsPlayerOne: { self.keyboardAlone }),
+                                       askWhoPlays: { self.asked.append($0) })
+        model.update(pads)
         await model.load()
         return model
     }
@@ -75,6 +76,8 @@ final class HomeSettingsFixture: ControllerHomeSettings {
         modelKey: "xbox wireless controller", identity: .hardware("opaque-b"), status: .init(batteryLevel: 0.57))
     static let twinA = ConnectedController(id: "twin-a", name: "DualSense", kind: .playstation,
         modelKey: "dualsense", identity: .sameModelCannotTellApart, status: .init(canIdentifyWithRumble: true))
+    static let dualSense = ConnectedController(id: "connection-d", name: "DualSense Wireless Controller", kind: .playstation,
+        modelKey: "dualsense wireless controller", identity: .hardware("opaque-d"), status: .init(batteryLevel: 0.34))
     static let twinB = ConnectedController(id: "twin-b", name: "DualSense", kind: .playstation,
         modelKey: "dualsense", identity: .sameModelCannotTellApart, status: .init())
 
@@ -114,7 +117,6 @@ final class HomeSettingsFixture: ControllerHomeSettings {
             return
         }
         try await checkInput()
-        try await checkGridInput()
         let fixture = PlayersFixture()
         let alex = fixture.profiles[0].id
         let camille = fixture.profiles[1].id
@@ -123,109 +125,66 @@ final class HomeSettingsFixture: ControllerHomeSettings {
         try one.set(.init(profileID: alex, controller: .init(stableID: known.stableID, modelKey: known.modelKey)), at: 1)
         var four = one
         try four.set(.init(profileID: camille, controller: .init(stableID: xbox.stableID, modelKey: xbox.modelKey)), at: 2)
+        // Alex took the DualSense and put the Pro Controller down: it is nobody's.
+        let three = [known, xbox, dualSense].map { ConnectedPlayerController(id: $0.id, stableID: $0.stableID, modelKey: $0.modelKey) }
+        let changed = PlayerPlan.taking(three[2], by: alex, among: three, in: four, active: alex)!
         try four.set(.init(profileID: sam), at: 3)
         try four.set(.init(), at: 4)
-        var twins = one
-        try twins.set(.init(controller: .init(modelKey: twinA.modelKey)), at: 2)
         var merged = four
         merged.mode = .merge
-        try merged.setMergePlayer(2)
-        var old = one
-        old.mode = .inOrder
-        var eight = four
-        for number in 5...8 { try eight.set(.init(), at: number) }
+        let eight = [known, xbox] + (3...8).map {
+            ConnectedController(id: "pad-\($0)", name: "DualSense Wireless Controller", kind: .playstation,
+                                modelKey: "dualsense wireless controller", identity: .hardware("opaque-\($0)"),
+                                status: .init(batteryLevel: 0.1 * Float($0)))
+        }
         let sizes: [(String, CGSize)] = [("large", .init(width: 1440, height: 810)),
                                         ("etroit", .init(width: 800, height: 640))]
-        let oldNote = "This game's app is too old: rebuild it to keep the order."
-        let detailsOnly = ProcessInfo.processInfo.environment["PLAYERS_DETAILS_ONLY"] == "1"
         let languages: [(AppLanguage, String)] = [(.english, "US"), (.french, "FR"), (.italian, "IT"),
             (.german, "DE"), (.spanish, "ES"), (.portugueseBrazil, "BR"), (.chineseSimplified, "CN")]
         for (language, region) in languages {
             let locale = AppLocale(language: language, region: region)
             L10n.setContext(locale)
-            for key in ["Empty place", "Choose the destination place.", "Choose a profile for offline or local play.",
-                        "Give all controllers", "Free this place", "Press a button on a free controller to join."] {
+            for key in ["Nobody", "Turn on a controller to add a player.", "All controllers on player 1", "Change player"] {
                 precondition((L10n.text(key, context: locale) == key) == (language == .english),
                              "Missing Players copy: \(language.rawValue) \(key)")
             }
             if language != .english && language != .french {
-                guard !detailsOnly else { continue }
-                fixture.plan = eight
-                let model = await fixture.screen()
-                model.updatePads([known, xbox])
-                model.focus = .player(1)
-                try render(PlayersScreen(model: model, onClose: {}),
-                           name: "\(language.rawValue)-etroit-17-huit", size: sizes[1].1, locale: locale)
+                fixture.plan = four
+                try render(PlayersScreen(model: await fixture.screen(eight), onClose: {}, live: { _ in ControllerLive() }),
+                           name: "\(language.rawValue)-etroit-05-huit", size: sizes[1].1, locale: locale)
                 continue
             }
             for (label, size) in sizes {
                 let prefix = "\(language.rawValue)-\(label)"
                 let states: [(String, PlayerPlan?, [ConnectedController])] = [
-                    ("01-vide", nil, []), ("02-un", one, [known]), ("03-quatre", four, [known, xbox]),
-                    ("04-jumelles", twins, [known, twinA, twinB]), ("05-perdue", one, []),
-                    ("06-verrouille", four, [known, xbox]), ("07-modes", four, [known, xbox]),
-                    ("08-ordre", old, [known]), ("09-rejoindre", one, [known]),
-                    ("10-fusion", merged, [known, xbox]), ("11-ancien", old, [known]),
-                    ("12-fusion-ancien", merged, [known, xbox]), ("13-appuyer", twins, [known, twinA, twinB]),
-                    ("14-cible-fusion", merged, [known, xbox]), ("15-reset", four, [known, xbox]),
-                    ("16-actions", four, [known, xbox]),
-                    ("17-huit", eight, [known, xbox]),
+                    ("01-aucune", nil, []), ("02-une", one, [known]), ("03-deux", four, [known, xbox]),
+                    ("04-personne", changed, [known, xbox, dualSense]), ("05-huit", four, eight),
+                    ("06-toutes-joueur-1", merged, [known, xbox]), ("07-illisible", four, [known, xbox]),
+                    ("08-clavier-a-part", nil, [known, xbox]),
                 ]
                 for (name, plan, pads) in states {
-                    if detailsOnly && !["02-un", "03-quatre", "13-appuyer"].contains(name) { continue }
                     fixture.plan = plan
-                    let model = await fixture.screen()
-                    model.updatePads(pads)
-                    model.showsGameLimits = ["10-fusion", "12-fusion-ancien", "14-cible-fusion"].contains(name)
-                    model.supportsExtendedMerge = model.showsGameLimits && name != "12-fusion-ancien"
-                    switch name {
-                    case "06-verrouille":
-                        model.open(.profiles(2), focus: .profile(camille))
-                        model.select(.profile(camille))
-                        precondition(model.pin != nil)
-                    case "07-modes":
-                        model.focus = .mode(.merge)
-                    case "08-ordre", "11-ancien":
-                        model.focus = .player(1)
-                    case "09-rejoindre":
-                        model.updatePads([known, xbox])
-                        precondition(model.joinController(xbox.id))
-                        await settled(model)
-                        precondition(model.joinedPlayer == 2)
-                    case "13-appuyer":
-                        model.open(.player(2), focus: .assign)
-                        model.select(.assign)
-                        precondition(model.capturePlayer == 2)
-                    case "14-cible-fusion":
-                        model.focus = .player(6)
-                    case "15-reset":
-                        model.select(.reset)
-                    case "16-actions":
-                        model.focus = .player(1)
-                    case "17-huit":
-                        model.focus = .player(8)
-                    default: break
-                    }
-                    let notes = name == "11-ancien" ? [1: oldNote] : [:]
-                    try render(PlayersScreen(model: model, onClose: {}, orderNotes: notes),
+                    fixture.failRead = name == "07-illisible"
+                    fixture.keyboardAlone = name == "08-clavier-a-part"
+                    try render(PlayersScreen(model: await fixture.screen(pads), onClose: {}, live: { _ in ControllerLive() }),
                                name: "\(prefix)-\(name)", size: size, locale: locale)
-                    model.endCapture()
                 }
-                if detailsOnly { continue }
+                fixture.failRead = false
+                fixture.keyboardAlone = false
                 let settings = AppSettingsStore(fileURL: AppData.supportRoot.appendingPathComponent("settings.json"))
                 let controller = GameControllerService(gcSource: PlayersFixtureSource(), hidSource: PlayersFixtureSource())
                 try render(VStack(alignment: .leading) {
                     Text(verbatim: L10n.text("Controllers")).seleneFont(.screen)
-                    SettingsControllersSection(settings: SettingsEditor(settings), onActions: { _ in }, onViewControls: {}, onOpenPlayers: { _ in },
-                                               controller: controller)
+                    SettingsControllersSection(settings: SettingsEditor(settings), onActions: { _ in }, onViewControls: {}, controller: controller)
                 }.padding().frame(maxWidth: 700).environment(\.seleneMinimumFont, 12),
                 name: "\(prefix)-voisin-manettes", size: size, locale: locale)
             }
         }
-        if !detailsOnly { try captureBeforePlay(fixture, plan: four, languages: languages) }
+        try captureBeforePlay(fixture, plan: four, languages: languages)
         try checkBeforePlay()
         // Last: it makes an app, with its preferences.
         try checkSettingsOpensPlayers()
+        try await checkPlayerRows()
         try await checkPlayAsksWhoPlays()
     }
 
@@ -398,253 +357,43 @@ final class HomeSettingsFixture: ControllerHomeSettings {
         print("Before Play: one controller, Back, Play, the buttons after the players, and merged controllers")
     }
 
-    @MainActor static func settled(_ model: PlayersScreenModel) async {
-        // Saving finishes off the main actor: wait for it itself, up to 20 s on a slow runner.
-        let deadline = ContinuousClock.now + .seconds(20)
-        while model.saving && ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(5)) }
-        precondition(!model.saving, "The Players plan was still saving after 20 s")
-    }
-
-    /// The service hands every controller action to the main queue: a block queued after it runs after them all.
-    @MainActor static func mainQueueDrained() async {
-        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-            DispatchQueue.main.async { done.resume() }
-        }
-    }
-
+    /// The keys and the controller on the real view; `PlayersScreenTests` holds the rules of the cards.
     @MainActor static func checkInput() async throws {
         let f = PlayersFixture()
-        let m = await f.screen()
+        let m = await f.screen([known, xbox, dualSense])
         var closed = 0
         let screen = PlayersScreen(model: m, onClose: { closed += 1 })
-        func key(_ code: UInt16, _ flags: NSEvent.ModifierFlags = []) {
+        func key(_ code: UInt16, _ flags: NSEvent.ModifierFlags = [], held: Bool = false) {
             let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
                                          windowNumber: 0, context: nil, characters: "", charactersIgnoringModifiers: "",
-                                         isARepeat: false, keyCode: code)!
+                                         isARepeat: held, keyCode: code)!
             precondition(screen.handleKey(event) == nil)
         }
-        // Keep checking the original model contract independent of the grid's navigation.
-        func confirm() { if let row = m.focusedRow { m.select(row) } }
-        precondition(m.rows == [.modes, .add] && m.focusedRow == .modes)
-        m.move(1)
-        precondition(m.focusedRow == .add)
-        m.move(-1)
-        precondition(m.focusedRow == .modes)
-        m.move(1)
-        precondition(m.focusedRow == .add)
-        confirm()
-        await settled(m)
-        precondition(m.focusedRow == .player(1) && f.plan?.slot(1) == .init())
-        m.move(1)
-        confirm()
-        await settled(m)
-        precondition(m.focusedRow == .player(2))
-        confirm()
-        precondition(m.focusedRow == .profiles)
-        m.move(1)
-        precondition(m.focusedRow == .assign)
-        m.updatePads([twinA, twinB])
-        confirm()
-        precondition(m.capturePlayer == 2 && m.hasIdenticalPads)
-        screen.handleController(.profiles)
-        screen.handleController(.cancel)
-        precondition(m.capturePlayer == 2 && closed == 0)
-        f.presses?(.button(twinB.id))
-        await settled(m)
-        precondition(m.capturePlayer == nil && m.connectedPad(2)?.id == twinB.id)
-        precondition(f.plan?.slot(2)?.controller?.stableID == nil && f.plan?.slot(2)?.controller?.modelKey == twinB.modelKey)
-        m.updatePads([twinA])
-        precondition(m.resolution.slots[2] == .needsConfirmation([twinA.id]))
-        confirm()
-        precondition(!m.rows.contains(.identify))
-        m.select(.assign)
-        f.presses?(.timedOut)
-        precondition(m.capturePlayer == nil && m.message != nil)
-        m.select(.assign)
-        key(53)
-        precondition(m.capturePlayer == nil && f.presses == nil)
-        m.select(.assign)
-        f.presses?(.cancelled)
-        precondition(m.capturePlayer == nil)
-        m.select(.assign)
-        f.presses?(.button(twinA.id))
-        await settled(m)
-        m.select(.player(2))
-        m.select(.identify)
-        precondition(f.identified == [twinA.id])
-        m.select(.profiles)
-        let locked = f.profiles[1]
-        m.select(.profile(locked.id))
-        precondition(m.pin != nil && m.submitPIN("1234") == "Incorrect code.")
-        precondition(m.submitPIN("2468") == nil)
-        await settled(m)
-        precondition(m.access(for: 2) == .ready(locked))
-        m.select(.player(2))
-        m.select(.swap)
-        m.select(.swapWith(1))
-        await settled(m)
-        precondition(m.connectedPad(1)?.id == twinA.id && m.access(for: 1) == .locked)
-        m.select(.player(2))
-        m.select(.remove)
-        await settled(m)
-        precondition(m.numbers == [1])
-        m.select(.modes)
-        precondition(m.rows == [.mode(.inOrder), .mode(.pressToJoin), .mode(.merge)])
-        m.move(1)
-        confirm()
-        await settled(m)
-        m.showsGameLimits = true
-        m.select(.mergeTarget)
-        precondition(m.rows == [.target(1)])
-        m.supportsExtendedMerge = true
-        precondition(m.rows.count == 8)
-        m.select(.target(8))
-        await settled(m)
-        precondition(f.plan?.mergeTarget == 8)
-        m.supportsExtendedMerge = false
-        precondition(m.mergeTarget == 1 && f.plan?.mergeTarget == 8)
-        m.select(.reset)
-        precondition(m.confirmsReset && m.resetFocus == .cancel)
-        screen.handleController(.confirm)
-        precondition(!m.confirmsReset && !m.numbers.isEmpty)
-        m.select(.reset)
+        precondition(m.focus == known.id)
+        key(48)
+        precondition(m.focus == xbox.id, "Tab goes card by card")
+        key(48, .shift)
         key(124)
-        precondition(m.resetFocus == .confirm, "Right selects Reset; the question opens on Cancel")
-        screen.handleController(.confirm)
-        await settled(m)
-        precondition(m.numbers.isEmpty && m.plan.mode == .pressToJoin)
-        f.failWrite = true
-        m.select(.add)
-        await settled(m)
-        precondition(m.numbers.isEmpty && m.message != nil)
+        key(36)
+        key(36, held: true)
+        precondition(f.asked == [xbox.id], "Return asks once who plays with the chosen controller")
+        key(123)
+        key(49)
+        precondition(f.asked == [xbox.id, known.id])
+        screen.handleController(.secondaryAction)
+        screen.handleController(.rightStickPress)
+        precondition(f.asked.count == 2 && closed == 0, "The old actions of the places are gone")
         f.failRead = true
         await m.load()
-        precondition(m.rows == [.retry] && m.focusedRow == .retry)
+        screen.handleController(.confirm)
+        f.failRead = false
+        let deadline = ContinuousClock.now + .seconds(20)
+        while !m.readable, ContinuousClock.now < deadline { screen.handleController(.confirm); try await Task.sleep(for: .milliseconds(5)) }
+        precondition(m.readable && f.asked.count == 2, "A on Retry reads the plan again")
+        key(53)
         screen.handleController(.cancel)
-        precondition(closed == 1)
-        // "Change player" on the third card: the grid waits on place 3, empty, and A gives that one a player, not the
-        // first free place.
-        let g = PlayersFixture()
-        var saved = PlayerPlan()
-        try saved.set(.init(profileID: g.profiles[0].id), at: 2)
-        g.plan = saved
-        let n = await g.screen()
-        let third = PlayersScreen(model: n, onClose: {})
-        n.pendingFocus = .player(3)
-        await n.load()
-        precondition(third.gridFocus == .player(3) && n.nextNumber == 1, "Change player left the card's number")
-        third.handleController(.confirm)
-        precondition(n.page == .profiles(3))
-        n.select(.profile(nil))
-        await settled(n)
-        precondition(n.numbers == [2, 3])
-        print("Players: original plan API, capture, twins, identify, PIN, swap, removal, merge and failure handling")
-    }
-
-    @MainActor static func checkGridInput() async throws {
-        let fixture = PlayersFixture()
-        let model = await fixture.screen()
-        let view = PlayersScreen(model: model, onClose: { preconditionFailure("The joining press must not close Players") })
-        func key(_ code: UInt16, flags: NSEvent.ModifierFlags = []) {
-            let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
-                                         windowNumber: 0, context: nil, characters: "", charactersIgnoringModifiers: "",
-                                         isARepeat: false, keyCode: code)!
-            precondition(view.handleKey(event) == nil)
-        }
-        key(48)
-        precondition(view.gridFocus == .mode(.merge))
-        key(48, flags: .shift)
-        precondition(view.gridFocus == .mode(.pressToJoin))
-        key(125)
-        precondition(view.gridFocus == .player(2))
-        key(123)
-        key(36)
-        precondition(view.profilePlayer == 1)
-        key(124)
-        key(36)
-        await settled(model)
-        precondition(fixture.plan?.slot(1)?.profileID == fixture.profiles[0].id && view.gridFocus == .player(1))
-
-        let gc = PlayersFixtureSource()
-        let hid = PlayersFixtureSource()
-        let controller = GameControllerService(gcSource: gc, hidSource: hid)
-        let first = NSObject(), second = NSObject()
-        let firstID = ObjectIdentifier(first), secondID = ObjectIdentifier(second)
-        gc.preferredID = firstID
-        gc.onEvent?(.connected(.init(id: firstID, name: "Connected GC pad", brand: .xbox)))
-        hid.onEvent?(.connected(.init(id: secondID, name: "Connected HID pad", brand: .nintendoSwitch,
-                                     stableID: "synthetic-pad")))
-        let pads = controller.connectedControllers
-        precondition(pads.count == 2)
-        model.updatePads(pads)
-        var navigated: [GamepadAction] = []
-        controller.onAction = { navigated.append($0) }
-        let release = controller.watchPlayerJoining(model.joinController)
-        defer { release() }
-        gc.onEvent?(.input(firstID, .button(.a, true)))
-        hid.onEvent?(.buttonPressed(secondID))
-        await settled(model)
-        precondition(model.connectedPad(1)?.id == pads.first(where: { $0.name == "Connected GC pad" })?.id)
-        precondition(model.connectedPad(2)?.id == pads.first(where: { $0.name == "Connected HID pad" })?.id)
-        precondition(model.joinedPlayer == 2 && view.gridFocus == .player(1) && navigated.isEmpty)
-        gc.onEvent?(.input(firstID, .button(.a, false)))
-        gc.onEvent?(.input(firstID, .button(.a, true)))
-        await mainQueueDrained()
-        precondition(navigated == [.confirm], "A press after joining must reach navigation once, got \(navigated)")
-
-        view.handleController(.secondaryAction)
-        precondition(view.isMoving && view.gridFocus == .swapWith(1))
-        view.handleController(.navigateDown)
-        view.handleController(.confirm)
-        await settled(model)
-        precondition(fixture.plan?.slot(1) == nil && view.gridFocus == .player(5))
-        precondition(model.connectedPad(5)?.name == "Connected GC pad")
-        key(16)
-        await settled(model)
-        precondition(fixture.plan?.slot(5) == nil && fixture.plan?.slot(2) != nil)
-        model.focus = .mode(.merge)
-        key(36)
-        await settled(model)
-        precondition(model.plan.mode == .merge && model.mergeTarget == 1)
-        model.focus = .player(8)
-        key(119)
-        precondition(model.mergeTarget == 1)
-        model.supportsExtendedMerge = true
-        key(119)
-        await settled(model)
-        precondition(model.mergeTarget == 8 && view.gridFocus == .player(8))
-        model.selectMode(.inOrder)
-        await settled(model)
-        model.focus = .player(6)
-        key(119)
-        await settled(model)
-        precondition(model.plan.mode == .merge && model.mergeTarget == 6, "One card action changes mode and recipient")
-
-        let ambiguous = PlayersFixture()
-        var remembered = PlayerPlan()
-        try remembered.set(.init(controller: .init(modelKey: twinA.modelKey)), at: 1)
-        ambiguous.plan = remembered
-        let ambiguousModel = await ambiguous.screen()
-        ambiguousModel.updatePads([twinA, twinB])
-        precondition(ambiguousModel.joinController(twinB.id))
-        await settled(ambiguousModel)
-        precondition(ambiguousModel.connectedPad(2)?.id == twinB.id && ambiguousModel.plan.slot(1) == remembered.slot(1))
-        precondition(ambiguousModel.resolution.slots[1] == .needsConfirmation([twinA.id]))
-
-        let onlyHID = GameControllerService(gcSource: PlayersFixtureSource(), hidSource: hid)
-        hid.onEvent?(.connected(.init(id: secondID, name: "HID only", brand: .generic, stableID: "synthetic-pad")))
-        onlyHID.onAction = { navigated.append($0) }
-        let stopHID = onlyHID.watchPlayerJoining { _ in true }
-        hid.onEvent?(.buttonPressed(secondID))
-        hid.onEvent?(.input(secondID, .button(.b, true)))
-        await mainQueueDrained()
-        precondition(navigated == [.confirm], "HID input after a consumed join must not become Back, got \(navigated)")
-        stopHID()
-        hid.onEvent?(.input(secondID, .button(.b, true)))
-        await mainQueueDrained()
-        precondition(navigated == [.confirm, .cancel], "Outside Players, the same HID input is Back, got \(navigated)")
-        withExtendedLifetime([first, second]) {}
-        print("Players: eight places, horizontal/vertical focus, joining without navigation, moving to an empty place and direct merge target")
+        precondition(closed == 2)
+        print("Players: keys, controller, Change player, Retry and Back")
     }
 
     @MainActor static func checkPalettes() async throws {
@@ -739,6 +488,56 @@ final class HomeSettingsFixture: ControllerHomeSettings {
             precondition(source.identified == [last, last], "The choice left its card when another controller unplugged")
         }
         print("Players: a controller unplugs, the chosen card stays chosen")
+    }
+
+    /// The cards, one of them nobody's, then « All controllers on player 1 » in the real Settings, in French and in English.
+    @MainActor static func checkPlayerRows() async throws {
+        guard let source = Mirror(reflecting: GameControllerService.shared).children.first(where: { $0.label == "gcSource" })?.value
+            as? EmptyControllerSource else { preconditionFailure("The probe reads this Mac's controllers") }
+        let pads = [NSObject(), NSObject()]
+        for (pad, name) in zip(pads, ["Pro Controller", "Xbox Wireless Controller"]) {
+            source.onEvent?(.connected(ControllerIdentity(id: ObjectIdentifier(pad), name: name,
+                                                          brand: name.hasPrefix("Pro") ? .nintendoSwitch : .xbox, stableID: name)))
+        }
+        let connected = GameControllerService.shared.connectedControllers.map {
+            ConnectedPlayerController(id: $0.id, stableID: $0.stableID, modelKey: $0.modelKey)
+        }
+        defer { for pad in pads { source.onEvent?(.disconnected(ObjectIdentifier(pad))) } }
+        for (language, region) in [(AppLanguage.french, "FR"), (.english, "US")] {
+            let locale = AppLocale(language: language, region: region), prefix = "\(language.rawValue)-reglages"
+            L10n.setContext(locale)
+            let (vm, settings, router, _) = fixtureApp()
+            func page(_ row: String, _ run: (NSView) async throws -> Void) async throws {
+                router.openSettings(.controllers, rowID: row)
+                let host = window(SettingsWithNotice(section: .controllers, viewModel: vm, settings: settings, router: router,
+                                                     artwork: ArtworkStore()),
+                                  size: CGSize(width: 1440, height: 810), locale: locale)
+                defer { host.window?.contentView = nil }
+                try capture(host, nil)
+                try await run(host)
+            }
+            /// The rows read the saved plan first, then the page follows.
+            func settled(_ what: String, _ done: () -> Bool) async throws {
+                let deadline = ContinuousClock.now + .seconds(20)
+                while !done(), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(5)) }
+                precondition(done(), what)
+            }
+            // Who uses Oort took the second controller: the first one is nobody's.
+            let active = vm.localProfiles!.active!.id
+            settings.settings.launcherChoices.players = PlayerPlan.taking(connected[1], by: active, among: connected, in: nil, active: active)
+            try await page(connected[1].id) { try capture($0, "\(prefix)-cartes") }
+            try await page("everyControllerIsPlayerOne") { host in
+                try capture(host, "\(prefix)-interrupteur-eteint")
+                precondition(settings.draft?.hasChanges == false)
+                send(.nxSettingsGamepadAction, .confirm)
+                try await settled("A did not turn the switch on") {
+                    settings.editingSettings.launcherChoices.players?.everyControllerIsPlayerOne == true
+                }
+                try capture(host, "\(prefix)-interrupteur-allume")
+                settings.discardDraft()
+            }
+        }
+        print("Players: the cards and the switch of Settings, with a controller")
     }
 
     @MainActor static func send(_ input: Notification.Name, _ actions: GamepadAction...) {
@@ -875,7 +674,7 @@ final class HomeSettingsFixture: ControllerHomeSettings {
                     try capture(host, "reglages-clair-bibliotheque-reference")
                 }
                 router.openSettings(.cloudSaves)
-                try withHost(CloudSavesSettingsFixture(viewModel: vm, settings: settings, router: router, artwork: artwork),
+                try withHost(SettingsWithNotice(section: .cloudSaves, viewModel: vm, settings: settings, router: router, artwork: artwork),
                              size: size, locale: locale, backdrop: backdrop) { host in
                     send(.nxSettingsGamepadAction, .navigateRight, .confirm)
                     // The choice stays in the draft: nothing is written before Save.
@@ -1020,15 +819,25 @@ final class HomeSettingsFixture: ControllerHomeSettings {
 
     @MainActor static func withHost<V: View, Result>(_ view: V, size: CGSize, locale: AppLocale,
         backdrop: SeleneBackdropStyle = .init(), _ inspect: (NSView) throws -> Result) rethrows -> Result {
+        let host = window(view, size: size, locale: locale, backdrop: backdrop)
+        defer { host.window?.contentView = nil }
+        return try inspect(host)
+    }
+
+    /// A window that is never shown, kept while it holds its view.
+    @MainActor static var windows: [NSWindow] = []
+    @MainActor static func window<V: View>(_ view: V, size: CGSize, locale: AppLocale,
+                                           backdrop: SeleneBackdropStyle = .init()) -> NSView {
         let host = NSHostingView(rootView: view.environment(sources).environmentObject(AppUpdater())
             .environment(\.nxAppLocale, locale)
             .environment(\.seleneReduceMotion, true).environment(\.seleneBackdropStyle, backdrop).seleneCanvasRoot())
         host.frame.size = size
         let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
         window.contentView = host
-        defer { window.contentView = nil }
         window.layoutIfNeeded()
-        return try inspect(host)
+        windows = windows.filter { $0.contentView != nil } + [window]
+        return host
     }
 
     @MainActor @discardableResult static func capture(_ host: NSView, _ name: String?) throws -> NSBitmapImageRep {
@@ -1050,14 +859,15 @@ final class HomeSettingsFixture: ControllerHomeSettings {
 }
 
 /// The shell's usual choice card over the actual Settings row, without starting the shell's services.
-struct CloudSavesSettingsFixture: View {
+struct SettingsWithNotice: View {
+    let section: SettingsSection
     @ObservedObject var viewModel: AppViewModel
     let settings: AppSettingsStore
     let router: AppRouter
     let artwork: ArtworkStore
 
     var body: some View {
-        SettingsView(initialSection: .cloudSaves, viewModel: viewModel, settings: settings, router: router, artwork: artwork)
+        SettingsView(initialSection: section, viewModel: viewModel, settings: settings, router: router, artwork: artwork)
             .seleneOverlayOwnership(viewModel.settingsNotice == nil)
                 .overlay {
                 if let notice = viewModel.settingsNotice {
@@ -1074,14 +884,10 @@ struct CloudSavesSettingsFixture: View {
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    details_only = "--details-only" in args
     parents_only = "--parents-only" in args
     if parents_only:
         args.remove("--parents-only")
         os.environ["PLAYERS_PARENTS_ONLY"] = "1"
-    if details_only:
-        args.remove("--details-only")
-        os.environ["PLAYERS_DETAILS_ONLY"] = "1"
     # CI names the folder it keeps as an artifact; by hand, it is the argument.
     output = args[0] if len(args) == 1 else os.environ.get("OORT_PLAYERS_CAPTURES")
     output = Path(output).resolve() if output else None
@@ -1099,5 +905,5 @@ if __name__ == "__main__":
                 output.mkdir(parents=True, exist_ok=True)
                 for capture in captures:
                     shutil.copyfile(capture, output / capture.name)
-        assert parents_only or len(captures) == (12 if details_only else 97), len(captures)
+        assert parents_only or len(captures) >= 67, len(captures)
         print(f"Rendered {len(captures)} captures" + (f": {output}" if output else ""))

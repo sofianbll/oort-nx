@@ -189,6 +189,7 @@ public enum SettingsCatalog {
                "Thumbstick threshold for library navigation; does not alter game input."),
         row("inGameHomeButton", .controllers, "Home button in games",
             "Auto follows the controller layout.", \.inGameHomeButton),
+        action("everyControllerIsPlayerOne", .controllers, "All controllers on player 1", "In game"),
         row("keyboardPlays", .controllers, "The keyboard plays",
             "With player 1, or as player 1 on its own: the controllers then start at player 2.", \.keyboardPlays),
         row("askWhoIsPlaying", .controllers, "Ask who is playing",

@@ -15,7 +15,7 @@ struct SettingsSectionContent: View {
     let onProfilePIN: () -> Void
     let onRemovePIN: () -> Void
     let onViewControls: () -> Void
-    let onOpenPlayers: (Int?) -> Void
+    let onOpenPlayers: () -> Void
     let onChooseLanguage: () -> Void
     let onChooseRegion: () -> Void
     let onOpenConsole: () -> Void
@@ -116,6 +116,8 @@ struct SettingsSectionContent: View {
         case .controllers:
             SettingsControllersSection(settings: settings, onActions: onActions,
                                        onViewControls: onViewControls, onOpenPlayers: onOpenPlayers,
+                                       onChangePlayer: { viewModel.changePlayer(of: $0, in: settings) },
+                                       onEveryControllerIsPlayerOne: { viewModel.setEveryControllerIsPlayerOne($0, in: settings) },
                                        profiles: viewModel.localProfiles?.failed == false ? viewModel.localProfiles?.profiles ?? [] : [],
                                        activeProfile: activeProfile)
         case .library:

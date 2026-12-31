@@ -42,7 +42,8 @@ public struct PlayerPlanStore: Sendable {
         }
         root["slots"] = .object(slots)
         root["mode"] = .string(plan.mode.rawValue)
-        root["mergePlayer"] = plan.mergePlayer.map { .number(Decimal($0)) }
+        // An old choice stays in the file until the switch itself is turned.
+        if plan.mode != .merge || previous?.mode != .merge { root["mergePlayer"] = nil }
         root["version"] = .number(1)
 
         let encoder = JSONEncoder()
@@ -91,7 +92,10 @@ public struct PlayerPlanStore: Sendable {
         func plan() throws -> PlayerPlan {
             guard version == 1 else { throw InvalidDocument.unsupportedVersion(version) }
             var plan = PlayerPlan(mode: mode)
-            try plan.setMergePlayer(mergePlayer)
+            // Up to 0.6.3, every controller could go to player 3. They all go to player 1 now, whoever was chosen.
+            if let mergePlayer, !(1...PlayerPlan.maximumPlayers).contains(mergePlayer) {
+                throw PlayerPlan.InvalidSlot.outOfRange(mergePlayer)
+            }
             for (key, slot) in slots {
                 guard let number = Int(key), String(number) == key else { throw InvalidDocument.invalidSlotKey(key) }
                 try plan.set(slot, at: number)
@@ -106,6 +110,6 @@ extension PlayerPlan: Codable {
 
     public func encode(to encoder: Encoder) throws {
         let slots = Dictionary(uniqueKeysWithValues: self.slots.map { (String($0.key), $0.value) })
-        try PlayerPlanStore.Document(version: 1, mode: mode, mergePlayer: mergePlayer, slots: slots).encode(to: encoder)
+        try PlayerPlanStore.Document(version: 1, mode: mode, mergePlayer: nil, slots: slots).encode(to: encoder)
     }
 }

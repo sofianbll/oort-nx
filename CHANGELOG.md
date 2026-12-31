@@ -12,6 +12,8 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Changed
 
+- On Mac, **Players** now shows one card per connected controller, with its player, its model and its battery. Turn on a controller to add a player; choose a card to say who plays with it. The empty places, the controller order and **Press to join** are gone. Players and controllers saved before stay as they were.
+- On Mac, **All controllers on player 1** is now a switch in **Settings → Controllers**. It is on if you had chosen to give every controller to one player. That player is now always player 1, even if you had chosen another.
 - Marking a favourite, hiding a game and other changes to the library no longer decode its backup file when the main one is sound. On Mac, a Steam image already on disk is no longer decoded and encoded again each time it is requested.
 
 ### Fixed

@@ -22,6 +22,6 @@ When you quit a Switch game, Oort comes to the front unless you’re in another 
 
 ## Play together
 <!-- step together checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_players_screen.py 7b5fad9f:apps/mac/OortMac/Views/Players/PlayersScreen.swift -->
-Use **Players** to assign controllers to up to eight players. These assignments apply only if the game’s build supports them.
+Turn on a controller to add a player, up to eight. **Players** shows who plays with each one; choose a card to change its player.
 
 ![The Players screen](../../media/mac/players.en.webp)

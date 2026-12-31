@@ -137,20 +137,13 @@ extension AppViewModel {
         return explicit
     }
 
-    @MainActor func playerLaunchStatus(for game: PortedGame) async -> PlayersLaunchStatus? {
-        guard let titleID = game.titleId, !titleID.isEmpty else { return nil }
-        return await preparePlayers(for: game, titleID: titleID, environment: playerEnvironment(for: game), preview: true).status
-    }
-
     /// `shown` is the order seen before Play, for this launch only. Alone since, a controller is not left at the place a
     /// trade gave it: nobody would be player 1.
     @MainActor func preparePlayers(for game: PortedGame, titleID: String, environment: [String: String],
-                                   mergePlayer: Int = 1, preview: Bool = false, shown: PlayerPlan? = nil) async -> PlayersLaunch {
+                                   mergePlayer: Int = 1, shown: PlayerPlan? = nil) async -> PlayersLaunch {
         let path = setup.nxnativePath
         let ancestry = Self.playerEngineProof(for: path)
-        if preview, let ancestry {
-            await PlayersLaunch.warmEngine(in: game.url, ancestry: ancestry)
-        } else if let ancestry {
+        if let ancestry {
             // A new or replaced bundle may not be in the startup warm-up yet. Never wait on Play.
             let app = game.url
             Task.detached(priority: .utility) { await PlayersLaunch.warmEngine(in: app, ancestry: ancestry) }
@@ -160,7 +153,7 @@ extension AppViewModel {
             library: Self.playerPlanLibrary, app: game.url, titleID: titleID, explicit: environment,
             profiles: playerProfiles, ancestry: ancestry, mergePlayer: mergePlayer, liveControllers: {
                 Self.playerPads.snapshot(controllers())
-            }, avatarSymbols: ProfilePortrait.symbols, portraitDirectory: preview ? nil : FileManager.default.temporaryDirectory,
+            }, avatarSymbols: ProfilePortrait.symbols, portraitDirectory: FileManager.default.temporaryDirectory,
             committedPlan: settingsStore?.settings.launcherChoices.players,
             shown: connectedControllers().count > 1 ? shown : nil)
     }

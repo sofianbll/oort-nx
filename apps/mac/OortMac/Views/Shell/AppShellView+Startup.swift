@@ -180,6 +180,7 @@ extension AppShellView {
         installGestureKeyMonitor()
         viewModel.watchPlayerPads()
         controllerQuestion.source = viewModel.controllerQuestionSource
+        viewModel.askWhoPlays = changePlayer
         GameControllerService.shared.onPadUse = { [weak viewModel, weak router] in
             let controller = GameControllerService.shared
             let notice = ControllerHomeNotice(preferences: AppData.preferences)

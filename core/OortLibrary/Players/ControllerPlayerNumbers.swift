@@ -27,7 +27,7 @@ public enum ControllerPlayerNumbers {
     public static func places(_ connected: [ConnectedPlayerController], plan: PlayerPlan?,
                        keyboardOwnsPlayerOne: Bool = false) -> [String: Int] {
         if let plan, plan.mode == .merge {
-            return Dictionary(connected.map { ($0.id, plan.mergeTarget) }) { first, _ in first }
+            return Dictionary(connected.map { ($0.id, 1) }) { first, _ in first }
         }
         var numbers: [String: Int] = [:]
         var taken: Set<Int> = keyboardOwnsPlayerOne ? [1] : []
