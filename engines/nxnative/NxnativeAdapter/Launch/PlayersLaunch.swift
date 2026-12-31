@@ -8,7 +8,7 @@ public struct PlayersLaunchStatus: Equatable, Sendable {
         case unsupportedEngine, environmentFileUnreadable, environmentFile, gameOption
         case networkMode(PlayerLaunchNetworkMode), missingProfile, lockedProfile, invalidNickname
         case mergeMode, disconnectedController, unconfirmedController, controllerIdentityUnavailable
-        case incompatibleKeyboardSlot, controllerInputDisabled, invalidMergePlayer, invalidPortrait, portraitExportFailed
+        case incompatibleKeyboardSlot, controllerInputDisabled, invalidPortrait, portraitExportFailed
     }
 
     public let plan: PlanState
@@ -107,23 +107,10 @@ public struct PlayersLaunch: Sendable {
         self.portraitFiles = portraitFiles
     }
 
-    /// Whether this game would play with an order chosen before it opens: its engine takes one, and neither the game's
-    /// options nor its env.txt decides instead. It uses the proof already at hand, as Play does.
-    public static func keepsOrder(app: URL, titleID: String, explicit: [String: String],
-                                  ancestry: EngineAncestry?) async -> Bool {
-        let pad = ConnectedPlayerController(id: "any", stableID: "any")
-        // Place 2: the keyboard on its own can only take the first.
-        let plan = PlayerPlan.seating([pad], numbers: [pad.id: 2], in: nil)
-        // A library of its own: asking never ends a PIN grant. The plan is given, so its file is not read.
-        let status = await prepare(library: PlayerPlanLibrary(url: app), app: app, titleID: titleID, explicit: explicit,
-                                   profiles: [], ancestry: ancestry,
-                                   liveControllers: { ([pad], ["any": "any"]) }, committedPlan: plan).status
-        return status.plan == .active && status.controllerOrder.isEmpty
-    }
-
-    /// `shown` is the order the player saw before Play; it takes the place of the saved plan for this launch only.
+    /// `shown` is for a game opened with several controllers (`PlayerPlan.forGame`): what Oort said before Play. For this
+    /// launch only, it takes the place of the saved plan and wins over what the game decides about its controllers.
     public static func prepare(library: PlayerPlanLibrary, app: URL, titleID: String, explicit: [String: String],
-                               profiles: [LocalProfile], ancestry: EngineAncestry? = nil, mergePlayer: Int = 1,
+                               profiles: [LocalProfile], ancestry: EngineAncestry? = nil,
                                liveControllers: LiveControllers? = nil, avatarSymbols: [String] = [],
                                portraitDirectory: URL? = nil, committedPlan: PlayerPlan? = nil,
                                shown: PlayerPlan? = nil) async -> Self {
@@ -141,7 +128,7 @@ public struct PlayersLaunch: Sendable {
             ? await liveControllers?() : nil
         return evaluate(plan: plan, app: app, titleID: titleID,
                         home: URL(fileURLWithPath: home, isDirectory: true), environment: environment,
-                        profiles: profiles, unlocked: snapshot.unlocked, features: features, mergePlayer: mergePlayer,
+                        profiles: profiles, unlocked: snapshot.unlocked, features: features, overridesGame: shown != nil,
                         connected: live?.connected ?? [], fingerprints: live?.fingerprints ?? [:],
                         avatarSymbols: avatarSymbols, portraitDirectory: portraitDirectory)
     }
@@ -149,7 +136,7 @@ public struct PlayersLaunch: Sendable {
     static func evaluate(plan: PlayerPlan, app: URL, titleID: String, home: URL, environment: [String: String],
                          savedChoices: SavedChoicesStore = SystemSavedChoices(),
                          profiles: [LocalProfile] = [], unlocked: Set<UUID> = [],
-                         features: EngineFeatures = .init(), mergePlayer: Int = 1,
+                         features: EngineFeatures = .init(), overridesGame: Bool = false,
                          connected: [ConnectedPlayerController] = [], fingerprints: [String: String] = [:],
                          avatarSymbols: [String] = [], portraitDirectory: URL? = nil) -> Self {
         let access = plan.slot(1)?.profileAccess(in: profiles, unlockedProfileIDs: unlocked)
@@ -184,12 +171,16 @@ public struct PlayersLaunch: Sendable {
             return value
         }
         let fileKeys = Set(fileValues.keys)
+        func game(_ key: String) -> String? { environment[key] ?? fileValues[key] ?? saved(key) }
+        // The engine takes a value of the launch before env.txt and the game's saved choices (`dm/mac/launcher.c`).
+        let overridden = overridesGame ? controllerKeys.union([orderKey]) : []
         func blocked(_ key: String) -> PlayersLaunchStatus.Omission? {
+            if overridden.contains(key) { return nil }
             if fileKeys.contains(key) { return .environmentFile }
             if environment[key] != nil || saved(key) != nil { return .gameOption }
             return nil
         }
-        func effective(_ key: String) -> String? { environment[key] ?? fileValues[key] ?? saved(key) }
+        func effective(_ key: String) -> String? { overridden.contains(key) ? nil : game(key) }
         let existing = Set(controllerKeys.union([nicknameKey]).filter { blocked($0) != nil })
         let network = networkMode(effective(NextendoLaunch.networkKey))
         let capabilities = capabilities(in: app)
@@ -211,29 +202,27 @@ public struct PlayersLaunch: Sendable {
             case .inOrder:
                 controllerOverride = (joinEnabled ? blocked(joinKey) : nil) ?? (mergeEnabled ? blocked(mergeKey) : nil)
             }
-        } else if !fileKeys.isDisjoint(with: controllerKeys) {
+        } else if !overridesGame, !fileKeys.isDisjoint(with: controllerKeys) {
             controllerOverride = .environmentFile
         } else {
             controllerOverride = existing.isDisjoint(with: controllerKeys) ? nil : .gameOption
         }
         let controller: PlayersLaunchStatus.Omission?
         if let controllerOverride { controller = controllerOverride }
-        else if plan.mode == .merge, !(1...PlayerPlan.maximumPlayers).contains(mergePlayer) {
-            controller = .invalidMergePlayer
-        } else if plan.mode == .merge && mergePlayer != 1 && !features.extendedMerge {
-            controller = .unsupportedEngine
-        } else if (plan.mode == .merge && !capabilities.merge && !features.extendedMerge) ||
+        else if (plan.mode == .merge && !capabilities.merge && !features.extendedMerge) ||
                     (plan.mode == .pressToJoin && !capabilities.pressToJoin) {
             controller = .unsupportedEngine
         } else { controller = nil }
         if plan.mode == .merge {
-            let legacyFallback = mergePlayer != 1 && controller == .unsupportedEngine && capabilities.merge && !features.extendedMerge
-            // Preserve the existing P1 fallback on engines that only support legacy merge.
-            if !legacyFallback {
-                additions[mergeKey] = controller == nil ? String(mergePlayer) : nil
-            }
+            // Always player 1, even for a plan saved when another player could take them all.
+            additions[mergeKey] = controller == nil ? "1" : nil
         } else if plan.mode == .pressToJoin {
             additions[joinKey] = controller == nil ? "1" : nil
+        }
+        if overridden.contains(joinKey), additions[joinKey] != nil {
+            // Either would take the first press its place: the engine ignores the wait when it merges, and an order says
+            // who sits where. An empty order is none (`pad_order_parse`).
+            for (key, off) in [(mergeKey, "0"), (orderKey, "")] where game(key)?.isEmpty == false { additions[key] = off }
         }
 
         let nickname: PlayersLaunchStatus.Omission?

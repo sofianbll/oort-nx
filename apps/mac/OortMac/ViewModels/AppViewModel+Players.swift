@@ -80,9 +80,8 @@ extension AppViewModel {
         await Self.playerPlanLibrary.accept(grants, committed: plan, profiles: playerProfiles)
     }
 
-    /// Before a game with two controllers or more: who plays which place, and the way to change it for this game. The
-    /// answer resumes the same Play gesture with the order shown and its lines; without a card, it resumes at once with
-    /// neither.
+    /// Before a game with two players or more, each with a controller: who plays. The answer resumes the same Play gesture
+    /// with the players shown and their lines; without a card, it resumes at once with neither.
     @MainActor func showsPlayers(before game: PortedGame,
                                  launch: @escaping @MainActor (PlayRefusal?, PlayerPlan?, [PlayersBeforePlayModel.Line]?) -> Void) -> Bool {
         guard connectedControllers().count > 1, let titleID = game.titleId else { return false }
@@ -99,27 +98,18 @@ extension AppViewModel {
             do { saved = try await readPlayerPlan() }
             catch { return answer(nil, nil, nil) } // ignored: said where the plan is edited; the game starts without it
             let environment = playerEnvironment(for: game)
-            let keepsOrder = await PlayersLaunch.keepsOrder(app: game.url, titleID: titleID, explicit: environment,
-                                                            ancestry: Self.playerEngineProof(for: setup.nxnativePath))
-            // With every controller on one player, there is no order to show.
-            guard saved?.mode != .merge, connectedControllers().count > 1 else { return answer(nil, nil, nil) }
             let card = PlayersBeforePlayModel(
-                gameName: game.name, plan: saved,
-                keyboardOwnsPlayerOne: environment[KeyboardPlays.engineKey] == KeyboardPlays.ownPlayer.engineValue,
-                profiles: playerProfiles, active: playerProfiles.isEmpty ? nil : localProfiles?.active,
-                pads: connectedControllers(),
-                recognized: { keepsOrder ? Self.playerPads.recognized($0) : [] },
+                gameName: game.name, plan: saved, keyboardOwnsPlayerOne: Self.keyboardOwnsPlayerOne(environment),
+                profiles: playerProfiles, active: activePlayer, pads: connectedControllers(),
                 answer: { choice in
-                    // The lights go back to the saved plan; in the game, the engine has them.
-                    self.refreshPlayerLights()
                     switch choice {
                     case .play(let plan, let lines): answer(nil, plan, lines)
                     case .back: answer(.notStarted, nil, nil)
                     }
                 })
-            card.follow(GameControllerService.shared.$connectedControllers, scans: Self.playerPads.scanned) {
-                ControllerPlayerLights.shared.plan = $0
-            }
+            // With every controller on player 1, or only one controller somebody plays with, there is nobody to tell apart.
+            guard saved?.everyControllerIsPlayerOne != true, card.lines.count > 1 else { return answer(nil, nil, nil) }
+            card.follow(GameControllerService.shared.$connectedControllers)
             launchCard = card
         }
         return true
@@ -137,10 +127,22 @@ extension AppViewModel {
         return explicit
     }
 
-    /// `shown` is the order seen before Play, for this launch only. Alone since, a controller is not left at the place a
-    /// trade gave it: nobody would be player 1.
+    private static func keyboardOwnsPlayerOne(_ environment: [String: String]) -> Bool {
+        environment[KeyboardPlays.engineKey] == KeyboardPlays.ownPlayer.engineValue
+    }
+
+    /// `shown` is the players seen before Play, for this launch only. With several controllers and no card (one is
+    /// nobody's, or it came after Play), the game starts by the same rule. One controller starts from the saved plan.
     @MainActor func preparePlayers(for game: PortedGame, titleID: String, environment: [String: String],
-                                   mergePlayer: Int = 1, shown: PlayerPlan? = nil) async -> PlayersLaunch {
+                                   shown: PlayerPlan? = nil) async -> PlayersLaunch {
+        var players = shown
+        if players == nil, connectedControllers().count > 1 {
+            do {
+                players = .forGame(with: connectedControllers().map { .init(id: $0.id, stableID: $0.stableID, modelKey: $0.modelKey) },
+                                   plan: try await readPlayerPlan(), profiles: playerProfiles, active: activePlayer,
+                                   keyboardOwnsPlayerOne: Self.keyboardOwnsPlayerOne(environment))
+            } catch {} // ignored: said where the plan is edited; the game starts without it
+        }
         let path = setup.nxnativePath
         let ancestry = Self.playerEngineProof(for: path)
         if let ancestry {
@@ -151,12 +153,15 @@ extension AppViewModel {
         let controllers = connectedControllers
         return await PlayersLaunch.prepare(
             library: Self.playerPlanLibrary, app: game.url, titleID: titleID, explicit: environment,
-            profiles: playerProfiles, ancestry: ancestry, mergePlayer: mergePlayer, liveControllers: {
+            profiles: playerProfiles, ancestry: ancestry, liveControllers: {
                 Self.playerPads.snapshot(controllers())
             }, avatarSymbols: ProfilePortrait.symbols, portraitDirectory: FileManager.default.temporaryDirectory,
             committedPlan: settingsStore?.settings.launcherChoices.players,
-            shown: connectedControllers().count > 1 ? shown : nil)
+            shown: connectedControllers().count > 1 ? players : nil)
     }
+
+    /// Who uses Oort now.
+    @MainActor private var activePlayer: LocalProfile? { playerProfiles.isEmpty ? nil : localProfiles?.active }
 
     @MainActor private var playerProfiles: [LocalProfile] {
         guard let localProfiles, !localProfiles.failed else { return [] }
@@ -176,8 +181,6 @@ extension AppViewModel {
 
 /// Main reads only the roster and the published hashes. A scan that a newer roster overtook is dropped.
 @MainActor final class PlayerLaunchPadCache {
-    /// A scan ended: the game may recognize more controllers than before.
-    let scanned = PassthroughSubject<Void, Never>()
     private let scan: @MainActor () async -> [String: String]
     private var watch: AnyCancellable?
     private var signature: [ConnectedPlayerController] = []
@@ -195,11 +198,6 @@ extension AppViewModel {
 
     func snapshot(_ controllers: [ConnectedController]) -> ([ConnectedPlayerController], [String: String]) {
         (observations(controllers), fingerprints)
-    }
-
-    /// The controllers the game will tell apart, by id.
-    func recognized(_ controllers: [ConnectedController]) -> Set<String> {
-        Set(controllers.filter { $0.stableID.flatMap { fingerprints[$0] } != nil }.map(\.id))
     }
 
     private func observations(_ controllers: [ConnectedController]) -> [ConnectedPlayerController] {
@@ -221,7 +219,6 @@ extension AppViewModel {
             let result = await scan()
             guard let self, !Task.isCancelled, revision == ticket else { return }
             fingerprints = result
-            scanned.send()
         }
     }
 

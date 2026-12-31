@@ -10,7 +10,7 @@ struct LaunchAnswers {
     var acceptsLocalFallback = false
     var playersSeen = false
     var buttonsSeen = false
-    /// The order shown before Play: the plan for the game, the lines for the buttons card.
+    /// The players shown before Play: the plan for the game, the lines for the buttons card.
     var plan: PlayerPlan?
     var lines: [PlayersBeforePlayModel.Line]?
 }

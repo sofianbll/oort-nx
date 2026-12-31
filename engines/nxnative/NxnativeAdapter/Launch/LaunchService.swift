@@ -228,7 +228,8 @@ public final class LaunchService {
                 overlay: GameOverlayLaunch?, snapshot: GameOverlaySnapshot?, temporaryDirectory: URL,
                 players: PlayersLaunch? = nil, onExit: (@Sendable () -> Void)? = nil,
                 completion: @escaping @Sendable (AppOpenResult) -> Void) {
-        var values = environment.merging(players?.additions ?? [:]) { explicit, _ in explicit }
+        // `PlayersLaunch` adds a key the game already has only when it must win.
+        var values = environment.merging(players?.additions ?? [:]) { _, player in player }
         values.merge(Self.launchEnvironment) { _, fixed in fixed }
         values[GameOverlayLaunch.dataKey] = nil
         values[Self.overlayHomeSwapKey] = switch homeButton {

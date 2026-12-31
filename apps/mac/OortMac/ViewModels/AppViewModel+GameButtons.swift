@@ -2,8 +2,8 @@ import Foundation
 import OortLibrary
 
 extension AppViewModel {
-    /// Opens the help before taking a launch lock. The answer resumes the same Play gesture. `seated` is the order just
-    /// shown: the tabs follow it and carry its names; a controller the game seats itself keeps only its own.
+    /// Opens the help before taking a launch lock. The answer resumes the same Play gesture. `seated` is the players just
+    /// shown: the tabs follow them and carry their names; a controller that is nobody's keeps only its own.
     @MainActor func showsGameButtons(before game: CatalogGame, seated: [PlayersBeforePlayModel.Line]? = nil,
                                      launch: @escaping (PlayRefusal?) -> Void) -> Bool {
         guard let pad = engine.gamePad(for: game.integration) else { return false }
@@ -30,8 +30,7 @@ extension AppViewModel {
         launchingGameId = game.id
         launchCard = card
         if let seated {
-            let numbered = seated.filter { $0.number != nil }
-            card.name(Dictionary(numbered.map { ($0.id, $0.profile?.name ?? L10n.text("Guest")) }) { first, _ in first })
+            card.name(Dictionary(seated.map { ($0.id, $0.profile?.name ?? L10n.text("Guest")) }) { first, _ in first })
             return true
         }
         Task { [weak self, weak card] in
