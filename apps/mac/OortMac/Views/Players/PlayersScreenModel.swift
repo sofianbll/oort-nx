@@ -35,6 +35,7 @@ import OortLibrary
     func sentence(_ context: AppLocale) -> String {
         if loading { return L10n.text("Loading…", context: context) }
         if !readable { return L10n.text("The player setup could not be read. Nothing was changed.", context: context) }
+        if plan?.everyControllerIsPlayerOne == true { return L10n.text("All controllers on player 1", context: context) }
         let add = L10n.text("Turn on a controller to add a player.", context: context)
         let cards = cards
         return cards.isFull ? cards.countLine(keyboardOwnsPlayerOne: keyboardOwnsPlayerOne, context) : add

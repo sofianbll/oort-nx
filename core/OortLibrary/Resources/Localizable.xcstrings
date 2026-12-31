@@ -100391,7 +100391,7 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "打开一个手柄即可添加玩家。"}}
       }
     },
-    "All controllers on player 1": {"comment":"Settings › Controllers: a switch.","localizations":{
+    "All controllers on player 1": {"comment":"Settings › Controllers: a switch. Players says it under its title while the switch is on.","localizations":{
         "en": {"stringUnit": {"state": "translated", "value": "All controllers on player 1"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Toutes les manettes sur le joueur 1"}},
         "it": {"stringUnit": {"state": "translated", "value": "Tutti i controller per il giocatore 1"}},

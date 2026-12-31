@@ -315,6 +315,8 @@ Quando non c'è più posto, la frase sotto il titolo di Giocatori non invita ad 
 
 **Cambia giocatore.** A su una scheda, in Giocatori o in Settings → Controllers, apre «Chi gioca con questo controller?» per quella manetta. Da Game Options la risposta è salvata subito. Da Settings resta nella bozza fino a Save, anche ciò che il profilo ricorda della manetta, e i codici autorizzano solo il piano confermato. B in Giocatori torna alle impostazioni o alle opzioni senza avviare il gioco. I nomi valgono per Offline e Local, non sostituiscono il nome Nextendo.
 
+Con tutte le manette sul giocatore 1, accenderne un'altra non aggiunge un giocatore. La frase sotto il titolo di Giocatori diventa «Tutti i controller per il giocatore 1».
+
 **Settings → Controllers, «Tutti i controller per il giocatore 1».** Spento all'inizio; acceso per chi aveva scelto la vecchia modalità, qualunque fosse il giocatore scelto. Acceso, tutte le manette giocano per il giocatore 1 e i giocatori con le loro manette restano ricordati. «Cambia giocatore» dice allora chi è il giocatore 1, da qualunque scheda: sotto ogni nome c'è «Giocatore 1», e chi viene scelto scambia il posto con l'ultimo, così spento l'interruttore ognuno ha ancora la sua manetta.
 
 **Una manetta si collega accanto a un'altra.** Se un solo profilo senza codice la conosce ed è libero, torna a quel giocatore senza domande. Altrimenti si apre «Chi gioca con questo controller?», anche quando il suo giocatore gioca già con un altro o quando non è di nessuno. Durante un gioco, un avvio, un dialogo o Settings la domanda aspetta il ritorno al launcher, e sparisce se la manetta si scollega. Non si apre da sola con una sola manetta, con tutte le manette sul giocatore 1 o se è spenta in Settings → Controllers.

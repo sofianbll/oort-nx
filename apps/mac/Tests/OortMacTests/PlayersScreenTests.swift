@@ -94,6 +94,13 @@ import NxnativeAdapter
         XCTAssertEqual(writes, 0, "The question writes, not this screen")
     }
 
+    func testPlayersSaysThatEveryControllerIsPlayerOne() async {
+        saved = PlayerPlan(mode: .merge)
+        let model = await screen(2)
+        XCTAssertEqual(names(model), ["1 Alex", "1 Alex"])
+        XCTAssertEqual(model.sentence(.init(language: .english, region: "US")), "All controllers on player 1")
+    }
+
     func testAPlanThatCannotBeReadIsSaidAndKept() async {
         unreadable = true
         let model = await screen(2)
