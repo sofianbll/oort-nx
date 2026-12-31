@@ -5,7 +5,8 @@ import OortLibrary
 import NxnativeAdapter
 
 struct ProfileFlow {
-    enum Page { case picker }
+    /// `controller` asks who holds a controller that just connected; it never changes who uses Oort.
+    enum Page { case picker, controller }
     var page: Page
     var selected: UUID?
     var atStartup = false
@@ -62,9 +63,20 @@ extension AppShellView {
         }
     }
 
+    /// Watches the controllers that connect; `profileLayer` shows the question.
+    var controllerQuestionTask: some View {
+        Color.clear
+            .onReceive(gamepad.$connectedControllers) { controllerQuestion.update($0) }
+            .task(id: controllerQuestion.waiting.isEmpty) { await askAboutControllers() }
+            .onChange(of: controllerQuestion.asked) { _, asked in
+                if asked == nil, profileFlow?.page == .controller { closeProfile() }
+            }
+    }
+
     @ViewBuilder var profileLayer: some View {
         if let flow = profileFlow, profiles.active != nil {
             switch flow.page {
+            case .controller: ControllerQuestionView(model: controllerQuestion)
             case .picker:
                 ZStack {
                     ProfilePickerView(profiles: profiles, initialSelection: flow.selected,
@@ -143,6 +155,26 @@ extension AppShellView {
         }
     }
 
+    /// Only the launcher's own pages are on screen. The question never covers a game, a launch, a dialog, a panel or a
+    /// Settings draft (which may hold the player plan): it waits for the return to the launcher.
+    var leavesControllerQuestionRoom: Bool {
+        viewModel.setupCompleted && leavesNoticesRoom && !router.route.isSettings && !router.isSearchPresented
+            && router.sortMenu == nil && viewModel.spotlight.lift == nil && !viewModel.noticeFocus.isActive
+            && !filePicker.isOpen && !keyboard.isOpen && !nativeMenus.isTracking
+            && viewModel.launchingGameId == nil && viewModel.runningGameCount == 0
+            && !SteamPlayCoordinator.blocksIdlePresence(SteamPlayCoordinator.shared.states)
+    }
+
+    /// A controller that connects beside another one opens its question well under a second later, or as soon as there
+    /// is room for it. The short wait also lets the two system views of one controller become one.
+    func askAboutControllers() async {
+        while !controllerQuestion.waiting.isEmpty, (try? await Task.sleep(for: .milliseconds(250))) != nil {
+            guard await controllerQuestion.openNext(room: { launcherIsFrontmost && leavesControllerQuestionRoom }) else { continue }
+            viewModel.profileOwnsInput = true
+            profileFlow = ProfileFlow(page: .controller)
+        }
+    }
+
     func closeProfile() {
         profileFlow = nil
         viewModel.profileOwnsInput = false
@@ -208,6 +240,7 @@ extension AppShellView {
         guard let guest = profiles.guest else { return }
         if profileFlow == nil { openProfile(.picker, fromMenu: router.isMenuPresented) }
         guard profileFlow?.change == nil, profileFlow != nil else { return }
+        controllerQuestion.close()
         profileFlow?.page = .picker
         profileFlow?.change = .init(target: guest, startsGuest: false, step: .confirm, quits: true)
     }
@@ -254,7 +287,7 @@ extension AppShellView {
     }
 
     func profileKey(_ event: NSEvent) -> NSEvent? {
-        if profileFlow?.change?.step == .unlock {
+        if profileFlow?.change?.step == .unlock || controllerQuestion.isUnlocking {
             return ProfilePINDialog.handleKey(event, input: .nxProfileInput)
         }
         let key = event.charactersIgnoringModifiers?.lowercased()

@@ -431,7 +431,8 @@ final class PlayersLaunchTests: XCTestCase {
         var plan = PlayerPlan(mode: .pressToJoin)
         try plan.set(.init(controller: .init(stableID: "opaque")), at: 3)
         try plan.set(.init(controller: .init(stableID: "other")), at: 5)
-        let live = [ConnectedPlayerController(id: "connection", stableID: "opaque")]
+        // One the plan does not know is player 1: place 3 stays kept.
+        let live = [ConnectedPlayerController(id: "first"), ConnectedPlayerController(id: "connection", stableID: "opaque")]
         func run(_ features: PlayersLaunch.EngineFeatures, player: Int = 1, options: [String: String] = [:]) -> PlayersLaunch {
             PlayersLaunch.evaluate(plan: plan, app: f.app, titleID: f.id, home: f.home, environment: options,
                                    savedChoices: MemorySavedChoices(), features: features, mergePlayer: player,
@@ -488,6 +489,32 @@ final class PlayersLaunchTests: XCTestCase {
         let title = run(f, plan, features: .init(order: true), connected: live, fingerprints: hashes)
         XCTAssertEqual(title.status.controllerOrder, [1: .incompatibleKeyboardSlot])
         XCTAssertEqual(title.additions["DM_PAD_ORDER"], "2:\(second)")
+    }
+
+    func testSomeoneIsAlwaysPlayerOneWithTheControllersThatAreHere() throws {
+        let f = try fixture()
+        try f.write("\0\(nick)\0", to: f.host)
+        let people = ["Alex", "Camille", "Sam"].map { LocalProfile(name: $0, look: .init(.init())) }
+        var plan = PlayerPlan(mode: .inOrder)
+        for (index, person) in people.enumerated() {
+            try plan.set(.init(profileID: person.id, controller: .init(stableID: "pad-\(index + 1)")), at: index + 1)
+        }
+        let hashes = ["pad-1": "a", "pad-2": "b", "pad-3": "c"].mapValues { String(repeating: $0, count: 64) }
+        func start(_ pads: String..., options: [String: String] = [:]) -> [String: String] {
+            run(f, plan, explicit: [network: "offline"].merging(options) { _, new in new }, profiles: people,
+                features: .init(order: true, names: true),
+                connected: pads.map { .init(id: $0, stableID: $0) }, fingerprints: hashes).additions
+        }
+        let everyone = start("pad-1", "pad-2", "pad-3")
+        XCTAssertEqual(everyone, [nick: "Alex", "DM_USER_2_NAME": "Camille", "DM_USER_3_NAME": "Sam",
+                                  "DM_PAD_ORDER": "1:\(hashes["pad-1"]!),2:\(hashes["pad-2"]!),3:\(hashes["pad-3"]!)"])
+        // Player 2's controller alone, then players 2 and 3 without player 1: the game seats them from player 1, and
+        // nobody gets the name of a place another person may take.
+        XCTAssertEqual(start("pad-2"), [nick: "Alex"])
+        XCTAssertEqual(start("pad-3", "pad-2"), [nick: "Alex"])
+        // Someone else can be player 1, or the keyboard on its own: the places stay.
+        XCTAssertEqual(start("pad-2", "new")["DM_PAD_ORDER"], "2:\(hashes["pad-2"]!)")
+        XCTAssertEqual(start("pad-2", options: ["DM_KBD_PLAYER": "own"])["DM_PAD_ORDER"], "2:\(hashes["pad-2"]!)")
     }
 
     func testPortraitsAndNamesHonorEachKeyAndLiveUntilExitOrOpenFailure() throws {

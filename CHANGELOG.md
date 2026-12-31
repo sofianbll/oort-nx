@@ -4,6 +4,11 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Added
+
+- On Mac, from the second controller on, Oort asks **Who is playing with this controller?** when one connects: choose a profile, a new one or a guest, or answer later. A controller that a single unlocked profile knows goes back to that player without a question. The question waits for the end of a game or a dialog, never changes who uses Oort, and can be turned off in **Settings → Controllers → Ask who is playing**.
+- On Mac, a new profile made from that question takes one screen and only the controller: type a name, then **Done**. Its portrait is drawn at random; the portrait and the colors can be changed later in the profile.
+
 ### Changed
 
 - Marking a favourite, hiding a game and other changes to the library no longer decode its backup file when the main one is sound. On Mac, a Steam image already on disk is no longer decoded and encoded again each time it is requested.
@@ -12,6 +17,8 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 - On Mac, the Python inside Oort NX never writes into the app any more, whatever starts it. Its files could change the app after installation and make macOS see its signature as broken. The Mac download is about 8 MB larger.
 - On Mac, when macOS takes the controller's Home button back after you gave it to Oort NX, for example when you delete the controller's settings, the notice that says how to give it back shows again. If you never gave it, the notice still shows only once.
+- On Mac, one of the profile pictures was an empty circle. It now shows a swirl, for the profiles that already use it too.
+- On Mac, a controller kept for player 2 stayed player 2 when it was the only one connected, so nobody was player 1. It is now player 1 in the game, on its card and on its lights, and is player 2 again beside player 1.
 
 ## 0.6.4 — 2026-12-25
 

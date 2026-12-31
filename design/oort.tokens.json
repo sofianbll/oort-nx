@@ -119,6 +119,7 @@
     "controller-drawing-large": {"$value": {"value": 400, "unit": "px"}},
     "controller-drawing-medium": {"$value": {"value": 330, "unit": "px"}},
     "controller-drawing-compact": {"$value": {"value": 200, "unit": "px"}},
+    "controller-drawing-line": {"$value": {"value": 96, "unit": "px"}},
     "keyboard-banner-drawing": {"$value": {"value": 190, "unit": "px"}},
     "player-portrait": {"$value": {"value": 52, "unit": "px"}},
     "player-portrait-compact": {"$value": {"value": 40, "unit": "px"}},

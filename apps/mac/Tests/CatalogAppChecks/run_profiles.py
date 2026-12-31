@@ -1790,9 +1790,9 @@ extension ProfilePage {
         replace(app / "Views/Shell/ProfilePickerView.swift", r"onSave: save\)",
                 "onSave: save, step: .avatar, cachedPortraits: ProfileEditorView.loadAvatars(avatarGames, artwork: artwork!))")
         editor = app / "Views/Shell/ProfileEditorView.swift"
-        replace(editor, r'TextField\(L10n.text\("Name"\), text: \$profile.name\)\n                \.textFieldStyle\(\.plain\)',
-                'Text(verbatim: profile.name)')
-        replace(editor, r'\n                \.focused\(\$nameFocused\)\n                \.onSubmit \{ advance\(\) \}', '')
+        replace(editor, r'TextField\(L10n.text\("Name"\), text: \$profile.name\)\n            \.textFieldStyle\(\.plain\)',
+                'Text(verbatim: profile.name).frame(maxWidth: .infinity)')
+        replace(editor, r'\n            \.focused\(\$nameFocused\)\n            \.onSubmit \{ advance\(\) \}', '')
         replace(editor, r'            ScrollViewReader \{ scroll in\n                ScrollView \{(.*?)\n                }\n                \.scrollIndicators\(\.hidden\)(.*?)\n                \.onChange\(of: index\).*?\n            }',
                 lambda m: f"            Group {{{m[1]}\n            }}{m[2]}")
         # Observe the mounted editor's state without adding any test hooks to Arcane.

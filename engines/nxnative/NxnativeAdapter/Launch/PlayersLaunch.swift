@@ -235,6 +235,8 @@ public struct PlayersLaunch: Sendable {
         var order: [Int: PlayersLaunchStatus.Omission] = [:]
         var reservations: [String] = []
         let resolved = plan.resolveControllers(connected)
+        // A place that waits for player 1 sends nothing: not its order, nor a name another person would carry.
+        let seated = plan.inEffect(for: connected, keyboardOwnsPlayerOne: effective("DM_KBD_PLAYER") == "own")
         let liveIDs = Dictionary(grouping: connected, by: \.id)
         let rawHIDDisabled = effective("DM_HID_PADS").map { atoi($0) == 0 } ?? false
         for number in plan.slots.keys.sorted() where plan.slot(number)?.controller != nil {
@@ -248,7 +250,7 @@ public struct PlayersLaunch: Sendable {
                 switch resolved.slots[number] {
                 case .connected(let id):
                     if let stable = liveIDs[id]?.first?.stableID, let hash = fingerprints[stable] {
-                        reservations.append("\(number):\(hash)")
+                        if seated.slot(number) != nil { reservations.append("\(number):\(hash)") }
                     } else { order[number] = .controllerIdentityUnavailable }
                 case .needsConfirmation: order[number] = .unconfirmedController
                 default: order[number] = .disconnectedController
@@ -278,12 +280,14 @@ public struct PlayersLaunch: Sendable {
                 if number != 1 {
                     let key = nameKey(number)
                     if let reason = unavailable(key, supported: features.names) { names[number] = reason }
-                    else if let name = PlayerLaunchEnvironment.wireName(profile.name) { additions[key] = name }
+                    else if let name = PlayerLaunchEnvironment.wireName(profile.name) {
+                        if seated.slot(number) != nil { additions[key] = name }
+                    }
                     else { names[number] = .invalidNickname }
                 }
                 let key = imageKey(number)
                 if let reason = unavailable(key, supported: features.images) { portraits[number] = reason }
-                else if let root = portraitDirectory {
+                else if let root = portraitDirectory, seated.slot(number) != nil {
                     if let jpeg = PlayerLaunchPortraits.jpeg(profile: profile, symbols: avatarSymbols) {
                         do {
                             if files == nil { files = try PlayerLaunchPortraits(in: root) }

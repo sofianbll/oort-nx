@@ -36,7 +36,12 @@ struct SettingsControllersSection: View {
     private static let addID = "controllerStatus", addRow = "Add a controller", keyboardRow = "Mac keyboard"
     private static func gridRow(_ index: Int) -> String { "controllerCards-\(index)" }
 
-    private var plan: PlayerPlan? { settings.settings.launcherChoices.players ?? lights.plan }
+    /// As the next game follows it with the controllers that are here: a card names the player it will play as.
+    private var plan: PlayerPlan? {
+        (settings.settings.launcherChoices.players ?? lights.plan)?.inEffect(for: controller.connectedControllers.map {
+            .init(id: $0.id, stableID: $0.stableID, modelKey: $0.modelKey)
+        }, keyboardOwnsPlayerOne: keyboardOwn)
+    }
     private var keyboardOwn: Bool { settings.settings.keyboardPlays == .ownPlayer }
     private var mac: MacKeyboardLayout { .current }
 
@@ -80,6 +85,7 @@ struct SettingsControllersSection: View {
             SeleneCycleRow("The keyboard plays",
                            subtitle: "With player 1, or as player 1 on its own: the controllers then start at player 2.",
                            value: settings.settings.keyboardPlays.title, cycle: stepKeyboardPlays)
+            SeleneCycleRow("Ask who is playing", value: settings.settings.askWhoIsPlaying.title, cycle: stepAsk)
             SeleneButtonRow("Keys and buttons", subtitle: "Controllers and keyboard, in game", buttonTitle: "Open") {
                 onViewControls()
             }
@@ -274,6 +280,7 @@ struct SettingsControllersSection: View {
             actions.append(SettingsRowAction(id: "keyboardKeys", title: Self.keyboardRow, activate: onViewControls))
         }
         actions.append(.value("keyboardPlays", "The keyboard plays", cycle: stepKeyboardPlays))
+        actions.append(.value("askWhoIsPlaying", "Ask who is playing", cycle: stepAsk))
         actions.append(SettingsRowAction(id: "layout", title: "Keys and buttons", activate: onViewControls))
         actions.append(.value("controllerLayout", "Controller layout", cycle: stepLayout))
         actions.append(.value("onScreenKeyboard", "On-screen keyboard", cycle: stepKeyboard))
@@ -301,6 +308,10 @@ struct SettingsControllersSection: View {
 
     private func stepKeyboardPlays(_ step: Int) {
         settings.settings.keyboardPlays = settings.settings.keyboardPlays.stepped(step)
+    }
+
+    private func stepAsk(_ step: Int) {
+        settings.settings.askWhoIsPlaying = settings.settings.askWhoIsPlaying.stepped(step)
     }
 
     private func stepKeyboard(_ step: Int) {
