@@ -109,6 +109,25 @@ import NxnativeAdapter
         XCTAssertEqual(model.sentence(english), "Turn on a controller to add a player.")
     }
 
+    func testEightControllersLeaveNoRoomForAnother() async {
+        let english = AppLocale(language: .english, region: "US")
+        let seven = await screen(7), eight = await screen(8)
+        XCTAssertEqual(seven.sentence(english), "Turn on a controller to add a player.")
+        XCTAssertEqual(eight.sentence(english), "8 controllers · maximum")
+
+        // Beside a keyboard that plays on its own, players are counted: the controller Alex put down is nobody's.
+        keyboardAlone = true
+        let full = await screen(7)
+        XCTAssertEqual(full.sentence(english), "8 players")
+        let connected = pads.prefix(7).map { ConnectedPlayerController(id: $0.id, stableID: $0.stableID, modelKey: $0.modelKey) }
+        for pad in connected.prefix(2) {
+            saved = PlayerPlan.taking(pad, by: camille, among: connected, in: saved, active: alex, keyboardOwnsPlayerOne: true) ?? saved
+        }
+        let down = await screen(7)
+        XCTAssertEqual(down.cards.filter { $0.number == nil }.count, 1)
+        XCTAssertEqual(down.sentence(english), "7 players")
+    }
+
     // MARK: Settings › Controllers
 
     /// The Settings editor over a saved plan, and the app that turns its rows.

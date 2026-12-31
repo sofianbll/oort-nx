@@ -309,6 +309,8 @@ Il download di rclone rifiuta una dimensione dichiarata diversa da quella previs
 
 **Settings → Controllers o Game Options → Players.** Una scheda per manetta collegata: numero, ritratto e nome del suo giocatore, modello e batteria. Accenderne una aggiunge un giocatore, spegnerla toglie la scheda. Una manetta che il suo giocatore ha lasciato per un'altra è «Nessuno», senza numero. La tastiera ha una scheda quando è il giocatore 1 da sola o quando non c'è nessuna manetta.
 
+Quando non c'è più posto, la frase sotto il titolo di Giocatori non invita ad accendere un'altra manetta: «8 controller · massimo» con otto manette, «8 giocatori» con sette manette e la tastiera come giocatore a sé.
+
 **Cambia giocatore.** A su una scheda, in Giocatori o in Settings → Controllers, apre «Chi gioca con questo controller?» per quella manetta. Da Game Options la risposta è salvata subito. Da Settings resta nella bozza fino a Save, anche ciò che il profilo ricorda della manetta, e i codici autorizzano solo il piano confermato. B in Giocatori torna alle impostazioni o alle opzioni senza avviare il gioco. I nomi valgono per Offline e Local, non sostituiscono il nome Nextendo.
 
 **Settings → Controllers, «Tutti i controller per il giocatore 1».** Spento all'inizio; acceso per chi aveva scelto la vecchia modalità, qualunque fosse il giocatore scelto. Acceso, tutte le manette giocano per il giocatore 1 e i giocatori con le loro manette restano ricordati. «Cambia giocatore» dice allora chi è il giocatore 1, da qualunque scheda: sotto ogni nome c'è «Giocatore 1», e chi viene scelto scambia il posto con l'ultimo, così spento l'interruttore ognuno ha ancora la sua manetta.

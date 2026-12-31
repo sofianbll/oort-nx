@@ -36,7 +36,8 @@ import OortLibrary
         if loading { return L10n.text("Loading…", context: context) }
         if !readable { return L10n.text("The player setup could not be read. Nothing was changed.", context: context) }
         let add = L10n.text("Turn on a controller to add a player.", context: context)
-        return add
+        let cards = cards
+        return cards.isFull ? cards.countLine(keyboardOwnsPlayerOne: keyboardOwnsPlayerOne, context) : add
     }
 
     func update(_ pads: [ConnectedController]) { self.pads = pads }
