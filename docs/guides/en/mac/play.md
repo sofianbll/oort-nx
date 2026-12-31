@@ -21,19 +21,19 @@ When you quit a Switch game, Oort comes to the front unless you’re in another 
 <!-- missing session-card: The session card, with an invented game. -->
 
 ## Say who holds a controller
-<!-- step who checked apps/mac/Tests/CatalogAppChecks/run_controller_question.py core/OortLibrary/Players/ControllerWelcome.swift -->
+<!-- step who checked d822c152:apps/mac/Tests/CatalogAppChecks/run_controller_question.py d822c152:core/OortLibrary/Players/ControllerWelcome.swift -->
 From the second controller on, Oort asks **Who is playing with this controller?** when you turn one on. Choose a profile, **New profile** or **Guest**; the number under a name is the one that player will have. Choose yourself to change controllers, or **Later** to change nothing.
 
 <!-- missing who-is-playing: The question « Who is playing with this controller? », with invented profiles. -->
 
 ## Play together
-<!-- step together checked apps/mac/Tests/CatalogAppChecks/run_players_screen.py apps/mac/OortMac/Views/Players/PlayersScreen.swift -->
+<!-- step together checked d822c152:apps/mac/Tests/CatalogAppChecks/run_players_screen.py d822c152:apps/mac/OortMac/Views/Players/PlayersScreen.swift -->
 Turn on a controller to add a player, up to eight. **Players** shows who plays with each one; choose a card to change its player.
 
 ![The Players screen](../../media/mac/players.en.webp)
 
 ## Start a Switch game together
-<!-- step press-first code engines/nxnative/NxnativeAdapter/Launch/PlayersLaunch.swift apps/mac/OortMac/Views/Launch/PlayersBeforePlayCard.swift -->
+<!-- step press-first code d822c152:engines/nxnative/NxnativeAdapter/Launch/PlayersLaunch.swift d822c152:apps/mac/OortMac/Views/Launch/PlayersBeforePlayCard.swift -->
 With two players or more, **Who plays…?** opens before the game and asks player 1 to press a button first in the game. In the game, the first to press is player 1, even if Oort shows another number. We read this in the engine’s code and have not tried it in a game.
 
 <!-- missing who-plays: The card « Who plays…? » before an invented Switch game, with two players. -->

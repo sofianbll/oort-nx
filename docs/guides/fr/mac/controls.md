@@ -34,7 +34,7 @@ Ce tableau est la disposition **Oort**. Un ancien profil sans choix de dispositi
 ![Réglages › Manettes](../../media/mac/settings-controllers.fr.webp)
 
 ## Plusieurs manettes, un seul personnage
-<!-- step one-player checked apps/mac/Tests/CatalogAppChecks/run_players_screen.py apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift -->
+<!-- step one-player checked d822c152:apps/mac/Tests/CatalogAppChecks/run_players_screen.py d822c152:apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift -->
 Dans **Réglages › Manettes**, allume **Toutes les manettes sur le joueur 1**. Toutes les manettes jouent alors pour le joueur 1. L’interrupteur est éteint au départ.
 
 <!-- missing all-controllers: L’interrupteur « Toutes les manettes sur le joueur 1 » dans Réglages › Manettes. -->

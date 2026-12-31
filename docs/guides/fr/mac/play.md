@@ -21,19 +21,19 @@ Quitte le jeu Switch ; Oort revient devant sauf si tu es dans une autre app ou s
 <!-- missing session-card: La fiche de session, avec un jeu inventé. -->
 
 ## Dis qui tient une manette
-<!-- step who checked apps/mac/Tests/CatalogAppChecks/run_controller_question.py core/OortLibrary/Players/ControllerWelcome.swift -->
+<!-- step who checked d822c152:apps/mac/Tests/CatalogAppChecks/run_controller_question.py d822c152:core/OortLibrary/Players/ControllerWelcome.swift -->
 Dès la deuxième manette, Oort demande **Qui joue avec cette manette ?** quand tu en allumes une. Choisis un profil, **Nouveau profil** ou **Invité** ; le numéro sous un nom est celui que cette personne aura. Choisis-toi pour changer de manette, ou **Plus tard** pour ne rien changer.
 
 <!-- missing who-is-playing: La question « Qui joue avec cette manette ? », avec des profils inventés. -->
 
 ## Jouez à plusieurs
-<!-- step together checked apps/mac/Tests/CatalogAppChecks/run_players_screen.py apps/mac/OortMac/Views/Players/PlayersScreen.swift -->
+<!-- step together checked d822c152:apps/mac/Tests/CatalogAppChecks/run_players_screen.py d822c152:apps/mac/OortMac/Views/Players/PlayersScreen.swift -->
 Allume une manette pour ajouter un joueur, jusqu’à huit. L’écran **Joueurs** montre qui joue avec chacune ; choisis une carte pour changer de joueur.
 
 ![L’écran Joueurs](../../media/mac/players.fr.webp)
 
 ## Lancez un jeu Switch à plusieurs
-<!-- step press-first code engines/nxnative/NxnativeAdapter/Launch/PlayersLaunch.swift apps/mac/OortMac/Views/Launch/PlayersBeforePlayCard.swift -->
+<!-- step press-first code d822c152:engines/nxnative/NxnativeAdapter/Launch/PlayersLaunch.swift d822c152:apps/mac/OortMac/Views/Launch/PlayersBeforePlayCard.swift -->
 À deux joueurs ou plus, **Qui joue à… ?** s’ouvre avant le jeu et demande au joueur 1 d’appuyer en premier dans le jeu. Dans le jeu, le premier qui appuie est joueur 1, même si Oort affiche un autre numéro. Nous l’avons lu dans le code du moteur, pas essayé en jeu.
 
 <!-- missing who-plays: La carte « Qui joue à… ? » avant un jeu Switch inventé, à deux joueurs. -->

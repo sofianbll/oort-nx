@@ -34,7 +34,7 @@ This table shows the **Oort** layout. An older profile without a layout choice u
 ![Settings › Controllers](../../media/mac/settings-controllers.en.webp)
 
 ## Several controllers, one character
-<!-- step one-player checked apps/mac/Tests/CatalogAppChecks/run_players_screen.py apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift -->
+<!-- step one-player checked d822c152:apps/mac/Tests/CatalogAppChecks/run_players_screen.py d822c152:apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift -->
 In **Settings › Controllers**, turn on **All controllers on player 1**. Every controller then plays for player 1. The switch is off by default.
 
 <!-- missing all-controllers: The switch « All controllers on player 1 » in Settings › Controllers. -->

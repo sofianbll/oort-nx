@@ -98,6 +98,7 @@ object OortTokens {
         const val ControllerDrawingMedium: Float = 330.0f
         const val ControllerDrawingCompact: Float = 200.0f
         const val ControllerDrawingLine: Float = 96.0f
+        const val PlayerDrawingMedium: Float = 264.0f
         const val KeyboardBannerDrawing: Float = 190.0f
         const val PlayerPortrait: Float = 52.0f
         const val PlayerPortraitCompact: Float = 40.0f
@@ -133,7 +134,6 @@ object OortTokens {
         const val StageDrop: Float = 250.0f
         const val StageDropDeep: Float = 290.0f
         const val RingStroke: Float = 4.0f
-        const val PlayerSlotContent: Float = 126.0f
     }
 
     object Radius {
