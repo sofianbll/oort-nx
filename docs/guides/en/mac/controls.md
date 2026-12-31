@@ -5,7 +5,7 @@ topic: controls
 order: 8
 minutes: 4
 tried: Automated checks used invented games. We did not launch a real game, transfer files on Google Drive or use a real controller with this version.
-captures: hints-keyboard, settings-controllers, settings-controllers, settings-controllers
+captures: hints-keyboard, settings-controllers, missing:all-controllers, settings-controllers, settings-controllers
 ---
 
 ## The useful buttons
@@ -32,6 +32,12 @@ Reminders appear in the library.
 This table shows the **Oort** layout. An older profile without a layout choice uses **Arcane**, where you hold **Menu** to open settings. Change layouts in **Settings › Controllers › Controller layout**.
 
 ![Settings › Controllers](../../media/mac/settings-controllers.en.webp)
+
+## Several controllers, one character
+<!-- step one-player checked apps/mac/Tests/CatalogAppChecks/run_players_screen.py apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift -->
+In **Settings › Controllers**, turn on **All controllers on player 1**. Every controller then plays for player 1. The switch is off by default.
+
+<!-- missing all-controllers: The switch « All controllers on player 1 » in Settings › Controllers. -->
 
 ## The Home button
 <!-- step home code 340ffb15:docs/how-it-works/keymap.md 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift 340ffb15:apps/mac/OortMac/Models/GamepadType.swift -->
