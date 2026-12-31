@@ -52,8 +52,9 @@ struct ControllerQuestionView: View {
 
     private var card: some View {
         VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.large)) {
-            if let pad = model.pad { header(pad) }
-            Text(L10n.text("Who is playing with this controller?", context: localization))
+            if model.isAboutKeyboard { keyboardHeader } else if let pad = model.pad { header(pad) }
+            Text(L10n.text(model.isAboutKeyboard ? "Who is playing on the keyboard?" : "Who is playing with this controller?",
+                           context: localization))
                 .seleneFont(.screen, .semibold)
                 .accessibilityAddTraits(.isHeader)
             tiles
@@ -80,7 +81,7 @@ struct ControllerQuestionView: View {
             OortControllerView(live: live(pad.id), kind: .init(brand: pad.kind, name: name),
                                width: OortPersonTile.face)
             VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.compact)) {
-                Text(verbatim: name).seleneFont(.row, .semibold).lineLimit(1)
+                headline(name)
                 HStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
                     if let link = pad.transport {
                         Text(verbatim: link == .bluetooth ? "Bluetooth" : "USB")
@@ -93,6 +94,19 @@ struct ControllerQuestionView: View {
                 }
             }
         }
+    }
+
+    private var keyboardHeader: some View {
+        let mac = MacKeyboardLayout.current
+        return HStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
+            OortMacKeyboardDrawing(rows: GameKeys.rows.map { row in row.map { (mac.name($0), GameKeys.all.contains($0)) } },
+                                   width: SeleneTokens.Space.keyboardBannerDrawing)
+            headline(L10n.format("Mac keyboard · %@", [mac.family.title], context: localization))
+        }
+    }
+
+    private func headline(_ name: String) -> some View {
+        Text(verbatim: name).seleneFont(.row, .semibold).lineLimit(1)
     }
 
     /// Centered; a longer row than the card scrolls and fades at the edge that hides somebody.

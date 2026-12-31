@@ -105,4 +105,25 @@ extension PlayerPlan {
             !connected.contains { $0.id != id && numbers[$0.id] == place && plan?.slot(place)?.keeps($0) == true }
         }
     }
+
+    /// The plan once that player, or a guest (nil), takes the keyboard that plays on its own, always player 1; nil when
+    /// nothing is to be saved. The controller they played with is nobody's.
+    public static func takingKeyboard(by profile: UUID?, among connected: [ConnectedPlayerController], in plan: PlayerPlan?,
+                                      active: UUID?) -> PlayerPlan? {
+        let plan = plan?.now(active, among: connected, keyboardOwnsPlayerOne: true)
+        guard plan.holder(at: 1, active: active) != profile else { return nil }
+        var next = plan ?? PlayerPlan(mode: .inOrder)
+        var slot = PlayerSlot(profileID: profile)
+        slot.answeredBy = active
+        if let profile {
+            var down: [RememberedPlayerController] = []
+            for (number, old) in next.slots.sorted(by: { $0.key < $1.key }) where old.profileID == profile {
+                down += [old.controller].compactMap { $0 } + (old.setAside ?? [])
+                next.remove(at: number)
+            }
+            slot.setAside = down.isEmpty ? nil : down
+        }
+        try? next.set(slot, at: 1) // ignored: place 1 always exists
+        return next
+    }
 }

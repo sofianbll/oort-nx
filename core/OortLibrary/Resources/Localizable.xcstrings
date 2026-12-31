@@ -100481,6 +100481,16 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "谁在用这个手柄玩？"}}
       }
     },
+    "Who is playing on the keyboard?": {"comment":"The same question, opened by Change player on the card of a keyboard that plays on its own.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "Who is playing on the keyboard?"}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Qui joue au clavier ?"}},
+        "it": {"stringUnit": {"state": "translated", "value": "Chi gioca con la tastiera?"}},
+        "de": {"stringUnit": {"state": "translated", "value": "Wer spielt mit der Tastatur?"}},
+        "es": {"stringUnit": {"state": "translated", "value": "¿Quién juega con el teclado?"}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Quem vai jogar com o teclado?"}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "谁在用键盘玩？"}}
+      }
+    },
     "New profile": {"comment":"An answer to « Who is playing with this controller? »: create a profile.","localizations":{
         "en": {"stringUnit": {"state": "translated", "value": "New profile"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Nouveau profil"}},

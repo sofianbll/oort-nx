@@ -53,6 +53,7 @@ import OortLibrary
     private var present: [ConnectedPlayerController] = []
 
     var pad: ConnectedController? { pads.first { $0.id == asked } }
+    var isAboutKeyboard: Bool { asked == Self.keyboardID }
     var isUnlocking: Bool { if case .unlock = step { true } else { false } }
     var profiles: [LocalProfile] { store?.profiles ?? [] }
     var choices: [Choice] { profiles.map { .profile($0.id) } + [.newProfile, .guest] }
@@ -71,6 +72,7 @@ import OortLibrary
 
     /// The number that answer gives; nil when there is no place left for it.
     func number(of choice: Choice) -> Int? {
+        if isAboutKeyboard { return 1 }
         guard let pad = connected.first(where: { $0.id == asked }) else { return place }
         let profile: UUID? = switch choice {
         case .profile(let id): id
@@ -96,7 +98,7 @@ import OortLibrary
             .union(pads.filter { !before.contains($0.id) && seen.contains($0.stableID ?? $0.id) }.map(\.id))
         seen = pads.isEmpty ? [] : seen.union(pads.map { $0.stableID ?? $0.id })
         // A name being typed survives its controller falling asleep.
-        if let asked, !live.contains(asked), step == .choose, !saving { close() }
+        if let asked, !isAboutKeyboard, !live.contains(asked), step == .choose, !saving { close() }
     }
 
     /// Looks at the next controller; true when its question opened. `room` is asked again once the plan is read.
@@ -144,7 +146,7 @@ import OortLibrary
         }
     }
 
-    /// « Change player »: opens the question about that controller, whoever holds it and whatever
+    /// « Change player »: opens the question about that controller, or `keyboardID`, whoever holds it and whatever
     /// « Ask who is playing » says. `source` is kept until it closes. False when it cannot open; nothing changed then.
     func ask(about id: String, from source: Source? = nil) async -> Bool {
         guard asked == nil, !looking, let source = source ?? self.source else { return false }
@@ -153,15 +155,17 @@ import OortLibrary
         let plan: PlayerPlan?
         // ignored: Players, which asks, says that the setup cannot be read.
         do { plan = try await source.read() } catch { return false }
-        let store = source.profiles()
-        guard let pad = connected.first(where: { $0.id == id }) else { return false }
+        let store = source.profiles(), pad = connected.first { $0.id == id }
+        guard pad != nil || id == Self.keyboardID else { return false }
         waiting.removeAll { $0 == id }
         let seat = ControllerSeat.all(connected, plan: plan, profiles: store?.profiles ?? [], active: store?.active,
                                       keyboardOwnsPlayerOne: source.keyboardOwnsPlayerOne()).first { $0.id == id }
         let holder: LocalProfile? = switch seat?.holder {
         case .profile(let profile): profile
-        case .guest, nil: nil
-        case .nobody: store?.profiles(knowing: pad).first
+        case .guest: nil
+        case .nobody: pad.flatMap { store?.profiles(knowing: $0).first }
+        case nil: PlayerPlan.profile(at: 1, in: plan?.now(store?.active?.id, among: connected, keyboardOwnsPlayerOne: true),
+                                     profiles: store?.profiles ?? [], active: store?.active)
         }
         isOnDemand = true
         return open(id, plan, from: source, focus: holder.map { .profile($0.id) } ?? (seat?.holder == .nobody ? nil : .guest))
@@ -240,14 +244,20 @@ import OortLibrary
         guard !saving else { return }
         if step == .choose { close() } else {
             step = .choose
-            if pad == nil { close() }
+            if pad == nil, !isAboutKeyboard { close() }
         }
     }
 
     private func answer(_ id: UUID?, pin: String? = nil) {
-        guard let source = opened, let pad = connected.first(where: { $0.id == asked }) else { return close() }
-        let next = PlayerPlan.taking(pad, by: id, place: place, among: connected, joined: joined, in: plan,
-                                     active: store?.active?.id, keyboardOwnsPlayerOne: keyboard)
+        let pad = connected.first { $0.id == asked }
+        guard let source = opened, pad != nil || isAboutKeyboard else { return close() }
+        let active = store?.active?.id
+        let next = if let pad {
+            PlayerPlan.taking(pad, by: id, place: place, among: connected, joined: joined, in: plan, active: active,
+                              keyboardOwnsPlayerOne: keyboard)
+        } else {
+            PlayerPlan.takingKeyboard(by: id, among: connected, in: plan, active: active)
+        }
         saving = true
         Task {
             defer { saving = false }
@@ -257,7 +267,7 @@ import OortLibrary
                     plan = next
                 }
                 // Before the unlock: it counts only for the profile as it is then, and this changes the profile.
-                if let id, source.remembers {
+                if let id, let pad, source.remembers {
                     source.profiles()?.rememberController(pad, for: id, unlockedProfileIDs: pin == nil ? [] : [id])
                 }
                 if let id, let pin, let plan {

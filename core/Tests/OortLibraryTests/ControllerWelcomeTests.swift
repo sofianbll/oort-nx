@@ -154,6 +154,25 @@ final class ControllerWelcomeTests: XCTestCase {
         }
     }
 
+    func testTheKeyboardOnItsOwnChangesPlayer() throws {
+        let two = Array(pads.prefix(2))
+        XCTAssertNil(PlayerPlan.takingKeyboard(by: alex.id, among: two, in: nil, active: alex.id), "Alex plays on it already")
+        let mine = try XCTUnwrap(taking(pads[1], by: camille, among: two, nil, keyboard: true))
+        XCTAssertEqual(seats(two, mine, keyboard: true), ["a 2 guest", "b 3 Camille"])
+        // Camille leaves her controller for the keyboard: it is nobody's, and is asked about when it is back.
+        let next = try XCTUnwrap(PlayerPlan.takingKeyboard(by: camille.id, among: two, in: mine, active: alex.id))
+        XCTAssertEqual(PlayerPlan.profile(at: 1, in: next, profiles: [alex, camille], active: alex), camille)
+        XCTAssertEqual(seats(two, next, keyboard: true), ["a 2 guest", "b – nobody"])
+        XCTAssertEqual(welcome("b", among: two, plan: next, keyboard: true, knowing: [camille]), .ask(camille.id))
+        // And takes it back: the keyboard is a guest's.
+        let back = try XCTUnwrap(taking(pads[1], by: camille, among: two, next, keyboard: true))
+        XCTAssertEqual(seats(two, back, keyboard: true), ["a 2 guest", "b 3 Camille"])
+        XCTAssertNil(PlayerPlan.profile(at: 1, in: back, profiles: [alex, camille], active: alex))
+        let guest = try XCTUnwrap(PlayerPlan.takingKeyboard(by: nil, among: two, in: nil, active: alex.id))
+        XCTAssertNil(PlayerPlan.profile(at: 1, in: guest, profiles: [alex], active: alex))
+        XCTAssertNil(PlayerPlan.takingKeyboard(by: nil, among: two, in: guest, active: alex.id))
+    }
+
     func testTheSettingDefaultsToSeveralControllersAndIsKeptAndReset() throws {
         for json in ["{}", #"{"askWhoIsPlaying":"unknown"}"#] {
             XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8)).askWhoIsPlaying, .severalControllers)

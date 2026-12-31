@@ -66,6 +66,11 @@ final class ControllerSeatTests: XCTestCase {
             if step.isMultiple(of: 50) { plan = nil }
             let keyboard = Int.random(in: 0..<4, using: &random) == 0
             let person = (people + [nil]).randomElement(using: &random)!, before = plan
+            if keyboard, step.isMultiple(of: 3), plan?.mode != .merge {
+                plan = PlayerPlan.takingKeyboard(by: person?.id, among: connected, in: plan, active: active.id) ?? plan
+                let now = plan?.now(active.id, among: connected, keyboardOwnsPlayerOne: true)
+                XCTAssertEqual(PlayerPlan.profile(at: 1, in: now, profiles: people, active: active), person, "\(step) on the keyboard")
+            }
             func cards() -> [ControllerSeat] {
                 ControllerSeat.all(connected, plan: plan, profiles: people, active: active, keyboardOwnsPlayerOne: keyboard)
             }

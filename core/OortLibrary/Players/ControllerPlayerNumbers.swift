@@ -41,7 +41,8 @@ public enum ControllerPlayerNumbers {
         }
         // A controller its player put down is nobody's, unless the other one is away: then it plays for that place.
         var down: [Int: [String]] = [:]
-        for (number, slot) in plan?.slots ?? [:] where !(keyboardOwnsPlayerOne && number == 1) {
+        // Who took the keyboard on its own put theirs down too; a controller kept for place 1 is from before the keyboard.
+        for (number, slot) in plan?.slots ?? [:] where !(keyboardOwnsPlayerOne && number == 1 && slot.controller != nil) {
             let keys = Set((slot.setAside ?? []).compactMap(\.stableID))
             let ids = connected.filter { numbers[$0.id] == nil && $0.identity.map(keys.contains) == true }.map(\.id)
             guard let first = ids.first else { continue }

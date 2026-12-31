@@ -747,6 +747,20 @@ struct ShellView: View {
         try await answer(state, "Sam")
         precondition(state.plan == before && draft?.slots.values.contains { $0.profileID == state.profiles.profiles[2].id } == true)
 
+        // The keyboard on its own.
+        state = try shell(locked: nil)
+        state.keyboardAlone = true
+        try await pass(0.1)
+        state.connect(one)
+        try await change(state, ControllerQuestionModel.keyboardID)
+        precondition(spoken().contains("Who is playing on the keyboard?") && state.profileName == "Alex", "\(spoken())")
+        precondition(numbers(state) == ["Alex": 1, "Camille": 1, "Sam": 1])
+        state.connect(three)
+        try await pass(0.1)
+        precondition(state.isAsking, "A controller that comes does not close the keyboard's question")
+        try await answer(state, "Camille")
+        precondition(PlayerPlan.profile(at: 1, in: state.plan, profiles: state.profiles.profiles, active: state.profiles.active)?.name == "Camille")
+
         // A deleted profile knew it: asked about, like a new one.
         state = try shell(locked: nil)
         try await ask(state)
@@ -935,6 +949,16 @@ struct ShellView: View {
                 try await ask(state)
                 state.question.point(at: .guest)
                 try await capture("\(prefix)-04-sept-profils")
+
+                // Opened by Change player for a keyboard that plays on its own.
+                state = try shell(names: ["Camille"], locked: nil, size: size, locale: locale)
+                state.keyboardAlone = true
+                try await pass(0.1)
+                state.connect(one)
+                try await change(state, ControllerQuestionModel.keyboardID)
+                try await capture("\(prefix)-cas-2-clavier")
+                state.question.choose(.newProfile)
+                try await capture("\(prefix)-cas-2-nouveau")
 
                 state = try shell(names: party, locked: nil, size: size, locale: locale)
                 state.plan = PlayerPlan(mode: .inOrder)
