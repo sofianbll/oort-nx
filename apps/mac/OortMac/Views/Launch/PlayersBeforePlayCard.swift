@@ -91,15 +91,7 @@ struct PlayersBeforePlayCardView: View {
     private func leading(_ line: PlayersBeforePlayModel.Line) -> some View {
         HStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
             OortPlayerNumber(number: line.number)
-            if let profile = line.profile {
-                ProfilePortrait(profile: profile, size: SeleneTokens.Space.playerPortrait)
-            } else {
-                Image(systemName: "person.crop.circle.badge.questionmark")
-                    .font(.system(size: canvas.u(SeleneTokens.Space.playerPortraitCompact)))
-                    .foregroundStyle(SeleneTheme.ink60)
-                    .frame(width: canvas.u(SeleneTokens.Space.playerPortrait), height: canvas.u(SeleneTokens.Space.playerPortrait))
-                    .accessibilityHidden(true)
-            }
+            OortPlayerPortrait(profile: line.profile)
         }
     }
 
