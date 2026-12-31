@@ -120,6 +120,7 @@
     "controller-drawing-medium": {"$value": {"value": 330, "unit": "px"}},
     "controller-drawing-compact": {"$value": {"value": 200, "unit": "px"}},
     "controller-drawing-line": {"$value": {"value": 96, "unit": "px"}},
+    "player-drawing-medium": {"$value": {"value": 264, "unit": "px"}},
     "keyboard-banner-drawing": {"$value": {"value": 190, "unit": "px"}},
     "player-portrait": {"$value": {"value": 52, "unit": "px"}},
     "player-portrait-compact": {"$value": {"value": 40, "unit": "px"}},
@@ -154,8 +155,7 @@
     "page-foot-deep": {"$value": {"value": 154, "unit": "px"}},
     "stage-drop": {"$value": {"value": 250, "unit": "px"}},
     "stage-drop-deep": {"$value": {"value": 290, "unit": "px"}},
-    "ring-stroke": {"$value": "{space.hairline}"},
-    "player-slot-content": {"$value": {"value": 126, "unit": "px"}}
+    "ring-stroke": {"$value": "{space.hairline}"}
   },
   "radius": {
     "$description": "Named Selene corner radii in canvas units.",

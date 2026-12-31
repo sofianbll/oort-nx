@@ -18,6 +18,9 @@ import OortLibrary
         var keyboardOwnsPlayerOne: () -> Bool
     }
 
+    /// The card of the keyboard that plays on its own, beside the ids of the controllers.
+    static let keyboardID = "keyboard"
+
     var source: Source?
     @Published private(set) var pads: [ConnectedController] = []
     /// Connected beside another controller and not looked at yet, in their order.

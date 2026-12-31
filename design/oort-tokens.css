@@ -64,6 +64,7 @@
   --space-controller-drawing-medium: calc(330 * var(--u));
   --space-controller-drawing-compact: calc(200 * var(--u));
   --space-controller-drawing-line: calc(96 * var(--u));
+  --space-player-drawing-medium: calc(264 * var(--u));
   --space-keyboard-banner-drawing: calc(190 * var(--u));
   --space-player-portrait: calc(52 * var(--u));
   --space-player-portrait-compact: calc(40 * var(--u));
@@ -99,7 +100,6 @@
   --space-stage-drop: calc(250 * var(--u));
   --space-stage-drop-deep: calc(290 * var(--u));
   --space-ring-stroke: calc(4 * var(--u));
-  --space-player-slot-content: calc(126 * var(--u));
   --radius-cover: calc(6 * var(--u));
   --radius-row: calc(10 * var(--u));
   --radius-content: calc(12 * var(--u));
