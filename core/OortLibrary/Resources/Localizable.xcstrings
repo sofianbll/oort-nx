@@ -100361,16 +100361,6 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "电量：%@，充电中"}}
       }
     },
-    "No player": {"comment":"A controller card past the eighth player: the controller has no player.","localizations":{
-        "en": {"stringUnit": {"state": "translated", "value": "No player"}},
-        "fr": {"stringUnit": {"state": "translated", "value": "Aucun joueur"}},
-        "it": {"stringUnit": {"state": "translated", "value": "Nessun giocatore"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Kein Spieler"}},
-        "es": {"stringUnit": {"state": "translated", "value": "Sin jugador"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Sem jogador"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "无玩家"}}
-      }
-    },
     "Nobody": {"comment":"A controller that no player holds, in Players and in Settings › Controllers.","localizations":{
         "en": {"stringUnit": {"state": "translated", "value": "Nobody"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Personne"}},

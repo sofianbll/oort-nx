@@ -26,9 +26,8 @@ struct OortControllerCard<Drawing: View>: View {
     @Environment(\.nxAppLocale) private var localization
     @Environment(\.seleneReduceMotion) private var reduceMotion
 
-    private var title: String {
-        number.map { L10n.format("Player %lld", [$0], context: localization) } ?? L10n.text("No player", context: localization)
-    }
+    /// nil for a controller that is nobody's: its player's line says so.
+    var title: String? { number.map { L10n.format("Player %lld", [$0], context: localization) } }
 
     var body: some View {
         Group {
@@ -50,7 +49,7 @@ struct OortControllerCard<Drawing: View>: View {
             Button(tool, action: onTool)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel([title, model, player].joined(separator: ", "))
+        .accessibilityLabel([title, model, player].compactMap { $0 }.joined(separator: ", "))
         // A compact card draws no button for its tool: VoiceOver gets it as an action of the card.
         .accessibilityActions { if size == .compact { Button(tool, action: onTool) } }
     }
@@ -84,7 +83,7 @@ struct OortControllerCard<Drawing: View>: View {
     private var corners: some View {
         HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
             OortPlayerNumber(number: number, lit: lit, compact: size == .compact)
-            Text(verbatim: title)
+            Text(verbatim: title ?? "")
                 .seleneFont(size == .compact ? .badge : .text, .semibold)
                 .foregroundStyle(SeleneTheme.ink)
                 .lineLimit(1)

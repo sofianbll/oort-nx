@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 import OortLibrary
 import NxnativeAdapter
@@ -224,5 +225,12 @@ import NxnativeAdapter
         editor.settings.launcherChoices.players = try friends(.merge)
         let line = try XCTUnwrap(editor.store.draft?.changes.first).after
         XCTAssertEqual(line, "All controllers on player 1 · On / Player 1 · Alex · Gamepad / Player 2 · Camille · Gamepad")
+    }
+
+    /// « Nobody », on the player's line, is enough.
+    func testANobodysCardHasNoSecondNameInItsCorner() {
+        let card = OortControllerCard(size: .large, number: nil, power: .unknown, model: "Pad 1", player: "Nobody",
+                                      action: "Change player", tool: "Identify", onAction: {}, onTool: {}) { EmptyView() }
+        XCTAssertNil(card.title)
     }
 }
