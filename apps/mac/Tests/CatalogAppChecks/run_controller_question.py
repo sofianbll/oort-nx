@@ -21,6 +21,7 @@ DECISIONS = (
     ("AppShellView+Profiles.swift", "    var controllerQuestionTask: some View"),
     ("AppShellView+Profiles.swift", "    var leavesControllerQuestionRoom: Bool"),
     ("AppShellView+Profiles.swift", "    func askAboutControllers() async"),
+    ("AppShellView+Profiles.swift", "    func changePlayer(of card: String"),
     ("AppShellView+Profiles.swift", "    func closeProfile()"),
     ("AppShellView+Profiles.swift", "    func postProfileAction("),
     ("AppShellView+Profiles.swift", "    func profileKey("),
@@ -143,7 +144,10 @@ struct ShellView: View {
             }
         }
         .background { controllerQuestionTask }
-        .onAppear { state.key = profileKey }
+        .onAppear {
+            state.key = profileKey
+            viewModel.askWhoPlays = changePlayer
+        }
     }
 
     // DECISIONS
@@ -156,7 +160,8 @@ struct ShellView: View {
         object.responds(to: NSSelectorFromString(key)) ? object.value(forKey: key) : nil
     }
     var label: String { (value("accessibilityLabel") as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (value("accessibilityTitle") as? String) ?? "" }
-    var text: String { label.isEmpty ? (value("accessibilityValue") as? String) ?? "" : label }
+    var value: String { (value("accessibilityValue") as? String) ?? "" }
+    var text: String { label.isEmpty ? value : label }
     var isEnabled: Bool { (value("accessibilityEnabled") as? Bool) ?? true }
     var frame: NSRect { (value("accessibilityFrame") as? NSValue)?.rectValue ?? .zero }
     var isButton: Bool { value("accessibilityRole") as? String == NSAccessibility.Role.button.rawValue }
@@ -191,6 +196,7 @@ struct ShellView: View {
         try await checkOpening()
         try await checkAnswers()
         try await checkOnePlayerEach()
+        try await checkWholeWay()
         try await checkPlaces()
         try await checkNewProfileRetry()
         checkPortraits()
@@ -506,11 +512,173 @@ struct ShellView: View {
 
     /// « Change player », as the shell opens it.
     @MainActor static func change(_ state: ShellState, _ id: String, from source: ControllerQuestionModel.Source? = nil) async throws {
-        let opened = await state.question.ask(about: id, from: source)
-        precondition(opened, "Change player must open")
-        state.viewModel.profileOwnsInput = true
-        state.profileFlow = ProfileFlow(page: .controller)
+        state.viewModel.askWhoPlays!(id, source ?? state.question.source!)
+        try await until("Change player") { state.isAsking }
+        precondition(state.viewModel.profileOwnsInput && state.question.asked == id)
         try await pass(0.05)
+    }
+
+    // MARK: From the controller to the game
+
+    /// Git that proves everything an engine commit is asked for: this game can show the names.
+    struct EngineHistory: CommandRunning {
+        func run(_ executable: URL, _ arguments: [String], environment: [String: String]?,
+                 currentDirectory: URL?) throws -> CommandResult { .init(status: 0, stdout: "", stderr: "") }
+    }
+
+    /// An invented Switch game whose program knows the options about its players. It is never opened.
+    @MainActor static func switchGame(_ app: AppViewModel) async throws -> PortedGame {
+        let url = folder.appendingPathComponent("Solar Garden.app", isDirectory: true), title = "0100000000001000"
+        let host = HomeMenu.hostExecutable(in: url)
+        try FileManager.default.createDirectory(at: host.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("\0DM_PAD_PRESS_TO_JOIN\0DM_PAD_MERGE\0DM_NICK\0".utf8).write(to: host)
+        try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "local.fixture.solar-garden", "CFBundlePackageType": "APPL",
+                                                              "DMTitleID": title, "DMCommit": "123abcd"], format: .xml, options: 0)
+            .write(to: url.appendingPathComponent("Contents/Info.plist"))
+        app.setup.nxnativePath = folder.path
+        AppViewModel.playerEngineProofs[folder.path] = EngineAncestry(runner: EngineHistory(), engineFolder: folder)
+        await AppViewModel.warmPlayerEngines([url], path: folder.path)
+        return PortedGame(name: "Solar Garden", url: url, platform: .macApp, sizeBytes: 1_000, modificationDate: .now, titleId: title)
+    }
+
+    /// A page of the app over the shell, on a window of its own that is never shown.
+    @MainActor static func page(_ view: some View) -> NSWindow {
+        let host = NSHostingView(rootView: AnyView(view.environment(\.seleneReduceMotion, true).seleneCanvasRoot()))
+        host.frame.size = CGSize(width: 1440, height: 2400)
+        let page = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        page.isReleasedWhenClosed = false
+        page.contentView = host
+        page.layoutIfNeeded()
+        return page
+    }
+
+    /// Who plays with each controller in Settings › Controllers and in Players, read on their real cards: one same answer.
+    @MainActor static func says(_ expected: [String], settings: NSWindow, players: NSWindow, _ when: String) async throws {
+        func read(_ window: NSWindow) -> [Spoken] {
+            window.contentView!.layoutSubtreeIfNeeded()
+            return Spoken(object: window.contentView!).all
+        }
+        let models = [one.name, two.name]
+        func number(_ title: String) -> String { title.hasPrefix("Player ") ? String(title.dropFirst(7)) : "–" }
+        // Settings: « Player 1, Xbox Wireless Controller, Alex ». Players: « Player 1 », then « Alex, Xbox…, 57% ».
+        func cards() -> [[String]] {
+            [read(settings).map { $0.label.components(separatedBy: ", ") }.filter { $0.count == 3 && models.contains($0[1]) }
+                .map { "\(number($0[0])) \($0[2]) · \($0[1])" },
+             read(players).filter { card in card.isButton && models.contains { card.value.contains($0) } }.map { card in
+                 let words = [card.label] + card.value.components(separatedBy: ", ")
+                 let model = words.first(where: models.contains)!
+                 return "\(number(card.label)) \(card.label.hasPrefix("Player ") ? words[1] : card.label) · \(model)"
+             }]
+        }
+        let deadline = ContinuousClock.now + .seconds(20)
+        while cards() != [expected, expected], ContinuousClock.now < deadline { try await pass(0.02) }
+        precondition(cards() == [expected, expected], "\(when): Settings and Players say \(cards())")
+    }
+
+    /// Play, up to the launcher: the lines of the card before the game, and what the game receives about its players.
+    @MainActor static func plays(_ app: AppViewModel, _ game: PortedGame) async throws -> (card: [String]?, game: [String: String]) {
+        var answered = false, shown: PlayerPlan?, card: [String]?
+        precondition(app.showsPlayers(before: game) { refusal, plan, _ in
+            precondition(refusal == nil)
+            (answered, shown) = (true, plan)
+        })
+        try await until("the card before the game") { answered || app.launchCard != nil }
+        if let model = app.launchCard as? PlayersBeforePlayModel {
+            card = model.lines.map { "\($0.number) \($0.profile?.name ?? "Guest") · \($0.pad.name ?? "")" }
+            model.handle(.confirm)
+        }
+        precondition(answered && app.launchCard == nil)
+        let players = await app.preparePlayers(for: game, titleID: game.titleId!, environment: ["DM_NETWORK": "offline"], shown: shown)
+        players.discardPortraits()
+        return (card, players.additions.filter { !$0.key.hasSuffix("_IMAGE") })
+    }
+
+    /// From a second controller that lights up to what the game receives: every screen gives the same number and the same
+    /// name. The app's own plan and the shipped views; « Change player » goes through the shell, from Players and Settings.
+    @MainActor static func checkWholeWay() async throws {
+        let mine = "1 Alex · \(two.name)", put = "– Nobody · \(one.name)"
+        let friends = ["1 Alex · \(one.name)", "2 Camille · \(two.name)"]
+        for iChooseMyself in [true, false] {
+            let state = try shell(names: ["Camille"], locked: nil), app = state.viewModel, store = app.settingsStore!
+            state.question.source = app.controllerQuestionSource
+            app.connectedControllers = { state.gamepad.connectedControllers }
+            // The players of the last run, in the same file.
+            try await app.savePlayerPlan(PlayerPlan(mode: .inOrder))
+            let game = try await switchGame(app)
+            let editor = SettingsEditor(store)
+            store.beginDraft(fields: SettingsDraftFields.fields(profiles: state.profiles, languages: [], editor: editor))
+            let settings = page(SettingsControllersSection(
+                settings: editor, onActions: { _ in }, onViewControls: {}, onChangePlayer: { app.changePlayer(of: $0, in: editor) },
+                onEveryControllerIsPlayerOne: { app.setEveryControllerIsPlayerOne($0, in: editor) },
+                profiles: state.profiles.profiles, activeProfile: state.profiles.active, controller: state.gamepad))
+            let model = PlayersScreenModel(source: app.playersSource(in: nil), askWhoPlays: { app.changePlayer(of: $0, in: nil) })
+            let watch = state.gamepad.$connectedControllers.sink { model.update($0) }
+            defer { watch.cancel() }
+            let players = page(PlayersScreen(model: model, onClose: {}, live: { state.gamepad.live(for: $0) }))
+            /// A on the card that says that name.
+            func press(_ name: String, in page: NSWindow) {
+                let card = Spoken(object: page.contentView!).all.first { $0.isButton && "\($0.label), \($0.value)".contains(name) }
+                precondition(card?.press() == true, "No card says \(name)")
+            }
+
+            try await ask(state)
+            try await answer(state, iChooseMyself ? "Alex" : "Camille")
+            await model.load()
+            try await says(iChooseMyself ? [mine, put] : friends, settings: settings, players: players, "After the question")
+            if iChooseMyself {
+                var play = try await plays(app, game)
+                precondition(play.card == nil && play.game == ["DM_PAD_PRESS_TO_JOIN": "1", "DM_NICK": "Alex"], "One player: \(play)")
+
+                // Change player in Players, on the controller I put down: Camille takes it.
+                press("Nobody", in: players)
+                try await until("the question from Players") { state.isAsking }
+                precondition(state.question.pad?.name == one.name)
+                try await answer(state, "Camille")
+                await model.load()
+                try await says([mine, "2 Camille · \(one.name)"], settings: settings, players: players, "Camille takes it in Players")
+                play = try await plays(app, game)
+                precondition(play.card == [mine, "2 Camille · \(one.name)"], "The card: \(play.card ?? [])")
+                precondition(play.game == ["DM_PAD_PRESS_TO_JOIN": "1", "DM_NICK": "Alex", "DM_USER_2_NAME": "Camille"], "\(play.game)")
+                continue
+            }
+            var play = try await plays(app, game)
+            precondition(play.card == friends, "The card: \(play.card ?? [])")
+            precondition(play.game == ["DM_PAD_PRESS_TO_JOIN": "1", "DM_NICK": "Alex", "DM_USER_2_NAME": "Camille"], "\(play.game)")
+
+            // Change player in Settings, on Camille's card: it waits for Save.
+            press("Camille", in: settings)
+            try await until("the question from Settings") { state.isAsking }
+            precondition(state.question.pad?.name == two.name && state.profileName == "Camille", "Who holds it now is offered")
+            try await answer(state, "Alex")
+            let saved = try await app.readPlayerPlan()
+            precondition(saved?.slot(2)?.profileID == state.profiles.profiles[1].id && store.draft?.hasChanges == true, "Only Save writes it")
+            try store.commitDraft()
+            await model.load()
+            try await says([mine, put], settings: settings, players: players, "I take it in Settings, then Save")
+
+            // The switch: every card, no question before the game, and one player in it.
+            app.setEveryControllerIsPlayerOne(true, in: editor)
+            try await until("the switch") { editor.settings.launcherChoices.players?.everyControllerIsPlayerOne == true }
+            try store.commitDraft()
+            await model.load()
+            try await says(["1 Alex · \(one.name)", mine], settings: settings, players: players, "All controllers on player 1")
+            play = try await plays(app, game)
+            precondition(play.card == nil && play.game == ["DM_PAD_MERGE": "1", "DM_NICK": "Alex"], "All on player 1: \(play)")
+        }
+
+        // Players as Settings and a game's options open it asks the shell too.
+        let state = try shell(), input = Notification.Name("WholeWayPlayers")
+        var asked: [String] = []
+        try await pass(0.1)
+        state.viewModel.askWhoPlays = { id, _ in asked.append(id) }
+        let screen = page(state.viewModel.playersScreen(input: input, canHandleInput: { true }, onClose: {}))
+        try await until("Players asking the shell") {
+            screen.contentView?.layoutSubtreeIfNeeded()
+            NotificationCenter.default.post(name: input, object: GamepadAction.confirm)
+            return !asked.isEmpty
+        }
+        screen.contentView = nil
+        print("Whole way: Settings, Players, the card and the game name the same players")
     }
 
     /// One controller, one player.
