@@ -100481,16 +100481,6 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "谁在用这个手柄玩？"}}
       }
     },
-    "Controller %lld connected · %@": {"comment":"Over « Who is playing with this controller? »: its player number, then its model.","localizations":{
-        "en": {"stringUnit": {"state": "translated", "value": "Controller %lld connected · %@"}},
-        "fr": {"stringUnit": {"state": "translated", "value": "Manette %lld connectée · %@"}},
-        "it": {"stringUnit": {"state": "translated", "value": "Controller %lld connesso · %@"}},
-        "de": {"stringUnit": {"state": "translated", "value": "Controller %lld verbunden · %@"}},
-        "es": {"stringUnit": {"state": "translated", "value": "Mando %lld conectado · %@"}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Controle %lld conectado · %@"}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "手柄 %lld 已连接 · %@"}}
-      }
-    },
     "New profile": {"comment":"An answer to « Who is playing with this controller? »: create a profile.","localizations":{
         "en": {"stringUnit": {"state": "translated", "value": "New profile"}},
         "fr": {"stringUnit": {"state": "translated", "value": "Nouveau profil"}},
@@ -100521,14 +100511,14 @@
         "zh-Hans": {"stringUnit": {"state": "translated", "value": "不保留任何内容"}}
       }
     },
-    "Shown when a second controller connects. Settings › Controllers › Ask who is playing.": {"comment":"Under the question « Who is playing with this controller? »: when it opens and where to turn it off.","localizations":{
-        "en": {"stringUnit": {"state": "translated", "value": "Shown when a second controller connects. Settings › Controllers › Ask who is playing."}},
-        "fr": {"stringUnit": {"state": "translated", "value": "S’ouvre quand une deuxième manette se connecte. Réglages › Manettes › Demander qui joue."}},
-        "it": {"stringUnit": {"state": "translated", "value": "Si apre quando si connette un secondo controller. Impostazioni › Controller › Chiedi chi gioca."}},
-        "de": {"stringUnit": {"state": "translated", "value": "Erscheint, wenn sich ein zweiter Controller verbindet. Einstellungen › Controller › Fragen, wer spielt."}},
-        "es": {"stringUnit": {"state": "translated", "value": "Se abre cuando se conecta un segundo mando. Ajustes › Mandos › Preguntar quién juega."}},
-        "pt-BR": {"stringUnit": {"state": "translated", "value": "Abre quando um segundo controle se conecta. Ajustes › Controles › Perguntar quem joga."}},
-        "zh-Hans": {"stringUnit": {"state": "translated", "value": "连接第二个手柄时显示。设置 › 手柄 › 询问谁在玩。"}}
+    "To stop asking, go to Settings › Controllers.": {"comment":"Under the question « Who is playing with this controller? » when it opened by itself: where to turn it off.","localizations":{
+        "en": {"stringUnit": {"state": "translated", "value": "To stop asking, go to Settings › Controllers."}},
+        "fr": {"stringUnit": {"state": "translated", "value": "Pour ne plus demander : Réglages › Manettes."}},
+        "it": {"stringUnit": {"state": "translated", "value": "Per non chiederlo più: Impostazioni › Controller."}},
+        "de": {"stringUnit": {"state": "translated", "value": "Damit Oort nicht mehr fragt: Einstellungen › Controller."}},
+        "es": {"stringUnit": {"state": "translated", "value": "Para que no pregunte más: Ajustes › Mandos."}},
+        "pt-BR": {"stringUnit": {"state": "translated", "value": "Para não perguntar mais: Ajustes › Controles."}},
+        "zh-Hans": {"stringUnit": {"state": "translated", "value": "如不想再询问，请前往“设置 › 手柄”。"}}
       }
     },
     "Ask who is playing": {"comment":"Settings › Controllers and players: when a controller that connects opens « Who is playing with this controller? ».","localizations":{

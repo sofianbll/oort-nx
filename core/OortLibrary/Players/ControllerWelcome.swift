@@ -12,60 +12,62 @@ public enum ControllerWelcome: Equatable, Sendable {
     public static func of(_ id: String, among connected: [ConnectedPlayerController], plan: PlayerPlan?,
                           keyboardOwnsPlayerOne: Bool, profiles: [LocalProfile], knowing: [LocalProfile],
                           active: UUID?) -> Self {
-        let numbers = ControllerPlayerNumbers.places(connected, plan: plan, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
         // With every controller on one player, there is nobody to tell apart.
-        guard connected.count > 1, plan?.mode != .merge, let number = numbers[id],
-              let pad = connected.first(where: { $0.id == id }) else { return .nothing }
-        let slot = plan?.slot(number)
+        guard connected.count > 1, plan?.mode != .merge, let pad = connected.first(where: { $0.id == id }) else { return .nothing }
+        // nil: nobody's, so it is asked about.
+        let number = ControllerPlayerNumbers.places(connected, plan: plan, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)[id]
+        let slot = number.flatMap { plan?.slot($0) }
         // While the plan says nothing of player 1, that is who uses Oort now.
         if number == 1, slot == nil { return .nothing }
-        if let key = pad.stableID, !key.isEmpty, slot?.controller?.stableID == key,
-           let holder = slot?.profileID, profiles.contains(where: { $0.id == holder }) { return .nothing }
-        let taken = PlayerPlan.seated(beside: id, among: connected, plan: plan,
-                                      keyboardOwnsPlayerOne: keyboardOwnsPlayerOne, active: active)
-        let free = knowing.filter { taken[$0.id] == nil }
-        if knowing.count == 1, let only = free.first, !only.isLocked { return .returns(only.id) }
-        return .ask(free.first?.id)
+        if let slot, slot.keeps(pad), profiles.contains(where: { $0.id == slot.profileID }) { return .nothing }
+        let playing = PlayerPlan.playing(beside: id, among: connected, plan: plan,
+                                         keyboardOwnsPlayerOne: keyboardOwnsPlayerOne, active: active)
+        let free = knowing.first { !playing.contains($0.id) }
+        if knowing.count == 1, let free, !free.isLocked { return .returns(free.id) }
+        return .ask((free ?? knowing.first)?.id)
+    }
+}
+
+extension PlayerSlot {
+    /// The plan gives this place to that very controller, or to the player who put it down for another one.
+    func keeps(_ pad: ConnectedPlayerController) -> Bool {
+        guard let key = pad.identity else { return false }
+        return controller?.stableID == key || setAside?.contains { $0.stableID == key } == true
     }
 }
 
 extension PlayerPlan {
-    /// The players the other controllers, or the keyboard on its own, already hold, with their numbers.
-    public static func seated(beside id: String, among connected: [ConnectedPlayerController], plan: PlayerPlan?,
-                              keyboardOwnsPlayerOne: Bool, active: UUID?) -> [UUID: Int] {
+    /// The players the other controllers, or the keyboard on its own, already hold.
+    static func playing(beside id: String, among connected: [ConnectedPlayerController], plan: PlayerPlan?,
+                        keyboardOwnsPlayerOne: Bool, active: UUID?) -> Set<UUID> {
         var held = Set(ControllerPlayerNumbers.places(connected, plan: plan, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
             .filter { $0.key != id }.values)
         if keyboardOwnsPlayerOne { held.insert(1) }
-        var players: [UUID: Int] = [:]
-        for number in held.sorted() {
-            guard let holder = plan.holder(at: number, active: active), players[holder] == nil else { continue }
-            players[holder] = number
-        }
-        return players
+        return Set(held.compactMap { plan.holder(at: $0, active: active) })
     }
 
-    /// The plan once that player, or a guest (nil), holds the controller at the place it has; nil when nothing is to
-    /// be saved. A guest is never tied to a controller, and one without an identity of its own is never reserved.
-    public static func giving(_ controller: ConnectedPlayerController, to profile: UUID?, at number: Int,
-                              in plan: PlayerPlan?) throws -> PlayerPlan? {
-        let key = controller.stableID.flatMap { $0.isEmpty ? nil : $0 }
-        guard let profile else {
-            guard var next = plan, next.slot(number)?.profileID != nil else { return nil }
-            try next.set(PlayerSlot(), at: number)
-            return next
+    /// The plan once a controller connects at the place of somebody who plays with another one meanwhile: they go on
+    /// with that one, and the controller that connects is nobody's until it is asked about. nil when that is not so.
+    public static func goingOn(beside id: String, among connected: [ConnectedPlayerController], in plan: PlayerPlan?,
+                               active: UUID?, keyboardOwnsPlayerOne: Bool = false) -> PlayerPlan? {
+        guard let plan, plan.mode != .merge,
+              let number = ControllerPlayerNumbers.places(connected, plan: plan, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)[id],
+              let slot = plan.slot(number), let player = slot.profileID,
+              let other = connected.first(where: { pad in
+                  pad.id != id && slot.controller?.stableID != pad.identity && slot.keeps(pad)
+              }) else { return nil }
+        return taking(other, by: player, among: connected, in: plan, active: active, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+    }
+
+    /// The number a question opened with, or the next one once the plan's own controller for that place is back.
+    public static func place(from number: Int, for id: String, among connected: [ConnectedPlayerController],
+                             in plan: PlayerPlan?, keyboardOwnsPlayerOne: Bool = false) -> Int? {
+        var plan = plan
+        // Each controller for its own player, also while they all play for player 1.
+        plan?.mode = .inOrder
+        let numbers = ControllerPlayerNumbers.places(connected, plan: plan, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+        return (number...maximumPlayers).first { place in
+            !connected.contains { $0.id != id && numbers[$0.id] == place && plan?.slot(place)?.keeps($0) == true }
         }
-        // In order: the engine's own rule when there is no plan, so an answer changes nothing else at launch.
-        var next = plan ?? PlayerPlan(mode: .inOrder)
-        for (place, old) in next.slots where place != number {
-            var slot = old
-            if key != nil, slot.controller?.stableID == key { slot.controller = nil }
-            if slot.profileID == profile { slot.profileID = nil }
-            if slot != old { try next.set(slot, at: place) }
-        }
-        let kept = next.slot(number)?.controller.flatMap { $0.stableID == key ? $0 : nil }
-        try next.set(PlayerSlot(profileID: profile, controller: key.map {
-            kept ?? RememberedPlayerController(stableID: $0, modelKey: controller.modelKey)
-        }), at: number)
-        return next == plan ? nil : next
     }
 }

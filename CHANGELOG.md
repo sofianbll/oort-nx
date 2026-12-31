@@ -6,7 +6,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Added
 
-- On Mac, from the second controller on, Oort asks **Who is playing with this controller?** when one connects: choose a profile, a new one or a guest, or answer later. A controller that a single unlocked profile knows goes back to that player without a question. The question waits for the end of a game or a dialog, never changes who uses Oort, and can be turned off in **Settings → Controllers → Ask who is playing**.
+- On Mac, from the second controller on, Oort asks **Who is playing with this controller?** when one connects: choose a profile, a new one or a guest, or answer later. Under each name is the number that player will have. Choose yourself to change controllers: you keep your number, and the controller you put down is nobody's. A controller that a single unlocked profile knows goes back to that player without a question, unless they already play with another one. The question waits for the end of a game or a dialog, never changes who uses Oort, and can be turned off in **Settings → Controllers → Ask who is playing**.
 - On Mac, a new profile made from that question takes one screen and only the controller: type a name, then **Done**. Its portrait is drawn at random; the portrait and the colors can be changed later in the profile.
 - On Mac, with two controllers or more, **Who plays…?** opens before a Switch game: one line per player, with their controller and its battery. In the game, the first to press a button is player 1, as on the console, even if the game had its own setting for controllers; the card says who should press first. With one controller nothing changes, and with every controller on player 1 the game starts at once.
 

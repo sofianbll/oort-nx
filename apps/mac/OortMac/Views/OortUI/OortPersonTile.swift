@@ -10,8 +10,8 @@ struct OortPersonTile: View {
     let title: String
     var note: String?
     var focused = false
-    /// Already chosen elsewhere: dimmed, with a note that says where.
-    var taken = false
+    /// Eight others already play: dimmed.
+    var full = false
     @Environment(\.seleneCanvas) private var canvas
     @Environment(\.seleneReduceMotion) private var reduceMotion
 
@@ -41,7 +41,7 @@ struct OortPersonTile: View {
         .frame(minWidth: canvas.u(Self.width), maxWidth: canvas.u(Self.width * 1.4))
         .fixedSize(horizontal: true, vertical: false)
         .contentShape(Rectangle())
-        .opacity(taken ? SeleneTokens.Alpha.half : 1)
+        .opacity(full ? SeleneTokens.Alpha.half : 1)
         .animation(Motion.focus(reduceMotion), value: focused)
     }
 
