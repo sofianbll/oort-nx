@@ -686,6 +686,26 @@ final class PlayersLaunchTests: XCTestCase {
         XCTAssertEqual(saved, plan)
     }
 
+    func testAPressIsOnlyPromisedWhenTheGameWouldWaitForIt() async throws {
+        let f = try fixture()
+        func waits(_ options: [String: String] = [:]) async -> Bool {
+            await PlayersLaunch.waitsForPress(app: f.app, titleID: f.id,
+                                              explicit: ["HOME": f.home.path].merging(options) { _, option in option })
+        }
+        try f.write("\0\(merge)\0", to: f.host)
+        let old = await waits()
+        XCTAssertFalse(old, "An engine that does not know the option")
+        try f.write("\0\(join)\0\(merge)\0", to: f.host)
+        for options in [[:], [join: "0"], [merge: "1"]] {
+            let ours = await waits(options)
+            XCTAssertTrue(ours, "\(options)")
+        }
+        try f.write("", to: f.titleEnv)
+        try Data([0xff]).write(to: f.titleEnv)
+        let unreadable = await waits()
+        XCTAssertFalse(unreadable, "Nothing is sent when env.txt cannot be read")
+    }
+
     func testOwnPlayerKeyboardOnlyDisplacesTheFirstController() throws {
         let f = try fixture()
         var plan = PlayerPlan(mode: .inOrder)

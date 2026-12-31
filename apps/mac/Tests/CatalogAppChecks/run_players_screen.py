@@ -227,6 +227,9 @@ final class HomeSettingsFixture: ControllerHomeSettings {
                 try shot(beforePlay(fixture, [known, xbox]), "provisoire-cas-4-clavier-joueur-1", wide)
                 fixture.keyboardAlone = false
                 try shot(beforePlay(fixture, eight), "huit", wide)
+                try shot(PlayersBeforePlayModel(gameName: "Solar Garden", plan: two, keyboardOwnsPlayerOne: false, profiles: fixture.profiles,
+                                                active: alex, waitsForPress: false, pads: [known, xbox], answer: { _ in }),
+                         "provisoire-cas-13-ancienne-version-du-jeu", wide)
                 // The last players do not fit: Down brings them.
                 let long = beforePlay(fixture, eight)
                 try withHost(ZStack {

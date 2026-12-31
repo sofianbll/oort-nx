@@ -28,12 +28,15 @@ extension GameButtonsModel: LaunchCard {}
     let readingScroll = PassthroughSubject<CGFloat, Never>()
     @Published private(set) var lines: [Line] = []
     private var plan = PlayerPlan()
+    /// This game gives player 1 to the first press (`PlayersLaunch.waitsForPress`).
+    private let waitsForPress: Bool
     private let players: ([ConnectedPlayerController]) -> ([ControllerSeat], PlayerPlan)
     private var answer: ((Answer) -> Void)?
     private var watch: AnyCancellable?
 
     init(gameName: String, plan: PlayerPlan?, keyboardOwnsPlayerOne: Bool, profiles: [LocalProfile], active: LocalProfile?,
-         pads: [ConnectedController], answer: @escaping (Answer) -> Void) {
+         waitsForPress: Bool = true, pads: [ConnectedController], answer: @escaping (Answer) -> Void) {
+        self.waitsForPress = waitsForPress
         self.gameName = gameName
         self.answer = answer
         players = {
@@ -50,6 +53,7 @@ extension GameButtonsModel: LaunchCard {}
 
     /// Tells player 1 to press first; nil when nobody has to.
     func guidance(in context: AppLocale) -> String? {
+        guard waitsForPress else { return nil }
         // Every controller can leave while the card is open.
         guard let first = lines.first else { return nil }
 

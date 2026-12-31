@@ -110,7 +110,9 @@ extension AppViewModel {
             let environment = playerEnvironment(for: game)
             let card = PlayersBeforePlayModel(
                 gameName: game.name, plan: saved, keyboardOwnsPlayerOne: Self.keyboardOwnsPlayerOne(environment),
-                profiles: playerProfiles, active: activePlayer, pads: connectedControllers(),
+                profiles: playerProfiles, active: activePlayer,
+                waitsForPress: await PlayersLaunch.waitsForPress(app: game.url, titleID: titleID, explicit: environment),
+                pads: connectedControllers(),
                 answer: { choice in
                     switch choice {
                     case .play(let plan, let lines): answer(nil, plan, lines)

@@ -107,6 +107,16 @@ public struct PlayersLaunch: Sendable {
         self.portraitFiles = portraitFiles
     }
 
+    /// Whether this game, opened with several controllers, gives player 1 to the first press: Play's own answer. A game
+    /// built with an engine too old to wait does not.
+    public static func waitsForPress(app: URL, titleID: String, explicit: [String: String]) async -> Bool {
+        let plan = PlayerPlan(mode: .pressToJoin)
+        // A library of its own: asking never ends a PIN grant. The plan is given, so its file is not read.
+        return await prepare(library: PlayerPlanLibrary(url: app), app: app, titleID: titleID, explicit: explicit,
+                             profiles: [], committedPlan: plan, shown: plan)
+            .additions[PlayerLaunchEnvironment.pressToJoinKey] == "1"
+    }
+
     /// `shown` is for a game opened with several controllers (`PlayerPlan.forGame`): what Oort said before Play. For this
     /// launch only, it takes the place of the saved plan and wins over what the game decides about its controllers.
     /// Without it, one controller starts from the saved plan, for who uses Oort now (`active`).

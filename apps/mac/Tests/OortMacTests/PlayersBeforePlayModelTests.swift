@@ -109,6 +109,13 @@ import OortLibrary
         XCTAssertEqual(shown(card([pro, xbox, third], plan: plan)), ["1 Alex third", "2 Camille xbox"])
     }
 
+    func testNobodyIsToldToPressFirstInAGameThatDoesNotWaitForIt() {
+        let model = PlayersBeforePlayModel(gameName: "Solar Garden", plan: nil, keyboardOwnsPlayerOne: false, profiles: [alex],
+                                           active: alex, waitsForPress: false, pads: [pro, xbox], answer: { _ in })
+        XCTAssertEqual(shown(model), ["1 Alex pro", "2 Guest xbox"])
+        XCTAssertNil(model.guidance(in: english))
+    }
+
     func testBackAnswersOnceAndAStalePlayCannotLaunch() {
         let model = card([pro, xbox])
         model.handle(.cancel)
