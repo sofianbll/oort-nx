@@ -75,8 +75,11 @@ extension AppViewModel {
               keyboardOwnsPlayerOne: { [weak self] in self?.settingsStore?.settings.keyboardPlays == .ownPlayer })
     }
 
-    @MainActor func acceptPlayerDraftGrants(_ grants: [PlayerPlanLibrary.DraftAuthorization], plan: PlayerPlan) async {
+    /// `forgetting` after « Reset players »: only the answers given since are kept.
+    @MainActor func acceptPlayerDraftGrants(_ grants: [PlayerPlanLibrary.DraftAuthorization], plan: PlayerPlan,
+                                            forgetting: Bool = false) async {
         guard settingsStore?.settings.launcherChoices.players == plan else { return }
+        if forgetting { localProfiles?.forgetControllers() }
         // Now that Save wrote who plays with what, the profiles know their controllers.
         for slot in plan.slots.values {
             guard let player = slot.profileID, let controller = slot.controller else { continue }

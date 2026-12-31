@@ -219,6 +219,13 @@ public final class LocalProfileStore {
         return next.profiles == current.profiles || save(next)
     }
 
+    /// « Reset players »: no profile knows a controller any more, a locked one either.
+    @discardableResult public func forgetControllers() -> Bool {
+        guard var next = document else { return false }
+        for index in next.profiles.indices { next.profiles[index].knownControllers = nil }
+        return next.profiles == document?.profiles || save(next)
+    }
+
     @discardableResult public func update(_ value: LocalProfile) -> Bool {
         guard var next = document else { return false }
         var profile = value

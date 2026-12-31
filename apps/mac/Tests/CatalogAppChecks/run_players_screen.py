@@ -487,6 +487,10 @@ final class HomeSettingsFixture: ControllerHomeSettings {
                     settings.editingSettings.launcherChoices.players?.everyControllerIsPlayerOne == true
                 }
                 try capture(host, "\(prefix)-interrupteur-allume")
+                send(.nxSettingsGamepadAction, .navigateDown, .confirm)
+                try await settled("Reset players did not ask") { vm.settingsNotice != nil }
+                try capture(host, "\(prefix)-reinitialiser")
+                vm.settingsNotice = nil
                 settings.discardDraft()
             }
         }

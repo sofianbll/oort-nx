@@ -11,6 +11,7 @@ struct SettingsControllersSection: View {
     /// Takes a card's id.
     var onChangePlayer: (String) -> Void = { _ in }
     var onEveryControllerIsPlayerOne: (Bool) -> Void = { _ in }
+    var onResetPlayers: () -> Void = {}
     var profiles: [LocalProfile] = []
     var activeProfile: LocalProfile?
 
@@ -97,6 +98,7 @@ struct SettingsControllersSection: View {
             SeleneButtonRow("Players", buttonTitle: "Open", action: onOpenPlayers)
             SeleneToggleRow("All controllers on player 1", isOn: Binding(get: { everyControllerIsPlayerOne },
                                                                          set: onEveryControllerIsPlayerOne))
+            SeleneButtonRow("Reset players", buttonTitle: "Reset", action: onResetPlayers)
             SeleneCycleRow("Home button in games", subtitle: "Auto follows the controller layout.",
                            value: settings.settings.inGameHomeButton.title, cycle: stepHomeButton)
         }
@@ -236,6 +238,7 @@ struct SettingsControllersSection: View {
         actions.append(SettingsRowAction(id: "everyControllerIsPlayerOne", title: "All controllers on player 1") {
             onEveryControllerIsPlayerOne(!everyControllerIsPlayerOne)
         })
+        actions.append(SettingsRowAction(id: "resetPlayers", title: "Reset players", activate: onResetPlayers))
         actions.append(.value("inGameHomeButton", "Home button in games", cycle: stepHomeButton))
         if controller.canOpenHomeSettings {
             actions.append(SettingsRowAction(id: "systemHome", title: "Home Button Overrides", activate: controller.openHomeSettings))

@@ -118,6 +118,7 @@ struct SettingsSectionContent: View {
                                        onViewControls: onViewControls, onOpenPlayers: onOpenPlayers,
                                        onChangePlayer: { viewModel.changePlayer(of: $0, in: settings) },
                                        onEveryControllerIsPlayerOne: { viewModel.setEveryControllerIsPlayerOne($0, in: settings) },
+                                       onResetPlayers: { viewModel.askToResetPlayers(in: settings) },
                                        profiles: viewModel.localProfiles?.failed == false ? viewModel.localProfiles?.profiles ?? [] : [],
                                        activeProfile: activeProfile)
         case .library:

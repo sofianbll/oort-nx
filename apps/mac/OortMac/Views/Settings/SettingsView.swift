@@ -364,9 +364,10 @@ struct SettingsView: View {
                             throw AppSettingsDraft.Failure.changedElsewhere
                         }
                         guard applyDraft() else { return }
-                        await viewModel.acceptPlayerDraftGrants(editor.playerGrants, plan: plan)
+                        await viewModel.acceptPlayerDraftGrants(editor.playerGrants, plan: plan, forgetting: editor.forgetsControllers)
                         editor.originalPlayers = plan
                         editor.playerGrants = []
+                        editor.forgetsControllers = false
                         finishDecision(proceed: true)
                     } catch { showDecisionError(error) }
                 }

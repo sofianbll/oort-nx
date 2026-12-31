@@ -214,10 +214,13 @@ final class SettingsEditor: ObservableObject {
     var originalPlayers: PlayerPlan?
     var hasReadPlayers = false
     var playerGrants: [PlayerPlanLibrary.DraftAuthorization] = []
+    /// « Reset players » in this draft: on Save, the profiles forget their controllers too.
+    var forgetsControllers = false
 
     @MainActor func resetPlayers() {
         hasReadPlayers = false
         playerGrants = []
+        forgetsControllers = false
     }
     var settings: AppSettings {
         get { store.editingSettings }

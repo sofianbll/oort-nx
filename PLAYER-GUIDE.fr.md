@@ -22,7 +22,7 @@ Dès la deuxième manette, Oort demande **Qui joue avec cette manette ?** quand 
 
 Avant un jeu Switch à deux joueurs ou plus, **Qui joue à… ?** montre la manette de chacun et dit au joueur 1 quoi faire, par exemple **Alex, appuie en premier dans le jeu : tu seras joueur 1.** Dans le jeu, le premier qui appuie est joueur 1, même si Oort affiche un autre numéro. Nous l’avons lu dans le code du moteur, pas essayé en jeu. Un jeu compilé avec un moteur plus ancien peut ne pas attendre cet appui. La carte ne demande alors rien.
 
-**Toutes les manettes sur le joueur 1**, dans **Réglages → Manettes**, donne toutes les manettes à un seul personnage. L’interrupteur est éteint au départ. Quand il est allumé, Oort ne demande plus qui joue, ni à la connexion d’une manette, ni avant un jeu.
+**Toutes les manettes sur le joueur 1**, dans **Réglages → Manettes**, donne toutes les manettes à un seul personnage. L’interrupteur est éteint au départ. Quand il est allumé, Oort ne demande plus qui joue, ni à la connexion d’une manette, ni avant un jeu. Au même endroit, **Réinitialiser les joueurs** oublie qui joue avec quelle manette. Tes profils sont conservés.
 
 ## Intégrations
 

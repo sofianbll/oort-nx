@@ -219,6 +219,40 @@ import NxnativeAdapter
         XCTAssertEqual(profiles.profiles[1].knownControllers?.map(\.stableID), ["hid:2"])
     }
 
+    func testResetAsksThenForgetsThePlayersAndTheirControllers() async throws {
+        let (app, editor) = try settings(try friends(.merge))
+        XCTAssertTrue(profiles.rememberController(.init(id: "2", stableID: "hid:2"), for: alex))
+        XCTAssertTrue(profiles.rememberController(.init(id: "1", stableID: "hid:1"), for: camille))
+        var locked = profiles.profiles[1]
+        XCTAssertTrue(locked.setPIN("1234"))
+        XCTAssertTrue(profiles.update(locked))
+        app.askToResetPlayers(in: editor)
+        await settle()
+        XCTAssertFalse(editor.forgetsControllers)
+        XCTAssertEqual(editor.store.draft?.hasChanges, false, "Nothing before the answer")
+        let notice = try XCTUnwrap(app.settingsNotice)
+        XCTAssertEqual(notice.title, L10n.text("Reset players?"))
+        XCTAssertEqual(notice.message, L10n.text("Oort will forget who plays with which controller. Your profiles are kept."))
+        try XCTUnwrap(notice.alternatives.first { $0.title == "Reset" }).run()
+        await settle()
+        XCTAssertEqual(editor.settings.launcherChoices.players, PlayerPlan())
+        XCTAssertEqual(profiles.profiles.map(\.name), ["Alex", "Camille"], "The profiles themselves stay")
+        XCTAssertEqual(profiles.profiles.compactMap(\.knownControllers).count, 2, "Nothing before Save")
+        // An answer given since is kept.
+        var plan = PlayerPlan(mode: .inOrder)
+        try plan.set(.init(profileID: alex, controller: .init(stableID: "hid:3")), at: 1)
+        try await app.playersSource(in: editor).write(plan)
+        try editor.store.commitDraft()
+        await app.acceptPlayerDraftGrants([], plan: plan, forgetting: editor.forgetsControllers)
+        XCTAssertEqual(profiles.profiles.map { $0.knownControllers?.map(\.stableID) }, [["hid:3"], nil], "A locked one forgets too")
+        app.askToResetPlayers(in: editor)
+        await settle()
+        try XCTUnwrap(app.settingsNotice?.alternatives.first { $0.title == "Reset" }).run()
+        await settle()
+        editor.resetPlayers()
+        XCTAssertFalse(editor.forgetsControllers, "Settings left without Save")
+    }
+
     func testTheSummaryBeforeSaveSaysTheSwitchThenThePlayers() throws {
         L10n.setContext(.init(language: .english, region: "US"))
         let (_, editor) = try settings(nil)

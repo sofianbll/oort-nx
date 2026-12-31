@@ -55,6 +55,17 @@ extension AppViewModel {
         }
     }
 
+    @MainActor func askToResetPlayers(in editor: SettingsEditor) {
+        confirmSetting(L10n.text("Reset players?"),
+                       message: L10n.text("Oort will forget who plays with which controller. Your profiles are kept."),
+                       action: "Reset", destructive: true) { [weak self] in
+            self?.changePlayers(in: editor) { _ in
+                editor.forgetsControllers = true
+                return PlayerPlan()
+            }
+        }
+    }
+
     /// A plan that cannot be read is said, never replaced.
     @MainActor private func changePlayers(in editor: SettingsEditor, _ change: @escaping (PlayerPlan?) -> PlayerPlan?) {
         let source = playersSource(in: editor)
