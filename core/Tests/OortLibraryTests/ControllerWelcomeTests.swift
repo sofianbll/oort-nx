@@ -23,10 +23,28 @@ final class ControllerWelcomeTests: XCTestCase {
         .init(profileID: profile?.id, controller: key.map { .init(stableID: $0, modelKey: "pad") })
     }
 
-    func testAloneNothingIsAskedAndTheSecondControllerIsAskedAbout() {
+    private func taking(_ pad: ConnectedPlayerController, by profile: LocalProfile?, among connected: [ConnectedPlayerController],
+                        _ plan: PlayerPlan?, keyboard: Bool = false) -> PlayerPlan? {
+        .taking(pad, by: profile?.id, among: connected, in: plan, active: alex.id, keyboardOwnsPlayerOne: keyboard)
+    }
+
+    /// « a Alex », or « a – » for a controller that is nobody's.
+    private func seats(_ connected: [ConnectedPlayerController], _ plan: PlayerPlan?, keyboard: Bool = false) -> [String] {
+        ControllerSeat.all(connected, plan: plan, profiles: [alex, camille, sam], active: alex, keyboardOwnsPlayerOne: keyboard).map { seat in
+            let name = switch seat.holder {
+            case .profile(let profile): profile.name
+            case .guest: "guest"
+            case .nobody: "nobody"
+            }
+            return "\(seat.id) \(seat.number.map(String.init) ?? "–") \(name)"
+        }
+    }
+
+    func testAloneNothingIsAskedAndTheSecondControllerIsAskedAbout() throws {
         XCTAssertEqual(welcome("a", among: [pads[0]]), .nothing)
-        // Even known by somebody: alone, nobody has to be told apart.
+        // Even known by somebody: alone, nobody has to be told apart, and who uses Oort is player 1.
         XCTAssertEqual(welcome("a", among: [pads[0]], knowing: [camille]), .nothing)
+        XCTAssertEqual(seats([pads[0]], try plan([2: slot(camille, "hid:a")])), ["a 1 Alex"])
         XCTAssertEqual(welcome("b", among: Array(pads.prefix(2))), .ask(nil))
         // Player 1 is who uses Oort until the plan says otherwise.
         XCTAssertEqual(welcome("a", among: Array(pads.prefix(2))), .nothing)
@@ -51,72 +69,89 @@ final class ControllerWelcomeTests: XCTestCase {
         XCTAssertEqual(welcome("b", among: pads, plan: try plan([2: slot(gone, "hid:b")])), .ask(nil))
     }
 
-    func testAnAnswerWithoutPlayerOneNeverTakesAnotherPlayersPlace() throws {
-        // Players 2 and 3 without player 1: a game would number them from 1, the plan still keeps 2 and 3.
-        let two = Array(pads.suffix(2))
-        let mine = try plan([1: slot(alex, "hid:a"), 2: slot(camille, "hid:b"), 3: slot(nil, "hid:c")])
-        XCTAssertEqual(welcome("b", among: two, plan: mine), .nothing)
-        XCTAssertEqual(welcome("c", among: two, plan: mine), .ask(nil))
-        XCTAssertEqual(PlayerPlan.seated(beside: "c", among: two, plan: mine, keyboardOwnsPlayerOne: false, active: alex.id),
-                       [camille.id: 2])
-    }
-
     func testOnlyOneFreeUnlockedPlayerWhoKnowsItGetsItBack() throws {
         let two = Array(pads.prefix(2))
         XCTAssertEqual(welcome("b", among: two, knowing: [camille]), .returns(camille.id))
         XCTAssertEqual(welcome("b", among: two, knowing: [camille, sam]), .ask(camille.id))
-        // Alex already plays with the first controller.
-        XCTAssertEqual(welcome("b", among: two, knowing: [alex]), .ask(nil))
+        // Alex already plays with the first controller: Oort asks, and offers Alex.
+        XCTAssertEqual(welcome("b", among: two, knowing: [alex]), .ask(alex.id))
         XCTAssertEqual(welcome("b", among: two, knowing: [alex, sam]), .ask(sam.id))
         var locked = camille
         XCTAssertTrue(locked.setPIN("2468"))
         XCTAssertEqual(welcome("b", among: two, knowing: [locked]), .ask(locked.id))
+        // Alex plays on the keyboard.
+        XCTAssertEqual(welcome("b", among: two, keyboard: true, knowing: [alex]), .ask(alex.id))
+        // Camille plays with the third one, before player 1's is on.
+        let mine = try plan([1: slot(alex, "hid:a"), 2: slot(camille, "hid:c")])
+        XCTAssertEqual(welcome("b", among: Array(pads.suffix(2)), plan: mine, knowing: [camille]), .ask(camille.id))
     }
 
-    func testTheOthersPlayersAreTakenWithTheirNumbers() throws {
-        let mine = try plan([3: slot(sam, "hid:c")])
-        XCTAssertEqual(PlayerPlan.seated(beside: "b", among: pads, plan: mine, keyboardOwnsPlayerOne: false, active: alex.id),
-                       [alex.id: 1, sam.id: 3])
-        // Sam's controller left: his place holds nobody.
-        XCTAssertEqual(PlayerPlan.seated(beside: "b", among: Array(pads.prefix(2)), plan: mine, keyboardOwnsPlayerOne: false,
-                                         active: alex.id), [alex.id: 1])
-        XCTAssertEqual(PlayerPlan.seated(beside: "a", among: [pads[0]], plan: nil, keyboardOwnsPlayerOne: true, active: alex.id),
-                       [alex.id: 1])
+    func testAControllerThatIsNobodysIsAskedAboutWhenItIsBack() throws {
+        let two = Array(pads.prefix(2))
+        let swapped = try XCTUnwrap(taking(pads[1], by: alex, among: two, nil))
+        XCTAssertEqual(seats(two, swapped), ["b 1 Alex", "a – nobody"])
+        XCTAssertEqual(welcome("a", among: [pads[1], pads[0]], plan: swapped, knowing: [alex]), .ask(alex.id))
+        // Somebody else took it since, who does not play: theirs again, without a question.
+        XCTAssertEqual(welcome("a", among: [pads[1], pads[0]], plan: swapped, knowing: [camille]), .returns(camille.id))
+        // Alone with another player's, it plays for Alex and nothing is asked, even behind a code.
+        let mine = try XCTUnwrap(taking(pads[2], by: camille, among: pads, swapped))
+        XCTAssertEqual(welcome("a", among: [pads[2], pads[0]], plan: mine, knowing: [alex]), .nothing)
     }
 
-    func testAnAnswerKeepsEveryNumberAndMovesThePlayerAndTheController() throws {
-        let first = try XCTUnwrap(PlayerPlan.giving(pads[1], to: camille.id, at: 2, in: nil))
-        XCTAssertEqual(first.mode, .inOrder)
-        XCTAssertEqual(first.slots.keys.sorted(), [2])
-        XCTAssertEqual(first.slot(2)?.profileID, camille.id)
-        XCTAssertEqual(first.slot(2)?.controller?.stableID, "hid:b")
-        XCTAssertEqual(ControllerPlayerNumbers.assign(pads, plan: first), ["a": 1, "b": 2, "c": 3])
-        XCTAssertNil(try PlayerPlan.giving(pads[1], to: camille.id, at: 2, in: first), "The same answer saves nothing")
-
-        // Camille takes another controller: she leaves her old place, whose controller stays there.
-        let moved = try XCTUnwrap(PlayerPlan.giving(pads[2], to: camille.id, at: 3, in: first))
-        XCTAssertNil(moved.slot(2)?.profileID)
-        XCTAssertEqual(moved.slot(2)?.controller, first.slot(2)?.controller)
-        XCTAssertEqual(moved.slot(3)?.profileID, camille.id)
-        XCTAssertEqual(ControllerPlayerNumbers.assign(pads, plan: moved), ["a": 1, "b": 2, "c": 3])
+    func testAPlayerGoesOnWithTheControllerInTheirHandsUntilTheAnswer() throws {
+        let two = Array(pads.prefix(2))
+        for (player, plan) in [(alex, nil), (camille, try plan([1: slot(alex, "hid:c"), 2: slot(camille, "hid:a")]))] {
+            let all = plan == nil ? two : [pads[2]] + two
+            let swapped = try XCTUnwrap(taking(pads[1], by: player, among: all, plan))
+            let number = plan == nil ? 1 : 2
+            // The next day they play with a, then b lights up. The plan alone would give them b.
+            XCTAssertTrue(seats(all, swapped).contains("b \(number) \(player.name)"))
+            let kept = try XCTUnwrap(PlayerPlan.goingOn(beside: "b", among: all, in: swapped, active: alex.id))
+            XCTAssertTrue(seats(all, kept).contains("a \(number) \(player.name)"))
+            XCTAssertEqual(seats(all, kept).last, "b – nobody")
+            XCTAssertEqual(welcome("b", among: all, plan: kept, knowing: [player]), .ask(player.id))
+            XCTAssertNil(PlayerPlan.goingOn(beside: "b", among: all, in: kept, active: alex.id), "Once is enough")
+        }
+        XCTAssertNil(PlayerPlan.goingOn(beside: "b", among: two, in: nil, active: alex.id))
+        XCTAssertNil(PlayerPlan.goingOn(beside: "b", among: two, in: try plan([2: slot(camille, "hid:b")]), active: alex.id))
     }
 
-    func testAControllerWithoutAnIdentityGivesThePlaceOnly() throws {
-        let twin = ConnectedPlayerController(id: "x", modelKey: "same")
-        let given = try XCTUnwrap(PlayerPlan.giving(twin, to: sam.id, at: 2, in: nil))
-        XCTAssertEqual(given.slot(2), PlayerSlot(profileID: sam.id))
-        // An empty identity is no identity.
-        let blank = ConnectedPlayerController(id: "y", stableID: "", modelKey: "same")
-        XCTAssertEqual(try PlayerPlan.giving(blank, to: sam.id, at: 2, in: nil)?.slot(2), PlayerSlot(profileID: sam.id))
+    func testAQuestionKeepsItsNumberUnlessThatPlacesOwnControllerIsBack() throws {
+        let mine = try plan([2: slot(camille, "hid:c")])
+        XCTAssertEqual(PlayerPlan.place(from: 2, for: "b", among: [pads[1]], in: nil), 2, "Player 1's controller is asleep")
+        XCTAssertEqual(PlayerPlan.place(from: 2, for: "b", among: Array(pads.prefix(2)), in: mine), 2)
+        XCTAssertEqual(PlayerPlan.place(from: 2, for: "b", among: pads, in: mine), 3)
+        // Camille's other controller holds her place as well.
+        let first = ConnectedPlayerController(id: "z", stableID: "hid:z", modelKey: "pad")
+        let swapped = try XCTUnwrap(taking(pads[0], by: camille, among: [first, pads[2], pads[0]],
+                                           try plan([1: slot(alex, "hid:z"), 2: slot(camille, "hid:c")])))
+        XCTAssertEqual(PlayerPlan.place(from: 2, for: "b", among: [pads[1], pads[2]], in: swapped), 3)
     }
 
-    func testAGuestIsNeverTiedToAController() throws {
-        XCTAssertNil(try PlayerPlan.giving(pads[1], to: nil, at: 2, in: nil))
-        XCTAssertNil(try PlayerPlan.giving(pads[1], to: nil, at: 2, in: try plan([1: slot(alex, "hid:a")])))
-        // The place named somebody else: the guest takes it, without the controller.
-        let next = try PlayerPlan.giving(pads[1], to: nil, at: 2, in: try plan([1: slot(alex, "hid:a"), 2: slot(sam, "hid:z")]))
-        XCTAssertEqual(next?.slot(2), PlayerSlot())
-        XCTAssertEqual(next?.slot(1)?.profileID, alex.id)
+    /// Every answer, one after the other, whatever the controllers are: nobody shares a number.
+    func testNoNumberIsGivenTwice() throws {
+        let people = [alex, camille, sam] + (4...8).map { LocalProfile(name: "\($0)", look: .init(.init())) }
+        let eight = (1...8).map { ConnectedPlayerController(id: "\($0)", stableID: "hid:\($0)", modelKey: "pad") }
+        // Two of the same model that macOS cannot tell apart, beside one that it can.
+        let twins = [pads[0]] + ["x", "y"].map { ConnectedPlayerController(id: $0, stableID: $0 == "x" ? nil : "", modelKey: "pad") }
+        for (connected, keyboard) in [(eight, false), (eight, true), (twins, false), (twins, true)] {
+            var plan: PlayerPlan?
+            for step in 0..<64 {
+                let pad = connected[step * 5 % connected.count], person = step % 9 == 8 ? nil : people[step * 3 % 8]
+                let shown = PlayerPlan.number(of: person?.id, taking: pad, among: connected, in: plan, active: alex.id,
+                                              keyboardOwnsPlayerOne: keyboard)
+                plan = taking(pad, by: person, among: connected, plan, keyboard: keyboard) ?? plan
+                let numbers = ControllerPlayerNumbers.places(connected, plan: plan, keyboardOwnsPlayerOne: keyboard)
+                XCTAssertEqual(Set(numbers.values).count, numbers.count, "Step \(step): \(numbers)")
+                // Twins are told apart by nothing: the game, like Oort, seats them in the order they connected.
+                if person != nil, connected.count == 8 {
+                    XCTAssertEqual(numbers[pad.id], shown, "Step \(step): the number under the name is the one they get")
+                }
+                XCTAssertFalse(keyboard && numbers.values.contains(1), "The keyboard is player 1")
+                let players = (plan ?? PlayerPlan()).slots.values.compactMap(\.profileID)
+                XCTAssertEqual(Set(players).count, players.count, "Step \(step): nobody plays twice")
+            }
+        }
     }
 
     func testTheSettingDefaultsToSeveralControllersAndIsKeptAndReset() throws {

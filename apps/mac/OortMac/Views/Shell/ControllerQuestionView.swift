@@ -1,7 +1,8 @@
 import OortLibrary
 import SwiftUI
 
-/// « Who is playing with this controller? », when a controller connects beside another one.
+/// « Who is playing with this controller? », when a controller connects beside another one or from « Change player »;
+/// under each name, the number that answer gives.
 struct ControllerQuestionView: View {
     @ObservedObject var model: ControllerQuestionModel
     var live: (String) -> ControllerLive = { GameControllerService.shared.live(for: $0) }
@@ -53,12 +54,10 @@ struct ControllerQuestionView: View {
         VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.large)) {
             if let pad = model.pad { header(pad) }
             Text(L10n.text("Who is playing with this controller?", context: localization))
-                .seleneFont(.screen)
+                .seleneFont(.screen, .semibold)
                 .accessibilityAddTraits(.isHeader)
             tiles
-            Text(L10n.text(model.message
-                           ?? "Shown when a second controller connects. Settings › Controllers › Ask who is playing.",
-                           context: localization))
+            Text(L10n.text(model.message ?? "To stop asking, go to Settings › Controllers.", context: localization))
                 .seleneFont(.text)
                 .foregroundStyle(model.message == nil ? SeleneTheme.ink60 : SeleneTheme.dangerText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -75,30 +74,19 @@ struct ControllerQuestionView: View {
 
     private func header(_ pad: ConnectedController) -> some View {
         let name = pad.name ?? L10n.text("Gamepad", context: localization)
-        let number = model.number
         return HStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
             OortControllerView(live: live(pad.id), kind: .init(brand: pad.kind, name: name),
                                width: OortPersonTile.face)
             VStack(alignment: .leading, spacing: canvas.u(SeleneTokens.Space.compact)) {
-                if let number {
-                    Text(L10n.format("Controller %lld connected · %@", [number, name], context: localization))
-                        .seleneFont(.text, .semibold)
-                        .foregroundStyle(SeleneTheme.ink75)
-                        .lineLimit(1)
-                }
-                HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
-                    if let number {
-                        OortTag(text: L10n.format("Player %lld", [number], context: localization),
-                                symbol: "\(number).circle.fill", preset: .accent)
-                    }
+                Text(verbatim: name).seleneFont(.row, .semibold).lineLimit(1)
+                HStack(spacing: canvas.u(SeleneTokens.Space.medium)) {
                     if let link = pad.transport {
-                        OortTag(text: link == .bluetooth ? "Bluetooth" : "USB", symbol: OortPowerBadge.symbol(link))
+                        Text(verbatim: link == .bluetooth ? "Bluetooth" : "USB")
+                            .seleneFont(.badge, .semibold)
+                            .foregroundStyle(SeleneTheme.ink75)
                     }
                     if let level = pad.status.batteryLevel {
-                        OortTag(text: Double(level).formatted(.percent.precision(.fractionLength(0)).locale(localization.formatLocale)),
-                                symbol: OortPowerBadge.symbol(level, charging: pad.status.isCharging))
-                            .accessibilityLabel(OortPowerBadge.spoken(power: .battery(level, charging: pad.status.isCharging),
-                                                                      link: nil, context: localization))
+                        OortPowerBadge(power: .battery(level, charging: pad.status.isCharging), link: nil)
                     }
                 }
             }
@@ -142,7 +130,7 @@ struct ControllerQuestionView: View {
         switch choice {
         case .profile(let id):
             title = profile?.name ?? ""
-            note = model.taken[id].map { L10n.format("Player %lld", [$0], context: localization) }
+            note = model.number(of: .profile(id)).map { L10n.format("Player %lld", [$0], context: localization) }
         case .newProfile:
             title = L10n.text("New profile", context: localization)
             note = L10n.text("New profile: name only", context: localization)
@@ -152,7 +140,7 @@ struct ControllerQuestionView: View {
         }
         return Button { model.choose(choice) } label: {
             OortPersonTile(profile: profile, symbol: choice == .guest ? "person.fill.questionmark" : "plus",
-                           title: title, note: note, focused: focused, taken: !free)
+                           title: title, note: note, focused: focused, full: !free)
         }
         .buttonStyle(OortPressStyle())
         .disabled(!free || model.saving)

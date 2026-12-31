@@ -190,6 +190,7 @@ struct ShellView: View {
 
         try await checkOpening()
         try await checkAnswers()
+        try await checkOnePlayerEach()
         try await checkPlaces()
         try await checkNewProfileRetry()
         checkPortraits()
@@ -292,8 +293,8 @@ struct ShellView: View {
         precondition(wait < .seconds(1), "The question took \(wait)")
         print("Opened \(wait) after the second controller")
         precondition(state.viewModel.profileOwnsInput && state.question.number == 2 && state.question.pad?.name == two.name)
-        precondition(state.question.taken == [state.profiles.active!.id: 1], "Alex already plays")
-        precondition(state.profileName == "Camille", "The first free player is offered")
+        precondition(numbers(state) == ["Alex": 1, "Camille": 2, "Sam": 2], "Under each name, their number: \(numbers(state))")
+        precondition(state.profileName == "Alex", "Who plays already can take this one")
         state.disconnect(two)
         try await until("the question leaving with its controller") { !state.isAsking }
         precondition(!state.viewModel.profileOwnsInput && state.plan == nil)
@@ -375,9 +376,10 @@ struct ShellView: View {
         state.connect(two)
         try await until("the question at the next connection") { state.isAsking }
 
-        // Right, right, then A: Guest and New profile are at the end, and a taken player is skipped.
+        // Right, right, then A: Guest and New profile are at the end.
         try await press(state, two, .left)
-        precondition(state.profileName == "Camille", "Alex plays already: the focus must not reach him")
+        precondition(state.profileName == "Alex")
+        try await press(state, two, .right)
         try await press(state, two, .right)
         precondition(state.profileName == "Sam")
         try await press(state, two, .a)
@@ -389,6 +391,7 @@ struct ShellView: View {
         // The keyboard: arrows, Return and Esc; a locked profile asks for its code first.
         state = try shell()
         try await ask(state)
+        try await key(state, 124)
         try await key(state, 36, "\r")
         precondition(state.question.isUnlocking && state.isAsking && state.plan == nil, "A locked profile asks for its code")
         try await key(state, 53)
@@ -404,9 +407,7 @@ struct ShellView: View {
         precondition(access == .ready(camille), "The code must still count when the game starts: \(access.map { "\($0)".prefix(8) } ?? "nil")")
         state = try shell()
         try await ask(state)
-        try await key(state, 124)
-        try await key(state, 124)
-        try await key(state, 124)
+        for _ in 0..<4 { try await key(state, 124) }
         precondition(state.question.focus == .guest)
         try await key(state, 49, " ")
         try await until("the guest's answer") { !state.isAsking }
@@ -434,7 +435,7 @@ struct ShellView: View {
         OortKeyboardPresentation.shared.layoutChoice = .azerty
         state = try shell()
         try await ask(state)
-        for button in [ControllerButton.right, .right, .a] { try await press(state, two, button) }
+        for button in [ControllerButton.right, .right, .right, .a] { try await press(state, two, button) }
         guard case .create(let shown) = state.question.step else { fatalError("The controller reaches New profile") }
         for button in [ControllerButton.menu, .a, .right, .a] { try await press(state, two, button) }
         precondition(state.isAsking && state.profiles.profiles.count == 3, "A profile needs a name, and Done")
@@ -463,6 +464,7 @@ struct ShellView: View {
         state = try shell(locked: nil)
         try await ask(state)
         state.failWrite = true
+        try await press(state, two, .right)
         try await press(state, two, .a)
         try await until("the failure") { state.question.message != nil }
         precondition(state.isAsking && state.plan == nil && state.profiles.profiles.allSatisfy { $0.knownControllers?.isEmpty != false })
@@ -471,6 +473,156 @@ struct ShellView: View {
         try await until("the second try") { !state.isAsking }
         precondition(state.plan?.slot(2)?.profileID != nil)
     }
+
+    /// The number each name shows.
+    @MainActor static func numbers(_ state: ShellState) -> [String: Int] {
+        Dictionary(uniqueKeysWithValues: state.profiles.profiles.compactMap { profile in
+            state.question.number(of: .profile(profile.id)).map { (profile.name, $0) }
+        })
+    }
+
+    /// Who holds each connected controller, as Settings, Players and the launch say it.
+    @MainActor static func seats(_ state: ShellState) -> [String: String] {
+        let pads = state.gamepad.connectedControllers.map { ConnectedPlayerController(id: $0.id, stableID: $0.stableID, modelKey: $0.modelKey) }
+        let seats = ControllerSeat.all(pads, plan: state.plan, profiles: state.profiles.profiles, active: state.profiles.active,
+                                       keyboardOwnsPlayerOne: state.keyboardAlone)
+        let given = seats.compactMap(\.number)
+        precondition(Set(given).count == given.count, "A number twice: \(seats)")
+        return Dictionary(uniqueKeysWithValues: seats.map { seat in
+            let pad = pads.first { $0.id == seat.id }!
+            let holder = switch seat.holder {
+            case .profile(let profile): "\(seat.number!) \(profile.name)"
+            case .guest: "\(seat.number!) guest"
+            case .nobody: "nobody"
+            }
+            return (pad.stableID ?? pad.id, holder)
+        })
+    }
+
+    @MainActor static func answer(_ state: ShellState, _ name: String) async throws {
+        state.question.choose(.profile(state.profiles.profiles.first { $0.name == name }!.id))
+        try await until("\(name)'s answer") { !state.isAsking }
+    }
+
+    /// « Change player », as the shell opens it.
+    @MainActor static func change(_ state: ShellState, _ id: String, from source: ControllerQuestionModel.Source? = nil) async throws {
+        let opened = await state.question.ask(about: id, from: source)
+        precondition(opened, "Change player must open")
+        state.viewModel.profileOwnsInput = true
+        state.profileFlow = ProfileFlow(page: .controller)
+        try await pass(0.05)
+    }
+
+    /// One controller, one player.
+    @MainActor static func checkOnePlayerEach() async throws {
+        // I choose myself: this controller is player 1, the other one is nobody's.
+        var state = try shell(locked: nil)
+        try await ask(state)
+        try await press(state, two, .a)
+        try await until("Alex's answer") { !state.isAsking }
+        precondition(seats(state) == ["hid:two": "1 Alex", "hid:one": "nobody"], "\(seats(state))")
+
+        // Nobody's controller comes back: Oort asks, offers Alex, and Later changes nothing.
+        var before = state.plan
+        state.disconnect(one)
+        try await pass(0.1)
+        state.connect(one)
+        try await until("the question about nobody's controller") { state.isAsking }
+        precondition(state.question.pad?.name == one.name && state.profileName == "Alex")
+        precondition(numbers(state) == ["Alex": 1, "Camille": 2, "Sam": 2], "\(numbers(state))")
+        try await press(state, one, .b)
+        precondition(!state.isAsking && state.plan == before, "Later must change nothing")
+        precondition(seats(state) == ["hid:two": "1 Alex", "hid:one": "nobody"], "\(seats(state))")
+
+        // The Pro Controller alone plays for Alex, without a question. Then the Xbox lights up: who plays goes on.
+        state.disconnect(two)
+        try await staysClosed(state, "about the only controller")
+        precondition(seats(state) == ["hid:one": "1 Alex"], "\(seats(state))")
+        state.connect(two)
+        try await until("the question about Alex's other controller") { state.isAsking }
+        precondition(state.question.pad?.name == two.name && state.profileName == "Alex")
+        precondition(seats(state) == ["hid:one": "1 Alex", "hid:two": "nobody"], "\(seats(state))")
+        try await press(state, two, .b)
+        precondition(seats(state) == ["hid:one": "1 Alex", "hid:two": "nobody"], "Later must change nothing: \(seats(state))")
+
+        // I choose Camille: she is player 2, I do not move. She then takes another one, and stays player 2.
+        state = try shell(locked: nil)
+        try await ask(state)
+        try await answer(state, "Camille")
+        precondition(seats(state) == ["hid:one": "1 Alex", "hid:two": "2 Camille"], "\(seats(state))")
+        state.connect(reserved)
+        try await until("the question of the third controller") { state.isAsking }
+        precondition(numbers(state) == ["Alex": 1, "Camille": 2, "Sam": 3], "\(numbers(state))")
+        try await answer(state, "Camille")
+        precondition(seats(state) == ["hid:one": "1 Alex", "hid:reserved": "2 Camille", "hid:two": "nobody"], "\(seats(state))")
+
+        // Change player opens it for any controller, whatever the setting. Player 2 takes player 1's: the name says 1 first.
+        state.asks = false
+        try await change(state, state.gamepad.connectedControllers.first { $0.stableID == one.key }!.id)
+        precondition(state.profileName == "Alex", "Who holds it now is offered")
+        precondition(numbers(state)["Camille"] == 1, "\(numbers(state))")
+        try await answer(state, "Camille")
+        precondition(seats(state) == ["hid:one": "1 Camille", "hid:reserved": "nobody", "hid:two": "nobody"], "\(seats(state))")
+        let missing = await state.question.ask(about: "gone")
+        precondition(!missing && state.question.asked == nil)
+
+        // From a draft: the draft changes, not what is saved.
+        before = state.plan
+        var draft = state.plan
+        var source = state.question.source!
+        source.read = { draft }
+        source.write = { draft = $0 }
+        try await change(state, state.gamepad.connectedControllers.first { $0.stableID == two.key }!.id, from: source)
+        try await answer(state, "Sam")
+        precondition(state.plan == before && draft?.slots.values.contains { $0.profileID == state.profiles.profiles[2].id } == true)
+
+        // A deleted profile knew it: asked about, like a new one.
+        state = try shell(locked: nil)
+        try await ask(state)
+        try await answer(state, "Sam")
+        state.disconnect(two)
+        precondition(state.profiles.remove(state.profiles.profiles.first { $0.name == "Sam" }!.id))
+        state.connect(two)
+        try await until("the question after Sam was deleted") { state.isAsking }
+        precondition(state.profileName == "Alex" && numbers(state) == ["Alex": 1, "Camille": 2], "\(numbers(state))")
+        try await answer(state, "Camille")
+        precondition(seats(state) == ["hid:one": "1 Alex", "hid:two": "2 Camille"], "\(seats(state))")
+
+        // Two of the same model that macOS does not tell apart.
+        state = try shell(locked: nil)
+        try await pass(0.1)
+        state.connect(three)
+        state.connect(twin)
+        try await until("the question about the twin") { state.isAsking }
+        try await answer(state, "Camille")
+        precondition(Set(seats(state).values) == ["1 Alex", "2 Camille"], "\(seats(state))")
+
+        // Eight controllers, eight players; a ninth can only replace one that plays.
+        state = try shell(names: party, locked: nil)
+        try await pass(0.1)
+        state.connect(many[0])
+        for (index, name) in party.enumerated() {
+            state.connect(many[index + 1])
+            try await until("the question of controller \(index + 2)") { state.isAsking }
+            precondition(numbers(state)[name] == index + 2, "\(name): \(numbers(state))")
+            try await answer(state, name)
+        }
+        precondition(Set(seats(state).values) == Set((["Alex"] + party).enumerated().map { "\($0 + 1) \($1)" }), "\(seats(state))")
+        state.connect(ninth)
+        try await until("the question of the ninth controller") { state.isAsking }
+        precondition(!state.question.isFree(.guest) && !state.question.isFree(.newProfile), "No ninth player")
+        try await answer(state, "Alex")
+        precondition(seats(state)["hid:ninth"] == "1 Alex" && seats(state)["hid:many0"] == "nobody", "\(seats(state))")
+    }
+
+    static let twin = Pad("DualSense Wireless Controller", .playstation, key: nil, transport: .usb)
+    static let ninth = Pad("Xbox Wireless Controller", .xbox, key: "hid:ninth", battery: 0.4)
+    static let party = ["Camille", "Sam", "Nour", "Maxime", "Lou", "Inès", "Noé"]
+    static let many = (0..<8).map {
+        Pad($0 == 0 ? "Pro Controller" : "Xbox Wireless Controller", $0 == 0 ? .nintendoSwitch : .xbox, key: "hid:many\($0)", battery: 0.57)
+    }
+
+    @MainActor static func spoken() -> [String] { Spoken(object: window.contentView!).all.map(\.text) }
 
     /// Others come and go while somebody answers: the question keeps its place, so nobody takes player 1's, and a
     /// player whose controller the plan names keeps theirs.
@@ -566,8 +718,11 @@ struct ShellView: View {
     @MainActor static func checkPointer() async throws {
         var state = try shell()
         try await ask(state)
-        let taken = try await click("Alex")
-        precondition(!taken && state.isAsking && state.plan == nil, "A taken player does not answer")
+        try await click("Alex")
+        try await until("the click on Alex") { !state.isAsking }
+        precondition(seats(state) == ["hid:two": "1 Alex", "hid:one": "nobody"], "\(seats(state))")
+        state = try shell()
+        try await ask(state)
         try await click("Sam")
         try await until("the click on Sam") { !state.isAsking }
         precondition(state.plan?.slot(2)?.profileID == state.profiles.profiles.first { $0.name == "Sam" }?.id)
@@ -585,13 +740,8 @@ struct ShellView: View {
             let locale = AppLocale(language: language, region: region), full = language == .english || language == .french
             for (label, size) in [("large", CGSize(width: 1440, height: 810)), ("etroit", .init(width: 800, height: 640))] where full || label == "etroit" {
                 let prefix = "\(language.rawValue)-\(label)-e1"
-                var state = try shell(size: size, locale: locale)
+                var state = try shell(names: ["Camille"], size: size, locale: locale)
                 try await ask(state)
-                state.source.onEvent?(.input(two.id, .button(.a, true)))
-                state.question.point(at: .profile(state.profiles.profiles.first { $0.name == "Camille" }!.id))
-                try await pass(0.1)
-                // The button that stays lit on the drawing also chose Camille, whose code is then asked.
-                if state.question.isUnlocking { state.question.back() }
                 try await capture("\(prefix)-01-question")
                 guard full else { continue }
                 state.question.choose(.profile(state.profiles.profiles.first { $0.name == "Camille" }!.id))
@@ -603,6 +753,16 @@ struct ShellView: View {
                 try await ask(state)
                 state.question.point(at: .guest)
                 try await capture("\(prefix)-04-sept-profils")
+
+                state = try shell(names: party, locked: nil, size: size, locale: locale)
+                state.plan = PlayerPlan(mode: .inOrder)
+                for (index, profile) in state.profiles.profiles.dropLast().enumerated() {
+                    try state.plan!.set(.init(profileID: profile.id, controller: .init(stableID: many[index].key)), at: index + 1)
+                }
+                try await pass(0.1)
+                for pad in many { state.connect(pad) }
+                try await until("the question of the eighth controller") { state.isAsking }
+                try await capture("\(prefix)-05-huit-manettes")
             }
         }
     }
@@ -642,5 +802,5 @@ if __name__ == "__main__":
                 output.mkdir(parents=True, exist_ok=True)
                 for capture in captures:
                     shutil.copyfile(capture, output / capture.name)
-        assert len(captures) == 21, len(captures)
+        assert len([capture for capture in captures if "-cas-" not in capture.name]) == 25, len(captures)
         print(f"Rendered {len(captures)} captures" + (f": {output}" if output else ""))
