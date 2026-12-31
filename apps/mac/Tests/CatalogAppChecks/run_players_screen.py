@@ -160,12 +160,13 @@ final class HomeSettingsFixture: ControllerHomeSettings {
                     ("01-aucune", nil, []), ("02-une", one, [known]), ("03-deux", four, [known, xbox]),
                     ("04-personne", changed, [known, xbox, dualSense]), ("05-huit", four, eight),
                     ("06-toutes-joueur-1", merged, [known, xbox]), ("07-illisible", four, [known, xbox]),
-                    ("08-clavier-a-part", nil, [known, xbox]),
+                    ("08-clavier-a-part", nil, [known, xbox]), ("09-trois", four, Array(eight.prefix(3))),
+                    ("10-quatre", four, Array(eight.prefix(4))), ("11-sept-et-clavier-a-part", nil, Array(eight.prefix(7))),
                 ]
                 for (name, plan, pads) in states {
                     fixture.plan = plan
                     fixture.failRead = name == "07-illisible"
-                    fixture.keyboardAlone = name == "08-clavier-a-part"
+                    fixture.keyboardAlone = name.hasSuffix("clavier-a-part")
                     try render(PlayersScreen(model: await fixture.screen(pads), onClose: {}, live: { _ in ControllerLive() }),
                                name: "\(prefix)-\(name)", size: size, locale: locale)
                 }

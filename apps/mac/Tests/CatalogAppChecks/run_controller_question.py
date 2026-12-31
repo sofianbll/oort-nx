@@ -562,8 +562,8 @@ struct ShellView: View {
         func number(_ title: String) -> String { title.hasPrefix("Player ") ? String(title.dropFirst(7)) : "–" }
         // Settings: « Player 1, Xbox Wireless Controller, Alex ». Players: « Player 1 », then « Alex, Xbox…, 57% ».
         func cards() -> [[String]] {
-            [read(settings).map { $0.label.components(separatedBy: ", ") }.filter { $0.count == 3 && models.contains($0[1]) }
-                .map { "\(number($0[0])) \($0[2]) · \($0[1])" },
+            [read(settings).map { $0.label.components(separatedBy: ", ") }.filter { $0.count > 1 && models.contains($0[$0.count - 2]) }
+                .map { "\(number($0[0])) \($0.last!) · \($0[$0.count - 2])" },
              read(players).filter { card in card.isButton && models.contains { card.value.contains($0) } }.map { card in
                  let words = [card.label] + card.value.components(separatedBy: ", ")
                  let model = words.first(where: models.contains)!
