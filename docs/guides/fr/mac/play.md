@@ -5,7 +5,7 @@ topic: play
 order: 7
 minutes: 4
 tried: Vérifié par des contrôles automatiques avec des jeux inventés. Ni vrai jeu lancé, ni vrai transfert Drive, ni vraie manette avec cette version.
-captures: game-play, missing:session-card, missing:who-is-playing, players, missing:who-plays
+captures: game-play, missing:session-card, who-is-playing, players, who-plays
 ---
 
 ## Lance
@@ -24,7 +24,7 @@ Quitte le jeu Switch ; Oort revient devant sauf si tu es dans une autre app ou s
 <!-- step who checked d822c152:apps/mac/Tests/CatalogAppChecks/run_controller_question.py d822c152:core/OortLibrary/Players/ControllerWelcome.swift -->
 Dès la deuxième manette, Oort demande **Qui joue avec cette manette ?** quand tu en allumes une. Choisis un profil, **Nouveau profil** ou **Invité** ; le numéro sous un nom est celui que cette personne aura. Choisis-toi pour changer de manette, ou **Plus tard** pour ne rien changer.
 
-<!-- missing who-is-playing: La question « Qui joue avec cette manette ? », avec des profils inventés. -->
+![La question « Qui joue avec cette manette ? », avec des profils inventés](../../media/mac/who-is-playing.fr.webp)
 
 ## Jouez à plusieurs
 <!-- step together checked d822c152:apps/mac/Tests/CatalogAppChecks/run_players_screen.py d822c152:apps/mac/OortMac/Views/Players/PlayersScreen.swift -->
@@ -36,4 +36,4 @@ Allume une manette pour ajouter un joueur, jusqu’à huit. L’écran **Joueurs
 <!-- step press-first code d822c152:engines/nxnative/NxnativeAdapter/Launch/PlayersLaunch.swift d822c152:apps/mac/OortMac/Views/Launch/PlayersBeforePlayCard.swift -->
 À deux joueurs ou plus, **Qui joue à… ?** s’ouvre avant le jeu et demande au joueur 1 d’appuyer en premier dans le jeu. Dans le jeu, le premier qui appuie est joueur 1, même si Oort affiche un autre numéro. Nous l’avons lu dans le code du moteur, pas essayé en jeu.
 
-<!-- missing who-plays: La carte « Qui joue à… ? » avant un jeu Switch inventé, à deux joueurs. -->
+![La carte « Qui joue à… ? » avant un jeu Switch inventé, à deux joueurs](../../media/mac/who-plays.fr.webp)

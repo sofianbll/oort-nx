@@ -5,7 +5,7 @@ topic: controls
 order: 8
 minutes: 4
 tried: Automated checks used invented games. We did not launch a real game, transfer files on Google Drive or use a real controller with this version.
-captures: hints-keyboard, settings-controllers, missing:all-controllers, settings-controllers, settings-controllers
+captures: hints-keyboard, settings-controllers, all-controllers, all-controllers, settings-controllers
 ---
 
 ## The useful buttons
@@ -37,13 +37,13 @@ This table shows the **Oort** layout. An older profile without a layout choice u
 <!-- step one-player checked d822c152:apps/mac/Tests/CatalogAppChecks/run_players_screen.py d822c152:apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift -->
 In **Settings › Controllers**, turn on **All controllers on player 1**. Every controller then plays for player 1. The switch is off by default.
 
-<!-- missing all-controllers: The switch « All controllers on player 1 » in Settings › Controllers. -->
+![The switch “All controllers on player 1” in Settings › Controllers](../../media/mac/all-controllers.en.webp)
 
 ## The Home button
 <!-- step home code 340ffb15:docs/how-it-works/keymap.md 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift 340ffb15:apps/mac/OortMac/Models/GamepadType.swift -->
 If macOS reserves **Home**, Oort tells you once, then again each time macOS takes the button back. In **Settings › Controllers**, find **Home Button Overrides**. On macOS 27 or later, the row offers **Open System Settings** if the active controller has a **Home** button.
 
-![Settings › Controllers](../../media/mac/settings-controllers.en.webp)
+![The row “Home Button Overrides” in Settings › Controllers](../../media/mac/all-controllers.en.webp)
 
 ## Try your controller
 <!-- step see checked 7b5fad9f:apps/mac/Tests/CatalogAppChecks/run_controller_identity.py 7b5fad9f:apps/mac/OortMac/Views/OortUI/OortControllerView.swift -->
