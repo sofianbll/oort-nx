@@ -33,6 +33,8 @@ import OortLibrary
     @Published private(set) var focus = Choice.guest
     @Published private(set) var message: String?
     @Published private(set) var saving = false
+    /// Opened by « Change player »: the setting that stops the question does not stop that one.
+    private(set) var isOnDemand = false
     private var plan: PlayerPlan?
     private var looking = false
     /// Connected beside another controller, for as long as they stay on.
@@ -137,6 +139,7 @@ import OortLibrary
                 do { try await source.write(guest); plan = guest } catch {}
             }
             guard room(), connected.contains(where: { $0.id == id }) else { return false }
+            isOnDemand = false
             return source.asks() && open(id, plan, from: source, focus: suggested.map(Choice.profile))
         }
     }
@@ -160,6 +163,7 @@ import OortLibrary
         case .guest, nil: nil
         case .nobody: store?.profiles(knowing: pad).first
         }
+        isOnDemand = true
         return open(id, plan, from: source, focus: holder.map { .profile($0.id) } ?? (seat?.holder == .nobody ? nil : .guest))
     }
 

@@ -57,10 +57,12 @@ struct ControllerQuestionView: View {
                 .seleneFont(.screen, .semibold)
                 .accessibilityAddTraits(.isHeader)
             tiles
-            Text(L10n.text(model.message ?? "To stop asking, go to Settings › Controllers.", context: localization))
-                .seleneFont(.text)
-                .foregroundStyle(model.message == nil ? SeleneTheme.ink60 : SeleneTheme.dangerText)
-                .fixedSize(horizontal: false, vertical: true)
+            if let note = model.message ?? (model.isOnDemand ? nil : "To stop asking, go to Settings › Controllers.") {
+                Text(L10n.text(note, context: localization))
+                    .seleneFont(.text)
+                    .foregroundStyle(model.message == nil ? SeleneTheme.ink60 : SeleneTheme.dangerText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .foregroundStyle(SeleneTheme.ink)
         .multilineTextAlignment(.leading)

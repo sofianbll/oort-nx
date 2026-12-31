@@ -319,6 +319,8 @@ Il download di rclone rifiuta una dimensione dichiarata diversa da quella previs
 
 Un profilo protetto chiede il codice. Nuovo profilo apre una sola scheda: il nome, con i tasti a schermo, poi Done; il ritratto è estratto a sorte e B torna alla domanda, con conferma se un nome è già scritto. Ospite non salva nulla. La domanda conserva il numero con cui si è aperta, anche se la manetta del giocatore 1 si spegne: il nuovo giocatore non ne prende il posto. Passa al numero libero seguente solo se si collega la manetta a cui il piano riserva quel posto.
 
+«Per non chiederlo più: Impostazioni › Controller.» rimanda a **Chiedi chi gioca**, su «Con più controller» o «Mai». La frase sta solo sotto una domanda che si apre da sola, non dopo «Cambia giocatore»: quella riga non la spegne.
+
 **Chi usa Oort cambia.** Chi ha risposto «io» come giocatore 1 era solo chi usava Oort quel giorno: se Camille apre il suo profilo, il giocatore 1 è lei, con quella manetta e nel gioco. Resta al suo posto se gioca con una manetta sua. Una risposta su un altro giocatore 1 vale per quella manetta: quando è spenta, il suo nome non passa a nessuno e il giocatore 1 è chi usa Oort. Con una sola manetta il gioco non aspetta mai una pressione.
 
 **Le manette collegate hanno tutte un posto dopo il primo.** Qualcuno è sempre il giocatore 1, nel prossimo gioco, sulle schede e sulle luci. Una sola manetta, come quella del giocatore 2 il giorno dopo, è di chi usa Oort. Più manette salgono di posto con i loro giocatori: se quella di Alex si spegne, Camille è 1 e Sam 2. Il piano resta com'è: i posti tornano quando c'è un giocatore 1. Con la tastiera come giocatore 1 da sola non cambia nulla.

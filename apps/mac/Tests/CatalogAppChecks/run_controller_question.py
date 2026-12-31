@@ -730,6 +730,7 @@ struct ShellView: View {
         state.asks = false
         try await change(state, state.gamepad.connectedControllers.first { $0.stableID == one.key }!.id)
         precondition(state.profileName == "Alex", "Who holds it now is offered")
+        precondition(!spoken().contains { $0.hasPrefix("To stop asking") }, "Change player cannot be turned off")
         precondition(numbers(state)["Camille"] == 1, "\(numbers(state))")
         try await answer(state, "Camille")
         precondition(seats(state) == ["hid:one": "1 Camille", "hid:reserved": "nobody", "hid:two": "nobody"], "\(seats(state))")
@@ -944,6 +945,16 @@ struct ShellView: View {
                 for pad in many { state.connect(pad) }
                 try await until("the question of the eighth controller") { state.isAsking }
                 try await capture("\(prefix)-05-huit-manettes")
+
+                // Opened by Change player, whatever the setting.
+                state = try shell(names: ["Camille"], locked: nil, size: size, locale: locale)
+                state.asks = false
+                try await pass(0.1)
+                state.connect(one)
+                state.connect(two)
+                try await staysClosed(state, "with the setting off")
+                try await change(state, state.gamepad.connectedControllers[1].id)
+                try await capture("\(prefix)-cas-1-changer-de-joueur")
             }
         }
     }

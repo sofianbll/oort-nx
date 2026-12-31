@@ -16,7 +16,7 @@ Sur un Mac Apple silicon avec macOS 26 ou plus récent, ouvre le DMG de la [dern
 
 ## Jouer à plusieurs manettes
 
-Dès la deuxième manette, Oort demande **Qui joue avec cette manette ?** quand tu en allumes une. Choisis un profil, **Nouveau profil** ou **Invité**. Le numéro sous un nom est celui que cette personne aura. Choisis-toi pour changer de manette. Tu gardes ton numéro, et celle que tu poses devient **Personne** dans **Joueurs**. **Plus tard** ne change rien. Pour ne plus demander, va dans **Réglages → Manettes**.
+Dès la deuxième manette, Oort demande **Qui joue avec cette manette ?** quand tu en allumes une. Choisis un profil, **Nouveau profil** ou **Invité**. Le numéro sous un nom est celui que cette personne aura. Choisis-toi pour changer de manette. Tu gardes ton numéro, et celle que tu poses devient **Personne** dans **Joueurs**. **Plus tard** ne change rien. Pour ne plus demander, mets **Réglages → Manettes → Demander qui joue** sur **Jamais**.
 
 **Joueurs** montre une carte par manette connectée, avec le même numéro et le même nom que **Réglages → Manettes**. Allume une manette pour ajouter un joueur, jusqu’à huit. **Changer de joueur**, sur une carte, dit qui joue avec elle.
 

@@ -258,7 +258,7 @@ Home has no action in Arcane. Prompts follow the connected controller and suppor
 
 ### Several controllers
 
-From the second controller on, Oort asks **Who is playing with this controller?** when you turn one on. Choose a profile, **New profile** or **Guest**. The number under a name is the one that player will have. Choose yourself to change controllers. You keep your number, and the controller you put down becomes **Nobody** in **Players**. **Later** changes nothing. To stop asking, go to **Settings → Controllers**.
+From the second controller on, Oort asks **Who is playing with this controller?** when you turn one on. Choose a profile, **New profile** or **Guest**. The number under a name is the one that player will have. Choose yourself to change controllers. You keep your number, and the controller you put down becomes **Nobody** in **Players**. **Later** changes nothing. To stop asking, set **Settings → Controllers → Ask who is playing** to **Never**.
 
 **Players** shows one card per connected controller, with the same number and name as **Settings → Controllers**. Turn on a controller to add a player, up to eight. **Change player**, on a card, says who plays with it.
 
