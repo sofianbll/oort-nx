@@ -66,6 +66,12 @@ import OortLibrary
         XCTAssertEqual(model.guidance(in: english), "Alex, press a button first in the game to be player 1.")
     }
 
+    func testNobodyIsToldToPressFirstWhenTheKeyboardIsPlayerOne() throws {
+        let model = card([xbox, pro], plan: try friends(), keyboardOwn: true)
+        XCTAssertEqual(shown(model).first, "2 Camille xbox")
+        XCTAssertNil(model.guidance(in: english), "Camille would not be player 1")
+    }
+
     func testTheKeyboardOnItsOwnKeepsItsPlayersName() {
         let model = card([pro, xbox], keyboardOwn: true)
         XCTAssertEqual(model.lines.map(\.number), [2, 3])

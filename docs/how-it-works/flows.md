@@ -148,6 +148,8 @@ Se l’installazione cloud fallisce, viene annullata o torna in coda, Play è ri
 
 La carta **Chi gioca a…?** viene dopo i rifiuti dei salvataggi e la conferma VPN, a ogni Play di un gioco Switch con almeno due giocatori che hanno una manetta. Una riga per giocatore, in ordine di numero, e una frase per il giocatore 1: deve premere per primo nel gioco. A, Invio o Menu gioca, B torna senza avviare; Su/Giù scorre le righe che non entrano. Con una sola manetta, tutte le manette sul giocatore 1 o un piano illeggibile, la carta non appare.
 
+Con la tastiera come giocatore 1 da sola, i giocatori della carta partono dal 2 e la frase manca: il giocatore 1 è già la tastiera.
+
 Nel gioco il giocatore 1 è chi preme per primo, anche se Oort gli dà un altro numero o se il gioco ha una propria scelta per le manette. Questa regola è letta nel codice del motore, non provata in un gioco. La frase manca quando il motore del gioco non sa aspettare la pressione o quando resta un solo giocatore.
 
 Il gioco riceve i giocatori mostrati, nello stesso ordine, e il piano comune di Giocatori resta com'era. Una manetta che si stacca a carta aperta perde la sua riga; se ne resta una, Gioca funziona ancora.

@@ -54,6 +54,8 @@ extension GameButtonsModel: LaunchCard {}
         guard let first = lines.first else { return nil }
 
         let name = first.profile?.name
+        // The keyboard on its own is player 1, whoever presses.
+        guard first.number == 1 else { return nil }
 
         return name.map { L10n.format("%@, press a button first in the game to be player 1.", [$0], context: context) }
     }

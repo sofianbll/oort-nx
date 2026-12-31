@@ -223,6 +223,9 @@ final class HomeSettingsFixture: ControllerHomeSettings {
             fixture.plan = two
             if language == .english || language == .french {
                 try shot(beforePlay(fixture, [known, xbox]), "deux", wide)
+                fixture.keyboardAlone = true
+                try shot(beforePlay(fixture, [known, xbox]), "provisoire-cas-4-clavier-joueur-1", wide)
+                fixture.keyboardAlone = false
                 try shot(beforePlay(fixture, eight), "huit", wide)
                 // The last players do not fit: Down brings them.
                 let long = beforePlay(fixture, eight)
