@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Exercise pause through the real view model and render the French Selene rows. On the shared Debug app, with the pinned local rclone (OORT_PROBE_RCLONE)."""
+"""Exercise pause, and cancel then quit on an exFAT disk image, through the real view model; render the French Selene rows.
+On the shared Debug app, with the pinned local rclone (OORT_PROBE_RCLONE)."""
+import subprocess
+import tempfile
+from pathlib import Path
 
 from audit_probe_host import run_host
 from run_cloud_screens import capture_destination
@@ -46,7 +50,8 @@ SCENARIO = r'''
             precondition(!remotes.isEmpty && remotes.allSatisfy {
                 let prefix = $0.hasPrefix(":local,links=true:") ? ":local,links=true:" : ":local:"
                 guard $0.hasPrefix(prefix + "/") else { return false }
-                return canonical(String($0.dropFirst(prefix.count))).hasPrefix(canonical(data.path) + "/")
+                let path = canonical(String($0.dropFirst(prefix.count)))
+                return [data.path, ProcessInfo.processInfo.environment["OORT_PROBE_DISK"]!].contains { path.hasPrefix(canonical($0) + "/") }
             }, "Probe refused a command outside its local fixture: \(remotes)")
             if args.first == "copy" {
                 transport.withLock { $0.copies += 1 }
@@ -215,6 +220,99 @@ SCENARIO = r'''
         precondition(fm.fileExists(atPath: b.url.path) && !fm.fileExists(atPath: changed.path))
         await model.stopForQuit()?.value
 
+        // A disk without exclusive renames (exFAT), which can leave. Cancelled stays cancelled after a quit,
+        // the rest resumes, and a replacement cut in the middle gives the old app back.
+        let disk = URL(fileURLWithPath: ProcessInfo.processInfo.environment["OORT_PROBE_DISK"]!)
+        let device = ProcessInfo.processInfo.environment["OORT_PROBE_DISK_DEVICE"]!
+        func run(_ tool: String, _ arguments: [String]) throws {
+            let process = try Process.run(URL(fileURLWithPath: tool), arguments: arguments)
+            process.waitUntilExit()
+            precondition(process.terminationStatus == 0, "\(tool) \(arguments)")
+        }
+        func plug() throws { try run("/usr/sbin/diskutil", ["quiet", "mount", "nobrowse", "-mountPoint", disk.path, device]) }
+        func unplug() throws { try run("/sbin/umount", [disk.path]) }
+        func quit() async { // As AppDelegate.finishCloudQuit does.
+            await model.stopForQuit()?.value
+            await vm.restoreActivity()
+            await vm.activityStore.flush()
+        }
+        func download(_ game: PortedGame) throws -> UUID {
+            vm.performCloudLibrary(.restore(.app), for: try require(vm.libraryGames.first { $0.id == game.id }, "No game"))
+            return try require(([model.active?.request] + model.queue).compactMap { $0 }.first { $0.id == game.id }?.token,
+                               "Download refused: \(String(describing: model.states[game.id]?.issue))")
+        }
+        func outcomes(_ token: UUID) -> [ActivityHistory.Outcome] {
+            vm.activityResults.entries.filter { $0.id == token }.map(\.outcome)
+        }
+        let folder = disk.appendingPathComponent("Games")
+        let outside = folder.appendingPathComponent(a.url.lastPathComponent)
+        let original = data.appendingPathComponent("fixture-\(a.titleId!).app")
+        try plug()
+        try fm.createDirectory(at: folder, withIntermediateDirectories: false)
+        try fm.removeItem(at: b.url)
+        for (game, url) in [(a, outside), (b, b.url)] {
+            _ = try repository.updateNXNative(id: game.id) { $0.url = url; $0.status = .appMissing }
+        }
+        vm = try await reopen()
+        model = vm.cloudLibrary
+        var copies = transport.withLock { $0.hold = true; return $0.copies }
+        let cancelled = try download(a), behind = try download(b)
+        try await until("Copying to the disk") { model.canPause(cancelled) && transport.withLock { $0.copies } > copies }
+        let cancelledEntry = model.active!.request.entry
+        vm.cancelCloudLibrary(a)
+        await quit()
+        try unplug()
+        vm = try await reopen()
+        model = vm.cloudLibrary
+        precondition(model.active?.request.token == behind && model.queue.isEmpty, "A cancelled download started again")
+        transport.withLock { $0.hold = false }
+        try await until("The game behind it arrives") { model.active == nil && model.queue.isEmpty }
+        precondition(fm.fileExists(atPath: b.url.path) && outcomes(cancelled) == [.cancelled])
+
+        try plug()
+        precondition(!fm.fileExists(atPath: outside.path))
+        vm = try await reopen()
+        model = vm.cloudLibrary
+        copies = transport.withLock { $0.hold = true; return $0.copies }
+        let wanted = try download(a)
+        try await until("Copying to the disk again") { model.canPause(wanted) && transport.withLock { $0.copies } > copies }
+        await quit()
+        vm = try await reopen()
+        model = vm.cloudLibrary
+        precondition(model.active?.request.token == wanted, "A download nobody cancelled did not resume")
+        transport.withLock { $0.hold = false }
+        try await until("The app arrives on the disk") { model.active == nil && model.queue.isEmpty }
+        func assertWhole(_ message: String) throws {
+            let names = try fm.contentsOfDirectory(atPath: folder.path).filter { !$0.hasPrefix("._") }
+            precondition(names == [outside.lastPathComponent] && fm.contentsEqual(atPath: original.path, andPath: outside.path),
+                         "\(message): \(names) \(String(describing: model.states[a.id]?.issue))")
+        }
+        try assertWhole("The app is not whole on the disk")
+        precondition(outcomes(wanted) == [.succeeded])
+
+        // Power lost between the two renames, before the queue forgot the cancelled request.
+        let stage = folder.appendingPathComponent(".arcane-cloud-\(UUID().uuidString)")
+        let incoming = stage.appendingPathComponent(outside.lastPathComponent)
+        try fm.createDirectory(at: incoming, withIntermediateDirectories: true)
+        CloudPublication.oortProbeBetweenRenames.withLock { $0 = { _ in throw CancellationError() } }
+        do {
+            _ = try CloudPublication.publish(incoming, at: outside, replacing: true, stage: stage)
+            preconditionFailure("The replacement was not cut")
+        } catch is CancellationError {}
+        CloudPublication.oortProbeBetweenRenames.withLock { $0 = nil }
+        precondition(!fm.fileExists(atPath: outside.path))
+        try fm.removeItem(at: incoming)
+        model.queueStore.save([cancelledEntry])
+        await quit()
+        copies = transport.withLock { $0.copies }
+        CloudGameArchive.recoverInterruptedReplacements(in: [folder]) // The launch does it before the scan.
+        vm = try await reopen()
+        model = vm.cloudLibrary
+        precondition(model.active == nil && model.queue.isEmpty && transport.withLock { $0.copies } == copies)
+        try assertWhole("The old app did not come back")
+        await quit()
+        try unplug()
+
         // Two games only in the cloud wait for the network while the player picks another game apps folder.
         try fm.removeItem(at: b.url)
         for game in [a, b] {
@@ -259,7 +357,7 @@ SCENARIO = r'''
                          "The shown button did not download: \(String(describing: model.states[game.id]?.issue)); \(offered)")
         }
         await model.stopForQuit()?.value
-        print("Pause persistence, FIFO, legacy consent, changed destination and folder, cancellation, installation guard and offline checked.")
+        print("Pause persistence, FIFO, legacy consent, changed destination and folder, cancellation, cancel then quit on an exFAT disk, installation guard and offline checked.")
     }
 
     static func require<T>(_ value: T?, _ message: String) throws -> T {
@@ -285,8 +383,18 @@ def main():
     renderer = renderer.replace("guard let image = renderer.cgImage,", "guard let frame = renderer.cgImage,\n"
                                 "              let image = crop.map({ frame.cropping(to: $0) }) ?? frame,")
     resources, environment = rclone()
-    run_host(header().replace("import SwiftUI", "import SwiftUI\nimport os") + SCENARIO + renderer, save_model=True,
-             capture=output, resources=(ICON, *resources), environment=environment, package_name=package_name())
+    with tempfile.TemporaryDirectory(prefix="cloud-pause-disk-") as folder:
+        image, disk = Path(folder).resolve() / "disk.dmg", Path(folder).resolve() / "disk"
+        disk.mkdir(0o555)  # Without the disk, nobody can write in its place.
+        subprocess.run(["/usr/bin/hdiutil", "create", "-quiet", "-size", "64m", "-fs", "ExFAT", "-layout", "NONE",
+                        "-volname", "OortPause", str(image)], check=True)
+        device = subprocess.check_output(["/usr/bin/hdiutil", "attach", "-nomount", str(image)], text=True).split()[0]
+        try:
+            run_host(header().replace("import SwiftUI", "import SwiftUI\nimport os") + SCENARIO + renderer, save_model=True,
+                     capture=output, resources=(ICON, *resources), package_name=package_name(),
+                     environment={**environment, "OORT_PROBE_DISK": str(disk), "OORT_PROBE_DISK_DEVICE": device})
+        finally:
+            subprocess.run(["/usr/bin/hdiutil", "detach", "-quiet", "-force", device], check=True)
 
 
 if __name__ == "__main__":
