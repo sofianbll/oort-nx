@@ -164,6 +164,34 @@ import NxnativeAdapter
         XCTAssertEqual(off.slots, plan.slots)
     }
 
+    func testSaveTellsALockedProfileItsControllerOnlyAfterItsCode() async throws {
+        var locked = profiles.profiles[1]
+        XCTAssertTrue(locked.setPIN("1234"))
+        XCTAssertTrue(profiles.update(locked))
+        let plan = try friends(.inOrder), (app, editor) = try settings(nil)
+        let source = app.playersSource(in: editor)
+        try await source.write(plan)
+        try editor.store.commitDraft()
+        await app.acceptPlayerDraftGrants([], plan: plan)
+        XCTAssertNil(profiles.profiles[1].knownControllers, "No code was given")
+        let unlocked = try await source.unlock(camille, "1234", plan)
+        XCTAssertTrue(unlocked)
+        await app.acceptPlayerDraftGrants(editor.playerGrants, plan: plan)
+        XCTAssertEqual(profiles.profiles[1].knownControllers?.map(\.stableID), ["hid:2"])
+    }
+
+    func testSaveTellsTheProfilesTheirControllers() async throws {
+        let plan = try friends(.inOrder), (app, editor) = try settings(nil)
+        let source = app.playersSource(in: editor)
+        try await source.write(plan)
+        XCTAssertFalse(source.remembers)
+        await app.acceptPlayerDraftGrants([], plan: plan)
+        XCTAssertNil(profiles.profiles[1].knownControllers, "Not saved yet")
+        try editor.store.commitDraft()
+        await app.acceptPlayerDraftGrants([], plan: plan)
+        XCTAssertEqual(profiles.profiles[1].knownControllers?.map(\.stableID), ["hid:2"])
+    }
+
     func testTheSummaryBeforeSaveSaysTheSwitchThenThePlayers() throws {
         L10n.setContext(.init(language: .english, region: "US"))
         let (_, editor) = try settings(nil)

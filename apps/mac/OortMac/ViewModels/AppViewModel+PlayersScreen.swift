@@ -41,6 +41,7 @@ extension AppViewModel {
             return true
         }
         source.keyboardOwnsPlayerOne = { editor.settings.keyboardPlays == .ownPlayer }
+        source.remembers = false // Save does it (`acceptPlayerDraftGrants`): leaving Settings without it forgets the answer.
         return source
     }
 

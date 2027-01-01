@@ -22,9 +22,10 @@ extension PlayerPlan {
     /// player 1 », the plan itself.
     public static func forGame(with connected: [ConnectedPlayerController], plan: PlayerPlan?, profiles: [LocalProfile],
                                active: LocalProfile?, keyboardOwnsPlayerOne: Bool = false) -> PlayerPlan {
+        let plan = plan?.now(active?.id, among: connected, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
         if let plan, plan.everyControllerIsPlayerOne { return plan }
-        // Player 1 first: the keyboard on its own has no controller here.
-        var people = [1: profile(at: 1, in: plan, profiles: profiles, active: active)?.id]
+        // The keyboard on its own has no controller here.
+        var people: [Int: UUID?] = keyboardOwnsPlayerOne ? [1: profile(at: 1, in: plan, profiles: profiles, active: active)?.id] : [:]
         for seat in ControllerSeat.all(connected, plan: plan, profiles: profiles, active: active,
                                        keyboardOwnsPlayerOne: keyboardOwnsPlayerOne) {
             if let number = seat.number, case .profile(let profile) = seat.holder { people[number] = profile.id }

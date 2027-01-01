@@ -6,6 +6,7 @@ public actor PlayerPlanLibrary {
     public struct DraftAuthorization {
         fileprivate let profile: LocalProfile
         fileprivate let plan: PlayerPlan
+        public var profileID: UUID { profile.id }
 
         public init?(profile: LocalProfile, pin: String, plan: PlayerPlan) {
             guard profile.isLocked, profile.matchesPIN(pin),
@@ -27,13 +28,19 @@ public actor PlayerPlanLibrary {
             clearAuthorization()
             throw error
         }
-        if plan != authorizedPlan { clearAuthorization() }
+        if !keepsGrants(plan) { clearAuthorization() }
         return plan
     }
 
     public func save(_ plan: PlayerPlan) throws {
         try store.save(plan)
-        if plan != authorizedPlan { clearAuthorization() }
+        if !keepsGrants(plan) { clearAuthorization() }
+    }
+
+    /// The same players: a guest who joins or leaves takes nothing from those who gave their code.
+    private func keepsGrants(_ plan: PlayerPlan?) -> Bool {
+        func players(_ plan: PlayerPlan?) -> [Int: PlayerSlot]? { plan?.slots.filter { $0.value.profileID != nil } }
+        return plan?.mode == authorizedPlan?.mode && players(plan) == players(authorizedPlan)
     }
 
     public func authorize(_ profile: LocalProfile, pin: String, for plan: PlayerPlan,
@@ -47,9 +54,11 @@ public actor PlayerPlanLibrary {
 
     public func accept(_ grants: [DraftAuthorization], committed: PlayerPlan, profiles: [LocalProfile]) {
         if authorizedPlan != committed { clearAuthorization() }
-        for grant in grants where grant.plan == committed && profiles.contains(grant.profile) {
+        for grant in grants where grant.plan == committed {
+            // Save also wrote the controllers this profile knows; anything else that changed ends the grant.
+            guard let profile = profiles.first(where: { grant.profile.isSame(as: $0) }) else { continue }
             authorizedPlan = committed
-            authorizedProfiles[grant.profile.id] = grant.profile
+            authorizedProfiles[profile.id] = profile
         }
     }
 

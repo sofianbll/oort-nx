@@ -67,6 +67,13 @@ public struct LocalProfile: Codable, Equatable, Identifiable, Sendable {
 
     public func matchesPIN(_ pin: String) -> Bool { pinDigest == digest(pin) }
 
+    /// The same profile, whatever controllers it knows since.
+    public func isSame(as other: LocalProfile) -> Bool {
+        var same = self
+        same.knownControllers = other.knownControllers
+        return same == other
+    }
+
     private func digest(_ pin: String) -> Data { Data(SHA256.hash(data: Data((id.uuidString + pin).utf8))) }
 
     public struct Look: Codable, Equatable, Sendable {

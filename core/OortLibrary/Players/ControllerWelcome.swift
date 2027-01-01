@@ -12,13 +12,15 @@ public enum ControllerWelcome: Equatable, Sendable {
     public static func of(_ id: String, among connected: [ConnectedPlayerController], plan: PlayerPlan?,
                           keyboardOwnsPlayerOne: Bool, profiles: [LocalProfile], knowing: [LocalProfile],
                           active: UUID?) -> Self {
+        let plan = plan?.now(active, among: connected, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
         // With every controller on one player, there is nobody to tell apart.
         guard connected.count > 1, plan?.mode != .merge, let pad = connected.first(where: { $0.id == id }) else { return .nothing }
         // nil: nobody's, so it is asked about.
         let number = ControllerPlayerNumbers.places(connected, plan: plan, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)[id]
         let slot = number.flatMap { plan?.slot($0) }
-        // While the plan says nothing of player 1, that is who uses Oort now.
-        if number == 1, slot == nil { return .nothing }
+        // While the plan says nothing of player 1, or nothing of their controller, that is who uses Oort now.
+        if number == 1, slot == nil || slot?.answeredBy != nil && slot?.profileID == active && slot?.controller == nil
+            && slot?.setAside == nil { return .nothing }
         if let slot, slot.keeps(pad), profiles.contains(where: { $0.id == slot.profileID }) { return .nothing }
         let playing = PlayerPlan.playing(beside: id, among: connected, plan: plan,
                                          keyboardOwnsPlayerOne: keyboardOwnsPlayerOne, active: active)
@@ -40,23 +42,56 @@ extension PlayerPlan {
     /// The players the other controllers, or the keyboard on its own, already hold.
     static func playing(beside id: String, among connected: [ConnectedPlayerController], plan: PlayerPlan?,
                         keyboardOwnsPlayerOne: Bool, active: UUID?) -> Set<UUID> {
-        var held = Set(ControllerPlayerNumbers.places(connected, plan: plan, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
-            .filter { $0.key != id }.values)
-        if keyboardOwnsPlayerOne { held.insert(1) }
-        return Set(held.compactMap { plan.holder(at: $0, active: active) })
+        let numbers = ControllerPlayerNumbers.places(connected, plan: plan, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+        let players = connected.filter { $0.id != id }.map { pad in
+            numbers[pad.id].flatMap { plan.holder(of: pad, at: $0, active: active) }
+        }
+        return Set((players + [keyboardOwnsPlayerOne ? plan.holder(at: 1, active: active) : nil]).compactMap { $0 })
+    }
+
+    /// The plan once these controllers connect: whoever was a guest with one last time may be somebody else today.
+    public func withoutGuests(of arrived: [ConnectedPlayerController]) -> PlayerPlan {
+        var next = self
+        for (number, slot) in slots where slot.profileID == nil {
+            guard let key = slot.controller?.stableID, arrived.contains(where: { $0.identity == key }) else { continue }
+            next.slots[number]?.controller = nil
+        }
+        return next
+    }
+
+    /// The plan once a controller that is to be asked about joins the others: a guest's until somebody says otherwise.
+    /// nil when its place is somebody's, or it is nobody's.
+    public static func joining(_ id: String, among connected: [ConnectedPlayerController], joined: Set<String> = [],
+                               in plan: PlayerPlan?, active: UUID?, keyboardOwnsPlayerOne: Bool = false) -> PlayerPlan? {
+        let now = plan?.now(active, among: connected, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+        let numbers = ControllerPlayerNumbers.places(connected, plan: now, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+        guard let pad = connected.first(where: { $0.id == id }), let number = numbers[id],
+              now.holder(at: number, active: active) == nil else { return nil }
+        return taking(pad, by: nil, among: connected, joined: joined, in: plan, active: active,
+                      keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
     }
 
     /// The plan once a controller connects at the place of somebody who plays with another one meanwhile: they go on
     /// with that one, and the controller that connects is nobody's until it is asked about. nil when that is not so.
-    public static func goingOn(beside id: String, among connected: [ConnectedPlayerController], in plan: PlayerPlan?,
-                               active: UUID?, keyboardOwnsPlayerOne: Bool = false) -> PlayerPlan? {
-        guard let plan, plan.mode != .merge,
+    /// `back` is for one that was only off for a moment: the one that nobody was named for is then somebody else's.
+    public static func goingOn(beside id: String, among connected: [ConnectedPlayerController], joined: Set<String> = [],
+                               back: Bool = false, in plan: PlayerPlan?, active: UUID?,
+                               keyboardOwnsPlayerOne: Bool = false) -> PlayerPlan? {
+        let others = connected.filter { $0.id != id }
+        let before = plan?.now(active, among: others, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+        let places = ControllerPlayerNumbers.places(others, plan: before, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+        guard let plan = plan?.now(active, among: connected, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne), plan.mode != .merge,
               let number = ControllerPlayerNumbers.places(connected, plan: plan, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)[id],
-              let slot = plan.slot(number), let player = slot.profileID,
-              let other = connected.first(where: { pad in
-                  pad.id != id && slot.controller?.stableID != pad.identity && slot.keeps(pad)
-              }) else { return nil }
-        return taking(other, by: player, among: connected, in: plan, active: active, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+              let slot = plan.slot(number), let player = slot.profileID, connected.first(where: { $0.id == id }).map(slot.keeps) == true,
+              let other = others.first(where: { slot.controller?.stableID != $0.identity && slot.keeps($0) })
+                  ?? others.first(where: { pad in
+                      // Player 1 with a controller that is not kept for them.
+                      !back && places[pad.id] == 1 && !joined.contains(pad.id) && before.holder(at: 1, active: active) == player
+                  }) else { return nil }
+        var next = taking(other, by: player, among: connected, in: plan, active: active, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+        // Nobody answered: who is player 1 stays as it was said.
+        if number == 1 { next?.slots[1]?.answeredBy = slot.answeredBy }
+        return next
     }
 
     /// The number a question opened with, or the next one once the plan's own controller for that place is back.

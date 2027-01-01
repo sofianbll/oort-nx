@@ -112,7 +112,7 @@ final class PlayersLaunchTests: XCTestCase {
         XCTAssertNil(runningEnvironment[join])
         try await library.save(.init(mode: .pressToJoin))
         let second = await prepare()
-        XCTAssertEqual(launch(f, players: second)[join], "1")
+        XCTAssertNil(launch(f, players: second)[join], "One controller waits for no press")
         XCTAssertNil(launch(f, players: second)[merge])
         XCTAssertEqual(runningEnvironment[merge], "1") // The earlier child is not reconfigured.
         try await library.save(.init(mode: .inOrder))
@@ -289,6 +289,49 @@ final class PlayersLaunchTests: XCTestCase {
         XCTAssertEqual(changed.status.nickname, .lockedProfile)
         XCTAssertNil(launch(f, players: changed, explicit: explicit)[nick])
         XCTAssertFalse(try String(contentsOf: f.plan, encoding: .utf8).contains("1234"))
+    }
+
+    func testAGuestWhoJoinsDoesNotEndTheCodeOfAnotherPlayer() async throws {
+        let f = try fixture(), library = PlayerPlanLibrary(url: f.plan)
+        let alex = LocalProfile(name: "Alex", look: .init(.init())), sam = LocalProfile(name: "Sam", look: .init(.init()))
+        var camille = LocalProfile(name: "Camille", look: .init(.init()))
+        XCTAssertTrue(camille.setPIN("1234"))
+        let pads = ["a", "b", "c"].map { ConnectedPlayerController(id: $0, stableID: "hid:\($0)", modelKey: "pad") }
+        let two = try XCTUnwrap(PlayerPlan.taking(pads[1], by: camille.id, among: Array(pads.prefix(2)), in: nil, active: alex.id))
+        try await library.save(two)
+        let authorized = try await library.authorize(camille, pin: "1234", for: two)
+        XCTAssertTrue(authorized)
+        for (who, unlocked) in [(nil, [camille.id]), (sam.id, [])] as [(UUID?, Set<UUID>)] {
+            try await library.save(XCTUnwrap(PlayerPlan.taking(pads[2], by: who, among: pads, in: two, active: alex.id)))
+            let now = try await library.launchPlan(profiles: [alex, camille, sam]).unlocked
+            XCTAssertEqual(now, unlocked, who == nil ? "A guest" : "Another player")
+        }
+    }
+
+    /// Settings: the code, then Save, which also writes the controller in the profile.
+    func testACodeGivenInSettingsStillCountsOnceTheProfileKnowsItsController() async throws {
+        let f = try fixture(), pad = ConnectedPlayerController(id: "pad", stableID: "hid:pad", modelKey: "pad")
+        let store = LocalProfileStore(directory: f.home, settings: AppSettings(), name: "Alex")
+        var camille = LocalProfile(name: "Camille", look: .init(.init()))
+        XCTAssertTrue(camille.setPIN("1234"))
+        XCTAssertTrue(store.update(camille))
+        camille = store.profiles[1]
+        var plan = PlayerPlan(mode: .inOrder)
+        try plan.set(.init(profileID: camille.id, controller: .init(stableID: "hid:pad")), at: 1)
+        let grant = try XCTUnwrap(PlayerPlanLibrary.DraftAuthorization(profile: camille, pin: "1234", plan: plan))
+        func unlocked() async throws -> Set<UUID> {
+            let library = PlayerPlanLibrary(url: f.plan)
+            await library.accept([grant], committed: plan, profiles: store.profiles)
+            return try await library.launchPlan(profiles: store.profiles, committed: plan).unlocked
+        }
+        XCTAssertTrue(store.rememberController(pad, for: camille.id, unlockedProfileIDs: [grant.profileID]))
+        let known = try await unlocked()
+        XCTAssertEqual(known, [camille.id])
+        camille = store.profiles[1]
+        XCTAssertTrue(camille.setPIN("9999"))
+        XCTAssertTrue(store.update(camille))
+        let changed = try await unlocked()
+        XCTAssertEqual(changed, [], "Another code since")
     }
 
     func testEngineFingerprintVectorAndDuplicates() throws {
@@ -554,9 +597,40 @@ final class PlayersLaunchTests: XCTestCase {
         try await library.save(plan)
         let saved = await play()
         XCTAssertEqual(saved, [PlayersLaunch.orderKey: "1:hash"])
-        try await library.save(PlayerPlan(mode: .pressToJoin))
-        let chosen = await play([join: "0"])
-        XCTAssertEqual(chosen, [:])
+        // No press to wait for alone: after Reset players, after the switch, or with a mode chosen in 0.6.3.
+        let on = try XCTUnwrap(PlayerPlan.everyControllerIsPlayerOne(true, in: nil))
+        for mode in [PlayerPlan(), try XCTUnwrap(PlayerPlan.everyControllerIsPlayerOne(false, in: on))] {
+            try await library.save(mode)
+            let alone = await play(), chosen = await play([join: "0"])
+            XCTAssertEqual(alone, [:])
+            XCTAssertEqual(chosen, [:])
+        }
+    }
+
+    /// One controller: an answer « me » gives the game the name of who uses Oort now, never the one of that day.
+    func testOneControllerHasTheNameOfWhoUsesOortNow() async throws {
+        let f = try fixture()
+        try f.write("\0\(join)\0\(merge)\0\(nick)\0", to: f.host)
+        let (_, pads, profiles) = try friends()
+        let library = PlayerPlanLibrary(url: f.plan)
+        func name(_ active: UUID?, _ pad: ConnectedPlayerController) async -> String? {
+            await PlayersLaunch.prepare(library: library, app: f.app, titleID: f.id,
+                                        explicit: ["HOME": f.home.path, self.network: "offline"], profiles: profiles,
+                                        liveControllers: { ([pad], [:]) }, active: active).additions[nick]
+        }
+        let (alex, camille) = (profiles[0], profiles[1])
+        try await library.save(XCTUnwrap(PlayerPlan.taking(pads[1], by: alex.id, among: pads, in: nil, active: alex.id)))
+        for player in [alex, camille] {
+            let sent = await name(player.id, pads[1])
+            XCTAssertEqual(sent, player.name)
+        }
+        let nobody = await name(nil, pads[1])
+        XCTAssertNil(nobody)
+        // Camille was given the first controller: it says nothing of the second one, alone.
+        try await library.save(XCTUnwrap(PlayerPlan.taking(pads[0], by: camille.id, among: pads, in: nil, active: alex.id)))
+        let hers = await name(alex.id, pads[0]), his = await name(alex.id, pads[1])
+        XCTAssertEqual(hers, camille.name)
+        XCTAssertNil(his, "As before any answer")
     }
 
     /// « All controllers on player 1 »: no press is waited for, even when the game asks for one or another player had them.

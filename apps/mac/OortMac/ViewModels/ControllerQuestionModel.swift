@@ -16,6 +16,8 @@ import OortLibrary
         var profiles: () -> LocalProfileStore?
         var asks: () -> Bool
         var keyboardOwnsPlayerOne: () -> Bool
+        /// An answer is also kept by its profile, at once.
+        var remembers = true
     }
 
     /// The card of the keyboard that plays on its own, beside the ids of the controllers.
@@ -33,11 +35,20 @@ import OortLibrary
     @Published private(set) var saving = false
     private var plan: PlayerPlan?
     private var looking = false
+    /// Connected beside another controller, for as long as they stay on.
+    private var joined: Set<String> = []
+    /// Connected and not looked at yet, the first one too.
+    private var arrived: Set<String> = []
+    /// On since the last time no controller was, by identity: one of them that is back was only off for a moment.
+    private var seen: Set<String> = []
+    private var returned: Set<String> = []
     /// Where the open question reads and writes: a Settings draft, or the app's own plan.
     private var opened: Source?
-    /// The number it had when its question opened. Player 1's controller may fall asleep meanwhile: a new player who
+    /// The place it had when its question opened. Player 1's controller may fall asleep meanwhile: a new player who
     /// moved up would take player 1's place in the plan.
     private var openedAt: Int?
+    /// The controllers that were on then.
+    private var present: [ConnectedPlayerController] = []
 
     var pad: ConnectedController? { pads.first { $0.id == asked } }
     var isUnlocking: Bool { if case .unlock = step { true } else { false } }
@@ -59,9 +70,15 @@ import OortLibrary
     /// The number that answer gives; nil when there is no place left for it.
     func number(of choice: Choice) -> Int? {
         guard let pad = connected.first(where: { $0.id == asked }) else { return place }
-        let profile: UUID? = if case .profile(let id) = choice { id } else { nil }
-        return PlayerPlan.number(of: profile, taking: pad, place: place, among: connected, in: plan,
-                                 active: store?.active?.id, keyboardOwnsPlayerOne: keyboard)
+        let profile: UUID? = switch choice {
+        case .profile(let id): id
+        case .newProfile: UUID() // somebody Oort does not know yet
+        case .guest: nil
+        }
+        // As the cards were when it opened: player 1's controller may be asleep since.
+        let asleep = present.filter { pad in !connected.contains { $0.id == pad.id || $0.stableID != nil && $0.stableID == pad.stableID } }
+        return PlayerPlan.cardNumber(of: profile, taking: pad, place: place, among: asleep + connected, in: plan,
+                                     active: store?.active?.id, keyboardOwnsPlayerOne: keyboard)
     }
 
     func update(_ pads: [ConnectedController]) {
@@ -69,7 +86,13 @@ import OortLibrary
         self.pads = pads
         let live = Set(pads.map(\.id))
         waiting.removeAll { !live.contains($0) }
-        waiting += pads.dropFirst().map(\.id).filter { !before.contains($0) }
+        let new = pads.dropFirst().map(\.id).filter { !before.contains($0) }
+        waiting += new
+        joined = joined.intersection(live).union(new)
+        arrived = arrived.intersection(live).union(live.subtracting(before))
+        returned = returned.intersection(live)
+            .union(pads.filter { !before.contains($0.id) && seen.contains($0.stableID ?? $0.id) }.map(\.id))
+        seen = pads.isEmpty ? [] : seen.union(pads.map { $0.stableID ?? $0.id })
         // A name being typed survives its controller falling asleep.
         if let asked, !live.contains(asked), step == .choose, !saving { close() }
     }
@@ -82,13 +105,14 @@ import OortLibrary
         let store = source.profiles()
         var plan: PlayerPlan?
         do {
-            plan = try await source.read()
+            let new = arrived, read = try await source.read()
+            plan = read?.withoutGuests(of: connected.filter { new.contains($0.id) })
             // Their other controller is still in their hands: until the answer, it is the one that counts.
-            if source.asks(), let kept = PlayerPlan.goingOn(beside: id, among: connected, in: plan, active: store?.active?.id,
-                                                           keyboardOwnsPlayerOne: keyboard) {
-                try await source.write(kept)
-                plan = kept
-            }
+            // Also when Oort never asks.
+            plan = PlayerPlan.goingOn(beside: id, among: connected, joined: joined, back: returned.contains(id), in: plan,
+                                      active: store?.active?.id, keyboardOwnsPlayerOne: keyboard) ?? plan
+            if let plan, plan != read { try await source.write(plan) }
+            arrived.subtract(new)
         } catch {
             // ignored: Players says that the setup cannot be read; an answer here could not be kept.
             waiting.removeAll { $0 == id }
@@ -100,13 +124,19 @@ import OortLibrary
                                     knowing: store?.profiles(knowing: pad) ?? [], active: store?.active?.id) {
         case .nothing: return false
         case .returns(let profile):
-            if let next = PlayerPlan.taking(pad, by: profile, among: connected, in: plan, active: store?.active?.id,
-                                            keyboardOwnsPlayerOne: keyboard) {
+            if let next = PlayerPlan.taking(pad, by: profile, among: connected, joined: joined, in: plan,
+                                            active: store?.active?.id, keyboardOwnsPlayerOne: keyboard) {
                 // ignored: the profile still knows its controller; the next connection tries again.
                 try? await source.write(next)
             }
             return false
         case .ask(let suggested):
+            if let guest = PlayerPlan.joining(id, among: connected, joined: joined, in: plan, active: store?.active?.id,
+                                              keyboardOwnsPlayerOne: keyboard) {
+                // ignored: the answer, or the next connection, tries again.
+                do { try await source.write(guest); plan = guest } catch {}
+            }
+            guard room(), connected.contains(where: { $0.id == id }) else { return false }
             return source.asks() && open(id, plan, from: source, focus: suggested.map(Choice.profile))
         }
     }
@@ -136,7 +166,10 @@ import OortLibrary
     /// False when nobody can take it: a ninth controller beside eight guests.
     private func open(_ id: String, _ plan: PlayerPlan?, from source: Source, focus: Choice?) -> Bool {
         (self.plan, opened, asked) = (plan, source, id)
-        openedAt = number
+        present = connected
+        openedAt = present.first { $0.id == id }.flatMap {
+            PlayerPlan.number(of: nil, taking: $0, among: present, in: plan, active: store?.active?.id, keyboardOwnsPlayerOne: keyboard)
+        }
         (step, message) = (.choose, nil)
         guard let first = choices.first(where: isFree) else {
             close()
@@ -209,8 +242,8 @@ import OortLibrary
 
     private func answer(_ id: UUID?, pin: String? = nil) {
         guard let source = opened, let pad = connected.first(where: { $0.id == asked }) else { return close() }
-        let next = PlayerPlan.taking(pad, by: id, place: place, among: connected, in: plan, active: store?.active?.id,
-                                     keyboardOwnsPlayerOne: keyboard)
+        let next = PlayerPlan.taking(pad, by: id, place: place, among: connected, joined: joined, in: plan,
+                                     active: store?.active?.id, keyboardOwnsPlayerOne: keyboard)
         saving = true
         Task {
             defer { saving = false }
@@ -220,7 +253,7 @@ import OortLibrary
                     plan = next
                 }
                 // Before the unlock: it counts only for the profile as it is then, and this changes the profile.
-                if let id {
+                if let id, source.remembers {
                     source.profiles()?.rememberController(pad, for: id, unlockedProfileIDs: pin == nil ? [] : [id])
                 }
                 if let id, let pin, let plan {

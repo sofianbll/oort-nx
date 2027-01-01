@@ -10,8 +10,9 @@ final class ControllerSeatTests: XCTestCase {
     private let third = ConnectedPlayerController(id: "third", stableID: "hid:third", modelKey: "xbox")
 
     /// « 1 Alex », « 2 guest » or « – nobody » for each controller, in order.
-    private func seats(_ connected: [ConnectedPlayerController], _ plan: PlayerPlan?, keyboard: Bool = false) -> [String] {
-        ControllerSeat.all(connected, plan: plan, profiles: [alex, camille, sam], active: alex,
+    private func seats(_ connected: [ConnectedPlayerController], _ plan: PlayerPlan?, keyboard: Bool = false,
+                       active: LocalProfile? = nil) -> [String] {
+        ControllerSeat.all(connected, plan: plan, profiles: [alex, camille, sam], active: active ?? alex,
                            keyboardOwnsPlayerOne: keyboard).map { seat in
             let name = switch seat.holder {
             case .profile(let profile): profile.name
@@ -23,9 +24,144 @@ final class ControllerSeatTests: XCTestCase {
     }
 
     private func taking(_ pad: ConnectedPlayerController, by profile: LocalProfile?, place: Int? = nil,
-                        among connected: [ConnectedPlayerController], _ plan: PlayerPlan?, keyboard: Bool = false) -> PlayerPlan? {
-        PlayerPlan.taking(pad, by: profile?.id, place: place, among: connected, in: plan, active: alex.id,
+                        among connected: [ConnectedPlayerController], _ plan: PlayerPlan?, keyboard: Bool = false,
+                        active: LocalProfile? = nil) -> PlayerPlan? {
+        PlayerPlan.taking(pad, by: profile?.id, place: place, among: connected, in: plan, active: (active ?? alex).id,
                           keyboardOwnsPlayerOne: keyboard)
+    }
+
+    func testWhoOpensTheirProfileIsPlayerOneAfterAnAnswerAboutMyself() throws {
+        let both = [pro, xbox]
+        let mine = try XCTUnwrap(taking(xbox, by: alex, among: both, nil))
+        XCTAssertEqual(seats([xbox], mine, active: camille), ["xbox 1 Camille"])
+        XCTAssertEqual(seats([pro], mine, active: camille), ["pro 1 Camille"])
+        XCTAssertEqual(seats([xbox, third], mine, active: camille), ["xbox 1 Camille", "third 2 guest"])
+        XCTAssertEqual(seats(both, mine), ["xbox 1 Alex", "pro – nobody"], "And Alex again when he is back")
+        XCTAssertNil(taking(xbox, by: camille, among: [xbox], mine, active: camille), "She is already player 1: nothing to save")
+        // An answer about a friend does not write who uses Oort that day.
+        let friend = try XCTUnwrap(taking(third, by: sam, among: [xbox, third], mine, active: camille))
+        XCTAssertEqual(seats([xbox, third], friend, active: camille), ["xbox 1 Camille", "third 2 Sam"])
+        XCTAssertEqual(seats([xbox, third], friend), ["xbox 1 Alex", "third 2 Sam"])
+        // She plays with her own controller: each keeps theirs, whoever opened Oort.
+        let two = try XCTUnwrap(taking(pro, by: camille, among: both, mine))
+        XCTAssertEqual(seats(both, two, active: camille), ["xbox 1 Alex", "pro 2 Camille"])
+    }
+
+    /// Every mix of who opened Oort, which controllers are on, the switch and the answer: the card says what the question said.
+    func testTheAnswerIsOnTheCardWhoeverOpenedOort() throws {
+        let people = [alex, camille, sam], pads = [pro, xbox, third]
+        /// The same mixes at each run.
+        struct Dice: RandomNumberGenerator {
+            var state: UInt64 = 1
+            mutating func next() -> UInt64 {
+                state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+                return state
+            }
+        }
+        var plan: PlayerPlan?, random = Dice()
+        for step in 0..<20_000 {
+            let connected = pads.filter { _ in Bool.random(using: &random) }, active = people.randomElement(using: &random)!
+            guard let pad = connected.randomElement(using: &random) else { continue }
+            if step.isMultiple(of: 7) { plan = PlayerPlan.everyControllerIsPlayerOne(Bool.random(using: &random), in: plan) ?? plan }
+            if step.isMultiple(of: 50) { plan = nil }
+            let keyboard = Int.random(in: 0..<4, using: &random) == 0
+            let person = (people + [nil]).randomElement(using: &random)!, before = plan
+            func cards() -> [ControllerSeat] {
+                ControllerSeat.all(connected, plan: plan, profiles: people, active: active, keyboardOwnsPlayerOne: keyboard)
+            }
+            let was = cards()
+            let number = PlayerPlan.cardNumber(of: person?.id, taking: pad, among: connected, in: plan, active: active.id,
+                                               keyboardOwnsPlayerOne: keyboard)
+            plan = taking(pad, by: person, among: connected, plan, keyboard: keyboard, active: active) ?? plan
+            let all = cards(), seat = try XCTUnwrap(all.first { $0.id == pad.id })
+            let note = "\(step) \(pad.id) \(person?.name ?? "guest") for \(active.name)\(keyboard ? " on the keyboard" : "") among " +
+                "\(connected.map(\.id)): \(String(describing: before))"
+            XCTAssertEqual(seat.holder, person.map { .profile($0) } ?? .guest, note)
+            XCTAssertEqual(seat.number, number, note)
+            let kept = (plan?.slots.values).map(Array.init) ?? []
+            let keys = kept.flatMap { ([$0.controller].compactMap { $0 } + ($0.setAside ?? [])).compactMap(\.stableID) }
+            XCTAssertEqual(Set(keys).count, keys.count, "A controller is at one place. " + note)
+            let named = kept.compactMap(\.profileID)
+            XCTAssertEqual(Set(named).count, named.count, "A player is at one place. " + note)
+            if (testRun?.failureCount ?? 0) > 0 { return }
+            guard plan?.mode != .merge else { continue }
+            var holders = all.compactMap { if case .profile(let profile) = $0.holder { profile.id } else { nil } }
+            if keyboard {
+                let now = plan?.now(active.id, among: connected, keyboardOwnsPlayerOne: true)
+                holders += [PlayerPlan.profile(at: 1, in: now, profiles: people, active: active)?.id].compactMap { $0 }
+            }
+            XCTAssertEqual(Set(holders).count, holders.count, "Nobody twice. " + note)
+            for other in was where other.id != pad.id && before?.mode != .merge {
+                guard case .profile(let profile) = other.holder, profile != person else { continue }
+                XCTAssertEqual(all.first { $0.id == other.id }?.holder, other.holder, "The others keep their names. " + note)
+            }
+            if (testRun?.failureCount ?? 0) > 0 { return }
+        }
+    }
+
+    func testThePlayerOneOfAnotherDayKeepsTheirNameAndControllerForLater() throws {
+        let lent = try XCTUnwrap(taking(pro, by: camille, among: [pro, xbox], nil))
+        // Another day, without Camille: Alex says who plays with the third one.
+        let plan = try XCTUnwrap(taking(third, by: sam, among: [xbox, third], lent))
+        XCTAssertEqual(seats([xbox, third], plan), ["xbox 1 Alex", "third 2 Sam"])
+        XCTAssertEqual(seats([xbox, third, pro], plan), ["xbox 1 Alex", "third 2 Sam", "pro 3 Camille"])
+    }
+
+    func testAloneTheAnswerAboutAnotherControllerSaysNothing() throws {
+        // Alex lends the place of player 1, then plays alone with his own controller.
+        let lent = try XCTUnwrap(taking(pro, by: camille, among: [pro, xbox], nil))
+        XCTAssertEqual(seats([pro], lent), ["pro 1 Camille"], "Said about this very controller")
+        XCTAssertEqual(seats([xbox], lent), ["xbox 1 Alex"])
+        XCTAssertNil(lent.now(alex.id, among: []).slot(1), "On the keyboard too")
+        XCTAssertEqual(seats([xbox, third], lent), ["xbox 1 Alex", "third 2 guest"], "Nobody else carries Camille's name")
+        let apart = try XCTUnwrap(taking(pro, by: alex, among: [pro], nil, keyboard: true))
+        XCTAssertEqual(seats([pro], apart), ["pro 1 Alex"], "The keyboard no longer plays on its own")
+        // A plan of 0.6.3 is followed as it is.
+        var old = PlayerPlan(mode: .inOrder)
+        try old.set(.init(profileID: camille.id, controller: .init(stableID: "hid:pro")), at: 1)
+        XCTAssertEqual(seats([xbox], old), ["xbox 1 Camille"])
+    }
+
+    func testPlayersKeepTheirNamesWhenPlayerOneIsOff() throws {
+        let all = [pro, xbox, third]
+        let two = try XCTUnwrap(taking(xbox, by: camille, among: all, nil))
+        let plan = try XCTUnwrap(taking(third, by: sam, among: all, two))
+        XCTAssertEqual(seats(all, plan), ["pro 1 Alex", "xbox 2 Camille", "third 3 Sam"])
+        XCTAssertEqual(seats([third, xbox], plan), ["xbox 1 Camille", "third 2 Sam"])
+        XCTAssertEqual(ControllerPlayerNumbers.assign([third, xbox], plan: plan), ["xbox": 1, "third": 2])
+        XCTAssertEqual(PlayerPlan.forGame(with: [third, xbox], plan: plan, profiles: [alex, camille, sam], active: alex)
+            .slots.mapValues(\.profileID), [1: camille.id, 2: sam.id])
+        XCTAssertEqual(seats([third], plan), ["third 1 Alex"], "One controller is who uses Oort")
+    }
+
+    func testAFriendsControllerIsNotPutDownByThePlayerItStoodInFor() throws {
+        func back(_ joined: Set<String>) -> PlayerPlan? {
+            PlayerPlan.taking(pro, by: alex.id, place: 2, among: [xbox, pro], joined: joined, in: nil, active: alex.id)
+        }
+        XCTAssertEqual(seats([xbox, pro], back(["xbox"])), ["pro 1 Alex", "xbox 2 guest"])
+        XCTAssertEqual(seats([xbox, pro], back([])), ["pro 1 Alex", "xbox – nobody"])
+    }
+
+    func testWithEveryControllerOnPlayerOneANewPlayerIsPlayerOne() throws {
+        let both = [pro, xbox]
+        func merged(_ plan: PlayerPlan?) throws -> PlayerPlan { try XCTUnwrap(PlayerPlan.everyControllerIsPlayerOne(true, in: plan)) }
+        func off(_ plan: PlayerPlan?) -> PlayerPlan? { PlayerPlan.everyControllerIsPlayerOne(false, in: plan) }
+        for plan in [try merged(nil), try merged(taking(xbox, by: camille, among: both, nil))] {
+            for pad in both {
+                XCTAssertEqual(PlayerPlan.number(of: camille.id, taking: pad, among: both, in: plan, active: alex.id), 1)
+                XCTAssertNil(taking(pad, by: alex, among: both, plan), "He is player 1 already")
+                let next = try XCTUnwrap(taking(pad, by: camille, among: both, plan))
+                XCTAssertEqual(seats(both, next), ["pro 1 Camille", "xbox 1 Camille"])
+            }
+            let guest = try XCTUnwrap(taking(xbox, by: nil, among: both, plan))
+            XCTAssertEqual(seats(both, guest), ["pro 1 guest", "xbox 1 guest"])
+            XCTAssertEqual(seats(both, off(guest)), ["xbox 1 guest", "pro 2 Alex"])
+            XCTAssertEqual(seats(both, off(taking(xbox, by: camille, among: both, plan))), ["xbox 1 Camille", "pro 2 Alex"],
+                           "Off, each still has their own controller")
+        }
+        // The one Alex put down goes to Camille.
+        let down = try merged(taking(xbox, by: alex, among: both, nil))
+        XCTAssertEqual(seats(both, off(taking(pro, by: camille, among: both, down))), ["pro 1 Camille", "xbox 2 Alex"])
     }
 
     func testWithoutAPlanTheFirstControllerIsWhoUsesOortAndTheOthersAreGuests() {
@@ -82,7 +218,9 @@ final class ControllerSeatTests: XCTestCase {
 
     func testAGuestAtPlaceOneIsWritten() throws {
         XCTAssertEqual(seats([pro, xbox], taking(pro, by: nil, among: [pro, xbox], nil)), ["pro 1 guest", "xbox 2 guest"])
-        XCTAssertNil(taking(xbox, by: nil, among: [pro, xbox], nil))
+        let plan = try XCTUnwrap(taking(xbox, by: nil, among: [pro, xbox], nil))
+        XCTAssertEqual(seats([pro, xbox], plan), ["pro 1 Alex", "xbox 2 guest"])
+        XCTAssertNil(taking(xbox, by: nil, among: [pro, xbox], plan), "The same answer saves nothing")
     }
 
     func testWhoLeavesTheKeyboardForAControllerIsNotTwoPlayers() throws {

@@ -62,9 +62,9 @@ final class ControllerPlayerNumbersTests: XCTestCase {
                                            keyboardOwnsPlayerOne: keyboard)
         }
         XCTAssertEqual(numbers("cba"), ["a": 1, "b": 2, "c": 3])
-        // Player 2's controller alone, then players 2 and 3 without player 1: the order they connected.
+        // Player 2's controller alone, then players 2 and 3 without player 1: they move up, in their own order.
         XCTAssertEqual(numbers("b"), ["b": 1])
-        XCTAssertEqual(numbers("cb"), ["c": 1, "b": 2])
+        XCTAssertEqual(numbers("cb"), ["b": 1, "c": 2])
         // A new controller, or the keyboard on its own, is player 1: the places stay.
         XCTAssertEqual(numbers("bx"), ["b": 2, "x": 1])
         XCTAssertEqual(numbers("b", keyboard: true), ["b": 2])

@@ -81,6 +81,8 @@ final class Pad {
     var asks = true
     var keyboardAlone = false
     var failWrite = false
+    /// Nobody answered: the plan may keep who uses Oort and the guests, as the cards show them, but no other player.
+    var namesNobody: Bool { plan?.slots.values.allSatisfy { $0.profileID == nil || $0.profileID == profiles.active?.id } ?? true }
     /// The app's own, with the plan in the settings: it decides which codes still count when a game starts.
     let library: PlayerPlanLibrary
     var key: ((NSEvent) -> NSEvent?)?
@@ -303,7 +305,7 @@ struct ShellView: View {
         precondition(state.profileName == "Alex", "Who plays already can take this one")
         state.disconnect(two)
         try await until("the question leaving with its controller") { !state.isAsking }
-        precondition(!state.viewModel.profileOwnsInput && state.plan == nil)
+        precondition(!state.viewModel.profileOwnsInput && state.namesNobody)
 
         // The setting turned off.
         state.asks = false
@@ -376,7 +378,7 @@ struct ShellView: View {
         var state = try shell()
         try await ask(state)
         try await press(state, two, .b)
-        precondition(!state.isAsking && state.plan == nil && !state.viewModel.profileOwnsInput)
+        precondition(!state.isAsking && state.namesNobody && !state.viewModel.profileOwnsInput)
         try await staysClosed(state, "again without a new connection")
         state.disconnect(two)
         state.connect(two)
@@ -399,11 +401,11 @@ struct ShellView: View {
         try await ask(state)
         try await key(state, 124)
         try await key(state, 36, "\r")
-        precondition(state.question.isUnlocking && state.isAsking && state.plan == nil, "A locked profile asks for its code")
+        precondition(state.question.isUnlocking && state.isAsking && state.namesNobody, "A locked profile asks for its code")
         try await key(state, 53)
         precondition(!state.question.isUnlocking && state.isAsking, "Esc in the code goes back to the question")
         try await key(state, 36, "\r")
-        precondition(state.question.submitPIN("1234") == "Incorrect code." && state.plan == nil)
+        precondition(state.question.submitPIN("1234") == "Incorrect code." && state.namesNobody)
         precondition(state.question.submitPIN("2468") == nil)
         try await until("Camille's answer") { !state.isAsking }
         let camille = state.profiles.profiles.first { $0.name == "Camille" }!
@@ -417,11 +419,11 @@ struct ShellView: View {
         precondition(state.question.focus == .guest)
         try await key(state, 49, " ")
         try await until("the guest's answer") { !state.isAsking }
-        precondition(state.plan == nil && state.profiles.profiles.allSatisfy { $0.knownControllers?.isEmpty != false }, "A guest keeps nothing")
+        precondition(state.namesNobody && state.profiles.profiles.allSatisfy { $0.knownControllers?.isEmpty != false }, "A guest keeps nothing")
         state = try shell()
         try await ask(state)
         try await key(state, 53)
-        precondition(!state.isAsking && state.plan == nil, "Esc: later")
+        precondition(!state.isAsking && state.namesNobody, "Esc: later")
 
         // A new player: the name only, then the controller is theirs.
         state = try shell()
@@ -464,7 +466,7 @@ struct ShellView: View {
         precondition(buttons().contains("Done") && !buttons().contains("Cancel"), "The card must stay: \(buttons())")
         NotificationCenter.default.post(name: .nxProfileInput, object: GamepadAction.menu)
         try await until("the profile of the controller that left") { !state.isAsking }
-        precondition(state.profiles.profiles.last?.name == "a" && state.plan == nil)
+        precondition(state.profiles.profiles.last?.name == "a" && state.namesNobody)
 
         // Not saved: the question stays, and says so.
         state = try shell(locked: nil)
@@ -473,7 +475,7 @@ struct ShellView: View {
         try await press(state, two, .right)
         try await press(state, two, .a)
         try await until("the failure") { state.question.message != nil }
-        precondition(state.isAsking && state.plan == nil && state.profiles.profiles.allSatisfy { $0.knownControllers?.isEmpty != false })
+        precondition(state.isAsking && state.namesNobody && state.profiles.profiles.allSatisfy { $0.knownControllers?.isEmpty != false })
         state.failWrite = false
         try await press(state, two, .a)
         try await until("the second try") { !state.isAsking }
@@ -853,7 +855,7 @@ struct ShellView: View {
         try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
         let refused = state.question.create(draft)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
-        precondition(!refused && state.isAsking && state.plan == nil)
+        precondition(!refused && state.isAsking && state.namesNobody)
         precondition(state.question.profiles.count == 3, "The players must stay after a refused write: \(state.question.profiles.count)")
         let saved = state.question.create(draft)
         precondition(saved, "Done must try again")
@@ -898,7 +900,7 @@ struct ShellView: View {
         try await ask(state)
         try await click("Later")
         try await until("the click on Later") { !state.isAsking }
-        precondition(state.plan == nil)
+        precondition(state.namesNobody)
     }
 
     @MainActor static func checkCaptures() async throws {
@@ -917,6 +919,17 @@ struct ShellView: View {
                 state.question.back()
                 state.question.choose(.newProfile)
                 try await capture("\(prefix)-03-nouveau")
+
+                // Every controller on player 1: each name is player 1.
+                state = try shell(names: ["Camille", "Sam"], locked: nil, size: size, locale: locale)
+                state.plan = PlayerPlan(mode: .merge)
+                try await pass(0.1)
+                state.connect(one)
+                state.connect(two)
+                try await pass(0.1)
+                try await change(state, state.gamepad.connectedControllers[1].id)
+                try await capture("\(prefix)-06-toutes-sur-le-joueur-1")
+
                 state = try shell(names: ["Camille", "Sam", "Nour", "Maximilien-Alexandre", "Lou", "Inès"], size: size, locale: locale)
                 try await ask(state)
                 state.question.point(at: .guest)
@@ -970,5 +983,5 @@ if __name__ == "__main__":
                 output.mkdir(parents=True, exist_ok=True)
                 for capture in captures:
                     shutil.copyfile(capture, output / capture.name)
-        assert len([capture for capture in captures if "-cas-" not in capture.name]) == 25, len(captures)
+        assert len([capture for capture in captures if "-cas-" not in capture.name]) == 29, len(captures)
         print(f"Rendered {len(captures)} captures" + (f": {output}" if output else ""))

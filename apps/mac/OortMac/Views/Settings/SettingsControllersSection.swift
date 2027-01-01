@@ -168,8 +168,7 @@ struct SettingsControllersSection: View {
     }
 
     private var keyboardBand: some View {
-        let name = PlayerPlan.profile(at: 1, in: plan, profiles: profiles, active: activeProfile)?.name
-            ?? L10n.text("Guest", context: localization)
+        let name = cards.first { $0.number == 1 }?.name(localization) ?? L10n.text("Guest", context: localization)
         return OortKeyboardBand(rows: OortMacKeyboardDrawing.gameKeys,
                                 title: L10n.format("Mac keyboard · %@", [mac.family.title], context: localization),
                                 detail: L10n.format("Plays with player 1 (%@). %@ move, %@ are A and B.",

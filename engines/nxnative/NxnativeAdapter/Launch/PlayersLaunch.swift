@@ -109,16 +109,25 @@ public struct PlayersLaunch: Sendable {
 
     /// `shown` is for a game opened with several controllers (`PlayerPlan.forGame`): what Oort said before Play. For this
     /// launch only, it takes the place of the saved plan and wins over what the game decides about its controllers.
+    /// Without it, one controller starts from the saved plan, for who uses Oort now (`active`).
     public static func prepare(library: PlayerPlanLibrary, app: URL, titleID: String, explicit: [String: String],
                                profiles: [LocalProfile], ancestry: EngineAncestry? = nil,
                                liveControllers: LiveControllers? = nil, avatarSymbols: [String] = [],
                                portraitDirectory: URL? = nil, committedPlan: PlayerPlan? = nil,
-                               shown: PlayerPlan? = nil) async -> Self {
+                               shown: PlayerPlan? = nil, active: UUID? = nil) async -> Self {
         let snapshot: (plan: PlayerPlan?, unlocked: Set<UUID>)
         do { snapshot = try await library.launchPlan(profiles: profiles, committed: committedPlan) }
         catch { return .init(plan: .unreadable) }
         let features = EngineFeatures.cached(in: app, ancestry: ancestry)
-        guard let plan = shown ?? snapshot.plan else { return .init(plan: .absent, supportsExtendedMerge: features.extendedMerge) }
+        var saved = snapshot.plan
+        // Nobody to tell apart: no press to wait for, whatever mode the plan was saved with.
+        if saved?.mode == .pressToJoin { saved?.mode = .inOrder }
+        if shown == nil, saved?.slot(1)?.answeredBy != nil {
+            let connected = await liveControllers?().connected ?? []
+            saved = saved?.now(active, among: connected,
+                               keyboardOwnsPlayerOne: explicit[KeyboardPlays.engineKey] == KeyboardPlays.ownPlayer.engineValue)
+        }
+        guard let plan = shown ?? saved else { return .init(plan: .absent, supportsExtendedMerge: features.extendedMerge) }
         let environment = NSWorkspaceLauncher.gameEnvironment(
             inheriting: ProcessInfo.processInfo.environment, explicit: explicit, suppressInheritedPlayerMode: true)
         // Use the child's HOME; nxnative derives the per-title env.txt from it, not from the save path.
@@ -254,7 +263,7 @@ public struct PlayersLaunch: Sendable {
                 switch resolved.slots[number] {
                 case .connected(let id):
                     if let stable = liveIDs[id]?.first?.stableID, let hash = fingerprints[stable] {
-                        if seated.slot(number) != nil { reservations.append("\(number):\(hash)") }
+                        if seated.slot(number) == plan.slot(number) { reservations.append("\(number):\(hash)") }
                     } else { order[number] = .controllerIdentityUnavailable }
                 case .needsConfirmation: order[number] = .unconfirmedController
                 default: order[number] = .disconnectedController
@@ -285,13 +294,13 @@ public struct PlayersLaunch: Sendable {
                     let key = nameKey(number)
                     if let reason = unavailable(key, supported: features.names) { names[number] = reason }
                     else if let name = PlayerLaunchEnvironment.wireName(profile.name) {
-                        if seated.slot(number) != nil { additions[key] = name }
+                        if seated.slot(number) == plan.slot(number) { additions[key] = name }
                     }
                     else { names[number] = .invalidNickname }
                 }
                 let key = imageKey(number)
                 if let reason = unavailable(key, supported: features.images) { portraits[number] = reason }
-                else if let root = portraitDirectory, seated.slot(number) != nil {
+                else if let root = portraitDirectory, seated.slot(number) == plan.slot(number) {
                     if let jpeg = PlayerLaunchPortraits.jpeg(profile: profile, symbols: avatarSymbols) {
                         do {
                             if files == nil { files = try PlayerLaunchPortraits(in: root) }

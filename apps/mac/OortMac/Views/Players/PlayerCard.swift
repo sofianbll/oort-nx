@@ -13,8 +13,10 @@ struct PlayerCard: Identifiable, Equatable {
     /// there is no controller; with player 1's controller it has none.
     static func all(_ pads: [ConnectedController], plan: PlayerPlan?, profiles: [LocalProfile], active: LocalProfile?,
                     keyboardOwnsPlayerOne: Bool) -> [PlayerCard] {
-        let seats = ControllerSeat.all(pads.map { .init(id: $0.id, stableID: $0.stableID, modelKey: $0.modelKey) }, plan: plan,
-                                       profiles: profiles, active: active, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+        let connected = pads.map { ConnectedPlayerController(id: $0.id, stableID: $0.stableID, modelKey: $0.modelKey) }
+        let plan = plan?.now(active?.id, among: connected, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+        let seats = ControllerSeat.all(connected, plan: plan, profiles: profiles, active: active,
+                                       keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
         let cards = seats.map { seat in
             PlayerCard(id: seat.id, number: seat.number, holder: seat.holder, pad: pads.first { $0.id == seat.id })
         }

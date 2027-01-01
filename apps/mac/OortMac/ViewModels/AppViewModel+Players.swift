@@ -77,6 +77,13 @@ extension AppViewModel {
 
     @MainActor func acceptPlayerDraftGrants(_ grants: [PlayerPlanLibrary.DraftAuthorization], plan: PlayerPlan) async {
         guard settingsStore?.settings.launcherChoices.players == plan else { return }
+        // Now that Save wrote who plays with what, the profiles know their controllers.
+        for slot in plan.slots.values {
+            guard let player = slot.profileID, let controller = slot.controller else { continue }
+            localProfiles?.rememberController(.init(id: "", stableID: controller.stableID, modelKey: controller.modelKey),
+                                              for: player, unlockedProfileIDs: Set(grants.map(\.profileID)))
+        }
+        // After that: a grant counts only for the profile as it is then.
         await Self.playerPlanLibrary.accept(grants, committed: plan, profiles: playerProfiles)
     }
 
@@ -157,7 +164,7 @@ extension AppViewModel {
                 Self.playerPads.snapshot(controllers())
             }, avatarSymbols: ProfilePortrait.symbols, portraitDirectory: FileManager.default.temporaryDirectory,
             committedPlan: settingsStore?.settings.launcherChoices.players,
-            shown: connectedControllers().count > 1 ? players : nil)
+            shown: connectedControllers().count > 1 ? players : nil, active: activePlayer?.id)
     }
 
     /// Who uses Oort now.

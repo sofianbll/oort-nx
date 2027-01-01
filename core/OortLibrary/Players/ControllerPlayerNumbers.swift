@@ -12,7 +12,7 @@ public enum ControllerPlayerNumbers {
     public static func assign(_ connected: [ConnectedPlayerController], plan: PlayerPlan?,
                               keyboardOwnsPlayerOne: Bool = false) -> [String: Int] {
         let playing = playing(connected, plan: plan, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
-        return places(playing, plan: plan?.inEffect(for: playing, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne),
+        return places(playing, plan: plan?.inEffect(for: connected, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne),
                       keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
     }
 
@@ -64,13 +64,19 @@ public enum ControllerPlayerNumbers {
 
 extension PlayerPlan {
     /// The plan as a game opened now follows it. When every connected controller is kept for a place after the first,
-    /// nobody would be player 1, as with player 2's controller alone the day after. Those places then wait for the next
-    /// time, with their names, and the controllers go in the order they connected.
+    /// nobody would be player 1. One controller, as player 2's the day after, is then who uses Oort now. Several keep
+    /// their players, who all move up. The plan itself keeps every place for the next time.
     public func inEffect(for connected: [ConnectedPlayerController], keyboardOwnsPlayerOne: Bool = false) -> PlayerPlan {
-        guard mode != .merge, !keyboardOwnsPlayerOne, !connected.isEmpty,
-              !ControllerPlayerNumbers.places(connected, plan: self).values.contains(1) else { return self }
+        guard mode != .merge, !keyboardOwnsPlayerOne, !connected.isEmpty else { return self }
+        let held = ControllerPlayerNumbers.places(connected, plan: self).values.sorted()
+        guard held.first != 1 else { return self }
         var plan = self
-        for number in slots.keys where number != 1 { plan.remove(at: number) }
+        for number in slots.keys where number != 1 || connected.count > 1 { plan.remove(at: number) }
+        if connected.count > 1 {
+            for (index, number) in held.enumerated() {
+                try? plan.set(slots[number] ?? PlayerSlot(), at: index + 1) // ignored: a place is always 1 to 8
+            }
+        }
         return plan
     }
 }
