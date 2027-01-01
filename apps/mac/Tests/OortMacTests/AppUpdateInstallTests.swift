@@ -254,7 +254,7 @@ final class AppUpdateInstallTests: XCTestCase {
         let session = URLSession(configuration: .ephemeral)
         defer { session.invalidateAndCancel() }
         let cases: [(received: Int64, declared: Int64, allowed: Bool)] =
-            [(2, 4, true), (2, -1, true), (2, 5, false), (5, -1, false)]
+            [(2, 4, true), (2, -1, true), (2, 3, false), (2, 5, false), (5, -1, false)]
         for (received, declared, allowed) in cases {
             let observed = XCTestExpectation(description: "Progress or cancellation for \(received)/\(declared)")
             let task = session.downloadTask(with: url) { _, _, error in

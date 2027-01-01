@@ -254,7 +254,17 @@ In fullscreen, the pointer hides after three seconds without movement. Moving th
 | Switch library view | `V` | View / `−` / touchpad click |
 | Switch tabs / filters | Q / E where shown | LB / RB |
 
-Home has no action in Arcane. Prompts follow the connected controller and supported system remapping. The PowerA **Lic Pro Controller** can use a direct HID fallback with Nintendo prompts when it isn't available through GameController. **Settings → Controllers** shows a card per connected controller, with its player, battery and **Identify**. **Keys and buttons** there separates **Library** navigation from **In game** defaults; the game keys are named as your Mac's keyboard prints them (Z Q S D on an AZERTY Mac). **The keyboard plays** sets the keyboard with player 1, or as player 1 on its own. Game inputs are handled by the engine and can differ in older builds. See the [launcher keymap](docs/how-it-works/keymap.md) for screen-specific bindings.
+Home has no action in Arcane. Prompts follow the connected controller and supported system remapping. The PowerA **Lic Pro Controller** can use a direct HID fallback with Nintendo prompts when it isn't available through GameController. **Settings → Controllers** shows a card per connected controller, with its player, battery and **Identify**; choose a card to change its player. **All controllers on player 1** gives every controller to one character, and **Reset players** forgets who plays with which controller. **Keys and buttons** there separates **Library** navigation from **In game** defaults; the game keys are named as your Mac's keyboard prints them (Z Q S D on an AZERTY Mac). **The keyboard plays** sets the keyboard with player 1, or as player 1 on its own. Game inputs are handled by the engine and can differ in older builds. See the [launcher keymap](docs/how-it-works/keymap.md) for screen-specific bindings.
+
+### Several controllers
+
+From the second controller on, Oort asks **Who is playing with this controller?** when you turn one on. Choose a profile, **New profile** or **Guest**. The number under a name is the one that player will have. Choose yourself to change controllers. You keep your number, and the controller you put down becomes **Nobody** in **Players**. **Later** changes nothing. To stop asking, set **Settings → Controllers → Ask who is playing** to **Never**.
+
+**Players** shows one card per connected controller, with the same number and name as **Settings → Controllers**. Turn on a controller to add a player, up to eight. **Change player**, on a card, says who plays with it.
+
+Before a Switch game with two players or more, **Who plays…?** shows each player's controller and tells player 1 what to do, for example **Alex, press a button first in the game to be player 1.** In the game, the first to press is player 1, even if Oort shows another number. We read this in the engine's code and have not tried it in a game. A game built with an older engine may not wait for that press. The card then asks nothing.
+
+**All controllers on player 1** is off by default. While it is on, Oort does not ask who is playing when a controller connects or before a game.
 
 ## Troubleshooting
 

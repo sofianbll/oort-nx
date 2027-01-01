@@ -162,7 +162,7 @@ final class AppUpdater: ObservableObject {
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         Task {
             do {
-                let (data, response) = try await URLSession.shared.data(for: request)
+                let (data, response) = try await AppUpdate.releasesAnswer(for: request)
                 let status = (response as? HTTPURLResponse)?.statusCode ?? 0
                 if status == 404 {
                     defaults.set(Date(), forKey: Keys.lastCheck)
@@ -194,6 +194,8 @@ final class AppUpdater: ObservableObject {
                 }
             } catch let error as URLError where error.code == .notConnectedToInternet {
                 state = .offline
+            } catch let error as URLError where error.code == .dataLengthExceedsMaximum {
+                state = .failed(L10n.text("The update could not be verified. Try again later."))
             } catch {
                 state = .failed(L10n.text("GitHub did not answer. Check your connection, then try again."))
             }

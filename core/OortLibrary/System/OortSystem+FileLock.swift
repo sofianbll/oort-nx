@@ -10,7 +10,7 @@ import Musl
 #endif
 
 extension OortSystem {
-    struct FileLockBusy: Error {}
+    package struct FileLockBusy: Error {}
 
     /// Keeps another launcher from preparing the same profile at the same time.
     final class DirectoryLease: @unchecked Sendable {

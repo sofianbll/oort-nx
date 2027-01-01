@@ -16,7 +16,7 @@ struct ProfilePortrait: View {
                           "snowflake", "sparkle", "fish.fill", "pawprint.fill", "sun.max.fill",
                           "mountain.2.fill", "cloud.fill", "heart.fill", "star.fill", "gamecontroller.fill",
                           "circle.lefthalf.filled", "triangle.fill", "diamond.fill", "hexagon.fill",
-                          "circle.hexagongrid.fill", "swirl.circle.fill", "sparkles", "person.crop.circle"]
+                          "circle.hexagongrid.fill", "swirl.circle.righthalf.filled", "sparkles", "person.crop.circle"]
     private static let colors: [UInt32] = [SeleneTokens.Art.portrait1, SeleneTokens.Art.portrait2, SeleneTokens.Art.portrait3, SeleneTokens.Art.portrait4, SeleneTokens.Art.portrait5,
                                            SeleneTokens.Art.portrait6, SeleneTokens.Art.portrait7, SeleneTokens.Art.portrait8, SeleneTokens.Art.portrait9, SeleneTokens.Art.portrait10]
 

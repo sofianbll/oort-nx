@@ -124,7 +124,7 @@ final class IntegrationScreenTests: XCTestCase {
             // Folder found, nothing blocked: the keys row when they are missing or refused.
             (.detected, nil, .missing, keyRow), (.detected, nil, .invalid("The keys file has no header key."), keyRow),
             (.detected, nil, .selected, engineFolder), (.detected, nil, nil, engineFolder),
-            // A block said without the engine's own state still comes before the keys.
+            // A block while the engine is only « detected »: the engine settings, neither Setup nor the keys row.
             (.detected, .buildTools, .missing, engineFolder),
         ]
         for (engine, block, keys, (settingID, action, target)) in cases {

@@ -110,7 +110,7 @@ public final class BuildService: @unchecked Sendable {
         }
         stateLock.unlock()
         guard !alreadyRunning else { return }
-        let destination = expectedDestination ?? BuildOutputInstaller.expectedDestination(at: finalApp, fileManager: fm)
+        let destination = expectedDestination ?? BuildOutputInstaller.expectedDestination(at: finalApp)
         stdoutBuffer.removeAll(keepingCapacity: true)
         stderrBuffer.removeAll(keepingCapacity: true)
 

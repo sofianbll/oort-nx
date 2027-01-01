@@ -82,7 +82,7 @@ extension CatalogStore {
                 saved = try saveLocked(draft, expectedRevision: original.revision, revision: moveRevision)
                 for item in items {
                     try beforeTrash()
-                    var volumes = RemovalVolumes()
+                    var volumes = OortSystem.RecordedVolumes()
                     try item.checkParents(&volumes)
                     guard try RemovalIdentity.read(item.source) == item.identity else {
                         throw CatalogStoreError.staleRevision
@@ -111,7 +111,7 @@ extension CatalogStore {
     }
 
     private func verifyTrashed(_ items: [RemovalIntent.Item]) throws {
-        var volumes = RemovalVolumes()
+        var volumes = OortSystem.RecordedVolumes()
         for item in items {
             try item.checkParents(&volumes)
             guard try RemovalIdentity.read(item.target) == item.identity,
@@ -135,7 +135,7 @@ extension CatalogStore {
                   [intent.original, intent.moved, intent.restored].contains(catalog.revision)
             else { throw CatalogStoreError.staleRevision }
             let counts = Dictionary(grouping: intent.items, by: \.identity).mapValues(\.count)
-            var volumes = RemovalVolumes()
+            var volumes = OortSystem.RecordedVolumes()
             func undo(_ item: RemovalIntent.Item, deferringAliases: Bool) throws -> Bool {
                 if try RemovalIdentity.read(item.source.deletingLastPathComponent()) == nil {
                     throw CatalogRemovalRecovery(journal: removalJournal, blocker: .originalFolderUnavailable)
@@ -224,7 +224,7 @@ private struct RemovalIntent: Codable {
         var bucket: URL { target.deletingLastPathComponent() }
         var trashRoot: URL { bucket.deletingLastPathComponent() }
 
-        func checkParents(_ volumes: inout RemovalVolumes) throws {
+        func checkParents(_ volumes: inout OortSystem.RecordedVolumes) throws {
             let foundTrash = try RemovalIdentity.read(trashRoot)
             guard volumes.matches(try RemovalIdentity.read(source.deletingLastPathComponent()), origin),
                   volumes.matches(foundTrash, trash) else { throw CatalogStoreError.staleRevision }
@@ -245,25 +245,6 @@ private struct RemovalIntent: Codable {
                 try CatalogPublication.synchronize(source.deletingLastPathComponent())
             }
         }
-    }
-}
-
-/// A volume's device number can change at each start of the computer, and the record outlives a restart.
-/// An entry is recognised by its type, inode and creation date; entries recorded on one volume must still
-/// share one.
-private struct RemovalVolumes {
-    private var devices: [Int64: Int64] = [:] // recorded, then found
-
-    mutating func matches(_ found: OortSystem.PersistentEntryIdentity?,
-                          _ recorded: OortSystem.PersistentEntryIdentity) -> Bool {
-        guard let found, found.type == recorded.type, found.inode == recorded.inode,
-              found.birthSeconds == recorded.birthSeconds,
-              found.birthNanoseconds == recorded.birthNanoseconds else { return false }
-        // Without a creation date, an inode number alone could name another volume's entry.
-        if recorded.birthSeconds == 0 && recorded.birthNanoseconds == 0 { return found.device == recorded.device }
-        if let device = devices[recorded.device] { return found.device == device }
-        devices[recorded.device] = found.device
-        return true
     }
 }
 

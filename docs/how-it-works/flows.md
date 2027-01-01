@@ -108,8 +108,11 @@ flowchart TD
     C -->|"icona in firma"| Y["Dialogo Preparing (IconLaunchWait)"]
     C -->|"sì"| V["Risolvi Play together e adattatore"]
     V -->|"VPN non disponibile"| W["Conferma o annulla il lancio sulla rete locale"]
-    W -->|"conferma"| T
-    V -->|"nessun avviso"| T{"C'è una manetta da presentare?"}
+    W -->|"conferma"| E5
+    V -->|"nessun avviso"| E5{"Due giocatori o più, ciascuno con una manetta?"}
+    E5 -->|"sì"| E6["Chi gioca a…?: Gioca o Indietro"]
+    E6 -->|"Gioca"| T
+    E5 -->|"no"| T{"C'è una manetta da presentare?"}
     T -->|"sì"| U["I tuoi pulsanti: Gioca o Indietro"]
     U -->|"Gioca"| D
     T -->|"no"| D["SaveOperationGate: lease del titolo"]
@@ -140,10 +143,20 @@ Play applica la scelta per gioco o il default globale. In Local usa l'adattatore
 
 Il registro della Console distingue la preparazione, il controllo dei lock del motore, la guardia dei salvataggi di Oort, Nextendo con ripiego offline, la consegna a macOS e l'attesa della finestra. Un lock di invio cloud è segnalato senza attribuire a Oort il tempo di attesa del motore; un lock di gioco concorrente chiude il tentativo prima della consegna. Riprendere un gioco già aperto non registra una nuova finestra. Il tempo della prima immagine e la cadenza non sono osservati da Oort.
 
-Dopo lo scambio dell’app, la firma dell’icona, la conferma VPN o la carta dei pulsanti, Play continua solo se il profilo iniziale è ancora attivo e sbloccato. Controlla l’installazione attuale e restituisce l’esito all’osservatore iniziale.
+Dopo lo scambio dell’app, la firma dell’icona, la conferma VPN, la carta dei giocatori o quella dei pulsanti, Play continua solo se il profilo iniziale è ancora attivo e sbloccato. Controlla l’installazione attuale e restituisce l’esito all’osservatore iniziale.
 Se l’installazione cloud fallisce, viene annullata o torna in coda, Play è rifiutato senza aprire l’app precedente.
 
-La carta **I tuoi pulsanti** viene dopo la conferma VPN e prima del lease dei salvataggi. Una manetta Xbox o PlayStation non ancora presentata per quel gioco apre la carta; una Switch Pro da sola non ne ha bisogno. Con più manette riconosciute, Y o le spalle passano tra i giocatori (Y, Q ed E sulla tastiera); Sinistra/Destra sceglie Gioca o Non mostrare più, A/Invio conferma e B/Esc torna senza avviare. Non mostrare più vale per quel modello in ogni gioco; se altri modelli devono ancora vedere la carta, il prossimo prende il focus. Un dialogo già visibile resta davanti; l'avviso del lancio attende la fine della carta e della schermata d'avvio.
+La carta **Chi gioca a…?** viene dopo i rifiuti dei salvataggi e la conferma VPN, a ogni Play di un gioco Switch con almeno due giocatori che hanno una manetta. Una riga per giocatore, in ordine di numero, e una frase per il giocatore 1: deve premere per primo nel gioco. A, Invio o Menu gioca, B torna senza avviare; Su/Giù scorre le righe che non entrano. Con una sola manetta, tutte le manette sul giocatore 1 o un piano illeggibile, la carta non appare.
+
+Con la tastiera come giocatore 1 da sola, i giocatori della carta partono dal 2 e la frase manca: il giocatore 1 è già la tastiera.
+
+Nel gioco il giocatore 1 è chi preme per primo, anche se Oort gli dà un altro numero o se il gioco ha una propria scelta per le manette. Questa regola è letta nel codice del motore, non provata in un gioco. La frase manca quando il motore del gioco non sa aspettare la pressione o quando resta un solo giocatore.
+
+Se il giocatore 1 è un ospite, la frase non ha un nome: «Premi un pulsante prima degli altri nel gioco: sarai il giocatore 1.»
+
+Il gioco riceve i giocatori mostrati, nello stesso ordine, e il piano comune di Giocatori resta com'era. Una manetta che si stacca a carta aperta perde la sua riga; se ne resta una, Gioca funziona ancora.
+
+La carta **I tuoi pulsanti** viene dopo quella dei giocatori, di cui riprende numeri e nomi, e prima del lease dei salvataggi. Una manetta Xbox o PlayStation non ancora presentata per quel gioco apre la carta; una Switch Pro da sola non ne ha bisogno. Con più manette riconosciute, Y o le spalle passano tra i giocatori (Y, Q ed E sulla tastiera); Sinistra/Destra sceglie Gioca o Non mostrare più, A/Invio conferma e B/Esc torna senza avviare. Non mostrare più vale per quel modello in ogni gioco; se altri modelli devono ancora vedere la carta, il prossimo prende il focus. Un dialogo già visibile resta davanti; l'avviso del lancio attende la fine della carta e della schermata d'avvio.
 
 Se il testo non entra, Su/Giù o il gesto di scorrimento muovono la parte da leggere. Le azioni della carta e le indicazioni in basso restano visibili.
 
@@ -272,7 +285,7 @@ L'apertura del pannello Cloud legge le revisioni e confronta i contenuti locali;
 
 Se la connessione cade durante un trasferimento, il lavoro resta in testa. Anche dopo aver chiuso l'avviso, sia il pannello del gioco sia il centro attività mostrano il motivo e Resume per la stessa richiesta. Se era un invio, Resume chiede una nuova conferma invece di trasmettere i file correnti. Un trasferimento in attesa di un gioco aperto riparte quando il gioco si chiude.
 
-Pause ferma un download idoneo di app o file di gioco dal pannello Cloud o da Attività. La testa resta ferma anche dopo un riavvio. Resume ricontrolla la stessa richiesta prima di avviarla; Cancel resta distinto da Pause.
+Pause ferma un download idoneo di app o file di gioco dal pannello Cloud o da Attività. La testa resta ferma anche dopo un riavvio. Resume ricontrolla la stessa richiesta prima di avviarla; Cancel resta distinto da Pause e vale anche se si esce subito dopo.
 
 Prima di togliere dalla coda un invio da riconfermare, Arcane salva il risultato con lo stesso identificatore e sincronizza file e directory. Se non ci riesce, la richiesta resta nella coda su disco. Un arresto tra le due scritture non duplica il risultato al riavvio.
 
@@ -298,11 +311,33 @@ Il download di rclone rifiuta una dimensione dichiarata diversa da quella previs
 
 **Game Options → All settings.** La pagina completa resta separata dalle azioni rapide. I controlli disponibili sono raggruppati per argomento; le chiavi sconosciute e le righe non modificabili di `env.txt` sono in Other. Mods, Cheats e Saves si aprono nel dettaglio, con le stesse conferme. B/Esc torna alla barra, poi al pannello rapido sulla riga All settings. Le modifiche per il gioco si applicano come prima, senza toccare la bozza di Settings.
 
-**Settings → Controllers o Game Options → Players.** Gli otto posti e le tre modalità restano visibili. Una pressione su una manetta libera occupa il primo posto senza controller, senza azionare il comando a fuoco. Sul posto, scegliere un profilo o un ospite nella fascia sotto la griglia; Move sceglie la destinazione nella stessa griglia e scambia i due posti se occupati. Remove libera il posto senza cancellare il profilo né scollegare il controller. Per confermare manualmente una manetta simile, il comando di assegnazione aspetta al massimo 12 secondi; B sul controller che naviga, Esc o Annulla chiudono l'attesa. In fusione il destinatario riceve tutti i controller; il gioco propone altri numeri solo con un host compatibile. I nomi valgono per Offline e Local, non sostituiscono il nome Nextendo. Le modifiche sono salvate subito. Indietro ritorna alle impostazioni o alle opzioni senza avviare il gioco.
+**Settings → Controllers o Game Options → Players.** Una scheda per manetta collegata: numero, ritratto e nome del suo giocatore, modello e batteria. Accenderne una aggiunge un giocatore, spegnerla toglie la scheda. Una manetta che il suo giocatore ha lasciato per un'altra è «Nessuno», senza numero. La tastiera ha una scheda quando è il giocatore 1 da sola o quando non c'è nessuna manetta.
 
-**Settings → Controllers → scheda di una manetta.** A apre Players sul posto di quel giocatore, anche se è libero: un profilo scelto lì occupa quel posto. X identifica la manetta. Se un'altra manetta si scollega, il focus resta sulla stessa scheda; se è la sua, va alla prima della riga. Tasti apre la guida sui tasti di gioco. «La tastiera gioca» a parte aggiunge `DM_KBD_PLAYER=own` al lancio, salvo che le impostazioni del gioco lo fissino già (non il suo `env.txt`); le luci e le schede contano allora le manette dal giocatore 2.
+Quando non c'è più posto, la frase sotto il titolo di Giocatori non invita ad accendere un'altra manetta: «8 controller · massimo» con otto manette, «8 giocatori» con sette manette e la tastiera come giocatore a sé.
 
-**Settings → Controllers o Game Options → Players.** La lista mostra i posti preparati, fino a otto. Aprire un posto per scegliere un profilo o un ospite, assegnare una manetta con un tasto, scambiarlo con un altro o rimuoverlo. Durante l'assegnazione B sul controller che naviga, Esc o Annulla tornano alla lista; l'attesa finisce dopo 12 secondi e non attiva il menu dietro. Per la fusione il profilo del posto destinatario riceve tutti i controller; il gioco propone altri destinatari solo con un host compatibile. I nomi dei profili valgono per Offline e Local, non sostituiscono il nome Nextendo. Da Settings il piano resta nella bozza comune e i PIN autorizzano solo il piano confermato. Indietro torna a Settings senza scrivere; Game Options conserva il salvataggio immediato.
+**Cambia giocatore.** A su una scheda, in Giocatori o in Settings → Controllers, apre «Chi gioca con questo controller?» per quella manetta. Da Game Options la risposta è salvata subito. Da Settings resta nella bozza fino a Save, anche ciò che il profilo ricorda della manetta, e i codici autorizzano solo il piano confermato. B in Giocatori torna alle impostazioni o alle opzioni senza avviare il gioco. I nomi valgono per Offline e Local, non sostituiscono il nome Nextendo.
+
+Con tutte le manette sul giocatore 1, accenderne un'altra non aggiunge un giocatore. La frase sotto il titolo di Giocatori diventa «Tutti i controller per il giocatore 1».
+
+**Settings → Controllers, «Tutti i controller per il giocatore 1».** Spento all'inizio; acceso per chi aveva scelto la vecchia modalità, qualunque fosse il giocatore scelto. Acceso, tutte le manette giocano per il giocatore 1 e i giocatori con le loro manette restano ricordati. «Cambia giocatore» dice allora chi è il giocatore 1, da qualunque scheda: sotto ogni nome c'è «Giocatore 1», e chi viene scelto scambia il posto con l'ultimo, così spento l'interruttore ognuno ha ancora la sua manetta.
+
+**Settings → Controllers, «Ripristina giocatori».** Dopo una conferma, Oort dimentica chi gioca con quale manetta, anche nei profili (`forgetControllers`), e spegne «Tutti i controller per il giocatore 1». I profili restano. Come le altre scelte della pagina, vale dopo Save.
+
+**Una manetta si collega accanto a un'altra.** Se un solo profilo senza codice la conosce ed è libero, torna a quel giocatore senza domande. Altrimenti si apre «Chi gioca con questo controller?», anche quando il suo giocatore gioca già con un altro o quando non è di nessuno. Durante un gioco, un avvio, un dialogo o Settings la domanda aspetta il ritorno al launcher, e sparisce se la manetta si scollega. Non si apre da sola con una sola manetta, con tutte le manette sul giocatore 1 o se è spenta in Settings → Controllers.
+
+**Chi gioca con questo controller?** Sotto ogni nome c'è il numero che avrà. Chi gioca già tiene il suo, e il controller che usava resta di nessuno; se il giocatore 2 prende quello del giocatore 1, diventa il giocatore 1. Con otto giocatori, un nono controller può solo prendere il posto di uno che gioca già. Sinistra e destra spostano, A sceglie. B, Esc o un clic fuori rimandano alla prossima connessione senza cambiare nulla: chi giocava continua con il controller che ha in mano, anche se quello che si accende è l'ultimo che aveva scelto o se Oort non chiede mai. Quando la manetta del giocatore 1 torna e lui si sceglie, quella dell'amico che era rimasta sola resta all'amico.
+
+Un profilo protetto chiede il codice. Nuovo profilo apre una sola scheda: il nome, con i tasti a schermo, poi Done; il ritratto è estratto a sorte e B torna alla domanda, con conferma se un nome è già scritto. Ospite non salva nulla. La domanda conserva il numero con cui si è aperta, anche se la manetta del giocatore 1 si spegne: il nuovo giocatore non ne prende il posto. Passa al numero libero seguente solo se si collega la manetta a cui il piano riserva quel posto.
+
+«Per non chiederlo più: Impostazioni › Controller.» rimanda a **Chiedi chi gioca**, su «Con più controller» o «Mai». La frase sta solo sotto una domanda che si apre da sola, non dopo «Cambia giocatore»: quella riga non la spegne.
+
+**Chi usa Oort cambia.** Chi ha risposto «io» come giocatore 1 era solo chi usava Oort quel giorno: se Camille apre il suo profilo, il giocatore 1 è lei, con quella manetta e nel gioco. Resta al suo posto se gioca con una manetta sua. Una risposta su un altro giocatore 1 vale per quella manetta: quando è spenta, il suo nome non passa a nessuno e il giocatore 1 è chi usa Oort. Oort non sa chi tiene una manetta: la prima accesa è di chi usa Oort, anche se un altro ci giocava. Con una sola manetta il gioco non aspetta mai una pressione.
+
+**Le manette collegate hanno tutte un posto dopo il primo.** Qualcuno è sempre il giocatore 1, nel prossimo gioco, sulle schede e sulle luci. Una sola manetta, come quella del giocatore 2 il giorno dopo, è di chi usa Oort. Più manette salgono di posto con i loro giocatori: se quella di Alex si spegne, Camille è 1 e Sam 2. Un ospite resta un ospite, anche se accende la sua dopo. Restano due casi in cui prende il nome di Alex finché la sua è spenta: una manetta che il Mac non riconosce (senza numero di serie), e un ospite senza risposta al posto di qualcuno che non c'è. Il piano resta com'è: i posti tornano quando c'è un giocatore 1. Con la tastiera come giocatore 1 da sola non cambia nulla.
+
+**Cambia giocatore sulla tastiera che gioca da sola.** La stessa domanda si chiama «Chi gioca con la tastiera?» e ogni nome è il giocatore 1. Chi lascia il suo controller per la tastiera lo lascia di nessuno.
+
+**Settings → Controllers → scheda di una manetta.** Numero e nome sono quelli di Giocatori. A apre «Chi gioca con questo controller?», X identifica la manetta. Se un'altra manetta si scollega, il focus resta sulla stessa scheda; se è la sua, va alla prima della riga. Tasti apre la guida sui tasti di gioco. «La tastiera gioca» a parte aggiunge `DM_KBD_PLAYER=own` al lancio, salvo che le impostazioni del gioco lo fissino già (non il suo `env.txt`); le luci e le schede contano allora le manette dal giocatore 2.
 
 **Prima connessione.** Account mantiene una connessione esistente o apre il percorso per aggiungere un client Google. Nella guida, la pagina scorre per tenere visibile il collegamento o il campo che ha il focus. L’assistente distingue il diritto Google sull’intero Drive dalle cartelle usate da Oort. Folders cerca sotto `Games` e propone due cartelle separate in base al contenuto: app e cache da una parte, ROM dall’altra. Dà precedenza alle cartelle tenute per lo stesso account. Il selettore permette di scegliere anche altrove e spiega un’inversione o una cartella inadatta prima di accettarla. Quando non trova una cartella adatta, propone `Games/Switch/Jeux` (oppure `Games/Switch/Oort-nx` se contiene già le ROM ed è disponibile) e `Games/Switch/ROM`. La creazione richiede conferma.
 

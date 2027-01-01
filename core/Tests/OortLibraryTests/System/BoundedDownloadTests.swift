@@ -13,6 +13,8 @@ private final class ChunkedStub: URLProtocol {
     nonisolated(unsafe) static var declaredLength: Int?
     // allowed: this suite sets the signals before starting its isolated session.
     nonisolated(unsafe) static var heldOpen: (sent: XCTestExpectation, stopped: XCTestExpectation)?
+    // allowed: set before the isolated session of one test starts, and cleared after it.
+    nonisolated(unsafe) static var beforeEnd: (() -> Void)?
     private var stopped: XCTestExpectation?
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -26,12 +28,20 @@ private final class ChunkedStub: URLProtocol {
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         for chunk in Self.chunks { client?.urlProtocol(self, didLoad: chunk) }
         if let heldOpen { heldOpen.sent.fulfill() }
-        else { client?.urlProtocolDidFinishLoading(self) }
+        else {
+            Self.beforeEnd?()
+            client?.urlProtocolDidFinishLoading(self)
+        }
     }
     override func stopLoading() {
         stopped?.fulfill()
         stopped = nil
     }
+}
+
+/// The read to cancel, known to the stub once a semaphore says it was written.
+private final class Reading: @unchecked Sendable {
+    var task: Task<(Data, URLResponse), Error>?
 }
 
 final class BoundedDownloadTests: XCTestCase {
@@ -148,12 +158,31 @@ final class BoundedDownloadTests: XCTestCase {
         XCTAssertEqual(response.url, url)
     }
 
+    // The read waits for its cancellation: started at once, it could end before `cancel()` and rightly return its data.
     func testCancellationStopsTheRead() async {
         ChunkedStub.chunks = [Data(repeating: 1, count: 4)]
         let session = session()
-        let task = Task { try await BoundedDownload.data(for: URLRequest(url: self.url), session: session, limit: 10) }
+        let task = Task {
+            while !Task.isCancelled { await Task.yield() }
+            return try await BoundedDownload.data(for: URLRequest(url: self.url), session: session, limit: 10)
+        }
         task.cancel()
         do { _ = try await task.value; XCTFail("A cancelled read must not return data") }
+        catch { XCTAssertTrue(error is CancellationError) }
+    }
+
+    // FoundationNetworking cancels later, on its own queue: an answer that ends meanwhile is still reported as a success.
+    func testCancellationJustBeforeTheAnswerEndsReturnsNoData() async {
+        let known = DispatchSemaphore(value: 0)
+        let reading = Reading()
+        ChunkedStub.chunks = [Data(repeating: 1, count: 4)]
+        ChunkedStub.beforeEnd = { known.wait(); reading.task?.cancel() }
+        defer { ChunkedStub.beforeEnd = nil }
+        let session = session()
+        let task = Task { try await BoundedDownload.data(for: URLRequest(url: self.url), session: session, limit: 10) }
+        reading.task = task
+        known.signal()
+        do { _ = try await task.value; XCTFail("A read cancelled before its answer ended must not return data") }
         catch { XCTAssertTrue(error is CancellationError) }
     }
 

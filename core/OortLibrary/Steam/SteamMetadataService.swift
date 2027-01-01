@@ -181,8 +181,10 @@ public actor SteamMetadataService {
         guard appID > 0, !Task.isCancelled, let url = SteamAchievementRarity.iconURL(appID: appID, file: name) else { return nil }
         let file = directory.appendingPathComponent("\(appID)/achievements/\(name)")
         let limit = 2_097_152
+        // Its header is enough, as in `image`. The bytes are kept as Steam sent them, so a kind of image `ImageHeader`
+        // does not know is still decoded here rather than downloaded at each request.
         if let data = try? InstallationFileSnapshot.read(at: file, maximumBytes: limit).data,
-           ArtworkStore.downsample(data, maxPixelSize: 256) != nil { return file }
+           ImageHeader.pixelSize(of: data) != nil || ArtworkStore.downsample(data, maxPixelSize: 256) != nil { return file }
         guard let data = try? await fetch(url), !Task.isCancelled else { return nil }
         guard data.count <= limit, ArtworkStore.downsample(data, maxPixelSize: 256) != nil else { failedAt[url] = Date(); return nil }
         do {

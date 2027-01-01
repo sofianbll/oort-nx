@@ -1139,6 +1139,84 @@ AUDIT_QUEUE = r'''
             }
         }
 
+        // Quitting before a cancelled Free request has ended: reopening must not run it. Quitting alone still resumes it.
+        actor Reached {
+            private(set) var value = false
+            func mark() { value = true }
+        }
+        func close(_ closing: AppViewModel) async {
+            await closing.cloudLibrary.stopForQuit()?.value
+            await closing.restoreActivity()
+            await closing.activityStore.flush()
+        }
+        func entry(_ action: CloudLibraryAction) -> CloudTransferQueue.Entry {
+            .init(id: game.id, action: action, token: UUID(), storage: vm.cloudLibrary.storageScope(for: action),
+                  driveScope: vm.cloudLibrary.driveScope, toolIdentity: vm.cloudLibrary.transferToolIdentity)
+        }
+        func start(_ entry: CloudTransferQueue.Entry, holding command: String?) async throws -> AppViewModel {
+            let reached = Reached()
+            let held = RcloneStorageBackend(remote: ":local:", root: remote.path, executable: rclone) { _, args, _ in
+                if command == nil || args.first == command {
+                    await reached.mark()
+                    try await Task.sleep(for: .seconds(60))
+                }
+                return try await run(rclone, args, [:])
+            }
+            let started = try makeModel()
+            if command != nil { started.cloudLibrary.installScreenArchives(held) }
+            started.cloudLibrary.installScreenSources(held, root: sources.path)
+            started.cloudLibrary.queueStore.save([entry])
+            await started.cloudLibrary.queueStore.flush()
+            started.restoreCloudQueue()
+            try await until { started.cloudLibrary.active?.request.token == entry.token }
+            for _ in 0..<1_000 {
+                if await reached.value { return started }
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            throw CocoaError(.fileReadUnknown, userInfo: [NSDebugDescriptionErrorKey: "The held transfer never reached rclone"])
+        }
+        try fm.copyItem(at: remotePackage, to: package)
+        let trashBeforeQuit = Set(try fm.contentsOfDirectory(atPath: trash.path))
+        for cancels in [true, false] {
+            let request = entry(.free([.sources]))
+            let closing = try await start(request, holding: nil)
+            // Nothing suspends between Cancel and Quit: the task ends once Oort NX is already closing.
+            if cancels { closing.cancelCloudLibrary(sourceGame) }
+            await close(closing)
+            let saved = await closing.cloudLibrary.queueStore.load()
+            precondition(saved.map(\.token) == [request.token], "The closed queue must still hold the running request")
+            vm = try await reopen(request)
+            let results = vm.activityResults.entries.filter { $0.id == request.token }
+            if cancels {
+                let trashAfter = Set(try fm.contentsOfDirectory(atPath: trash.path))
+                precondition(trashBeforeQuit == trashAfter && fm.fileExists(atPath: package.path),
+                             "Reopening ran a Free request cancelled just before Quit")
+                precondition(results.map(\.outcome) == [.cancelled], "The cancellation must be kept once")
+            } else {
+                precondition(results.map(\.outcome) == [.succeeded] && !fm.fileExists(atPath: package.path),
+                             "A Free request interrupted by Quit alone must resume")
+            }
+        }
+
+        // Without quitting: Cancel writes one result, and a late Pause cannot put the cancelled download back in the queue.
+        try fm.removeItem(at: app)
+        let download = entry(.restore(.app))
+        let cancelling = try await start(download, holding: "copy")
+        try await until { cancelling.cloudLibrary.canPause(download.token!) }
+        var writes = 0
+        let written = cancelling.$activityResults.dropFirst().sink { _ in writes += 1 }
+        let ending = cancelling.cloudLibrary.active?.task
+        cancelling.cancelCloudLibrary(game)
+        cancelling.cancelCloudLibrary(game)
+        cancelling.pauseCloudTransfer(download.token!)
+        await ending?.value
+        written.cancel()
+        precondition(writes == 1, "Cancel then the end of the task wrote \(writes) results")
+        precondition(cancelling.activityResults.entries.first { $0.id == download.token }?.outcome == .cancelled
+                     && cancelling.cloudLibrary.queue.isEmpty && cancelling.cloudLibrary.active == nil,
+                     "A cancelled download must leave the queue")
+        await close(cancelling)
+
         let emptyCatalog = CatalogRepository(store: .init(directory: folder.appendingPathComponent("empty-catalog")))
         let badOnly = folder.appendingPathComponent("bad-only")
         try fm.createDirectory(at: badOnly, withIntermediateDirectories: true)

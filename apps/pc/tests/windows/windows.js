@@ -16,7 +16,7 @@ probe(async P => {
       ctrl: e.ctrlKey, alt: e.altKey, meta: e.metaKey, repeat: e.repeat, target: e.target.dataset?.id,
       pageFocus: document.hasFocus() });
   }, true);
-  const keysSeen = step => P.say('[DEBUG-arm64] WebView2 keys', step, keys.splice(0));
+  const keysSeen = step => P.say('WebView2 keys', step, keys.splice(0));
   await P.press('lt'); const at = P.id(); await host('key', 0x27); await P.wait(400); P.ok(P.id() !== at, 'a real right arrow moves');
   try { await host('key', 0x48); await P.until(() => document.querySelector('.menu'), 3000, 'H opens the menu'); }
   finally { keysSeen('first H'); }
@@ -38,16 +38,18 @@ probe(async P => {
   P.ok(heightAfterF11 < screen.height - 2, 'and back');
   const afterF11 = await host('state');
   P.same(afterF11.decorated, true, 'leaving fullscreen restores the title bar');
-  P.say('[DEBUG-arm64] after second F11', { heightAfterF11, screenHeight: screen.height, ...afterF11 });
+  P.same([afterF11.front, afterF11.frontTitle], [true, 'Oort NX'], 'and Oort keeps the front');
   keysSeen('both F11');
 
   // The window steps aside for the game's own, and comes back in front when it ends.
   const lantern = find('Winter Lantern'); await P.press('lt'); for (let i = oort.library.games.indexOf(lantern) + 1; i > 0; i--) { oort.act('right'); await P.wait(25); } P.same(P.id(), lantern.id, 'on Winter Lantern');
-  await host('desktop', '41-before'); await P.press('a'); await P.until(async () => (await host('state')).minimized, 6000, 'Oort steps aside'); P.say('ok Oort steps aside');
-  await P.wait(700); const during = await host('state'); P.same(during.frontTitle, 'Invented game', 'the game is in front'); await host('desktop', '42-the-game');
-  await P.until(() => ends.length, 15000, 'the game ends'); await P.wait(900); const after = await host('state'); P.same([after.minimized, after.front], [false, true], 'Oort is back in front'); await host('desktop', '43-back'); await P.shot('43-back-page');
-  P.say('[DEBUG-arm64] after Winter Lantern', after);
-  P.ok(ends[0].seconds >= 4 && ends[0].seconds <= 8, 'played ' + ends[0].seconds + ' s'); P.ok(document.querySelector('#card.on')?.textContent.includes('Winter Lantern'), 'the session card names it');
+  await host('desktop', '41-before'); const asked = Date.now(); await P.press('a'); await P.until(async () => (await host('state')).minimized, 6000, 'Oort steps aside'); P.say('ok Oort steps aside');
+  // The game says itself when its window is shown: a slow machine takes seconds for it.
+  await P.until(async () => (await host('read', RUN + '/trace-play.txt') || '').split(/\r?\n/).some(l => / shown$/.test(l) && Date.parse(l.split(' ')[0]) >= asked), 60000, 'the window of the game');
+  await P.wait(300); const during = await host('state'); P.same(during.frontTitle, 'Invented game', 'the game is in front'); await host('desktop', '42-the-game');
+  // Waited for longer than allowed, so that a late end is measured before it fails.
+  const running = performance.now(); await P.until(() => ends.length, 60000, 'the game ends'); const over = (performance.now() - running) / 1000; P.ok(over <= 15, 'the game ends in ' + over.toFixed(1) + ' s, within 15'); await P.wait(900); const after = await host('state'); P.same([after.minimized, after.front], [false, true], 'Oort is back in front'); await host('desktop', '43-back'); await P.shot('43-back-page');
+  await P.played(asked, ends[0].seconds, 4, 8); P.ok(document.querySelector('#card.on')?.textContent.includes('Winter Lantern'), 'the session card names it');
   const run = (await host('read', RUN + '/games/Île d’Été (1)/recompdata/last-run.txt') || '').split(/\r?\n/);
   P.ok(run[0].endsWith('\\Île d’Été (1)\\run.exe'), 'a folder with accents: ' + run[0]); P.same(run.slice(1, 4), ['--name', 'Forêt & « neige »', '100%'], 'arguments arrive whole');
   P.ok(run.some(l => /^RECOMPLAUNCHER_DATA=[A-Z]:\\/.test(l)), 'the data folder is written the Windows way');

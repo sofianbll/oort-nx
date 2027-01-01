@@ -177,6 +177,7 @@ Favorite, Hidden, Show in Finder.
   riusato non è il gioco. Disattivare la fonte non apre nuove sessioni. Una sessione in corso segue il processo che ha visto partire (pid e bundle) anche se il
   catalogo nel frattempo cambia. Un rifiuto di una generazione precedente non cambia lo stato corrente; annulla
   l'attribuzione al profilo che ha premuto Play solo se non c'è un nuovo avvio in attesa o una sessione in corso.
+  Lo stesso vale per un Play annullato mentre se ne prenota la consegna: a Steam non è arrivato nulla.
   Il coordinatore non osserva nulla prima di Play: `RunningGameMonitor` chiude le sessioni rimaste aperte
   all’ultimo heartbeat e un gioco ancora in esecuzione ne apre una nuova. I percorsi di ogni pid si risolvono una
   volta finché vive.
@@ -263,6 +264,8 @@ d'installazione negli stati non disponibili.
   Solo HTTPS, niente redirect, al massimo sei trasferimenti insieme (gli altri aspettano in coda e si annullano se
   la loro vista sparisce), 20 s per richiesta, ripiego sui dati validi già in cache.
   Un'immagine in cache si riconosce dall'intestazione (`ImageHeader`), senza decodificarla: una riga ne chiede molte insieme.
+  L'icona di un achievement resta come Steam l'ha inviata: se `ImageHeader` non ne conosce il formato, si decodifica
+  invece di riscaricarla.
 - Sfondo automatico (`SteamBackdropChoice`): immagini in formato schermo (Xbox, GOG, TheGamesDB, poi la fan art
   LaunchBox), poi il primo screenshot, per ultimo il banner della libreria Steam ritagliato. La scelta del giocatore
   vince sempre; svuotare la cache artwork ricalcola la scelta automatica.

@@ -14,8 +14,7 @@ extension SaveSnapshotStore {
         do {
             let source = try directory(snapshotID: snapshot.id, titleID: location.titleID)
             for slot in SaveSlot.allCases where snapshot.presentSlots.contains(slot) {
-                let name = slot.fileName
-                try io.copy(source.appendingPathComponent(name), staging.appendingPathComponent(name))
+                try copySlot(slot, of: snapshot, from: source, to: staging.appendingPathComponent(slot.fileName), using: io)
             }
             try verifyContents(snapshot, directory: staging)
             return SaveRestorePreview(id: id, snapshot: snapshot, staging: staging, currentEntries: current)

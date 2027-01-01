@@ -13,12 +13,15 @@ package enum BoundedDownload {
         let collector = Collector(limit: limit)
         let (task, ownedSession) = OortSystem.streamingTask(for: request, session: session, delegate: collector)
         defer { ownedSession?.finishTasksAndInvalidate() }
-        return try await withTaskCancellationHandler(operation: {
+        let answer = try await withTaskCancellationHandler(operation: {
             try await withCheckedThrowingContinuation { continuation in
                 collector.start(continuation)
                 task.resume()
             }
         }, onCancel: { task.cancel() })
+        // FoundationNetworking cancels later, on its own queue: an answer that ends meanwhile is reported as a success.
+        try Task.checkCancellation()
+        return answer
     }
 
     private final class Collector: NSObject, URLSessionDataDelegate, @unchecked Sendable {

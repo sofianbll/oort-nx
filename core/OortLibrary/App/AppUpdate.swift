@@ -2,6 +2,9 @@
 // Copyright (c) 2026 LNPANDY and NX2Apple contributors. See NOTICE.
 
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import Crypto
 
 /// The rules of Arcane's self-update: which release, what may be installed, which copy may
@@ -182,9 +185,39 @@ public enum AppUpdate {
         return URL(string: "https://api.github.com/repos/\(repository)/releases" + (preRelease ? "?per_page=100" : "/latest"))
     }
 
+    /// The most `releasesURL` may answer with.
+    static let maximumAnswerBytes = 1024 * 1024
+
+    /// Reads GitHub's answer to `releasesURL` and stops with `dataLengthExceedsMaximum` past `maximumAnswerBytes`.
+    /// A repository that moved answers with a redirect: it is followed, inside GitHub's API only.
+    public static func releasesAnswer(for request: URLRequest, session: URLSession = .shared) async throws(URLError) -> (Data, URLResponse) {
+        var request = request
+        for _ in 0..<5 {
+            let data: Data, response: URLResponse
+            do {
+                (data, response) = try await BoundedDownload.data(for: request, session: session, limit: maximumAnswerBytes)
+            } catch {
+                throw error as? URLError ?? URLError(error is CancellationError ? .cancelled : .unknown)
+            }
+            guard let next = answerRedirect(response) else { return (data, response) }
+            request.url = next
+        }
+        throw URLError(.httpTooManyRedirects)
+    }
+
+    /// Where a redirect of GitHub's API leads; nil when it leaves the API, or when the answer is not a redirect.
+    static func answerRedirect(_ response: URLResponse) -> URL? {
+        guard let http = response as? HTTPURLResponse, [301, 302, 307, 308].contains(http.statusCode),
+              let location = http.value(forHTTPHeaderField: "Location"),
+              let url = URL(string: location, relativeTo: http.url)?.absoluteURL,
+              url.scheme?.lowercased() == "https", url.host?.lowercased() == "api.github.com",
+              url.user == nil, url.password == nil, url.port == nil || url.port == 443 else { return nil }
+        return url
+    }
+
     /// The answer to `releasesURL`: one release, or a list whose newest usable one counts.
     public static func parseReleases(_ json: Data, repository: String) -> Release? {
-        guard json.count <= 1024 * 1024 else { return nil }
+        guard json.count <= maximumAnswerBytes else { return nil }
         guard let list = try? JSONSerialization.jsonObject(with: json) as? [[String: Any]] else {
             return parseRelease(json, repository: repository)
         }

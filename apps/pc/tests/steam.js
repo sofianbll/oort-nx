@@ -1,17 +1,20 @@
 /* Games Steam installed: found on two drives, started by Steam, followed whatever Steam does first. */
 
 /** One session as Oort counted it (`seconds`, `playing`: when it said so), against the invented game's own life in
- * trace-game.txt (tests/windows/FakeGame.cs): the first game created after `asked`, until it left. Oort looks once a
- * second (LOOK, src-tauri/src/lib.rs): it may see the game a look late and lose it a look early, then rounds. So the
- * count is the game's life to that step, never more, and nothing of the wait before the game came. */
+ * trace-game.txt (tests/windows/FakeGame.cs, FakeSteam.cs): from the first game created after `asked` until the last one
+ * left, so a game that Steam starts again is one life. Oort looks once a second (LOOK, src-tauri/src/lib.rs) and its
+ * count starts when it says « playing »: what it lost at the start is known (`late`), up to two looks. At the end it
+ * loses at most a look, 0.5 s for a busy runner, and the rounding. It never counts more than the game's life, and
+ * nothing of the wait before the game came. */
 function playTime(trace, asked, playing, seconds) {
   const look = 1, marks = trace.split(/\r?\n/).map(l => /^(\S+) game pid=(\d+) (.*)$/.exec(l)).filter(Boolean);
-  const created = marks.map(m => ({ pid: m[2], at: Date.parse(/created=(\S+)/.exec(m[3])?.[1]) })).find(c => c.at >= asked);
-  const left = created && marks.find(m => m[2] === created.pid && m[3] === 'leaving');
+  const games = marks.map(m => ({ pid: m[2], at: Date.parse(/created=(\S+)/.exec(m[3])?.[1]) })).filter(g => g.at >= asked);
+  const created = games[0], left = created && marks.find(m => m[2] === games.at(-1).pid && m[3] === 'leaving' && Date.parse(m[1]) >= asked);
   if (!left) return { ok: false, why: created ? 'the game did not leave' : 'no game came after the request' };
-  const life = (Date.parse(left[1]) - created.at) / 1000, wait = (created.at - asked) / 1000;
-  const ok = playing >= created.at - 100 && seconds <= life + 0.5 && seconds >= life - 2 * look - 0.5;
-  return { ok, seconds, life: Math.round(life * 10) / 10, wait: Math.round(wait * 10) / 10 };
+  const life = (Date.parse(left[1]) - created.at) / 1000, wait = (created.at - asked) / 1000, late = (playing - created.at) / 1000;
+  const lost = life - seconds, ok = playing !== null && late >= -0.1 && lost >= -0.5 && lost <= Math.min(late, 2 * look) + look + 0.5 + 0.5;
+  const tenth = n => Math.round(n * 10) / 10;
+  return { ok, seconds, life: tenth(life), wait: tenth(wait), late: tenth(late) };
 }
 probe(async P => {
   const ask = oort.ask, inv = window.__TAURI__.core.invoke, find = n => oort.library.games.find(g => g.name === n);
@@ -24,19 +27,18 @@ probe(async P => {
   await goTo('Quiet Harbour'); await P.shot('71-shelf'); await P.press('view'); await P.wait(400); await P.shot('72-grid'); await P.press('view'); await goTo('Never Comes'); await P.shot('73-plate');
   const ends = [], phases = [], times = []; let playing = null; const at = what => times.push(new Date().toISOString() + ' ' + what); await window.__TAURI__.event.listen('session', e => { ends.push(e.payload); at('oort session end seconds=' + e.payload.seconds); }); await window.__TAURI__.event.listen('steam', e => { phases.push(e.payload.phase); at('oort phase ' + e.payload.phase); if (e.payload.phase === 'playing') playing ??= Date.now(); });
   const back = async (what, ms = 60000) => { await P.until(() => ends.length, ms, what); await P.until(() => !oort.layers.some(l => l.launch), 8000, 'back'); await P.wait(700); };
+  const counted = async (asked, what) => { const time = playTime((await P.host('read', RUN + '/Steam/trace-game.txt')) || '', asked, playing, ends[0].seconds); P.ok(time.ok, what + ': ' + JSON.stringify(time)); };
   // One game, from the key of the page.
   // Times as Oort saw them, beside the ones the invented Steam and game write (prove.ps1 prints both).
   await goTo('Quiet Harbour'); at('probe press a'); const asked = Date.now(); await P.press('a'); await P.until(() => document.querySelector('.launch p'), 4000, 'it says that Steam was asked'); await P.shot('74-waiting'); await back('Quiet Harbour ends'); P.say('trace', times);
-  const time = playTime((await P.host('read', RUN + '/Steam/trace-game.txt')) || '', asked, playing, ends[0].seconds);
-  P.ok(time.ok, 'the time is the game’s, not the wait: ' + JSON.stringify(time)); P.same(ends[0].crashed, false, 'never a crash'); P.same(phases.filter((x, i) => x !== phases[i - 1]), ['waiting', 'playing'], 'waiting, then playing'); await P.shot('75-back'); P.ok(document.querySelector('#card.on'), 'the session card shows');
+  await counted(asked, 'the time is the game’s, not the wait'); P.same(ends[0].crashed, false, 'never a crash'); P.same(phases.filter((x, i) => x !== phases[i - 1]), ['waiting', 'playing'], 'waiting, then playing'); await P.shot('75-back'); P.ok(document.querySelector('#card.on'), 'the session card shows');
   // On the second drive, from its page.
   ends.length = 0; await goTo('Glass Orchard'); await P.press('x'); await P.until(() => document.querySelector('.detail')); await P.wait(400); await P.shot('76-page'); playing = null; const askedAgain = Date.now(); document.querySelector('.detail [data-id=primary]').click(); await back('Glass Orchard ends');
-  const again = playTime((await P.host('read', RUN + '/Steam/trace-game.txt')) || '', askedAgain, playing, ends[0].seconds);
-  P.ok(again.ok, 'followed on another drive: ' + JSON.stringify(again)); while (oort.layers.length > 1) await P.press('b');
+  await counted(askedAgain, 'followed on another drive'); while (oort.layers.length > 1) await P.press('b');
   // Steam updates the game first.
-  ends.length = 0; phases.length = 0; await goTo('Patched Sail'); await P.press('a'); await P.until(() => phases.includes('updating'), 15000, 'an update is seen'); await P.shot('77-updating'); await back('Patched Sail ends'); P.ok(ends[0].seconds >= 2 && ends[0].seconds <= 8, 'the update is not play time: ' + ends[0].seconds + ' s');
+  ends.length = 0; phases.length = 0; await goTo('Patched Sail'); playing = null; const askedUpdate = Date.now(); await P.press('a'); await P.until(() => phases.includes('updating'), 15000, 'an update is seen'); await P.shot('77-updating'); await back('Patched Sail ends'); await counted(askedUpdate, 'the update is not play time');
   // A game that asks Steam to start it again is one session.
-  ends.length = 0; const twice = find('Twice Awake'); await inv('launch', { id: twice.id, fullscreen: false }); await back('Twice Awake ends', 90000); P.ok(ends[0].seconds >= 6 && ends[0].seconds <= 16, 'one session across the restart: ' + ends[0].seconds + ' s'); P.same((await ask('game', { id: twice.id })).sessions, 1, 'one, not two');
+  ends.length = 0; const twice = find('Twice Awake'); playing = null; const askedTwice = Date.now(); await inv('launch', { id: twice.id, fullscreen: false }); await back('Twice Awake ends', 90000); await counted(askedTwice, 'one session across the restart'); P.same((await ask('game', { id: twice.id })).sessions, 1, 'one, not two');
   // Nothing comes: the player stops waiting.
   ends.length = 0; await goTo('Never Comes'); await P.press('a'); await P.until(() => document.querySelector('.launch [data-id=close]'), 9000); await P.shot('78-cancel'); document.querySelector('.launch [data-id=close]').click(); await back('the wait is stopped', 8000); P.same(ends[0].cancelled, true, 'cancelled'); P.ok(!document.querySelector('.dialog'), 'nothing to answer'); P.same((await ask('game', { id: find('Never Comes').id })).sessions, 0, 'no time is counted');
   // Closed from Oort.

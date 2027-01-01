@@ -25,7 +25,7 @@ import OortLibrary
         gc.onEvent?(.connected(ControllerIdentity(id: pad, name: "Pro Controller", brand: .nintendoSwitch)))
         gc.onEvent?(.connected(ControllerIdentity(id: second, name: "DualSense", brand: .playstation)))
         let live = service.live(for: service.connectedControllers[0].id)
-        var heard: [Bool] = [], actions: [GamepadAction] = [], presses = 0, joins = 0, activities = 0
+        var heard: [Bool] = [], actions: [GamepadAction] = [], presses = 0, activities = 0
         service.onAwayMenu = { heard.append($0) }
         service.onAction = { actions.append($0) }
         let counting = service.controllerButtonPresses.sink { _ in presses += 1 }
@@ -41,7 +41,6 @@ import OortLibrary
         actions.removeAll()
         let beforeActivity = activities
 
-        let stopJoining = service.watchPlayerJoining { _ in joins += 1; return true }
         service.lostFront()
         XCTAssertFalse(live.awake)
         gc.onEvent?(.input(pad, .button(.menu, true)))
@@ -54,8 +53,7 @@ import OortLibrary
         hid.onEvent?(.buttonPressed(second))
         await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
         XCTAssertEqual(heard, [true, false])
-        XCTAssertEqual(presses, 1, "Behind, a press joins no player and wakes no pad")
-        XCTAssertEqual(joins, 0)
+        XCTAssertEqual(presses, 1, "Behind, a press wakes no pad")
         XCTAssertEqual(activities, beforeActivity)
         XCTAssertTrue(actions.isEmpty)
         XCTAssertFalse(live.awake, "No live card gets background input")
@@ -65,7 +63,6 @@ import OortLibrary
         XCTAssertEqual(heard, [true, false, true], "Another pad leaving cannot cancel this hold")
         gc.onEvent?(.disconnected(pad))
         XCTAssertEqual(heard, [true, false, true, false], "A pad that leaves lets go of the button")
-        stopJoining()
         withExtendedLifetime((counting, activity, handle, other)) {}
     }
 

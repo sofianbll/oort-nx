@@ -196,9 +196,17 @@ public final class SaveTransaction {
         guard let data = try? SaveFiles.readRegular(file, limit: 96 * 1024 * 1024),
               var journal = try? JSONDecoder().decode(Journal.self, from: data), journal.isValid,
               journal.titleID == location.titleID else { throw SaveFailure.recoveryRequired }
-        let original = try store.verify(snapshotID: journal.before, titleID: location.titleID)
-        guard journal.version != 1 || original.schemaVersion == 1 else { throw SaveFailure.recoveryRequired }
         let expectedAfter = journal.after.map(\.portable)
+        let original: SaveSnapshot
+        do { original = try store.verify(snapshotID: journal.before, titleID: location.titleID) }
+        catch {
+            // The new save is in place and nothing needs the backup to finish. The previous save may now exist only
+            // in the transaction folder: end the transaction and leave that folder as it is.
+            guard journal.committed else { throw error }
+            guard !isRunning(), try observedInventory(journal, location) == expectedAfter else { throw SaveFailure.recoveryRequired }
+            return try closeJournal(location)
+        }
+        guard journal.version != 1 || original.schemaVersion == 1 else { throw SaveFailure.recoveryRequired }
         let before = original.entries.filter { journal.observedSlots.contains($0.slot) }
         func scratchFolder(_ id: UUID) -> URL {
             location.root.appendingPathComponent(".arcane-rollback-copy-\(id)")
@@ -234,7 +242,7 @@ public final class SaveTransaction {
                     let scratch = scratchFolder(id)
                     try SaveFiles.makeDirectory(scratch)
                     let candidate = scratch.appendingPathComponent(slot.fileName)
-                    try io.copy(backup.appendingPathComponent(slot.fileName), candidate)
+                    try store.copySlot(slot, of: original, from: backup, to: candidate, using: io)
                     guard try SaveFiles.inventory(candidate, slot: slot) == previous else { throw SaveFailure.invalidSnapshot }
                     try SaveFiles.syncTree(candidate)
                     try FileManager.default.moveItem(at: candidate, to: rollback)
@@ -318,6 +326,10 @@ public final class SaveTransaction {
             try io.afterMutation("cleanup")
         }
         try removeCleanupArtifacts(cleaning, location)
+        try closeJournal(location)
+    }
+
+    private func closeJournal(_ location: SaveLocation) throws {
         try SaveFiles.syncDirectory(location.root)
         try SaveFiles.remove(journalURL(location))
         try SaveFiles.syncDirectory(location.root)

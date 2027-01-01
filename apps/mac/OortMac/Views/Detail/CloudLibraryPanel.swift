@@ -144,7 +144,7 @@ struct CloudLibraryPanel: View {
         }
         let control = artifactControl(item)
         let interrupted = state.activeItem == item ? self.interrupted : nil
-        let interruption = interrupted.flatMap { model.interruption(of: $0.token) }
+        let interruption = interrupted.flatMap { model.interruption(of: $0.token, context: localization) }
         let canPause = state.activeItem == item && pausable != nil
         let cannotPause = state.activeItem == item && model.active.map {
             $0.request.id == game.id && model.explainsNoPause($0.request.token)
@@ -224,7 +224,7 @@ struct CloudLibraryPanel: View {
             }
             if interrupted?.isUserPaused == true || cannotPause || interruption != nil {
                 Text(interrupted?.isUserPaused == true ? text("The current file may restart from the beginning.")
-                     : interruption?.message(context: localization) ?? text("This transfer cannot be paused."))
+                     : interruption ?? text("This transfer cannot be paused."))
                     .seleneFont(.text)
                     .foregroundColor(SeleneTheme.ink75).fixedSize(horizontal: false, vertical: true)
             } else if live {

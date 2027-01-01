@@ -662,15 +662,23 @@ import OortLibrary
             SeleneToggleRow("Check for app updates", isOn: .constant(true))
         }, size: small, canvas: canvas, locale: french)
         try save("settings-switches", output, host)
-        let switches = Spoken(host.view).all.filter { $0.role == "AXCheckBox" || $0.role == "AXSwitch" }
-        for (key, enabled) in [("Start in fullscreen", false), ("Check for app updates", true)] {
-            let label = L10n.text(key, context: french)
-            let matching = switches.filter { $0.label == label }
-            precondition(matching.count == 1, "Settings accessibility: one named switch for «\(label)»")
-            let value = matching[0].object.value(forKey: "accessibilityValue") as? NSNumber
-            precondition(value?.boolValue == enabled, "Settings accessibility: «\(label)» exposes its state")
+        func check(_ page: String, _ host: Host, _ wanted: [(String, Bool)]) {
+            let switches = Spoken(host.view).all.filter { $0.role == "AXCheckBox" || $0.role == "AXSwitch" }
+            for (label, enabled) in wanted {
+                let matching = switches.filter { $0.label == label }
+                precondition(matching.count == 1, "\(page) accessibility: one named switch for «\(label)»")
+                let value = matching[0].object.value(forKey: "accessibilityValue") as? NSNumber
+                precondition(value?.boolValue == enabled, "\(page) accessibility: «\(label)» exposes its state")
+            }
+            precondition(switches.count == wanted.count, "\(page) accessibility: \(switches.count) switches, not \(wanted.count)")
         }
-        print("Settings accessibility: named switches with on/off values: PASS")
+        check("Settings", host, [("Start in fullscreen", false), ("Check for app updates", true)]
+            .map { (L10n.text($0.0, context: french), $0.1) })
+        let rows = [("Docked mode", false), ("Metal HUD", true)]
+        let addGame = Host(AddGameSwitches(rows: rows), size: small, canvas: canvas, locale: french)
+        try save("add-game-switches", output, addGame)
+        check("Add game", addGame, rows)
+        print("Settings and Add game accessibility: named switches with on/off values: PASS")
     }
 
     /// Every control has a name, and the questions, folders and states are spoken.
@@ -757,6 +765,20 @@ import OortLibrary
         precondition(spoken.contains { $0.label == detect } && !spoken.contains { $0.label == general },
                      "An owning layer keeps what its content hides out of the accessibility tree")
         print("Modal accessibility: Controls owns input while open; Back closes it and restores Settings: PASS")
+    }
+}
+
+/// Add game's switch rows, with the focus its text fields share.
+private struct AddGameSwitches: View {
+    let rows: [(String, Bool)]
+    @FocusState private var editing: String?
+    var body: some View {
+        VStack {
+            ForEach(rows, id: \.0) { title, isOn in
+                AddGameRowView(row: AddGameRow(id: title, kind: .toggle(.constant(isOn)), title: title, compact: true),
+                               focused: false, editing: $editing)
+            }
+        }
     }
 }
 

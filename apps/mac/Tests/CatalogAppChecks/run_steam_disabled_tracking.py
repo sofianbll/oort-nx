@@ -10,7 +10,7 @@ import Foundation
 import OortLibrary
 
 @main struct Check {
-    @MainActor static func main() throws {
+    @MainActor static func main() async throws {
         assertFixtureHome()
         let data = AppData.supportRoot
         let root = data.appendingPathComponent("fake-steam")
@@ -85,6 +85,68 @@ import OortLibrary
         // Ignoring a stale refusal would credit the first player for the next launch directly from Steam.
         precondition(sessionOwner(accepted: false) == b, "After a late refusal, an external launch belongs to the active profile")
         print("Late Steam hand-offs leave play time with the right profile")
+
+        // Play itself, up to the reservation, needs a real bundle and a recognized game.
+        try FileManager.default.createDirectory(at: executable.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: executable)
+        try PropertyListSerialization.data(fromPropertyList: [
+            "CFBundleIdentifier": "test.steam.fixture", "CFBundleExecutable": "Game",
+        ], format: .xml, options: 0).write(to: gameURL.appendingPathComponent("Contents/Info.plist"))
+        record.hasBeenRecognized = true
+        let playable = CatalogGame(steam: record)
+
+        /// The profile credited when `a` cancels while the hand-off is being reserved, then the game opens from Steam.
+        @MainActor func ownerAfterCancelledReservation(retries: Bool = false) async throws -> UUID? {
+            let store = PlaySessionStore(fileURL: data.appendingPathComponent("\(UUID()).json"),
+                                         now: { Date(timeIntervalSince1970: 1_600_000_000) })
+            let coordinator = FixtureSteamPlayCoordinator()
+            coordinator.start(sessions: store, settings: .init(fileURL: data.appendingPathComponent("settings.json")))
+            defer { coordinator.stop() }
+            coordinator.setGames([playable], sources: [on])
+            let engine = PlayEngine([coordinator], directory: data.appendingPathComponent("requests-\(UUID())"))
+
+            store.profileID = a
+            var refused = false
+            let receipt = engine.play(PlayTarget(game: playable, sourceEnabled: true),
+                                      profile: PlayProfile(id: a, isGuest: false, blocksPlay: false),
+                                      request: RequestID(UUID())) { fact in
+                if fact.event == .result(.refused(.notStarted)) { refused = true }
+            }
+            precondition(receipt.admission == .accepted(.pending), "Play must reach the hand-off wait")
+            coordinator.launchCoverPrepared(for: playable.id)
+            // The main actor resumes here before the reservation's answer, which comes from another task.
+            while !coordinator.fixtureIsReserving(playable.id) { await Task.yield() }
+            coordinator.cancel(playable)
+            precondition(coordinator.phase(of: playable) == .idle, "Cancelling must stop the wait")
+            if retries {
+                store.profileID = b
+                _ = coordinator.fixtureSubmittedHandOff(playable.id, appID: record.appID)
+            }
+            for _ in 0..<1_000 where !refused { try await Task.sleep(nanoseconds: 10_000_000) }
+            precondition(refused, "The cancelled request must end as not started")
+
+            store.profileID = retries ? a : b
+            coordinator.fixtureProcesses = [
+                NativeProcessObservation(pid: 999_999, bundleURL: gameURL, executableURL: executable).canonical(),
+            ]
+            coordinator.refresh()
+            precondition(store.isRunning(gameID: playable.id), "The synthetic game process must start a session")
+            for profile in [a, b] {
+                store.profileID = profile
+                if let session = store.sessions.first { return session.profileID }
+            }
+            return nil
+        }
+
+        // Clearing the owner whatever the state would credit the active profile instead of the retry.
+        let retried = try await ownerAfterCancelledReservation(retries: true)
+        precondition(retried == b, "A cancelled reservation must preserve the newer request's owner")
+        // Nothing was sent: keeping the owner would credit the first player for the next launch directly from Steam.
+        guard try await ownerAfterCancelledReservation() == b else {
+            fputs("A Play cancelled during its reservation still owns the next launch from Steam\n", stderr)
+            exit(1)
+        }
+        print("A Play cancelled during its reservation leaves the next launch to the active profile")
     }
 }
 '''
@@ -102,8 +164,19 @@ extension FixtureSteamPlayCoordinator {
         sessions?.expectStart(gameID: id)
         return generation
     }
+
+    func fixtureIsReserving(_ id: UUID) -> Bool { playGestures[id]?.hasSubmitted == true }
 }
 '''
+
+
+def swap(source, pattern, replacement):
+    """Replace the one place `pattern` matches: a probe that misses it could reach the player's Steam."""
+    source, count = re.subn(pattern, lambda _: replacement, source, flags=re.S)
+    if count != 1:
+        raise SystemExit(f"Expected one match for {pattern!r}, found {count}")
+    return source
+
 
 if __name__ == "__main__":
     coordinator = (ROOT / "apps/mac/OortMac/Services/SteamPlayCoordinator.swift").read_text()
@@ -113,6 +186,11 @@ if __name__ == "__main__":
     coordinator = coordinator[:start] + "        let processes = fixtureProcesses\n" + coordinator[end:]
     coordinator = coordinator.replace("    func refresh(heartbeat:", "    var fixtureProcesses: [NativeProcessObservation] = []\n\n    func refresh(heartbeat:")
     coordinator = coordinator.replace("    private func finishHandOff(", "    func finishHandOff(", 1) + HANDOFF_FIXTURE
+    # No probe looks for the player's Steam or sends it anything.
+    coordinator = swap(coordinator, r"static var steamClientURL: URL\? \{.*?\n    \}",
+                       'static var steamClientURL: URL? { AppData.supportRoot.appendingPathComponent("Steam.app") }')
+    coordinator = swap(coordinator, r"NSWorkspace\.shared\.open\(\[url\], withApplicationAt: client, configuration: configuration\) \{.*?\n {20}\}",
+                       r'preconditionFailure("A cancelled request must not send \(url) to \(client)")')
     # The copied coordinator reaches package-level Play types, as its own module does.
     package_name = re.search(r'"SWIFT_PACKAGE_NAME"\s*:\s*"([^"]+)"', (ROOT / ".build/manifest.pif").read_text())[1]
     run_host(HOST, coordinator, package_name=package_name, environment={"OORT_HEADLESS_INPUT": "1"})

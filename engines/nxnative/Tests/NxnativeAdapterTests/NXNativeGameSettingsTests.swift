@@ -228,6 +228,27 @@ final class NXNativeGameSettingsTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: f.envURL.path))
     }
 
+    // A key written twice: the game used its first line, so the migration must not keep the last one.
+    func testMigrationKeepsTheFirstLineOfARepeatedKey() throws {
+        let f = try fixture(env: "DM_OPMODE=0\nDM_RUMBLE=0\nDM_OPMODE=1\nDM_RUMBLE=9\nDM_SHADER_LOG=1\n")
+        let s = try settings(f)
+        let used = s.effectiveLaunchValue("DM_OPMODE", environment: [:])
+        try s.migrate()
+        XCTAssertEqual(f.store.values[domain], ["DM_OPMODE": "0", "DM_RUMBLE": "0"])
+        XCTAssertEqual(s.effectiveLaunchValue("DM_OPMODE", environment: [:]), used)
+        XCTAssertEqual(s.effectiveLaunchValue("DM_RUMBLE", environment: [:]), "0", "a later line never takes over")
+        XCTAssertEqual(try String(contentsOf: f.envURL, encoding: .utf8), "DM_SHADER_LOG=1\n")
+    }
+
+    // The first line stays in env.txt and still wins: the line after it never becomes the saved choice.
+    func testMigrationSavesNothingAfterAFirstLineTheBuildRefuses() throws {
+        let f = try fixture(env: "DM_RUMBLE=9\nDM_RUMBLE=0\n")
+        f.store.values[domain] = ["DM_RUMBLE": "1"]
+        try settings(f).migrate()
+        XCTAssertEqual(f.store.values[domain], ["DM_RUMBLE": "1"])
+        XCTAssertEqual(try String(contentsOf: f.envURL, encoding: .utf8), "DM_RUMBLE=9\nDM_RUMBLE=0\n")
+    }
+
     func testValueTheBuildRefusesStaysInEnv() throws {
         let f = try fixture(env: "DM_RUMBLE_GAIN=7\n")
         try settings(f).migrate()

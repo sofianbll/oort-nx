@@ -84,23 +84,26 @@ public struct NXNativeGameSettings {
     // MARK: - Migration
 
     /// Moves the lines NX Library wrote into env.txt to saved choices: each managed key this build offers and
-    /// accepts, replacing a saved choice (the env.txt line is what the game used). Every other line stays; a file
-    /// with no settings left is removed. NX Library's own copy in its preferences goes too. Safe to repeat.
+    /// accepts, replacing a saved choice (the env.txt line is what the game used). Of a repeated key the game read the
+    /// first line only, so that line decides and the others follow it: gone if it moved, kept if it stays. Every other
+    /// line stays; a file with no settings left is removed. NX Library's own copy in its preferences goes too. Safe to
+    /// repeat.
     public func migrate() throws {
         preferences.removeObject(forKey: legacyKey)
         guard let text = try? String(contentsOf: envURL, encoding: .utf8) else { return }
         var kept: [String] = []
-        var moved = false
+        var moved: [String: Bool] = [:]
         for line in text.components(separatedBy: "\n") {
-            if let (key, value) = Self.pair(line), Self.managedKeys.contains(key),
-               let setting = setting(key), setting.accepts(value) {
-                try store.set(setting.isDefault(value) ? nil : value, key, domain: domain)
-                moved = true
-            } else {
-                kept.append(line)
+            if let (key, value) = Self.pair(line), Self.managedKeys.contains(key), let setting = setting(key) {
+                if moved[key] == nil {
+                    moved[key] = setting.accepts(value)
+                    if moved[key] == true { try store.set(setting.isDefault(value) ? nil : value, key, domain: domain) }
+                }
+                if moved[key] == true { continue }
             }
+            kept.append(line)
         }
-        guard moved else { return }
+        guard moved.values.contains(true) else { return }
         while kept.last == "" { kept.removeLast() }
         if kept.contains(where: { Self.pair($0) != nil }) {
             try (kept.joined(separator: "\n") + "\n").write(to: envURL, atomically: true, encoding: .utf8)

@@ -135,6 +135,9 @@ final class KeyStoreTests: XCTestCase {
         let source = dir.appendingPathComponent("source.keys")
         try fakeKeys().write(to: source, atomically: true, encoding: .utf8)
         let store = KeyStore(directory: dir.appendingPathComponent("managed"), fileManager: files)
+        // A strict umask on this machine would hide a public mode asked for by the import.
+        let machineMask = umask(0)
+        defer { umask(machineMask) }
 
         XCTAssertEqual(try store.importKey(from: source), 1)
         XCTAssertEqual(files.modeBeforeChmod, 0o600)
