@@ -34,8 +34,8 @@ Ce tableau est la disposition **Oort**. Un ancien profil sans choix de dispositi
 ![Réglages › Manettes](../../media/mac/settings-controllers.fr.webp)
 
 ## Le bouton Home
-<!-- step home code 7b5fad9f:docs/how-it-works/keymap.md 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift -->
-Si macOS réserve **Home**, Oort t’en informe une fois. Dans **Réglages › Manettes**, repère **Substitutions du bouton principal**. Sur macOS 27 ou plus récent, la ligne propose **Ouvrir Réglages Système** si la manette active a un bouton **Home**.
+<!-- step home code 340ffb15:docs/how-it-works/keymap.md 7b5fad9f:apps/mac/OortMac/Views/Settings/SettingsControllersSection.swift 340ffb15:apps/mac/OortMac/Models/GamepadType.swift -->
+Si macOS réserve **Home**, Oort t’en informe une fois, puis chaque fois que macOS lui reprend ce bouton. Dans **Réglages › Manettes**, repère **Substitutions du bouton principal**. Sur macOS 27 ou plus récent, la ligne propose **Ouvrir Réglages Système** si la manette active a un bouton **Home**.
 
 ![Réglages › Manettes](../../media/mac/settings-controllers.fr.webp)
 
