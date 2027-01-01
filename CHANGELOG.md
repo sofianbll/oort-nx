@@ -24,6 +24,8 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, when a game's `env.txt` sets the same option twice, moving it to the game's settings keeps the value the game was using, the first one.
 - On Mac, VoiceOver reads the name and state of the switches in **Add a game**.
 - On Mac, the update check stops reading an answer larger than 1 MB, instead of loading it whole into memory before refusing it.
+- On Mac, a save backup still restores after the Finder added a `.DS_Store` to it. The file stays in the backup and out of your save. Any other added file still refuses the backup.
+- On Mac, when a restore or an import was cut short after your new save was in place, **Play** comes back even if the safety backup is gone. Oort NX then leaves the previous save in its hidden work folder, next to the game's save.
 
 ## 0.6.4 — 2026-12-25
 

@@ -87,7 +87,7 @@ public final class SaveSnapshotStore {
         let url = try directory(snapshotID: snapshotID, titleID: titleID)
         let snapshot = try readManifest(url, titleID: titleID)
         guard snapshot.id == snapshotID else { throw SaveFailure.invalidSnapshot }
-        try verifyContents(snapshot, directory: url)
+        try verifyContents(snapshot, directory: url, ignoringFinderFiles: true)
         return snapshot
     }
     private func readManifest(_ directory: URL, titleID: String) throws -> SaveSnapshot {
@@ -102,12 +102,32 @@ public final class SaveSnapshotStore {
         portable.entries = snapshot.entries.map(\.portable)
         return portable
     }
-    internal func verifyContents(_ snapshot: SaveSnapshot, directory: URL) throws {
+    /// A backup the player opened may hold a `.DS_Store` the Finder added; the copies Oort NX makes of it must match exactly.
+    internal func verifyContents(_ snapshot: SaveSnapshot, directory: URL, ignoringFinderFiles: Bool = false) throws {
         var actual: [SaveInventoryEntry] = []
         for slot in SaveSlot.allCases {
-            actual += try SaveFiles.inventory(directory.appendingPathComponent(slot.fileName), slot: slot)
+            var entries = try SaveFiles.inventory(directory.appendingPathComponent(slot.fileName), slot: slot)
+            if ignoringFinderFiles {
+                let recorded = Set(snapshot.entries.filter { $0.slot == slot }.map(\.path))
+                entries.removeAll { !$0.isDirectory && !recorded.contains($0.path) && ($0.path as NSString).lastPathComponent == ".DS_Store" }
+            }
+            actual += entries
         }
         guard actual == snapshot.entries, Set(actual.map(\.slot)) == snapshot.presentSlots else { throw SaveFailure.invalidSnapshot }
+    }
+    /// Copies one slot of a verified backup, then drops from the copy any `.DS_Store` its manifest does not record.
+    /// The folder is copied whole: a path rebuilt from a URL respells accented names, and the engine looks a save file
+    /// up by the exact bytes of its name.
+    internal func copySlot(_ slot: SaveSlot, of snapshot: SaveSnapshot, from backup: URL, to destination: URL,
+                           using io: SaveFileIO) throws {
+        try io.copy(backup.appendingPathComponent(slot.fileName), destination)
+        guard slot.isDirectory else { return }
+        let recorded = Set(snapshot.entries.filter { $0.slot == slot }.map(\.path))
+        for path in try FileManager.default.subpathsOfDirectory(atPath: destination.path)
+        where (path as NSString).lastPathComponent == ".DS_Store" && !recorded.contains(path) {
+            // unlink never removes a folder of that name.
+            guard unlink(destination.path + "/" + path) == 0 else { throw SaveFailure.copy(errno: errno) }
+        }
     }
     public func currentInventory(location: SaveLocation) throws -> [SaveInventoryEntry] { try SaveFiles.inventory(location) }
     public func stageImport(source: URL, slot: SaveSlot, location: SaveLocation) throws -> SaveImportPreview {
