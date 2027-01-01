@@ -807,7 +807,7 @@ public struct RcloneStorageBackend: StorageBackend {
             } else {
                 let transferring = ["copy", "copyto", "hashsum"].contains(arguments.first ?? "")
                 result = try await RcloneDownload.runCancellable(binary(), command, environment: environment,
-                    seconds: transferring ? 120 : 60, activity: transferring ? Self.transferActivity : nil) { line in
+                    seconds: transferring ? 120 : 60, activity: transferring ? Self.transferActivity() : nil) { line in
                     if let progress, let update = Self.transferProgress(from: line) { progress(update) }
                 }
             }
@@ -970,9 +970,40 @@ public struct RcloneStorageBackend: StorageBackend {
         (try? JSONDecoder().decode(Log.self, from: Data(line.utf8)))?.stats
     }
 
-    private static let transferActivity: @Sendable (String) -> [Int64]? = { line in
-        guard let stats = logStats(line) else { return nil }
-        return [stats.bytes, stats.checks ?? 0, stats.transfers ?? 0]
+    /// What has to change between two statistics lines for a transfer not to be stopped as idle.
+    /// Once a file's last byte is written, rclone reads it all back and no counter moves: that file gets the
+    /// time a slow disk needs to read it, then the idle limit applies as before.
+    package static func transferActivity(verificationBytesPerSecond: Double = 20_000_000)
+        -> @Sendable (String) -> [Int64]? {
+        let readings = Readings()
+        return { line in
+            guard let stats = logStats(line) else { return nil }
+            return [stats.bytes, stats.checks ?? 0, stats.transfers ?? 0,
+                    readings.beats(stats.transferring ?? [], bytesPerSecond: verificationBytesPerSecond)]
+        }
+    }
+
+    private final class Readings: @unchecked Sendable {
+        private let lock = NSLock()
+        private var started: [String: ContinuousClock.Instant] = [:]
+        private var count: Int64 = 0
+
+        /// Grows while a fully written file is still within the time its reading takes.
+        func beats(_ files: [Log.Stats.Active], bytesPerSecond: Double) -> Int64 {
+            lock.lock()
+            defer { lock.unlock() }
+            let now = ContinuousClock.now
+            var reading = false
+            for file in files {
+                guard let size = file.size, size > 0, (file.bytes ?? 0) >= size else { continue }
+                let key = "\(size) \(file.name ?? "")"
+                let since = started[key] ?? now
+                started[key] = since
+                if now - since < .seconds(Double(size) / bytesPerSecond) { reading = true }
+            }
+            if reading { count += 1 }
+            return count
+        }
     }
 
     private struct Item: Decodable {
@@ -999,7 +1030,12 @@ public struct RcloneStorageBackend: StorageBackend {
 
     private struct Log: Decodable {
         struct Stats: Decodable {
-            struct Active: Decodable { let speed: Double? }
+            struct Active: Decodable {
+                let speed: Double?
+                let name: String?
+                let bytes: Int64?
+                let size: Int64?
+            }
             let bytes: Int64
             let totalBytes: Int64
             let speed: Double?

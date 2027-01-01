@@ -29,9 +29,9 @@ extension CatalogStore {
             let priorDestination = destination.pathComponents.dropFirst(directory.pathComponents.count)
                 .reduce(previousLibrary) { $0.appendingPathComponent($1) }
             let copiedDestination = destination.pathComponents.starts(with: directory.pathComponents)
-                && pending.expectedDestination != .vacant && pending.expectedDestination != nil
-                && pending.expectedDestination == BuildOutputInstaller.expectedDestination(at: priorDestination)
-                && pending.expectedDestination != BuildOutputInstaller.expectedDestination(at: destination)
+                && pending.expectedDestination.map {
+                    $0 != .vacant && $0.isStill(at: priorDestination) && !$0.isStill(at: destination)
+                } == true
             guard previousPath || previousLog || unownedStaging || copiedDestination else { continue }
             game.pendingInstall = nil
             try catalog.games[index].updateNXNative(game)

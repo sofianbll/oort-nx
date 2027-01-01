@@ -213,7 +213,7 @@ extension AppViewModel {
         let importer = importService
         let excluded = Set(AppData.preferences.stringArray(forKey: StorageKeys.onboardingExclusions) ?? [])
         let folderSnapshot = libraryFolder?.standardizedFileURL
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        Self.libraryScanQueue.async { [weak self] in
             let scanned = importer.scan(directories: directories)
             let scanWarnings = importer.scanWarnings
             let selected = importer.appsForLibrary(scanned: scanned, existing: existing).filter { app in

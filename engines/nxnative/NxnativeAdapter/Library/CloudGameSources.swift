@@ -510,6 +510,8 @@ public final class CloudGameSources: @unchecked Sendable {
         guard !backend.readsTogether else { throw StorageBackendError.invalidConfiguration }
         guard let lease = backend.leases.begin(selection.title) else { throw CloudArchiveError.busy }
         defer { backend.leases.end(selection.title, token: lease) }
+        // A replacement stopped between its two renames is finished before the files are looked at.
+        for folder in Set(selection.files.map { $0.deletingLastPathComponent() }) { CloudPublication.recover(in: folder) }
         let pending = try await downloads(selection, replacingBefore: replacingBefore, replacing: replacing)
         let expected = Dictionary(grouping: expectedSources, by: { $0.url.standardizedFileURL })
         try await download(using: backend, pending: pending, expected: expected, verifySources: verifySources,
@@ -559,7 +561,9 @@ public final class CloudGameSources: @unchecked Sendable {
             try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: false,
                                                     attributes: [.posixPermissions: 0o700])
             var keepPrevious = false
-            defer { if !keepPrevious { try? FileManager.default.removeItem(at: staging) } }
+            defer {
+                if !keepPrevious && !CloudPublication.holdsPreviousCopy(staging) { try? FileManager.default.removeItem(at: staging) }
+            }
             let candidate = staging.appendingPathComponent("file")
             // Use the cancellable CLI for every payload, not an RC job that can outlive its caller.
             try await backend.get(item.key, to: candidate,
@@ -573,12 +577,18 @@ public final class CloudGameSources: @unchecked Sendable {
                 let verified = sources.allSatisfy { Self.matchesPackageIdentity($0, at: candidate) }
                 if !verified {
                     let inspectable = staging.appendingPathComponent("payload").appendingPathExtension(destination.pathExtension)
-                    try FileManager.default.linkItem(at: candidate, to: inspectable)
-                    defer { try? FileManager.default.removeItem(at: inspectable) }
-                    guard let before = try stamp(at: candidate), before.inode == snapshot.inode,
+                    // exFAT has no hard links: the file takes the inspected name, then its own again.
+                    let linked = link(candidate.path, inspectable.path) == 0
+                    if !linked {
+                        guard errno == ENOTSUP, rename(candidate.path, inspectable.path) == 0
+                        else { throw CloudArchiveError.installFailed }
+                    }
+                    defer { if linked { try? FileManager.default.removeItem(at: inspectable) } }
+                    guard let before = try stamp(at: linked ? candidate : inspectable), before.inode == snapshot.inode,
                           before.mtimeSeconds == snapshot.mtimeSeconds, before.mtimeNanos == snapshot.mtimeNanos,
                           before.bytes == snapshot.bytes else { throw CloudArchiveError.localChanged }
                     guard try await verifySources?(inspectable, sources) == true else { throw CloudArchiveError.invalidArchive }
+                    if !linked, rename(inspectable.path, candidate.path) != 0 { throw CloudArchiveError.installFailed }
                     guard try stamp(at: candidate) == before else { throw CloudArchiveError.localChanged }
                 }
             }
@@ -586,12 +596,14 @@ public final class CloudGameSources: @unchecked Sendable {
                 throw CloudArchiveError.localChanged
             }
             try Task.checkCancellation()
-            if renamex_np(candidate.path, destination.path, UInt32(previous == nil ? RENAME_EXCL : RENAME_SWAP)) != 0 {
-                if errno == EEXIST { throw CloudArchiveError.localChanged }
-                if errno == ENOSPC { throw CloudLibraryFailure.diskFull(at: parent) }
+            do {
+                keepPrevious = try CloudPublication.publish(candidate, at: destination, replacing: previous != nil,
+                                                            stage: staging) != nil
+            } catch let refused as CloudPublication.Refused {
+                if refused.code == EEXIST { throw CloudArchiveError.localChanged }
+                if refused.code == ENOSPC { throw CloudLibraryFailure.diskFull(at: parent) }
                 throw CloudArchiveError.installFailed
             }
-            keepPrevious = previous != nil
             received += item.size
             progress?(.init(bytesTransferred: received, totalBytes: bytes))
         }
