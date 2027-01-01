@@ -179,6 +179,8 @@ extension AppShellView {
         updater.checkAtLaunch(enabled: viewModel.setupCompleted && settings.settings.checkAppUpdatesAtLaunch)
         installGestureKeyMonitor()
         viewModel.watchPlayerPads()
+        controllerQuestion.source = viewModel.controllerQuestionSource
+        viewModel.askWhoPlays = changePlayer
         GameControllerService.shared.onPadUse = { [weak viewModel, weak router] in
             let controller = GameControllerService.shared
             let notice = ControllerHomeNotice(preferences: AppData.preferences)
@@ -254,8 +256,8 @@ extension AppShellView {
                 updateOfferInput(action)
                 return
             }
-            if showsGameButtons, let buttons = viewModel.gameButtons {
-                buttons.handle(action)
+            if showsLaunchCard, let card = viewModel.launchCard {
+                card.handle(action)
                 return
             }
             if viewModel.cloudLibraryGameID != nil {

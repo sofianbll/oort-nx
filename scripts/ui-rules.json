@@ -180,10 +180,6 @@
    "count": "enum:WallpaperPlacement"
   },
   {
-   "id": "player-modes",
-   "count": "enum:PlayerControllerMode"
-  },
-  {
    "id": "profile-editor-steps",
    "count": "enum:ProfileEditorView.Step"
   },
@@ -531,9 +527,6 @@
     "canvas.u(18)": 2,
     "canvas.u(410)": 1,
     "canvas.u(960)": 1
-   },
-   "apps/mac/OortMac/Views/Players/PlayersScreen.swift": {
-    "width:320": 1
    },
    "apps/mac/OortMac/Views/Porting/GameInboxView.swift": {
     "canvas.u(1270)": 1,
@@ -1222,6 +1215,7 @@
   },
   "apps/mac/OortMac/Views/Shell/ProfileEditorView.swift": {
    "menu menuLabel": "a click on a tile, or the keyboard's Done key",
+   "menu Done": "the keyboard's Done key",
    "nil Cancel": "Back, which stays shown with the hints off",
    "lb Zoom out": "the Zoom slider",
    "rb Zoom in": "the Zoom slider"
@@ -1244,13 +1238,6 @@
   },
   "apps/mac/OortMac/Views/GameOptions/ModsPanel.swift": {
    "y Delete": "the bin on the row and the right click"
-  },
-  "apps/mac/OortMac/Views/Players/PlayersScreen+Input.swift": {
-   "x Move": "the keys under the grid, and the right click on a place",
-   "x Reset players": "the keys under the grid, and the right click on a place",
-   "y Free this place": "the keys under the grid, and the right click on a place",
-   "rs title": "the keys under the grid, and the right click on a place",
-   "rt Give all controllers": "the keys under the grid, and the right click on a place"
   },
   "apps/mac/OortMac/Views/Search/CommandPaletteView.swift": {
    "y secondary": "the right click on the row"

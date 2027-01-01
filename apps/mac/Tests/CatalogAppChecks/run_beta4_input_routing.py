@@ -77,7 +77,7 @@ enum ScreenView { static func keyAction(_ code: UInt16) -> GamepadAction? { nil 
     var showsInstallFailure = false
     var showsUpdateOffer = false
     var showsSettingsNotice = false
-    var showsGameButtons = false
+    var showsLaunchCard = false
     var isCloseGameOpen = false
     var isHomeRoute = true
     var gestureKeyMonitor: Int?
@@ -197,12 +197,12 @@ enum ScreenView { static func keyAction(_ code: UInt16) -> GamepadAction? { nil 
         }
         viewModel.cloudQuitRequested = false
         isCloseGameOpen = true
-        showsGameButtons = true
+        showsLaunchCard = true
         actions = []
         if deliver(key(125)) != nil || deliver(key(126, repeated: true)) != nil || actions != [.navigateDown, .navigateUp] {
             print("Reading arrows did not reach the Buttons card"); ok = false
         }
-        showsGameButtons = false
+        showsLaunchCard = false
         isCloseGameOpen = false
         viewModel.noticeFocus.enter(keys: 1)
         viewModel.isGameOptionsOpen = true

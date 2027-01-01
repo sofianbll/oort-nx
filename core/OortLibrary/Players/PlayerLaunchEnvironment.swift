@@ -16,6 +16,28 @@ public enum PlayerLaunchNetworkMode: Equatable, Sendable {
     case offline, local, nextendo, automatic
 }
 
+extension PlayerPlan {
+    /// What a game opened with several controllers starts with. Each player keeps the number and the name of
+    /// `ControllerSeat`, and no controller has its place kept: the first to press is player 1. With « All controllers on
+    /// player 1 », the plan itself.
+    public static func forGame(with connected: [ConnectedPlayerController], plan: PlayerPlan?, profiles: [LocalProfile],
+                               active: LocalProfile?, keyboardOwnsPlayerOne: Bool = false) -> PlayerPlan {
+        let plan = plan?.now(active?.id, among: connected, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
+        if let plan, plan.everyControllerIsPlayerOne { return plan }
+        // The keyboard on its own has no controller here.
+        var people: [Int: UUID?] = keyboardOwnsPlayerOne ? [1: profile(at: 1, in: plan, profiles: profiles, active: active)?.id] : [:]
+        for seat in ControllerSeat.all(connected, plan: plan, profiles: profiles, active: active,
+                                       keyboardOwnsPlayerOne: keyboardOwnsPlayerOne) {
+            if let number = seat.number, case .profile(let profile) = seat.holder { people[number] = profile.id }
+        }
+        var next = PlayerPlan(mode: .pressToJoin)
+        for (number, person) in people {
+            try? next.set(PlayerSlot(profileID: person), at: number) // ignored: a seat's number is always 1 to 8
+        }
+        return next
+    }
+}
+
 public enum PlayerLaunchEnvironment {
     public static let pressToJoinKey = "DM_PAD_PRESS_TO_JOIN"
     public static let mergeKey = "DM_PAD_MERGE"
