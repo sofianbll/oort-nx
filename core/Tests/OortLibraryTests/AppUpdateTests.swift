@@ -226,6 +226,25 @@ final class AppUpdateTests: XCTestCase {
         XCTAssertNil(AppUpdate.parseRelease(data))
     }
 
+    // A moved repository answers with a redirect: following it must never leave GitHub's API.
+    func testReleaseAnswerRedirectStaysInsideGitHubsAPI() throws {
+        let latest = try XCTUnwrap(URL(string: "https://api.github.com/repos/sofianbll/oort-nx/releases/latest"))
+        func next(_ status: Int, _ location: String?) throws -> String? {
+            let headers = location.map { ["Location": $0] }
+            let response = try XCTUnwrap(HTTPURLResponse(url: latest, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers))
+            return AppUpdate.answerRedirect(response)?.absoluteString
+        }
+        let moved = "https://api.github.com/repositories/1/releases/latest"
+        for status in [301, 302, 307, 308] { XCTAssertEqual(try next(status, moved), moved) }
+        XCTAssertEqual(try next(301, "/repositories/1/releases/latest"), moved)
+        XCTAssertNil(try next(200, moved))
+        XCTAssertNil(try next(301, nil))
+        for refused in ["http://api.github.com/repositories/1", "https://example.com/repositories/1",
+                        "https://api.github.com.example.com/1", "https://user@api.github.com/1", "https://api.github.com:8443/1"] {
+            XCTAssertNil(try next(301, refused), refused)
+        }
+    }
+
     func testDownloadBudgetAndGitHubRedirectBoundary() {
         XCTAssertTrue(AppUpdate.downloadWithinLimit(received: 1024, expected: 1024))
         XCTAssertFalse(AppUpdate.downloadWithinLimit(received: 1025, expected: 1024))

@@ -118,7 +118,9 @@ struct AddGameRowView: View {
     @ViewBuilder private var trailing: some View {
         switch row.kind {
         case .toggle(let isOn):
-            SeleneSwitch(isOn: isOn)
+            Toggle(row.title, isOn: isOn)
+                .labelsHidden()
+                .toggleStyle(SeleneToggleStyle())
                 .scaleEffect(0.85)
                 .allowsHitTesting(false)
         case .choice(let values, let index, let select):

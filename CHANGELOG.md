@@ -20,6 +20,10 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, after a restart, Oort NX can again install a build that was waiting for its game to close, and finish an interrupted installation or **Free up space**. macOS can give a disk another number at each start, and Oort NX no longer relies on it.
 - On Windows and Linux, one play session that cannot be read no longer resets the play time of every game: the other sessions stay, and the file as it was is kept beside them in the app's data folder.
 - On Windows and Linux, one profile that cannot be read no longer removes every profile and its favorites. If it was the open one, its play time stays and no other profile opens in its place.
+- On Mac, when another copy of Oort NX already uses the same library, the startup screen asks you to close that copy instead of showing a technical error.
+- On Mac, when a game's `env.txt` sets the same option twice, moving it to the game's settings keeps the value the game was using, the first one.
+- On Mac, VoiceOver reads the name and state of the switches in **Add a game**.
+- On Mac, the update check stops reading an answer larger than 1 MB, instead of loading it whole into memory before refusing it.
 
 ## 0.6.4 — 2026-12-25
 
