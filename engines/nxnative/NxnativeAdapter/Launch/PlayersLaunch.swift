@@ -8,7 +8,7 @@ public struct PlayersLaunchStatus: Equatable, Sendable {
         case unsupportedEngine, environmentFileUnreadable, environmentFile, gameOption
         case networkMode(PlayerLaunchNetworkMode), missingProfile, lockedProfile, invalidNickname
         case mergeMode, disconnectedController, unconfirmedController, controllerIdentityUnavailable
-        case incompatibleKeyboardSlot, controllerInputDisabled, invalidMergePlayer, invalidPortrait, portraitExportFailed
+        case incompatibleKeyboardSlot, controllerInputDisabled, invalidPortrait, portraitExportFailed
     }
 
     public let plan: PlanState
@@ -107,15 +107,37 @@ public struct PlayersLaunch: Sendable {
         self.portraitFiles = portraitFiles
     }
 
+    /// Whether this game, opened with several controllers, gives player 1 to the first press: Play's own answer. A game
+    /// built with an engine too old to wait does not.
+    public static func waitsForPress(app: URL, titleID: String, explicit: [String: String]) async -> Bool {
+        let plan = PlayerPlan(mode: .pressToJoin)
+        // A library of its own: asking never ends a PIN grant. The plan is given, so its file is not read.
+        return await prepare(library: PlayerPlanLibrary(url: app), app: app, titleID: titleID, explicit: explicit,
+                             profiles: [], committedPlan: plan, shown: plan)
+            .additions[PlayerLaunchEnvironment.pressToJoinKey] == "1"
+    }
+
+    /// `shown` is for a game opened with several controllers (`PlayerPlan.forGame`): what Oort said before Play. For this
+    /// launch only, it takes the place of the saved plan and wins over what the game decides about its controllers.
+    /// Without it, one controller starts from the saved plan, for who uses Oort now (`active`).
     public static func prepare(library: PlayerPlanLibrary, app: URL, titleID: String, explicit: [String: String],
-                               profiles: [LocalProfile], ancestry: EngineAncestry? = nil, mergePlayer: Int = 1,
+                               profiles: [LocalProfile], ancestry: EngineAncestry? = nil,
                                liveControllers: LiveControllers? = nil, avatarSymbols: [String] = [],
-                                portraitDirectory: URL? = nil, committedPlan: PlayerPlan? = nil) async -> Self {
+                               portraitDirectory: URL? = nil, committedPlan: PlayerPlan? = nil,
+                               shown: PlayerPlan? = nil, active: UUID? = nil) async -> Self {
         let snapshot: (plan: PlayerPlan?, unlocked: Set<UUID>)
         do { snapshot = try await library.launchPlan(profiles: profiles, committed: committedPlan) }
         catch { return .init(plan: .unreadable) }
         let features = EngineFeatures.cached(in: app, ancestry: ancestry)
-        guard let plan = snapshot.plan else { return .init(plan: .absent, supportsExtendedMerge: features.extendedMerge) }
+        var saved = snapshot.plan
+        // Nobody to tell apart: no press to wait for, whatever mode the plan was saved with.
+        if saved?.mode == .pressToJoin { saved?.mode = .inOrder }
+        if shown == nil, let one = saved?.slot(1), one.answeredBy != nil || active != nil && one.profileID != active {
+            let connected = await liveControllers?().connected ?? []
+            saved = saved?.now(active, among: connected,
+                               keyboardOwnsPlayerOne: explicit[KeyboardPlays.engineKey] == KeyboardPlays.ownPlayer.engineValue)
+        }
+        guard let plan = shown ?? saved else { return .init(plan: .absent, supportsExtendedMerge: features.extendedMerge) }
         let environment = NSWorkspaceLauncher.gameEnvironment(
             inheriting: ProcessInfo.processInfo.environment, explicit: explicit, suppressInheritedPlayerMode: true)
         // Use the child's HOME; nxnative derives the per-title env.txt from it, not from the save path.
@@ -125,7 +147,7 @@ public struct PlayersLaunch: Sendable {
             ? await liveControllers?() : nil
         return evaluate(plan: plan, app: app, titleID: titleID,
                         home: URL(fileURLWithPath: home, isDirectory: true), environment: environment,
-                        profiles: profiles, unlocked: snapshot.unlocked, features: features, mergePlayer: mergePlayer,
+                        profiles: profiles, unlocked: snapshot.unlocked, features: features, overridesGame: shown != nil,
                         connected: live?.connected ?? [], fingerprints: live?.fingerprints ?? [:],
                         avatarSymbols: avatarSymbols, portraitDirectory: portraitDirectory)
     }
@@ -133,10 +155,9 @@ public struct PlayersLaunch: Sendable {
     static func evaluate(plan: PlayerPlan, app: URL, titleID: String, home: URL, environment: [String: String],
                          savedChoices: SavedChoicesStore = SystemSavedChoices(),
                          profiles: [LocalProfile] = [], unlocked: Set<UUID> = [],
-                         features: EngineFeatures = .init(), mergePlayer: Int = 1,
+                         features: EngineFeatures = .init(), overridesGame: Bool = false,
                          connected: [ConnectedPlayerController] = [], fingerprints: [String: String] = [:],
                          avatarSymbols: [String] = [], portraitDirectory: URL? = nil) -> Self {
-        let mergePlayer = plan.mergePlayer ?? mergePlayer
         let access = plan.slot(1)?.profileAccess(in: profiles, unlockedProfileIDs: unlocked)
         let info = ImportService.info(at: app)
         let installedTitle = (info?["DMTitleID"] as? String) ?? titleID
@@ -169,12 +190,16 @@ public struct PlayersLaunch: Sendable {
             return value
         }
         let fileKeys = Set(fileValues.keys)
+        func game(_ key: String) -> String? { environment[key] ?? fileValues[key] ?? saved(key) }
+        // The engine takes a value of the launch before env.txt and the game's saved choices (`dm/mac/launcher.c`).
+        let overridden = overridesGame ? controllerKeys.union([orderKey]) : []
         func blocked(_ key: String) -> PlayersLaunchStatus.Omission? {
+            if overridden.contains(key) { return nil }
             if fileKeys.contains(key) { return .environmentFile }
             if environment[key] != nil || saved(key) != nil { return .gameOption }
             return nil
         }
-        func effective(_ key: String) -> String? { environment[key] ?? fileValues[key] ?? saved(key) }
+        func effective(_ key: String) -> String? { overridden.contains(key) ? nil : game(key) }
         let existing = Set(controllerKeys.union([nicknameKey]).filter { blocked($0) != nil })
         let network = networkMode(effective(NextendoLaunch.networkKey))
         let capabilities = capabilities(in: app)
@@ -196,29 +221,27 @@ public struct PlayersLaunch: Sendable {
             case .inOrder:
                 controllerOverride = (joinEnabled ? blocked(joinKey) : nil) ?? (mergeEnabled ? blocked(mergeKey) : nil)
             }
-        } else if !fileKeys.isDisjoint(with: controllerKeys) {
+        } else if !overridesGame, !fileKeys.isDisjoint(with: controllerKeys) {
             controllerOverride = .environmentFile
         } else {
             controllerOverride = existing.isDisjoint(with: controllerKeys) ? nil : .gameOption
         }
         let controller: PlayersLaunchStatus.Omission?
         if let controllerOverride { controller = controllerOverride }
-        else if plan.mode == .merge, !(1...PlayerPlan.maximumPlayers).contains(mergePlayer) {
-            controller = .invalidMergePlayer
-        } else if plan.mode == .merge && mergePlayer != 1 && !features.extendedMerge {
-            controller = .unsupportedEngine
-        } else if (plan.mode == .merge && !capabilities.merge && !features.extendedMerge) ||
+        else if (plan.mode == .merge && !capabilities.merge && !features.extendedMerge) ||
                     (plan.mode == .pressToJoin && !capabilities.pressToJoin) {
             controller = .unsupportedEngine
         } else { controller = nil }
         if plan.mode == .merge {
-            let legacyFallback = mergePlayer != 1 && controller == .unsupportedEngine && capabilities.merge && !features.extendedMerge
-            // Preserve the existing P1 fallback on engines that only support legacy merge.
-            if !legacyFallback {
-                additions[mergeKey] = controller == nil ? String(mergePlayer) : nil
-            }
+            // Always player 1, even for a plan saved when another player could take them all.
+            additions[mergeKey] = controller == nil ? "1" : nil
         } else if plan.mode == .pressToJoin {
             additions[joinKey] = controller == nil ? "1" : nil
+        }
+        if overridden.contains(joinKey), additions[joinKey] != nil {
+            // Either would take the first press its place: the engine ignores the wait when it merges, and an order says
+            // who sits where. An empty order is none (`pad_order_parse`).
+            for (key, off) in [(mergeKey, "0"), (orderKey, "")] where game(key)?.isEmpty == false { additions[key] = off }
         }
 
         let nickname: PlayersLaunchStatus.Omission?
@@ -235,6 +258,8 @@ public struct PlayersLaunch: Sendable {
         var order: [Int: PlayersLaunchStatus.Omission] = [:]
         var reservations: [String] = []
         let resolved = plan.resolveControllers(connected)
+        // A place that waits for player 1 sends nothing: not its order, nor a name another person would carry.
+        let seated = plan.inEffect(for: connected, keyboardOwnsPlayerOne: effective("DM_KBD_PLAYER") == "own")
         let liveIDs = Dictionary(grouping: connected, by: \.id)
         let rawHIDDisabled = effective("DM_HID_PADS").map { atoi($0) == 0 } ?? false
         for number in plan.slots.keys.sorted() where plan.slot(number)?.controller != nil {
@@ -248,7 +273,7 @@ public struct PlayersLaunch: Sendable {
                 switch resolved.slots[number] {
                 case .connected(let id):
                     if let stable = liveIDs[id]?.first?.stableID, let hash = fingerprints[stable] {
-                        reservations.append("\(number):\(hash)")
+                        if seated.slot(number) == plan.slot(number) { reservations.append("\(number):\(hash)") }
                     } else { order[number] = .controllerIdentityUnavailable }
                 case .needsConfirmation: order[number] = .unconfirmedController
                 default: order[number] = .disconnectedController
@@ -278,12 +303,14 @@ public struct PlayersLaunch: Sendable {
                 if number != 1 {
                     let key = nameKey(number)
                     if let reason = unavailable(key, supported: features.names) { names[number] = reason }
-                    else if let name = PlayerLaunchEnvironment.wireName(profile.name) { additions[key] = name }
+                    else if let name = PlayerLaunchEnvironment.wireName(profile.name) {
+                        if seated.slot(number) == plan.slot(number) { additions[key] = name }
+                    }
                     else { names[number] = .invalidNickname }
                 }
                 let key = imageKey(number)
                 if let reason = unavailable(key, supported: features.images) { portraits[number] = reason }
-                else if let root = portraitDirectory {
+                else if let root = portraitDirectory, seated.slot(number) == plan.slot(number) {
                     if let jpeg = PlayerLaunchPortraits.jpeg(profile: profile, symbols: avatarSymbols) {
                         do {
                             if files == nil { files = try PlayerLaunchPortraits(in: root) }

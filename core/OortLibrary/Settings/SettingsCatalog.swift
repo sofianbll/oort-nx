@@ -189,10 +189,14 @@ public enum SettingsCatalog {
                "Thumbstick threshold for library navigation; does not alter game input."),
         row("inGameHomeButton", .controllers, "Home button in games",
             "Auto follows the controller layout.", \.inGameHomeButton),
+        action("everyControllerIsPlayerOne", .controllers, "All controllers on player 1", "Several controllers for one character."),
         row("keyboardPlays", .controllers, "The keyboard plays",
             "With player 1, or as player 1 on its own: the controllers then start at player 2.", \.keyboardPlays),
+        row("askWhoIsPlaying", .controllers, "Ask who is playing",
+            "From the second controller on, Oort asks who is holding it.", \.askWhoIsPlaying),
         row("onScreenKeyboard", .controllers, "On-screen keyboard",
             "The letters of the keyboard you type on with a controller.", \.onScreenKeyboard),
+        action("resetPlayers", .controllers, "Reset players", "Oort will forget who plays with which controller. Your profiles are kept."),
 
         // Steam
         action("integrations", .sources, "All integrations", "See what each one reads, writes and sends."),

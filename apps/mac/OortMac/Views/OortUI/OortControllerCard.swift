@@ -26,9 +26,8 @@ struct OortControllerCard<Drawing: View>: View {
     @Environment(\.nxAppLocale) private var localization
     @Environment(\.seleneReduceMotion) private var reduceMotion
 
-    private var title: String {
-        number.map { L10n.format("Player %lld", [$0], context: localization) } ?? L10n.text("No player", context: localization)
-    }
+    /// nil for a controller that is nobody's: its player's line says so.
+    var title: String? { number.map { L10n.format("Player %lld", [$0], context: localization) } }
 
     var body: some View {
         Group {
@@ -50,7 +49,7 @@ struct OortControllerCard<Drawing: View>: View {
             Button(tool, action: onTool)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel([title, model, player].joined(separator: ", "))
+        .accessibilityLabel([title, model, player].compactMap { $0 }.joined(separator: ", "))
         // A compact card draws no button for its tool: VoiceOver gets it as an action of the card.
         .accessibilityActions { if size == .compact { Button(tool, action: onTool) } }
     }
@@ -84,7 +83,7 @@ struct OortControllerCard<Drawing: View>: View {
     private var corners: some View {
         HStack(spacing: canvas.u(SeleneTokens.Space.compact)) {
             OortPlayerNumber(number: number, lit: lit, compact: size == .compact)
-            Text(verbatim: title)
+            Text(verbatim: title ?? "")
                 .seleneFont(size == .compact ? .badge : .text, .semibold)
                 .foregroundStyle(SeleneTheme.ink)
                 .lineLimit(1)
@@ -106,10 +105,6 @@ struct OortControllerCard<Drawing: View>: View {
             .accessibilityHidden(true)
     }
 
-    private var portraitSize: CGFloat {
-        size == .compact ? SeleneTokens.Space.playerPortraitCompact : SeleneTokens.Space.playerPortrait
-    }
-
     /// The model, small, right over its player: one group, apart from the drawing.
     private var foot: some View {
         VStack(alignment: .leading, spacing: canvas.u(size == .compact ? SeleneTokens.Space.compact : SeleneTokens.Space.gap)) {
@@ -121,19 +116,7 @@ struct OortControllerCard<Drawing: View>: View {
     private var playerLine: some View {
         Button(action: onAction) {
             HStack(spacing: canvas.u(SeleneTokens.Space.small)) {
-                Group {
-                    if let portrait {
-                        ProfilePortrait(profile: portrait, size: portraitSize)
-                    } else {
-                        Image(systemName: "person.fill.questionmark")
-                            .font(.system(size: canvas.u(portraitSize * 0.42)))
-                            .foregroundStyle(SeleneTheme.ink)
-                    }
-                }
-                // A guest's disc takes a portrait's place: every card of a row is as tall, its lines level (T8).
-                .frame(width: canvas.u(portraitSize), height: canvas.u(portraitSize))
-                .background { if portrait == nil { Circle().fill(SeleneTheme.ink.opacity(SeleneTokens.Alpha.faint)) } }
-                .accessibilityHidden(true)
+                OortPlayerPortrait(profile: portrait, compact: size == .compact)
                 Text(verbatim: player)
                     .seleneFont(size == .compact ? .row : .heading, .semibold)
                     .foregroundStyle(SeleneTheme.ink)
@@ -217,8 +200,9 @@ struct OortPlayerNumber: View {
             .seleneFont(compact ? .badge : .text, .bold)
             .foregroundStyle(lit ? SeleneTheme.onFocus : SeleneTheme.ink)
             .frame(width: size, height: size)
-            .background(Circle().fill(lit ? SeleneTheme.focus : SeleneTheme.glyph.opacity(SeleneTokens.Alpha.shade)))
-            .overlay(Circle().strokeBorder(SeleneTheme.glyph, lineWidth: canvas.u(SeleneTokens.Space.thinStroke)))
+            .background(Circle().fill(lit ? SeleneTheme.focus : SeleneTheme.glyph.opacity(number == nil ? 0 : SeleneTokens.Alpha.shade)))
+            .overlay(Circle().strokeBorder(SeleneTheme.glyph, style: number == nil ? .oortDashed(canvas)
+                                           : .init(lineWidth: canvas.u(SeleneTokens.Space.thinStroke))))
             .accessibilityHidden(true)
     }
 }
@@ -235,7 +219,7 @@ struct OortPowerBadge: View {
             switch power {
             case let .battery(level, charging):
                 let low = level < 0.2 && charging != true
-                Image(systemName: charging == true ? "battery.100percent.bolt" : Self.symbol(level))
+                Image(systemName: Self.symbol(level, charging: charging))
                     .foregroundStyle(low ? SeleneTheme.dangerText : SeleneTheme.ink75)
                 Text(verbatim: Double(level).formatted(.percent.precision(.fractionLength(0)).locale(localization.formatLocale)))
                     .foregroundStyle(low ? SeleneTheme.dangerText : SeleneTheme.ink75)
@@ -246,7 +230,7 @@ struct OortPowerBadge: View {
                 Text(L10n.text("Plugged in", context: localization)).foregroundStyle(SeleneTheme.ink60)
             }
             if let link {
-                Image(systemName: link == .bluetooth ? "dot.radiowaves.left.and.right" : "cable.connector")
+                Image(systemName: Self.symbol(link))
                     .foregroundStyle(SeleneTheme.ink60)
             }
         }
@@ -257,8 +241,13 @@ struct OortPowerBadge: View {
         .accessibilityLabel(spoken)
     }
 
-    private static func symbol(_ level: Float) -> String {
-        switch level {
+    static func symbol(_ link: ControllerTransport) -> String {
+        link == .bluetooth ? "dot.radiowaves.left.and.right" : "cable.connector"
+    }
+
+    static func symbol(_ level: Float, charging: Bool?) -> String {
+        if charging == true { return "battery.100percent.bolt" }
+        return switch level {
         case ..<0.13: "battery.0percent"
         case ..<0.38: "battery.25percent"
         case ..<0.63: "battery.50percent"
@@ -286,6 +275,10 @@ struct OortPowerBadge: View {
 
 /// The Mac's keyboard, small, with the keys that play lit: its letters are this Mac's (`GameKeys.rows`).
 struct OortMacKeyboardDrawing: View {
+    static var gameKeys: [[(name: String, plays: Bool)]] {
+        GameKeys.rows.map { row in row.map { (MacKeyboardLayout.current.name($0), GameKeys.all.contains($0)) } }
+    }
+
     /// Each row's key names, by place.
     let rows: [[(name: String, plays: Bool)]]
     let width: CGFloat
@@ -350,9 +343,7 @@ struct OortAddControllerCard: View {
             .contentShape(Rectangle())
             .background {
                 RoundedRectangle(cornerRadius: canvas.u(SeleneTokens.Radius.card), style: .continuous)
-                    .strokeBorder(SeleneTheme.lineStrong, style: StrokeStyle(lineWidth: canvas.u(SeleneTokens.Space.thinStroke),
-                                                                             dash: [canvas.u(SeleneTokens.Space.tight),
-                                                                                    canvas.u(SeleneTokens.Space.hairline)]))
+                    .strokeBorder(SeleneTheme.lineStrong, style: .oortDashed(canvas))
             }
             .seleneRowFocus(focused, radius: canvas.u(SeleneTokens.Radius.card))
             .oortPadPress(focused)

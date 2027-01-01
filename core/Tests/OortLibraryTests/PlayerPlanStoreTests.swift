@@ -28,8 +28,6 @@ final class PlayerPlanStoreTests: XCTestCase {
                 """.utf8)
             try input.write(to: url)
             var plan = try XCTUnwrap(store.load())
-            XCTAssertEqual(plan.mergeTarget, 1)
-            try plan.setMergePlayer(8)
             var slot = try XCTUnwrap(plan.slot(1))
             slot.profileID = nil
             try plan.set(slot, at: 1)
@@ -38,7 +36,6 @@ final class PlayerPlanStoreTests: XCTestCase {
             let previous = try JSONDecoder().decode(CatalogJSON.self, from: input)
             let result = try JSONDecoder().decode(CatalogJSON.self, from: Data(contentsOf: url))
             XCTAssertEqual(result["futureRoot"], previous["futureRoot"])
-            XCTAssertEqual(try store.load()?.mergePlayer, 8)
             XCTAssertEqual(result["slots"]?["1"]?["futureSlot"], .null)
             XCTAssertNil(result["slots"]?["1"]?["profileID"])
             XCTAssertEqual(result["slots"]?["1"]?["controller"]?["futureController"],
@@ -49,6 +46,54 @@ final class PlayerPlanStoreTests: XCTestCase {
             try store.save(plan)
             let replaced = try JSONDecoder().decode(CatalogJSON.self, from: Data(contentsOf: url))
             XCTAssertNil(replaced["slots"]?["1"]?["controller"]?["futureController"])
+        }
+    }
+
+    /// The three files 0.6.3 wrote, one per mode of its Players screen, then « all on player 3 ».
+    func testThePlansOf063ReloadWithTheirPlayers() throws {
+        let alex = "8EF3099F-EA86-4EE4-B0FB-BB1FA345C3E8", camille = "5C7B1E52-6C0D-4F0B-9C38-0C5E0E1D7A11"
+        func file(_ mode: String) -> Data {
+            Data("""
+                {"mode":\(mode),"slots":{
+                  "1":{"controller":{"id":"C9C0B20E-01AC-4FBA-AF69-EF1FAA743228","modelKey":"pro controller","stableID":"hid:a"},"profileID":"\(alex)"},
+                  "2":{"controller":{"id":"0D2A6F5B-7C1E-4B7A-8E55-3B1E0C9A4F10","modelKey":"xbox","stableID":"hid:b"},"profileID":"\(camille)"}},
+                 "version":1}
+                """.utf8)
+        }
+        let pads = ["b", "a"].map { ConnectedPlayerController(id: $0, stableID: "hid:\($0)") }
+        for (mode, on) in [("\"inOrder\"", false), ("\"pressToJoin\"", false), ("\"merge\"", true), ("\"merge\",\"mergePlayer\":3", true)] {
+            try withStore { url, store in
+                let bytes = file(mode)
+                try bytes.write(to: url)
+                let plan = try XCTUnwrap(store.load(), mode)
+                XCTAssertEqual(try JSONDecoder().decode(PlayerPlan.self, from: bytes), plan, "The settings keep a plan too")
+                XCTAssertEqual(plan.everyControllerIsPlayerOne, on, mode)
+                XCTAssertEqual(plan.slot(1)?.profileID?.uuidString, alex, mode)
+                XCTAssertEqual(plan.slot(1)?.controller?.stableID, "hid:a", mode)
+                XCTAssertEqual(plan.slot(2)?.profileID?.uuidString, camille, mode)
+                XCTAssertEqual(plan.slot(2)?.controller?.stableID, "hid:b", mode)
+                XCTAssertEqual(ControllerPlayerNumbers.assign(pads, plan: plan), on ? ["a": 1, "b": 1] : ["a": 1, "b": 2], mode)
+                XCTAssertEqual(try Data(contentsOf: url), bytes, "Reading rewrites nothing")
+            }
+        }
+    }
+
+    func testAllOnPlayerThreeStaysInTheFileUntilTheSwitchIsTurned() throws {
+        try withStore { url, store in
+            try Data(#"{"version":1,"mode":"merge","mergePlayer":3,"slots":{"3":{}}}"#.utf8).write(to: url)
+            func target() throws -> CatalogJSON? {
+                try JSONDecoder().decode(CatalogJSON.self, from: Data(contentsOf: url))["mergePlayer"]
+            }
+            var plan = try XCTUnwrap(store.load())
+            try plan.set(.init(profileID: UUID()), at: 2)
+            try store.save(plan)
+            XCTAssertEqual(try target(), .number(3), "Another player's change leaves it")
+            let off = try XCTUnwrap(PlayerPlan.everyControllerIsPlayerOne(false, in: plan))
+            try store.save(off)
+            XCTAssertNil(try target())
+            try store.save(XCTUnwrap(PlayerPlan.everyControllerIsPlayerOne(true, in: off)))
+            XCTAssertNil(try target())
+            XCTAssertEqual(try store.load()?.everyControllerIsPlayerOne, true)
         }
     }
 

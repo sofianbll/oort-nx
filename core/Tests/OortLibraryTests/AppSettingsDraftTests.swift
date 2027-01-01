@@ -159,7 +159,6 @@ final class AppSettingsDraftTests: XCTestCase {
     func testPlayersAndSoundAreSavedTogetherOrDiscardedTogether() throws {
         try withStore { store in
             var plan = PlayerPlan(mode: .merge)
-            try plan.setMergePlayer(2)
             try plan.set(.init(profileID: UUID()), at: 2)
             store.editingSettings.launcherChoices.players = plan
             store.editingSettings.soundVolume = 0.3

@@ -112,7 +112,7 @@ final class PlayersLaunchTests: XCTestCase {
         XCTAssertNil(runningEnvironment[join])
         try await library.save(.init(mode: .pressToJoin))
         let second = await prepare()
-        XCTAssertEqual(launch(f, players: second)[join], "1")
+        XCTAssertNil(launch(f, players: second)[join], "One controller waits for no press")
         XCTAssertNil(launch(f, players: second)[merge])
         XCTAssertEqual(runningEnvironment[merge], "1") // The earlier child is not reconfigured.
         try await library.save(.init(mode: .inOrder))
@@ -291,6 +291,49 @@ final class PlayersLaunchTests: XCTestCase {
         XCTAssertFalse(try String(contentsOf: f.plan, encoding: .utf8).contains("1234"))
     }
 
+    func testAGuestWhoJoinsDoesNotEndTheCodeOfAnotherPlayer() async throws {
+        let f = try fixture(), library = PlayerPlanLibrary(url: f.plan)
+        let alex = LocalProfile(name: "Alex", look: .init(.init())), sam = LocalProfile(name: "Sam", look: .init(.init()))
+        var camille = LocalProfile(name: "Camille", look: .init(.init()))
+        XCTAssertTrue(camille.setPIN("1234"))
+        let pads = ["a", "b", "c"].map { ConnectedPlayerController(id: $0, stableID: "hid:\($0)", modelKey: "pad") }
+        let two = try XCTUnwrap(PlayerPlan.taking(pads[1], by: camille.id, among: Array(pads.prefix(2)), in: nil, active: alex.id))
+        try await library.save(two)
+        let authorized = try await library.authorize(camille, pin: "1234", for: two)
+        XCTAssertTrue(authorized)
+        for (who, unlocked) in [(nil, [camille.id]), (sam.id, [])] as [(UUID?, Set<UUID>)] {
+            try await library.save(XCTUnwrap(PlayerPlan.taking(pads[2], by: who, among: pads, in: two, active: alex.id)))
+            let now = try await library.launchPlan(profiles: [alex, camille, sam]).unlocked
+            XCTAssertEqual(now, unlocked, who == nil ? "A guest" : "Another player")
+        }
+    }
+
+    /// Settings: the code, then Save, which also writes the controller in the profile.
+    func testACodeGivenInSettingsStillCountsOnceTheProfileKnowsItsController() async throws {
+        let f = try fixture(), pad = ConnectedPlayerController(id: "pad", stableID: "hid:pad", modelKey: "pad")
+        let store = LocalProfileStore(directory: f.home, settings: AppSettings(), name: "Alex")
+        var camille = LocalProfile(name: "Camille", look: .init(.init()))
+        XCTAssertTrue(camille.setPIN("1234"))
+        XCTAssertTrue(store.update(camille))
+        camille = store.profiles[1]
+        var plan = PlayerPlan(mode: .inOrder)
+        try plan.set(.init(profileID: camille.id, controller: .init(stableID: "hid:pad")), at: 1)
+        let grant = try XCTUnwrap(PlayerPlanLibrary.DraftAuthorization(profile: camille, pin: "1234", plan: plan))
+        func unlocked() async throws -> Set<UUID> {
+            let library = PlayerPlanLibrary(url: f.plan)
+            await library.accept([grant], committed: plan, profiles: store.profiles)
+            return try await library.launchPlan(profiles: store.profiles, committed: plan).unlocked
+        }
+        XCTAssertTrue(store.rememberController(pad, for: camille.id, unlockedProfileIDs: [grant.profileID]))
+        let known = try await unlocked()
+        XCTAssertEqual(known, [camille.id])
+        camille = store.profiles[1]
+        XCTAssertTrue(camille.setPIN("9999"))
+        XCTAssertTrue(store.update(camille))
+        let changed = try await unlocked()
+        XCTAssertEqual(changed, [], "Another code since")
+    }
+
     func testEngineFingerprintVectorAndDuplicates() throws {
         let hash = try XCTUnwrap(PlayerPadFingerprint.make(transport: "hid", vendor: 0x057e, product: 0x2009,
                                                            serial: "synthetic-pad-A"))
@@ -338,11 +381,10 @@ final class PlayersLaunchTests: XCTestCase {
         XCTAssertFalse(cold.status.supportsExtendedMerge)
         XCTAssertNil(ancestry.keptAnswer(PlayersLaunch.EngineFeatures.macFix, in: "123abcd") as Bool??)
         _ = await PlayersLaunch.EngineFeatures.installed(in: f.app, ancestry: ancestry)
-        plan.mode = .merge
-        try plan.setMergePlayer(3)
-        try await library.save(plan)
+        // A plan saved when player 3 could take every controller: they all play for player 1.
+        try f.write(#"{"version":1,"mode":"merge","mergePlayer":3,"slots":{}}"#, to: f.plan)
         let warmed = await play()
-        XCTAssertEqual(warmed.additions[merge], "3")
+        XCTAssertEqual(warmed.additions, [merge: "1"])
     }
 
     func testPortraitLeaseIsRetainedByOptionalLaunchAndRetiredOnFailureOrExit() throws {
@@ -431,11 +473,10 @@ final class PlayersLaunchTests: XCTestCase {
         var plan = PlayerPlan(mode: .pressToJoin)
         try plan.set(.init(controller: .init(stableID: "opaque")), at: 3)
         try plan.set(.init(controller: .init(stableID: "other")), at: 5)
-        let live = [ConnectedPlayerController(id: "connection", stableID: "opaque")]
-        func run(_ features: PlayersLaunch.EngineFeatures, player: Int = 1, options: [String: String] = [:]) -> PlayersLaunch {
-            PlayersLaunch.evaluate(plan: plan, app: f.app, titleID: f.id, home: f.home, environment: options,
-                                   savedChoices: MemorySavedChoices(), features: features, mergePlayer: player,
-                                   connected: live, fingerprints: ["opaque": hash])
+        // One the plan does not know is player 1: place 3 stays kept.
+        let live = [ConnectedPlayerController(id: "first"), ConnectedPlayerController(id: "connection", stableID: "opaque")]
+        func run(_ features: PlayersLaunch.EngineFeatures, options: [String: String] = [:]) -> PlayersLaunch {
+            self.run(f, plan, explicit: options, features: features, connected: live, fingerprints: ["opaque": hash])
         }
         let features = PlayersLaunch.EngineFeatures(order: true, extendedMerge: true)
         XCTAssertEqual(run(features).additions, [join: "1", "DM_PAD_ORDER": "3:\(hash)"])
@@ -447,19 +488,228 @@ final class PlayersLaunchTests: XCTestCase {
         XCTAssertEqual(run(features, options: explicit).additions, [join: "1"])
         XCTAssertEqual(run(features, options: explicit).status.controllerOrder[3], .gameOption)
         plan.mode = .merge
-        XCTAssertEqual(run(features, player: 3).additions, [merge: "3"])
-        XCTAssertEqual(run(features, player: 3, options: [join: "0"]).additions, [merge: "3"])
-        XCTAssertEqual(run(features, player: 3).status.controllerOrder[3], .mergeMode)
-        XCTAssertEqual(run(.init(), player: 3).additions, [merge: "1"])
-        XCTAssertEqual(run(.init(), player: 3).status.controllerMode, .unsupportedEngine)
-        XCTAssertEqual(run(features, player: 3, options: [merge: "2"]).status.controllerMode, .gameOption)
-        XCTAssertTrue(run(features, player: 3, options: explicit).additions.isEmpty)
-        XCTAssertEqual(run(features, player: 9).status.controllerMode, .invalidMergePlayer)
-        try plan.setMergePlayer(8)
-        XCTAssertEqual(run(features).additions, [merge: "8"])
+        XCTAssertEqual(run(features).additions, [merge: "1"])
+        XCTAssertEqual(run(features, options: [join: "0"]).additions, [merge: "1"])
+        XCTAssertEqual(run(features).status.controllerOrder[3], .mergeMode)
+        XCTAssertEqual(run(features, options: [merge: "2"]).status.controllerMode, .gameOption)
+        XCTAssertTrue(run(features, options: explicit).additions.isEmpty)
         XCTAssertTrue(run(features).status.supportsExtendedMerge)
         XCTAssertEqual(run(.init()).additions, [merge: "1"])
         XCTAssertFalse(run(.init()).status.supportsExtendedMerge)
+    }
+
+    private struct EveryCommitGit: CommandRunning, Sendable {
+        func run(_ executable: URL, _ arguments: [String], environment: [String: String]?,
+                 currentDirectory: URL?) throws -> CommandResult { .init(status: 0, stdout: "", stderr: "") }
+    }
+
+    /// The engine's rule for the player number a first press gets (`front_mac.m` `pads_start` and `pad_take`,
+    /// `pad_slots.h`): nil when the game does not wait for a press, or when every controller plays for one player.
+    private func firstPressGets(_ game: [String: String]) -> Int? {
+        guard Int(game[merge] ?? "") ?? 0 == 0, Int(game[join] ?? "") ?? 0 != 0 else { return nil }
+        let reserved = (game[PlayersLaunch.orderKey] ?? "").split(separator: ",").compactMap { Int($0.prefix(1)) }
+        return (1...8).first { !reserved.contains($0) && !($0 == 1 && game["DM_KBD_PLAYER"] == "own") }
+    }
+
+    /// Alex, then Camille, each with a controller the game can recognize.
+    private func friends() throws -> (plan: PlayerPlan, pads: [ConnectedPlayerController], profiles: [LocalProfile]) {
+        let profiles = ["Alex", "Camille"].map { LocalProfile(name: $0, look: .init(.init())) }
+        var plan = PlayerPlan(mode: .inOrder)
+        for (index, profile) in profiles.enumerated() {
+            try plan.set(.init(profileID: profile.id, controller: .init(stableID: "pad-\(index + 1)")), at: index + 1)
+        }
+        return (plan, [1, 2].map { .init(id: "\($0)", stableID: "pad-\($0)") }, profiles)
+    }
+
+    /// « Alex, press a button first in the game to be player 1. » has to be true whatever the game decides about its
+    /// controllers, in its saved choices, its env.txt or its launch options. Nothing is written there.
+    func testWithSeveralControllersTheFirstPressIsPlayerOneWhateverTheGameChose() async throws {
+        let f = try fixture()
+        try f.write("\0\(join)\0\(merge)\0", to: f.host)
+        try f.writeRules([join: ["0", "1"], merge: ["1", "3"]])
+        let (plan, pads, profiles) = try friends()
+        let shown = PlayerPlan.forGame(with: pads, plan: plan, profiles: profiles, active: profiles[0])
+        let order = PlayersLaunch.orderKey, held = "1:" + String(repeating: "a", count: 64)
+        for choice in [[:], [join: "0"], [join: "1"], [merge: "1"], [merge: "3", join: "0"], [order: held]] {
+            for features in [PlayersLaunch.EngineFeatures(), .init(order: true, extendedMerge: true, names: true)] {
+                func check(_ place: String, env: String = "", options: [String: String] = [:], choices: MemorySavedChoices = .init()) throws {
+                    try f.write(env, to: f.titleEnv)
+                    let players = PlayersLaunch.evaluate(plan: shown, app: f.app, titleID: f.id, home: f.home, environment: options,
+                                                         savedChoices: choices, profiles: profiles, features: features, overridesGame: true)
+                    // As the engine reads them: the launch, then env.txt, then the saved choices (`dm/mac/launcher.c`).
+                    let game = launch(f, players: players, explicit: options).merging(choice) { launch, _ in launch }
+                    XCTAssertEqual(firstPressGets(game), 1, "\(choice) in \(place)")
+                    XCTAssertNil(players.status.controllerMode)
+                }
+                try check("env.txt", env: choice.map { "\($0.key)=\($0.value)" }.joined(separator: "\n"))
+                try check("the launch options", options: choice)
+                guard choice[order] == nil else { continue } // Not a setting: the engine never saves it.
+                let store = MemorySavedChoices()
+                for (key, value) in choice { try store.set(value, key, domain: f.domain) }
+                try check("the saved choices", choices: store)
+                for (key, value) in choice { XCTAssertEqual(store.value(key, domain: f.domain), value) }
+            }
+        }
+    }
+
+    /// What Oort really hands macOS to open a Switch game, about its controllers, by who is there.
+    func testTheGameIsOpenedWaitingForAPressFromTwoControllersOnOfAnyModel() async throws {
+        let f = try fixture()
+        try f.writeRules([:], commit: "123abcd")
+        try f.write("\0\(join)\0\(merge)\0", to: f.host)
+        let ancestry = EngineAncestry(runner: EveryCommitGit(), engineFolder: f.home)
+        await PlayersLaunch.warmEngine(in: f.app, ancestry: ancestry)
+        let (plan, _, profiles) = try friends()
+        let library = PlayerPlanLibrary(url: f.plan)
+        try await library.save(plan)
+        let explicit = ["HOME": f.home.path]
+        func opened(_ pads: [ConnectedPlayerController]) async -> [String: String] {
+            let shown = pads.count > 1 ? PlayerPlan.forGame(with: pads, plan: plan, profiles: profiles, active: profiles[0]) : nil
+            let players = await PlayersLaunch.prepare(
+                library: library, app: f.app, titleID: f.id, explicit: explicit, profiles: profiles, ancestry: ancestry,
+                liveControllers: { (pads, ["pad-1": "one", "pad-2": "two"]) }, shown: shown)
+            return launch(f, players: players, explicit: explicit).filter { $0.key.hasPrefix("DM_PAD_") }
+        }
+        let one = await opened([.init(id: "1", stableID: "pad-1", modelKey: "pro")])
+        XCTAssertEqual(one, [PlayersLaunch.orderKey: "1:one"], "Alone: the saved place, and no press to wait for")
+        let models = await opened([.init(id: "1", stableID: "pad-1", modelKey: "pro"), .init(id: "2", stableID: "pad-2", modelKey: "xbox")])
+        XCTAssertEqual(models, [join: "1"])
+        let sameModel = await opened([.init(id: "1", modelKey: "xbox"), .init(id: "2", modelKey: "xbox")])
+        XCTAssertEqual(sameModel, [join: "1"], "Two that macOS cannot tell apart")
+    }
+
+    /// One controller starts from the saved plan, and the game's own choices still decide.
+    func testOneControllerStartsAsBefore() async throws {
+        let f = try fixture()
+        try f.writeRules([join: ["0", "1"]], commit: "123abcd")
+        try f.write("\0\(join)\0", to: f.host)
+        let ancestry = EngineAncestry(runner: EveryCommitGit(), engineFolder: f.home)
+        await PlayersLaunch.warmEngine(in: f.app, ancestry: ancestry)
+        let (plan, pads, profiles) = try friends()
+        let library = PlayerPlanLibrary(url: f.plan)
+        func play(_ explicit: [String: String] = [:]) async -> [String: String] {
+            await PlayersLaunch.prepare(
+                library: library, app: f.app, titleID: f.id, explicit: ["HOME": f.home.path].merging(explicit) { _, new in new },
+                profiles: profiles, ancestry: ancestry, liveControllers: { ([pads[0]], ["pad-1": "hash"]) }).additions
+        }
+        let nothingSaved = await play()
+        XCTAssertEqual(nothingSaved, [:])
+        try await library.save(plan)
+        let saved = await play()
+        XCTAssertEqual(saved, [PlayersLaunch.orderKey: "1:hash"])
+        // No press to wait for alone: after Reset players, after the switch, or with a mode chosen in 0.6.3.
+        let on = try XCTUnwrap(PlayerPlan.everyControllerIsPlayerOne(true, in: nil))
+        for mode in [PlayerPlan(), try XCTUnwrap(PlayerPlan.everyControllerIsPlayerOne(false, in: on))] {
+            try await library.save(mode)
+            let alone = await play(), chosen = await play([join: "0"])
+            XCTAssertEqual(alone, [:])
+            XCTAssertEqual(chosen, [:])
+        }
+    }
+
+    /// One controller: an answer « me » gives the game the name of who uses Oort now, never the one of that day.
+    func testOneControllerHasTheNameOfWhoUsesOortNow() async throws {
+        let f = try fixture()
+        try f.write("\0\(join)\0\(merge)\0\(nick)\0", to: f.host)
+        let (_, pads, profiles) = try friends()
+        let library = PlayerPlanLibrary(url: f.plan)
+        func name(_ active: UUID?, _ pad: ConnectedPlayerController) async -> String? {
+            await PlayersLaunch.prepare(library: library, app: f.app, titleID: f.id,
+                                        explicit: ["HOME": f.home.path, self.network: "offline"], profiles: profiles,
+                                        liveControllers: { ([pad], [:]) }, active: active).additions[nick]
+        }
+        let (alex, camille) = (profiles[0], profiles[1])
+        try await library.save(XCTUnwrap(PlayerPlan.taking(pads[1], by: alex.id, among: pads, in: nil, active: alex.id)))
+        for player in [alex, camille] {
+            let sent = await name(player.id, pads[1])
+            XCTAssertEqual(sent, player.name)
+        }
+        let nobody = await name(nil, pads[1])
+        XCTAssertNil(nobody)
+        // Camille was given the first controller: it says nothing of the second one, alone.
+        try await library.save(XCTUnwrap(PlayerPlan.taking(pads[0], by: camille.id, among: pads, in: nil, active: alex.id)))
+        let hers = await name(alex.id, pads[0]), his = await name(alex.id, pads[1])
+        XCTAssertEqual(hers, camille.name)
+        XCTAssertNil(his, "As before any answer")
+        // Places set in 0.6.3, where Alex is player 1 with the first controller.
+        try await library.save(friends().plan)
+        for player in [alex, camille] {
+            let sent = await name(player.id, pads[0])
+            XCTAssertEqual(sent, player.name, "An old plan")
+        }
+    }
+
+    /// « All controllers on player 1 »: no press is waited for, even when the game asks for one or another player had them.
+    func testEveryControllerPlaysForPlayerOneWhateverTheGameChose() throws {
+        let f = try fixture()
+        try f.write("\0\(join)\0\(merge)\0", to: f.host)
+        let old = try JSONDecoder().decode(PlayerPlan.self, from: Data(#"{"version":1,"mode":"merge","mergePlayer":3,"slots":{}}"#.utf8))
+        let (_, pads, profiles) = try friends()
+        let shown = PlayerPlan.forGame(with: pads, plan: old, profiles: profiles, active: profiles[0])
+        for choice in [[:], [join: "1"], [merge: "0"], [merge: "3"]] {
+            let players = PlayersLaunch.evaluate(plan: shown, app: f.app, titleID: f.id, home: f.home, environment: choice,
+                                                 savedChoices: MemorySavedChoices(), overridesGame: true)
+            let game = launch(f, players: players, explicit: choice)
+            XCTAssertEqual(game[merge], "1", "\(choice)")
+            XCTAssertNil(firstPressGets(game))
+        }
+    }
+
+    /// A PIN given in Players opens that profile only, for the plan it is in: the players shown before Play neither end it
+    /// nor lend it to somebody else.
+    func testThePlayersShownBeforePlayKeepThePINGrantToThePlansOwnProfile() async throws {
+        let f = try fixture()
+        try f.writeRules([:], commit: "123abcd")
+        try f.write("", to: f.host)
+        let ancestry = EngineAncestry(runner: EveryCommitGit(), engineFolder: f.home)
+        await PlayersLaunch.warmEngine(in: f.app, ancestry: ancestry)
+        var camille = LocalProfile(name: "Camille", look: .init(.init())), alex = LocalProfile(name: "Alex", look: .init(.init()))
+        XCTAssertTrue(camille.setPIN("2468"))
+        XCTAssertTrue(alex.setPIN("1357"))
+        let profiles = [alex, camille]
+        let pads = [ConnectedPlayerController(id: "one", stableID: "pad-one"), ConnectedPlayerController(id: "two", stableID: "pad-two")]
+        let library = PlayerPlanLibrary(url: f.plan)
+        func start(_ shown: PlayerPlan?) async -> PlayersLaunch {
+            await PlayersLaunch.prepare(
+                library: library, app: f.app, titleID: f.id, explicit: ["HOME": f.home.path, network: "offline"], profiles: profiles,
+                ancestry: ancestry, liveControllers: { (pads, ["pad-one": "a", "pad-two": "b"]) }, shown: shown)
+        }
+        var plan = PlayerPlan(mode: .inOrder)
+        try plan.set(.init(profileID: camille.id, controller: .init(stableID: "pad-two")), at: 2)
+        try await library.save(plan)
+        let granted = try await library.authorize(camille, pin: "2468", for: plan)
+        XCTAssertTrue(granted)
+        for _ in 1...2 { // The grant outlives a launch.
+            let players = await start(.forGame(with: pads, plan: plan, profiles: profiles, active: nil))
+            XCTAssertEqual(players.additions[PlayersLaunch.nameKey(2)], "Camille")
+        }
+        var alexToo = plan
+        try alexToo.set(.init(profileID: alex.id), at: 2)
+        let lent = await start(alexToo)
+        XCTAssertNil(lent.additions[PlayersLaunch.nameKey(2)])
+        XCTAssertEqual(lent.status.profileNames[2], .lockedProfile, "A PIN is not lent to a profile the saved plan does not have")
+        let saved = try await library.launchPlan(profiles: profiles).plan
+        XCTAssertEqual(saved, plan)
+    }
+
+    func testAPressIsOnlyPromisedWhenTheGameWouldWaitForIt() async throws {
+        let f = try fixture()
+        func waits(_ options: [String: String] = [:]) async -> Bool {
+            await PlayersLaunch.waitsForPress(app: f.app, titleID: f.id,
+                                              explicit: ["HOME": f.home.path].merging(options) { _, option in option })
+        }
+        try f.write("\0\(merge)\0", to: f.host)
+        let old = await waits()
+        XCTAssertFalse(old, "An engine that does not know the option")
+        try f.write("\0\(join)\0\(merge)\0", to: f.host)
+        for options in [[:], [join: "0"], [merge: "1"]] {
+            let ours = await waits(options)
+            XCTAssertTrue(ours, "\(options)")
+        }
+        try f.write("", to: f.titleEnv)
+        try Data([0xff]).write(to: f.titleEnv)
+        let unreadable = await waits()
+        XCTAssertFalse(unreadable, "Nothing is sent when env.txt cannot be read")
     }
 
     func testOwnPlayerKeyboardOnlyDisplacesTheFirstController() throws {
@@ -488,6 +738,32 @@ final class PlayersLaunchTests: XCTestCase {
         let title = run(f, plan, features: .init(order: true), connected: live, fingerprints: hashes)
         XCTAssertEqual(title.status.controllerOrder, [1: .incompatibleKeyboardSlot])
         XCTAssertEqual(title.additions["DM_PAD_ORDER"], "2:\(second)")
+    }
+
+    func testSomeoneIsAlwaysPlayerOneWithTheControllersThatAreHere() throws {
+        let f = try fixture()
+        try f.write("\0\(nick)\0", to: f.host)
+        let people = ["Alex", "Camille", "Sam"].map { LocalProfile(name: $0, look: .init(.init())) }
+        var plan = PlayerPlan(mode: .inOrder)
+        for (index, person) in people.enumerated() {
+            try plan.set(.init(profileID: person.id, controller: .init(stableID: "pad-\(index + 1)")), at: index + 1)
+        }
+        let hashes = ["pad-1": "a", "pad-2": "b", "pad-3": "c"].mapValues { String(repeating: $0, count: 64) }
+        func start(_ pads: String..., options: [String: String] = [:]) -> [String: String] {
+            run(f, plan, explicit: [network: "offline"].merging(options) { _, new in new }, profiles: people,
+                features: .init(order: true, names: true),
+                connected: pads.map { .init(id: $0, stableID: $0) }, fingerprints: hashes).additions
+        }
+        let everyone = start("pad-1", "pad-2", "pad-3")
+        XCTAssertEqual(everyone, [nick: "Alex", "DM_USER_2_NAME": "Camille", "DM_USER_3_NAME": "Sam",
+                                  "DM_PAD_ORDER": "1:\(hashes["pad-1"]!),2:\(hashes["pad-2"]!),3:\(hashes["pad-3"]!)"])
+        // Player 2's controller alone, then players 2 and 3 without player 1: the game seats them from player 1, and
+        // nobody gets the name of a place another person may take.
+        XCTAssertEqual(start("pad-2"), [nick: "Alex"])
+        XCTAssertEqual(start("pad-3", "pad-2"), [nick: "Alex"])
+        // Someone else can be player 1, or the keyboard on its own: the places stay.
+        XCTAssertEqual(start("pad-2", "new")["DM_PAD_ORDER"], "2:\(hashes["pad-2"]!)")
+        XCTAssertEqual(start("pad-2", options: ["DM_KBD_PLAYER": "own"])["DM_PAD_ORDER"], "2:\(hashes["pad-2"]!)")
     }
 
     func testPortraitsAndNamesHonorEachKeyAndLiveUntilExitOrOpenFailure() throws {

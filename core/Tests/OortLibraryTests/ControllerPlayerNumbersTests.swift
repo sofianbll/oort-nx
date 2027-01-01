@@ -48,16 +48,43 @@ final class ControllerPlayerNumbersTests: XCTestCase {
     }
 
     func testTheKeyboardOnItsOwnIsIgnoredWhenTheControllersMerge() throws {
-        var plan = PlayerPlan(mode: .merge)
+        let plan = PlayerPlan(mode: .merge)
         XCTAssertEqual(ControllerPlayerNumbers.assign(pads, plan: plan, keyboardOwnsPlayerOne: true), ["a": 1, "b": 1, "c": 1])
-        try plan.setMergePlayer(3)
-        XCTAssertEqual(ControllerPlayerNumbers.assign(pads, plan: plan, keyboardOwnsPlayerOne: true), ["a": 3, "b": 3, "c": 3])
     }
 
-    func testEveryControllerOnOnePlayerIsThatPlayer() throws {
-        var plan = PlayerPlan(mode: .merge)
-        try plan.setMergePlayer(2)
-        XCTAssertEqual(ControllerPlayerNumbers.assign(pads, plan: plan), ["a": 2, "b": 2, "c": 2])
+    func testSomeoneIsAlwaysPlayerOne() throws {
+        var plan = PlayerPlan(mode: .inOrder)
+        for (number, pad) in [(1, "a"), (2, "b"), (3, "c")] {
+            try plan.set(PlayerSlot(controller: RememberedPlayerController(stableID: "hid:\(pad)")), at: number)
+        }
+        func numbers(_ ids: String, keyboard: Bool = false) -> [String: Int] {
+            ControllerPlayerNumbers.assign(ids.map { .init(id: "\($0)", stableID: "hid:\($0)") }, plan: plan,
+                                           keyboardOwnsPlayerOne: keyboard)
+        }
+        XCTAssertEqual(numbers("cba"), ["a": 1, "b": 2, "c": 3])
+        // Player 2's controller alone, then players 2 and 3 without player 1: they move up, in their own order.
+        XCTAssertEqual(numbers("b"), ["b": 1])
+        XCTAssertEqual(numbers("cb"), ["b": 1, "c": 2])
+        // A new controller, or the keyboard on its own, is player 1: the places stay.
+        XCTAssertEqual(numbers("bx"), ["b": 2, "x": 1])
+        XCTAssertEqual(numbers("b", keyboard: true), ["b": 2])
+        XCTAssertEqual(numbers(""), [:])
+        plan.mode = .merge
+        XCTAssertEqual(numbers("cb"), ["c": 1, "b": 1])
+    }
+
+    func testPlacesThatWaitTakeTheirPlayersAlongAndStayInThePlan() throws {
+        let alex = UUID(), camille = UUID()
+        var plan = PlayerPlan(mode: .inOrder)
+        try plan.set(PlayerSlot(profileID: alex, controller: RememberedPlayerController(stableID: "hid:a")), at: 1)
+        try plan.set(PlayerSlot(profileID: camille, controller: RememberedPlayerController(stableID: "hid:b")), at: 2)
+        XCTAssertEqual(plan.inEffect(for: pads), plan)
+        XCTAssertEqual(plan.inEffect(for: []), plan)
+        let alone = plan.inEffect(for: [pads[1]])
+        XCTAssertEqual(alone.slot(1)?.profileID, alex)
+        XCTAssertNil(alone.slot(2))
+        // An answer about a player is still written at the place the plan keeps.
+        XCTAssertEqual(ControllerPlayerNumbers.places([pads[1]], plan: plan), ["b": 2])
     }
 
     func testPastEightPlayersAControllerHasNoNumber() {

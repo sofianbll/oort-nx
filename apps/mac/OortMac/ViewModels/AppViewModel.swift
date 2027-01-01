@@ -189,8 +189,10 @@ final class AppViewModel: ObservableObject {
     /// The shell's update dialog owns input; screens leave the keyboard to it.
     var appUpdateDialogOwnsInput = false
     @Published var profileOwnsInput = false
+    /// The shell's question about a controller, or the keyboard, for « Change player ».
+    var askWhoPlays: ((String, ControllerQuestionModel.Source) -> Void)?
     var shellDialogOwnsInput: Bool { appUpdateDialogOwnsInput || cloudQuitRequested || profileOwnsInput || router?.isPalettePresented == true
-        || noticeFocus.isActive || launchOverlay != nil || gameButtons != nil }
+        || noticeFocus.isActive || launchOverlay != nil || launchCard != nil }
     /// "Welcome to Arcane" is on screen, until its fade has ended: screens' own keyboard monitors let Return and
     /// the arrows go to it, and Spotlight holds its entrance until it has gone.
     @Published var isWelcomeOpen = false
@@ -383,7 +385,8 @@ final class AppViewModel: ObservableObject {
     /// Bumps when a new GameTDB index arrives, so covers that found nothing look again.
     @Published private(set) var boxArtIndexVersion = 0
     @Published var launchingGameId: UUID? = nil
-    @Published var gameButtons: GameButtonsModel?
+    /// The card between Play and the game: who plays, then the buttons.
+    @Published var launchCard: (any LaunchCard)?
     var connectedControllers: @MainActor () -> [ConnectedController] = { GameControllerService.shared.connectedControllers }
     /// The launch screen: shown on Play, `isReady` once the game's window is up (or the probe gave up).
     @Published var launchOverlay: LaunchOverlayState? = nil {

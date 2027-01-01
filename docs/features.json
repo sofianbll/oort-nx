@@ -325,7 +325,7 @@
    "name": {"fr": "Joueurs", "en": "Players"},
    "text": {"fr": "Dire qui tient quelle manette.", "en": "Assign controllers to players."},
    "systems": {
-    "mac": { "state": "partly", "tried": "checked", "note": {"fr": "Selon la version compilée du jeu", "en": "Depends on the game’s build"}, "proof": [ "bf0c3410:Tests/CatalogAppChecks/run_players_screen.py" ] },
+    "mac": { "state": "partly", "tried": "checked", "note": {"fr": "Selon la version compilée du jeu", "en": "Depends on the game’s build"}, "proof": [ "d822c152:apps/mac/Tests/CatalogAppChecks/run_players_screen.py", "d822c152:apps/mac/Tests/CatalogAppChecks/run_controller_question.py" ] },
     "windows": { "state": "not-yet", "proof": [ "f18e2119:desktop/ui/app.js" ] },
     "linux": { "state": "not-yet", "proof": [ "f18e2119:desktop/ui/app.js" ] },
     "android": { "state": "not-yet", "proof": [ "4dcee186:android/app/src/main/kotlin/io/github/sofianbll/oortnx/ui/AppState.kt", "4dcee186:android/README.md" ] },

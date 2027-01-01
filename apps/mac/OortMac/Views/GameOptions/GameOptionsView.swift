@@ -306,7 +306,7 @@ struct GameOptionsView: View {
             }
 
             if playersOpen {
-                viewModel.playersScreen(game: current, input: .nxGameOptionsGamepadAction, canHandleInput: {
+                viewModel.playersScreen(input: .nxGameOptionsGamepadAction, canHandleInput: {
                     viewModel.gameForSettingsSheet?.id == game.id && !viewModel.shellDialogOwnsInput
                         && !viewModel.isWelcomeOpen && !viewModel.showSetupCheck
                         && viewModel.gameToClose == nil && viewModel.gameWithInstallFailure == nil

@@ -4,9 +4,17 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ## Unreleased
 
+### Added
+
+- On Mac, from the second controller on, Oort asks **Who is playing with this controller?** when one connects: choose a profile, a new one or a guest, or answer later. Under each name is the number that player will have. Choose yourself to change controllers: you keep your number, and the controller you put down is nobody's. A controller that a single unlocked profile knows goes back to that player without a question, unless they already play with another one. The question waits for the end of a game or a dialog, never changes who uses Oort, and can be turned off in **Settings → Controllers → Ask who is playing**.
+- On Mac, a new profile made from that question takes one screen and only the controller: type a name, then **Done**. Its portrait is drawn at random; the portrait and the colors can be changed later in the profile.
+- On Mac, with two controllers or more, **Who plays…?** opens before a Switch game: one line per player, with their controller and its battery. In the game, the first to press a button is player 1, as on the console, even if the game had its own setting for controllers; the card says who should press first. With one controller the card does not open and the game never waits for a press. With every controller on player 1 the game starts at once.
+
 ### Changed
 
 - Marking a favourite, hiding a game and other changes to the library no longer decode its backup file when the main one is sound. On Mac, a Steam image or achievement icon already on disk is no longer decoded and encoded again each time it is requested.
+- On Mac, **Players** now shows one card per connected controller, with its player, its model and its battery. Turn on a controller to add a player; choose a card to say who plays with it. The empty places, the controller order and **Press to join** are gone. Players and controllers saved before stay as they were.
+- On Mac, **All controllers on player 1** is now a switch in **Settings → Controllers**. It is on if you had chosen to give every controller to one player. That player is now always player 1, even if you had chosen another. While it is on, **Change player** says who player 1 is. **Reset players** moved there too.
 
 ### Fixed
 
@@ -28,6 +36,9 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, when a restore or an import was cut short after your new save was in place, **Play** comes back even if the safety backup is gone. Oort NX then leaves the previous save in its hidden work folder, next to the game's save.
 - On Mac, Oort NX leaves a game app as it is when its `Info.plist` names an executable or an icon outside the app, instead of changing its icon. When signing such an app failed, undoing the change deleted what it named, such as a folder beside the app, and copied it back.
 - On Mac, a cloud transfer or a **Free up space** you cancel just before quitting no longer starts again the next time you open Oort NX.
+- On Mac, one of the profile pictures was an empty circle. It now shows a swirl, for the profiles that already use it too.
+- On Mac, a controller kept for player 2 stayed player 2 when it was the only one connected, so nobody was player 1. It is now player 1 in the game, on its card and on its lights, and is player 2 again beside player 1. When player 1's controller goes off and several others stay on, their players move up and keep their own names, and a guest stays a guest. A controller that macOS cannot tell apart can still take player 1's name until theirs is back on.
+- On Mac, players set up in an earlier version follow whoever uses Oort: if Camille opens her profile and plays alone, she is player 1, on her card and in the game.
 
 ## 0.6.4 — 2026-12-25
 
