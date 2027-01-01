@@ -195,6 +195,16 @@ final class NXNativeGameSettingsTests: XCTestCase {
         XCTAssertTrue(target.savedChoices().isEmpty)
     }
 
+    /// The engine ignores the startup shader limit while Metal 4 pipelines is on, its default: Oort offers it nowhere.
+    func testAnEngineOnlySettingIsNotOffered() throws {
+        let f = try fixture(offeredChoices: ["DM_PSO_WARM_MAX": "6000", "DM_WINDOW_TOP": "1"])
+        XCTAssertEqual(try settings(f).settings.map(\.env), ["DM_WINDOW_TOP"])
+        XCTAssertEqual(try settings(f).snapshot().extraSettings.map(\.env), ["DM_WINDOW_TOP"])
+        let catalog = GameSettingCatalog.load()
+        XCTAssertEqual(catalog.engineOnly, ["DM_PSO_WARM_MAX"])
+        XCTAssertTrue(Set(catalog.engineOnly).isDisjoint(with: catalog.categories.flatMap(\.settings)))
+    }
+
     func testLegacyBuildHasNoAdapter() throws {
         let f = try fixture(dmSettings: false, env: oldEnv)
         XCTAssertNil(NXNativeGameSettings.forGame(f.game, store: f.store, supportDirectory: f.support,

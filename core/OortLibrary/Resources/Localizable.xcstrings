@@ -628,6 +628,69 @@
       "pt-BR":{"stringUnit":{"state":"translated","value":"1440p"}},
       "zh-Hans":{"stringUnit":{"state":"translated","value":"1440p"}}
     }},
+    "Keep the game window on top": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Keep the game window on top"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Garder la fenêtre du jeu devant"}},
+      "de":{"stringUnit":{"state":"translated","value":"Spielfenster im Vordergrund halten"}},
+      "es":{"stringUnit":{"state":"translated","value":"Mantener la ventana del juego delante"}},
+      "it":{"stringUnit":{"state":"translated","value":"Tieni la finestra del gioco in primo piano"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Manter a janela do jogo na frente"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"游戏窗口置顶"}}
+    }},
+    "Stays above other apps' windows. Fullscreen still works.": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"In a window, you still see the game while you use another app."}},
+      "fr":{"stringUnit":{"state":"translated","value":"En fenêtre, tu vois toujours le jeu quand tu utilises une autre app."}},
+      "de":{"stringUnit":{"state":"translated","value":"Im Fenster siehst du das Spiel auch, während du eine andere App benutzt."}},
+      "es":{"stringUnit":{"state":"translated","value":"En ventana, sigues viendo el juego mientras usas otra app."}},
+      "it":{"stringUnit":{"state":"translated","value":"In finestra, continui a vedere il gioco mentre usi un’altra app."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Em janela, você continua vendo o jogo enquanto usa outro app."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"窗口模式下，使用其他应用时仍能看到游戏。"}}
+    }},
+    "Variable frame rate": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Variable frame rate"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Fréquence d’images variable"}},
+      "de":{"stringUnit":{"state":"translated","value":"Variable Bildrate"}},
+      "es":{"stringUnit":{"state":"translated","value":"Fotogramas por segundo variables"}},
+      "it":{"stringUnit":{"state":"translated","value":"Frequenza dei fotogrammi variabile"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Taxa de quadros variável"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"可变帧率"}}
+    }},
+    "Advances the game by the time each frame took. Heavy scenes can run between 30 and 60 fps.": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"When a scene is too heavy for 60 fps, the game stays between 30 and 60 instead of dropping to 30."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Quand une scène est trop lourde pour 60 FPS, le jeu reste entre 30 et 60 au lieu de tomber à 30."}},
+      "de":{"stringUnit":{"state":"translated","value":"Ist eine Szene zu aufwendig für 60 FPS, bleibt das Spiel zwischen 30 und 60, statt auf 30 zu fallen."}},
+      "es":{"stringUnit":{"state":"translated","value":"Si una escena es demasiado exigente para 60 FPS, el juego se queda entre 30 y 60 en vez de bajar a 30."}},
+      "it":{"stringUnit":{"state":"translated","value":"Se una scena è troppo pesante per 60 FPS, il gioco resta tra 30 e 60 invece di scendere a 30."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Quando uma cena é pesada demais para 60 FPS, o jogo fica entre 30 e 60 em vez de cair para 30."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"场景过于复杂、达不到 60 FPS 时，游戏会保持在 30 到 60 之间，而不是降到 30。"}}
+    }},
+    "Controllers in the background": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Controllers in the background"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Manettes en arrière-plan"}},
+      "de":{"stringUnit":{"state":"translated","value":"Controller im Hintergrund"}},
+      "es":{"stringUnit":{"state":"translated","value":"Mandos en segundo plano"}},
+      "it":{"stringUnit":{"state":"translated","value":"Controller in background"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Controles em segundo plano"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"后台使用手柄"}}
+    }},
+    "Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop.": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"You keep playing with the controller while you use another app. Some games pause anyway."}},
+      "fr":{"stringUnit":{"state":"translated","value":"Tu continues à jouer à la manette quand tu utilises une autre app. Certains jeux se mettent quand même en pause."}},
+      "de":{"stringUnit":{"state":"translated","value":"Du spielst mit dem Controller weiter, während du eine andere App benutzt. Manche Spiele pausieren trotzdem."}},
+      "es":{"stringUnit":{"state":"translated","value":"Sigues jugando con el mando mientras usas otra app. Algunos juegos se pausan de todos modos."}},
+      "it":{"stringUnit":{"state":"translated","value":"Continui a giocare con il controller mentre usi un’altra app. Alcuni giochi vanno comunque in pausa."}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Você continua jogando com o controle enquanto usa outro app. Alguns jogos pausam mesmo assim."}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"使用其他应用时，仍可用手柄玩游戏。部分游戏仍会暂停。"}}
+    }},
+    "Mute sound": {"comment":"Engine game setting presentation; never translate env keys or values.","localizations":{
+      "en":{"stringUnit":{"state":"translated","value":"Mute sound"}},
+      "fr":{"stringUnit":{"state":"translated","value":"Couper le son"}},
+      "de":{"stringUnit":{"state":"translated","value":"Ton ausschalten"}},
+      "es":{"stringUnit":{"state":"translated","value":"Silenciar el sonido"}},
+      "it":{"stringUnit":{"state":"translated","value":"Disattiva l’audio"}},
+      "pt-BR":{"stringUnit":{"state":"translated","value":"Silenciar o som"}},
+      "zh-Hans":{"stringUnit":{"state":"translated","value":"静音"}}
+    }},
     "Nextendo could not be reached. Offline and local play are unchanged; rebuild while online to play on Nextendo.": {"comment":"Build warning: a Nextendo stage ended warned because Nextendo did not answer; the game was built and plays offline.","localizations":{
       "en":{"stringUnit":{"state":"translated","value":"Nextendo could not be reached. Offline and local play are unchanged; rebuild while online to play on Nextendo."}},
       "fr":{"stringUnit":{"state":"translated","value":"Nextendo est injoignable. Le jeu hors ligne et local ne change pas ; recompile en étant connecté pour jouer sur Nextendo."}},
