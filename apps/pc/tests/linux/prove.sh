@@ -18,6 +18,9 @@ for previous in "${@:4}"; do
   sudo apt-get install --reinstall -y "$deb" || exit 1
   python3 "$here/../upgrade.py" after /usr/bin/oort-core "$upgrade" "$candidate"
   check $? "$version folders, game IDs, favorite, play time and theme kept"
+  sudo apt-get install --allow-downgrades -y "$(realpath "$previous")" || exit 1
+  python3 "$here/../upgrade.py" back /usr/bin/oort-core "$upgrade" "$version"
+  check $? "back to $version: what $candidate wrote is read, nothing is set aside"
 done
 sudo apt-get install -y "$deb"; check $? "the .deb installs with its dependencies"
 dpkg -L oort-nx | grep -v '/hicolor/'

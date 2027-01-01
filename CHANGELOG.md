@@ -18,6 +18,8 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 - On Mac, when a disk is unplugged during a transfer, Oort NX names the missing folder instead of saying that Google Drive did not answer.
 - On Mac, a download cut off on a nearly full disk can start again, and a very large file is no longer stopped while it is being checked.
 - On Mac, after a restart, Oort NX can again install a build that was waiting for its game to close, and finish an interrupted installation or **Free up space**. macOS can give a disk another number at each start, and Oort NX no longer relies on it.
+- On Windows and Linux, one play session that cannot be read no longer resets the play time of every game: the other sessions stay, and the file as it was is kept beside them in the app's data folder.
+- On Windows and Linux, one profile that cannot be read no longer removes every profile and its favorites. If it was the open one, its play time stays and no other profile opens in its place.
 
 ## 0.6.4 — 2026-12-25
 
