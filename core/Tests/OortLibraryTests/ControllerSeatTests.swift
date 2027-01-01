@@ -48,6 +48,7 @@ final class ControllerSeatTests: XCTestCase {
     }
 
     /// Every mix of who opened Oort, which controllers are on, the switch and the answer: the card says what the question said.
+    /// Also with controllers that connect without an answer.
     func testTheAnswerIsOnTheCardWhoeverOpenedOort() throws {
         let people = [alex, camille, sam], pads = [pro, xbox, third]
         /// The same mixes at each run.
@@ -58,13 +59,39 @@ final class ControllerSeatTests: XCTestCase {
                 return state
             }
         }
-        var plan: PlayerPlan?, random = Dice()
+        var plan: PlayerPlan?, random = Dice(), arrivals = 0
+        defer { XCTAssertTrue((testRun?.failureCount ?? 0) > 0 || arrivals > 500, "\(arrivals) arrivals") }
         for step in 0..<20_000 {
             let connected = pads.filter { _ in Bool.random(using: &random) }, active = people.randomElement(using: &random)!
             guard let pad = connected.randomElement(using: &random) else { continue }
             if step.isMultiple(of: 7) { plan = PlayerPlan.everyControllerIsPlayerOne(Bool.random(using: &random), in: plan) ?? plan }
-            if step.isMultiple(of: 50) { plan = nil }
             let keyboard = Int.random(in: 0..<4, using: &random) == 0
+            if step.isMultiple(of: 50) { plan = nil }
+            if step.isMultiple(of: 2), connected.count > 1 {
+                // It connects beside the others, and its question is left for later.
+                let connected = connected.filter { $0.id != pad.id } + [pad]
+                plan = plan?.withoutGuests(of: [pad])
+                plan = PlayerPlan.goingOn(beside: pad.id, among: connected, in: plan, active: active.id, keyboardOwnsPlayerOne: keyboard) ?? plan
+                let now = plan?.now(active.id, among: connected, keyboardOwnsPlayerOne: keyboard)
+                let place = ControllerPlayerNumbers.places(connected, plan: now, keyboardOwnsPlayerOne: keyboard)[pad.id]
+                if case .ask = ControllerWelcome.of(pad.id, among: connected, plan: plan, keyboardOwnsPlayerOne: keyboard, profiles: people,
+                                                    knowing: [], active: active.id) {
+                    plan = PlayerPlan.joining(pad.id, among: connected, in: plan, active: active.id, keyboardOwnsPlayerOne: keyboard) ?? plan
+                    func name(_ left: [ConnectedPlayerController]) -> String? {
+                        seats(left, plan, keyboard: keyboard, active: active).first { $0.hasPrefix(pad.id) }
+                    }
+                    let note = "\(step) \(pad.id) arrives for \(active.name) among \(connected.map(\.id)): \(String(describing: now))"
+                    XCTAssertTrue(["guest", "nobody"].contains { name(connected)?.hasSuffix($0) == true }, note)
+                    // Then player 1's goes off. At the place of somebody who is away, a guest is not written (`joining`).
+                    let first = seats(connected, plan, keyboard: keyboard, active: active).first
+                    let left = connected.filter { $0.id == pad.id || first?.hasPrefix($0.id) != true }
+                    if left.count > 1, place != nil, place == 1 || now.holder(at: place!, active: active.id) == nil {
+                        arrivals += 1
+                        XCTAssertTrue(["guest", "nobody"].contains { name(left)?.hasSuffix($0) == true }, "Without player 1: " + note)
+                    }
+                }
+                if (testRun?.failureCount ?? 0) > 0 { return }
+            }
             let person = (people + [nil]).randomElement(using: &random)!, before = plan
             if keyboard, step.isMultiple(of: 3), plan?.mode != .merge {
                 plan = PlayerPlan.takingKeyboard(by: person?.id, among: connected, in: plan, active: active.id) ?? plan
@@ -125,6 +152,22 @@ final class ControllerSeatTests: XCTestCase {
         var old = PlayerPlan(mode: .inOrder)
         try old.set(.init(profileID: camille.id, controller: .init(stableID: "hid:pro")), at: 1)
         XCTAssertEqual(seats([xbox], old), ["xbox 1 Camille"])
+    }
+
+    /// A guest who turns a controller on while player 1's is off: the others move up, and nobody carries player 1's name.
+    func testAGuestWhoArrivesWithoutPlayerOneHasNoName() throws {
+        let two = try XCTUnwrap(taking(xbox, by: camille, among: [pro, xbox], nil))
+        func arrives(_ connected: [ConnectedPlayerController], _ plan: PlayerPlan?) -> PlayerPlan? {
+            PlayerPlan.joining(connected.last!.id, among: connected, in: plan, active: alex.id)
+        }
+        let plan = try XCTUnwrap(arrives([xbox, third], two))
+        XCTAssertEqual(seats([xbox, third], plan), ["xbox 1 Camille", "third 2 guest"])
+        XCTAssertEqual(seats([xbox, third, pro], plan), ["pro 1 Alex", "xbox 2 Camille", "third 3 guest"])
+        XCTAssertEqual(seats([xbox, third], taking(third, by: alex, among: [xbox, third], plan)), ["third 1 Alex", "xbox 2 Camille"])
+        XCTAssertNil(arrives([xbox, pro], two), "Player 1's own")
+        XCTAssertNil(arrives([xbox, third], PlayerPlan.everyControllerIsPlayerOne(true, in: two)))
+        let blank = ConnectedPlayerController(id: "blank", modelKey: "same")
+        XCTAssertNil(arrives([xbox, blank], two), "It cannot be written")
     }
 
     func testPlayersKeepTheirNamesWhenPlayerOneIsOff() throws {

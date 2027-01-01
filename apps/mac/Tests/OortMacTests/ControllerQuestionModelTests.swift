@@ -107,6 +107,48 @@ import OortLibrary
         }
     }
 
+    /// Left for later or never asked: a guest who arrives while player 1's controller is off does not carry his name.
+    func testAGuestWhoArrivesWhilePlayerOnesControllerIsOffStaysAGuest() async {
+        for how in ["later", "never", "me"] {
+            _ = await connect([])
+            (saved, asks) = (nil, true)
+            _ = await connect([pro])
+            _ = await connect([pro, xbox])
+            await answer(camille)
+            _ = await connect([xbox])
+            asks = how != "never"
+            var asked = await connect([xbox, dual])
+            XCTAssertEqual(asked, asks, how)
+            if how == "me" {
+                XCTAssertEqual(model.choices.map { model.number(of: $0) }, [1, 1, 2, 2])
+                await answer(alex)
+                XCTAssertEqual(names([xbox, dual]), ["dual 1 Alex", "xbox 2 Camille"])
+                continue
+            }
+            model.close()
+            XCTAssertEqual(names([xbox, dual]), ["xbox 1 Camille", "dual 2 Guest"], how)
+            XCTAssertEqual(sent([xbox, dual]), ["1 Camille"], how)
+            asked = await connect([xbox, dual, pro])
+            XCTAssertFalse(asked, how)
+            XCTAssertEqual(names([xbox, dual, pro]), ["pro 1 Alex", "xbox 2 Camille", "dual 3 Guest"], how)
+        }
+    }
+
+    /// Oort cannot tell who holds the first controller: it is for who uses Oort, even one that Alex played with. « Never »
+    /// leaves it so, and the one Camille turns on next is nobody's.
+    func testWithoutTheQuestionTheFirstControllerIsWhoUsesOort() async {
+        _ = await connect([pro])
+        _ = await connect([pro, xbox])
+        await answer(camille)
+        XCTAssertTrue(profiles.choose(profiles.profiles[1].id))
+        asks = false
+        _ = await connect([])
+        _ = await connect([pro])
+        let asked = await connect([pro, xbox])
+        XCTAssertFalse(asked)
+        XCTAssertEqual(names([pro, xbox]), ["pro 1 Camille", "xbox – Nobody"])
+    }
+
     func testTheGuestsControllerOfTheDayBeforeIsPlayerOnesAgain() async {
         _ = await connect([pro])
         _ = await connect([pro, xbox])

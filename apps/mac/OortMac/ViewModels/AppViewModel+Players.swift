@@ -75,10 +75,11 @@ extension AppViewModel {
               keyboardOwnsPlayerOne: { [weak self] in self?.settingsStore?.settings.keyboardPlays == .ownPlayer })
     }
 
-    /// `forgetting` after « Reset players »: only the answers given since are kept.
-    @MainActor func acceptPlayerDraftGrants(_ grants: [PlayerPlanLibrary.DraftAuthorization], plan: PlayerPlan,
-                                            forgetting: Bool = false) async {
-        guard settingsStore?.settings.launcherChoices.players == plan else { return }
+    /// `forgetting` after « Reset players »: only the answers given since are kept. Gives the plan as it is saved then.
+    @MainActor @discardableResult
+    func acceptPlayerDraftGrants(_ grants: [PlayerPlanLibrary.DraftAuthorization], plan: PlayerPlan,
+                                 forgetting: Bool = false) async -> PlayerPlan {
+        guard settingsStore?.settings.launcherChoices.players == plan else { return plan }
         if forgetting { localProfiles?.forgetControllers() }
         // Now that Save wrote who plays with what, the profiles know their controllers.
         for slot in plan.slots.values {
@@ -88,6 +89,16 @@ extension AppViewModel {
         }
         // After that: a grant counts only for the profile as it is then.
         await Self.playerPlanLibrary.accept(grants, committed: plan, profiles: playerProfiles)
+        guard forgetting else { return plan }
+        // The controllers that stayed on are guests', as when they connect: none takes player 1's name once theirs goes off.
+        let connected = connectedControllers().map { ConnectedPlayerController(id: $0.id, stableID: $0.stableID, modelKey: $0.modelKey) }
+        let next = connected.dropFirst().reduce(plan) { plan, pad in
+            PlayerPlan.joining(pad.id, among: connected, in: plan, active: activePlayer?.id,
+                               keyboardOwnsPlayerOne: settingsStore?.settings.keyboardPlays == .ownPlayer) ?? plan
+        }
+        // ignored: the players are forgotten all the same, and each is written the next time it connects.
+        guard next != plan, (try? await savePlayerPlan(next)) != nil else { return plan }
+        return next
     }
 
     /// Before a game with two players or more, each with a controller: who plays. The answer resumes the same Play gesture

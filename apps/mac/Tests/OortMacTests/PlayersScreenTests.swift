@@ -144,6 +144,7 @@ import NxnativeAdapter
         let repository = CatalogRepository(store: .init(directory: root))
         let app = AppViewModel(settingsStore: store, catalog: try repository.load(), repository: repository,
                                localProfiles: profiles, registerNotifications: false)
+        app.connectedControllers = { [] } // Not the ones of this Mac.
         let editor = SettingsEditor(store)
         editor.originalPlayers = plan
         editor.hasReadPlayers = true
@@ -251,6 +252,24 @@ import NxnativeAdapter
         await settle()
         editor.resetPlayers()
         XCTAssertFalse(editor.forgetsControllers, "Settings left without Save")
+    }
+
+    /// The controllers stay on: after the reset, they are guests' as if they had just connected.
+    func testAfterAResetAGuestDoesNotTakePlayerOnesNameWhenTheirsGoesOff() async throws {
+        let (app, editor) = try settings(try friends(.inOrder)), on = Array(pads.prefix(3))
+        app.connectedControllers = { on }
+        app.askToResetPlayers(in: editor)
+        try XCTUnwrap(app.settingsNotice?.alternatives.first { $0.title == "Reset" }).run()
+        await settle()
+        try editor.store.commitDraft()
+        let plan = await app.acceptPlayerDraftGrants([], plan: PlayerPlan(), forgetting: editor.forgetsControllers)
+        XCTAssertEqual(editor.store.settings.launcherChoices.players, plan)
+        func names(_ pads: [ConnectedController]) -> [String] {
+            PlayerCard.all(pads, plan: plan, profiles: profiles.profiles, active: profiles.active, keyboardOwnsPlayerOne: false)
+                .map { "\($0.number.map(String.init) ?? "–") \($0.name(.init(language: .english, region: "US")))" }
+        }
+        XCTAssertEqual(names(on), ["1 Alex", "2 Guest", "3 Guest"])
+        XCTAssertEqual(names(Array(on.dropFirst())), ["1 Guest", "2 Guest"])
     }
 
     func testTheSummaryBeforeSaveSaysTheSwitchThenThePlayers() throws {

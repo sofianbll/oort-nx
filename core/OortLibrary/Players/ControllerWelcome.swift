@@ -61,13 +61,22 @@ extension PlayerPlan {
 
     /// The plan once a controller that is to be asked about joins the others: a guest's until somebody says otherwise.
     /// nil when its place is somebody's, or it is nobody's.
+    /// shortcut: beside player 1, at the place of somebody who is away, it is not written: once player 1's goes off too, it
+    /// carries their name. Write who is there when a controller goes off, if that is met.
     public static func joining(_ id: String, among connected: [ConnectedPlayerController], joined: Set<String> = [],
                                in plan: PlayerPlan?, active: UUID?, keyboardOwnsPlayerOne: Bool = false) -> PlayerPlan? {
         let now = plan?.now(active, among: connected, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
         let numbers = ControllerPlayerNumbers.places(connected, plan: now, keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
-        guard let pad = connected.first(where: { $0.id == id }), let number = numbers[id],
-              now.holder(at: number, active: active) == nil else { return nil }
-        return taking(pad, by: nil, among: connected, joined: joined, in: plan, active: active,
+        guard let pad = connected.first(where: { $0.id == id }), let number = numbers[id] else { return nil }
+        var place: Int?
+        if now.holder(at: number, active: active) != nil {
+            // Player 1 is away, and this is not a controller of theirs: a guest does not carry their name, the others move up.
+            guard number == 1, now?.everyControllerIsPlayerOne != true, pad.identity != nil, let one = now?.slot(1),
+                  !one.keeps(pad) else { return nil }
+            place = (2...maximumPlayers).first { (now?.slot($0) ?? PlayerSlot()) == PlayerSlot() && !numbers.values.contains($0) }
+            guard place != nil else { return nil }
+        }
+        return taking(pad, by: nil, place: place, among: connected, joined: joined, in: plan, active: active,
                       keyboardOwnsPlayerOne: keyboardOwnsPlayerOne)
     }
 
