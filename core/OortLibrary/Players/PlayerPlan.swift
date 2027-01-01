@@ -14,7 +14,8 @@ public struct PlayerSlot: Codable, Equatable, Sendable {
     /// The controllers this player put down for another one: nobody's while somebody plays at this place. Absent, not
     /// empty, so a plan without one is saved as before.
     public internal(set) var setAside: [RememberedPlayerController]? = nil
-    /// Who used Oort when the question put somebody at place 1. Absent from a plan of 0.6.3, which is followed as it is.
+    /// Who used Oort when the question put somebody at place 1. Absent from a plan of 0.6.3: its player 1 is taken for
+    /// who used Oort then (`now`).
     public internal(set) var answeredBy: UUID? = nil
 
     public init(profileID: UUID? = nil, controller: RememberedPlayerController? = nil) {
@@ -73,7 +74,9 @@ public struct PlayerPlan: Equatable, Sendable {
         var plan = self
         // Nobody was named, and who uses Oort plays at their own place: they are not two players.
         if slots[1] == nil, seated, !alone, mode != .merge { plan.slots[1] = PlayerSlot() }
-        guard let one = slots[1], let then = one.answeredBy, one.profileID != active || active == nil else { return plan }
+        // A plan of 0.6.3 does not say who used Oort then: the name at its place 1.
+        guard let one = slots[1], let then = one.answeredBy ?? (active == nil ? nil : one.profileID),
+              one.profileID != active || active == nil else { return plan }
         // With every controller on player 1, the answer is about the person, whatever is on.
         if mode != .merge, !isOn(one), one.controller != nil || alone && !others.isEmpty {
             plan.slots[1] = seated && !alone ? PlayerSlot() : nil
@@ -86,6 +89,12 @@ public struct PlayerPlan: Equatable, Sendable {
                 if !off.isEmpty { plan.slots[1]?.setAside = (one.setAside ?? []) + off }
                 plan.slots[number] = nil
             }
+        } else if one.profileID == then, alone, let own = slots.first(where: { $0.key != 1 && $0.value.profileID == active })?.key {
+            // Every controller is player 1's, and only theirs is on: they trade places, each with their own.
+            plan.slots[1] = slots[own]
+            plan.slots[1]?.answeredBy = active
+            plan.slots[own] = one
+            plan.slots[own]?.answeredBy = nil
         }
         return plan
     }
@@ -208,7 +217,7 @@ public struct PlayerPlan: Equatable, Sendable {
         if slot != PlayerSlot() { next.slots[number] = slot }
         guard next != start else { return nil }
         // Player 1, whom the cards named beside who uses Oort, is now somebody else for sure.
-        if let one = next.slots[1], one.answeredBy != nil, one.profileID != active { next.slots[1]?.answeredBy = active }
+        if let one = next.slots[1], (one.answeredBy ?? one.profileID) != nil, one.profileID != active { next.slots[1]?.answeredBy = active }
         // The player 1 of another day, whose controller is off, keeps it and their name at a free place.
         if var one = saved?.slots[1], let id = one.profileID, one.controller != start.slots[1]?.controller, id != profile,
            !next.slots.values.contains(where: { $0.profileID == id }),
@@ -256,7 +265,7 @@ extension Optional where Wrapped == PlayerPlan {
     }
 
     /// Who plays with that controller at its place. A place kept for a controller that is off does not lend its player's
-    /// name to another one; place 1 does, for a plan of 0.6.3 (`now` sees to the others).
+    /// name to another one; place 1 does, for who uses Oort (`now` sees to the others, `joining` to a guest who arrives).
     func holder(of pad: ConnectedPlayerController, at number: Int, active: UUID?) -> UUID? {
         if number != 1, let slot = self?.slot(number), !slot.keeps(pad),
            slot.controller?.stableID != nil || slot.setAside != nil && pad.identity != nil { return nil }
