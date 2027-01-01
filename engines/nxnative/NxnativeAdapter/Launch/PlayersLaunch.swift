@@ -132,7 +132,7 @@ public struct PlayersLaunch: Sendable {
         var saved = snapshot.plan
         // Nobody to tell apart: no press to wait for, whatever mode the plan was saved with.
         if saved?.mode == .pressToJoin { saved?.mode = .inOrder }
-        if shown == nil, let one = saved?.slot(1), one.answeredBy != nil || active != nil && one.profileID != active {
+        if shown == nil, saved?.slot(1)?.answeredBy != nil {
             let connected = await liveControllers?().connected ?? []
             saved = saved?.now(active, among: connected,
                                keyboardOwnsPlayerOne: explicit[KeyboardPlays.engineKey] == KeyboardPlays.ownPlayer.engineValue)

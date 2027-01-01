@@ -48,7 +48,7 @@ final class ControllerSeatTests: XCTestCase {
     }
 
     /// Every mix of who opened Oort, which controllers are on, the switch and the answer: the card says what the question said.
-    /// From nothing or from places of 0.6.3, and with controllers that connect without an answer.
+    /// Also with controllers that connect without an answer.
     func testTheAnswerIsOnTheCardWhoeverOpenedOort() throws {
         let people = [alex, camille, sam], pads = [pro, xbox, third]
         /// The same mixes at each run.
@@ -59,26 +59,14 @@ final class ControllerSeatTests: XCTestCase {
                 return state
             }
         }
-        var plan: PlayerPlan?, random = Dice(), oldAlone = 0, arrivals = 0
-        defer { XCTAssertTrue((testRun?.failureCount ?? 0) > 0 || oldAlone > 50 && arrivals > 500, "\(oldAlone) alone, \(arrivals) arrivals") }
+        var plan: PlayerPlan?, random = Dice(), arrivals = 0
+        defer { XCTAssertTrue((testRun?.failureCount ?? 0) > 0 || arrivals > 500, "\(arrivals) arrivals") }
         for step in 0..<20_000 {
             let connected = pads.filter { _ in Bool.random(using: &random) }, active = people.randomElement(using: &random)!
             guard let pad = connected.randomElement(using: &random) else { continue }
             if step.isMultiple(of: 7) { plan = PlayerPlan.everyControllerIsPlayerOne(Bool.random(using: &random), in: plan) ?? plan }
             let keyboard = Int.random(in: 0..<4, using: &random) == 0
             if step.isMultiple(of: 50) { plan = nil }
-            if step % 50 == 25 {
-                var old = PlayerPlan(mode: [.inOrder, .pressToJoin, .merge].randomElement(using: &random)!)
-                let owners = people.shuffled(using: &random)
-                for (index, own) in pads.shuffled(using: &random).prefix(Int.random(in: 1...3, using: &random)).enumerated() {
-                    try old.set(.init(profileID: owners[index].id, controller: .init(stableID: own.stableID)), at: index + 1)
-                }
-                plan = old
-                if connected.count == 1, !keyboard {
-                    oldAlone += 1
-                    XCTAssertEqual(seats(connected, old, active: active), ["\(pad.id) 1 \(active.name)"], "\(step) \(old)")
-                }
-            }
             if step.isMultiple(of: 2), connected.count > 1 {
                 // It connects beside the others, and its question is left for later.
                 let connected = connected.filter { $0.id != pad.id } + [pad]
@@ -160,28 +148,10 @@ final class ControllerSeatTests: XCTestCase {
         XCTAssertEqual(seats([xbox, third], lent), ["xbox 1 Alex", "third 2 guest"], "Nobody else carries Camille's name")
         let apart = try XCTUnwrap(taking(pro, by: alex, among: [pro], nil, keyboard: true))
         XCTAssertEqual(seats([pro], apart), ["pro 1 Alex"], "The keyboard no longer plays on its own")
-    }
-
-    /// Places set in 0.6.3 say who was player 1, not who used Oort: it was the same person.
-    func testThePlayerOneOfAnOldPlanIsWhoUsesOortNow() throws {
+        // A plan of 0.6.3 is followed as it is.
         var old = PlayerPlan(mode: .inOrder)
-        try old.set(.init(profileID: alex.id, controller: .init(stableID: "hid:pro")), at: 1)
-        XCTAssertEqual(seats([pro], old, active: camille), ["pro 1 Camille"])
-        XCTAssertEqual(seats([xbox], old, active: camille), ["xbox 1 Camille"])
-        XCTAssertEqual(seats([pro, xbox], old, active: camille), ["pro 1 Camille", "xbox 2 guest"])
-        XCTAssertEqual(seats([pro, xbox], old), ["pro 1 Alex", "xbox 2 guest"], "And Alex again when he is back")
-        XCTAssertEqual(old.now(nil, among: [pro]), old, "Without knowing who uses Oort, as it is")
-        try old.set(.init(profileID: camille.id, controller: .init(stableID: "hid:xbox")), at: 2)
-        XCTAssertEqual(seats([pro, xbox], old, active: camille), ["pro 1 Alex", "xbox 2 Camille"], "Each keeps their own")
-        let lent = taking(xbox, by: nil, among: [pro, xbox], old, active: camille)
-        XCTAssertEqual(seats([pro, xbox], lent, active: camille), ["pro 1 Alex", "xbox 2 guest"], "She lends hers: his stays his")
-        for mode in [PlayerControllerMode.inOrder, .pressToJoin, .merge] {
-            old.mode = mode
-            for pad in [pro, xbox] {
-                XCTAssertEqual(seats([pad], old, active: camille), ["\(pad.id) 1 Camille"], "\(mode)")
-                XCTAssertEqual(seats([pad], old), ["\(pad.id) 1 Alex"], "\(mode)")
-            }
-        }
+        try old.set(.init(profileID: camille.id, controller: .init(stableID: "hid:pro")), at: 1)
+        XCTAssertEqual(seats([xbox], old), ["xbox 1 Camille"])
     }
 
     /// A guest who turns a controller on while player 1's is off: the others move up, and nobody carries player 1's name.

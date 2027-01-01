@@ -631,12 +631,6 @@ final class PlayersLaunchTests: XCTestCase {
         let hers = await name(alex.id, pads[0]), his = await name(alex.id, pads[1])
         XCTAssertEqual(hers, camille.name)
         XCTAssertNil(his, "As before any answer")
-        // Places set in 0.6.3, where Alex is player 1 with the first controller.
-        try await library.save(friends().plan)
-        for player in [alex, camille] {
-            let sent = await name(player.id, pads[0])
-            XCTAssertEqual(sent, player.name, "An old plan")
-        }
     }
 
     /// « All controllers on player 1 »: no press is waited for, even when the game asks for one or another player had them.
