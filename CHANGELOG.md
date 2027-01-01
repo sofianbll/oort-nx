@@ -6,7 +6,7 @@ User-visible changes to Oort NX and its Arcane base (formerly NX Library) are re
 
 ### Changed
 
-- On Mac, new Switch builds use a newer nxnative engine, with upstream fixes for textures that flicker or stay on an old image. No game has been tried with it yet. Rebuild a game to use it; the first rebuild translates all its shaders again. Installed game apps keep their engine until then. [Engine upgrade note](docs/history/engine-upgrades/2026-12-27-mac-release-pin.md)
+- On Mac, new Switch builds use a newer nxnative engine, with upstream fixes for textures that flicker or stay on an old image. Their effect in games is not confirmed yet. Rebuild a game to use it; the first rebuild translates all its shaders again. Installed game apps keep their engine until then. [Engine upgrade note](docs/history/engine-upgrades/2026-12-27-mac-release-pin.md)
 - On Mac, a Switch game built with this engine has new options, all off: **Keep the game window on top**, **Controllers in the background**, **Mute sound** and, in two Zelda games, **Variable frame rate**. Ten more games offer a frame rate, 60 fps by default.
 - On Mac, in a Switch game built with this engine that accepts a pair of Joy-Con but not a single one, a single Joy-Con now acts as half a pair and its stick is no longer turned, as on the console.
 - Marking a favourite, hiding a game and other changes to the library no longer decode its backup file when the main one is sound. On Mac, a Steam image already on disk is no longer decoded and encoded again each time it is requested.

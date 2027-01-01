@@ -2,7 +2,7 @@
 
 The Mac release pin moves from `0afea1b58d6454c8015ec9365d1f9bc8c58fac27` to [`db3c9f1f5e69d03411afbe126e8b9ccd97863d17`](https://github.com/sofianbll/nxnative/commit/db3c9f1f5e69d03411afbe126e8b9ccd97863d17) on `sofianbll/nxnative:perso-nextendo`. The [range](https://github.com/sofianbll/nxnative/compare/0afea1b58d6454c8015ec9365d1f9bc8c58fac27...db3c9f1f5e69d03411afbe126e8b9ccd97863d17) has 1,326 commits, 1,298 of them from upstream through `67b5e6d21`. It passes through `9c8e8f91c`, which was published on the fork but never pinned here. The Dev fallback is independent.
 
-The maintainer asked for this update because of texture glitches in games. The range has upstream fixes for such glitches. No game was built or started with this engine, so their effect on a given game is unknown.
+The maintainer asked for this update because of texture glitches in games. The range has upstream fixes for such glitches. The maintainer built Mario Kart World with this engine on 1 January 2027, from a Dev build of Oort and with Metal `32023.928`, not the tested `32023.922`. What it does to the textures is not reported yet, so the effect on a given game is not proved.
 
 ## What changes after a game is rebuilt
 
@@ -92,6 +92,6 @@ The engine integration ran its own tests without a game. Host and tool tests pas
 
 On Oort's side, the Swift tests for the settings, the porting progress, the failure messages and `EngineRuntimeRequirementsTests` passed against this exact engine commit.
 
-Not tried: a certified build, a first start with rebuilt shaders, a save, a single Joy-Con, an iPhone, multiplayer and cloud. No real-game pilot accompanies this pin.
+No result yet for: a certified build, a first start with rebuilt shaders, a save, a single Joy-Con, an iPhone, multiplayer and cloud. No completed real-game pilot accompanies this pin.
 
 To go back, restore the previous commit in `engines/nxnative/release-pin.json`; do not revert the upstream merges. A game already rebuilt keeps its engine until its app is replaced or rebuilt. Copy its save, with the game closed, before the first rebuild.
